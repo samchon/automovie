@@ -16,9 +16,9 @@ function sheet(type: Orientation, marks: IMarks): IPhotoSheet {
 }
 
 test("every Human hair swatch maps back to the same author color", async () => {
-  const { HUMAN_HAIR_SWATCHES } = await import("@automovie/human");
+  const { AutoMovieHumanHairColor } = await import("@automovie/human");
   const { matchPhotoHair } = await import("./photoHairPalette");
-  for (const [color, hex] of Object.entries(HUMAN_HAIR_SWATCHES)) {
+  for (const [color, hex] of Object.entries(AutoMovieHumanHairColor.SWATCHES)) {
     const rgb = Number.parseInt(hex.slice(1), 16);
     const sample = new Uint8ClampedArray([rgb >>> 16, (rgb >>> 8) & 255, rgb & 255, 255]);
     assert.equal(matchPhotoHair(sample)?.color, color);
@@ -51,13 +51,13 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     const portrait = await Photo.portraitEvidence(resolved.author, {
       head,
       pose: null,
-      lipGap: null,
+      conditions: { lips: null },
       scale: { type: "measured", mmPerPixel: 0.5 },
-      estimates: [{ field: "face.intercanthalWidth", value: 32, learned: true }],
+      estimates: [{ field: "face.intercanthalWidth", value: 32, foreshortening: 1, learned: true }],
       omissions: [{ field: "face.mouth.upperVermilionHeight", reason: "depth" }],
     });
     assert.ok(portrait);
-    assert.doesNotMatch(neutral.author.identity, /automovie-portrait|corrected|mmPerPixel/);
+    assert.doesNotMatch(neutral.author.identity, /automovie-photo-fit|corrected|mmPerPixel/);
     assert.deepEqual(await Photo.portraitEvidence(neutral.author, portrait.document), portrait);
     const change = await resolvePhotoParameters(JSON.stringify({
       ...neutral.parameters, head: { ...head, face: { ...head.face, intercanthalWidth: 33 } },
@@ -66,7 +66,7 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     assert.equal(await Photo.portraitEvidence(change.author, portrait.document), null);
     const retained = await Photo.portraitEvidence(change.author, portrait.document, neutral.author);
     assert.ok(retained);
-    assert.deepEqual(retained.fields, [{ field: "face.mouth.upperVermilionHeight", source: "depth" }]);
+    assert.deepEqual(retained.fields, [{ field: "face.mouth.upperVermilionHeight", source: "depth", dependsOn: [] }]);
     assert.deepEqual(await Photo.portraitEvidence(change.author, retained.document), retained);
     if (resolved.estimate) {
       const replay = await resolvePhotoParameters(neutral.author.identity, resolved.estimate.identity);

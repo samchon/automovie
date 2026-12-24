@@ -110,9 +110,7 @@ test("detached edits refuse before construction, while missing registration repo
   assert.ok(encoded.errors.every((error) => error.producer === "human.encodeSkin"));
   assert.deepEqual(encoded.errors.map(({ segments, reason }) => ({ segments, reason })),
     missing.errors.map(({ segments, reason }) => ({ segments, reason })));
-  assert.ok(encoded.errors.some(({ segments }) => segments.at(-1) === "hands"));
-  assert.ok(encoded.errors.some(({ segments }) => segments.at(-1) === "feet"));
-  assert.equal(encoded.errors.some((error) => error.reason.includes("upperChest")), false);
+  assert.deepEqual(encoded.errors.map(({ segments }) => segments), [["human", "observations"]]);
 });
 
 test("one generated calibration straightens the native limbs and maps their bind points into T", (): void => {
@@ -170,10 +168,13 @@ test("one generated calibration straightens the native limbs and maps their bind
   assert.equal(queries.executions("human.parameterRig"), 3);
   assert.equal(queries.executions("human.skin"), 0);
 
-  const encoded = queries.encode(context, structuredClone(prepared));
+  // The edit above reached the skeleton of the first preparation.
+  const fresh = identify({ ...again.value, parameters: shape, construction });
+  assert.equal(fresh.identity, prepared.identity);
+  const encoded = queries.encode(context, structuredClone(fresh));
   assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
-  assert.ok(verifyHumanArchive(prepared, encoded.value.archive));
-  const drawn = queries.skin(context, prepared);
+  assert.ok(verifyHumanArchive(fresh, encoded.value.archive));
+  const drawn = queries.skin(context, fresh);
   assert.ok(drawn.success);
   assert.equal(drawn.value.skeleton, again.value.skeleton);
   assert.equal(drawn.value.bind, encoded.value.identity);
@@ -193,9 +194,33 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.ok(wearer.value.vertices.length < wearer.value.neutral.positions.length / 3);
   assert.ok(wearer.value.neutral.indices.length > 0);
   assert.equal("accepts" in wearer.value.neutral, false);
+  // Bone frames of the native skin stand on its own joints, and the ankle's place
+  // in the shin leads to the ankle of this skin, which stands wider than the knee.
+  const { frames, joints: landmarks } = wearer.value.neutral;
+  assert.ok(frames);
+  for (const [bone, frame] of Object.entries(frames))
+    assert.ok(V.distance(frame.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
+  for (const side of ["left", "right"] as const) {
+    const knee = landmarks[`${side}LowerLeg`]!;
+    const ankle = landmarks[`${side}Foot`]!;
+    const { translation } = input.skeleton!.bones.find(({ bone }) => bone === `${side}Foot`)!.rest;
+    const shin = Q.rotateVector(frames[`${side}LowerLeg`]!.rotation, translation);
+    assert.ok(V.distance(V.add(knee, shin), ankle) < 1e-9, side);
+    assert.ok(Math.abs(ankle.z) > Math.abs(knee.z) + 0.001);
+  }
   const drawOnly = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
   assert.ok(queries.wearer(context, drawOnly).success);
   assert.equal(queries.executions("human.skinWearer"), 1);
+  // Between hips and chest the trunk is one closed outline inside the whole one.
+  const sections = queries.sections(context, input);
+  assert.ok(sections.success, sections.success ? "" : JSON.stringify(sections.errors));
+  const { floor, crown, cut } = sections.value;
+  const [hips, chest] = ["hips", "chest"].map((name) => 1000 * input.bind!.flatMap(({ stations }) => stations)
+    .find(({ joints }) => joints.some((joint) => joint === name))!.position.y);
+  assert.ok(floor < hips! && chest! < crown);
+  const [torso, whole] = [true, false].map((selected) => cut((hips! + chest!) / 2 - floor, selected, [[1, 0]]));
+  assert.deepEqual([torso!.outer.length, torso!.flags], [1, []]);
+  assert.ok(torso!.extremes![0]!.reach <= whole!.extremes![0]!.reach);
   assert.equal(queries.executions("human.skinSurface"), 1);
   assert.equal(queries.executions("human.skin"), 1);
   assert.equal(identity, input.identity);

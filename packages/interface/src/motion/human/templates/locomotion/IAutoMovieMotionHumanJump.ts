@@ -2,7 +2,12 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanJumpAirborne } from "./IAutoMovieMotionHumanJumpAirborne";
 
-/** Authoring parameters for jump operations. */
+/**
+ * Authoring parameters for jump operations.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanJump {
   /** A high-hands vertical contest driven from both feet on the court. */
   export interface IVerticalContest {

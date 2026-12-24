@@ -52,15 +52,15 @@ export function buildFluidSurface(
   > = new THREE.Mesh(geometry, material);
   const domain: string = props.surface.domain;
   mesh.name = `water:${domain}`;
-  const uploadPosition: (values: number[] | null) => void =
+  const uploadPosition: (values: ArrayLike<number> | null) => void =
     prepareFluidSurfaceAttribute(geometry, "position", 3);
-  const uploadNormal: (values: number[] | null) => void =
+  const uploadNormal: (values: ArrayLike<number> | null) => void =
     prepareFluidSurfaceAttribute(geometry, "normal", 3);
-  const uploadUv: (values: number[] | null) => void =
+  const uploadUv: (values: ArrayLike<number> | null) => void =
     prepareFluidSurfaceAttribute(geometry, "uv", 2);
   const uploadFlow: (values: number[] | null) => void =
     prepareFluidSurfaceAttribute(geometry, "aFlow", 2);
-  const uploadIndex: (values: number[] | null) => void =
+  const uploadIndex: (values: ArrayLike<number> | null) => void =
     prepareFluidSurfaceIndex(geometry);
   function upload(surface: IAutoMovieFluidSurface): void {
     if (surface.domain !== domain)

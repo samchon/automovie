@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -14,10 +15,10 @@ import { holdOutGraphicsMaterial } from "./holdOutGraphicsMaterial";
  * writes depth but no colour, through the shared material override, so a body,
  * a prop's case or a flame in front of a screen still hides it, and a marching
  * formation or a dual-quaternion skin holds out where the beauty pass draws it.
- * A blended material whose opacity is below one, such as a lantern's glass
- * globe, holds out only that opacity, as beauty shows a screen through it: its
- * holdout writes no depth and scales the stored colour and alpha beneath it by
- * one minus its opacity, so the straight colour is kept and the coverage drops.
+ * A material that lets light through, by an opacity below one or by
+ * transmission, such as a lantern's glass globe, holds out only the rest, as
+ * beauty shows a screen through it: its holdout writes no depth and scales the
+ * stored colour and coverage beneath it by the share that passes.
  * The graphics keep their own materials, exposure, tone curve and fog. The
  * scene's background is removed, so with a clear alpha of 0 a pixel's alpha is
  * the graphics' coverage. Because graphic materials blend colour by alpha onto
@@ -41,12 +42,13 @@ export function applyGraphicsMode(
     scene,
     "graphics",
     holdOutGraphicsMaterial,
-    (mesh: THREE.Mesh): boolean => graphics.has(mesh),
+    { keep: (mesh: THREE.Mesh): boolean => graphics.has(mesh) },
   );
   const background: THREE.Scene["background"] = scene.background;
   scene.background = null;
   return {
     mode: "graphics",
+    effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void => {
       scene.background = background;

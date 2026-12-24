@@ -4,6 +4,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
 /**
  * A kiss: the lips brought to a partner's region by leaning from the hips and
  * bending the neck, the feet where they stand.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanKiss {
   /** A participant of a jointly timed hand kiss. */

@@ -1,0 +1,60 @@
+/** What every loose part made of points states. */
+export interface IAutoMovieRigLooseMatter {
+  /** Id among links, sites and loose parts. */
+  readonly id: string;
+
+  /**
+   * Its points at rest as x, y, z in turn, metres, in the frame of the root
+   * link.
+   */
+  readonly rest: Float64Array;
+
+  /** Points that stay fixed to a link. An empty list lets the part go free. */
+  readonly fixed: readonly IAutoMovieRigLooseMatter.IFixed[];
+
+  /** Id of a material of the rig. */
+  readonly material: string;
+
+  /**
+   * Share of a remaining speed that is lost in a second by its own damping.
+   *
+   * @minimum 0
+   */
+  readonly damping: number;
+
+  /**
+   * Seconds by which its stress runs ahead of its strain, as in a Kelvin-Voigt
+   * solid: a strain `e` that changes at the rate `e'` is answered like
+   * `e + retardation · e'` at rest. It slows a change of shape in proportion to
+   * the stiffness, while `damping` takes a share of every speed. Both count.
+   * Absent, none.
+   *
+   * @minimum 0
+   */
+  readonly retardation?: number;
+
+  /**
+   * Strain beyond which it keeps part of a new shape. Absent, it always returns
+   * to its rest shape.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly yields?: number;
+
+  /**
+   * Strain beyond which it parts. Absent, it never parts.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly breaks?: number;
+}
+export namespace IAutoMovieRigLooseMatter {
+  /** Some points and the link that carries them. */
+  export interface IFixed {
+    /** The link. */
+    readonly link: string;
+
+    /** Numbers of the points. */
+    readonly points: Uint32Array;
+  }
+}

@@ -46,7 +46,8 @@ export function declareEnvironmentRide({
         car: CAR,
         at,
         ...platform,
-        finish: { color: "#b9b4a9" },
+        gap: 0,
+        finish: { color: "#b9b4a9", metallic: 0, roughness: 0.8 },
       }),
     ),
   };

@@ -4,7 +4,7 @@ import type { IAutoMovieFluidSurfaceBounds } from "./IAutoMovieFluidSurfaceBound
 /**
  * The derived free-surface geometry of one fluid state.
  *
- * FluidSurfaceGeometry derives positions, normals, UVs, flow and drawn bounds
+ * fluidSurfaceGeometry derives positions, normals, UVs, flow and drawn bounds
  * from the supplied domain/state and refuses a mismatched domain id. The viewer
  * copies numeric attributes into Float32 buffers rather than deriving another
  * surface; upload therefore preserves the authored projection path, not

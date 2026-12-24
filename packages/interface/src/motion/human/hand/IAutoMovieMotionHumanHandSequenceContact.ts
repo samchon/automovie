@@ -2,7 +2,12 @@ import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMot
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
-/** A digit's surface laid on a target at a sequence key. */
+/**
+ * A digit's surface laid on a target at a sequence key.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandSequenceContact {
   /** The variant's tag. */
   type: "contact";

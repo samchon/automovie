@@ -8,12 +8,14 @@ import type {
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
-import { VOLLEYBALL_NET_ANTENNA_ABOVE } from "./VOLLEYBALL_NET_ANTENNA_ABOVE";
-import { VOLLEYBALL_NET_SIDE } from "./VOLLEYBALL_NET_SIDE";
+import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
 
 /**
- * A net hung by its top at its class's height, an antenna over each side line
- * and round posts outside them.
+ * A net hung by its top at its class's height under its top band, an antenna over
+ * each side line and round posts outside them.
+ *
+ * @todo The compiler's `net` has no collider and no mass. One that has both
+ *   replaces the undrawn panel behind the meshes.
  */
 export function declareVolleyballNet(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
@@ -22,25 +24,32 @@ export function declareVolleyballNet(
   AutoMovieArchetypeVolleyballNet.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
+  const { side, antenna, band, pitch, twine } = {
+    ...VOLLEYBALL_NET_BUILD,
+    ...params.build,
+  };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const board = { dimension: "board" } as const;
   const post = { dimension: "post" } as const;
   const mass = { dimension: "mass" } as const;
   // The posts stand the drawn offset outside the side lines.
-  const stand = (toward: number) => ({ operator: "+", left: toward * VOLLEYBALL_NET_SIDE, right: { operator: "*", left: { dimension: "offset" }, right: toward } } as const);
+  const stand = (toward: number) => ({ operator: "+", left: toward * side, right: { operator: "*", left: { dimension: "offset" }, right: toward } } as const);
+  const foot = ({ operator: "-", left: height, right: board } as const);
+  const hem = ({ operator: "+", left: height, right: -band } as const);
+  const end = (toward: number) => ({ operator: "*", left: width, right: toward * 0.5 } as const);
   const sides = [
     {
       name: "left",
       site: "leftPost",
       post: stand(1),
-      sideline: VOLLEYBALL_NET_SIDE,
+      sideline: side,
     },
     {
       name: "right",
       site: "rightPost",
       post: stand(-1),
-      sideline: -VOLLEYBALL_NET_SIDE,
+      sideline: -side,
     },
   ] as const;
   return {
@@ -63,15 +72,39 @@ export function declareVolleyballNet(
         }),
       ),
       {
+        // Undrawn: it stops the ball and weighs behind the meshes.
         id: "net",
         color: "#1d1d1d",
         density: params.netDensity,
+        opacity: 0,
         shape: {
           type: "box",
           width,
           height: board,
           depth: params.meshDepth,
         },
+      },
+      {
+        id: "net-twine",
+        color: "#1d1d1d",
+        shape: {
+          type: "net",
+          corners: [
+            { x: end(-1), y: foot },
+            { x: end(1), y: foot },
+            { x: end(1), y: hem },
+            { x: end(-1), y: hem },
+          ],
+          pitch,
+          width: twine,
+          depth: twine,
+        },
+      },
+      {
+        id: "net-band",
+        color: "#f7f7f7",
+        density: params.netDensity,
+        shape: { type: "box", width, height: band, depth: params.meshDepth + 2 * twine },
       },
       ...sides.map(
         ({ name, sideline: x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
@@ -84,7 +117,7 @@ export function declareVolleyballNet(
             to: {
               part: "net",
               align: { y: "max" },
-              offset: { x, y: VOLLEYBALL_NET_ANTENNA_ABOVE },
+              offset: { x, y: antenna },
             },
           },
         }),
@@ -94,6 +127,10 @@ export function declareVolleyballNet(
       {
         parent: { part: null, offset: { y: height } },
         child: { part: "net", align: { y: "max" } },
+      },
+      {
+        parent: { part: null, offset: { y: height } },
+        child: { part: "net-band", align: { y: "max" } },
       },
     ],
     sites: [

@@ -1,15 +1,21 @@
-import {
-  type IAutoMovieQuadraticPolishingResult,
-  type IAutoMovieQuadraticRefinementInterval,
-  type IAutoMovieQuadraticRefinementOptions,
-  type IAutoMovieQuadraticRow,
-  type IAutoMovieQuadraticWorkingSetStep,
-  type IAutoMovieSolveQuadraticProgram,
-} from "@automovie/interface";
+import { type IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import { adjacentFloat64 } from "../../binary64/binary64Operations";
 import type { IQuadraticWorkingRow } from "./IQuadraticWorkingRow";
 import { solveQuadraticWorkingSetStep } from "./solveQuadraticWorkingSetStep";
+import type {
+  IAutoMovieQuadraticPolishingResult,
+} from "../../../math/algebra/IAutoMovieQuadraticPolishingResult";
+import type {
+  IAutoMovieQuadraticRefinementInterval,
+} from "../../../math/algebra/IAutoMovieQuadraticRefinementInterval";
+import type {
+  IAutoMovieQuadraticRefinementOptions,
+} from "../../../math/algebra/IAutoMovieQuadraticRefinementOptions";
+import type {
+  IAutoMovieQuadraticWorkingSetStep,
+} from "../../../math/algebra/IAutoMovieQuadraticWorkingSetStep";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Prepare a correction near an unchanged native primal and signed dual. When

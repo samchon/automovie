@@ -9,12 +9,11 @@ Read the required use, retained source and package contracts for import, model, 
 | The asset | Rig |
 | --- | --- |
 | Rigid parts on pivots | One node per part on its real pivot |
-| A humanoid | Skin bound to the shared Human skeleton that motion drives |
-| Other deforming body | Skin bound to the joints its motion drives |
+| Deforming body | Skin bound to the joints its motion drives, on the skeleton an installed package provides for that kind of body where one exists |
 
 Add no joint that nothing drives.
 
-Align added detail to the accepted skeleton's rest pose and joints. Change the character's proportions only on the user's choice. Hand the changed bone lengths over under [handoff](#handoff).
+Align added detail to the accepted skeleton's rest pose and joints. Change the body's proportions only on the user's choice. Hand the changed bone lengths over under [handoff](#handoff).
 
 ## Characterization
 
@@ -30,7 +29,7 @@ Keep rest construction separate from deformation. Apply each pose to the accepte
 
 <!-- @reference The [glTF skinning tutorial](https://github.com/KhronosGroup/glTF-Tutorials/blob/main/gltfTutorial/gltfTutorial_020_Skins.md) and [specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skins) distinguish the scene hierarchy, joint palette, inverse binds and current transforms. -->
 
-Bind in rest pose with limbs apart. Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
+Bind in rest pose with moving parts apart. Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
 
 Keep unknown joints and extra influences. A deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
 
@@ -50,7 +49,7 @@ Join loose deforming pieces or make them rigid attachments. Use the first applic
 
 ### Rig carried by the source
 
-Reuse a source rig when its joints map to the target. Request the nearest standard skeleton from a service. Check joint names, rest pose, extra joints and units.
+Reuse a source rig when its joints map to the target. When a service rigs the mesh, request the target skeleton or one whose joints map to it. If it offers neither, use the next weight source. Check joint names, rest pose, extra joints and units.
 
 ### Transfer from a rigged body
 
@@ -64,7 +63,7 @@ Compute the weights from the skeleton and the surface when the surface is one cl
 
 ### Learned rigging model
 
-Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy, such as [UniRig](https://github.com/VAST-AI-Research/UniRig), [Puppeteer](https://github.com/Seed3D/Puppeteer) or [RigAnything](https://arxiv.org/abs/2502.09615). Check licenses for code, weights and data before adopting a model.
+Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy under [3D models](diffusion/models.md#rigging-models). Check licenses for code, weights and data before adopting a model.
 
 When the model predicts joints before binding, correct the joints before adopting the skin. Hand the joint map to the motion owner under [handoff](#handoff).
 
@@ -74,18 +73,18 @@ When the model predicts joints before binding, correct the joints before adoptin
 
 Check the rest result first, then each required control alone, then combined poses and the shot sequence, under [correction rounds](../visual-debugging/correction-rounds.md).
 
-Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes shoulder and hip bends, twisting, hands and face, attachments and returns to rest.
+Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes bending, and twisting where the joint allows it, at every joint the use moves, each region that deforms without a joint, attachments and returns to rest.
 
 | Seen | Common cause |
 | --- | --- |
 | Rest mesh displaced or scattered | Wrong bind or doubled unit or axis map |
-| One limb drags another or the torso follows its arm | Crossed bind weights |
+| A part moves with a joint that is not its own | Crossed bind weights |
 | Joint pinches when twisting or bending | Linear blending's limit |
 | A piece left behind or torn off | A loose piece with no weights |
 
 For a joint that pinches flat, add a twist joint or compare the other skinning method.
 
-Look also for clothing or accessories passing through the body, and for normals or materials that change with the pose.
+Look also for attached or layered surfaces passing through what carries them, and for normals or materials that change with the pose.
 
 ### Skinning method and variants
 
@@ -96,8 +95,6 @@ Check the API's linear and dual-quaternion skinning support and scale limits. Wh
 Keep proportions and control identities stable across detail variants. Recheck weights, rig assumptions and attachments when topology or proportions change.
 
 ### Learned deformation
-
-<!-- @reference Unreal Engine 5.8, MLDeformerGeomCacheTrainingInputAnim.h pairs animation with target deformations. -->
 
 Consider a learned deformer only for a commissioned correction the supported rig cannot reproduce. Require paired poses and reference surfaces with verified usage rights and correspondence to the target mesh. Compare against the rig alone on withheld poses in the delivery tool. Report the residual error and the pose range tested.
 

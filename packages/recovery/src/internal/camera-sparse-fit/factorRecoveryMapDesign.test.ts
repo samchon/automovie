@@ -25,8 +25,4 @@ describe("factorRecoveryMapDesign", (): void => {
     assert.ok(Math.abs(factor.scales[1]! - Math.sqrt(32)) <= ORTHOGONAL_ROUNDING, "second column norm");
     assert.ok(Math.abs(factor.designRatio - 1) <= ORTHOGONAL_ROUNDING, "normalized rank");
   });
-
-  test("refuses an exhausted linear budget", (): void => {
-    assert.throws(() => factorRecoveryMapDesign(design, right, chart.minimumRatio, { ...chart.budget, maxLinearEntries: 11 }));
-  });
 });

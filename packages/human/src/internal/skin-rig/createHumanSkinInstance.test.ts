@@ -113,6 +113,29 @@ test("reading a mouth part does not project the whole body", (): void => {
   }
 });
 
+test("a pose passes the gate that motion passes", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
+  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, undefined);
+  const admits = (bone: AutoMovieHumanoidBone, flexion: number, abduction: number, twist: number): boolean =>
+    instance.applyPose({
+      skeleton: prepared.skeleton.id, root: null, joints: [{ bone, flexion, abduction, twist }],
+    }).success;
+  try {
+    assert.ok(admits("rightLowerLeg", 150, 0, 0));
+    // A locked axis stays at zero.
+    assert.ok(!admits("rightLowerLeg", 90, 0, 5));
+    assert.ok(!admits("rightLowerArm", 90, 5, 0));
+    // The raised humerus may not turn half a revolution about itself.
+    assert.ok(!admits("rightUpperArm", 180, 0, 0));
+    assert.ok(admits("rightUpperArm", 180, 0, -45));
+    // A flexed hip opens wider than a straight one.
+    assert.ok(!admits("rightUpperLeg", 0, 55, 0));
+    assert.ok(admits("rightUpperLeg", 90, 55, 0));
+  } finally {
+    instance.dispose();
+  }
+});
+
 test("binds each independent part only when first read", (): void => {
   const positions: number[] = teethPositions;
   const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
@@ -268,7 +291,8 @@ test("one expression table serves reconstruction and the final posed body", (): 
     },
   );
   const source: IAutoMovieMesh = base.bodyMesh;
-  const delta: number[] = source.positions.map(
+  const delta: number[] = Array.from(
+    source.positions,
     (_: number, i: number): number => i % 3 === 2 ? 0.02 : 0,
   );
   let reads: number = 0;

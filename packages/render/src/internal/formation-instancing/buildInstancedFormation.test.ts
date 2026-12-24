@@ -42,6 +42,8 @@ describe("buildInstancedFormation sparse matrices", (): void => {
         (part: string): string => "formation:sparse-matrices/slot/1/part/" + part,
       );
       assert.deepEqual(paths(2.5, 10), expected);
+      // The mask reads the member behind each instance, without the hero in slot 3.
+      assert.deepEqual([near.userData.automovieSlots, far.userData.automovieSlots], [[0, 1, 2], [0, 1, 2]]);
       assert.ok(Array.isArray(near.material));
       near.material[2]!.visible = false;
       assert.deepEqual(paths(2.5, 10), expected.slice(0, 2));
@@ -90,7 +92,7 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       assert.equal(near.visible, true);
       assert.equal(far.visible, false);
       assert.equal(hero.visible, true);
-      assert.deepEqual(runtime.stats.visible, { hero: 1, near: 3, far: 0 });
+      assert.deepEqual([runtime.stats.visible, runtime.stats.visibleHeroes], [{ near: 3, far: 0 }, 1]);
       assert.deepEqual(readSlot(near, 1), [3, 0, 0, 1]);
       assert.deepEqual(readSlot(far, 1), [3, 0, 0, 1]);
 
@@ -100,10 +102,10 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       draw(2.5, 30);
       assert.equal(near.visible, false);
       assert.equal(far.visible, true);
-      assert.deepEqual(runtime.stats.visible, { hero: 1, near: 0, far: 3 });
+      assert.deepEqual([runtime.stats.visible, runtime.stats.visibleHeroes], [{ near: 0, far: 3 }, 1]);
       draw(3);
       draw(2.75);
-      assert.deepEqual(runtime.stats.visible, { hero: 1, near: 3, far: 0 });
+      assert.deepEqual([runtime.stats.visible, runtime.stats.visibleHeroes], [{ near: 3, far: 0 }, 1]);
       assert.deepEqual(near.instanceMatrix.array, nearMatrices);
       assert.deepEqual(far.instanceMatrix.array, farMatrices);
       assert.deepEqual(versions(near, far), heldVersions);
@@ -115,7 +117,7 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       assert.equal(runtime.stats.culled, 3);
       assert.deepEqual(versions(near, far), heldVersions);
       draw(2.5);
-      assert.deepEqual(runtime.stats.visible, { hero: 1, near: 3, far: 0 });
+      assert.deepEqual([runtime.stats.visible, runtime.stats.visibleHeroes], [{ near: 3, far: 0 }, 1]);
       assert.deepEqual(versions(near, far), heldVersions);
     } finally {
       runtime.dispose();
@@ -280,8 +282,8 @@ describe("buildInstancedFormation sparse matrices", (): void => {
           projectionRadii: new Map([["box", 0.25]]),
         });
       input.formation.lod = [
-        { ...originalTier, tier: "near", maxDistance: 25 },
-        { ...originalTier, tier: "far", maxDistance: null },
+        { ...originalTier, tier: "near", minimumPixels: 24, deadband: 0.1 },
+        { ...originalTier, tier: "far", minimumPixels: 0, deadband: 0 },
       ];
       input.heroObjects = new Map([["hero-lead", new THREE.Group()]]);
       const still: IAutoMovieFormationMotion["from"] = {
@@ -450,8 +452,8 @@ function prepareFixture(): IFormationFixture {
       projectionRadii: new Map([["box", 0.25]]),
     });
   input.formation.lod = [
-    { ...originalTier, tier: "near", maxDistance: 10 },
-    { ...originalTier, tier: "far", maxDistance: null },
+    { ...originalTier, tier: "near", minimumPixels: 24, deadband: 0.1 },
+    { ...originalTier, tier: "far", minimumPixels: 0, deadband: 0 },
   ];
   const hero: THREE.Group = new THREE.Group();
   input.heroObjects = new Map([["placed-hero", hero]]);
@@ -631,7 +633,7 @@ describe("hero frustum", (): void => {
     const visible = (): [boolean, boolean, number] => [
       left.visible,
       right.visible,
-      runtime.stats.visible.hero,
+      runtime.stats.visibleHeroes,
     ];
     try {
       camera.lookAt(0, 0, 0);

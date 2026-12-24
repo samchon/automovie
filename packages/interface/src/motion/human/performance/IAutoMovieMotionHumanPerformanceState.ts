@@ -42,6 +42,10 @@ import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHuma
  * signatures expose this shared state contract transitively, while
  * AutoMovieMotionHumanPerformance remains the normal author-facing entry
  * point.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPerformanceState {
   /** The resolved schedule. */

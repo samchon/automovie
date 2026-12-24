@@ -2,6 +2,7 @@ import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { motionSession } from "../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../human/chain/AutoMovieMotionHumanChain";
@@ -10,8 +11,11 @@ import { AutoMovieMotionHumanAffordance } from "./AutoMovieMotionHumanAffordance
 test("the same moving door site controls the reach and grip", () => {
   const compiler = motionSession();
   const door = AutoMovieArchetypeDoor.create({
+    kind: "hinged",
+    hinge: "right",
+    hardware: "lever",
     id: "door",
-    location: { file: "AutoMovieMotionHumanAffordance.declarations.test.ts", line: 12, column: 16 },
+    location: here(),
   }, 1);
   const reader = compiler.model.prepare(door, { tables: ["site"], sites: ["pull"] });
   if (!reader.success) assert.fail(JSON.stringify(reader.errors));
@@ -64,6 +68,34 @@ test("an inserted tip either comes back in custody or is placed at depth", () =>
     const stroke = play.binding?.timing?.phases[1]?.length;
     assert.ok(typeof stroke === "object" && stroke.type === "operation");
     assert.equal(stroke.end, withdraws ? undefined : "home1");
+  }
+});
+
+test("a tip goes in and out as often as it is told, and a seated one comes along the axis from the stated distance", () => {
+  const insertion = {
+    type: "insert", prop: "file", tip: "tip", depth: 0.04, side: "right",
+    socket: { type: "site", entity: "block", site: "socket" },
+  } as const;
+  for (const strokes of [undefined, 1, 4]) {
+    const filed = AutoMovieMotionHumanAffordance.operate({
+      ...insertion, outcome: { type: "withdraw", ...(strokes === undefined ? {} : { strokes }) },
+    });
+    const [reach] = filed.binding?.groups?.operation ?? [];
+    assert.ok(reach?.type === "reachArm");
+    const stroke = reach.props.stages[1];
+    assert.ok(stroke?.type === "stroke");
+    assert.equal(stroke.count, strokes ?? 1);
+    const length = filed.binding?.timing?.phases[1]?.length;
+    assert.ok(typeof length === "object" && length.type === "operation" && length.operation.type === "of");
+    assert.equal(length.operation.props.count, strokes ?? 1);
+  }
+  for (const setback of [undefined, 0.03]) {
+    const seated = AutoMovieMotionHumanAffordance.operate({
+      ...insertion, outcome: { type: "seat", retreat: 0.06, ...(setback === undefined ? {} : { setback }) },
+    });
+    const [place] = seated.binding?.groups?.operation ?? [];
+    assert.ok(place?.type === "custodyPlace");
+    assert.deepEqual([place.props.setback, place.props.retreat], [setback ?? 0, 0.06]);
   }
 });
 

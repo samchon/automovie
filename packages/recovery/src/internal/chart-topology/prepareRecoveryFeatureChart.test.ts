@@ -37,8 +37,8 @@ describe("prepareRecoveryFeatureChart", (): void => {
     const limited: IAutoMovieRecoveryFeatureChartPreparation.IResult = prepareRecoveryFeatureChart({ ...strip, maxCharts: 1 });
     assert.deepEqual(limited.charts.map((chart) => chart.name), ["strip.feature.0"]);
     assert.deepEqual(
-      limited.unsupported.map((item) => [item.chart, item.reason]),
-      [["strip.feature.1", "feature-chart-work-prefix-exhausted"]],
+      limited.unsupported.map((item) => [item.chart, item.code, item.reason]),
+      [["strip.feature.1", "limit", "feature-chart-work-prefix-exhausted"]],
     );
     assert.throws(() => prepareRecoveryFeatureChart({ ...strip, maxCharts: -1 }), /explicit remaining chart budget/u);
   });

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -126,8 +127,6 @@ function syntheticLids(): {
     upper: Float64Array.from(upper),
     lower: Float64Array.from(lower),
     eyes,
-    head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!
-      .worldRotation,
   };
   const lids: IHumanLidRig | null = deriveHumanLidRig(input);
   assert.ok(lids !== null, "the synthetic lids rest on their globes");
@@ -135,7 +134,7 @@ function syntheticLids(): {
 }
 
 describe("deriveHumanLidRig", (): void => {
-  test("a clear lid skips globe probes while a piercing chord still projects", (): void => {
+  test("a clear lid reads the globe once a vertex while a piercing chord still projects", (): void => {
     // The section x + rho = R has its greatest radius at the pole.
     const radius: IHumanGlobeRadius = prepareHumanGlobeRadius([
       RADIUS, 0, 0, 0, RADIUS, 0, -RADIUS, 0, 0,
@@ -165,11 +164,12 @@ describe("deriveHumanLidRig", (): void => {
       },
     });
     project(samples, counted);
-    assert.equal(probes, 0);
+    // Each vertex is admitted by its own clearance, and no chord is probed.
+    assert.equal(probes, samples.size);
     const tip: AutoMovieVector3Tuple = samples.get(1)!.point;
     tip[0] = RADIUS / 2;
     project(samples, counted);
-    assert.ok(probes > 0);
+    assert.ok(probes > 2 * samples.size);
     assert.ok(nclose(tip[0], 1.1 * RADIUS, 1e-12));
   });
 
@@ -431,16 +431,18 @@ describe("deriveHumanLidRig", (): void => {
     return samples;
   }
 
-  test.each([0.5, 1])("a blink at %s carries the same share of each opening", (weight: number): void => {
+  // Each pair meets where the blink's share of the straight line between its
+  // two points points to. The lids turn there in proportion to the blink.
+  test.each([0.5, 1])("a blink at %s carries each pair its share of the way to its meeting", (weight: number): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
-    function elevation(v: number): number {
+    const share: number = HUMAN_LID_LAW.channels.blink.upper.flexion / HUMAN_LID_LAW.contact;
+    for (const [v, rest] of [[1, 0.1], [2, 0.3], [3, 0.1], [5, -0.1], [6, -0.3], [7, -0.1]] as const) {
+      const half: number = Math.abs(rest);
+      const meeting: number = Math.atan((1 - 2 * share) * Math.tan(half));
       const [x, y]: AutoMovieVector3Tuple = samples.get(v)!.point;
-      return Math.atan2(y, x);
+      assert.ok(nclose(Math.atan2(y, x), rest + weight * (meeting - rest), 1e-12),
+        `vertex ${v} at ${Math.atan2(y, x)} rad`);
     }
-    for (const [a, centre, b] of [[1, 2, 3], [5, 6, 7]] as const)
-      for (const v of [a, b])
-        assert.ok(nclose(elevation(v), elevation(centre) / 3, 1e-12),
-          `vertex ${v} at ${elevation(v)} rad, centre ${elevation(centre)} rad`);
   });
 
   test("the closed margins keep their order under independent rounding", (): void => {
@@ -1052,49 +1054,6 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("a full blink, squint and cheek raise slide the lid origins by the measured millimetres on a reference-size globe", (): void => {
-    const { rig, restBones, lids } = syntheticLids();
-    const skeleton: IAutoMovieSkeleton = {
-      ...rig.skeleton,
-      helpers: [...(rig.skeleton.helpers ?? []), ...lids.helpers],
-    };
-    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
-      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
-    const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
-      AutoMovieGeometrySkinning.prepareHelperLocals(lids.helpers);
-    const head: IAutoMovieResolvedBone = restBones.find(
-      (b: IAutoMovieResolvedBone): boolean => b.bone === "head",
-    )!;
-    for (const side of lids.sides) {
-      const left: boolean = side.eye === "leftEye";
-      for (const [channel, bone, row] of [
-        ["eyeBlink", side.upper, HUMAN_LID_LAW.channels.blink.upper],
-        ["eyeSquint", side.lower, HUMAN_LID_LAW.channels.squint.lower],
-        ["cheekSquint", side.lower, HUMAN_LID_LAW.channels.cheek.lower],
-      ] as const) {
-        const name: string = channel + (left ? "Left" : "Right");
-        const pose: IAutoMoviePose = add(
-          { skeleton: skeleton.id, root: null, joints: [] },
-          lids.expressionJoints.map(
-            (binding: IAutoMovieExpressionJoint): number => Number(binding.channel === name),
-          ),
-        );
-        const index: number = lids.helpers.findIndex(
-          (helper: IAutoMovieHelperBone): boolean => helper.bone === bone,
-        );
-        const p: IAutoMovieVector3 = world(head, locals(pose)[index]!).position;
-        // A 24 mm globe needs no rescaling. Allow 1 nm of transform roundoff.
-        const slide: IAutoMovieVector3 = row.slide!;
-        const dx: number = 1000 * (p.x - side.centre[0]);
-        const dy: number = 1000 * (p.y - side.centre[1]);
-        const dz: number = 1000 * (p.z - side.centre[2]);
-        assert.ok(nclose(dx, slide.x, 1e-6), `${name} moves ${dx} mm forward, expected ${slide.x}`);
-        assert.ok(nclose(dy, slide.y, 1e-6));
-        assert.ok(nclose(dz, left ? slide.z : -slide.z, 1e-6));
-      }
-    }
-  });
-
   test("each lid helper turns about its globe centre, keeping every point's distance to it", (): void => {
     const { restBones, lids, positions } = syntheticLids();
     const head: IAutoMovieResolvedBone = restBones.find(
@@ -1211,10 +1170,10 @@ describe("deriveHumanLidRig", (): void => {
       // A ten-degree turn stays clear of the stops and isolates each sign
       // of the source axes. Horizontal turns mirror across the face.
       for (const [flexion, twist, upper, lower] of [
-        [10, 0, 9.77, 5.78],
-        [-10, 0, -7.31, -3.29],
-        [0, 10, -0.18, 0.34],
-        [0, -10, -0.5, 0.03],
+        [10, 0, 10, 3.2],
+        [-10, 0, -10, -3.2],
+        [0, 10, 0, 0],
+        [0, -10, 0, 0],
       ] as const) {
         const pose: IAutoMoviePose = follow({
           skeleton: rig.skeleton.id,
@@ -1350,6 +1309,185 @@ describe("deriveHumanLidRig", (): void => {
         // The posterior band is allowed 0.05 mm of drift.
         assert.ok(drift <= 0.00005, `${side.eye} at blink ${blink} drifts ${drift * 1000} mm`);
       }
+    }
+  });
+
+  /**
+   * Bind the synthetic sheets with their channels carried by one skin vertex
+   * beyond each lid, and read the skin at any gaze and channels.
+   */
+  function bindLids(
+    fixture: ReturnType<typeof syntheticLids>,
+    channels: readonly string[],
+  ): (gaze: Partial<IAutoMovieJointPose>, open: readonly string[]) => {
+    skin: Float64Array;
+    bones: readonly IAutoMovieResolvedBone[];
+    /** What each driven key weighs. */
+    keys: [name: string, weight: number][];
+  } {
+    const { rig, restBones, lids }: ReturnType<typeof syntheticLids> = fixture;
+    const positions: number[] = [...fixture.positions];
+    const carried: IAutoMovieMeshMorphTarget[] = [];
+    for (const { eye, centre: [x, y, z] } of lids.sides) {
+      const far: number = positions.length / 3;
+      positions.push(x, y + 5 * RADIUS, z);
+      for (const channel of channels)
+        carried.push({
+          name: `${channel}${eye === "leftEye" ? "Left" : "Right"}`,
+          indices: [far],
+          positions: [0, 0.001, 0],
+          normals: null,
+        });
+    }
+    const count: number = positions.length / 3;
+    const skeleton: IAutoMovieSkeleton = { ...rig.skeleton, helpers: lids.helpers };
+    const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+      AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
+    const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+      Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
+    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const palette: AutoMovieSkinJoint[] = [
+      "head",
+      ...lids.helpers.map((h: IAutoMovieHelperBone): AutoMovieSkinJoint => h.bone),
+    ];
+    const boneIndices: number[] = new Array<number>(4 * count).fill(0);
+    const weights: number[] = new Array<number>(4 * count).fill(0);
+    for (let v: number = 0; v < count; ++v) weights[4 * v] = 1;
+    weighHumanLids(
+      lids, palette, boneIndices, weights,
+      { positions, indices: [], coordinates: new Array<number>(3 * count).fill(0), owners: ["head"] },
+      Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
+    );
+    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+      rig: lids, positions, palette, boneIndices, weights, method: "dual-quaternion",
+      head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
+      eyes: restBones, resolve, follow, skeleton, carried,
+      // Store sparse shifts directly. These checks read positions only.
+      shape: (
+        shift: Float64Array,
+        moved: readonly number[],
+      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => ({
+        indices: [...moved],
+        positions: moved.flatMap((v: number): number[] => [
+          shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
+        ]),
+        normals: new Array<number>(3 * moved.length).fill(0),
+      }),
+    });
+    const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
+        {
+          positions, indices: null, normals: null, uvs: null, targets,
+          skin: { joints: palette, boneIndices, weights, method: "dual-quaternion" },
+        },
+        restBones,
+        lids.helpers,
+      );
+    const read: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
+    return (gaze: Partial<IAutoMovieJointPose>, open: readonly string[]) => {
+      const level = (channel: string): number =>
+        open.some((name: string): boolean => channel.startsWith(name)) ? 1 : 0;
+      const pose: IAutoMoviePose = follow(add(
+        {
+          skeleton: skeleton.id,
+          root: null,
+          joints: lids.sides.map(({ eye }): IAutoMovieJointPose => ({
+            bone: eye, flexion: 0, abduction: null, twist: 0, ...gaze,
+          })),
+        },
+        lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number => level(row.channel)),
+      ));
+      const active: (number | undefined)[] = read(pose, level);
+      targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+        if (!target.driver) active[i] = level(target.name);
+      });
+      const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
+      return {
+        skin: skin(bones, new Float64Array(3 * count), active, pose.helpers),
+        bones,
+        keys: targets.flatMap(({ name, driver }: IAutoMovieMeshMorphTarget, i: number): [string, number][] =>
+          driver ? [[name, active[i] ?? 0]] : []),
+      };
+    };
+  }
+
+  test.each([
+    ["a raised gaze", { flexion: -HUMAN_EYE_TURN.up }, ["eyeBlink"]],
+    ["the widened eye", {}, ["eyeBlink", "eyeWide"]],
+  ] as const)("a blink against %s lays the lids where the blink alone does", (_: string, gaze, open): void => {
+    const fixture: ReturnType<typeof syntheticLids> = syntheticLids();
+    // A true sphere, unlike the sampled globe, asks nothing of the lids as the eye turns.
+    for (const side of fixture.lids.sides) {
+      side.radius = (): number => RADIUS;
+      side.gaps = new Float64Array(side.vertices.length).fill(0.0002);
+    }
+    const read: ReturnType<typeof bindLids> = bindLids(fixture, ["eyeBlink", "eyeWide"]);
+    const alone: Float64Array = read({}, ["eyeBlink"]).skin;
+    const mixed: Float64Array = read(gaze, open).skin;
+    for (const side of fixture.lids.sides)
+      for (const v of side.vertices)
+        for (let axis: number = 0; axis < 3; ++axis)
+          // Beyond the conforming band each of the two keys that the mixture
+          // adds drops shifts under 0.01 mm.
+          assert.ok(
+            nclose(mixed[3 * v + axis]!, alone[3 * v + axis]!, 2e-5),
+            `${side.eye} vertex ${v} axis ${axis}: ${mixed[3 * v + axis]} instead of ${alone[3 * v + axis]}`,
+          );
+  });
+
+  test("no key of the lids weighs anything at rest, and a blink starts none of the squint's", (): void => {
+    const read: ReturnType<typeof bindLids> = bindLids(syntheticLids(), ["eyeBlink", "eyeSquint"]);
+    const { keys } = read({}, []);
+    assert.ok(keys.length > 0);
+    assert.deepEqual(keys.filter(([, weight]): boolean => weight !== 0), []);
+    const lower: [string, number][] = read({}, ["eyeBlink"]).keys
+      .filter(([name]): boolean => /LowerLid_|_squintBlink$/.test(name));
+    assert.ok(lower.length > 0);
+    assert.deepEqual(lower.filter(([, weight]): boolean => weight !== 0), []);
+  });
+
+  test("a lowered inward gaze keeps the lids' clearance off a bulging cornea", (): void => {
+    const fixture: ReturnType<typeof syntheticLids> = syntheticLids();
+    /** A cornea 1 mm proud at the gaze, falling to the sclera about 40 degrees off it. */
+    const bulge = (cosine: number): number => RADIUS + 0.001 * Math.max(0, cosine) ** 8;
+    for (const side of fixture.lids.sides) {
+      side.radius = (x: number, y: number, z: number): number => bulge(x / Math.hypot(x, y, z));
+      side.gaps = Float64Array.from(side.vertices, (v: number): number => {
+        const [x, y, z]: AutoMovieVector3Tuple = [0, 1, 2].map(
+          (axis: number): number => fixture.positions[3 * v + axis]! - side.centre[axis]!,
+        ) as AutoMovieVector3Tuple;
+        return Math.hypot(x, y, z) - side.radius(x, y, z);
+      });
+    }
+    const read: ReturnType<typeof bindLids> = bindLids(fixture, []);
+    for (const side of fixture.lids.sides) {
+      const { skin, bones } = read(
+        {
+          flexion: HUMAN_EYE_TURN.down,
+          twist: side.eye === "leftEye" ? -HUMAN_EYE_TURN.inner : HUMAN_EYE_TURN.inner,
+        },
+        [],
+      );
+      const rest: IAutoMovieResolvedBone = fixture.restBones.find(({ bone }): boolean => bone === side.eye)!;
+      const turned: IAutoMovieResolvedBone = bones.find(({ bone }): boolean => bone === side.eye)!;
+      const { x, y, z, w }: IAutoMovieQuaternion = rest.worldRotation;
+      const gaze: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+        turned.worldRotation,
+        AutoMovieGeometryQuaternion.rotateVector({ x: -x, y: -y, z: -z, w }, { x: 1, y: 0, z: 0 }),
+      );
+      side.vertices.forEach((v: number, n: number): void => {
+        const px: number = skin[3 * v]! - side.centre[0];
+        const py: number = skin[3 * v + 1]! - side.centre[1];
+        const pz: number = skin[3 * v + 2]! - side.centre[2];
+        const reach: number = Math.hypot(px, py, pz);
+        const gap: number = reach - bulge((px * gaze.x + py * gaze.y + pz * gaze.z) / reach);
+        assert.ok(
+          nclose(gap, side.gaps[n]!, 1e-9),
+          `${side.eye} vertex ${v} stands ${gap * 1000} mm off the globe instead of ${side.gaps[n]! * 1000}`,
+        );
+      });
     }
   });
 
@@ -1494,7 +1632,6 @@ describe("blendHumanSkinMotions", (): void => {
       upper,
       lower,
       eyes: [{ bone: "leftEye", rest: eyeRest, centre, globe }],
-      head: { x: 0, y: 0, z: 0, w: 1 },
     });
     assert.ok(rig !== null);
     assert.equal(rig.sides[0]!.vertices.length, 4);

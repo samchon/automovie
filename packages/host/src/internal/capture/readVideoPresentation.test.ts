@@ -6,12 +6,17 @@ import { readVideoPresentation } from "./readVideoPresentation.ts";
 
 describe("readVideoPresentation", () => {
   const digest: string = "a".repeat(64);
-  const log: string = [
-    "Stream mapping:",
-    "  Stream #0:2 -> #0:0 (h264 (native) -> png (native))",
-    "[Parsed_showinfo_1 @ trace] config in time_base: 1/1000, frame_rate: 10/1",
-    "[Parsed_showinfo_1 @ trace] n: 0 pts: -500 pts_time:-0.5",
-    "[Parsed_showinfo_1 @ trace] n: 1 pts: 800 pts_time:0.8",
+  // The form of FFmpeg 6.1.1.
+  const clock: string = [
+    "#software: Lavf60.16.100",
+    "#tb 0: 1/1000",
+    "#media_type 0: video",
+    "#codec_id 0: rawvideo",
+    "#dimensions 0: 64x48",
+    "#sar 0: 1/1",
+    "0,       -500,       -500,      100,     4608, 0x2f4ccb35",
+    "0,        800,        800,      100,     4608, 0x92b9cca6",
+    "",
   ].join("\n");
 
   test("keeps signed input ticks and maps output rows to the selected input indices", () => {
@@ -25,24 +30,22 @@ describe("readVideoPresentation", () => {
         { frame: 4, ticks: 800 },
       ],
     };
-    assert.deepEqual(readVideoPresentation(log, 2, digest, [3, 4]), expected);
+    assert.deepEqual(readVideoPresentation(clock, 2, digest, [3, 4]), expected);
   });
 
-  test("refuses a different stream, incomplete selection and invalid timing rows", () => {
-    const cases: readonly [string, number, readonly number[], RegExp][] = [
-      [log, 0, [3, 4], /did not confirm the selected video stream/u],
-      [log, 2, [3, 4, 5], /does not cover the complete selection/u],
-      [log.replace("n: 1", "n: 3"), 2, [3, 4], /invalid presentation ticks/u],
-      [
-        log.replace("800 pts_time", "NOPTS pts_time"),
-        2,
-        [3, 4],
-        /invalid presentation ticks/u,
-      ],
+  test("refuses a missing or doubled time base, an incomplete selection and invalid timing rows", () => {
+    const cases: readonly [string, readonly number[], RegExp][] = [
+      [clock.replace("#tb 0: 1/1000", ""), [3, 4], /do not share one exact/u],
+      [clock.replace("1/1000", "0/1000"), [3, 4], /do not share one exact/u],
+      [`#tb 0: 1/90\n${clock}`, [3, 4], /do not share one exact/u],
+      [clock, [3, 4, 5], /does not cover the complete selection/u],
+      [clock, [3], /does not cover the complete selection/u],
+      [clock.replace("0,        800", "1,        800"), [3, 4], /invalid presentation ticks/u],
+      [clock.replaceAll("800", "NOPTS"), [3, 4], /invalid presentation ticks/u],
     ];
-    for (const [input, stream, selected, reason] of cases) {
+    for (const [input, selected, reason] of cases) {
       const receipt: IAutoMovieCaptureVideoSource.IPresentation =
-        readVideoPresentation(input, stream, digest, selected);
+        readVideoPresentation(input, 2, digest, selected);
       assert.ok(!receipt.success);
       assert.match(receipt.reason, reason);
     }

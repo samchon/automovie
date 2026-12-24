@@ -23,6 +23,8 @@ import { displayTime } from "./displayTime";
 import { exactSeconds } from "./exactSeconds";
 import { frameIndex } from "./frameIndex";
 import { frameTime } from "./frameTime";
+import { isTransitionCurve } from "./isTransitionCurve";
+import { layoutLayers } from "./layoutLayers";
 import { scaleTime } from "./scaleTime";
 import { subtractTime } from "./subtractTime";
 
@@ -84,6 +86,9 @@ export function layoutEdit(
         span === Infinity
       )
         fault(i, "transition", transition, "Invalid transition or missing next play.", "Join consecutive plays with nonnegative handles of positive total length.");
+      if (transition.curve && !isTransitionCurve(transition.curve))
+        fault(i, "transition", transition.curve, "Invalid weights over the overlap.",
+          "Give increasing keys from 0 to 1 whose two weights are nonnegative and add up to at most 1.");
     }
     const failure: ReturnType<typeof playFailure> | undefined = failures?.get(i);
     if (failure) {
@@ -147,11 +152,6 @@ export function layoutEdit(
         handle.inOffset + handle.outOffset < Infinity &&
         subtractTime(active, addTime(exactSeconds(handle.inOffset), exactSeconds(handle.outOffset))).n <= 0n)
         fault(i, "transition", handle, "The blend consumes a whole active play.", "Shorten the transition.");
-    if (previous && transition && previous.outOffset >= 0 && transition.inOffset >= 0 &&
-        // Detect overflow of consecutive blend overlap sum.
-        (previous.outOffset + transition.inOffset === Infinity ||
-        subtractTime(played, addTime(exactSeconds(previous.outOffset), exactSeconds(transition.inOffset))).n < 0n))
-      fault(i, "transition", transition, "Three pictures would be active together.", "Keep consecutive blends disjoint.");
     spans.push({
       start, end: cursor, activeStart, activeEnd, offset, speed, origin: source.start, markers: source.markers ?? [],
       entry: {
@@ -190,5 +190,12 @@ export function layoutEdit(
       }
       boundaries.set(index, time);
     }
-  return { success: true, value: { display, spans, count, boundaries } };
+  if (!sequence.layers?.length) return { success: true, value: { display, spans, layers: [], count, boundaries } };
+  const layers: ReturnType<typeof layoutLayers> =
+    layoutLayers(sequence.layers, sources, { display, spans, count, boundaries });
+  if (!layers.success) return layers;
+  return { success: true, value: { spans, layers: layers.value, count, boundaries, display: { ...display,
+    layers: sequence.layers.map(({ id }, i: number): IAutoMovieSequenceDisplay.ILayer => ({ id,
+      clips: layers.value.flatMap(({ segments, entry }) => segments[1] === i && entry.type === "play" ? [entry] : []) })),
+  } } };
 }

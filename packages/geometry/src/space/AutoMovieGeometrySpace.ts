@@ -6,8 +6,9 @@ import {
   type IAutoMovieFootprint,
   type IAutoMovieFootprintInteriorPoint,
   type IAutoMovieFootprintRing,
+  type IAutoMovieHeightRule,
   type IAutoMovieHeightSurface,
-  type IAutoMoviePlanarPoint,
+  type IAutoMovieVector2,
   type IAutoMoviePreparedSpace,
   type IAutoMoviePreparedSurface,
   type IAutoMovieSpace,
@@ -19,10 +20,11 @@ import { planarCross } from "../internal/planar-intersection/planarCross";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground/slopeBetween";
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../math/algebra/AutoMovieGeometryVector3";
-import { AutoMovieGeometryFootprintEpsilon } from "./AutoMovieGeometryFootprintEpsilon";
+import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
@@ -58,7 +60,7 @@ export namespace AutoMovieGeometrySpace {
       {
         outer: footprint.outer.plan,
         holes: footprint.holes.map(
-          (hole: IAutoMovieFootprintRing): readonly IAutoMoviePlanarPoint[] =>
+          (hole: IAutoMovieFootprintRing): readonly IAutoMovieVector2[] =>
             hole.plan,
         ),
       },
@@ -162,23 +164,21 @@ export namespace AutoMovieGeometrySpace {
         Math.abs(maxX),
         Math.abs(maxZ),
       ) <= safeMagnitude;
+    const rim: number = placeWeldDistance(ring.points.map(({ x, z }) => ({ x, z })));
     return (x: number, z: number): AutoMovieRingPlacement => {
+      const near: number = Math.max(rim, placeWeldDistance([{ x, z }]));
       const missesRim: boolean =
         bounded &&
-        (minX - x > AutoMovieGeometryFootprintEpsilon ||
-          x - maxX > AutoMovieGeometryFootprintEpsilon ||
-          minZ - z > AutoMovieGeometryFootprintEpsilon ||
-          z - maxZ > AutoMovieGeometryFootprintEpsilon) &&
+        (minX - x > near ||
+          x - maxX > near ||
+          minZ - z > near ||
+          z - maxZ > near) &&
         Math.max(Math.abs(x), Math.abs(z)) <= safeMagnitude;
       if (!missesRim) {
         const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
         for (const closest of nearest) {
-          const near: IAutoMovieVector3 = closest(probe);
-          if (
-            Math.hypot(x - near.x, z - near.z) <=
-            AutoMovieGeometryFootprintEpsilon
-          )
-            return "boundary";
+          const foot: IAutoMovieVector3 = closest(probe);
+          if (Math.hypot(x - foot.x, z - foot.z) <= near) return "boundary";
         }
       }
       return AutoMovieGeometryPlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)
@@ -372,8 +372,7 @@ export namespace AutoMovieGeometrySpace {
   /**
    * Prepare a surface's height in metres at finite world XZ points.
    *
-   * Supply an admitted height rule or the legacy anchor and ramp inputs. A
-   * height rule takes precedence when present. The lattice reader interpolates
+   * Supply an admitted height rule. The lattice reader interpolates
    * between stored knots and clamps coordinates outside its extent. If a
    * lattice sample is missing, it contributes zero to the interpolation.
    * Use `prepareSurfaceContains` separately when the query must lie in a
@@ -383,6 +382,18 @@ export namespace AutoMovieGeometrySpace {
     surface: IAutoMovieHeightSurface,
   ): (x: number, z: number) => number {
     return prepareSurfaceGround(surface);
+  }
+
+  /**
+   * The height rule of a ramp: the plane that climbs from one point to another
+   * and stays level across that direction. Refuses two points at one place on
+   * the ground plan.
+   */
+  export function slopeBetween(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): IAutoMovieHeightRule.IPlane {
+    return internalSlopeBetween(from, to);
   }
 }
 

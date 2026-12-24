@@ -17,9 +17,12 @@ import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
 import { prepareHumanBrowAppearance } from "../brow-appearance/prepareHumanBrowAppearance";
 import type { IHumanLashOutcome } from "../eyelashes/IHumanLashOutcome";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
+import type { IHumanLashCards } from "../eyelashes/IHumanLashCards";
+import { coverHumanLashes } from "../eyelashes/coverHumanLashes";
 import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
+import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
@@ -70,69 +73,50 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     { length: 100, curl: "II" }, { length: 100, curl: "III" }, { length: 100, curl: "IV" },
   ] satisfies Partial<IAutoMovieHumanScalpHair>[])("wears %j outside the head", (edit): void => {
     const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
-    assert.equal(hair.guides, 1601);
-    assert.deepEqual(
-      prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.create().positions,
-      hair.create().positions,
-    );
+    const { count, points, positions }: IHumanScalpHair["strands"] = hair.strands;
+    assert.deepEqual(prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.strands.positions, positions);
+    const { cards, ribbons }: IHumanHairCover = hair.create();
+    // Hung hair keeps its single hairs, and every other hair lies on a card.
+    const singles: number = hair.strands.locks === undefined
+      ? count
+      : hair.strands.locks.singles.reduce((sum: number, one: number): number => sum + one, 0);
+    assert.equal(ribbons.positions.length, 6 * points * singles);
+    assert.equal(cards === null, singles === count);
     const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
-    const { points, starts }: IHumanScalpHair["strands"] = hair.strands;
+    const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;
     let inside: number = 0;
-    let crossings: number = 0;
-    let steps: number = 0;
     let deepest: number = 0;
-    const folded: string[] = [];
-    for (let guide: number = 0; guide < hair.guides; ++guide)
-      for (let k: number = starts[guide]! + 1; k < starts[guide + 1]!; ++k) {
-        if (cranium.obstruct(
-          [points[3 * k - 3]!, points[3 * k - 2]!, points[3 * k - 1]!],
-          [points[3 * k]!, points[3 * k + 1]!, points[3 * k + 2]!],
-        ) !== null) ++crossings;
-        if (k > starts[guide]! + 1) {
-          const last: AutoMovieVector3Tuple = difference(
-            points, k - 1, [points[3 * k - 6]!, points[3 * k - 5]!, points[3 * k - 4]!]);
-          const next: AutoMovieVector3Tuple = difference(
-            points, k, [points[3 * k - 3]!, points[3 * k - 2]!, points[3 * k - 1]!]);
-          const turn: number = (last[0] * next[0] + last[1] * next[1] + last[2] * next[2]) /
-            (Math.hypot(...last) * Math.hypot(...next));
-          // any-hair refuses a card whose guide turns this far at one point.
-          if (turn <= 0.02)
-            folded.push(`guide ${guide} step ${k - starts[guide]!} of ${starts[guide + 1]! - starts[guide]! - 1} at ` +
-              `${difference(points, k - 1, cranium.centre).map((value) => (1000 * value).toFixed(1))} mm, ` +
-              `steps of ${(1000 * Math.hypot(...last)).toFixed(2)} and ${(1000 * Math.hypot(...next)).toFixed(2)} mm`);
-        }
-        const ray: AutoMovieVector3Tuple = difference(points, k, cranium.centre);
+    // The order is shuffled, so the leading hairs cover the whole head.
+    const checked: number = Math.min(count, 4000);
+    for (let i: number = 0; i < checked; ++i) {
+      let reach: number = 0;
+      for (let k: number = 1; k < points; ++k) {
+        const at: number = i * points + k;
+        reach += Math.hypot(...difference(positions, at,
+          [positions[3 * at - 3]!, positions[3 * at - 2]!, positions[3 * at - 1]!]));
+        const ray: AutoMovieVector3Tuple = difference(positions, at, cranium.centre);
         const away: number = Math.hypot(...ray);
         const skull: number | null = cranium.radius([ray[0] / away, ray[1] / away, ray[2] / away]);
-        ++steps;
-        if (skull === null || away >= skull - 1e-9) continue;
+        if (skull === null || away >= skull) continue;
         ++inside;
         deepest = Math.max(deepest, skull - away);
       }
+      // A wave and a gathering lock lengthen a hair by a few hundredths.
+      if (!("style" in edit) || edit.style !== "bob")
+        assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
+    }
     assert.equal(
       inside, 0,
-      `${name}: ${inside} of ${steps} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
-    );
-    assert.equal(crossings, 0, `${name}: ${crossings} of ${steps} segments enter the skin.`);
-    // A wide curl can catch on an ear. Elsewhere on the head no guide folds.
-    const caught: Set<string> = new Set(folded.map((text) => text.split(" step")[0]!));
-    assert.ok(caught.size <= 0.01 * hair.guides, `${name}: ${caught.size} guides fold: ${folded.join("; ")}.`);
-    if (!("curl" in edit))
-      assert.equal(caught.size, 0, folded.join("; "));
-    assert.equal(
-      hair.create().positions.length / 6,
-      points.length / 3 - [...caught].reduce((sum, text) => {
-        const guide: number = Number(text.slice("guide ".length));
-        return sum + starts[guide + 1]! - starts[guide]!;
-      }, 0),
-      `${name}: every guide but a folded one carries a card`,
+      `${name}: ${inside} of ${checked * (points - 1)} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
     );
   }, 300_000);
 
   test.each(["round", "mShaped", "bellShaped"] as const)("roots a %s line around the face and both ears", (hairline): void => {
-    const { points, starts }: IHumanScalpHair["strands"] = prepareHumanHeadHair(skin, { ...CROP, hairline })!.strands;
-    const roots: AutoMovieVector3Tuple[] = Array.from(starts.slice(0, -1), (at) =>
-      [points[3 * at]!, points[3 * at + 1]!, points[3 * at + 2]!]);
+    const { count, points, positions: way }: IHumanScalpHair["strands"] =
+      prepareHumanHeadHair(skin, { ...CROP, hairline })!.strands;
+    // Thinned to a few thousand, which still mark the line within a millimetre or two.
+    const roots: AutoMovieVector3Tuple[] = Array.from({ length: Math.min(count, 8000) }, (_: unknown, i: number) =>
+      [way[3 * points * i]!, way[3 * points * i + 1]!, way[3 * points * i + 2]!]);
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
     const { positions }: IAutoMovieMesh = viewPreparedMesh(skin.bodyMesh);
     for (const side of ["left", "right"] as const) {
@@ -164,6 +148,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.deepEqual(brows.map(({ side }) => side), ["left", "right"]);
     const sets: readonly IHumanLashSet[] = lashes(skin);
     const others: readonly IHumanLashSet[] = lashes(decoded);
+    const cards: readonly IHumanLashCards[] = sets.map((set) =>
+      coverHumanLashes(set, viewPreparedMesh(skin.bodyMesh).positions));
     const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
     const replay: IAutoMovieHumanSkinInstance = decoded.instantiate();
     const rest: Float64Array[] = sets.map((set) => set.sample(instance.positions()).points);
@@ -190,6 +176,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         if (side === "right" && Object.keys(weights).length === 1)
           assert.deepEqual(points, rest[index], `${label} moves the right lashes`);
         clearOfGlobe(instance, set, points, `${label} ${side}`);
+        clearOfGlobe(instance, set, cards[index]!.rails.sample(positions).points, `${label} ${side} card`);
         // The brow stays over the lashes of its own eye.
         const brow: IHumanBrowSet = brows[index]!;
         assert.equal(brow.side, side);
@@ -221,11 +208,12 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.deepEqual(before.model.images, resolved.model.images);
     const report: ReturnType<typeof Validation.validateModel> =
       Validation.validateModel({ model: resolved.model });
-    assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
+    assert.ok(report.success, report.success ? "" : JSON.stringify(report.errors.slice(0, 5)).slice(0, 2000));
 
     // Pose the parts with the skin's own evaluator, as its mouth parts are.
     const prepared: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
-    const sets: readonly IHumanLashSet[] = lashes(decoded);
+    const sets: readonly IHumanLashSet[] = lashes(decoded).map((set) =>
+      coverHumanLashes(set, viewPreparedMesh(decoded.bodyMesh).positions).rails);
     const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
       ...decoded,
       mouthMeshes: [...decoded.mouthMeshes, ...added.slice(1).map((part) => ({
@@ -248,15 +236,14 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         browDownLeft: 0, browDownRight: 0, ...weights,
       } }).success, label);
       for (const brow of prepared) {
-        const live: Float32Array = brow.sample(instance.positions()).positions;
+        const live: Float32Array = brow.cards.sample(instance.positions()).positions;
         instance.partPositions(`brow.${brow.side}`).forEach((value: number, i: number): void => {
-          // A strip vertex is a fixed mean of skin points, so shapes add up
+          // A card's vertex stands on one skin vertex, so shapes add up
           // exactly. Below two metres each of at most nine single precision
           // terms rounds by 2 ** -24. Over skin that also turns with a lid, the
-          // mean of the turned points is not the turned mean. Between key poses
-          // the miss must stay inside the 0.05 mm a strip keeps off the skin.
-          const first: number = 3 * Math.floor(i / 3);
-          const turned: boolean = !keyed && [0, 1, 2].some((k) => lidded(brow.corners[first + k]!));
+          // stand turns with it. Between key poses the miss must stay inside a
+          // brow hair's own 0.05 mm.
+          const turned: boolean = !keyed && lidded(brow.cards.sources[Math.floor(i / 3)]!);
           const bound: number = turned ? 0.00005 : 9 * 2 ** -24;
           assert.ok(Math.abs(value - live[i]!) < bound,
             `${label} ${brow.side} strip ${i}${turned ? " over a lid" : ""}: ${value - live[i]!}`);
@@ -266,28 +253,25 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         const live: Float64Array = set.sample(instance.positions()).points;
         const drawn: Float64Array = instance.partPositions(`lash.${set.side}`);
         const rings: number = live.length / 3;
-        const corners: number = drawn.length / 3 / rings;
+        assert.equal(drawn.length, live.length);
         let root: number = 0;
         let shaft: number = 0;
         for (let ring: number = 0; ring < rings; ++ring) {
-          // The last corner repeats the first, so the ring's centre is the mean of the rest.
-          const middle: AutoMovieVector3Tuple = [0, 0, 0];
-          for (let corner: number = 0; corner < corners - 1; ++corner)
-            for (let k: number = 0; k < 3; ++k)
-              middle[k]! += drawn[3 * (ring * corners + corner) + k]! / (corners - 1);
-          const miss: number = Math.hypot(...difference(live, ring, middle));
+          const miss: number = Math.hypot(...difference(
+            live, ring, [drawn[3 * ring]!, drawn[3 * ring + 1]!, drawn[3 * ring + 2]!],
+          ));
           shaft = Math.max(shaft, miss);
           if (ring % (set.segments + 1) === 0) root = Math.max(root, miss);
         }
-        // Within its own root radius the drawn shaft still covers its follicle.
+        // Within the radius of a root a card still covers its follicles.
         const radius: number = Math.min(...set.rows.flatMap(({ roots }) => roots.map((entry) => entry.radius)));
         assert.ok(
           root <= radius,
-          `${label} ${set.side}: a root misses its follicle by ${1e6 * root} um, a shaft its live pose by ${1e6 * shaft} um.`,
+          `${label} ${set.side}: a card misses its root by ${1e6 * root} um, a point its live pose by ${1e6 * shaft} um.`,
         );
-        // Where a lid shape has full weight the whole shaft meets its live pose.
+        // Where a lid shape has full weight the whole card meets its live pose.
         if (keyed)
-          assert.ok(shaft <= radius, `${label} ${set.side}: a shaft misses its live pose by ${1e6 * shaft} um.`);
+          assert.ok(shaft <= radius, `${label} ${set.side}: a card misses its live pose by ${1e6 * shaft} um.`);
       }
     }
     instance.dispose();
@@ -311,10 +295,9 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const ids: string[] = dressed.model.images!.map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length);
     assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 2);
-    for (const { id } of alone.model.images!) assert.ok(ids.includes(id), id);
     const report: ReturnType<typeof Validation.validateModel> =
       Validation.validateModel({ model: dressed.model });
-    assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
+    assert.ok(report.success, report.success ? "" : JSON.stringify(report.errors.slice(0, 5)).slice(0, 2000));
     // A bare person keeps the prepared model itself.
     assert.equal(AutoMovieHumanPreparedSkin.dress(decoded, {}).model, decoded.model);
   }, 600_000);

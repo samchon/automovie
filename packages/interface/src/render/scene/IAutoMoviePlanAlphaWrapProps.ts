@@ -2,7 +2,7 @@ import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IA
 
 /** Parameters for planning a lossless transparent PNG sequence wrapper. */
 export interface IAutoMoviePlanAlphaWrapProps {
-  /** Folder of the `frame_%05d.png` files, from frame 0. */
+  /** Folder of the files `AutoMovieRenderMedia.describeFrames` names for this count. */
   frameDir: string;
 
   /** The `.mov` file written. */

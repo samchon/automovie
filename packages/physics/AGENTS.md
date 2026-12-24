@@ -1,9 +1,11 @@
 # Physics
 
-`@automovie/physics` owns AutoMovie's physical laws, continuous collision and clearance certification, contact mechanics, constrained solves, cloth material laws, garment and cloth barriers, soft-body dynamics and fluid simulation over compiled shapes. Static narrowphase queries belong to `@automovie/geometry`, timing to `@automovie/kinematics`, and sessions and stores to `@automovie/compiler`.
+`@automovie/physics` owns AutoMovie's physical laws, continuous collision and clearance certification, contact mechanics, constrained solves, cloth material laws, soft-body dynamics and fluid simulation over compiled shapes. Static narrowphase queries belong to `@automovie/geometry`, timing to `@automovie/kinematics`, and sessions and stores to `@automovie/compiler`.
 
 Apply these rules to every change in the package.
 
+- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by stating each law over shapes, masses, joints, materials, contacts and loads that the caller supplies.
+- Name no parameter, branch or table after an action, a body part, a species or a garment piece.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - Import implementation code only through the public root of `@automovie/geometry`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).

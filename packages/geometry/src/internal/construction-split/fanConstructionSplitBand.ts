@@ -1,22 +1,26 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieBlendCrossJet,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionSplitBandStretchSeam,
-  IAutoMovieConstructionSplitBandTrace,
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBandStretchSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandStretchSeam";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;

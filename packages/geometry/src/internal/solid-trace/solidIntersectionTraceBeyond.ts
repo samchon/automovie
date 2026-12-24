@@ -1,9 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

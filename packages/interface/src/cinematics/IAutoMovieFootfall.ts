@@ -10,6 +10,9 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * ground-snapped target is the point, and the foot's displacement over the
  * sample step before it is the velocity. A run that opens the clip, such as a
  * stance resumed from the previous beat, has no touchdown and emits none.
+ *
+ * @todo Waits for the engine to read named frames that a rig declares. Then
+ *   those frames replace the fixed places of a body here.
  */
 export interface IAutoMovieFootfall {
   /**

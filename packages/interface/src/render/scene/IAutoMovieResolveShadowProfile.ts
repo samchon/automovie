@@ -2,6 +2,7 @@ import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstrain
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieLight } from "../../scene/IAutoMovieLight";
 import type { IAutoMovieSceneShadows } from "../../scene/IAutoMovieSceneShadows";
+import type { IAutoMovieRenderCapabilities } from "./IAutoMovieRenderCapabilities";
 
 /**
  * Pure shadow-policy inputs and the supported allocation/submission profile.
@@ -10,14 +11,16 @@ import type { IAutoMovieSceneShadows } from "../../scene/IAutoMovieSceneShadows"
 export namespace IAutoMovieResolveShadowProfile {
   /**
    * Resolve supported shadow allocation and submission multiplicity together.
-   * One light owns one shadow map; a point light rasterizes six cube faces.
+   * One light owns one shadow map; a point or area light rasterizes six cube
+   * faces.
    * Directional and spot VSM add two fullscreen filtering triangles after their
-   * one depth face. Area lights allocate no shadow map. Disabled and noncasting
-   * lights therefore cost no shadow work. No camera culling reduces this
+   * one depth face. Disabled and noncasting
+   * lights cost no shadow work. No camera culling reduces this
    * bound.
    *
-   * Enabled point VSM is refused with the original light path before any
-   * resource or fictitious work is priced. Scalar and light-shape admission
+   * A filter the backend does not state for a casting light's kind is refused
+   * with the original light path, before any resource or fictitious work is
+   * priced. Without stated filters none is refused. Scalar and light-shape admission
    * belong to their existing validators. A null policy, the policy of a scene
    * with no environment, draws no shadow map; callers with a renderer target
    * supply that target's effective policy.
@@ -30,18 +33,25 @@ export namespace IAutoMovieResolveShadowProfile {
     lights: readonly Pick<IAutoMovieLight, "id" | "type" | "castShadow">[];
     /** Effective shadow policy, or null for a pass that draws no shadow map. */
     shadows: IAutoMovieSceneShadows | null;
+    /**
+     * Filters the drawing backend states for each kind of light. Omitted when
+     * no backend is chosen: every filter is then admitted.
+     */
+    filters?: IAutoMovieRenderCapabilities["shadowFilters"];
   }
 
   /**
    * Resolve supported shadow allocation and submission multiplicity together.
-   * One light owns one shadow map; a point light rasterizes six cube faces.
+   * One light owns one shadow map; a point or area light rasterizes six cube
+   * faces.
    * Directional and spot VSM add two fullscreen filtering triangles after their
-   * one depth face. Area lights allocate no shadow map. Disabled and noncasting
-   * lights therefore cost no shadow work. No camera culling reduces this
+   * one depth face. Disabled and noncasting
+   * lights cost no shadow work. No camera culling reduces this
    * bound.
    *
-   * Enabled point VSM is refused with the original light path before any
-   * resource or fictitious work is priced. Scalar and light-shape admission
+   * A filter the backend does not state for a casting light's kind is refused
+   * with the original light path, before any resource or fictitious work is
+   * priced. Without stated filters none is refused. Scalar and light-shape admission
    * belong to their existing validators. A null policy, the policy of a scene
    * with no environment, draws no shadow map; callers with a renderer target
    * supply that target's effective policy.
@@ -53,8 +63,8 @@ export namespace IAutoMovieResolveShadowProfile {
     /** Effective global shadow enablement. A null policy is disabled. */
     enabled: boolean;
     /** Effective filtering mode. */
-    type: "pcf" | "vsm";
-    /** Casting lights. Empty on a disabled pass, and excludes area lights. */
+    type: IAutoMovieSceneShadows["type"];
+    /** Casting lights. Empty on a disabled pass. */
     casters: ICaster[];
   }
 
@@ -62,9 +72,9 @@ export namespace IAutoMovieResolveShadowProfile {
   export interface ICaster {
     /** Authored light id, scoped by the caller's scene or resident. */
     light: string;
-    /** Depth raster faces: six for a point light, one for directional or spot. */
+    /** Depth raster faces: six for a point or area light, one for directional or spot. */
     depthFaces: number;
-    /** Fullscreen filtering submissions: two for VSM and zero for PCF. */
+    /** Fullscreen filtering submissions: two for VSM and zero otherwise. */
     filterDraws: number;
   }
 }

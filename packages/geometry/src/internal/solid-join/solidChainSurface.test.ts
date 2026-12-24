@@ -2,7 +2,6 @@ import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMo
 import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftRelief, IAutoMovieViewAxis } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometryLoftPoint";
@@ -10,7 +9,9 @@ import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometr
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidChainSurface } from "./solidChainSurface";
-import { solidSurfaceJet1 } from "./solidSurfaceJet1";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
 
 const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
 
@@ -180,8 +181,7 @@ describe("solidChainSurface", () => {
     assert.equal(atCalls, 0);
     assert.equal(jetCalls, 1);
     assert.equal(surface.orientation, 1);
-    const read1: ReturnType<typeof solidSurfaceJet1.get> =
-      solidSurfaceJet1.get(surface);
+    const read1 = surface.jet1;
     assert.ok(read1 !== undefined);
     // Middle station (0.5) was warmed during orientation probe; reading phases at 0.5 needs 0 new axis.jet calls.
     requireGeometryValue(read1(0.5, 0.25));

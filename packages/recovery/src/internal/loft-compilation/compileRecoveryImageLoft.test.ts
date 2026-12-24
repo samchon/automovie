@@ -50,6 +50,28 @@ describe("compileRecoveryImageLoft", (): void => {
     assert.ok(Math.abs(Math.max(...heights) - 4) <= 1e-12);
   });
 
+  test("scales the saved controls by any positive finite factor and refuses the rest", (): void => {
+    for (const scale of [1e-3, 1e3]) {
+      const recipe: IAutoMovieRecoveryImageLoft = {
+        ...imageLoft(),
+        dimensions: { widthScale: scale, depthScale: scale, heightScale: scale },
+      };
+      const outcome = compileRecoveryImageLoft(recipe, { ...budget, tolerance: budget.tolerance * scale });
+      assert.ok(outcome.success && outcome.value !== null, recoveryReasons(outcome).join(" "));
+      const atlas = outcome.value.model.source.model.parts[0]?.geometry;
+      assert.ok(atlas?.type === "bicubic-atlas");
+      assert.ok(Math.abs(atlas.controls[0]!.x / (0.02 * scale) - 1) <= 1e-12);
+    }
+    for (const scale of [0, -1, Infinity, NaN]) {
+      const refusal = compileRecoveryImageLoft(
+        { ...imageLoft(), dimensions: { widthScale: 1, depthScale: scale, heightScale: 1 } },
+        budget,
+      );
+      assert.equal(refusal.type, "refused", String(scale));
+      assert.ok(recoveryReasons(refusal)[0]!.startsWith("invalid-image-recipe"), String(scale));
+    }
+  });
+
   test("refuses invalid elliptic atlas controls without returning geometry", (): void => {
     for (const invalid of [{ tolerance: 0 }, { maxCells: 0 }, { maxVertices: 2 }]) {
       const refusal = compileRecoveryImageLoft(imageLoft(), { ...budget, ...invalid });

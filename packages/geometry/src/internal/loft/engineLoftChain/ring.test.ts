@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftChain, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { ring } from "./ring";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 
 const slopes: number[] = [0.1, 0.1, 0.1, 0.1, 0, 0, 0, 0];
 const chain: IAutoMovieLoftChain = {

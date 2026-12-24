@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 
 /**
- * Each kind's models whole, the default first, width x depth x height:
+ * Each kind's models whole, width x depth x height:
  * SMÖRLING 36 x 20 x 3, GRILLTIDER 40 x 30 x 2 and SMULA 52 x 35 x 3 cm
  * (https://www.ikea.com/gb/en/p/smoerling-serving-tray-set-of-2-beech-10570660/,
  * https://www.ikea.com/gb/en/p/grilltider-serving-tray-stainless-steel-40615153/,
@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMo
 export const TRAY_MODELS: Readonly<{
   [K in AutoMovieArchetypeTray.Kind]: Readonly<
     Record<
-      AutoMovieArchetypeTray.IKindModels[K],
+      Exclude<AutoMovieArchetypeTray.IKindModels[K], "specimen">,
       AutoMovieArchetypeTray.Figures
     >
   >;

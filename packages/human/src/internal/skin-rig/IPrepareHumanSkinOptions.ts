@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkinJaw,
@@ -7,6 +8,8 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
+import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
+import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** Inputs when preparing a realistic Human skin for posing. */
@@ -50,6 +53,12 @@ export interface IPrepareHumanSkinOptions {
    */
   onContactProgress?: (part: string) => void;
 
+  /** Prepare the contact in several threads. The skin is the same. */
+  divide?: IHumanWorkDivision;
+
+  /** Keep the results of stages. The skin is the same. */
+  keep?: IHumanStageKeeper;
+
   /** Lash and contact stations in mm per continuous lid and pocket chart. */
   lidMargins?: Readonly<Record<string, {
     readonly anterior: number;
@@ -66,6 +75,9 @@ export interface IPrepareHumanSkinOptions {
     positions: readonly number[];
     indices: readonly number[];
   }[];
+
+  /** Measures of the globes, which place the iris and the pupil. Without them the mean of adults holds. */
+  eyeGlobe?: IAutoMovieHumanEyeGlobe.IDimensions;
 
   /**
    * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`

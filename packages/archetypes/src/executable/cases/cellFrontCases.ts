@@ -126,4 +126,67 @@ export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "cell-front-specimen": {
+    create: () => specimen(),
+    promises: [
+      {
+        name: "nine bars of a measured grille stand 0.15 m apart",
+        read: {
+          type: "distance",
+          from: { site: "bar1" },
+          to: { site: "bar9" },
+          along: "x",
+        },
+        equals: 8 * 0.15,
+        within: 1e-3,
+      },
+      {
+        name: "a measured grille stands as high as its author says",
+        read: { type: "extent", along: "y" },
+        equals: 2.2,
+        within: 1e-3,
+      },
+      {
+        name: "a flat bar is as wide as its author says",
+        read: { type: "extent", parts: ["flat-1"], along: "y" },
+        equals: 0.06,
+        within: 1e-3,
+      },
+    ],
+  },
+  "cell-front-one-bar": {
+    create: () => specimen({ width: 0.16 }),
+    refused: "at least two bars",
+  },
+  "cell-front-bars-that-meet": {
+    create: () => specimen({ spacing: 0.03 }),
+    refused: "Neighbouring bars stand apart.",
+  },
+  "cell-front-flats-that-meet": {
+    create: () => specimen({ brace: 0.05 }),
+    refused: "Neighbouring flat bars lie apart.",
+  },
+  "cell-front-without-a-brace": {
+    create: () => specimen({ brace: 2.5 }),
+    refused: "A flat bar braces the grille below the ceiling.",
+  },
 };
+
+/** An old grille its author measured, with some of its measures changed. */
+function specimen(
+  change: Partial<Record<AutoMovieArchetypeCellFront.Dimension, number>> = {},
+) {
+  return AutoMovieArchetypeCellFront.create({
+    location: { file: "src/executable/cases/cellFrontCases.ts", line: 175, column: 10 },
+    source: "specimen",
+    width: 1.3,
+    height: 2.2,
+    diameter: 0.03,
+    spacing: 0.15,
+    brace: 0.5,
+    flat: 0.008,
+    flatWidth: 0.06,
+    mass: 12,
+    ...change,
+  });
+}

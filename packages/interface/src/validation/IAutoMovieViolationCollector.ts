@@ -59,11 +59,10 @@ export interface IAutoMovieViolationCollector {
 
   /**
    * Checks a direction that need not be unit length: one `range` violation at
-   * `path` when it has no representable length above `1e-12`.
+   * `path` when it is zero or its length lies outside the normal range of binary64.
    *
    * @param path Violation path of the checked vector.
-   * @param value Direction to check; a finite measured length above 1e-12
-   *   passes.
+   * @param value Direction to check, of any length.
    * @param label Name of the direction in the messages.
    */
   direction(path: string, value: IAutoMovieVector3, label: string): void;

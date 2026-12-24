@@ -14,10 +14,10 @@ export function prepareMeshGapSurface(
   mesh: IAutoMovieMesh,
   label: string,
 ): IMeshGapSurface {
-  const indices: number[] = triangleIndicesOf(mesh, label);
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, label);
   if (indices.length === 0)
     throw new Error(`${label} needs at least one triangle`);
-  const positions: number[] = mesh.positions;
+  const positions: ArrayLike<number> = mesh.positions;
   const triCount: number = indices.length / 3;
   const allCorners: Float64Array = new Float64Array(9 * triCount);
   const triangles: IMeshGapTriangle[] = new Array<IMeshGapTriangle>(triCount);

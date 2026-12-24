@@ -16,6 +16,7 @@ export function declareEquineSurcingle(d: IEquineTackProps<"surcingle">): IEquin
   const { thick, length, width } = d.pad;
   const { rise, length: grip } = d.handle;
   const { radius, segments } = d;
+  const own = d.fit.surcingle;
   const quiet = { color: "#2f3a4a", share: 0 } as const;
   const z: number = d.ahead;
   const foreGrip: number = grip / 2;
@@ -31,7 +32,7 @@ export function declareEquineSurcingle(d: IEquineTackProps<"surcingle">): IEquin
       {
         id: "surcingle",
         ...quiet,
-        shape: { type: "box", width: 0.3, height: 0.03, depth: 0.1 },
+        shape: { type: "box", width: own.width, height: own.thickness, depth: own.depth },
       },
       ...EQUINE_HARNESS_SIDES.map(
         ([side, sign]) =>
@@ -72,21 +73,21 @@ export function declareEquineSurcingle(d: IEquineTackProps<"surcingle">): IEquin
             {
               id: `handle-${side}`,
               ...quiet,
-              radius: 0.015,
+              radius: own.grip,
               from: aft,
               to: fore,
             },
             {
               id: `handle-${side}-fore`,
               ...quiet,
-              radius: 0.012,
+              radius: own.post,
               from: onTop(x, 0, foreGrip),
               to: fore,
             },
             {
               id: `handle-${side}-aft`,
               ...quiet,
-              radius: 0.012,
+              radius: own.post,
               from: onTop(x, 0, aftGrip),
               to: aft,
             },
@@ -123,7 +124,7 @@ export function declareEquineSurcingle(d: IEquineTackProps<"surcingle">): IEquin
               facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
             },
             grip: "power",
-            aperture: 0.03,
+            aperture: 2 * own.grip,
             length: grip,
           }) as const,
       ),
@@ -140,7 +141,7 @@ export function declareEquineSurcingle(d: IEquineTackProps<"surcingle">): IEquin
         at: {
           part: "pad",
           align: { y: "max", z: "max" },
-          offset: { z: -0.03 },
+          offset: { z: -own.seat },
         },
         depth: d.seatSize,
         width,

@@ -12,14 +12,8 @@ const STEM = { operator: "*", left: 0.5, right: { dimension: "length" } } as con
 const STERN = { operator: "*", left: -0.5, right: { dimension: "length" } } as const;
 const PORT = { operator: "*", left: 0.5, right: { dimension: "beam" } } as const;
 const STARBOARD = { operator: "*", left: -0.5, right: { dimension: "beam" } } as const;
-const BLADE = { dimension: "bladeLength" } as const;
 
-/**
- * The boat's waterline at the stem, the stern and either side amidships, and a
- * rowboat's one rower with their two oars: each oar's lock, handle and blade
- * read from its oarlock, oar, handle and blade-tip sites, its blade the drawn
- * blade length.
- */
+/** The boat's waterline at the stem, the stern and either side amidships. */
 export const BOAT_VEHICLE: IAutoMovieModelDeclaration.INode<
   IAutoMovieModelVehicle.IHull<Affordance, Dimension>,
   Dimension
@@ -30,16 +24,5 @@ export const BOAT_VEHICLE: IAutoMovieModelDeclaration.INode<
     { x: 0, y: 0, z: STERN },
     { x: PORT, y: 0, z: 0 },
     { x: STARBOARD, y: 0, z: 0 },
-  ],
-  rowers: [
-    {
-      oars: (["left", "right"] as const).map((name) => ({
-        sweep: `${name}Oarlock` as const,
-        dip: `${name}Oar` as const,
-        handle: `${name}Handle` as const,
-        tip: `${name}BladeTip` as const,
-        blade: BLADE,
-      })),
-    },
   ],
 };

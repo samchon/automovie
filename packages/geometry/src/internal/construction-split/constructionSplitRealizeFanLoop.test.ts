@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieConstructionSplitBand, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { constructionSplitRealizeFanLoop } from "./constructionSplitRealizeFanLoop";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("constructionSplitRealizeFanLoop", () => {
   // The unit cylinder (cos v, sin v, u).

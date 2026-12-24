@@ -1,59 +1,185 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
+import { boxPart } from "../device-parts/boxPart";
+import { circleOutline } from "../device-parts/circleOutline";
+import { extrudedPart } from "../device-parts/extrudedPart";
+import { rodPart } from "../device-parts/rodPart";
+import { roundPart } from "../device-parts/roundPart";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
-import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
 import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
+import { bowedOutline } from "./bowedOutline";
 import { declareStrings } from "./declareStrings";
 
+type Dimension = AutoMovieArchetypeInstrument.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+const SIDE = "#4b2617";
+const SPRUCE = "#d9a860";
+const BONE = "#eee6d2";
+const METAL = "#c8c9cc";
+
 /**
- * A steel-string guitar lying on its back: the body from its tail at `-X` to
- * the neck joint at the origin, the neck from there to the nut at the
- * fourteenth fret's distance, and the headstock beyond.
+ * Each string's place across, in shares of the outer strings' span from the
+ * middle toward the highest, and its post among the three on its side.
+ */
+const STRINGS = [
+  { id: "string1", across: 0.5, side: 1, post: 0 },
+  { id: "string2", across: 0.3, side: 1, post: 1 },
+  { id: "string3", across: 0.1, side: 1, post: 2 },
+  { id: "string4", across: -0.1, side: -1, post: 2 },
+  { id: "string5", across: -0.3, side: -1, post: 1 },
+  { id: "string6", across: -0.5, side: -1, post: 0 },
+] as const;
+
+/** The parts' own axes in the model's: their `+Y` along the neck, `+Z` up. */
+const ALONG: IAutoMovieModelAnchor.IFacing = {
+  out: { x: 1, y: 0, z: 0 },
+  along: { x: 0, y: 0, z: 1 },
+};
+
+/**
+ * A steel-string guitar lying on its back: the hollow body from its tail at
+ * `-X` to the neck joint at the origin, the neck from there to the nut and the
+ * headstock beyond, leaning back.
  *
- * The frets and strings lie in the soundboard's plane. `fret<n>` is where a
- * fingertip stops the strings behind the `n`th fret, midway to fret `n - 1`:
- * the frets are the equal-tempered stops of the scale length from the nut.
+ * The strings run over the frets from the nut to the saddle, higher at the
+ * saddle. `fret<n>` is where a fingertip stops them behind the `n`th fret, midway to
+ * fret `n - 1`: the frets are the equal-tempered stops of the scale length from
+ * the nut.
  */
 export function declareGuitar(
   params: AutoMovieArchetypeGuitar.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeGuitar.Affordance,
-  AutoMovieArchetypeInstrument.Dimension
-> {
-  const nut = { dimension: "nut" } as const;
-  const saddle = { dimension: "saddle" } as const;
-  const bodyLength = { dimension: "bodyLength" } as const;
-  const bodyWidth = { dimension: "bodyWidth" } as const;
-  const bodyDepth = { dimension: "bodyDepth" } as const;
-  const mass = { dimension: "mass" } as const;
-  const guitarNeckReach = { dimension: "guitarNeckReach" } as const;
-  const guitarFingerboardLength = { dimension: "guitarFingerboardLength" } as const;
-  const guitarFingerboardMidWidth = { dimension: "guitarFingerboardMidWidth" } as const;
-  const guitarFretSpan = { dimension: "guitarFretSpan" } as const;
-  const neck = { dimension: "neckThickness" } as const;
-  const end = { part: "neck", align: { x: "max", y: "max" } } as const;
-  const bridge = { operator: "*", left: -1, right: { dimension: "scale" } } as const;
-  function cross(side: 1 | -1): IAutoMovieModelDeclaration.IBind<
-    IAutoMovieModelAnchor, AutoMovieArchetypeInstrument.Dimension
-  > {
-    return {
-      part: null,
-      cast: {
-        from: { ...end, offset: { z: { operator: "*", left: nut, right: side / 2 } } },
-        toward: {
-          to: { ...end, offset: { x: bridge, z: { operator: "*", left: saddle, right: side / 2 } } },
-        },
-        stop: { plane: { part: null, turn: { z: -90 } } },
+  build: AutoMovieArchetypeGuitar.IBuild,
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeGuitar.Affordance, Dimension> {
+  const nut = quantity<Dimension>("nut");
+  const saddle = quantity<Dimension>("saddle");
+  const scale = quantity<Dimension>("scale");
+  const bodyLength = quantity<Dimension>("bodyLength");
+  const bodyWidth = quantity<Dimension>("bodyWidth");
+  const bodyDepth = quantity<Dimension>("bodyDepth");
+  const neckThickness = quantity<Dimension>("neckThickness");
+  const reach = quantity<Dimension>("guitarNeckReach");
+  const boardLength = quantity<Dimension>("guitarBoardLength");
+  const playing = quantity<Dimension>("guitarFingerboardLength");
+  const firstFret = quantity<Dimension>("guitarFirstFret");
+  const high = params.handed === "left" ? -1 : 1;
+  const board = scaled(build.board, neckThickness);
+  const neckHalf = scaled<Dimension>(0.5, difference(neckThickness, board));
+  /** Height of the board's face; the soundboard's is the body's depth. */
+  const face = sum(bodyDepth, board);
+  const fret = scaled(build.fret, nut);
+  const span = scaled(build.strings.span, nut);
+  /** Heights of the strings' undersides over the board's face. */
+  const low = scaled(build.strings.nut, nut);
+  const tall = scaled(build.strings.saddle, nut);
+  const bridgeX = difference(reach, scale);
+  const plate = scaled(build.plate, bodyDepth);
+  const bridgeHigh = scaled(build.bridge.high, bodyDepth);
+  const headWidth = scaled(params.headWidthRatio, nut);
+  const thick = scaled(build.headstock.thick, neckThickness);
+  const outline = (grow: number) =>
+    bowedOutline<Dimension>(
+      {
+        bodyLength,
+        lowerBout: bodyWidth,
+        waist: scaled(build.waist, bodyWidth),
+        upperBout: scaled(build.upperBout, bodyWidth),
       },
-    };
-  }
+      build.outline,
+      grow,
+    );
+  /** Half the board's width this far below the nut. */
+  const halfAt = (below: Bind): Bind =>
+    sum(scaled(0.5, nut), {
+      operator: "*",
+      left: { operator: "/", left: difference(quantity<Dimension>("guitarFingerboardMidWidth"), nut), right: reach },
+      right: below,
+    });
+  /** One section square to the neck, with its middle's height. */
+  const section = (y: Bind, halfWidth: Bind, halfDepth: Bind, z: Bind) =>
+    chamferedSection<Dimension>("xz", y, halfWidth, halfDepth, scaled(0.4, halfDepth), { x: 0, other: z });
+  const loft = (
+    id: string,
+    outer: readonly (readonly IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>[])[],
+    color: string,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id,
+    shape: { type: "loft", outer },
+    color,
+  });
+  const put = (
+    part: string,
+    offset: IAutoMovieModelDeclaration.IBind<Partial<IAutoMovieVector3>, Dimension>,
+    facing?: IAutoMovieModelAnchor.IFacing,
+    child: Omit<IAutoMovieModelAnchor, "part"> = {},
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension> => ({
+    parent: { part: null, offset, facing },
+    child: { ...child, part },
+  });
+  const neckZ = difference(bodyDepth, neckHalf);
+  const heelHalf = scaled(build.heel / 2, bodyDepth);
+  /** Height of the headstock's face this far beyond the nut. */
+  const headFace = (beyond: number): Bind =>
+    difference(bodyDepth, build.headstock.lean * beyond);
+  const headSection = (beyond: number, halfWidth: Bind) =>
+    section(
+      sum(reach, beyond),
+      halfWidth,
+      scaled(0.5, thick),
+      difference(headFace(beyond), scaled(0.5, thick)),
+    );
+  const strings = STRINGS.map((string, index) => {
+    const radius = scaled<Dimension>(build.strings.gauges[index]! / 2, nut);
+    const beyond = build.pegs.along[string.post]! * params.head;
+    const side = string.side * high;
+    return { ...string, radius, beyond, side, across: string.across * high };
+  });
+  const tunerY = (beyond: number): Bind =>
+    difference(headFace(beyond), sum(thick, scaled(0.07, nut)));
+  /** A point on a string's nut or saddle end from the neck's own top at the nut. */
+  const edge = (side: number, end: "nut" | "saddle"): Anchor => ({
+    part: "neck",
+    align: { x: "center", y: "max", z: "max" },
+    offset: end === "nut"
+      ? { x: scaled(side / 2, span), z: sum(board, low) }
+      : { x: scaled(side / 2, saddle), y: scaled(-1, scale), z: sum(board, tall) },
+  });
+  const cross = (side: 1 | -1): Anchor => ({
+    part: null,
+    cast: {
+      from: edge(side, "nut"),
+      toward: { to: edge(side, "saddle") },
+      stop: { plane: { part: null, turn: { z: -90 } } },
+    },
+  });
+  const heelSide: Anchor = {
+    part: "neckHeel",
+    align: { x: high === 1 ? "min" : "max", y: "min", z: "center" },
+    offset: { y: scaled(0.04, reach) },
+    facing: { out: { x: -high, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+  };
+  const tail: Anchor = {
+    part: "body",
+    align: { y: "min" },
+    facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+  };
   return {
     type: "model",
     location: params.location,
@@ -61,110 +187,241 @@ export function declareGuitar(
     name: "guitar",
     draw,
     parts: [
-      {
-        id: "body",
-        shape: {
-          type: "box",
-          width: bodyLength,
-          height: bodyDepth,
-          depth: bodyWidth,
+      extrudedPart<Dimension>(
+        "body",
+        outline(1),
+        scaled(1 - 2 * build.plate, bodyDepth),
+        SIDE,
+        [outline(1 - 2 * build.side)],
+      ),
+      extrudedPart<Dimension>("back", outline(1), plate, SIDE),
+      extrudedPart<Dimension>("belly", outline(1), plate, SPRUCE, [
+        circleOutline(scaled(build.soundHole.wide / 2, bodyWidth), {
+          x: 0,
+          y: scaled(build.soundHole.up, bodyLength),
+        }),
+      ]),
+      loft("neckHeel", [
+        section(scaled(-0.01, bodyLength), halfAt(reach), heelHalf, difference(bodyDepth, heelHalf)),
+        section(scaled(0.06, reach), halfAt(reach), scaled(0.6, heelHalf), difference(bodyDepth, scaled(0.6, heelHalf))),
+        section(scaled(0.2, reach), halfAt(scaled(0.8, reach)), neckHalf, neckZ),
+      ], STRINGED_CONSTRUCTION_WOOD),
+      loft("neck", [
+        section(0, halfAt(reach), neckHalf, neckZ),
+        section(reach, halfAt(0), neckHalf, neckZ),
+      ], STRINGED_CONSTRUCTION_WOOD),
+      loft("fingerboard", [
+        section(difference(reach, boardLength), halfAt(boardLength), scaled(0.5, board), sum(bodyDepth, scaled(0.5, board))),
+        section(reach, halfAt(0), scaled(0.5, board), sum(bodyDepth, scaled(0.5, board))),
+      ], STRINGED_CONSTRUCTION_EBONY),
+      rodPart<Dimension>("fretWire", fret, { z: scaled(-0.5, nut) }, { z: scaled(0.5, nut) }, METAL, false),
+      boxPart<Dimension>("nut", scaled(0.12, nut), sum(board, low), nut, BONE),
+      loft("headstock", [
+        headSection(0, scaled(0.5, nut)),
+        headSection(0.15 * params.head, scaled(0.5, headWidth)),
+        headSection(params.head, scaled(0.5, headWidth)),
+      ], STRINGED_CONSTRUCTION_WOOD),
+      bevelledBlock<Dimension>(
+        "bridge",
+        {
+          x: scaled(build.bridge.broad, bodyLength),
+          y: bridgeHigh,
+          z: scaled(build.bridge.long, bodyWidth),
         },
-        color: STRINGED_CONSTRUCTION_WOOD,
-      },
-      {
-        id: "neck",
-        shape: {
-          type: "box",
-          width: guitarNeckReach,
-          height: neck,
-          depth: guitarFingerboardMidWidth,
-        },
-        color: STRINGED_CONSTRUCTION_EBONY,
-      },
-      {
-        id: "headstock",
-        shape: {
-          type: "box",
-          width: params.head,
-          height: { operator: "/", left: neck, right: 2 },
-          depth: { operator: "*", left: nut, right: params.headWidthRatio },
-        },
-        color: STRINGED_CONSTRUCTION_WOOD,
-      },
+        scaled(0.2, bridgeHigh),
+        STRINGED_CONSTRUCTION_EBONY,
+      ),
+      boxPart<Dimension>(
+        "saddle",
+        scaled(0.07 * build.bridge.broad, bodyLength),
+        sum(board, tall),
+        scaled(1.3, saddle),
+        BONE,
+      ),
+      roundPart<Dimension>("tailButton", scaled(0.15, nut), scaled(0.22, nut), BONE),
+      roundPart<Dimension>("heelButton", scaled(0.15, nut), scaled(0.22, nut), BONE),
+      ...strings.flatMap(({ id, across, radius, beyond, side }) => {
+        const height = (under: Bind): Bind => sum(face, sum(under, radius));
+        const atNut = { x: reach, y: height(low), z: scaled(across, span) };
+        const atSaddle = { x: bridgeX, y: height(tall), z: scaled(across, saddle) };
+        const post = scaled(side * build.pegs.across, headWidth);
+        const x = sum(reach, beyond);
+        const y = tunerY(beyond);
+        return [
+          rodPart<Dimension>(id, radius, atSaddle, atNut, METAL, false),
+          rodPart<Dimension>(
+            `${id}Tail`,
+            radius,
+            {
+              x: difference(bridgeX, scaled(0.3 * build.bridge.broad, bodyLength)),
+              y: sum(bodyDepth, scaled(0.95, bridgeHigh)),
+              z: atSaddle.z,
+            },
+            atSaddle,
+            METAL,
+            false,
+          ),
+          rodPart<Dimension>(
+            `${id}End`,
+            radius,
+            atNut,
+            { x, y: sum(headFace(beyond), scaled(0.08, nut)), z: difference(post, scaled(0.07 * side, nut)) },
+            METAL,
+            false,
+          ),
+          rodPart<Dimension>(
+            `${id}Post`,
+            scaled(0.07, nut),
+            { x, y, z: post },
+            { x, y: sum(headFace(beyond), scaled(0.2, nut)), z: post },
+            METAL,
+            false,
+          ),
+          boxPart<Dimension>(`${id}Gear`, scaled(0.35, nut), scaled(0.14, nut), scaled(0.3, nut), METAL),
+          rodPart<Dimension>(
+            `${id}Peg`,
+            scaled(0.05, nut),
+            { x, y, z: post },
+            { x, y, z: sum(scaled(side / 2, headWidth), scaled(0.3 * side, nut)) },
+            METAL,
+            false,
+          ),
+          bevelledBlock<Dimension>(
+            `${id}PegHead`,
+            { x: scaled(0.42, nut), y: scaled(0.15, nut), z: scaled(0.32, nut) },
+            scaled(0.03, nut),
+            METAL,
+          ),
+        ];
+      }),
     ],
     connections: [
-      {
-        parent: { part: null },
-        child: { part: "body", align: { x: "max", y: "min" } },
-      },
-      {
-        parent: { part: "body", align: { x: "max", y: "max" } },
-        child: { part: "neck", align: { x: "min", y: "max" } },
-      },
-      {
-        parent: end,
-        child: { part: "headstock", align: { x: "min", y: "max" } },
-      },
+      put("body", { x: scaled(-1, bodyLength), y: scaled(0.5, bodyDepth) }, ALONG),
+      put("back", { x: scaled(-1, bodyLength), y: scaled(0.5, plate) }, ALONG),
+      put("belly", { x: scaled(-1, bodyLength), y: difference(bodyDepth, scaled(0.5, plate)) }, ALONG),
+      ...["neckHeel", "neck", "fingerboard", "headstock"].map((id) => put(id, {}, ALONG)),
+      put("nut", { x: reach, y: bodyDepth }, undefined, { align: { x: "min", y: "min" } }),
+      put(
+        "bridge",
+        { x: difference(bridgeX, scaled(0.15 * build.bridge.broad, bodyLength)), y: bodyDepth },
+        undefined,
+        { align: { y: "min" } },
+      ),
+      put("saddle", { x: bridgeX, y: bodyDepth }, undefined, { align: { y: "min" } }),
+      { parent: tail, child: { part: "tailButton" } },
+      { parent: heelSide, child: { part: "heelButton" } },
+      ...strings.flatMap(({ id, beyond, side }) => [
+        put(`${id}Gear`, {
+          x: sum(reach, beyond),
+          y: tunerY(beyond),
+          z: scaled(side * build.pegs.across, headWidth),
+        }),
+        put(`${id}PegHead`, {
+          x: sum(reach, beyond),
+          y: tunerY(beyond),
+          z: sum(scaled(side / 2, headWidth), scaled(0.36 * side, nut)),
+        }),
+      ]),
     ],
+    relations: [
+      { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fingerboard"] },
+      { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fretWire"] },
+      { type: "apart", things: STRINGS.map(({ id }) => id), from: STRINGS.map(({ id }) => id) },
+      ...STRINGS.map(({ id }) => ({
+        type: "apart" as const,
+        things: [`${id}End`],
+        from: STRINGS.filter((other) => other.id !== id).map((other) => `${other.id}Post`),
+      })),
+      { type: "apart", things: ["bridge"], from: ["fingerboard"] },
+      { type: "on", things: ["bridge"], of: "belly" },
+      { type: "above", things: ["headstock", ...STRINGS.map(({ id }) => `${id}PegHead`)] },
+    ],
+    joints: STRINGS.map(({ id }) => ({
+      // @todo No engine function winds a cord onto a part. Once one can, a turned
+      // peg turns its post, draws its string and tunes it.
+      id: `${id}Peg` as const,
+      kind: "knob" as const,
+      at: {
+        part: `${id}Peg`,
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      travel: build.pegs.turn,
+      reverse: build.pegs.turn,
+      carries: [`${id}Peg`, `${id}PegHead`],
+      rides: null,
+    })),
     sites: [
       {
         id: "lap",
         kind: "surface",
         materialPart: "body",
         at: {
-          part: "body",
-          align: { z: "max" },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: "x" },
+          part: null,
+          offset: {
+            x: scaled(build.outline.waist[Math.floor(build.outline.waist.length / 2)]!.up - 1, bodyLength),
+            y: scaled(0.5, bodyDepth),
+            z: scaled(high * build.waist / 2, bodyWidth),
+          },
+          facing: { out: { x: 0, y: 0, z: high }, along: "x" },
         },
-        width: bodyLength,
+        width: scaled(0.2, bodyLength),
         depth: bodyDepth,
       },
-      {
-        id: "strapTail",
-        kind: "hook",
-        materialPart: "body",
-        at: {
-          part: "body",
-          align: { x: "min" },
-          facing: { out: { x: -1, y: 0, z: 0 }, along: "z" },
-        },
-      },
-      {
-        id: "strapHeel",
-        kind: "hook",
-        materialPart: "body",
-        at: {
-          part: "body",
-          align: { x: "max" },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: "z" },
-        },
-      },
-      ...declareStrings<AutoMovieArchetypeInstrument.Dimension>(
+      { id: "strapTail", kind: "hook", materialPart: "tailButton", at: tail },
+      { id: "strapHeel", kind: "hook", materialPart: "heelButton", at: heelSide },
+      ...declareStrings<Dimension>(
         6,
-        { at: end, span: nut },
-        { at: { ...end, offset: { x: bridge } }, span: saddle },
+        { at: { part: null, offset: { x: reach, y: sum(face, low) } }, span },
+        { at: { part: null, offset: { x: bridgeX, y: sum(face, tall) } }, span: saddle },
+        params.handed,
       ),
       {
         id: "neck",
         kind: "bar",
         symmetry: "half",
-        at: { part: "neck", align: { y: "max" } },
+        at: {
+          part: "neck",
+          align: { x: "center", y: "center", z: "max" },
+          offset: { z: board },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
         grip: "power",
-        length: guitarNeckReach,
+        length: reach,
       },
       {
         id: "body",
         kind: "surface",
+        materialPart: "belly",
         at: {
-          part: "body",
-          align: { x: "max", y: "max" },
-          offset: { x: { operator: "*", left: guitarFingerboardLength, right: -0.5 } },
+          part: null,
+          offset: {
+            x: scaled(-0.5, playing),
+            // The strings' height at the middle of this length.
+            y: sum(face, sum(low, {
+              operator: "*",
+              left: difference(tall, low),
+              right: { operator: "/", left: sum(reach, scaled(0.5, playing)), right: scale },
+            })),
+          },
         },
-        width: guitarFingerboardLength,
+        width: playing,
         depth: saddle,
       },
     ],
     repeats: [
+      {
+        parts: ["fretWire"],
+        at: { part: null, offset: { x: difference(reach, firstFret), y: face }, turn: { y: 180 } },
+        course: {
+          type: "line",
+          along: "x",
+          align: "min",
+          length: difference(scale, firstFret),
+          space: { octave: 12 },
+        },
+        count: build.frets,
+        first: 1,
+      },
       {
         sites: [
           {
@@ -182,21 +439,24 @@ export function declareGuitar(
           },
         ],
         at: {
-          ...end,
-          offset: { x: { operator: "*", left: { dimension: "guitarFretStart" }, right: -1 } },
+          part: null,
+          offset: {
+            x: difference(reach, quantity<Dimension>("guitarFretStart")),
+            y: sum(face, fret),
+          },
           turn: { y: 180 },
         },
         course: {
           type: "line",
           along: "x",
           align: "min",
-          length: guitarFretSpan,
+          length: quantity<Dimension>("guitarFretSpan"),
           space: { octave: 12 },
         },
-        count: STRINGED_CONSTRUCTION_FRETS,
+        count: build.frets,
         first: 1,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }

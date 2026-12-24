@@ -1,5 +1,6 @@
 export * from "./anthropometry";
 export * from "./generation";
+export * from "./hair";
 export * from "./kinematics";
 export * from "./model";
 export * from "./rom";

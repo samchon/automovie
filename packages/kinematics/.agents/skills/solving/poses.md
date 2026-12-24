@@ -25,11 +25,11 @@ Request a moving impact surface's response from the physics contact service unde
 
 ## Decide feasibility
 
-Derive the leading contact from the posed surfaces. For a flat support, project each candidate along the approach normal. For a curved grip, solve for tangency against the actual hand surface. A bounding sphere can rule out distant collisions but its radius does not locate the contact plane.
+Derive the leading contact from the posed surfaces. For a flat support, project each candidate along the approach normal. For a curved grip, solve for tangency against the posed gripping surface. A bounding sphere can rule out distant collisions but its radius does not locate the contact plane.
 
-To keep two limbs apart at any twist, space their axes by more than the sum of each limb's farthest reach from its axis.
+To keep two segments apart at any twist, space their axes by more than the sum of each segment's farthest reach from its axis.
 
-Check the limb passage through a garment against the opening at its current closure state.
+Check the passage of a segment through a garment against the opening at its current closure state.
 
 Measure residual translation and rotation in the contact frame, allowing only the freedoms the grip declares.
 

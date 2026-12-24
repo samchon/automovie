@@ -1,8 +1,6 @@
 import type {
-  AutoMovieInspectionDepthPreset,
-  AutoMovieInspectionPosePreset,
-  AutoMovieInspectionShade,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionPick,
@@ -29,6 +27,7 @@ import type { IPlaceInspectionLabelsProps } from "../../internal/inspection-iden
 import { applyInspectionSection } from "../../internal/inspection-identity/applyInspectionSection";
 import { applyInspectionShade } from "../../internal/inspection-identity/applyInspectionShade";
 import { applyRenderInspection } from "../../internal/inspection-identity/applyRenderInspection";
+import { describeDroppedInspectionLabel } from "../../internal/inspection-identity/describeDroppedInspectionLabel";
 import { focusRenderInspection } from "../../internal/inspection-identity/focusRenderInspection";
 import { markInspectionTrails } from "../../internal/inspection-identity/markInspectionTrails";
 import { observePlacedScene as observePlacedSceneImplementation } from "../../internal/inspection-identity/observePlacedScene";
@@ -41,8 +40,10 @@ import { planInspectionTrailTimes } from "../../internal/inspection-identity/pla
 import { readInspectionTrailSamples } from "../../internal/inspection-identity/readInspectionTrailSamples";
 import { selectPlacedChecks as selectPlacedChecksImplementation } from "../../internal/inspection-identity/selectPlacedChecks";
 import { prepareShadeDrawImplementation } from "../../internal/render-modes/prepareShadeDrawImplementation";
+import { markSectionLayers as markSectionLayersImplementation } from "../../internal/section-layers/markSectionLayers";
 import type { IAutoMovieRenderObservePlacedSceneProps } from "../assembly/IAutoMovieRenderObservePlacedSceneProps";
 import type { IAutoMovieRenderObservePlacedSceneResult } from "../assembly/IAutoMovieRenderObservePlacedSceneResult";
+import type { IAutoMovieRenderPass } from "../viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRendererFrameCounters } from "../viewer/IAutoMovieRendererFrameCounters";
 import type { AutoMovieRenderInspectionGeometry } from "./AutoMovieRenderInspectionGeometry";
@@ -50,6 +51,8 @@ import type { IAutoMovieRenderApplyInspectionProps } from "./IAutoMovieRenderApp
 import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "./IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderPickDescriber } from "./IAutoMovieRenderPickDescriber";
+import type { IAutoMovieRenderSectionLayer } from "./IAutoMovieRenderSectionLayer";
 import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionRenderer";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "./IAutoMovieRenderSelectPlacedChecksProps";
 
@@ -89,15 +92,17 @@ export namespace AutoMovieRenderInspection {
   export interface IApplyShadeProps {
     /** Scene whose materials are shaded. */
     scene: THREE.Scene;
-    /** Inspection shade to apply. */
-    shade: AutoMovieInspectionShade;
-    /** The depth pass's normalization when `shade` is `depth`. */
-    depth?: AutoMovieInspectionDepthPreset;
-    /** What the pose pass draws when `shade` is `pose`. */
-    pose?: AutoMovieInspectionPosePreset;
+    /** Id of the pass to apply. */
+    shade: string;
+    /** Settings of the pass in the text of a request; its defaults when absent. */
+    settings?: string;
+    /** The passes the subject adds; none when absent. */
+    passes?: readonly IAutoMovieRenderPass[];
   }
   /** Controls for updating the shade and restoring the scene. */
   export interface IApplyShadeResult {
+    /** What the shade changed, as bits of `AutoMovieRenderInspectionEffect`. */
+    effects: number;
     /** Bring the shade up to date before drawing. */
     update: () => void;
     /** Restore the scene's original materials. */
@@ -124,12 +129,12 @@ export namespace AutoMovieRenderInspection {
     scene: THREE.Scene;
     /** The camera drawing the frame. */
     camera: THREE.Camera;
-    /** The shade in force. */
-    shade: AutoMovieInspectionShade;
-    /** The depth pass's normalization when `shade` is `depth`. */
-    depth: AutoMovieInspectionDepthPreset;
-    /** What the pose pass draws when `shade` is `pose`. */
-    pose: AutoMovieInspectionPosePreset;
+    /** Id of the pass in force. */
+    shade: string;
+    /** Settings of the pass in the text of a request; its defaults when absent. */
+    settings?: string;
+    /** The passes the subject adds; none when absent. */
+    passes?: readonly IAutoMovieRenderPass[];
     /** The output raster width in pixels. */
     width: number;
     /** The output raster height in pixels. */
@@ -162,9 +167,9 @@ export namespace AutoMovieRenderInspection {
     dispose(): void;
   }
   /**
-   * Open the pipeline a host draws shaded frames through: `relative` depth
-   * and `coco18` pose need per-frame GPU work beyond the materials, and the
-   * pipeline owns it; every other shade is a plain render of the scene.
+   * Open the pipeline a host draws shaded frames through. It holds the drawer
+   * of every pass that has one, such as a depth normalized to each frame; every
+   * other pass is a plain render of the scene.
    */
   export function prepareShadeDraw(): IPreparedShadeDraw {
     return prepareShadeDrawImplementation();
@@ -214,20 +219,35 @@ export namespace AutoMovieRenderInspection {
     readonly filmContactAllowances?: readonly IAutoMovieSceneCollision.IAllowance[];
   }
 
-  /** Work the observation may spend. */
+  /**
+   * The next piece of work of an observation, named before it starts.
+   */
+  export interface IPlacedSceneCollisionWork {
+    /** Vertices of a deforming surface to pose, or instants to place. */
+    readonly kind: "vertex" | "placement";
+    /** How many of them. */
+    readonly count: number;
+  }
+
+  /** Work the observation may spend. A `null` count is no limit. */
   export interface IPlacedSceneCollisionMotionLimits {
     /** Extra instants that may be placed, including the preceding one. */
-    placements: number;
-    /** Halvings of the span allowed for one pair. */
+    placements: number | null;
+    /**
+     * Halvings of a span whose parts are not proven apart at both of its ends.
+     * It is always limited, for a pair that stays in contact is never proven
+     * apart by halving. While there is room between the parts at both ends,
+     * halving goes on until the span is decided.
+     */
     depth: number;
-    /** Broad pair visits and subsequent contact and witness comparisons. */
-    comparisons: number;
+    /** Candidate pairs and their contact and witness comparisons. */
+    comparisons: number | null;
     /** Posed vertices for exact skin bounds and witnesses. */
-    posedVertices: number;
+    posedVertices: number | null;
     /** Triangle visits spent on closed surfaces. */
-    surfaceTriangles: number;
-    /** Collected parts over every placed instant, when bounded. */
-    parts?: number;
+    surfaceTriangles: number | null;
+    /** Collected parts over every placed instant. */
+    parts?: number | null;
   }
 
   /** The span, placement, layers and limits of one motion observation. */
@@ -251,22 +271,28 @@ export namespace AutoMovieRenderInspection {
     >;
     /** Work the observation may spend. */
     readonly limits: IPlacedSceneCollisionMotionLimits;
+    /**
+     * Whether the time is used up, as in {@link IPlacedSceneCollisionProps}.
+     * A layer with pairs left over is reported as not checked, with the reason
+     * `time-limit`.
+     */
+    readonly expired?: (next?: IPlacedSceneCollisionWork) => boolean;
     /** Filled at return with the work spent. */
     readonly spent?: IPlacedSceneCollisionMotionLimits;
   }
   /** Named inputs and result for placed-scene collision observation. */
-  /** Work one observation may spend, by kind. */
+  /** Work one observation may spend, by kind. A `null` count is no limit. */
   export interface IPlacedSceneCollisionLimits {
     /** Group, region, part, shape and witness comparisons. */
-    comparisons: number;
+    comparisons: number | null;
     /** Posed vertices for exact skin bounds and witnesses. */
-    posedVertices: number;
+    posedVertices: number | null;
     /** Triangle visits spent testing points against closed surfaces. */
-    surfaceTriangles: number;
+    surfaceTriangles: number | null;
     /** Elementary motion intervals. */
-    sweptCells: number;
-    /** Collected parts, when bounded; a frame that runs out defers its layer. */
-    parts?: number;
+    sweptCells: number | null;
+    /** Collected parts; a frame that runs out defers its layer. */
+    parts?: number | null;
   }
 
   /** Source-certified motion cell between two named parts. */
@@ -313,6 +339,12 @@ export namespace AutoMovieRenderInspection {
     refinement?: IAutoMovieSceneCollision.IProps["refinement"];
     /** Work the observation may spend. */
     limits: IPlacedSceneCollisionLimits;
+    /**
+     * Whether the time is used up, asked between units of work. With `next` it
+     * is whether that work would go beyond the time. The pairs left over are
+     * reported as not checked, with the reason `time-limit`.
+     */
+    expired?: (next?: IPlacedSceneCollisionWork) => boolean;
     /** Filled at return with the work actually spent, for budget measurement. */
     spent?: IPlacedSceneCollisionLimits;
   }
@@ -370,14 +402,14 @@ export namespace AutoMovieRenderInspection {
    * for crossings that neither placed frame shows, by bounded subdivision.
    *
    * Both endpoints are placed through the subject's own synchronous placement.
-   * A pair is examined when it is external, neither endpoint confirms it, its
-   * motion exceeds half the thinner part's thickness, and its conservative
-   * swept bounds overlap: each endpoint box enlarged by half of the part's
-   * largest feature displacement, which covers a rotation of up to half a turn.
-   * The interval is bisected at placed instants until a midpoint confirms the
-   * pair, every remaining span moves less than that half-thickness or leaves
-   * the swept bounds apart, or a work limit is reached. The comparison budget
-   * covers broad pair visits as well as their contact and witness queries.
+   * A pair is examined when it is external, neither endpoint confirms it, a
+   * part of it moves, and its conservative swept bounds overlap: each endpoint
+   * box enlarged by half of the part's largest displacement, which covers a
+   * rotation of up to half a turn. The interval is bisected at placed instants
+   * until a midpoint confirms the pair, every remaining span is proven free of
+   * a crossing, or a work limit is reached. What a limit leaves unproven is
+   * reported as not checked. The comparison budget covers broad pair visits as
+   * well as their contact and witness queries.
    * No interval crossing a cut or a declared break is examined. The drawn
    * instant is placed again before returning, so every host keeps drawing it.
    *
@@ -401,8 +433,7 @@ export namespace AutoMovieRenderInspection {
    * tick per sample, and a points mark of kind `trail/now` while `seconds` lies
    * in the sampled segment. Inside a segment the closest sample is highlighted,
    * favoring the earlier one on a tie. A stationary sample sequence has one
-   * tick. The marks use world metres. At the exact drawn sample, its optional
-   * authored route is a separate `trail/route` polyline.
+   * tick. The marks use world metres.
    *
    * | Kind        | Label                       | Colour               |
    * | ----------- | --------------------------- | -------------------- |
@@ -412,14 +443,44 @@ export namespace AutoMovieRenderInspection {
    * @param trails The trails, as `AutoMovieRenderInspection.sampleTrails`
    *   returns them.
    * @param seconds The drawn film second.
-   * @returns Each available authored route for the drawn sample, its observed
-   *   line and ticks, and the emphasized current tick.
+   * @returns Each trail's observed line and ticks, and the emphasized current
+   *   tick.
    */
   export function markTrails(
     trails: readonly IAutoMovieInspectionTrail[],
     seconds: number,
   ): IAutoMovieMark[] {
     return markInspectionTrails(trails, seconds);
+  }
+
+  /** A plane and the surfaces to cut by it. */
+  export interface IMarkSectionLayersProps {
+    /** The plane, any direction. Which side it removes does not matter here. */
+    readonly section: IAutoMovieSectionPlane;
+    /** The surfaces, in any number and in the order of their colours. */
+    readonly layers: readonly IAutoMovieRenderSectionLayer[];
+  }
+
+  /**
+   * Cut surfaces by a plane and draw the cut as marks: clothes over a body, a
+   * wall with its insulation, the casing and the shaft of a motor.
+   *
+   * Per layer, at path `section/<layer>`, one polyline of kind
+   * `section/<layer>` for each contour, coloured by the layer's order. Each
+   * place where two layers cross is a flagged point of kind `section-crossing`
+   * at path `section-crossing/<layer>/<layer>/<order>`, so a view focused on the
+   * flagged marks frames the crossings. The marks use world metres.
+   *
+   * The `section` and `layers` keys of a request give the same marks for the
+   * drawn scene. Use this for surfaces of your own.
+   *
+   * @param props The plane and the surfaces.
+   * @returns The contours in layer order, then the crossings.
+   */
+  export function markSectionLayers(
+    props: IMarkSectionLayersProps,
+  ): IAutoMovieMark[] {
+    return markSectionLayersImplementation(props);
   }
 
   /**
@@ -431,7 +492,7 @@ export namespace AutoMovieRenderInspection {
    *
    * With section clipping, custom shader materials must include Three.js clipping
    * chunks. Underlay pins set scale and rotation. Corner layouts must match the
-   * image aspect ratio within 1%.
+   * image's shape to half a pixel on each side.
    */
   export function apply(
     props: IAutoMovieRenderApplyInspectionProps,
@@ -442,7 +503,7 @@ export namespace AutoMovieRenderInspection {
   /**
    * Plan ascending trail sample times on the subject interval.
    *
-   * Require positive reach and rate. Refuse more than 1,201 samples before placement.
+   * Require positive reach and rate.
    */
   export function planTrailTimes(
     props: IAutoMoviePlanInspectionTrailTimesProps,
@@ -467,7 +528,7 @@ export namespace AutoMovieRenderInspection {
    *
    * Seek in order and leave the scene at the last sample. Split on missing,
    * replaced or unmeasurable objects or changed ancestry. Refuse an invalid time
-   * set, over 1,201 samples, over 64 paths, an unmatched path or a failed seek.
+   * set, an unmatched path or a failed seek.
    */
   export function sampleTrails(
     props: ISampleTrailsProps,
@@ -502,6 +563,13 @@ export namespace AutoMovieRenderInspection {
     props: IPlaceInspectionLabelsProps,
   ): IAutoMovieInspectionLabelPlacement {
     return placeInspectionLabels(props);
+  }
+
+  /** Say why a requested label is not on the picture. */
+  export function describeDroppedLabel(
+    reason: IAutoMovieInspectionDroppedLabel.Reason,
+  ): string {
+    return describeDroppedInspectionLabel(reason);
   }
 
   /** One path to label and its world-space bounds. */
@@ -584,15 +652,18 @@ export namespace AutoMovieRenderInspection {
     camera: THREE.Camera;
     /** The point, as fractions of the frame from its top-left corner. */
     point: IAutoMovieInspectionPickPoint;
+    /** What the subject's own describers tell of a hit, after the built-in ones. */
+    describers?: readonly IAutoMovieRenderPickDescriber[];
   }
 
   /**
    * Read all visible posed surfaces under one camera point, nearest first.
    *
    * Use the settled scene before inspection changes its layers or materials.
-   * Report transparent hits and the dominant bone where available. Report
-   * each managed static instance by its original member or slot and part
-   * ID. Report unbound batches and CPU-unreadable vertex paths as skipped.
+   * Report transparent hits, and with each hit its scene node, its bone on a
+   * skin, its material and what `describers` add. Report each managed static
+   * instance by its original member or slot and part ID. Report unbound
+   * batches and CPU-unreadable vertex paths as skipped.
    *
    * @param props The scene, the camera and the point.
    * @returns The point, its ordered hits and the meshes it could not read.

@@ -31,8 +31,8 @@ export namespace AutoMovieArchetypeTransitBus {
    * [§1192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/).
    *
    * @param params Source location, optional scene id and optional aisle width.
-   * @param seed Draws the aisle width in the Xcelsior seat-model range. Omit it
-   *   for the nominal 0.59 m aisle.
+   * @param seed Draws the aisle width in the Xcelsior seat-model range.
+   *   Without it an omitted aisle width is refused.
    * @returns The transit bus model declaration.
    */
   export function create(
@@ -54,7 +54,10 @@ export namespace AutoMovieArchetypeTransitBus {
     /** Unique in the scene; defaults to `transitBus`. */
     id?: string;
 
-    /** Clear aisle width between the opposing seat cushions, metres. */
+    /**
+     * Clear aisle width between the opposing seat cushions, metres. Required
+     * without a seed.
+     */
     aisleWidth?: number;
 
     /**

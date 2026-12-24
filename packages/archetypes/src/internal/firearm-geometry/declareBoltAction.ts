@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
+import type { ILongGunLockSizesBolt } from "../stage-mechanisms/ILongGunLockSizesBolt";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 /**
@@ -7,12 +7,20 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  * receiver's top. The handle lifts about the bore's axis, and the bolt then
  * draws back by its stroke.
  */
-export function declareBoltAction(): IFirearmMechanism<
+export function declareBoltAction({
+  reach,
+  stroke,
+  lift,
+  radius,
+  handle,
+  body,
+  knob,
+  well,
+  floor,
+}: ILongGunLockSizesBolt): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
-  const { reach, stroke, lift, radius, handle, body, knob, well } =
-    LONG_GUN_LOCK_ESTIMATES.bolt;
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const root: number = knob - stroke - body;
@@ -75,6 +83,7 @@ export function declareBoltAction(): IFirearmMechanism<
           offset: { y: well, z: -0.5 * stroke },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
+        depth: well + floor,
       },
     ],
   };

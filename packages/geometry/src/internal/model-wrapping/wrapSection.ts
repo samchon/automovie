@@ -84,7 +84,7 @@ export function wrapSection(
       z: origin.z + (hb * a.x - ha * b.x) / det });
     normals.push(normalize({ x: b.x, y: 0, z: b.z }));
   }
-  const [x, z, area] = planarCentroid(ring, "x", "z", 0);
+  const [x, z, area] = planarCentroid(ring, "x", "z");
   // Planar polygon centroid area sum can overflow binary64 to Infinity.
   if (area <= 0 || area === Infinity) throw new RangeError("The wrapping section has no usable area");
 

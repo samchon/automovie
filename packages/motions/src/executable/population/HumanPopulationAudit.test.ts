@@ -30,15 +30,17 @@ describe("executable human population audit", () => {
    * independently of the approximation.
    */
   for (const end of HumanPopulationEnds.ENDS)
-    test(`keeps every body input of ${end.name} inside its declared domain`, () => {
+    test(`keeps ${end.name} inside the declared domain, the surveyed ranges and the surveyed relations`, () => {
       const parameters: IAutoMovieHumanParameters = HumanPopulationBuild.params(end);
       const written: Set<string> = new Set(
         Object.keys(parameters.body.anatomy).map((key: string): string => `domain: ${key}`),
       );
       const outside: string[] = HumanPopulationAudit.audit(end.name, end.sex, parameters)
         .filter(
+          // A measure that no survey supplies is the Human's default and not this person's.
           (row: HumanPopulationAudit.IRow): boolean =>
-            written.has(row.site) && !HumanPopulationAudit.passes(row),
+            (written.has(row.site) || !row.site.startsWith("domain: ")) &&
+            !HumanPopulationAudit.passes(row),
         )
         .map((row: HumanPopulationAudit.IRow): string => `${row.site} ${row.value}`);
       assert.deepEqual(outside, []);

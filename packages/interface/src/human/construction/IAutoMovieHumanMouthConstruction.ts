@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanDentition } from "../face/IAutoMovieHumanDentition";
 import type { IAutoMovieHumanOralAnatomy } from "../face/IAutoMovieHumanOralAnatomy";
 
 /** What the mouth is placed from and what the placement returns. */
@@ -33,6 +34,9 @@ export namespace IAutoMovieHumanMouthConstruction {
 
     /** Masculine (-1) to feminine (1). */
     sex: number;
+
+    /** Teeth of the person, where they are measured. */
+    dentition?: IAutoMovieHumanDentition;
 
     /** Forward place of the mandible's angles, the gonia. */
     gonion: number;

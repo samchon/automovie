@@ -10,5 +10,10 @@ export const FOOD_UNITS: Readonly<
   width: "m",
   height: "m",
   diameter: "m",
+  tearTravel: "m",
+  stalkLength: "m",
+  stalkDiameter: "m",
+  knuckleLength: "m",
+  knuckleDiameter: "m",
   mass: "kg",
 };

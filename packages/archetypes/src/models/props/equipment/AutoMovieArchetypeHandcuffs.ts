@@ -7,6 +7,7 @@ import type {
 
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
 import { HANDCUFFS_MODELS } from "../../../internal/wearable-geometry/HANDCUFFS_MODELS";
+import { HANDCUFFS_REFERENCE } from "../../../internal/wearable-geometry/HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "../../../internal/wearable-geometry/HANDCUFFS_UNITS";
 import { createHandcuffsArchetype } from "../../../internal/wearable-geometry/createHandcuffsArchetype";
 
@@ -14,15 +15,18 @@ import { createHandcuffsArchetype } from "../../../internal/wearable-geometry/cr
 export namespace AutoMovieArchetypeHandcuffs {
   /**
    * A pair of chain handcuffs lying flat, both cuffs closed: two rigid rings,
-   * each a double strand and a single strand that swings on a pivot into the
-   * lock box, joined box to box by their chain along `X`.
+   * each two fixed strands one over the other and a single strand that swings on
+   * a pivot between them and into the slot of the lock box, joined box to box by
+   * their chain along `X`.
    *
    * The worn cuff lies at `-X` and the linked cuff at `+X`, each ring round
    * the vertical `Y`, its double strand on the `-Z` side and its single strand
    * on the `+Z` side, the chain's middle over the origin. The lock boxes stand
    * on Y = 0.
    *
-   * @param params Source and measured specimen in metres and kilograms.
+   * @param params Source and one of the maker's models with its measured
+   *   hardware, or a pair of the author's own with its mass and chain, in metres,
+   *   degrees and kilograms.
    * @param seed Stream for open size or catalogue choices.
    * @returns A model declaration with handling and wearing sites.
    */
@@ -49,7 +53,10 @@ export namespace AutoMovieArchetypeHandcuffs {
    * - `swing`, `linkedSwing`: each cuff's single strand on its pivot, a hinge
    *   about the ring's axis. The rest closes it into the lock box at the drawn
    *   perimeter; a positive travel swings it out, away from the double strand,
-   *   to 180° at the widest opening.
+   *   as far as `opening`, and a negative travel closes it tighter through the
+   *   lock box, as far as `tightening`.
+   * - `keyhole`, `linkedKeyhole`: each lock box's keyhole in its upper face, `+Y`
+   *   out of it.
    * - `hold`: the chain at its middle, `+X` along it, a power grip round the
    *   links; any turn about the chain is the same grasp.
    */
@@ -58,6 +65,8 @@ export namespace AutoMovieArchetypeHandcuffs {
     | "linkedWear"
     | "swing"
     | "linkedSwing"
+    | "keyhole"
+    | "linkedKeyhole"
     | "hold";
 
   /**
@@ -66,10 +75,39 @@ export namespace AutoMovieArchetypeHandcuffs {
    * - `perimeter`: each closed cuff's inside perimeter, the wrist it holds.
    * - `chain`: the chain's free length between the lock boxes, the most the
    *   two wrists may separate, a binding's `slack`.
-   * - `length`: the pair's overall length along `X`.
+   * - `length`: the pair's overall length along `X`, and `maximumLength` the
+   *   longest the maker prints.
    * - `mass`: kilograms.
+   * - `strand`, `link`: the radii of the swinging strand and of the chain.
+   * - `boxLength`, `boxHeight`, `boxWidth`: each lock box along X, Y and Z.
+   * - `slotDepth`: how far the strand's slot runs into the lock box; 0.7 of
+   *   `boxLength` when omitted.
+   * - `play`: the clearance of the swinging strand above and below.
+   * - `opening`, `tightening`: how far each strand swings out from its rest and
+   *   how far on inward, degrees.
    */
-  export type Dimension = "perimeter" | "chain" | "length" | "mass" | "maximumLength" | "strand" | "boxLength" | "boxHeight" | "boxWidth" | "link";
+  export type Dimension =
+    | HardwareDimension
+    | keyof IReference
+    | "slotDepth"
+    | "perimeter"
+    | "chain"
+    | "length"
+    | "mass"
+    | "maximumLength";
+
+  /** The measured strands, chain and lock boxes, metres. */
+  export type HardwareDimension =
+    | "strand"
+    | "link"
+    | "boxLength"
+    | "boxHeight"
+    | "boxWidth";
+
+  /** The sizes that an authored reference fills where none is stated. */
+  export type IReference = Readonly<
+    Record<"play" | "opening" | "tightening", number>
+  >;
 
   /** Each dimension's unit, which its band and any model's figure share. */
   export const UNITS: Readonly<
@@ -87,27 +125,49 @@ export namespace AutoMovieArchetypeHandcuffs {
   /** Manufacturer masses, maximum overall lengths and published chain lengths. */
   export const MODELS = HANDCUFFS_MODELS;
 
-  /** The parameters: the model, and the perimeter fixed inside its band. */
-  export interface IParams {
-    location: IAutoMovieCompilerLocation;
-    perimeter?: number;
-    /** Clear length between lock boxes. Required on the 700C only. */
-    chain?: number;
-    /** Strand radius and chain radius in metres. */
-    strand: number;
-    link: number;
-    /** Lock dimensions along X, Y and Z. */
-    boxLength: number;
-    boxHeight: number;
-    boxWidth: number;
-    /** The scene identifier, `handcuffs` when absent. */
-    id?: string;
+  /** The parameters: one of the maker's models, or the author's own pair. */
+  export type IParams = IMadeParams | IOwnParams;
 
-    /** The Peerless model; drawn from the seed when absent. */
-    model?: Model;
+  /** What both kinds of pair state. */
+  export interface IBase
+    extends Readonly<Record<HardwareDimension, number>>,
+      Readonly<Partial<Record<keyof IReference | "slotDepth" | "perimeter", number>>> {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The scene identifier, `handcuffs` when absent. */
+    readonly id?: string;
   }
 
-  /** The band of the closed inside perimeter. */
+  /** A Peerless pair, closed inside the perimeter the maker prints. */
+  export interface IMadeParams extends IBase {
+    /** The Peerless model; drawn from the seed when absent. */
+    readonly model?: Model;
+
+    /** Clear length between lock boxes. Required on the 700C only. */
+    readonly chain?: number;
+
+    /** The maker's own figure. */
+    readonly mass?: undefined;
+  }
+
+  /** A pair of the author's own, closed at any perimeter. */
+  export interface IOwnParams extends IBase {
+    readonly model?: undefined;
+
+    /** Clear length between lock boxes. */
+    readonly chain: number;
+
+    /** The pair's mass, kilograms. */
+    readonly mass: number;
+  }
+
+  /**
+   * The maker's band of the closed inside perimeter, which an own pair that
+   * states no perimeter is drawn from too.
+   */
   export const BANDS: Readonly<Record<"perimeter", IAutoMovieModelBand>> =
     HANDCUFFS_BANDS;
+
+  /** The authored clearance and swings of a pair that states none. */
+  export const REFERENCE: IReference = HANDCUFFS_REFERENCE;
 }

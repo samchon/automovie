@@ -3,6 +3,9 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
 /**
  * Speed marks, each the speed the frame changes to from a film second on, the
  * last held until it brakes to a stop at the path's end.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFormationMarkedSpeed {
   /** Discriminator: speed marks. */

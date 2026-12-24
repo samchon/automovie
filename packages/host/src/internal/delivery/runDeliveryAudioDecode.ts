@@ -30,7 +30,7 @@ export async function runDeliveryAudioDecode(
   binary: string,
   path: string,
   streamIndex: number,
-  thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
+  thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {

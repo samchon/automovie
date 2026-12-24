@@ -1,27 +1,32 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { HIGH_CHAIR_BANDS } from "../../internal/seat-geometry/HIGH_CHAIR_BANDS";
+import { HIGH_CHAIR_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_REFERENCE";
+import { HIGH_CHAIR_TRAY_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_TRAY_REFERENCE";
 import { HIGH_CHAIR_UNITS } from "../../internal/seat-geometry/HIGH_CHAIR_UNITS";
 import { createHighChairArchetype } from "../../internal/seat-geometry/createHighChairArchetype";
 
 /** Constructs a floor-standing high chair with a front-edge seat contact. */
 export namespace AutoMovieArchetypeHighChair {
   /**
-   * Build a high chair with a seat shell, back and four splayed legs.
+   * Declares a high chair with a seat, two sides, a back and four splayed legs,
+   * and a tray where the author asks for one.
    *
-   * The floor is model Y zero and the chair faces `+Z`. The ANTILOP footprint
-   * is 0.56 by 0.59 metres and the seat is 0.54 metres high. The model exposes
-   * one seat contact and its supporting geometry.
+   * The floor is model Y zero and the chair faces `+Z`. The child sits between
+   * the sides and, with a tray, behind it.
    *
-   * @param params Optional object ID and finite dimensions inside their bands.
-   *   The ID defaults to `highChair`.
-   * @param seed Numeric seed for omitted dimensions. Without it, the mass
-   *   defaults to 3.25 kilograms.
+   * @example
+   *   const chair = AutoMovieArchetypeHighChair.create({
+   *     location,
+   *     tray: true,
+   *     mass: 3.6,
+   *   });
+   *
+   * @param params The mass, whether it has a tray and any other size.
+   * @param seed Decides nothing here, since no size is drawn.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -34,13 +39,27 @@ export namespace AutoMovieArchetypeHighChair {
     return createHighChairArchetype(params, seed);
   }
 
-  /** The level `seat` contact at the centre of the shell's forward edge. */
-  export type Affordance = "seat";
+  /**
+   * What touches the high chair:
+   *
+   * - `seat`: the level place of the child, at the middle of the seat's front
+   *   edge.
+   * - `tray`: the top of a tray, for plates and hands.
+   */
+  export type Affordance = "seat" | "tray";
 
   /**
-   * The floor footprint uses `width` and `depth`. `height` reaches the top of
-   * the back. `seatHeight`, `seatWidth` and `seatDepth` describe the supporting
-   * shell. Geometry is in metres and mass is in kilograms.
+   * The high chair's dimensions, metres unless stated:
+   *
+   * - `width`, `depth`: the feet's footprint on the floor.
+   * - `height`: the top of the back.
+   * - `seatHeight`, `seatWidth`, `seatDepth`: the seat between the sides.
+   * - `leg`: a leg's diameter.
+   * - `shell`: the thickness of the seat, the sides and the back.
+   * - `sideHeight`: the sides over the seat, on which the tray lies.
+   * - `trayWidth`, `trayDepth`, `trayThickness`: the tray.
+   * - `trayRoom`: the child's room between the back and the tray.
+   * - `mass`: the empty high chair, kilograms.
    */
   export type Dimension =
     | "width"
@@ -49,6 +68,13 @@ export namespace AutoMovieArchetypeHighChair {
     | "seatHeight"
     | "seatWidth"
     | "seatDepth"
+    | "leg"
+    | "shell"
+    | "sideHeight"
+    | "trayWidth"
+    | "trayDepth"
+    | "trayThickness"
+    | "trayRoom"
     | "mass";
 
   /** Uses metres for the chair and seat geometry and kilograms for body mass. */
@@ -56,8 +82,8 @@ export namespace AutoMovieArchetypeHighChair {
     HIGH_CHAIR_UNITS;
 
   /**
-   * Source location, required mass, optional object ID and fixed values in the
-   * ANTILOP bands. Equal geometric endpoints select the recorded measurement.
+   * Source location, required mass, optional tray and object ID and any other
+   * size. A tray's size without a tray is refused.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
@@ -66,11 +92,22 @@ export namespace AutoMovieArchetypeHighChair {
     /** Empty high chair mass, kilograms. */
     mass: number;
 
+    /**
+     * Whether a tray lies on the sides before the child.
+     *
+     * @default false
+     */
+    tray?: boolean;
+
     /** Scene object ID, defaulting to `highChair`. */
     id?: string;
   }
 
-  /** Recorded ANTILOP footprint and seat geometry. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
-    HIGH_CHAIR_BANDS;
+  /** The sizes a high chair has until its author states others. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    HIGH_CHAIR_REFERENCE;
+
+  /** The sizes a tray has until its author states others. */
+  export const TRAY_REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    HIGH_CHAIR_TRAY_REFERENCE;
 }

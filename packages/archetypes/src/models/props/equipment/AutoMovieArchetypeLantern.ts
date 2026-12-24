@@ -3,23 +3,25 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createLanternArchetype } from "../../../internal/practical-lighting/createLanternArchetype";
 import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
 /**
- * Declares a hurricane lantern with a fixed raised bail and upward burner
- * socket.
+ * Declares a hurricane lantern with a hinged bail and an upward burner socket
+ * inside its hollow globe.
  */
 export namespace AutoMovieArchetypeLantern {
   /**
    * Declare a hurricane lantern standing at model Y zero with its bail raised.
    *
    * The `grip` and `hook` share the bail wire centre. The upward `light` socket
-   * is at the burner below the translucent globe.
+   * is at the burner inside the hollow glass globe. The `bail` turns back about
+   * the fount's rim until it lies on the floor.
    *
    * @param params Source location, optional scene ID, explicit fount height
-   *   and bail wire diameter, and optional overrides within the Dietz bands.
-   *   The ID defaults to `light`.
+   *   and bail wire diameter, and the sizes of a `specimen`, each of which it
+   *   requires. The ID defaults to `light`.
    * @param seed Compiler seed for unresolved measurements.
    * @returns A model declaration for the compiler.
    */
@@ -36,12 +38,15 @@ export namespace AutoMovieArchetypeLantern {
   /** Dimensions resolved in the shared practical-light draw. */
   export type Dimension = AutoMovieArchetypeLight.Dimension;
 
-  /** An upper bail `grip` and `hook`, plus upward `light` at the globe base. */
-  export type Affordance = "grip" | "hook" | "light";
+  /**
+   * An upper bail `grip` and `hook`, upward `light` at the globe base, the
+   * hinge of the `bail` and the `lift` that raises the globe off the burner.
+   */
+  export type Affordance = "grip" | "hook" | "light" | "bail" | "lift";
 
   /**
    * Source location, optional ID, explicit fount height and bail wire diameter
-   * in metres, and optional Dietz band overrides.
+   * in metres, and the sizes of a `specimen`.
    */
   export interface IParams {
     /** Source position of the authored model declaration. */
@@ -50,11 +55,23 @@ export namespace AutoMovieArchetypeLantern {
     /** Scene object ID, defaulting to `light`. */
     id?: string;
 
+    /**
+     * `published`, the default, takes the maker's sizes; `specimen` the
+     * author's, who then states each of them.
+     */
+    size?: AutoMovieArchetypeLight.Size;
+
     /** Globe axial height in metres. */
     height?: number;
 
     /** Globe lower diameter in metres. */
     shade?: number;
+
+    /** Globe upper diameter, which the cap takes too, in metres. */
+    crown?: number;
+
+    /** Thickness of the globe's glass in metres. */
+    wall?: number;
 
     /** Body height to the top of the cap in metres. */
     overall?: number;
@@ -73,5 +90,20 @@ export namespace AutoMovieArchetypeLantern {
 
     /** Bail wire diameter in metres. */
     wire: number;
+
+    /** Diameter of the two side air tubes in metres; 0.012 when absent. */
+    tube?: number;
+
+    /** How far the globe and its cap rise in metres; 0.015 when absent. */
+    lift?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The painted tin, the globe's glass, and the bail's and the lever's wire. */
+  export type Colored = "tin" | "glass" | "wire";
+
+  /** A lantern's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.lantern;
 }

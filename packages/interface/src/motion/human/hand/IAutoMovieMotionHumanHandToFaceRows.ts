@@ -37,6 +37,9 @@ import type { IAutoMovieMotionHumanTouchForm } from "../templates/interaction/IA
  * the task asks the wrist only what the grip was chosen for; with `other` as
  * well, the other hand takes the prop's other handle where the first carries
  * it, as a camera is held in both hands.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanHandToFaceRows {
   /** The tasks. */

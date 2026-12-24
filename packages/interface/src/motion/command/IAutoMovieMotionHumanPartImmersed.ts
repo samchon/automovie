@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanWater } from "../human/templates/interaction/IAutoMovieMotionHumanWater";
 
-/** Let water carry and slow the body: afloat, gliding, stroking or stopping. */
+/**
+ * Let water carry and slow the body: afloat, gliding, stroking or stopping.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartImmersed<
   Instant extends string = string,
 > {

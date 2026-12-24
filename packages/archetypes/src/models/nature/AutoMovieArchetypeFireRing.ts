@@ -15,6 +15,9 @@ export namespace AutoMovieArchetypeFireRing {
   /**
    * A campground fire ring: a steel band standing on the ground round a fire.
    *
+   * The published ring is one maker's; a `specimen` has its author's diameter,
+   * height, wall and mass.
+   *
    * @param params Source location, kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band.
    * @returns The fire ring model declaration.
@@ -35,7 +38,13 @@ export namespace AutoMovieArchetypeFireRing {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["campground"];
 
-  /** The plates the circle is drawn with: a construction detail no act reads. */
+  /**
+   * Where a ring's sizes come from: `published` takes Belson's 30 in ring,
+   * `specimen` the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
+
+  /** The flat plates of a ring whose author states none, an authored count. */
   export const SEGMENTS: number = FIRE_RING_SEGMENTS;
 
   /**
@@ -45,8 +54,8 @@ export namespace AutoMovieArchetypeFireRing {
   export type Affordance = "rim" | "fire";
 
   /**
-   * The free dimensions, metres unless stated: `diameter`, `height`, `wall`
-   * and `mass` (kg).
+   * The free dimensions, metres unless stated: `diameter` across the outer faces
+   * of the plates, `height`, `wall`, their thickness, and `mass` (kg).
    */
   export type Dimension = "diameter" | "height" | "wall" | "mass";
 
@@ -54,13 +63,28 @@ export namespace AutoMovieArchetypeFireRing {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FIRE_RING_UNITS;
 
-  /** Source location, kind and any free dimension fixed inside its band. */
+  /**
+   * Source location, kind, source and any free dimension, inside its band where
+   * the source is published.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
 
     /** Which ring. */
     kind: Kind;
+
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
+
+    /**
+     * The flat plates round the circle, the first of them toward `+Z`;
+     * `SEGMENTS` when absent.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    plates?: number;
 
     /** The model's id, unique in a scene; `fireRing` when absent. */
     id?: string;

@@ -2,16 +2,14 @@ import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from 
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain as Chain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSocial as Social } from "./AutoMovieMotionHumanSocial";
 
-const location = {
-  file: "packages/motions/src/templates/interaction/social/AutoMovieMotionHumanSocial.lowFive.test.ts",
-  line: 23, column: 17,
-};
+const location = here();
 const participants = [
   { performer: "winner", action: "offer", side: "right", role: "initiator" },
   { performer: "runner", action: "answer", side: "right", role: "responder" },

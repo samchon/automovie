@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,7 +25,7 @@ export function facing(
   out: IAutoMovieVector3,
   along: IAutoMovieVector3 = perpendicularFrame(normalize(out)).u,
 ): IAutoMovieTransform {
-  const frame: IAutoMovieSweepFrame = normalizeSurfaceFrame({
+  const frame: IAutoMovieOrientedPlane = normalizeSurfaceFrame({
     origin: at,
     normal: out,
     forward: along,

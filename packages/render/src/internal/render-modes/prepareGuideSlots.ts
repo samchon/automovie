@@ -1,18 +1,10 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
-import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
-import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
-import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
-import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
-import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
-import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
-import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
-import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
-import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { identifyVertexDeformations } from "../vertex-deformation/identifyVertexDeformations";
+import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 
 /**
  * Share flat palette or shell slots within one pass. Opaque slots share by
@@ -24,56 +16,26 @@ export function prepareGuideSlots<Color extends string | number>(
   make: (color: Color) => THREE.Material,
   shell: boolean = false,
 ): (mesh: THREE.Mesh, color: Color) => THREE.Material | THREE.Material[] {
-  const materials: Map<
-    string,
-    Map<
-      IAutoMovieRenderFormationCycle | null,
-      Map<ILeafFlutter | null, THREE.Material>
-    >
-  > = new Map();
+  const materials: Map<string, THREE.Material> = new Map();
   return (
     mesh: THREE.Mesh,
     color: Color,
   ): THREE.Material | THREE.Material[] => {
-    const cycle: IAutoMovieRenderFormationCycle | null = readBoundFormationCycle(
-      mesh,
-    );
-    const dual: boolean = readDualQuaternionSkinning(mesh);
-    const eight: boolean = readEightSlotSkinning(mesh);
-    const sparse: boolean = readSparseMorphMesh(mesh);
-    const leaves: ILeafFlutter | null = readBoundLeafFlutter(mesh);
+    const deformations: readonly IVertexDeformation[] =
+      readVertexDeformations(mesh);
+    const identity: string = identifyVertexDeformations(deformations);
     function slot(source: THREE.Material): THREE.Material {
       const coverage: string = source.alphaTest > 0
         ? String(source.id)
         : `${source.side}:${source.visible}`;
-      const key: string = `${dual}:${eight}:${sparse}:${color}:${coverage}`;
-      let byCycle:
-        | Map<
-            IAutoMovieRenderFormationCycle | null,
-            Map<ILeafFlutter | null, THREE.Material>
-          >
-        | undefined = materials.get(key);
-      if (byCycle === undefined) {
-        byCycle = new Map();
-        materials.set(key, byCycle);
-      }
-      let byLeaves: Map<ILeafFlutter | null, THREE.Material> | undefined =
-        byCycle.get(cycle);
-      if (byLeaves === undefined) {
-        byLeaves = new Map();
-        byCycle.set(cycle, byLeaves);
-      }
-      const cached: THREE.Material | undefined = byLeaves.get(leaves);
+      const key: string = `${identity}:${color}:${coverage}`;
+      const cached: THREE.Material | undefined = materials.get(key);
       if (cached !== undefined) return cached;
       const material: THREE.Material = make(color);
       created.push(material);
       applyGuideCoverage(source, material, shell);
-      if (cycle !== null) applyFormationCycleMaterial(material, cycle);
-      if (leaves !== null) applyLeafFlutterMaterial(material, leaves);
-      if (eight) applyEightSlotSkinning(material, dual);
-      else if (dual) applyDualQuaternionSkinning(material);
-      if (sparse) applySparseMorphMaterial(material);
-      byLeaves.set(leaves, material);
+      installVertexDeformations(material, deformations);
+      materials.set(key, material);
       return material;
     }
     return Array.isArray(mesh.material)

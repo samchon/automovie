@@ -1,13 +1,13 @@
 import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
-import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { IShapeAttributeUploadState } from "./IShapeAttributeUploadState";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
+import { ownShapePieceGeometry } from "./ownShapePieceGeometry";
 import { readBufferAttribute } from "./readBufferAttribute";
 
 /**
@@ -54,7 +54,7 @@ export function writeRestShapeGeometry(
   for (const piece of part.pieces) {
     const newlyDetached: boolean = piece.mesh.geometry === piece.geometry;
     if (stats !== undefined && newlyDetached) stats.geometriesDetached += 1;
-    const geometry: THREE.BufferGeometry = ownPieceGeometry(piece, owned);
+    const geometry: THREE.BufferGeometry = ownRestAttributes(piece, owned);
     const position: THREE.BufferAttribute = readBufferAttribute(
       geometry,
       "position",
@@ -112,9 +112,6 @@ export function writeRestShapeGeometry(
   if (workspace !== undefined) workspace.lastChanged = anyPieceChanged;
   return resolved;
 }
-
-/** Maximum queued VBO `addUpdateRange` spans before falling back to full upload. */
-const MAX_VBO_UPDATE_RANGES: number = 32;
 
 function ensureAttributeUploadState(
   attribute: THREE.BufferAttribute,
@@ -206,10 +203,25 @@ function scatterAndMarkAttribute(
       state.uploaded &&
       !state.fullPending &&
       !hasFullRangePending &&
-      spanCount <= totalFloats * 0.5 &&
-      attribute.updateRanges.length < MAX_VBO_UPDATE_RANGES
+      spanCount < totalFloats
     ) {
-      attribute.addUpdateRange(minChanged, spanCount);
+      // A span that meets a pending one widens it, so repeated edits between
+      // two draws keep the list as short as the parts they touch.
+      const pending: { start: number; count: number } | undefined =
+        attribute.updateRanges.find(
+          ({ start, count: length }: { start: number; count: number }): boolean =>
+            start <= maxChanged + 1 && minChanged <= start + length,
+        );
+      if (pending === undefined)
+        attribute.addUpdateRange(minChanged, spanCount);
+      else {
+        const end: number = Math.max(
+          pending.start + pending.count,
+          maxChanged + 1,
+        );
+        pending.start = Math.min(pending.start, minChanged);
+        pending.count = end - pending.start;
+      }
       attribute.needsUpdate = true;
       return spanCount * raw.BYTES_PER_ELEMENT;
     }
@@ -256,18 +268,12 @@ function scatterAndMarkAttribute(
  * first rewrite. A piece a contact projection already owns can still share
  * the template's normal buffer, which copying here keeps immutable.
  */
-function ownPieceGeometry(
+function ownRestAttributes(
   piece: IPreparedShapePiece,
   owned: THREE.BufferGeometry[],
 ): THREE.BufferGeometry {
   const template: THREE.BufferGeometry = piece.geometry;
-  let geometry: THREE.BufferGeometry = piece.mesh.geometry;
-  if (geometry === template) {
-    geometry = createContactGeometry(template, true);
-    piece.mesh.geometry = geometry;
-    owned.push(geometry);
-    return geometry;
-  }
+  const geometry: THREE.BufferGeometry = ownShapePieceGeometry(piece, owned);
   for (const name of ["position", "normal"] as const) {
     const shared:
       | THREE.BufferAttribute

@@ -6,28 +6,38 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { AutoMovieExport } from "../../../export";
 import type { IOtioClip } from "./IOtioClip";
 import { checkExportTimeline } from "./checkExportTimeline";
+import { checkOtioSchemas } from "./checkOtioSchemas";
+import { lowerOtio } from "./lowerOtio";
 import { otioRange } from "./otioRange";
+import { otioSchema } from "./otioSchema";
 import { otioTime } from "./otioTime";
 import { planOtioClips } from "./planOtioClips";
 
 /**
- * Write a finished cut as OpenTimelineIO 0.18.1 JSON.
+ * Write a finished cut as OpenTimelineIO JSON.
  *
  * The delivered film becomes a video and an audio track over the one file.
  * Per-shot takes become one video track whose clips keep their media, blends
  * and retimes. Schema names, versions and fields follow the writers of
  * AcademySoftwareFoundation/OpenTimelineIO 363d71e8a9 (Apache-2.0).
+ * `options.schemas` states older versions; the release that `props.schema` names
+ * decides nothing.
  */
 export function writeExportTimeline(
   props: IAutoMovieExportTimeline,
+  options: AutoMovieExport.ITimelineOptions = {},
 ): IAutoMovieResult<
   IAutoMovieExportTimeline.IDelivery,
   IAutoMovieExportError,
   null
 > {
-  const errors: IAutoMovieExportError[] = checkExportTimeline(props);
+  const errors: IAutoMovieExportError[] = [
+    ...checkOtioSchemas(options.schemas ?? {}),
+    ...checkExportTimeline(props),
+  ];
   if (errors.length !== 0) return { success: false, value: null, errors };
   const { frameRate, media }: IAutoMovieExportTimeline = props;
   const { clips, losses }: ReturnType<typeof planOtioClips> =
@@ -56,7 +66,7 @@ export function writeExportTimeline(
       continue;
     }
     const rate: IAutoMovieProductionFrameRate = clip.range.startRate;
-    marked.get(clip.entry)!.push(markerOf(marker, {
+    marked.get(clip.entry)!.push(markerOf(marker, { ...marker, ...options.marker?.(marker) }, {
       start:
         clip.range.start +
         Math.round(
@@ -71,7 +81,7 @@ export function writeExportTimeline(
 
   function track(kind: "Video" | "Audio"): object {
     return {
-      OTIO_SCHEMA: "Track.1",
+      OTIO_SCHEMA: otioSchema("Track"),
       metadata: {},
       name: kind,
       source_range: null,
@@ -90,7 +100,7 @@ export function writeExportTimeline(
     };
   }
   const document: object = {
-    OTIO_SCHEMA: "Timeline.1",
+    OTIO_SCHEMA: otioSchema("Timeline"),
     metadata: {
       automovie: {
         frameRate: {
@@ -102,7 +112,7 @@ export function writeExportTimeline(
     name: props.name,
     global_start_time: null,
     tracks: {
-      OTIO_SCHEMA: "Stack.1",
+      OTIO_SCHEMA: otioSchema("Stack"),
       metadata: {},
       name: "tracks",
       source_range: null,
@@ -121,7 +131,9 @@ export function writeExportTimeline(
       file: {
         name: "timeline.otio",
         mimeType: "application/json",
-        bytes: new TextEncoder().encode(JSON.stringify(document, null, 2)),
+        bytes: new TextEncoder().encode(
+          JSON.stringify(lowerOtio(document, options.schemas ?? {}), null, 2),
+        ),
       },
       losses,
     },
@@ -133,16 +145,23 @@ function frameOf(seconds: number, rate: IAutoMovieProductionFrameRate): number {
   return Math.round((seconds * rate.numerator) / rate.denominator);
 }
 
-/** Write a retained marker play on its clip's clock. */
+/**
+ * Write a retained marker play on its clip's clock. A reader gives a marker without a
+ * color its own default.
+ *
+ * @reference OpenTimelineIO 363d71e8a9 `src/opentimelineio/marker.cpp`, `Marker::read_from`
+ */
 function markerOf(
   marker: IAutoMoviePlaybackEditorialMarker,
+  { color, comment }: AutoMovieExport.ITimelineMarker,
   range: IOtioClip["range"],
 ): object {
   return {
-    OTIO_SCHEMA: "Marker.2",
+    OTIO_SCHEMA: otioSchema("Marker"),
     metadata: { automovie: { marker: marker.id, shot: marker.shot } },
     name: marker.label,
-    color: "GREEN",
+    ...(color === undefined ? {} : { color }),
+    ...(comment === undefined ? {} : { comment }),
     marked_range: otioRange(range),
   };
 }
@@ -153,7 +172,7 @@ function transitionOf(
   rate: IAutoMovieProductionFrameRate,
 ): object {
   return {
-    OTIO_SCHEMA: "Transition.1",
+    OTIO_SCHEMA: otioSchema("Transition"),
     metadata: { automovie: { kind } },
     name: kind,
     in_offset: otioTime(inFrames, rate),
@@ -166,7 +185,7 @@ function transitionOf(
 /** Write one gap of whole output frames. */
 function gapOf(clip: IOtioClip): object {
   return {
-    OTIO_SCHEMA: "Gap.1",
+    OTIO_SCHEMA: otioSchema("Gap"),
     metadata: {},
     name: clip.name,
     source_range: otioRange(clip.range),
@@ -179,7 +198,7 @@ function gapOf(clip: IOtioClip): object {
 /** Write one clip with its media, retime and markers. */
 function clipOf(clip: IOtioClip, markers: object[]): object {
   return {
-    OTIO_SCHEMA: "Clip.2",
+    OTIO_SCHEMA: otioSchema("Clip"),
     metadata: {},
     name: clip.name,
     source_range: otioRange(clip.range),
@@ -188,7 +207,7 @@ function clipOf(clip: IOtioClip, markers: object[]): object {
         ? []
         : [
             {
-              OTIO_SCHEMA: "LinearTimeWarp.1",
+              OTIO_SCHEMA: otioSchema("LinearTimeWarp"),
               metadata: {},
               name: "",
               effect_name: "LinearTimeWarp",
@@ -202,14 +221,14 @@ function clipOf(clip: IOtioClip, markers: object[]): object {
       DEFAULT_MEDIA:
         clip.path === null
           ? {
-              OTIO_SCHEMA: "MissingReference.1",
+              OTIO_SCHEMA: otioSchema("MissingReference"),
               metadata: {},
               name: "",
               available_range: null,
               available_image_bounds: null,
             }
           : {
-              OTIO_SCHEMA: "ExternalReference.1",
+              OTIO_SCHEMA: otioSchema("ExternalReference"),
               metadata: {},
               name: "",
               available_range: otioRange(clip.available!),

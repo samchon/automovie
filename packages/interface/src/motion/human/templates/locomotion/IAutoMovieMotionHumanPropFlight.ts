@@ -37,6 +37,9 @@ import type { IAutoMovieMotionHumanPropFlightStruckProp } from "./IAutoMovieMoti
  * person's bone. A bounce or a pass is swept again, contact by contact, until
  * the prop stays, rolls to rest or the film ends. A flight still in the air at
  * the film's end is unended.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPropFlight {
   /** One flight of a prop. */

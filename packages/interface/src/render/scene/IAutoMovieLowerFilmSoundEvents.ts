@@ -7,7 +7,7 @@ import type { IAutoMoviePlaybackEntry } from "../../production/timeline/IAutoMov
  * Inputs of lowering the sound events a film's played shots realize onto the
  * film's frame grid.
  *
- * Engine's `AutoMovieCoreSound.lowerFilmSoundEvents` reads every shot an
+ * `AutoMovieFilmSound.lowerFilmSoundEvents` reads every shot an
  * entry plays once. Each realized event sample and each recorded footfall of
  * that shot is sampled at its shot-local second, with the shot camera as the
  * listener, and lowered at every entry that plays that second: the event
@@ -15,6 +15,9 @@ import type { IAutoMoviePlaybackEntry } from "../../production/timeline/IAutoMov
  * frames the entry occupies is omitted. The result is the film's `events`
  * and the propagation profile they were derived with, ready for render's
  * `mixFilmSound`.
+ *
+ * @todo Waits for the engine to report every contact that begins, with its
+ *   materials, impulse and place. Then that event replaces the footfall here.
  */
 export namespace IAutoMovieLowerFilmSoundEvents {
   /** A film's clock, its played entries and the shots they play. */

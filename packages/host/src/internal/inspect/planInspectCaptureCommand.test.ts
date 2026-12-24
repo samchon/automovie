@@ -7,11 +7,11 @@ import { describe, test } from "vitest";
 import { planInspectCaptureCommand } from "./planInspectCaptureCommand";
 
 describe("planInspectCaptureCommand", () => {
-  test("names the automovie bin when no CLI build sits beside the command", () => {
+  test("names the automovie bin when the launcher is not built", () => {
     withRoot((root: string): void => {
       assert.deepEqual(
         planInspectCaptureCommand({
-          inspectDirectory: path.join(root, "lib", "inspect"),
+          executable: path.join(root, "launch.js"),
           module: "src/film.ts",
           props: "case.json",
         }),
@@ -20,19 +20,19 @@ describe("planInspectCaptureCommand", () => {
     });
   });
 
-  test("runs the CLI build beside the command with this Node, and omits absent props", () => {
+  test("runs the launcher's executable with this Node, and omits absent props", () => {
     withRoot((root: string): void => {
-      fs.mkdirSync(path.join(root, "lib"));
-      fs.writeFileSync(path.join(root, "lib", "bin.js"), "");
+      const executable: string = path.join(root, "launch.js");
+      fs.writeFileSync(executable, "");
       assert.deepEqual(
         planInspectCaptureCommand({
-          inspectDirectory: path.join(root, "lib", "inspect"),
+          executable,
           module: "src/film.ts",
           props: null,
         }),
         [
           process.execPath,
-          path.join(root, "lib", "bin.js"),
+          executable,
           "capture",
           "--module=src/film.ts",
         ],

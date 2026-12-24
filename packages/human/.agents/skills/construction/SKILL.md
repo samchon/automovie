@@ -21,11 +21,13 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 
 ## Parameterization and formulas
 
-Inject measurements through parameter structures. Resolve every body dimension, defaults included, from the body parameters, the package's own measurements or the survey priors.
+Resolve every body dimension from body parameters. A body parameter is a trait in which people differ, or a measurement [defined](measurements.md#define-the-observation) by its protocol. Infer a parameter the author omits under [missing observations](../research/SKILL.md#missing-observations). Every other dimension follows from the parameters by a relation whose coefficients are the same for every person.
+
+Trace each number that shapes the body to one of these. A number that holds only for the body it was taken from is [hardcoded](../../../../../.agents/skills/development/convention.md#design-and-implementation), such as the points of a section or an offset between two landmarks. Multiplying a stored section by a parameter only resizes that body.
 
 Ground each equation and coefficient in the relation it models. Record its basis and derivation under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
 
-A trial on one body establishes only that case. Generalize by refining the relation.
+Keep the reference body's values in a preset, and pass them to the builders through the same parameter structures as any other person's. Agreement with the reference body establishes only that case. When other parameters break the form, refine the relation.
 
 ## Anatomical inputs
 
@@ -45,7 +47,7 @@ Share one realized atlas across binding, appearance and export. Keep modelled sk
 
 1. Read existing sketch profiles directly. Where a mesh is the source, recover the [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#sketch-profiles) from it and reserve intermediate sections for verification.
 2. Join a protrusion as its own part. Cut an opening with its own cutter and continue the cut into the lining.
-3. Derive each coefficient from the individual's measurements and the anatomical relation it controls. A residual copied from another person cannot supply missing measurements.
+3. Express each profile through the individual's body parameters and the anatomical relations they enter. Keep the recovered points only for comparison. A residual copied from another person cannot supply missing measurements.
 4. Regenerate from the parameters alone. Compare signed section errors, landmark positions and fold depths at the measured and reserved stations to find gross misses. Judge the surface by its flow in the captures. [Verify the edit](measurements.md#verify-an-edit).
 
 ## Connections

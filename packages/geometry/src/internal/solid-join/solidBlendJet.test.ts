@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieBlendCrossJet } from "@automovie/interface";
 
 import { solidBlendJet } from "./solidBlendJet";
+import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
 
 /* The quintic c(t) = (t^5, t^3 - t, 2 t^2) with its first and second derivatives. */
 const c = (t: number): IAutoMovieBlendCrossJet => ({

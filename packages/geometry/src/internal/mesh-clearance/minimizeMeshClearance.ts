@@ -1,5 +1,6 @@
 import { solveBoundedDisplacement } from "../quadratic-program/solveBoundedDisplacement";
 import type {
+  AutoMovieMeshDepthAxis,
   IAutoMovieMesh,
   IAutoMovieMeshClearanceWitness,
   IAutoMovieMinimizeMeshClearance,
@@ -14,7 +15,7 @@ import { measureMeshClearance } from "./measureMeshClearance";
 export function minimizeMeshClearance(
   front: IAutoMovieMesh,
   back: IAutoMovieMesh,
-  axis: "x" | "y" | "z",
+  axis: AutoMovieMeshDepthAxis,
   clearance: number = 0,
 ): IAutoMovieMinimizeMeshClearance.IResult {
   if (clearance < 0)
@@ -29,7 +30,7 @@ export function minimizeMeshClearance(
     },
   );
   // The measurement admitted the index buffer; null means vertex triples.
-  const indices: number[] =
+  const indices: number[] | Uint16Array | Uint32Array =
     front.indices ??
     Array.from(
       { length: front.positions.length / 3 },
@@ -53,7 +54,7 @@ export function minimizeMeshClearance(
     ]),
   );
   const mass: number[] = vertices.map((): number => 0);
-  const p: number[] = front.positions;
+  const p: ArrayLike<number> = front.positions;
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = 3 * indices[i]!;
     const b: number = 3 * indices[i + 1]!;
@@ -117,7 +118,8 @@ export function minimizeMeshClearance(
       upper: upper.map((value: number): number => value / unit),
       constraints,
       tolerance: 1e-7,
-      maximumRounds: 40,
+      // Every round admits at least one further row, so no more can be needed.
+      maximumRounds: constraints.length + 1,
     });
   return vertices.map(
     (vertex: number, i: number): { vertex: number; distance: number } => ({

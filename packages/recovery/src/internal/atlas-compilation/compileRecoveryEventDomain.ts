@@ -23,10 +23,15 @@ import {
   restrictRecoveryEventCurvePiece,
 } from "../event-curves/restrictRecoveryEventCurvePiece";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Compile four named oriented cubic sides into a normalized bicubic Coons
  * domain.
+ *
+ * The inside follows from the sides alone. No observed point is compared with
+ * it, so the atlas carries no `sourceFit`.
  */
 export function compileRecoveryEventDomain(
   input: IAutoMovieRecoveryEventChartInput,
@@ -36,14 +41,18 @@ export function compileRecoveryEventDomain(
   | IAutoMovieRecoveryEventDomainCompilation {
   for (const size of [policy.maxPatches, policy.maxCells, policy.maxVertices])
     if (size < 1)
-      throw new Error("Positive chart compilation budgets are required");
+      throw new RecoveryRefusal(
+        "invalid-input",
+        "Positive chart compilation budgets are required",
+      );
   if (
     !input.id.trim() ||
     (input.winding !== 1 && input.winding !== -1) ||
     policy.toleranceMm <= 0 ||
     policy.toleranceMm * 0.001 <= 0
   )
-    throw new Error(
+    throw new RecoveryRefusal(
+      "invalid-input",
       "A named oriented chart and positive physical tolerance are required",
     );
   const {
@@ -81,7 +90,10 @@ export function compileRecoveryEventDomain(
   ];
   for (const [a, b] of corners)
     if (!sameRecoveryCurvePoint(a, b))
-      throw new Error("Chart corners require one exact endpoint authority");
+      throw new RecoveryRefusal(
+        "conflict",
+        "Chart corners require one exact endpoint authority",
+      );
   const requiredPatches: number = (u.length - 1) * (v.length - 1);
   if (requiredPatches > policy.maxPatches)
     return { complete: false, reason: "chart-patch-budget", requiredPatches };
@@ -96,14 +108,6 @@ export function compileRecoveryEventDomain(
     maxCells: policy.maxCells,
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,
-    sourceFit: {
-      qualified: false,
-      maximumResidual: null,
-      unqualifiedPatches: [],
-      diagnostics: [
-        "Boundary curves retain separate observation provenance. Coons interiors and abstract annular correspondence have no original-surface fidelity or embedding certificate.",
-      ],
-    },
   };
   const authorities: Map<string, [number, number, number, number]> = new Map();
   const curves: Map<string, readonly Readonly<AutoMovieVector3Tuple>[]> =
@@ -164,10 +168,7 @@ export function compileRecoveryEventDomain(
     const previous: AutoMovieCubicBezierControls3 | undefined =
       derivedControls.get(p);
     if (previous) return previous;
-    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(
-      p,
-      policy.nativeParentBindings,
-    );
+    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(p);
     derivedControls.set(p, net);
     return net;
   }
@@ -196,7 +197,8 @@ export function compileRecoveryEventDomain(
             ),
           );
           if (!sameRecoveryCurvePoint(owner.position, point))
-            throw new Error(
+            throw new RecoveryRefusal(
+              "conflict",
               `Distinct endpoint values claim one chart endpoint authority: ${name}`,
             );
           return owner.id;
@@ -217,7 +219,8 @@ export function compileRecoveryEventDomain(
         sameRecoveryCurvePoint(point, curves.get(key)![i]!),
       )
     )
-      throw new Error(
+      throw new RecoveryRefusal(
+        "conflict",
         `Distinct cubic coefficients claim one chart boundary authority: ${key}`,
       );
     recipe.boundaryBindings!.push({
@@ -264,12 +267,6 @@ export function compileRecoveryEventDomain(
     c11: Readonly<AutoMovieVector3Tuple> = readRecoveryEventCurveControls(
       top.pieces.at(-1)!,
     )[3];
-  const slots: number[][] = [
-    [0, 1, 2, 3],
-    [3, 7, 11, 15],
-    [12, 13, 14, 15],
-    [0, 4, 8, 12],
-  ];
   for (let j: number = 0; j < v.length - 1; j++)
     for (let i: number = 0; i < u.length - 1; i++) {
       const b: IAutoMovieRecoveryEventCurvePiece = cellPiece(
@@ -292,15 +289,15 @@ export function compileRecoveryEventDomain(
       for (let y: number = 0; y < 4; y++)
         for (let x: number = 0; x < 4; x++) {
           const U: number =
-            policy.nativeParentBindings && x === 0
+            x === 0
               ? u[i]!
-              : policy.nativeParentBindings && x === 3
+              : x === 3
                 ? u[i + 1]!
                 : u[i]! + ((u[i + 1]! - u[i]!) * x) / 3;
           const V: number =
-            policy.nativeParentBindings && y === 0
+            y === 0
               ? v[j]!
-              : policy.nativeParentBindings && y === 3
+              : y === 3
                 ? v[j + 1]!
                 : v[j]! + ((v[j + 1]! - v[j]!) * y) / 3;
           const bu: Readonly<AutoMovieVector3Tuple> = mix(
@@ -336,11 +333,13 @@ export function compileRecoveryEventDomain(
           controlIds: net.map(add),
         };
       recipe.patches.push(patch);
-      function edge(side: 0 | 1 | 2 | 3): Readonly<AutoMovieVector3Tuple>[] {
-      return slots[side]!.map(
-        (slot: number): Readonly<AutoMovieVector3Tuple> => net[slot]!,
-      );
-    }
+      function edge(side: RecoveryTensorSide.Index): Readonly<AutoMovieVector3Tuple>[] {
+        return Array.from(
+          { length: 4 },
+          (_: unknown, k: number): Readonly<AutoMovieVector3Tuple> =>
+            net[RecoveryTensorSide.control(side, 4, 4, k)]!,
+        );
+      }
       const names: [string, string][] = [
         [pointName(i, j), pointName(i + 1, j)],
         [pointName(i + 1, j), pointName(i + 1, j + 1)],
@@ -376,19 +375,16 @@ export function compileRecoveryEventDomain(
               edge(1),
               names[1]!,
             );
-      for (let side: number = 0; side < 4; side++)
+      for (const side of RecoveryTensorSide.ALL)
         for (let k: number = 0; k < 4; k++)
-          patch.controlIds[slots[side]![k]!] = ids[side]![k]!;
+          patch.controlIds[RecoveryTensorSide.control(side, 4, 4, k)] =
+            ids[side]![k]!;
       sourcePieces.push({
         patch: id,
         chart: [u[i]!, u[i + 1]!, v[j]!, v[j + 1]!],
         boundaryCoefficientSources: [b.source, r.source, t.source, l.source],
       });
     }
-  recipe.sourceFit!.unqualifiedPatches = recipe.patches.map(
-    (patch: IAutoMovieBicubicAtlasGeometry["patches"][number]): string =>
-      patch.id,
-  );
   if (input.winding === -1) {
     for (const patch of recipe.patches)
       patch.controlIds = Array.from(
@@ -396,11 +392,15 @@ export function compileRecoveryEventDomain(
         (_: unknown, j: number): number[] =>
           patch.controlIds.slice(4 * j, 4 * j + 4).reverse(),
       ).flat();
-    for (const binding of recipe.boundaryBindings!) {
-      if (binding.side === 0 || binding.side === 2)
-        [binding.start, binding.end] = [binding.end, binding.start];
-      else binding.side = binding.side === 1 ? 3 : 1;
-    }
+    for (const binding of recipe.boundaryBindings!)
+      Object.assign(
+        binding,
+        RecoveryTensorSide.mirror({
+          side: binding.side,
+          start: binding.start,
+          end: binding.end,
+        }),
+      );
   }
   return {
     complete: true,

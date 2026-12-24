@@ -3,18 +3,18 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
-/** Constructs a glass ashtray with a supported inner floor and underside pinch. */
+/** Constructs a notched glass ashtray with a supported inner floor. */
 export namespace AutoMovieArchetypeAshtray {
   /**
    * Build an open glass ashtray resting at model Y zero.
    *
    * The `rim` and supported `inside` face `+Y`. The `body` pinches across floor
-   * thickness from below, toward `-Y`.
+   * thickness from below, toward `-Y`. A cigarette lies in a notch of the rim.
    *
-   * @param params Optional scene ID and complete glass ashtray model. The
-   *   default ID is `vessel`.
-   * @param seed Numeric seed for an omitted model. Omit it for `nachtmann`, 0.1
-   *   metres wide, 0.03 metres high and 0.258 kilograms.
+   * @param params Optional scene ID, a complete glass ashtray model or a
+   *   specimen's own sizes, and build. The default ID is `ashtray`.
+   * @param seed Numeric seed for an omitted model. Without it an omitted model
+   *   is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -36,15 +36,18 @@ export namespace AutoMovieArchetypeAshtray {
    */
   export type Dimension = "diameter" | "height" | "mass";
 
-  /** Upward `rim` and supported `inside`, plus downward precision `body` grip. */
-  export type Affordance = "body" | "inside" | "rim";
+  /**
+   * Upward `rim` and supported `inside`, the downward precision `body` grip and
+   * the bottoms of the rim's notches from `rest-0`, whose `+X` leads outward.
+   */
+  export type Affordance = "body" | "inside" | "rim" | `rest-${number}`;
 
-  /** Optional scene ID and one complete glass catalogue model. */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeVessel.IParams,
-    "location" | "id"
+  /** Optional scene ID, a glass model or a specimen's sizes, and build. */
+  export interface IParams extends Omit<
+    AutoMovieArchetypeVessel.IKindParams<"ashtray">,
+    "kind" | "model" | "lid"
   > {
-    /** Selects `nachtmann` or `harris`. Omit the model and seed for `nachtmann`. */
+    /** Selects `nachtmann` or `harris`. A published one needs it without a seed. */
     model?: Model;
   }
 }

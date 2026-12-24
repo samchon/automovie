@@ -36,6 +36,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * into a wide, deep stance; the wing chun stance takes a short step under the
  * centreline guard, both hands forward on the midline. All return to the entry
  * and have no partner or contact target.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanMartialArt {
   /** Parameters. */

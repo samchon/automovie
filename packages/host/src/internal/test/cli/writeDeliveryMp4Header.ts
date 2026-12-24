@@ -4,8 +4,8 @@
  * and a run-length sample table. It has no media data, so a test can pair it
  * with a scripted decoder log or read its boxes with the delivery probe.
  *
- * Without `video`, the video track holds only a handler and a one-sample table,
- * as the audio timing tests need. With it, the track carries what a delivery
+ * Without `video`, the video track holds one sample of an empty raster, as the
+ * audio timing tests need. With it, the track carries what a delivery
  * probe reads: a track header with display size and matrix, a media header, an
  * `avc1` sample entry with optional `pasp` and `colr` children, decode times
  * and optional composition offsets. Without `samples`, the file has no audio
@@ -28,13 +28,12 @@ export function writeDeliveryMp4Header(props: {
    */
   edit?: { segment: number; mediaTime: number };
   /**
-   * The audio sample entry's AAC configuration; absent, a bare entry-less
-   * table.
+   * The audio sample entry's AAC configuration; absent, an entry of zero
+   * fields.
    */
   aac?: { objectType: number; sampleRate: number; channels: number };
   /**
-   * The video track's delivery facts; absent, a handler and a one-sample table
-   * only.
+   * The video track's delivery facts; absent, one sample of an empty raster.
    */
   video?: {
     /** Media clock. */
@@ -110,6 +109,14 @@ export function writeDeliveryMp4Header(props: {
       ...runs.map(([count, delta]) => Buffer.concat([u32(count), u32(delta)])),
     );
   }
+  /** One chunk at byte 0 of `count` one-byte samples. */
+  function places(count: number): Buffer[] {
+    return [
+      box("stsz", u32(0), u32(1), u32(count)),
+      box("stsc", u32(0), u32(1), u32(1), u32(count), u32(1)),
+      box("stco", u32(0), u32(1), u32(0)),
+    ];
+  }
   function trackHeader(
     duration: number,
     matrix: readonly number[],
@@ -138,11 +145,20 @@ export function writeDeliveryMp4Header(props: {
     video === undefined
       ? box(
           "trak",
+          trackHeader(0, unity, 0, 0),
           box(
             "mdia",
             mediaHeader(1000, 0),
             handler("vide"),
-            box("minf", box("stbl", stts([[1, 1]]))),
+            box(
+              "minf",
+              box(
+                "stbl",
+                box("stsd", u32(0), u32(1), box("avc1", Buffer.alloc(78))),
+                stts([[1, 1]]),
+                ...places(1),
+              ),
+            ),
           ),
         )
       : box(
@@ -196,6 +212,7 @@ export function writeDeliveryMp4Header(props: {
                   ),
                 ),
                 stts([[video.frames, video.delta]]),
+                ...places(video.frames),
                 ...(video.offsets === undefined
                   ? []
                   : [
@@ -226,19 +243,13 @@ export function writeDeliveryMp4Header(props: {
       : [
           box(
             "trak",
-            ...(aac === undefined
-              ? []
-              : [
-                  trackHeader(
-                    props.edit?.segment ??
-                      Math.round(
-                        (mediaDuration * props.movieTimescale) / clock,
-                      ),
-                    unity,
-                    0,
-                    0,
-                  ),
-                ]),
+            trackHeader(
+              props.edit?.segment ??
+                Math.round((mediaDuration * props.movieTimescale) / clock),
+              unity,
+              0,
+              0,
+            ),
             ...edits(props.edit),
             box(
               "mdia",
@@ -248,8 +259,13 @@ export function writeDeliveryMp4Header(props: {
                 "minf",
                 box(
                   "stbl",
-                  ...(aac === undefined ? [] : [mp4a(aac)]),
+                  aac === undefined
+                    ? box("stsd", u32(0), u32(1), box("none", Buffer.alloc(28)))
+                    : mp4a(aac),
                   stts(samples),
+                  ...places(
+                    samples.reduce((sum, [count]) => sum + count, 0),
+                  ),
                 ),
               ),
             ),

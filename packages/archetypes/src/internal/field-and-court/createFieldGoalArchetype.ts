@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieA
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
 import { declareFieldGoal } from "./declareFieldGoal";
 import { drawGoal } from "./drawGoal";
 
@@ -13,6 +14,20 @@ export function createFieldGoalArchetype(
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const kind: AutoMovieArchetypeFieldGoal.Kind = params.kind ?? "footballGoal";
-  return declareFieldGoal(drawGoal(kind, params, seed), params);
+  const { sizes, pocket: own, ...fixed } = params;
+  const pocket =
+    own === null ? null : { ...FIELD_GOAL_FRAMES[params.kind].pocket, ...own };
+  return declareFieldGoal(
+    drawGoal(
+      params.kind,
+      fixed,
+      seed,
+      sizes,
+      undefined,
+      pocket === null ? undefined : pocket.base - pocket.crest,
+    ),
+    params,
+    params.kind,
+    pocket,
+  );
 }

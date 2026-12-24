@@ -7,10 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { faceShown } from "../../../internal/social-act/faceShown";
-import { handGoal } from "../../../internal/social-act/handGoal";
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { materialGrip } from "../../../internal/play/materialGrip";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanSeatedTransitions } from "./AutoMovieMotionHumanSeatedTransitions";
+import type { AutoMovieMotionHumanTextile } from "./AutoMovieMotionHumanTextile";
 
 /** Getting out of bed. */
 export namespace AutoMovieMotionHumanBed {
@@ -33,12 +34,17 @@ export namespace AutoMovieMotionHumanBed {
     pauseSeconds: number;
     /** The lying to edge-sitting transfer; `rise` is fixed. */
     rise: Omit<Parameters<typeof AutoMovieMotionHumanFloor.lieOnSurface>[0], "rise">;
-    /** Where the blanket's near corner is swept to, and the side's hand. */
+    /** Take the blanket and draw it off to one side; left where it is when absent. */
     blanket?: {
-      edge: IAutoMovieMotionFrameTarget;
-      to: IAutoMovieMotionFrameTarget;
+      /** The soft textile. */
+      prop: string;
       side: AutoMovieHumanSide;
+      grasp: AutoMovieMotionHumanTextile.IPinch;
+      to: IAutoMovieMotionFrameTarget;
+      /** Seconds to the blanket, along the sweep and back from it. */
+      reachSeconds: number;
       sweepSeconds: number;
+      withdrawSeconds: number;
     };
     /** The rise from the edge to standing. */
     stand: Parameters<typeof AutoMovieMotionHumanSeatedTransitions.rise>[0];
@@ -56,19 +62,15 @@ export namespace AutoMovieMotionHumanBed {
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     if (blanket !== undefined) {
       phases.push(
+        { name: "approach", length: blanket.reachSeconds, fixed: true, event: false },
         { name: "gripped", length: blanket.sweepSeconds, fixed: true },
-        { name: "swept", length: blanket.sweepSeconds, fixed: true },
+        { name: "swept", length: blanket.withdrawSeconds, fixed: true },
       );
-      parts.push(
-        handGoal({
-          side: blanket.side, surface: "grip", align: "contact", touch: true,
-          target: blanket.edge, start: "gripped", end: "swept",
-        }),
-        handGoal({
-          side: blanket.side, surface: "grip", align: "frame",
-          target: blanket.to, start: "swept", end: "pause",
-        }),
-      );
+      parts.push(materialGrip({
+        side: blanket.side, prop: blanket.prop, particle: blanket.grasp.particle,
+        release: "swept", back: "pause",
+        stages: [{ time: "gripped", to: blanket.grasp.at }, { time: "swept", to: blanket.to }],
+      }));
     }
     phases.push({ name: "pause", length: props.pauseSeconds, fixed: true });
     parts.push(faceShown("waking", WAKE_MANNERS[manner].face, {

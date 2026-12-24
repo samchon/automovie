@@ -4,28 +4,28 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
-import { boxPart } from "../device-parts/boxPart";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { mul } from "../hobby-geometry/hobbyGeometry";
 
 type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
 
 /** A wall doorbell facing `+Z`, its mount face at Z zero. */
 export function declareDoorbell(
   params: AutoMovieArchetypeAccessHardware.IParams,
+  build: AutoMovieArchetypeAccessHardware.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
   Dimension
 > {
-  const plateWidth = { dimension: "plateWidth" } as const;
-  const plateHeight = { dimension: "plateHeight" } as const;
-  const plateDepth = { dimension: "plateDepth" } as const;
-  const buttonDiameter = { dimension: "buttonDiameter" } as const;
-  const buttonDepth = { dimension: "buttonDepth" } as const;
-  const travel = { dimension: "travel" } as const;
-  const mass = { dimension: "mass" } as const;
+  const plateWidth = quantity<Dimension>("plateWidth");
+  const plateHeight = quantity<Dimension>("plateHeight");
+  const plateDepth = quantity<Dimension>("plateDepth");
+  const buttonDiameter = quantity<Dimension>("buttonDiameter");
+  const buttonDepth = quantity<Dimension>("buttonDepth");
   return {
     type: "model",
     location: params.location,
@@ -33,13 +33,33 @@ export function declareDoorbell(
     name: "doorbell",
     draw,
     parts: [
-      boxPart("plate", plateWidth, plateHeight, plateDepth, "#d8d5cc"),
-      roundPart("buttonCap", mul(0.5, buttonDiameter), buttonDepth, "#8a8f96"),
+      bevelledBlock(
+        "plate",
+        { x: plateWidth, y: plateHeight, z: plateDepth },
+        scaled(0.2, plateDepth),
+        build.plateColor,
+      ),
+      roundPart(
+        "collar",
+        scaled(0.5 * build.collarOuter, buttonDiameter),
+        scaled(build.collarHeight, buttonDepth),
+        build.collarColor,
+        scaled(0.5 * build.collarInner, buttonDiameter),
+      ),
+      roundPart(
+        "buttonCap",
+        scaled(0.5, buttonDiameter),
+        buttonDepth,
+        build.buttonColor,
+      ),
     ],
     connections: [
-      placeAt("plate", { z: mul(0.5, plateDepth) }),
-      placeAt("buttonCap", { z: plateDepth }, { y: "min" }, { x: 90 }),
+      placeAt("plate", {}, { z: "min" }),
+      placeAt("collar", { z: plateDepth }, undefined, { x: 90 }),
+      placeAt("buttonCap", { z: plateDepth }, undefined, { x: 90 }),
     ],
+    // The collar round the button lies wholly on the plate's front.
+    relations: [{ type: "on", things: ["collar"], of: "plate" }],
     joints: [
       {
         id: "button",
@@ -47,9 +67,10 @@ export function declareDoorbell(
         at: {
           part: "buttonCap",
           align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel,
+        travel: quantity<Dimension>("travel"),
         carries: ["buttonCap"],
         rides: null,
       },
@@ -68,6 +89,6 @@ export function declareDoorbell(
         depth: plateHeight,
       },
     ],
-    physics: { mass, material: "plastic" },
+    physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

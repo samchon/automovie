@@ -1,0 +1,93 @@
+import * as fs from "node:fs";
+import type { Profiler } from "node:inspector/promises";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/**
+ * Give the self time of a processor profile by workspace member and by function.
+ *
+ * A function belongs to the nearest folder with a `package.json`, or to
+ * `node_modules`, to Node itself or to the garbage collector.
+ *
+ * @param roots Checkouts the profiled sources may lie in.
+ */
+export function summarizeCpuProfile(
+  profile: Profiler.Profile,
+  roots: readonly string[],
+): summarizeCpuProfile.ISummary {
+  const nodes: Map<number, Profiler.ProfileNode> = new Map(
+    profile.nodes.map((node: Profiler.ProfileNode) => [node.id, node]),
+  );
+  const selfUs: Map<number, number> = new Map();
+  const { samples = [], timeDeltas = [] } = profile;
+  for (const [index, id] of samples.entries())
+    selfUs.set(id, (selfUs.get(id) ?? 0) + (timeDeltas[index] ?? 0));
+  const members: Map<string, number> = new Map();
+  const spots: Map<string, summarizeCpuProfile.ISpot> = new Map();
+  let activeUs: number = 0;
+  let idleUs: number = 0;
+  for (const [id, us] of selfUs) {
+    const { functionName, url, lineNumber } = nodes.get(id)!.callFrame;
+    if (functionName === "(idle)" || functionName === "(root)") {
+      idleUs += us;
+      continue;
+    }
+    activeUs += us;
+    const { file, member } = functionName === "(garbage collector)"
+      ? { file: "", member: "garbage collector" }
+      : locate(url, roots);
+    members.set(member, (members.get(member) ?? 0) + us);
+    const spot: summarizeCpuProfile.ISpot = {
+      name: functionName || "(anonymous)", file, line: Math.max(0, lineNumber + 1), selfMs: us / 1000,
+    };
+    const key: string = JSON.stringify([spot.name, spot.file, spot.line]);
+    spots.set(key, { ...spot, selfMs: spot.selfMs + (spots.get(key)?.selfMs ?? 0) });
+  }
+  return {
+    activeMs: activeUs / 1000,
+    idleMs: idleUs / 1000,
+    members: Object.fromEntries([...members]
+      .sort(([, a]: [string, number], [, b]: [string, number]): number => b - a)
+      .map(([member, us]: [string, number]): [string, number] => [member, us / 1000])),
+    functions: [...spots.values()]
+      .sort((a: summarizeCpuProfile.ISpot, b: summarizeCpuProfile.ISpot): number => b.selfMs - a.selfMs)
+      .slice(0, 20),
+  };
+}
+
+export declare namespace summarizeCpuProfile {
+  export interface ISpot {
+    readonly name: string;
+
+    /** Path from the checkout, or the address of a source outside it. */
+    readonly file: string;
+    readonly line: number;
+    readonly selfMs: number;
+  }
+
+  export interface ISummary {
+    readonly activeMs: number;
+    readonly idleMs: number;
+
+    /** Self milliseconds by workspace member, the largest first. */
+    readonly members: Readonly<Record<string, number>>;
+
+    /** The twenty functions with the most self time. */
+    readonly functions: readonly ISpot[];
+  }
+}
+
+function locate(url: string, roots: readonly string[]): { file: string; member: string } {
+  if (url === "") return { file: "", member: "native" };
+  if (url.startsWith("node:")) return { file: url, member: "node" };
+  const file: string = url.startsWith("file:") ? fileURLToPath(url) : url;
+  if (file.split(/[\\/]/u).includes("node_modules")) return { file, member: "node_modules" };
+  for (const root of roots) {
+    const relative: string = path.relative(root, file);
+    if (relative.startsWith("..") || path.isAbsolute(relative)) continue;
+    let folder: string = path.dirname(relative);
+    while (folder !== "." && !fs.existsSync(path.join(root, folder, "package.json"))) folder = path.dirname(folder);
+    return { file: relative.replaceAll("\\", "/"), member: folder.replaceAll("\\", "/") };
+  }
+  return { file, member: "other" };
+}

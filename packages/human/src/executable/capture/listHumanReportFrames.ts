@@ -1,7 +1,7 @@
 import type {
   AutoMovieExpressionPreset,
   IAutoMovieBlendshapeChannel,
-  IAutoMovieSkeleton,
+  IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
 import { HUMAN_CAPTURE_BODY_REGIONS } from "./HUMAN_CAPTURE_BODY_REGIONS";
@@ -11,11 +11,14 @@ import type { IHumanCaptureActionPlan } from "./IHumanCaptureActionPlan";
 import type { IHumanCaptureBodyRegion } from "./IHumanCaptureBodyRegion";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyCombinations } from "./listHumanCaptureBodyCombinations";
+import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
 
 /** Keep the original report seconds stable when appending inspection views. */
 export function listHumanReportFrames(
-  skeleton: IAutoMovieSkeleton,
+  prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "jointAxes" | "restFrames">,
 ): IHumanCaptureActionPlan {
+  const { skeleton }: typeof prepared = prepared;
+  const poseOf: ReturnType<typeof prepareHumanCapturePose> = prepareHumanCapturePose(prepared);
   const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyCombinations(
     skeleton,
   );
@@ -35,7 +38,7 @@ export function listHumanReportFrames(
       action: {
         name,
         sample: {
-          pose: { skeleton: skeleton.id, root: null, joints: [...entry.joints] },
+          pose: poseOf(entry.joints),
           expression: null,
         },
       },

@@ -6,20 +6,23 @@ import type {
 } from "@automovie/interface";
 
 import { KAYAK_PADDLE_BANDS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_UNITS";
 import { createKayakPaddleArchetype } from "../../../internal/watercraft-geometry/createKayakPaddleArchetype";
 
 /** Constructs the kayak paddle archetype from its recipe. */
 export namespace AutoMovieArchetypeKayakPaddle {
   /**
-   * Build a straight kayak paddle with two non-feathered blades.
+   * Build a straight kayak paddle of two halves joined at a ferrule.
    *
-   * Local `+X` points toward `leftTip`. Both hand grips sit on the shaft, 0.27
-   * m either side of its origin. `leftTip` and `rightTip` move with the chosen
-   * overall length.
+   * Local `+X` points toward `leftTip`. Both hand grips sit on the shaft, half
+   * the `gripSpacing` either side of its origin. `leftTip` and `rightTip` move
+   * with the chosen overall length. At rest both blades lie in one plane, and
+   * `feather` turns the right half against the left one.
    *
-   * @param params Optional scene ID and fixed values admitted by {@link BANDS}.
-   *   Overall length ranges from 2.2 to 2.6 m. Blade size and mass are fixed.
+   * @param params Source location, optional scene ID and any size. An omitted
+   *   length is drawn from the range the read paddle is sold in, and every other
+   *   omitted size is that paddle's or authored.
    * @param seed Required to draw an omitted length within its band.
    * @returns The model declaration with its authored contacts.
    */
@@ -33,33 +36,58 @@ export namespace AutoMovieArchetypeKayakPaddle {
     return createKayakPaddleArchetype(params, seed);
   }
 
-  /* The shaft dimensions, the two palm sites and the two wet blade edges. */
   /**
    * The affordance ids. The paddle lies along `X`, its shaft's middle at the
    * origin and its left blade toward `+X`:
    *
-   * - `leftGrip`, `rightGrip`: the hands' places on the shaft, 0.27 m to `+X` and
-   *   `-X`, each a 0.15 m handle held in a power grip round the 29 mm shaft,
-   *   its `+Y` up and its `+X` toward the middle; any turn about it is the same
-   *   grasp.
+   * - `leftGrip`, `rightGrip`: the hands' places on the shaft, toward `+X` and
+   *   `-X` with `gripSpacing` between their middles, each held in a power grip
+   *   round the shaft over `gripLength`, its `+Y` up and its `+X` toward the
+   *   middle; any turn about it is the same grasp.
    * - `leftTip`, `rightTip`: each blade's outer end at half the paddle's `length`
    *   from the middle, a surface whose `+Y` points away from the shaft along
    *   the paddle, two thirds of the `bladeWidth` across, where the blade enters
    *   the water first.
+   * - `feather`: the right half's turn about the shaft, `featherTurn` to either
+   *   side, which carries its grip, blade and tip.
    */
-  export type Affordance = "leftGrip" | "rightGrip" | "leftTip" | "rightTip";
-  /** Overall length and blade dimensions in metres, mass in kilograms. */
-  export type Dimension = "length" | "bladeLength" | "bladeWidth" | "mass";
-  /** Optional scene ID and fixed values within each dimension's band. */
+  export type Affordance = "leftGrip" | "rightGrip" | "leftTip" | "rightTip" | "feather";
+  /**
+   * The dimensions, metres unless stated:
+   *
+   * - `length`, `mass`: the paddle's, the mass in kilograms.
+   * - `bladeLength`, `bladeWidth`, `bladeThickness`: a blade; `bladeRidge`: its
+   *   middle over its edges.
+   * - `shaftDiameter`, `ferruleLength`: the shaft and the sleeve at its middle;
+   *   `featherTurn`: the right half's turn to either side, degrees.
+   * - `gripSpacing`, `gripLength`: between the middles of the two hands, and the
+   *   shaft each one holds.
+   */
+  export type Dimension =
+    | "length"
+    | "bladeLength"
+    | "bladeWidth"
+    | "gripSpacing"
+    | "mass"
+    | "shaftDiameter"
+    | "gripLength"
+    | "bladeThickness"
+    | "bladeRidge"
+    | "ferruleLength"
+    | "featherTurn";
+  /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayakPaddle`. */
     id?: string;
   }
-  /** Units for the adjustable overall length, fixed blade size and mass. */
+  /** The authored size of each part whose maker publishes none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    KAYAK_PADDLE_REFERENCE;
+  /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KAYAK_PADDLE_UNITS;
-  /** Adjustable straight-shaft length and fixed reference blade size and mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** The read paddle's length, which its maker sells in a range, and its blade and mass. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     KAYAK_PADDLE_BANDS;
 }

@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewOutline,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineViewOutlineRead";
+import type { IAutoMovieViewOutline } from "../loft/IAutoMovieViewOutline";
 
 /** Value and qualified scalar jets of an already admitted original outline. */
 export namespace AutoMovieGeometryViewOutlineRead {

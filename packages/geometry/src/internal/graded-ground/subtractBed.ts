@@ -1,6 +1,5 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";
 import type { IGroundDivision } from "./IGroundDivision";
 
 /**
@@ -12,10 +11,12 @@ import type { IGroundDivision } from "./IGroundDivision";
  * parts. A polygon that shares no area with the other one comes back whole.
  *
  * @param area Corners, counterclockwise as points of `x` and `z`.
+ * @param clip Clip distance in metres, from `groundClipDistance`.
  */
 export function subtractBed(
   polygon: readonly IAutoMovieHeightRule.IBedCorner[],
   area: readonly IAutoMovieHeightRule.IBedCorner[],
+  clip: number,
 ): IGroundDivision {
   const whole: IGroundDivision = { inside: null, outside: [polygon] };
   const outside: (readonly IAutoMovieHeightRule.IBedCorner[])[] = [];
@@ -29,7 +30,7 @@ export function subtractBed(
     const distances: readonly number[] = left.map(
       ({ x, z }: IAutoMovieHeightRule.IBedCorner): number => {
         const distance: number = (x - from.x) * nx + (z - from.z) * nz;
-        return Math.abs(distance) <= CLIP_EPSILON ? 0 : distance;
+        return Math.abs(distance) <= clip ? 0 : distance;
       },
     );
     if (!distances.some((distance: number): boolean => distance > 0)) continue;

@@ -6,7 +6,7 @@ import { frameIndex } from "../edit-clock/frameIndex";
 import { frameTime } from "../edit-clock/frameTime";
 
 // Recover published edit boundaries before exact half-open comparisons.
-export function editInstant(edit: IEdit, second: number): IRatio {
+export function editInstant(edit: Omit<IEdit, "layers">, second: number): IRatio {
   if (second === edit.display.duration) return edit.spans[edit.spans.length - 1]!.end;
   let lo: number = 0;
   let hi: number = edit.spans.length;

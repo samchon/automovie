@@ -3,18 +3,22 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionProfileBody,
   IAutoMovieGeometryError,
-  IAutoMoviePreparedConstructionProfile,
   IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 
 import type { IConstructionProfileGridIndex } from "./IConstructionProfileGridIndex";
+import type {
+  IAutoMovieConstructionProfileBody,
+} from "../../geometry/construction/IAutoMovieConstructionProfileBody";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type {
+  IAutoMoviePreparedConstructionProfile,
+} from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const createConstructionProfileGrid = AutoMovieGeometryConstructionProfileOperations.createConstructionProfileGrid;

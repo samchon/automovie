@@ -1,5 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_LINE } from "./CART_LINE";
+import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
 import type { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -22,7 +26,7 @@ export function createHorseCartArchetype(
   AutoMovieArchetypeHorseCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("cart", params, drawCart("cart", params, seed), declareHorseCart());
+  return declareCart("cart", params, drawCart("cart", params, seed), declareHorseCart(params.spokes ?? 12));
 }
 
 /**
@@ -30,7 +34,7 @@ export function createHorseCartArchetype(
  * the horse's tugs, and a single tree as wide as the barrel, level with the
  * points of shoulder, for the traces. The driver holds the lines at the measured grip stations.
  */
-function declareHorseCart(): ICartForm[] {
+function declareHorseCart(spokes: number): ICartForm[] {
   const d = {
     girth: { dimension: "girth" },
     seatHeight: { dimension: "seatHeight" },
@@ -46,26 +50,27 @@ function declareHorseCart(): ICartForm[] {
     halfWidthPerGirth: { dimension: "halfWidthPerGirth" },
     lineGripHeight: { dimension: "lineGripHeight" },
     lineGripAhead: { dimension: "lineGripAhead" },
+    singleTreeAhead: { dimension: "singleTreeAhead" },
   } as const;
-  const { COLORS, LINE, SHAFT_RADIUS, SINGLE_TREE } =
-    AutoMovieArchetypeCart;
+  const tree = d.singleTreeAhead;
   const side = { operator: "*", left: d.halfWidthPerGirth, right: d.girth } as const;
   const draft = d.draftHeight;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
-  const floorWidth = { operator: "-", left: d.track, right: 0.16 } as const;
+  // Between the wheels' hubs, 5 mm free of each.
+  const floorWidth = { operator: "-", left: { operator: "-", left: d.track, right: { dimension: "hubLength" } }, right: 0.01 } as const;
   const inner = { operator: "-", left: floorWidth, right: 0.1 } as const;
   const seat = d.seatHeight;
   const edge: number = 0.15;
   const tug = d.tugHeight;
-  const shaft = { operator: "+", left: side, right: SHAFT_RADIUS } as const;
-  const tip = { operator: "+", left: SINGLE_TREE, right: d.shaftLength } as const;
+  const shaft = { operator: "+", left: side, right: CART_SHAFT_RADIUS } as const;
+  const tip = { operator: "+", left: tree, right: d.shaftLength } as const;
   const coupling = { operator: "-", left: tip, right: d.saddleBehind } as const;
-  const paint = { color: COLORS.paint };
-  const wood = { color: COLORS.wood };
+  const paint = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.pine };
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
-      size: [floorWidth, 0.04, SINGLE_TREE + 0.3],
+      size: [floorWidth, 0.04, { operator: "+", left: tree, right: 0.3 }],
       on: placeCart(0, radius, -0.3),
       by: { y: "min", z: "min" },
       ...paint,
@@ -94,8 +99,8 @@ function declareHorseCart(): ICartForm[] {
       size: [inner, 0.05, 0.4],
       on: { part: "seat-box", align: { y: "max" } },
       by: { y: "min" },
-      color: COLORS.cloth,
-      density: 0.2,
+      color: CART_COLORS.cloth,
+      density: MATERIAL_DENSITIES.foamRubber,
     },
   ]);
   return [
@@ -106,18 +111,18 @@ function declareHorseCart(): ICartForm[] {
           ...CART_SIDES.flatMap(({ side: name, sign }): Bind<IBarRow>[] => [
             {
               id: `shaft-${name}`,
-              radius: SHAFT_RADIUS,
+              radius: CART_SHAFT_RADIUS,
               from: placeCart(
                 { operator: "*", left: sign, right: shaft },
                 tug,
-                SINGLE_TREE,
+                tree,
               ),
               to: placeCart({ operator: "*", left: sign, right: shaft }, tug, tip),
               ...wood,
             },
             {
               id: `strut-${name}`,
-              radius: SHAFT_RADIUS,
+              radius: CART_SHAFT_RADIUS,
               // From the floor's front corner to its shaft's rear end.
               from: {
                 part: "floor",
@@ -130,7 +135,7 @@ function declareHorseCart(): ICartForm[] {
           ]),
           {
             id: "bar",
-            radius: SHAFT_RADIUS,
+            radius: CART_SHAFT_RADIUS,
             // Across between the two shafts' rear ends.
             from: { part: "shaft-right", align: { y: "min" } },
             to: { part: "shaft-left", align: { y: "min" } },
@@ -138,21 +143,22 @@ function declareHorseCart(): ICartForm[] {
           },
           {
             id: "stay",
-            radius: SHAFT_RADIUS / 2,
+            radius: CART_SHAFT_RADIUS / 2,
             // From the middle of the bar up to the single tree's middle.
             from: { part: "bar" },
             to: { part: "single-tree" },
-            color: COLORS.metal,
+            color: CART_COLORS.metal,
+            density: MATERIAL_DENSITIES.wroughtIron,
           },
           {
             id: "single-tree",
-            radius: SHAFT_RADIUS,
+            radius: CART_SHAFT_RADIUS,
             from: placeCart(
               { operator: "*", left: -1, right: side },
               draft,
-              SINGLE_TREE,
+              tree,
             ),
-            to: placeCart(side, draft, SINGLE_TREE),
+            to: placeCart(side, draft, tree),
             ...wood,
           },
         ]),
@@ -172,10 +178,10 @@ function declareHorseCart(): ICartForm[] {
           at: placeCart(
             0,
             { operator: "+", left: radius, right: 0.04 },
-            (SINGLE_TREE + edge) / 2,
+            { operator: "*", left: 0.5, right: { operator: "+", left: tree, right: edge } },
           ),
           width: floorWidth,
-          depth: SINGLE_TREE - edge,
+          depth: { operator: "-", left: tree, right: edge },
         },
         { id: "coupling", kind: "hook", at: placeCart(0, tug, coupling) },
         {
@@ -212,7 +218,7 @@ function declareHorseCart(): ICartForm[] {
                 },
               },
               grip: "power",
-              aperture: LINE,
+              aperture: CART_LINE,
             }) as const,
         ),
       ],
@@ -220,7 +226,7 @@ function declareHorseCart(): ICartForm[] {
     declareCartWheels({
       track: d.track,
       radius,
-      spokes: 12,
+      spokes,
       z: 0,
       prefix: "",
       spins: ["leftSpin", "rightSpin"],

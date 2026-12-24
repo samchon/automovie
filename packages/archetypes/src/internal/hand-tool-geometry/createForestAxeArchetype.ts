@@ -5,17 +5,28 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
-import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sectionBar } from "../device-parts/sectionBar";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import { drawLongImplement } from "./drawLongImplement";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
+/** The share of the head's length its cheeks stay thick over, from the poll. */
+const CHEEK: number = 0.35;
+
 /**
  * A forest axe standing on its head, the edge toward `+Z` and the poll set back
- * from the back of the handle by the measured inset.
+ * from the back of the handle by the measured inset. The head thins from its
+ * cheeks to the edge.
  *
  * The head has its read mass. The handle weighs the rest of the axe as a round
- * bar of solid hickory, which gives its diameter.
+ * bar of its wood, which gives its diameter.
+ *
+ * @todo The handle of a forest axe is gently curved. The compiler sizes only a
+ *   straight bar by its weight; a bar along a curve that takes its thickness
+ *   from its weight replaces the straight handle.
  */
 export function createForestAxeArchetype(
   params: AutoMovieArchetypeForestAxe.IParams,
@@ -24,13 +35,10 @@ export function createForestAxeArchetype(
   AutoMovieArchetypeForestAxe.Affordance,
   LongImplementDrawDimension
 > {
-  const length = { dimension: "length" } as const;
-  const edge = { dimension: "edge" } as const;
-  const headLength = { dimension: "headLength" } as const;
-  const headMass = { dimension: "headMass" } as const;
-  const mass = { dimension: "mass" } as const;
-  const pollInset = { dimension: "pollInset" } as const;
-  const bare = { operator: "-", left: length, right: edge } as const;
+  const length = quantity<LongImplementDrawDimension>("length");
+  const edge = quantity<LongImplementDrawDimension>("edge");
+  const headLength = quantity<LongImplementDrawDimension>("headLength");
+  const thick = quantity<LongImplementDrawDimension>("headThickness");
   const held: IAutoMovieModelAnchor = {
     part: "shaft",
     facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
@@ -43,21 +51,26 @@ export function createForestAxeArchetype(
     draw: drawLongImplement("forestAxe", params, seed),
     parts: [
       {
-        id: "head",
-        shape: {
-          type: "box",
-          width: FOREST_AXE_HEAD_THICKNESS,
-          height: edge,
-          depth: headLength,
-        },
-        color: "#6c7076",
-        mass: headMass,
+        // Along local Y from the poll to the edge, local Z down.
+        ...sectionBar<LongImplementDrawDimension>(
+          "head",
+          [
+            { y: 0, width: thick, depth: edge },
+            { y: scaled(CHEEK, headLength), width: thick, depth: edge },
+            { y: headLength, width: quantity("bitThickness"), depth: edge },
+          ],
+          "#6c7076",
+        ),
+        mass: quantity("headMass"),
       },
       {
         id: "shaft",
         shape: {
           type: "strut",
-          radius: { after: ["head"], density: FOREST_AXE_HICKORY },
+          radius: {
+            after: ["head"],
+            density: params.handleDensity ?? FOREST_AXE_HICKORY,
+          },
           from: { part: null, offset: { y: edge } },
           to: { part: null, offset: { y: length } },
         },
@@ -66,8 +79,14 @@ export function createForestAxeArchetype(
     ],
     connections: [
       {
-        parent: { part: "shaft", align: { y: "min", z: "min" }, offset: { z: { operator: "*", left: -1, right: pollInset } }, axes: "model" },
-        child: { part: "head", align: { y: "max", z: "min" } },
+        parent: {
+          part: "shaft",
+          align: { y: "min", z: "min" },
+          offset: { z: scaled(-1, quantity("pollInset")) },
+          turn: { x: 90 },
+          axes: "model",
+        },
+        child: { part: "head", align: { y: "min", z: "min" } },
       },
     ],
     sites: [
@@ -78,8 +97,9 @@ export function createForestAxeArchetype(
           direction: "normal",
           at: {
             part: "head",
-            align: { z: "max" },
-            facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
+            align: { y: "max" },
+            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+            axes: "model",
           },
           width: edge,
         }),
@@ -97,7 +117,7 @@ export function createForestAxeArchetype(
         at: held,
         grip: "two-hand",
         aperture: { part: "shaft" },
-        length: bare,
+        length: difference<LongImplementDrawDimension>(length, edge),
       },
       {
         id: "grip",
@@ -108,6 +128,6 @@ export function createForestAxeArchetype(
         aperture: { part: "shaft" },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

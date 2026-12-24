@@ -1,94 +1,26 @@
 import type {
-  AutoMovieGuidePass,
-  AutoMovieInspectionDepthPreset,
-  AutoMovieInspectionPosePreset,
   IAutoMovieControlRecord,
-  IAutoMovieSemanticMask,
-  IAutoMovieWholeBodyLandmark,
+  IAutoMovieInspectionPass,
 } from "@automovie/interface";
 
-import { DEPTH_NORMALIZATION_RANGE } from "../render-modes/DEPTH_NORMALIZATION_RANGE";
-import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
+import { CONTROL_CONVENTIONS } from "./CONTROL_CONVENTIONS";
+import type { IControlFacts } from "./IControlFacts";
 
 /**
- * The pixel convention a control channel was drawn with, as the draw page
- * draws it.
- *
- * The draw page applies every pass through `applyRenderMode` with its
- * defaults unless the run selects a preset: `depth` normalizes over
- * `DEPTH_NORMALIZATION_RANGE` as `linear`, or per frame over the frame's own
- * inverse-depth minimum/maximum as `relative-inverse`; `pose` draws COCO-18
- * keypoints with hands as `coco18` or `coco-wholebody`, or bone segments as
- * `bone-segments`.
- * `outline` extrudes by `EDGE_WIDTH`. The `mask` pass picks its palette in
- * the page, so its convention comes from the palette the page reported:
- * semantic with the palette's digest and entries, or positional when the
- * scene carries none.
- *
- * @param pass The control pass the channel was drawn with.
- * @param semanticMask The palette the page reported, or null when the scene
- *   carries none.
- * @param presets The depth/pose presets the run selected, when it did, and
- *   the whole-body landmarks the pose pass was given.
- * @returns The convention a reader of the channel's pixels needs.
+ * How a reader has to take the pixels of a control channel: the convention of
+ * its built-in pass, or what the pass says of itself.
  */
 export function controlConvention(
-  pass: Exclude<AutoMovieGuidePass, "beauty">,
-  semanticMask: IAutoMovieSemanticMask | null,
-  presets?: {
-    depth?: AutoMovieInspectionDepthPreset;
-    pose?: AutoMovieInspectionPosePreset;
-    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
-  },
+  pass: IAutoMovieInspectionPass,
+  facts: IControlFacts,
 ): IAutoMovieControlRecord.IConvention {
-  switch (pass) {
-    case "depth":
-      return presets?.depth === "relative"
-        ? { pass, kind: "relative-inverse", near: "bright" }
-        : {
-            pass,
-            kind: "linear",
-            rangeMetres: DEPTH_NORMALIZATION_RANGE,
-          };
-    case "mask":
-      return semanticMask === null
-        ? { pass, kind: "positional" }
-        : {
-            pass,
-            kind: "semantic",
-            digest: semanticMask.digest,
-            entries: semanticMask.entries,
-          };
-    case "normal":
-      return { pass, kind: "camera" };
-    case "outline":
-      return {
-        pass,
-        kind: "inverted-hull",
-        edgeWidth: EDGE_WIDTH,
-      };
-    case "pose":
-      return presets?.pose === "bone-segments"
-        ? { pass, kind: "bone-segments" }
-        : presets?.pose === "coco-wholebody"
-          ? {
-              pass,
-              kind: "coco-wholebody",
-              face: true,
-              hands: true,
-              // Inner face points are 40 to 90; toes 17, 18, 20 and 21.
-              landmarks: (presets.landmarks ?? []).some(
-                ({ index }: IAutoMovieWholeBodyLandmark): boolean => index >= 40,
-              ),
-              feet: (presets.landmarks ?? []).some(
-                ({ index }: IAutoMovieWholeBodyLandmark): boolean =>
-                  index <= 22 && index !== 19 && index !== 22,
-              ),
-            }
-          : { pass, kind: "coco18", face: true, hands: true };
-    case "albedo":
-      return { pass, kind: "base-colour" };
-    case "graphics":
-      return { pass, kind: "straight-alpha" };
-  }
+  return (
+    CONTROL_CONVENTIONS[pass.id]?.(facts) ?? {
+      pass: pass.id,
+      kind: "declared",
+      description: pass.description,
+      parameters: pass.parameters,
+      values: facts.values,
+    }
+  );
 }

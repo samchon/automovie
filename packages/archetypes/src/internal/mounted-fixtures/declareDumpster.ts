@@ -1,0 +1,164 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { declareBinShell } from "./declareBinShell";
+
+type Dimension = AutoMovieArchetypeBin.Dimension;
+
+const POCKETS = [
+  { id: "pocket-left", sign: 0.5, inner: "min" },
+  { id: "pocket-right", sign: -0.5, inner: "max" },
+] as const;
+
+const LOOK = { color: "#2c4f7c", surface: "steel" } as const;
+
+/**
+ * A front-load dumpster: an open steel body whose upper half reaches forward
+ * over its narrower base, under a lid that slopes from its higher back to its
+ * front and is hinged along the back. A sleeve open at both ends lies along each
+ * side of that half for the truck's forks.
+ */
+export function declareDumpster(
+  location: IAutoMovieCompilerLocation,
+  id: string | undefined,
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
+  const pocketWidth = quantity<Dimension>("pocketWidth");
+  const pocketHeight = quantity<Dimension>("pocketHeight");
+  // The catalogue width is taken over both fork pockets.
+  const width = difference(quantity<Dimension>("width"), scaled(2, pocketWidth));
+  const depth = quantity<Dimension>("depth");
+  const wall = quantity<Dimension>("wall");
+  const lid = quantity<Dimension>("lidThickness");
+  // The catalogue heights are taken over the closed lid.
+  const frontTop = difference(quantity<Dimension>("height"), lid);
+  const backTop = difference(quantity<Dimension>("top"), lid);
+  const front = scaled(0.5, depth);
+  const back = scaled(-0.5, depth);
+  const foot = sum(back, quantity<Dimension>("baseDepth"));
+  const waist = scaled(0.5, frontTop);
+  const shell = declareBinShell(
+    [
+      { x: back, y: backTop },
+      { x: back, y: 0 },
+      { x: foot, y: 0 },
+      { x: foot, y: waist },
+      { x: front, y: waist },
+      { x: front, y: frontTop },
+    ],
+    LOOK,
+    width,
+  );
+  const inside = {
+    width: difference(pocketWidth, scaled(2, wall)),
+    height: difference(pocketHeight, scaled(2, wall)),
+  };
+  return {
+    type: "model",
+    location,
+    id: id ?? "dumpster",
+    name: "dumpster",
+    draw,
+    relations: [
+      { type: "on", things: ["pocket-left"], of: "side-left" },
+      { type: "on", things: ["pocket-right"], of: "side-right" },
+    ],
+    parts: [
+      ...shell.parts,
+      ...POCKETS.map(({ id: pocket }) => ({
+        id: pocket,
+        ...LOOK,
+        shape: {
+          type: "extrusion" as const,
+          outer: rectangleOutline<Dimension>(pocketWidth, pocketHeight),
+          wall: { thickness: wall },
+          depth,
+        },
+      })),
+      {
+        id: "lid",
+        color: "#1d1d1d",
+        shape: {
+          type: "plate",
+          width,
+          thickness: lid,
+          from: { part: null, offset: { y: backTop, z: back } },
+          to: { part: null, offset: { y: frontTop, z: front } },
+          lies: "above",
+        },
+      },
+    ],
+    connections: [
+      ...shell.connections,
+      ...POCKETS.map(({ id: pocket, sign, inner }) => ({
+        parent: {
+          part: null,
+          offset: { x: scaled(sign, width), y: waist },
+        },
+        child: { part: pocket, align: { x: inner, y: "min" as const } },
+      })),
+    ],
+    joints: [
+      {
+        id: "lid",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: backTop, z: back },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: quantity<Dimension>("lidTravel"),
+        carries: ["lid"],
+        rides: null,
+      },
+    ],
+    sites: [
+      {
+        id: "front",
+        kind: "surface",
+        at: {
+          part: null,
+          offset: { y: scaled(0.75, frontTop), z: front },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+        width,
+        depth: waist,
+      },
+      {
+        id: "opening",
+        kind: "aperture",
+        at: {
+          part: null,
+          offset: { y: frontTop },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: difference(width, scaled(2, wall)),
+        height: difference(depth, scaled(2, wall)),
+      },
+      ...POCKETS.map(({ id: pocket }) => ({
+        id: pocket,
+        kind: "aperture" as const,
+        at: {
+          part: pocket,
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: inside.width,
+        height: inside.height,
+      })),
+    ],
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "steel",
+      rests: "steel",
+    },
+  };
+}

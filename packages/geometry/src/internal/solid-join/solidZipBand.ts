@@ -1,14 +1,14 @@
-import type { IAutoMovieSolidZip } from "@automovie/interface";
 
 import { SOLID_ZIP_TWO_PI } from "./SOLID_ZIP_TWO_PI";
 import { solidZipIncreasing } from "./solidZipIncreasing";
+import type { ISolidZip } from "./ISolidZip";
 
 export function solidZipBand(
-  a: IAutoMovieSolidZip.ISequence,
-  b: IAutoMovieSolidZip.ISequence,
+  a: ISolidZip.ISequence,
+  b: ISolidZip.ISequence,
 ): [number, number, number][] {
-  const x: IAutoMovieSolidZip.ISequence = solidZipIncreasing(a);
-  const y: IAutoMovieSolidZip.ISequence = solidZipIncreasing(b);
+  const x: ISolidZip.ISequence = solidZipIncreasing(a);
+  const y: ISolidZip.ISequence = solidZipIncreasing(b);
   const n: number = x.vertices.length;
   const m: number = y.vertices.length;
 

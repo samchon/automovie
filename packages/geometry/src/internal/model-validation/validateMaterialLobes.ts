@@ -6,6 +6,7 @@ import {
 } from "@automovie/interface";
 
 import { validateColor } from "../validation-diagnostics/validateColor";
+import { validateMaterialCoordinates } from "./validateMaterialCoordinates";
 
 /**
  * Admit the optional anisotropy, sheen and specular-intensity lobes of one
@@ -17,7 +18,8 @@ import { validateColor } from "../validation-diagnostics/validateColor";
  * binding by `materialTextureSlots`, and a part citing an anisotropic
  * material must be a mesh carrying UV0, because the highlight direction is
  * measured in that tangent frame and tessellated primitives emit no texture
- * coordinates.
+ * coordinates. A part also needs every further coordinate set the material's
+ * bindings read.
  */
 export function validateMaterialLobes(
   props: IAutoMovieValidateMaterialLobes.IProps,
@@ -31,6 +33,7 @@ export function validateMaterialLobes(
     path: string;
     collector: IAutoMovieViolationAppendRangeItemsSink;
   } = props;
+  validateMaterialCoordinates(props);
   const anisotropy: IAutoMovieMaterial["anisotropy"] = material.anisotropy;
   if (anisotropy !== undefined) {
     collector.range(

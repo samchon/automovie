@@ -12,18 +12,33 @@ Make a dining chair and read where its seat is.
 
 ```ts
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
-const chair = AutoMovieArchetypeSeat.create({ kind: "dining" }, 31);
-if (chair.success) {
-  const seat = chair.value.affordance("seat").frame;
+const chair = AutoMovieArchetypeSeat.create(
+  {
+    location: { file: "chair.ts", line: 4, column: 15 },
+    kind: "dining",
+    mass: 5, // kilograms
+  },
+  31,
+);
+
+const compiler = new AutoMovieCompiler();
+const built = compiler.model.compile(chair);
+if (built.success) {
+  const seat = built.value.model.affordances.find(({ id }) => id === "seat");
+  console.log(seat);
+} else {
+  for (const error of built.errors) console.error(error.path, error.fix);
 }
+compiler.close();
 ```
 
-The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
+A producer returns a declaration, and the compiler builds the chair from it. The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
 
 ## Garments
 
-Garments are drafted from a wearer's measured arcs. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. `AutoMovieArchetypePattern.draft` drafts an individual block. `AutoMovieArchetypeUnderwear.draft` declares a sports set from the wearer's measures and knitted cloth, a bra and boxer briefs by default.
+Garments are drafted from a wearer's measured arcs. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. `AutoMovieArchetypeCoat.draft` and `AutoMovieArchetypeHoodie.draft` take those of a shirt, and `AutoMovieArchetypeSock.draft` takes the finished girths of a sock. `AutoMovieArchetypePattern.draft` drafts an individual block. `AutoMovieArchetypeUnderwear.draft` declares a sports set from the wearer's measures and knitted cloth in the garments you choose.
 
 These functions return garment declarations. The compiler cuts, places and fits them on the wearer and checks coverage. A skirt and trousers hang from the waist centre. A shirt hangs from the midpoint between the shoulder tips.
 

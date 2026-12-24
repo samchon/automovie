@@ -22,6 +22,7 @@ export function modelCut(
       pieces: member.field("pieces")!.value, seams: member.field("seams")!.value, density: member.field("density")!.value,
       figures: member.field("figures")?.value, unknowns: member.field("unknowns")?.value,
       solve: member.field("solve")?.value, closures: member.field("closures")?.value,
+      overlays: member.field("overlays")?.value, folds: member.field("folds")?.value,
       passages: member.field("passages")?.value, holds: member.field("holds")?.value,
       sites: member.field("sites")?.value, limits: member.field("limits")?.value, spacing: member.field("spacing")?.value,
     } };

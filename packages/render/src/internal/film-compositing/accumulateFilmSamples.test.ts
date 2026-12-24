@@ -20,6 +20,8 @@ import { nclose } from "@automovie/config";
  *    at each sample's second.
  * 2. A lens without a shutter places every sample at t, so the recorded placements
  *    are five times 1.
+ * 3. A parallel camera has no angle and no aperture: the same shutter gives the
+ *    same seconds, through the camera itself.
  *
  */
 test("places shutter samples at stratum midpoints of the trailing interval, then the frame second", async (): Promise<void> => {
@@ -33,19 +35,19 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
     (stratum: number): number => 1 - ((1 / 48) * stratum) / 4,
   );
 
-  async function record(frame: IAutoMovieFilmOptics): Promise<{
+  async function record(
+    frame: IAutoMovieFilmOptics,
+    camera: THREE.Camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100),
+    fovY: number | null = 45,
+  ): Promise<{
     placed: number[];
     drawn: [number, number, number][];
+    seen: THREE.Camera[];
   }> {
     const placed: number[] = [];
     const drawn: [number, number, number][] = [];
+    const seen: THREE.Camera[] = [];
     let resolved: number = -1;
-    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-      45,
-      16 / 9,
-      0.1,
-      100,
-    );
     await AutoMovieRenderDrawFilm.accumulateSamples({
       stage: {
         accumulate: (props: {
@@ -54,6 +56,7 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
           camera: THREE.Camera;
         }): void => {
           drawn.push([props.index, props.count, resolved]);
+          seen.push(props.camera);
         },
       },
       renderer: createFilmResponseRendererDouble({
@@ -64,7 +67,7 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
       optics: frame,
       seconds: 1,
       fps: 24,
-      fovY: 45,
+      fovY,
       width: 64,
       height: 36,
       seek: async (at: number): Promise<void> => {
@@ -76,7 +79,7 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
       },
       scratch: new THREE.PerspectiveCamera(),
     });
-    return { placed, drawn };
+    return { placed, drawn, seen };
   }
 
   const shutter: { placed: number[]; drawn: [number, number, number][] } =
@@ -108,4 +111,13 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
   assert.deepEqual(still.placed,
     [1, 1, 1, 1, 1],
   );
+
+  const parallel: THREE.OrthographicCamera = new THREE.OrthographicCamera();
+  const flat: { placed: number[]; seen: THREE.Camera[] } = await record(
+    { ...optics, lens: { fNumber: 2, focusDistance: 3 } },
+    parallel,
+    null,
+  );
+  assert.deepEqual(flat.placed, shutter.placed);
+  assert.ok(flat.seen.every((camera: THREE.Camera): boolean => camera === parallel));
 });

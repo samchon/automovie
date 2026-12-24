@@ -79,9 +79,11 @@ export const canopyCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeUmbrella.create({
         location: {
           file: "src/executable/cases/canopyCases.ts",
-          line: 76,
+          line: 79,
           column: 7,
         },
+        open: false,
+        model: "classic",
         ...ACCESSORY_INPUTS.umbrella,
       }),
     promises: [RESTING, measures("y", "length")],
@@ -95,6 +97,7 @@ export const canopyCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
         open: true,
+        model: "classic",
         ...ACCESSORY_INPUTS.umbrella,
       }),
     promises: [

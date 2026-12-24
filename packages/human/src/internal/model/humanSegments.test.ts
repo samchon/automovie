@@ -71,6 +71,8 @@ test("measured masses scale compound hull inertia and preserve wrist centres", (
   const result = humanSegments(properties.value, masses.value);
   assert.ok(result.success);
   assert.deepEqual(result.value.joints, [{ parent: "leftLowerArm", child: "leftHand" }]);
+  // A pair is left out only where the body has both of its carriers.
+  assert.deepEqual(result.value.collisionExclusions, []);
   assert.equal(result.value.mass, 4);
   assert.ok(Math.abs(result.value.centerOfMass.x - 1.25) < 1e-12);
   assert.ok(Math.abs(result.value.centerOfMass.y - 0.5) < 1e-12);

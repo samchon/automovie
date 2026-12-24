@@ -5,10 +5,10 @@
  * Used by {@link IAutoMovieRenderShapeUpdate.morphDeltas} to keep facial,
  * eyelid, lip, jaw and corrective morph targets calibrated in tangent space as
  * live parametric sliders reshape the underlying rest mesh. Updates overwrite
- * entries within the template target's fixed nonzero CSR support so immutable
- * offset textures are shared without reallocation; any nonzero position or
- * normal delta for a vertex outside that template support is rejected before
- * mutation rather than silently dropped.
+ * the entries of the vertices that the target already moves, without a new
+ * texture. When a target begins to move another vertex, the instance builds the
+ * textures of that piece again once, and keeps the vertex from then on, at zero
+ * when it is at rest.
  */
 export interface IAutoMovieRenderShapeMorphDelta {
   /** Morph target name matching the authored source mesh's target list. */

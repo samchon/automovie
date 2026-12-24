@@ -1,9 +1,4 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidMeshConstraintsContains } from "../../internal/solid-mesh/solidMeshConstraintsContains";
 import { solidMeshConstraintsImages } from "../../internal/solid-mesh/solidMeshConstraintsImages";
@@ -12,6 +7,7 @@ import { solidMeshConstraintsMidpoint } from "../../internal/solid-mesh/solidMes
 import { solidMeshConstraintsPairKey } from "../../internal/solid-mesh/solidMeshConstraintsPairKey";
 import { solidMeshConstraintsSplit } from "../../internal/solid-mesh/solidMeshConstraintsSplit";
 import { solidMeshConstraintsTurnKey } from "../../internal/solid-mesh/solidMeshConstraintsTurnKey";
+import type { IAutoMovieSolidMeshConstraints } from "./IAutoMovieSolidMeshConstraints";
 
 /**
  * Partition existing indexed chart constraints without inventing or welding a

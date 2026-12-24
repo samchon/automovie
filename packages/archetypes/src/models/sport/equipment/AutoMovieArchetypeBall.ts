@@ -3,11 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import { BALL_BUILD_BANDS } from "../../../internal/ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_COLORS } from "../../../internal/ball-equipment/BALL_BUILD_COLORS";
 import { BALL_BUILD_KINDS } from "../../../internal/ball-equipment/BALL_BUILD_KINDS";
+import { BALL_BUILD_REFERENCE } from "../../../internal/ball-equipment/BALL_BUILD_REFERENCE";
+import { BALL_BUILD_RULES } from "../../../internal/ball-equipment/BALL_BUILD_RULES";
 import { BALL_BUILD_UNITS } from "../../../internal/ball-equipment/BALL_BUILD_UNITS";
 import { createBallArchetype } from "../../../internal/seeded-parameters/createBallArchetype";
 
@@ -85,8 +88,12 @@ export namespace AutoMovieArchetypeBall {
    * - `diameter`: metres; an oval ball's across its middle.
    * - `length`: an oval ball's along its long axis, a puck's thickness, metres.
    * - `mass`: kilograms.
+   * - `wall`: how thick a hollow ball is, metres. A ball of a kind whose wall was
+   *   not measured turns as a thin shell where none is stated.
+   * - `rebound`: how high the ball comes back from its rule's drop, metres, on the
+   *   kinds whose rule states one.
    */
-  export type Dimension = "diameter" | "length" | "mass";
+  export type Dimension = "diameter" | "length" | "mass" | "wall" | "rebound";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -94,8 +101,8 @@ export namespace AutoMovieArchetypeBall {
   > = BALL_BUILD_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any free dimension fixed to a value its rule
+   * admits or to a specimen's own.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -103,6 +110,15 @@ export namespace AutoMovieArchetypeBall {
     grip: "power" | "two-hand";
     /** Which ball. */
     kind: Kind;
+
+    /**
+     * Whose sizes: the rule's, or those of the author's own `specimen`, which
+     * states each of them; `published` when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Its colour, `#rrggbb`; its kind's of `COLORS` when absent. */
+    color?: string;
 
     /** The model's id, unique in a scene; `ball` when absent. */
     id?: string;
@@ -112,4 +128,16 @@ export namespace AutoMovieArchetypeBall {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BALL_BUILD_BANDS;
+
+  /** The sizes a rule bounds on one side only, by kind. */
+  export const RULES: Readonly<
+    Partial<
+      Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>>
+    >
+  > = BALL_BUILD_RULES;
+
+  /** The figure of each size of `RULES` whose author states none, by kind. */
+  export const REFERENCE: Readonly<
+    Partial<Record<Kind, Readonly<Partial<Record<Dimension, number>>>>>
+  > = BALL_BUILD_REFERENCE;
 }

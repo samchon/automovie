@@ -3,6 +3,7 @@ import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieAffineBoxBound,
   IAutoMoviePolylineFit,
@@ -17,7 +18,6 @@ import type {
   IAutoMovieRecoveryAtlasObservationSource,
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraMapBudget,
-  IAutoMovieRecoveryCameraMapEstimate,
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
@@ -58,6 +58,7 @@ import type {
   IAutoMovieRecoveryFeatureChartCutsSeams,
   IAutoMovieRecoveryFeatureChartCutsSubdivide,
   IAutoMovieRecoveryFeatureChartPreparation,
+  IAutoMovieRecoveryImageFeatureExtractor,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageObservation,
@@ -282,11 +283,15 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Detect multiscale Harris features in one admitted resident RGB8 chart.
-   * Positions use the original image's pixel-centre coordinates. Orientations
-   * are in radians and descriptors are owned normalized 128-bin arrays.
-   * Candidate overflow reports the measured budget overrun. The selected-feature limit is applied before
-   * descriptor support checks, so the returned population can be smaller.
+   * Observes the features of one admitted RGB8 picture by the scale-invariant
+   * feature transform: places, sizes, orientations and descriptions that turn
+   * and grow with the subject.
+   *
+   * Positions use the picture's own pixels with integers at pixel centres. Too
+   * many candidates report the exceeded limit. The population can be smaller
+   * than the selected number, because a place without any slope of grey has no
+   * description. {@link estimateCameraPair}, {@link estimateCameraMap} and
+   * {@link estimateCameraScene} accept another extractor in its place.
    */
   export function extractImageFeatures(
     view: IAutoMovieRecoveryCameraPairInput["views"][number],
@@ -324,7 +329,8 @@ export namespace AutoMovieRecoveryObservation {
    * view pair in both directions. A direction with fewer than two targets needs
    * no descriptor comparisons. Check the total directed work before matching.
    * A stopped checkpoint retains completed views and pairs, with actual
-   * comparison work. A thrown checkpoint aborts the call.
+   * comparison work. A thrown checkpoint aborts the call. All views use one
+   * `extractor`, the scale-invariant feature transform unless another is given.
    */
   export function observeCameraSet(
     views: readonly IAutoMovieRecoveryCameraView[],
@@ -332,6 +338,7 @@ export namespace AutoMovieRecoveryObservation {
     budget: IAutoMovieRecoveryCameraBudget,
     maximumComparisons: number,
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+    extractor: IAutoMovieRecoveryImageFeatureExtractor = undefined!,
   ): IAutoMovieResult<
     IAutoMovieRecoveryCameraSetObservation,
     IAutoMovieRecoveryError,
@@ -343,20 +350,20 @@ export namespace AutoMovieRecoveryObservation {
       budget,
       maximumComparisons,
       checkpoint,
+      extractor,
     );
   }
   /**
-   * Observes three fixed calibrated RGB8 views.
+   * Observes two or more fixed calibrated RGB8 views without limits on the whole
+   * run.
    *
-   * Keep pixels unchanged until return. Views zero and one seed the
-   * unit-baseline gauge. A completed observation returns `partial` , with an
-   * accepted or seed-only map or refusal reasons. Cancellation returns the
-   * last usable map observation when one was completed.
+   * Works and answers as {@link estimateCameraScene}; only the limits on
+   * attempts, trials, points, fits and linear work across the run are absent.
    */
   export function estimateCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
-    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = undefined!,
-  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraMapEstimate> {
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = undefined!,
+  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
     return estimateRecoveryCameraMap(input, options);
   }
 
@@ -369,22 +376,24 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function estimateCameraPair(
     input: IAutoMovieRecoveryCameraPairInput,
-    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = undefined!,
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = undefined!,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraPairEstimate> {
     return estimateRecoveryCameraPair(input, options);
   }
 
   /**
-   * Observes one sparse component from calibrated RGB8 views of a fixed scene.
+   * Observes sparse components from two or more calibrated RGB8 views of a fixed
+   * scene.
    *
-   * Keep pixels unchanged until return. Views zero and one establish the unit
-   * seed baseline. Inspect registered views, null poses and the stop reason for
-   * coverage in a `partial` result. Cancellation retains a completed scene
-   * checkpoint when one exists.
+   * Keep pixels unchanged until return. The result does not depend on the order
+   * of the views. The pair that fixes its points best sets the frame, and
+   * `seedViews` names it; the input can name another. Inspect registered views,
+   * null poses, the stop reason and `others` for coverage in a `partial`
+   * result. Cancellation retains a completed scene checkpoint when one exists.
    */
   export function estimateCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
-    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = undefined!,
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = undefined!,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
     return estimateRecoveryCameraScene(input, options);
   }
@@ -451,12 +460,14 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Measures silhouette support from calibrated RGB8 views of one fixed object.
+   * Measures silhouettes from calibrated RGB8 views of one fixed object.
    *
    * Provide a metric frame and unique views. A pixel is foreground when any
    * channel differs from the background by at least the threshold. The result
-   * uses millimetres. Clipped, holed or disconnected foreground and exhausted
-   * budgets yield refusals. Cancellation is cooperative.
+   * uses millimetres. Its outlines have any number of parts and holes, and are
+   * open where the picture cuts the subject. Its rows give the outer extent of
+   * each pixel row. A view without an edge and exhausted budgets yield refusals.
+   * Cancellation is cooperative.
    */
   export function observeImages(
     input: IAutoMovieRecoveryImageInput,
@@ -843,8 +854,8 @@ export namespace AutoMovieRecoveryObservation {
    * Flattens acyclic affine relations over original control IDs.
    *
    * Fixed coordinates and constants use millimetres. Signed coefficients
-   * combine by ID and exact zeros vanish. Refusals identify the control,
-   * relation or declared budget that failed.
+   * combine by ID and exact zeros vanish. Refusals identify the control or
+   * relation that failed.
    */
   export function relateChartControls(
     input: IAutoMovieRecoveryChartControlRelations.IInput,
@@ -948,8 +959,9 @@ export namespace AutoMovieRecoveryObservation {
 
   /**
    * Fit a boundary collar and its bicubic leaf fields to observed
-   * piecewise-linear source positions. Supply a chart enclosure and fit, row
-   * and refinement budgets. An optional millimetre exchange length adds
+   * piecewise-linear source positions. Cells above the tolerance are divided
+   * until none is left, their data determine no more controls, or a limit of
+   * the caller is reached. An optional millimetre exchange length adds
    * physical-gradient rows. Attempted refinements retain the previous candidate
    * unless the objective improves without increasing original position RMS.
    */
@@ -1077,35 +1089,35 @@ export namespace AutoMovieRecoveryObservation {
    * Describe maximal declared feature paths and both coherent cut banks. Supply
    * the prepared original edge, face and occurrence associations. Return source
    * lineage along each path so its reverse bank retains the same physical
-   * identity.
+   * identity. The failure handler receives the sentence and the code to branch
+   * on.
    */
   export function extractFeatureChartSeams(
     context: IAutoMovieRecoveryFeatureChartCutsSeams.IContext,
-    fail: (reason: string) => never,
-    edge: (a: number, b: number) => string,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
     lex: (a: string, b: string) => number,
   ): IAutoMovieRecoveryFeatureChartCuts.IResult {
-    return extractRecoveryFeatureChartSeams(context, fail, edge, lex);
+    return extractRecoveryFeatureChartSeams(context, fail, lex);
   }
 
   /**
    * Insert conforming midpoint observations along colliding declared feature
    * edges. Positions and displacement bounds use millimetres. Keep source face
    * and physical key lineage across the split. A rounded midpoint that
-   * collapses to an endpoint fails through the supplied handler.
+   * collapses to an endpoint fails through the supplied handler, which receives
+   * the sentence and the code to branch on.
    */
   export function subdivideFeatureChartCuts(
     input: IAutoMovieRecoveryFeatureChartCuts.IInput,
     source: IAutoMovieRecoveryObservedMeshTopology,
-    features: Map<string, IAutoMovieRecoveryIndexedCrease>,
-    collisions: Set<string>,
+    features: Map<number, IAutoMovieRecoveryIndexedCrease>,
+    collisions: Set<number>,
     physicalPositions: Map<string, Readonly<AutoMovieVector3Tuple>>,
     analyze: (
       vertices: readonly Readonly<AutoMovieVector3Tuple>[],
       triangles: readonly (readonly [number, number, number])[],
     ) => IAutoMovieRecoveryObservedMeshTopology,
-    fail: (reason: string) => never,
-    edge: (a: number, b: number) => string,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
     lex: (a: string, b: string) => number,
   ): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
     return subdivideRecoveryFeatureChartCuts(
@@ -1116,7 +1128,6 @@ export namespace AutoMovieRecoveryObservation {
       physicalPositions,
       analyze,
       fail,
-      edge,
       lex,
     );
   }
@@ -1125,16 +1136,16 @@ export namespace AutoMovieRecoveryObservation {
    * Observes the topology of oriented millimetre triangles.
    *
    * Reports geometry and connectivity in source order. Malformed or
-   * unrepresentable topology calls the supplied failure handler.
+   * unrepresentable topology calls the supplied failure handler with the
+   * sentence and the code to branch on.
    */
   export function inspectFeatureChartTopology(
-    fail: (reason: string) => never,
-    edge: (a: number, b: number) => string,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   ): (
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
   ) => IAutoMovieRecoveryObservedMeshTopology {
-    return inspectRecoveryFeatureChartTopology(fail, edge);
+    return inspectRecoveryFeatureChartTopology(fail);
   }
 
   /**
@@ -1201,8 +1212,7 @@ export namespace AutoMovieRecoveryObservation {
    * outward. `minimumDistanceMm` is approximate, while `infeasibleAtTolerance`
    * uses an exact strict comparison. Joint feasibility requires a separate fit.
    *
-   * @throws On unordered bounds, negative IDs, nonpositive tolerance or an
-   * invalid or exceeded term limit.
+   * @throws On unordered bounds, negative IDs or nonpositive tolerance.
    */
   export function computeReachableChartBox(
     input: IAutoMovieAffineBoxBound.IInput,

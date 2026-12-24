@@ -3,15 +3,18 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderPrepareLeavesProps } from "../../scene/mesh/IAutoMovieRenderPrepareLeavesProps";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import type { IPlacedDeformation } from "../vertex-deformation/IPlacedDeformation";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
+import { castVertexDeformations } from "../vertex-deformation/castVertexDeformations";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { ILeafFlutter } from "./ILeafFlutter";
+import { createLeafFlutterDeformation } from "./createLeafFlutterDeformation";
 import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
-import { applyLeafFlutterMaterial } from "./applyLeafFlutterMaterial";
-import { readBoundLeafFlutter } from "./readBoundLeafFlutter";
 import type { ILeafBlades } from "./ILeafBlades";
 import { readLeafBlades } from "./readLeafBlades";
 
@@ -43,14 +46,14 @@ export function prepareLeafFlutter(
   }
   try {
     for (const { mesh, beam } of props.leaves) {
+      const { customDepthMaterial, customDistanceMaterial }: THREE.Mesh = mesh;
       if (
         isSkinnedMesh(mesh) ||
         isBatchedMesh(mesh) ||
         hasGeometryMorphTargets(mesh.geometry) ||
-        readBoundFormationCycle(mesh) !== null ||
-        readBoundLeafFlutter(mesh) !== null ||
-        mesh.customDepthMaterial !== undefined ||
-        mesh.customDistanceMaterial !== undefined
+        readVertexDeformations(mesh).length !== 0 ||
+        (customDepthMaterial ?? BLENDED_PROJECTIONS.depth) !== BLENDED_PROJECTIONS.depth ||
+        (customDistanceMaterial ?? BLENDED_PROJECTIONS.distance) !== BLENDED_PROJECTIONS.distance
       )
         throw new Error(
           `Leaves "${mesh.name}" are skinned, morphed, batched, marching, already turned or project their own shadow`,
@@ -124,28 +127,24 @@ export function prepareLeafFlutter(
 
       const own: THREE.Material | THREE.Material[] = mesh.material;
       const copies: THREE.Material[] = [];
+      const deformation: IPlacedDeformation =
+        createLeafFlutterDeformation(flutter);
       const copy = (source: THREE.Material): THREE.Material => {
         const made: THREE.Material = source.clone();
         copies.push(made);
-        applyLeafFlutterMaterial(made, flutter);
+        deformation.install(made);
         return made;
       };
-      const depth: THREE.MeshDepthMaterial = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking,
-      });
-      const distance: THREE.MeshDistanceMaterial = new THREE.MeshDistanceMaterial();
-      copies.push(depth, distance);
-      applyLeafFlutterMaterial(depth, flutter);
-      applyLeafFlutterMaterial(distance, flutter);
       mesh.material = Array.isArray(own) ? own.map(copy) : copy(own);
-      mesh.customDepthMaterial = depth;
-      mesh.customDistanceMaterial = distance;
-      mesh.userData.automovieLeafFlutter = flutter;
+      bindVertexDeformations(mesh, [deformation]);
+      castVertexDeformations(mesh, (made: THREE.Material): void => {
+        copies.push(made);
+      });
       undo.push((): void => {
         mesh.material = own;
-        mesh.customDepthMaterial = undefined;
-        mesh.customDistanceMaterial = undefined;
-        delete mesh.userData.automovieLeafFlutter;
+        mesh.customDepthMaterial = customDepthMaterial;
+        mesh.customDistanceMaterial = customDistanceMaterial;
+        bindVertexDeformations(mesh, []);
         for (const made of copies) made.dispose();
       });
     }

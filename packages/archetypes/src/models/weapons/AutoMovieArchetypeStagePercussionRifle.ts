@@ -3,7 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { StagePeriodGunConstructionContact } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
+import type { IPercussionLockSizes } from "../../internal/firearm-geometry/IPercussionLockSizes";
+import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
+import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
+import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
+import { STAGE_PERCUSSION_RIFLE_PROFILE } from "../../internal/stage-prop-geometry/STAGE_PERCUSSION_RIFLE_PROFILE";
+import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStagePercussionRifleArchetype } from "../../internal/stage-prop-geometry/createStagePercussionRifleArchetype";
 
@@ -14,10 +19,13 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    *
    * The gun lies along `+Z` from its butt plate to its muzzle. Its lock is a
    * side hammer on the right of the breech that falls on the `nipple`, the cone
-   * a percussion cap sits on; the `hammer` is the thumb's place on its spur. No
-   * mechanism moves: the prop is exterior geometry for the camera.
+   * a percussion cap sits on; the `hammer` is the thumb's place on its spur. The
+   * trigger pulls, the hammer cocks and the ramrod under the barrel draws out
+   * over the muzzle. The barrel is bored down to its breech plug; the prop holds
+   * no charge.
    *
-   * @param params The optional scene id.
+   * @param params Another rifle's sizes, build or lock, and a cap; the recorded
+   *   rifle's without a cap when absent.
    * @returns The inert model and its contact frames, metres.
    */
   export function create(
@@ -29,8 +37,11 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
     return createStagePercussionRifleArchetype(params);
   }
 
-  /** The lock's contacts: the nipple a cap sits on and the hammer's spur. */
-  export type Lock = "nipple" | "hammer";
+  /**
+   * The lock's contacts: the nipple a cap sits on, the hammer's spur, the
+   * hammer's hinge and the ramrod's slide.
+   */
+  export type Lock = "nipple" | "hammer" | "cock" | "ramrod";
 
   /**
    * The affordance ids. The rifle lies along `+Z` from its butt plate at the
@@ -39,8 +50,8 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    * - `grip`: the stock's wrist behind the breech, a 9 cm handle the trigger hand
    *   holds in a power grip round its 36 mm, with `+X` up and `+Y` toward `-Z`;
    *   the grasp exists at one turn only.
-   * - `trigger`: the trigger's face under the stock, its `+Y` back along `-Z`,
-   *   which the trigger finger pulls.
+   * - `trigger`: the trigger's front face under the stock, its `+Y` ahead along
+   *   `+Z`, where the finger lies and pulls back.
    * - `foreEnd`: the fore-stock under the barrel, a 0.12 m handle the other hand
    *   holds from below in a power grip round its 40 mm, with `+X` along `+Z`;
    *   any turn about it is the same grasp.
@@ -52,18 +63,52 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    *   and the butt's toe, sockets whose `+Y` points down.
    * - `nipple`, `hammer`: the nipple a percussion cap sits on and the hammer's
    *   spur (see `Lock`).
+   * - `cock`: the hammer's hinge, its `+Y` along `-X`; 0 rests the nose on the
+   *   nipple and its travel is full cock.
+   * - `ramrod`: the rod's slide along `+Z`; 0 lies under the barrel and its travel
+   *   draws the tail out of the pipe.
    */
   export type Affordance = StagePeriodGunConstructionContact | Lock;
 
-  /** The read overall and barrel lengths and the mass. */
+  /** The overall and barrel lengths and the mass. */
   export type Dimension = StagePeriodGunConstructionDimension;
 
-  /** The scene id. */
+  /** The sizes a record of one rifle gives. */
+  export type ISizes = IStagePeriodGunSizes;
+
+  /** How a rifle is built where no record says, authored. */
+  export type IBuild = IStagePeriodGunBuild;
+
+  /** The sizes of its lock and its ramrod, authored. */
+  export type ILock = IPercussionLockSizes;
+
+  /** The recorded rifle's sizes, its stock's depth and width authored. */
+  export const SIZES: Readonly<ISizes> = STAGE_PERCUSSION_RIFLE_PROFILE.sizes;
+
+  /** The build where the author gives none, its bore the recorded calibre. */
+  export const BUILD: Readonly<IBuild> = STAGE_PERCUSSION_RIFLE_PROFILE.build;
+
+  /** The lock's sizes where the author gives none. */
+  export const LOCK: Readonly<ILock> = PERCUSSION_LOCK_SIZES;
+
+  /** The rifle's sizes, its build, its lock and its cap, each of them optional. */
   export interface IParams {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stagePercussionRifle` when absent. */
     id?: string;
+
+    /** Another rifle's sizes, whole; `SIZES` when absent. */
+    sizes?: Readonly<ISizes>;
+
+    /** Measures of the build that differ from `BUILD`. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** Sizes of the lock that differ from `LOCK`. */
+    lock?: Readonly<Partial<ILock>>;
+
+    /** Whether a cap sits on the nipple; `false` when absent. */
+    cap?: boolean;
   }
 }

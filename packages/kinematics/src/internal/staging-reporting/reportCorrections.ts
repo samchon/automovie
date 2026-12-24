@@ -1,0 +1,63 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedReads,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingOpponent,
+  IAutoMovieStagingReportCorrection,
+} from "@automovie/interface";
+
+import type { IReportBasis } from "./IReportBasis";
+import { addOpponents } from "./addOpponents";
+import { clipTimes } from "./clipTimes";
+import { compareCoordinate } from "./compareCoordinate";
+import { compareRoot } from "./compareRoot";
+import { coordinateTolerance } from "./coordinateTolerance";
+import { rigCoordinate } from "./rigCoordinate";
+
+/**
+ * Tell where the played motion left the one that was laid before its corrections, by how much
+ * and for what.
+ *
+ * What a correction was made for is known where a solve told what stood against a statement
+ * within that time. One that served its statement entirely tells nothing, so its list can be
+ * empty.
+ *
+ * @param reads What each statement reads.
+ */
+export function reportCorrections({ context, held }: IReportBasis, reads: IAutoMovieResolvedReads): readonly IAutoMovieStagingReportCorrection[] {
+  const { laid, motion, staging } = context;
+  if (laid === null) return [];
+  const { tolerance } = staging.staging;
+  return motion.bodies.flatMap((body, number) => {
+    const { rig } = body;
+    const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval).flatMap((one) => clipTimes(laid.bodies[number]!.exists, one));
+    const coordinates: readonly IAutoMovieStagingReportCorrection[] = rig.coordinates.flatMap(({ unit }, coordinate) => {
+      if (isSameNumber(motion, laid, number, coordinate)) return [];
+      const near: number = coordinateTolerance(rig, coordinate, tolerance);
+      return times
+        .flatMap((interval) => compareCoordinate(motion, laid, number, coordinate, near, interval))
+        .map(({ interval, most, worst }): IAutoMovieStagingReportCorrection => ({
+          body: body.id, coordinate: rigCoordinate(rig, coordinate), interval, most: { value: most, unit }, turn: null, worst, for: causes(number, interval),
+        }));
+    });
+    const roots: readonly IAutoMovieStagingReportCorrection[] = times
+      .flatMap((interval) => compareRoot(context, laid, number, interval))
+      .map(({ interval, most, turn, worst }): IAutoMovieStagingReportCorrection => ({
+        body: body.id, coordinate: null, interval, most: { value: most, unit: "m" }, turn, worst, for: causes(number, interval),
+      }));
+    return [...roots, ...coordinates];
+  });
+
+  function causes(number: number, { start, end }: IAutoMovieMotionInterval): readonly IAutoMovieStagingOpponent[] {
+    return held
+      .filter(({ second, statement }) => second >= start && second <= end && reads.statements[statement]!.unknowns.some(({ body }) => body === number))
+      .reduce<readonly IAutoMovieStagingOpponent[]>(
+        (found, { against, statement }) => addOpponents(found, [{ type: "statement", statement: staging.statements[statement]!.address }, ...against]), []);
+  }
+}
+
+/** Whether a coordinate keeps one number in both motions. */
+function isSameNumber(played: IAutoMovieStagedMotion, laid: IAutoMovieStagedMotion, number: number, coordinate: number): boolean {
+  const [a, b] = [played.bodies[number]!, laid.bodies[number]!];
+  return a.coordinates[coordinate]! < 0 && b.coordinates[coordinate]! < 0 && a.still[coordinate] === b.still[coordinate];
+}

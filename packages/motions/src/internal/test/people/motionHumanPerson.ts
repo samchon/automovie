@@ -1,4 +1,5 @@
-import { HumanPopulation } from "../../../executable/population/HumanPopulation";
+import { HumanPopulationBuild } from "../../../executable/population/HumanPopulationBuild";
+import { HumanPopulationEnds } from "../../../executable/population/HumanPopulationEnds";
 import type { IMotionHumanPerson } from "./IMotionHumanPerson";
 import type { MOTION_HUMAN_PEOPLE } from "./MOTION_HUMAN_PEOPLE";
 
@@ -12,8 +13,8 @@ import type { MOTION_HUMAN_PEOPLE } from "./MOTION_HUMAN_PEOPLE";
 export function motionHumanPerson(
   name: MOTION_HUMAN_PEOPLE.Name,
 ): IMotionHumanPerson {
-  const { parameters, massKg } = HumanPopulation.subject(
-    HumanPopulation.ENDS.find((end) => end.name === name)!,
+  const { parameters, massKg } = HumanPopulationBuild.subject(
+    HumanPopulationEnds.ENDS.find((end) => end.name === name)!,
   );
   return { mass: massKg, params: parameters };
 }

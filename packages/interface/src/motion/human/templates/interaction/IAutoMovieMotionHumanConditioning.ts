@@ -1,8 +1,14 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanPose } from "../../posture/IAutoMovieMotionHumanPose";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 
-/** Cyclic floor and rope warm-ups with authored timing and form. */
+/**
+ * Cyclic floor and rope warm-ups with authored timing and form.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanConditioning {
   /** An A-skip in place. Each repetition drives one knee and hops on the other foot. */
   export interface ISkip {
@@ -48,20 +54,28 @@ export namespace IAutoMovieMotionHumanConditioning {
   /** A hands-down, chest-down burpee with a vertical finishing jump. */
   export interface IBurpee {
     count: number;
-    /** The floor stations of both palms and the rear plank's toe tips. */
-    palms: IStancePair;
-    toes: IStancePair;
-    /** The floor face the chest reaches between the descent and press. */
-    floor: IAutoMovieMotionFrameTarget;
+    /**
+     * The floor stations of both palms and of the rear plank's toe tips; where the performer's own
+     * straight body brings them when absent.
+     */
+    palms?: IStancePair;
+    toes?: IStancePair;
+    /** The floor face the chest reaches between the descent and press; the floor under it when absent. */
+    floor?: IAutoMovieMotionFrameTarget;
     /** Toe clearance between the home and plank stations, metres. */
     footLift: number;
-    /** Desired shapes of the crouch, long plank and chest-down support. */
-    crouch: IAutoMovieMotionHumanLieDown.IPose;
-    plank: IAutoMovieMotionHumanLieDown.IPose;
-    bottom: IAutoMovieMotionHumanLieDown.IPose;
+    /** The shape of the crouch. When absent, the palms and the feet decide it, and the landing is absorbed at the hips and knees. */
+    crouch?: IShape;
+    /** The shape of the long plank; one straight line when absent. */
+    plank?: IShape;
+    /** The shape with the chest down; a straight body and arms that follow from the palms when absent. */
+    bottom?: IShape;
     /** Enter, stretch, lower, hold, press, tuck, drive, fly, absorb, return. */
     timing: IBurpeeTiming;
   }
+
+  /** A preferred shape that the supports correct. */
+  export type IShape = IAutoMovieMotionHumanLieDown.IPose | IAutoMovieMotionHumanPose.IBodyShape;
 
   /** A left and right station in the stage. */
   export interface IStancePair {

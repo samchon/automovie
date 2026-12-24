@@ -1,3 +1,4 @@
+import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanOralCavitySection } from "../lofting/IAutoMovieHumanOralCavitySection";
 import type { IAutoMovieHumanTongueRest } from "./IAutoMovieHumanTongueRest";
 import type { IAutoMovieHumanToothPlacement } from "./IAutoMovieHumanToothPlacement";
@@ -20,6 +21,13 @@ export interface IAutoMovieHumanOralAnatomy {
 
   /** Lower vermilion height. */
   lower: number;
+
+  /**
+   * Border between the red part of each lip and the skin at rest, `[x, y, z]`
+   * from the left corner of the mouth to the right one. Omitted when the
+   * surface names no border. The red part then ends at `upper` and `lower`.
+   */
+  vermilion?: { upper: AutoMovieVector3Tuple[]; lower: AutoMovieVector3Tuple[] };
 
   /** Subnasale's height. */
   subnasale: number;

@@ -1,7 +1,4 @@
 import type { IAutoMovieSectionPlane } from "../../index";
-import type { AutoMovieInspectionDepthPreset } from "../camera/AutoMovieInspectionDepthPreset";
-import type { AutoMovieInspectionPosePreset } from "./AutoMovieInspectionPosePreset";
-import type { AutoMovieInspectionShade } from "./AutoMovieInspectionShade";
 import type { IAutoMovieInspectionColorAssignment } from "./IAutoMovieInspectionColorAssignment";
 import type { IAutoMovieInspectionGrid } from "./IAutoMovieInspectionGrid";
 import type { IAutoMovieInspectionPickPoint } from "./IAutoMovieInspectionPickPoint";
@@ -30,25 +27,18 @@ export interface IAutoMovieInspectionRequest {
    */
   hide: string[];
 
-  /** How surfaces are coloured. */
-  shade: AutoMovieInspectionShade;
+  /**
+   * Id of the pass the surfaces are drawn in, one of the subject's
+   * `IAutoMovieInspectionPass` descriptions.
+   */
+  shade: string;
 
   /**
-   * How the `depth` shade normalizes camera-space distance. `linear` keeps a
-   * fixed metric range; `relative` stretches inverse depth to each frame's own
-   * minimum and maximum, near bright, as control adapters' depth annotators
-   * normalize. Read only when `shade` is `depth`.
+   * Settings of the passes by pass id, each in the text of a request, such as
+   * `inverse:0.5,20` for `depth`. A pass without an entry has its defaults, and
+   * only the settings of the drawn pass are read.
    */
-  depth: AutoMovieInspectionDepthPreset;
-
-  /**
-   * What the `pose` shade draws of a rig. `coco18` draws the OpenPose COCO-18
-   * keypoints with the 21-point hands as the DWPose annotators draw them;
-   * `coco-wholebody` adds the toe and face keypoints of the draw call's
-   * landmark binding; `bone-segments` draws every bone-to-child segment as a
-   * white line. Read only when `shade` is `pose`.
-   */
-  pose: AutoMovieInspectionPosePreset;
+  settings: Readonly<Record<string, string>>;
 
   /** Whether surfaces are drawn. False leaves the marks alone in the picture. */
   surface: boolean;
@@ -72,6 +62,14 @@ export interface IAutoMovieInspectionRequest {
    * cut.
    */
   section: IAutoMovieSectionPlane | null;
+
+  /**
+   * Path patterns of the layers that the `section` cuts into lines, each pattern
+   * one layer. The lines lie in the plane, in one colour for each layer, and a
+   * flagged point shows each place where the lines of two layers cross. They
+   * need a `section` and no entry in `marks`. Empty draws none.
+   */
+  layers: string[];
 
   /** Whether marks are drawn over the surfaces that would hide them. */
   xray: boolean;

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryChartPatchBudgetFailure,
@@ -8,16 +9,25 @@ import type {
   IAutoMovieRecoveryFieldComplexPiece,
   IAutoMovieRecoveryFieldComplexPolicy,
   IAutoMovieRecoveryNativeChartCompilation,
+  IAutoMovieRecoveryRefusal,
   IAutoMovieRecoveryUnsupportedDomain,
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
 
-/** Assemble named native Coons charts into connected coefficient components. */
+/**
+ * Assemble named native Coons charts into connected coefficient components.
+ *
+ * The insides follow from the named curves alone, so the atlas carries no
+ * `sourceFit`.
+ */
 export function assembleRecoveryFieldComplex(
   input: IAutoMovieRecoveryFieldComplexInput,
   policy: IAutoMovieRecoveryFieldComplexPolicy,
@@ -56,11 +66,12 @@ export function assembleRecoveryFieldComplex(
       );
   function reject(
     charts: readonly IAutoMovieRecoveryEventChartInput[],
+    code: AutoMovieRecoveryRefusalCode,
     reason: string,
     detail?: unknown,
   ): void {
     for (const chart of charts)
-      unsupported.push({ id: chart.id, reason, detail });
+      unsupported.push({ id: chart.id, code, reason, detail });
   }
   const native: Map<string, Owner> = new Map(),
     endpoints: Map<string, Owner> = new Map();
@@ -70,7 +81,7 @@ export function assembleRecoveryFieldComplex(
   for (const [i, chart] of charts.entries()) {
     if (i >= policy.maxCharts) {
       invalid.add(i);
-      reject([chart], "Declared chart admission budget");
+      reject([chart], "limit", "Declared chart admission budget");
       continue;
     }
     const repeated: number[] = indices.get(chart.id) ?? [];
@@ -99,7 +110,10 @@ export function assembleRecoveryFieldComplex(
           ];
           for (const [map, id, net] of declarations) {
             if (!id.trim())
-              throw new Error("An explicit coefficient owner is required");
+              throw new RecoveryRefusal(
+                "invalid-input",
+                "An explicit coefficient owner is required",
+              );
             const prior: Owner | undefined = map.get(id);
             const occurrence: Owner["occurrences"][number] = {
               chart: chart.id,
@@ -125,7 +139,10 @@ export function assembleRecoveryFieldComplex(
                 prior.conflict = true;
             } else {
               if (map === native && map.size >= policy.maxNativeOwners)
-                throw new Error("Declared native coefficient owner budget");
+                throw new RecoveryRefusal(
+                  "limit",
+                  "Declared native coefficient owner budget",
+                );
               map.set(id, {
                 net,
                 incidents: new Set([i]),
@@ -137,8 +154,9 @@ export function assembleRecoveryFieldComplex(
         }
     } catch (error: unknown) {
       invalid.add(i);
-      reject([chart], "Invalid named boundary chart", {
-        error: String(error),
+      const refusal: IAutoMovieRecoveryRefusal = readRecoveryRefusal(error);
+      reject([chart], refusal.code, "Invalid named boundary chart", {
+        error: refusal.reason,
       });
     }
   }
@@ -147,6 +165,7 @@ export function assembleRecoveryFieldComplex(
       for (const i of list) invalid.add(i);
       reject(
         list.map((i: number): IAutoMovieRecoveryEventChartInput => charts[i]!),
+        "conflict",
         "Chart identity is not unique",
         { authority: id },
       );
@@ -162,6 +181,7 @@ export function assembleRecoveryFieldComplex(
         });
         reject(
           incident,
+          "conflict",
           "Distinct coefficients claim one named boundary owner",
           {
             authority,
@@ -183,13 +203,17 @@ export function assembleRecoveryFieldComplex(
         );
       if (result.complete) candidates.push({ chart, result });
       else
-        reject([chart], result.reason, {
+        reject([chart], "limit", result.reason, {
           requiredPatches: result.requiredPatches,
         });
     } catch (error: unknown) {
-      reject([chart], "Named chart coefficient construction failed", {
-        error: String(error),
-      });
+      const refusal: IAutoMovieRecoveryRefusal = readRecoveryRefusal(error);
+      reject(
+        [chart],
+        refusal.code,
+        "Named chart coefficient construction failed",
+        { error: refusal.reason },
+      );
     }
   }
   function equal(a: Point, b: Point): boolean {
@@ -250,6 +274,7 @@ export function assembleRecoveryFieldComplex(
             net: Point[];
           }): IAutoMovieRecoveryEventChartInput => row.candidate.chart,
         ),
+        "conflict",
         "Constructed incident coefficient authority conflict",
         {
           authority,
@@ -274,23 +299,18 @@ export function assembleRecoveryFieldComplex(
   }
   const compiled: ICompiledItem[] = [];
   function join(a: number, b: number): void {
-    a = findRecoveryComponentRoot(parent, a);
-    b = findRecoveryComponentRoot(parent, b);
-    if (a === b) return;
     if (!equal(controls[a]!, controls[b]!))
       throw new Error(
         "Distinct constructed coefficients cannot share one index",
       );
-    if (rank[a]! < rank[b]!) [a, b] = [b, a];
-    parent[b] = a;
-    if (rank[a] === rank[b]) rank[a] = rank[a]! + 1;
+    joinRecoveryComponents(parent, rank, a, b);
   }
   let patchCount: number = 0;
   for (const candidate of candidates) {
     if (conflicted.has(candidate)) continue;
     const recipe: IAutoMovieBicubicAtlasGeometry = candidate.result.recipe;
     if (patchCount + recipe.patches.length > policy.maxTotalPatches) {
-      reject([candidate.chart], "Declared aggregate patch budget");
+      reject([candidate.chart], "limit", "Declared aggregate patch budget");
       continue;
     }
     patchCount += recipe.patches.length;
@@ -388,17 +408,6 @@ export function assembleRecoveryFieldComplex(
     maxCells: policy.maxCells,
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,
-    sourceFit: {
-      qualified: false,
-      maximumResidual: null,
-      unqualifiedPatches: patches.map(
-        (patch: IAutoMovieBicubicAtlasGeometry["patches"][number]): string =>
-          patch.id,
-      ),
-      diagnostics: [
-        "Named chart ownership and finite interpolation do not certify source-interior fidelity, material phase, regularity or embedding.",
-      ],
-    },
   };
   return {
     recipe,
@@ -413,9 +422,6 @@ export function assembleRecoveryFieldComplex(
     },
     coverageComplete: unsupported.length === 0 && input.observationComplete,
     observationComplete: input.observationComplete,
-    sourceFitQualified: false,
-    embeddingQualified: false,
-    sourceTopologyPublic: false,
   };
 }
 

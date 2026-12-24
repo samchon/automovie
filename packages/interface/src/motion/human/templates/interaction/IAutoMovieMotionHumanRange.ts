@@ -2,7 +2,6 @@ import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumano
 import type { AutoMovieMotionHumanRangeShareAmount } from "./AutoMovieMotionHumanRangeShareAmount";
 import type { IAutoMovieMotionHumanRangeExplicit } from "./IAutoMovieMotionHumanRangeExplicit";
 import type { IAutoMovieMotionHumanRangeLevelSource } from "./IAutoMovieMotionHumanRangeLevelSource";
-import type { IAutoMovieMotionHumanRangeSavedExplicit } from "./IAutoMovieMotionHumanRangeSavedExplicit";
 
 /**
  * Amounts by level: how far a joint turns as a share of its range of motion,
@@ -28,6 +27,9 @@ import type { IAutoMovieMotionHumanRangeSavedExplicit } from "./IAutoMovieMotion
  *
  * An amount has three rungs: a level, a level with a scale in [0.5, 1.5], or
  * explicit degrees (a magnitude, signed by the motion) with their source.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRange {
   /** A direction a joint turns in, by its clinical name. */
@@ -51,8 +53,7 @@ export namespace IAutoMovieMotionHumanRange {
   /** An amount on one of three rungs. */
   export type Amount =
     | AutoMovieMotionHumanRangeShareAmount
-    | IAutoMovieMotionHumanRangeExplicit
-    | IAutoMovieMotionHumanRangeSavedExplicit;
+    | IAutoMovieMotionHumanRangeExplicit;
 
   /** A tagged amount on any of the three rungs. */
   export type IAmountSource =

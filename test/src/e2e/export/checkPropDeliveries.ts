@@ -3,6 +3,7 @@ import type { IAutoMovieModel, IAutoMoviePerformanceReader } from "@automovie/in
 import { build } from "esbuild";
 import path from "node:path";
 import { chromium } from "playwright";
+import { REVISION } from "three";
 
 import { checkPropPlayback } from "./checkPropPlayback";
 import { prepareExportHandover } from "./prepareExportHandover";
@@ -51,7 +52,7 @@ export async function checkPropDeliveries(
     ]) {
       for (const format of ["glb", "gltf"] as const) {
         const directory = origin + model.id + "/" + format + "/";
-        await checkPropPlayback(model, film, sites, format, async (
+        await checkPropPlayback(model, film, sites, format, `Three r${REVISION}`, async (
           delivery,
           keys,
           probes,

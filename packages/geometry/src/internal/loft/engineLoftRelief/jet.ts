@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import { field } from "./field";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /**
  * Read a relief's height jet up to second order, through its station shift.

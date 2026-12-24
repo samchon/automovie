@@ -1,13 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { field } from "./field";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /** Read the direction field and its partials. */
 export function bearing(

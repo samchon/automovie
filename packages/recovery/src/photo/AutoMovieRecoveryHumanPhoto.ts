@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform, type AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector2Tuple,
@@ -21,40 +21,36 @@ import type {
 } from "@automovie/interface";
 
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
-import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
-import { composeRecoveryHumanRootPose } from "../internal/human-photo/composeRecoveryHumanRootPose";
 import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
+import type { IRecoveryPhotoSharing } from "../internal/human-photo/IRecoveryPhotoSharing";
 import type { IRecoveryPhotoSharingSpec } from "../internal/human-photo/IRecoveryPhotoSharingSpec";
 import type { IRecoveryShapeMetric } from "../internal/human-photo/IRecoveryShapeMetric";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
 import { normalizeRecoveryLandmarkWeights } from "../internal/human-photo/normalizeRecoveryLandmarkWeights";
-import { photoPortraitEvidence } from "../internal/human-photo/photoPortraitEvidence";
 import { prepareRecoveryShapeMetric } from "../internal/human-photo/prepareRecoveryShapeMetric";
 import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
 import { validateRecoveryPhotoSharing } from "../internal/human-photo/validateRecoveryPhotoSharing";
+import { comparePhotoMarks } from "../internal/photo-measure/comparePhotoMarks";
+import { readPhotoKnown } from "../internal/photo-measure/readPhotoKnown";
+import { recordPhotoFit } from "../internal/photo-part/recordPhotoFit";
+import { HUMAN_PHOTO_SUBJECT } from "./HUMAN_PHOTO_SUBJECT";
 import type { IPhotoComparison } from "./IPhotoComparison";
+import type { IPhotoFitEvidence } from "./IPhotoFitEvidence";
 import type { IPhotoMarks } from "./IPhotoMarks";
-import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
+import type { IPhotoFaceFit } from "./fit";
 
-/** Editable human body measures read from front and side photos. */
+/** Editable human body measures read from photos. */
 export namespace AutoMovieRecoveryHumanPhoto {
-  /** Local portrait provenance bound to one admitted author document. */
-  export interface IPortraitEvidence {
-    /** Measured scale, assumed baseline width or no usable scale. */
-    scale: "measured" | "assumed" | null;
-    /** Head-relative fields and their projection, correction or omission. */
-    fields: { field: string; source: "projection" | "corrected" | PhotoFaceOmissionReason }[];
-    /** Save separately from the Human document. Contains no images or marks. */
-    document: string;
-  }
+  /** Local portrait provenance by head-relative field, bound to one admitted author document. */
+  export type IPortraitEvidence = IPhotoFitEvidence;
 
   /**
    * Record one portrait fit or reopen its separate local document against
    * the admitted author identity. To carry evidence across an edit, pass
    * the previous admission too. Only unchanged fields survive. Replacing
-   * an assumed reference width invalidates the entire estimate.
+   * an assumed reference width drops every value derived from it.
    * Returns null for a stale or malformed document. The checksum detects
    * mismatches and does not authenticate the author.
    */
@@ -63,13 +59,19 @@ export namespace AutoMovieRecoveryHumanPhoto {
     input: IPhotoFaceFit | string,
     previous?: IAdmission,
   ): Promise<IPortraitEvidence | null> {
-    return photoPortraitEvidence(author, input, previous);
+    function head({ parameters, identity }: IAdmission): IPhotoFitEvidence.ISubject {
+      return { parameters: parameters.head, identity };
+    }
+    return recordPhotoFit(
+      head(author), typeof input === "string" ? input : { fit: input, parameters: input.head }, previous && head(previous),
+    );
   }
 
   /**
    * Cut an upright Human mesh at each confirmed photo row. Use the same pose
-   * and unobstructed silhouette in both views. The lowest referenced vertex
-   * sets the floor. Front spans follow Z, side spans follow X and Y points up.
+   * and unobstructed silhouette in all views. The lowest referenced vertex
+   * sets the floor. The body looks along X and Y points up. An oblique photo of
+   * a level camera compares the section's extent across that photo.
    *
    * Supply prepared upright sections or indexed triangles in metres.
    * Give the original stature in millimetres
@@ -85,7 +87,8 @@ export namespace AutoMovieRecoveryHumanPhoto {
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     observedStature?: number,
   ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
-    return comparePhotoSurface(views, mesh, observedStature);
+    return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { mesh }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
+      (): string => "$input.observedStature");
   }
 
   /** A confirmed visible anatomical correspondence in corrected pixel centres. */
@@ -135,10 +138,10 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
-   * Normalize positive 2D landmark fitting weights in log space by tempered
-   * median and squared bounding-box diagonal for detector-scale and
-   * image-resolution invariance. Keep unweighted reprojection reporting in
-   * `project` separate from these fitting weights.
+   * Turn the scores of a landmark detector into weights of a fit: the inverse
+   * variance of each landmark in this picture. The caller states the detector's
+   * error relative to the subject's size and how far its scores measure errors.
+   * Keep the unweighted reprojection errors of `project` apart from these.
    */
   export function normalizeLandmarkWeights(
     input: ILandmarkWeightNormalizationInput,
@@ -151,13 +154,14 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
-   * Validate canonical `(P, F, U)` sharing invariants across persons, frames
-   * and camera views before assembling multi-view photo recovery residuals.
+   * Admit how the unknowns of a fit over several subjects, frames and views are
+   * shared, and number their blocks. Twins may share a shape, a child may grow
+   * and one lens may serve all views.
    */
   export function validateSharing(
     spec: IRecoveryPhotoSharingSpec,
   ): IAutoMovieResult<
-    IRecoveryPhotoSharingSpec,
+    IRecoveryPhotoSharing,
     IAutoMovieRecoveryError.IAdmission,
     null
   > {
@@ -177,16 +181,18 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
-   * Compose an external world transform on the left of an articulated root
-   * pose about its parameter-dependent bind-pose pelvis origin `bindPivot`,
-   * preserving exact vertex coordinates without pivot-offset drift.
+   * Move a posed subject by an outer transform, such as one found from a photo,
+   * when its root turns about `bindPivot` and not about the origin. The pivot
+   * can be a pelvis, a horse's root or the foot of a crane.
+   *
+   * @see AutoMovieGeometryRigidTransform.composeRootPivot
    */
   export function composeRootPose(
     root: IAutoMovieRigidTransform,
     external: IAutoMovieRigidTransform,
     bindPivot: IAutoMovieVector3,
   ): IAutoMovieRigidTransform {
-    return composeRecoveryHumanRootPose(root, external, bindPivot);
+    return AutoMovieGeometryRigidTransform.composeRootPivot(root, external, bindPivot);
   }
 
   /**
@@ -208,8 +214,9 @@ export namespace AutoMovieRecoveryHumanPhoto {
    * A photo's scale is its reference's, else the stature over its own
    * vertex-to-floor span. The stature is the supplied one, else the mean that
    * referenced photos measure. Without either, measures come back only as
-   * ratios to stature. Each photo reads as an orthographic projection, so the
-   * person should stand far from a level camera.
+   * ratios to stature. Each photo reads as a parallel projection, so the person
+   * should stand far from the camera. Photos taken at an angle are solved
+   * together. A dimension they do not separate stays unresolved.
    *
    * Put `anatomy` in `IAutoMovieHumanBodyParameters.anatomy`; the Human
    * resolver derives every field `defaulted` names, girths included, since a
@@ -234,7 +241,7 @@ export namespace AutoMovieRecoveryHumanPhoto {
     IAutoMovieRecoveryError.IAdmission,
     null
   > {
-    return measureRecoveryHumanPhoto(input);
+    return measureRecoveryHumanPhoto(input.views, input.stature);
   }
 
   /** A neutral head and optional distal baseline supply dimensions a photo cannot determine. */
@@ -242,7 +249,7 @@ export namespace AutoMovieRecoveryHumanPhoto {
     head: IAutoMovieHumanHeadIdentity;
     /** Optional author choice of the body survey group. */
     sex?: AutoMovieHumanSex;
-    /** Optional distal hand and foot dimensions that front/side body photos do not determine. */
+    /** Optional distal hand and foot dimensions that body photos do not determine. */
     extremities?: IAutoMovieHumanParameters["extremities"];
   }
 

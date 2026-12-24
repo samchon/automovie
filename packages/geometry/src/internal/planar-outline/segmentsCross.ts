@@ -1,12 +1,12 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { planarSide } from "./planarSide";
 
 export function segmentsCross(
-  a: IAutoMoviePlanarPoint,
-  b: IAutoMoviePlanarPoint,
-  c: IAutoMoviePlanarPoint,
-  d: IAutoMoviePlanarPoint,
+  a: IAutoMovieVector2,
+  b: IAutoMovieVector2,
+  c: IAutoMovieVector2,
+  d: IAutoMovieVector2,
 ): boolean {
   const first: number = planarSide(c, d, a);
   const second: number = planarSide(c, d, b);

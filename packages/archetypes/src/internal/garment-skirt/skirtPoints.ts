@@ -13,6 +13,8 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * the source gives the direction at its end. The points read the figures of
  * `skirtTop`, and those of a dart are found only while its intake is positive.
  *
+ * @todo Waits for the engine to find a curve from one direction without a `guess`, which
+ *   now decides the shape of both curves.
  * @param length Waist to hem.
  * @param sign The side of the chart the quarter lies on.
  */

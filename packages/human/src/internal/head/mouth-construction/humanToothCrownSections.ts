@@ -1,67 +1,51 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
+  AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
-import type { IHumanMouthCrownLaw } from "../mouth-prior/IHumanMouthCrownLaw";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
-import { humanToothCrownLawRows } from "./humanToothCrownLawRows";
+import { humanCrownLawSketches } from "./humanCrownLawSketches";
 
 /**
- * A crown's frame and held sections: the kind's crown law
- * (`HUMAN_MOUTH_PRIOR_CROWN`) on the tooth's Wheeler width and depth, the
- * chart's `u` mesiodistal and `v` labial. The neck's section is Wheeler's
- * cervical width and the crown's depth, centred on the axis.
+ * A crown's frame and its sketches: the kind's law (`HUMAN_MOUTH_PRIOR_CROWN`)
+ * on the tooth's width, depth and height.
  *
- * The crown is widest mesiodistally at its proximal contacts, Wheeler's
- * width being the distance between them (Moorrees et al. 1957), so a section
- * at the law's contact height spans the whole width, its reaches read on the line
- * between the law's neighbouring sections. Below it the gingival embrasure
- * opens: the width falls on the straight line from the contacts to the
- * neck's cervical width.
+ * The crown's width is the greatest distance between its mesial and distal
+ * contact points, so the crown is widest at its contacts. Below them the
+ * gingival embrasure opens: the width falls on the straight line from the
+ * contacts to the cervical width.
  *
  * @param tooth The tooth's placement.
- * @returns The frame and the held sections, the neck's first.
+ * @reference Rakhshan, Ghorbanyjavadpour and Ashoori 2022, Biomed Res Int
+ *   2022:8381436, doi:10.1155/2022/8381436: the definition of the width.
  */
 export function humanToothCrownSections(
   tooth: IAutoMovieHumanToothPlacement,
 ): IHumanToothCrownSections {
-  const law: IHumanMouthCrownLaw = HUMAN_MOUTH_PRIOR_CROWN[tooth.crown.kind];
-  const axis: AutoMovieVector3Tuple = [...tooth.axis] as AutoMovieVector3Tuple;
-  const v: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
-    AutoMovieGeometrySolidVector.sub(
-      tooth.out,
-      AutoMovieGeometrySolidVector.scale(
-        axis,
-        AutoMovieGeometrySolidVector.dot(tooth.out, axis),
-      ),
-    ),
+  const { width, depth, height, neck, kind } = tooth.crown;
+  const { contact } = HUMAN_MOUTH_PRIOR_CROWN[kind];
+  const axis: AutoMovieVector3Tuple = [...tooth.axis];
+  const v: AutoMovieVector3Tuple | null = V.unit(
+    V.sub(tooth.out, V.scale(axis, V.dot(tooth.out, axis))),
   );
   if (v === null)
     throw new Error("tooth's labial direction lies along its axis");
-  const { width, depth, height, neck } = tooth.crown;
-
-  const cervical: number = neck / width;
-  const rows: [number, number, number, number][] = humanToothCrownLawRows(law);
+  const u: AutoMovieVector3Tuple = V.cross(axis, v);
+  const at = (above: number, [side, front]: AutoMovieVector2Tuple): AutoMovieVector3Tuple =>
+    V.combine([[1, tooth.neck], [above, axis], [side, u], [front, v]]);
   return {
-    axis,
-    u: AutoMovieGeometrySolidVector.cross(axis, v),
-    v,
-    shoulder: law.shoulder,
-    held: rows.map(
-      (
-        [share, w, labial, lingual]: [number, number, number, number],
-      ): [number, number, number, number] => [
-        share * height,
-        (width / 2) *
-          (share <= law.contact
-            ? cervical + ((1 - cervical) * share) / law.contact
-            : w),
-        labial * depth,
-        lingual * depth,
-      ],
-    ),
+    axis, u, v, at,
+    tip: at(height, [0, 0]),
+    rows: humanCrownLawSketches(kind).map(({ at: share, readings }) => {
+      const half: number =
+        (share < contact ? neck + ((width - neck) * share) / contact : width) / 2;
+      return {
+        above: share * height,
+        outline: readings.map(([side, front]): AutoMovieVector2Tuple => [side * half, front * depth]),
+      };
+    }),
   };
 }

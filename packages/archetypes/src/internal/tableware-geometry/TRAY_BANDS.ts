@@ -3,9 +3,9 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 
 /**
- * Cited non-provisional bands by kind. Catalogue models fix outer width, depth
- * and height; mass, wall thickness, basket grip diameter and handle clearance
- * are supplied explicitly by the author.
+ * Published ranges of a tray and a basket, of which there are none.
+ *
+ * A model fixes the outer size, and the author states every other dimension.
  */
 export const TRAY_BANDS: Readonly<
   Record<

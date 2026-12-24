@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { sampleSimplex } from "../../internal/test/engine/sampleSimplex";
+import { closestPointOnTriangle } from "../../internal/triangle-geometry/closestPointOnTriangle";
+import { AutoMovieGeometryMeshReduction } from "./AutoMovieGeometryMeshReduction";
+
+/** A closed ball of rings and spokes with a pole at each end. */
+function ball(radius: number, rings: number, spokes: number): { positions: number[]; indices: number[] } {
+  const positions: number[] = [0, radius, 0];
+  for (let i: number = 1; i < rings; ++i)
+    for (let k: number = 0; k < spokes; ++k) {
+      const down: number = i / rings * Math.PI;
+      const round: number = k / spokes * 2 * Math.PI;
+      positions.push(radius * Math.sin(down) * Math.cos(round), radius * Math.cos(down), radius * Math.sin(down) * Math.sin(round));
+    }
+  positions.push(0, -radius, 0);
+  const last: number = positions.length / 3 - 1;
+  const at = (ring: number, spoke: number): number => 1 + ring * spokes + spoke % spokes;
+  const indices: number[] = [];
+  for (let k: number = 0; k < spokes; ++k) {
+    indices.push(0, at(0, k + 1), at(0, k));
+    for (let i: number = 0; i < rings - 2; ++i)
+      indices.push(at(i, k), at(i, k + 1), at(i + 1, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k));
+    indices.push(last, at(rings - 2, k), at(rings - 2, k + 1));
+  }
+  return { positions, indices };
+}
+
+/** A flat sheet of unit squares, open all round. */
+function sheet(side: number): { positions: number[]; indices: number[] } {
+  const positions: number[] = [];
+  for (let i: number = 0; i <= side; ++i) for (let k: number = 0; k <= side; ++k) positions.push(i, 0, k);
+  const indices: number[] = [];
+  for (let i: number = 0; i < side; ++i)
+    for (let k: number = 0; k < side; ++k) {
+      const a: number = i * (side + 1) + k;
+      indices.push(a, a + 1, a + side + 1, a + 1, a + side + 2, a + side + 1);
+    }
+  return { positions, indices };
+}
+
+/** Six times the enclosed volume. */
+function volume(positions: readonly number[], faces: readonly number[]): number {
+  let sum: number = 0;
+  for (let i: number = 0; i < faces.length; i += 3) {
+    const [a, b, c] = faces.slice(i, i + 3).map((v) => positions.slice(3 * v, 3 * v + 3)) as [number[], number[], number[]];
+    sum += a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) + a[1]! * (b[2]! * c[0]! - b[0]! * c[2]!) + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!);
+  }
+  return Math.abs(sum);
+}
+
+/** The largest distance from a vertex of the source to the reduced surface. */
+function farthest(positions: readonly number[], vertices: ArrayLike<number>, faces: ArrayLike<number>): number {
+  const weights: Float64Array = new Float64Array(3);
+  const at = (v: number): [number, number, number] => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
+  let most: number = 0;
+  for (let v: number = 0; v < positions.length / 3; ++v) {
+    let least: number = Infinity;
+    for (let i: number = 0; i < faces.length; i += 3)
+      least = Math.min(least, closestPointOnTriangle(...at(v), ...at(vertices[faces[i]!]!), ...at(vertices[faces[i + 1]!]!), ...at(vertices[faces[i + 2]!]!), weights));
+    most = Math.max(most, least);
+  }
+  return Math.sqrt(most);
+}
+
+/**
+ * How many vertices a plain grid of rings and spokes needs for the same error.
+ *
+ * It uses the rings of the source. Half of the error goes to the profile and
+ * half to the circle, whose chord of `2 a` radians sinks by `r (1 - cos a)`.
+ * For a ball the count goes by 1 / error. A reduction that searches needs no
+ * more than this.
+ *
+ * @param profile Radius and height of each ring, from pole to pole.
+ */
+function gridCount(profile: readonly (readonly [radius: number, height: number])[], error: number): number {
+  const half: number = error / 2;
+  const holds = (from: number, to: number): boolean => {
+    const [[r, y], [s, z]] = [profile[from]!, profile[to]!];
+    const length: number = Math.hypot(s - r, z - y);
+    return profile.slice(from + 1, to).every(([t, w]) => Math.abs((s - r) * (w - y) - (z - y) * (t - r)) <= half * length);
+  };
+  let count: number = 2;
+  for (let from: number = 0; ;) {
+    let to: number = from + 1;
+    while (to + 1 < profile.length && holds(from, to + 1)) ++to;
+    if (to === profile.length - 1) return count;
+    const [radius] = profile[to]!;
+    count += radius <= half ? 3 : Math.max(3, Math.ceil(Math.PI / Math.acos(1 - half / radius)));
+    from = to;
+  }
+}
+
+/** The profile of `ball`. */
+function profileOf(radius: number, rings: number): [number, number][] {
+  return Array.from({ length: rings + 1 }, (_, i) => [radius * Math.sin(i / rings * Math.PI), radius * Math.cos(i / rings * Math.PI)]);
+}
+
+test("a ball keeps some of its own vertices, stays closed and stays within each error, with no more vertices than a grid", () => {
+  const radius: number = 100;
+  const { positions, indices } = ball(radius, 40, 80);
+  const whole: number = volume(positions, indices);
+  // The source's own faces sink under the ball by this at most: R d^2 / 8 along
+  // each of the two sides d of a square of its grid.
+  const source: number = radius * (Math.PI / 40) ** 2 / 4;
+  let before: number = Infinity;
+  for (const error of [0.1, 0.5, 1, 2]) {
+    const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, error);
+    assert.ok(vertices.every((vertex, i) => i === 0 || vertex > vertices[i - 1]!));
+    const runs: Set<string> = new Set();
+    for (let i: number = 0; i < faces.length; ++i) runs.add(faces[i]! + ">" + faces[i % 3 === 2 ? i - 2 : i + 1]!);
+    assert.equal(runs.size, faces.length);
+    for (const run of runs) assert.ok(runs.has(run.split(">").reverse().join(">")), run);
+    // From the source to the reduced surface, and back.
+    const off: number = farthest(positions, vertices, faces);
+    assert.ok(off <= error, `${off} for ${error}`);
+    const inner: number = radius - error - source;
+    for (let i: number = 0; i < faces.length; i += 3) {
+      const corners = [0, 1, 2].map((k): [number, number, number] => {
+        const v: number = 3 * vertices[faces[i + k]!]!;
+        return [positions[v]!, positions[v + 1]!, positions[v + 2]!];
+      });
+      for (const point of sampleSimplex(corners)) assert.ok(Math.hypot(...point) >= inner, `${Math.hypot(...point)} for ${error}`);
+    }
+    // A closed surface that lies outside the ball of that radius encloses it.
+    const left: number = volume(positions, faces.map((v) => vertices[v]!));
+    assert.ok(left < whole && left >= 8 * Math.PI * inner ** 3, `${left / whole} for ${error}`);
+    assert.ok(vertices.length <= gridCount(profileOf(radius, 40), error), `${vertices.length} for ${error}`);
+    assert.ok(vertices.length < before, `${vertices.length} for ${error}`);
+    before = vertices.length;
+  }
+});
+
+test("no source vertex lies farther from the reduced surface than the error", () => {
+  const { positions, indices } = ball(100, 40, 80);
+  // Dents of one vertex, which the mean of the planes around them hides.
+  let dents: number = 0;
+  for (let v: number = 7; v < positions.length / 3; v += 53, ++dents) for (let k: number = 0; k < 3; ++k) positions[3 * v + k]! *= 1.02;
+  const error: number = 1;
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, error);
+  // A grid for the ball, and for each dent its vertex and the six about it.
+  assert.ok(vertices.length <= gridCount(profileOf(100, 40), error) + 7 * dents, String(vertices.length));
+  const off: number = farthest(positions, vertices, faces);
+  assert.ok(off <= error, String(off));
+});
+
+test("a flat sheet loses everything inside and keeps its whole open edge", () => {
+  const side: number = 8;
+  const { positions, indices } = sheet(side);
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, 1e-3);
+  const edge = (v: number): boolean => [0, side].includes(positions[3 * v]!) || [0, side].includes(positions[3 * v + 2]!);
+  for (let v: number = 0; v < positions.length / 3; ++v) if (edge(v)) assert.ok(vertices.includes(v), String(v));
+  // The edge alone spans a flat sheet.
+  assert.equal(vertices.length, 4 * side);
+  let area: number = 0;
+  for (let i: number = 0; i < faces.length; i += 3) {
+    const [a, b, c] = faces.slice(i, i + 3).map((v) => 3 * vertices[v]!) as [number, number, number];
+    area += (positions[b + 2]! - positions[a + 2]!) * (positions[c]! - positions[a]!) -
+      (positions[b]! - positions[a]!) * (positions[c + 2]! - positions[a + 2]!);
+  }
+  assert.ok(Math.abs(area / 2 - side * side) < 1e-9, String(area / 2));
+});
+
+test("two balls joined by a rod thinner than the error stay closed with two faces on each edge", () => {
+  const { positions, indices } = ball(100, 60, 60);
+  // Squeeze the middle into a rod.
+  const squeeze = (height: number): number => Math.min(1, Math.abs(height) / 60) ** 6 + 0.002;
+  for (let v: number = 0; v < positions.length; v += 3) {
+    const near: number = squeeze(positions[v + 1]!);
+    positions[v]! *= near;
+    positions[v + 2]! *= near;
+  }
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, 1);
+  const profile = profileOf(100, 60).map(([radius, height]) => [radius * squeeze(height), height] as const);
+  assert.ok(vertices.length <= gridCount(profile, 1), String(vertices.length));
+  const runs: Map<string, number> = new Map();
+  for (let i: number = 0; i < faces.length; ++i) {
+    const run: string = faces[i]! + ">" + faces[i % 3 === 2 ? i - 2 : i + 1]!;
+    runs.set(run, (runs.get(run) ?? 0) + 1);
+  }
+  for (const [run, count] of runs) {
+    assert.equal(count, 1, run);
+    assert.ok(runs.has(run.split(">").reverse().join(">")), run);
+  }
+});
+
+test("a closed part smaller than the error keeps four faces that enclose a volume", () => {
+  const { positions, indices } = ball(0.1, 6, 8);
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, 1);
+  assert.equal(vertices.length, 4);
+  assert.equal(faces.length, 12);
+  assert.ok(volume(positions, faces.map((v) => vertices[v]!)) > 0);
+});

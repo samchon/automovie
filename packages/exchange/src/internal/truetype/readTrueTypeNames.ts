@@ -1,26 +1,34 @@
 import type { IAutoMovieFont } from "@automovie/interface";
 
-import type { IRankedName } from "./IRankedName";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
+import { MACINTOSH_LANGUAGES } from "./MACINTOSH_LANGUAGES";
+import { NAME_ENCODINGS } from "./NAME_ENCODINGS";
+import { WINDOWS_LANGUAGES } from "./WINDOWS_LANGUAGES";
 import { readTrueTypeUint16 } from "./readTrueTypeUint16";
 import { readTrueTypeUint8 } from "./readTrueTypeUint8";
 import { requireTrueTypeSpan } from "./requireTrueTypeSpan";
-import { utf16 } from "./utf16";
 
 /**
- * Reads family and licence name records (ISO/IEC 14496-22 §5.2.6).
+ * Reads every name record in the order of the file (ISO/IEC 14496-22 §5.2.6).
  *
- * Prefers US English Windows Unicode, other Windows Unicode, then Unicode
- * platform. The Macintosh Roman fallback accepts ASCII only. Missing records
- * are `null` and out-of-bounds records throw.
+ * A record in an encoding without a decoder is left out, and an out-of-bounds one throws.
  */
-export function readTrueTypeNames(
-  reader: ITrueTypeBytes,
-): IAutoMovieFont["names"] {
+export function readTrueTypeNames(reader: ITrueTypeBytes): IAutoMovieFont.IName[] {
+  const version: number = readTrueTypeUint16(reader, 0, "name header");
   const count: number = readTrueTypeUint16(reader, 2, "name header");
   const strings: number = readTrueTypeUint16(reader, 4, "name header");
   requireTrueTypeSpan(reader, 6, count * 12, "name records");
-  const best: Map<number, IRankedName> = new Map();
+
+  // Version 1 adds its own language tags, numbered from 0x8000.
+  const tags: string[] = [];
+  if (version === 1) {
+    const at: number = 6 + count * 12;
+    const languages: number = readTrueTypeUint16(reader, at, "name header");
+    for (let index: number = 0; index < languages; ++index)
+      tags.push(string(at + 2 + index * 4, "utf-16be"));
+  }
+
+  const names: IAutoMovieFont.IName[] = [];
   for (let index: number = 0; index < count; ++index) {
     const record: number = 6 + index * 12;
     const platform: number = readTrueTypeUint16(reader, record, "name record");
@@ -34,41 +42,34 @@ export function readTrueTypeNames(
       record + 4,
       "name record",
     );
-    const id: number = readTrueTypeUint16(reader, record + 6, "name record");
-    if (id !== 1 && id !== 13 && id !== 14) continue;
-    const length: number = readTrueTypeUint16(
-      reader,
-      record + 8,
-      "name record",
-    );
-    const at: number =
-      strings + readTrueTypeUint16(reader, record + 10, "name record");
-    requireTrueTypeSpan(reader, at, length, "name string");
-
-    let rank: number;
-    let text: string | null = null;
-    if (platform === 3 && (encoding === 1 || encoding === 10)) {
-      rank = language === 0x0409 ? 0 : 1;
-      text = utf16(reader, at, length);
-    } else if (platform === 0) {
-      rank = 2;
-      text = utf16(reader, at, length);
-    } else if (platform === 1 && encoding === 0) {
-      rank = 3;
-      const codes: number[] = [];
-      for (let byte: number = 0; byte < length; ++byte)
-        codes.push(readTrueTypeUint8(reader, at + byte, "name string"));
-      if (codes.every((code: number): boolean => code < 0x80))
-        text = String.fromCharCode(...codes);
-    } else continue;
-    if (text === null) continue;
-    const previous: IRankedName | undefined = best.get(id);
-    if (previous === undefined || rank < previous.rank)
-      best.set(id, { rank, text });
+    const label: string | undefined = NAME_ENCODINGS[platform]?.[encoding];
+    if (label === undefined) continue;
+    names.push({
+      id: readTrueTypeUint16(reader, record + 6, "name record"),
+      language:
+        (language >= 0x8000
+          ? tags[language - 0x8000]
+          : platform === 3
+            ? WINDOWS_LANGUAGES[language]
+            : platform === 1
+              ? MACINTOSH_LANGUAGES[language]
+              : undefined) ?? "und",
+      text: string(record + 8, label),
+    });
   }
-  return {
-    family: best.get(1)?.text ?? null,
-    licenseDescription: best.get(13)?.text ?? null,
-    licenseUrl: best.get(14)?.text ?? null,
-  };
+  return names;
+
+  /** Text whose length and offset stand at the given place. */
+  function string(place: number, label: string): string {
+    const length: number = readTrueTypeUint16(reader, place, "name record");
+    const at: number =
+      strings + readTrueTypeUint16(reader, place + 2, "name record");
+    requireTrueTypeSpan(reader, at, length, "name string");
+    const bytes: Uint8Array = Uint8Array.from(
+      { length },
+      (_: unknown, index: number): number =>
+        readTrueTypeUint8(reader, at + index, "name string"),
+    );
+    return new TextDecoder(label).decode(bytes);
+  }
 }

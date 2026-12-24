@@ -1,4 +1,7 @@
-import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieHumanSegmentFrame,
@@ -71,6 +74,17 @@ test("both ends of each jaw range use one measurement per channel", (): void => 
   assert.deepEqual(limits.abduction, { min: -7, max: 7 });
   assert.deepEqual(limits.twist, { min: -5, max: 5 });
   assert.equal(reads, 2 * jaw.channels.length);
+});
+
+test("the skin's body moves within the limits that motion reads", (): void => {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames,
+    deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
+  );
+  for (const { bone, constraint } of rig.skeleton.bones)
+    if (!["hips", "jaw", "leftEye", "rightEye"].includes(bone))
+      assert.equal(constraint, AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM[bone]);
 });
 
 test("an oblique right wrist keeps its side and reflects its axial rotation", (): void => {

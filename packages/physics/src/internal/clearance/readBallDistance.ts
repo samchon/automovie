@@ -1,0 +1,44 @@
+import type { IClearanceReadout } from "./IClearanceReadout";
+import { placePoint } from "./placePoint";
+
+/**
+ * Read how far the balls around two links are apart. The solids are never nearer.
+ *
+ * With `inside` it is negative infinity, because a ball around a wall says nothing of
+ * the wall. So it is for a ground, which has no end below.
+ *
+ * @param balls Centre and radius for each link, in its own frame.
+ * @param out Receives the distance, both points and the direction between the balls.
+ */
+export function readBallDistance(
+  type: "apart" | "inside",
+  balls: Float64Array,
+  a: number,
+  b: number,
+  places: Float64Array,
+  out: IClearanceReadout,
+): number {
+  const radiusA: number = balls[4 * a + 3]!, radiusB: number = balls[4 * b + 3]!;
+  if (type === "inside" || radiusA === Infinity || radiusB === Infinity) {
+    out.near = -Infinity;
+    return out.near;
+  }
+  const { normal, pointA, pointB } = out;
+  const from: Float64Array = new Float64Array(3), to: Float64Array = new Float64Array(3);
+  placePoint(places, 7 * a, balls, 4 * a, from);
+  placePoint(places, 7 * b, balls, 4 * b, to);
+  const x: number = to[0]! - from[0]!, y: number = to[1]! - from[1]!, z: number = to[2]! - from[2]!;
+  const between: number = Math.hypot(x, y, z);
+  out.near = between - radiusA - radiusB;
+  if (between === 0) return out.near;
+  normal.x = x / between;
+  normal.y = y / between;
+  normal.z = z / between;
+  pointA.x = from[0]! + radiusA * normal.x;
+  pointA.y = from[1]! + radiusA * normal.y;
+  pointA.z = from[2]! + radiusA * normal.z;
+  pointB.x = to[0]! - radiusB * normal.x;
+  pointB.y = to[1]! - radiusB * normal.y;
+  pointB.z = to[2]! - radiusB * normal.z;
+  return out.near;
+}

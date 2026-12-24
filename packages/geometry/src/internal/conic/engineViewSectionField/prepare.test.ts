@@ -1,11 +1,6 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
 
 import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { curvatures } from "../engineConicPreparation/curvatures";
@@ -15,6 +10,9 @@ import { fromStation } from "../engineConicFieldJet/fromStation";
 import { primal } from "../engineViewConic/primal";
 import { prepare } from "./prepare";
 import { read } from "./read";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 type Scalar = IAutoMovieViewSectionField.IStationJet;
 

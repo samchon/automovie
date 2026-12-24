@@ -3,6 +3,9 @@ import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotion
 /**
  * A shared action such as a handshake, a handover or a lift. It names the
  * cast's roles and chooses the ordinary action each role performs.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanMutual<
   Params = object,

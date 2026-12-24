@@ -33,11 +33,20 @@ export namespace IAutoMovieMeasureFeatureEdges {
      * @exclusiveMinimum 0
      */
     reach: number;
+
+    /**
+     * Least turn of the surface across a feature edge, degrees between the
+     * normals of its two faces. An edge that turns by less, or by exactly this
+     * within the rounding of the normals, is no feature.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 180
+     */
+    angle: number;
   }
 
   /**
-   * Feature segment table and bounded edge lists keyed by original triangle
-   * ordinal.
+   * Feature segment table and edge lists keyed by original triangle ordinal.
    */
   export interface IResult {
     /**
@@ -47,9 +56,11 @@ export namespace IAutoMovieMeasureFeatureEdges {
     edges: IEdge[];
 
     /**
-     * Per-source-triangle lists of at most sixteen edge ordinals, nearest
-     * first, with segment ordinal breaking ties. The outer array retains
-     * degenerate source triangles' slots.
+     * Per-source-triangle lists of the edge ordinals that are nearest of their
+     * convex or concave kind to at least one point of the triangle and within
+     * reach. The nearest to the triangle comes first, with segment ordinal
+     * breaking ties. The outer array retains degenerate source triangles'
+     * slots.
      */
     triangles: number[][];
 

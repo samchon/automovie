@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineViewSectionReading";
+import type { IAutoMovieViewConic } from "../loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../loft/IAutoMovieViewSectionField";
 
 /** Internal validation and fixed-clock reading of the existing section data. */
 export namespace AutoMovieGeometryViewSectionReading {

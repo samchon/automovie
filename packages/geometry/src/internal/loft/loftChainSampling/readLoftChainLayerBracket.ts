@@ -1,8 +1,8 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { admitLayerStation } from "./admitLayerStation";
 import { locateLayerBracket } from "./locateLayerBracket";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Find the layers bracketing a station.

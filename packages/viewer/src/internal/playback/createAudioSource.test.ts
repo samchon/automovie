@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, test, vi } from "vitest";
+
+import { AudioRecording } from "../test/playback/AudioRecording";
+import { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
+import type { IAutoMovieViewerAudioCue } from "../../audio/IAutoMovieViewerAudioCue";
+import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
+
+describe("createAudioSource", (): void => {
+  afterEach((): void => {
+    vi.unstubAllGlobals();
+  });
+
+  const cue: IAutoMovieViewerAudioCue = {
+    ...{ id: "voice", asset: "voice", digest: "one", clock: "film" },
+    ...{ start: 1, offset: 0, duration: null, rate: 1, gain: 1, pan: 0 },
+  };
+
+  function open(
+    device: AudioRecording.Context,
+    cues: readonly IAutoMovieViewerAudioCue[] = [cue],
+    report?: (findings: readonly AutoMovieViewerAudio.IFinding[]) => void,
+  ): Required<AutoMovieViewerTransport.IAudio> {
+    return AutoMovieViewerAudio.createSource({
+      context: device.context,
+      decoded: { voice: { buffer: AudioRecording.buffer(4), digest: "one" } },
+      ...{ cues, report },
+    });
+  }
+
+  test("starts a cue inside itself at any speed and tells the time heard", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    device.currentTime = 10;
+    device.outputLatency = 0.05;
+    const audio = open(device);
+    await audio.play(2, 1.5);
+    assert.deepEqual(device.sources[0]!.start, [10, 1, 3]);
+    assert.equal(device.sources[0]!.rate, 1.5);
+    assert.ok(audio.elapsed() < 0);
+    device.currentTime = 11.05;
+    assert.ok(Math.abs(audio.elapsed() - 1) < 1e-12);
+    audio.pause();
+    audio.pause();
+    assert.equal(device.sources[0]!.stopped, 1);
+  });
+
+  test("starts nothing after the last cue ended and reads a device without a latency", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    device.outputLatency = undefined;
+    const audio = open(device);
+    await audio.play(5, 1);
+    device.currentTime = 2;
+    assert.equal(device.sources.length, 0);
+    assert.equal(audio.elapsed(), 2);
+  });
+
+  test("repeats an interval on the device, entering the pass at the asked second", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    device.currentTime = 3;
+    const audio = open(device);
+    await audio.play(2, 2, { start: 0.5, end: 3.5 });
+    // Three film seconds at double speed are one and a half wall seconds.
+    assert.equal(passes[0]!.length, 72_000);
+    assert.deepEqual(passes[0]!.sources[0]!.start, [0.25, 0, 2.5]);
+    const [source] = device.sources;
+    assert.deepEqual(
+      [source!.loop, source!.loopStart, source!.loopEnd, source!.start],
+      [true, 0, 1.5, [3, 0.75]],
+    );
+  });
+
+  test("drops a start that a later pause superseded", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const audio = open(device);
+    const started: Promise<void> = audio.play(2, 1);
+    audio.pause();
+    await started;
+    assert.equal(device.sources.length, 0);
+  });
+
+  test("plays what it can and reports the cue whose asset is missing", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const paths: string[] = [];
+    const audio = open(
+      device,
+      [cue, { ...cue, id: "lost", asset: "lost" }],
+      (findings): void => void paths.push(...findings.map(({ path }) => path)),
+    );
+    await audio.play(1, 1);
+    assert.equal(device.sources.length, 1);
+    assert.deepEqual(paths, ["$input.cues[1].asset"]);
+  });
+});

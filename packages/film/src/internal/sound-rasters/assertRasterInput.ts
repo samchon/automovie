@@ -3,6 +3,7 @@ export function assertRasterInput(
   width: number,
   height: number,
   source: string,
+  channels: number = 2,
 ): void {
   if (
     !Number.isSafeInteger(width) ||
@@ -14,6 +15,6 @@ export function assertRasterInput(
     throw new Error(
       "Sound evidence raster dimensions must be positive integers with a safe RGBA byte count.",
     );
-  if (pcm.length % 2 !== 0)
-    throw new Error(`Production ${source} requires interleaved stereo PCM.`);
+  if (pcm.length % channels !== 0)
+    throw new Error(`Production ${source} requires interleaved ${channels === 2 ? "stereo" : `${channels}-channel`} PCM.`);
 }

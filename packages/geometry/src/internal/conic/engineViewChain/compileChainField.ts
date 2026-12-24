@@ -16,7 +16,7 @@ const TWO_PI: number = 2 * Math.PI;
 /**
  * Validate and compile a jet-valued chain input directly into a packed
  * {@link ICompiledChainSection} without constructing intermediate `primal`,
- * `IArc`, `IJoin`, or `WeakMap` entries.
+ * `IArc` or `IJoin` entries.
  *
  * Preserves the exact premise validation order, fault strings, curvature
  * sidedness, and IEEE-754 arithmetic of `of` + `compileChainSection`.

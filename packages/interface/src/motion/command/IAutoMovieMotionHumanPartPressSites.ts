@@ -9,6 +9,10 @@ import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHu
  * The compiler chooses the hand, the digit and the alternative a contact leaves
  * open, and paces contacts without a time from the performer's skill. It emits
  * `press1` through `pressN`.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartPressSites<
   Instant extends string = string,

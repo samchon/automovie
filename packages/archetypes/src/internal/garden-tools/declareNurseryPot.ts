@@ -14,19 +14,20 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 type Draw = NonNullable<IAutoMovieModelDeclaration<string, Dimension>["draw"]>;
 
-const PLASTIC: string = "#3f4247";
-
-/** The height of the rim band's foot as a share of the pot's. */
-const RIM: number = 0.85;
-
 /**
  * The parts of an open nursery pot: its floor, its flaring wall and the band
  * round its rim, one wall thickness proud of the wall.
  *
  * `inside` states the hollow from the floor to the band's foot, which a root
  * ball fills.
+ *
+ * @param rim The height of the rim band's foot as a share of the pot's.
+ * @param color The pot's color.
  */
-export function declareNurseryPot(): Readonly<{
+export function declareNurseryPot(
+  rim: number,
+  color: string,
+): Readonly<{
   parts: readonly Node<IAutoMovieModelElement>[];
   grip: Node<IAutoMovieModelSite<"pot">>;
   inside: Readonly<{
@@ -41,7 +42,7 @@ export function declareNurseryPot(): Readonly<{
   const potBottom = { dimension: "potBottomDiameter" } as const;
   const potHeight = { dimension: "potHeight" } as const;
   const wall = { dimension: "potWall" } as const;
-  const foot = scaled(RIM, potHeight);
+  const foot = scaled(rim, potHeight);
   const rimRadius = scaled(0.5, potTop);
   const wallRadius = difference(rimRadius, wall);
   const topRadius = difference(rimRadius, scaled(2, wall));
@@ -53,37 +54,34 @@ export function declareNurseryPot(): Readonly<{
         id: "floor",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: 0, outer: floorRadius },
             { y: wall, outer: floorRadius },
           ],
         },
-        color: PLASTIC,
+        color,
       },
       {
         id: "pot",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: wall, outer: floorRadius, inner: bottomRadius },
             { y: foot, outer: wallRadius, inner: topRadius },
           ],
         },
-        color: PLASTIC,
+        color,
       },
       {
         id: "rim",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: foot, outer: rimRadius, inner: topRadius },
             { y: potHeight, outer: rimRadius, inner: topRadius },
           ],
         },
-        color: PLASTIC,
+        color,
       },
     ],
     grip: {
@@ -113,9 +111,14 @@ export function declareNurseryPot(): Readonly<{
         reason: "A nursery pot flares upward.",
       },
       {
-        terms: { potHeight: RIM, potWall: -1 },
+        terms: { potHeight: rim, potWall: -1 },
         minimum: 0,
         reason: "The pot's wall rises above its floor.",
+      },
+      {
+        terms: { potHeight: 1 - rim },
+        minimum: 0,
+        reason: "The rim band ends at the pot's top.",
       },
     ],
   };

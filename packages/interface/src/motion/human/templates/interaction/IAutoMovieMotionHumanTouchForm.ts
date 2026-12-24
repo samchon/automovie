@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanTiming } from "../../timing/IAutoMovieMotionH
  * A stroke moves at the pleasant-touch speed of Loken et al. 2009 (1 to 10
  * cm/s; the peak is set to 5 cm/s). The other periods and every amplitude are
  * provisional shares of the hand's length.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTouchForm {
   /** How the effector moves on the region. */

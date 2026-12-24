@@ -7,6 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
 type Quantity =
@@ -14,67 +18,65 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
+const dim = quantity<Dimension>;
 
 /**
  * Four posts on a plinth that runs forward as a step, side beams and a
  * crossbeam between their tops, a gable roof with its ridge front to back, and
- * a flared bell with its clapper under the crossbeam.
+ * a hollow flared bell that swings front to back on an axle hung under the
+ * crossbeam, with a clapper that swings in it.
  */
 export function declareBellFrame(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  form: Readonly<AutoMovieArchetypeBellFrame.IBellForm>,
   draw: IAutoMovieModelDraw<Dimension>,
-): IAutoMovieModelDeclaration<"step", Dimension> {
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeBellFrame.Affordance,
+  Dimension
+> {
   const width: Quantity = dim("width");
   const depth: Quantity = dim("depth");
   const height: Quantity = dim("height");
   const wood: string = "#674d3a";
   const bronze: string = "#7c6546";
   const lip: string = "#4f4636";
-  const post: Quantity = scaled(width, 0.09);
-  const plinth: number = 0.22;
-  const step: number = 0.38;
-  const eave: Quantity = subtracted(height, scaled(width, 0.26));
-  const overhang: Quantity = added(scaled(width, 0.5), post);
-  const inner: Quantity = subtracted(width, scaled(post, 2));
-  const bell: Quantity = {
-    operator: "min",
-    left: scaled(inner, 0.32),
-    right: scaled(depth, 0.32),
-  };
-  const times = (factor: number): Quantity => scaled(bell, factor);
-  const waist: Quantity = times(0.62);
-  const flare: Quantity = times(0.65);
+  const dark: string = "#3a3733";
+  const post: Quantity = dim("postWidth");
+  const plinth: Quantity = dim("plinthHeight");
+  const step: Quantity = dim("stepDepth");
+  const eave: Quantity = difference(height, dim("roofRise"));
+  const overhang: Quantity = sum(scaled(0.5, width), post);
+  const inner: Quantity = difference(width, scaled(2, post));
+  /** A share of the bell's mouth radius. */
+  const times = (factor: number): Quantity =>
+    scaled(0.5 * factor, dim("bellDiameter"));
+  const wall: Quantity = dim("bellWall");
+  const inside = (outer: Quantity): Quantity => difference(outer, wall);
+  const waist: Quantity = times(form.waist);
+  const crown: Quantity = times(form.crown);
+  const iron: Quantity = times(form.iron);
+  const bellHeight: Quantity = dim("bellHeight");
+  const flare: Quantity = scaled(form.flareHeight, bellHeight);
+  const lipHeight: Quantity = scaled(form.lipHeight, bellHeight);
+  const shoulder: Quantity = difference(
+    difference(difference(bellHeight, flare), lipHeight),
+    wall,
+  );
+  /** A place under the crossbeam's middle. */
+  const under = (x: Quantity, down: number) => ({
+    part: "crossbeam",
+    align: { y: "min" as const },
+    offset: { x, y: times(-down) },
+  });
+  const axle = under(0, form.drop);
+  const crownTop = under(0, form.drop + form.yoke);
+  // The axle ends at the far side of each hanger.
+  const reach = form.hanger + form.iron;
+  const forward = {
+    out: { x: 1, y: 0, z: 0 },
+    along: { x: 0, y: 0, z: 1 },
+  } as const;
 
   const sides = [
     { side: -1, x: "min" },
@@ -82,7 +84,7 @@ export function declareBellFrame(
   ] as const;
   const ends = [
     { end: -1, z: "min", back: 0 },
-    { end: 1, z: "max", back: -step },
+    { end: 1, z: "max", back: scaled(-1, step) },
   ] as const;
   return {
     type: "model",
@@ -90,6 +92,31 @@ export function declareBellFrame(
     id: id ?? "bellFrame",
     name: "bell frame",
     draw,
+    relations: [
+      {
+        type: "apart",
+        things: ["clapper-rod", "clapper"],
+        from: ["bell-shoulder", "bell-flare", "bell-lip"],
+      },
+      {
+        type: "apart",
+        things: ["bell-crown", "bell-shoulder", "bell-flare", "bell-lip"],
+        from: [
+          "axle",
+          "hanger--1",
+          "hanger-1",
+          "crossbeam",
+          "plinth",
+          "post--1--1",
+          "post--1-1",
+          "post-1--1",
+          "post-1-1",
+          "side-beam--1",
+          "side-beam-1",
+          "canopy",
+        ],
+      },
+    ],
     parts: [
       {
         id: "plinth",
@@ -98,7 +125,7 @@ export function declareBellFrame(
           type: "box",
           width,
           height: plinth,
-          depth: added(depth, step),
+          depth: sum(depth, step),
         },
       },
       ...sides.flatMap(
@@ -120,7 +147,7 @@ export function declareBellFrame(
               shape: {
                 type: "box",
                 width: post,
-                height: subtracted(eave, plinth),
+                height: difference(eave, plinth),
                 depth: post,
               },
             }),
@@ -132,7 +159,7 @@ export function declareBellFrame(
               type: "box",
               width: post,
               height: post,
-              depth: subtracted(depth, scaled(post, 2)),
+              depth: difference(depth, scaled(2, post)),
             },
           },
         ],
@@ -153,12 +180,47 @@ export function declareBellFrame(
         shape: {
           type: "extrusion",
           outer: [
-            { x: scaled(overhang, -1), y: 0 },
+            { x: scaled(-1, overhang), y: 0 },
             { x: overhang, y: 0 },
-            { x: 0, y: subtracted(height, eave) },
+            { x: 0, y: difference(height, eave) },
           ],
-          depth: added(depth, scaled(post, 2)),
+          depth: sum(depth, scaled(2, post)),
         },
+      },
+      ...([-1, 1] as const).map(
+        (side): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          id: `hanger-${side}`,
+          color: dark,
+          shape: {
+            type: "strut",
+            radius: iron,
+            from: under(times(form.hanger * side), 0),
+            to: under(times(form.hanger * side), form.drop),
+          },
+        }),
+      ),
+      {
+        id: "axle",
+        color: dark,
+        shape: {
+          type: "strut",
+          radius: iron,
+          from: under(times(-reach), form.drop),
+          to: under(times(reach), form.drop),
+        },
+      },
+      {
+        id: "yoke",
+        color: dark,
+        shape: { type: "strut", radius: iron, from: axle, to: crownTop },
+      },
+      {
+        id: "bell-crown",
+        color: bronze,
+        shape: { type: "cylinder", radius: crown, height: wall },
       },
       {
         id: "bell-shoulder",
@@ -166,10 +228,9 @@ export function declareBellFrame(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: waist },
-            { y: subtracted(times(1.6), flare), outer: times(0.37) },
+            { y: 0, outer: waist, inner: inside(waist) },
+            { y: shoulder, outer: crown, inner: inside(crown) },
           ],
-          segments: 12,
         },
       },
       {
@@ -178,28 +239,55 @@ export function declareBellFrame(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: bell },
-            { y: flare, outer: waist },
+            { y: 0, outer: times(1), inner: inside(times(1)) },
+            { y: flare, outer: waist, inner: inside(waist) },
           ],
-          segments: 12,
         },
       },
       {
         id: "bell-lip",
         color: lip,
-        shape: { type: "cylinder", radius: times(1.03), height: times(0.09) },
+        shape: {
+          type: "tube",
+          stations: [
+            {
+              y: 0,
+              outer: times(form.lip),
+              inner: inside(times(1)),
+            },
+            {
+              y: lipHeight,
+              outer: times(form.lip),
+              inner: inside(times(1)),
+            },
+          ],
+        },
+      },
+      {
+        id: "clapper-rod",
+        color: dark,
+        shape: {
+          type: "strut",
+          radius: times(form.rod),
+          from: { part: "bell-crown", align: { y: "min" } },
+          to: {
+            part: "bell-crown",
+            align: { y: "min" },
+            offset: { y: scaled(-1, dim("clapperLength")) },
+          },
+        },
       },
       {
         id: "clapper",
         color: lip,
-        shape: { type: "sphere", radius: times(0.12) },
+        shape: { type: "sphere", radius: times(form.ball) },
       },
     ],
     connections: [
       {
         parent: {
           part: null,
-          offset: { z: scaled(depth, -0.5) },
+          offset: { z: scaled(-0.5, depth) },
         },
         child: { part: "plinth", align: { y: "min", z: "min" } },
       },
@@ -242,8 +330,9 @@ export function declareBellFrame(
         parent: { part: "crossbeam", align: { y: "max" } },
         child: { part: "canopy" },
       },
+      { parent: crownTop, child: { part: "bell-crown", align: { y: "max" } } },
       {
-        parent: { part: "crossbeam", align: { y: "min" } },
+        parent: { part: "bell-crown", align: { y: "min" } },
         child: { part: "bell-shoulder", align: { y: "max" } },
       },
       {
@@ -256,11 +345,36 @@ export function declareBellFrame(
       },
       {
         parent: {
-          part: "bell-flare",
+          part: "bell-crown",
           align: { y: "min" },
-          offset: { y: times(-0.13) },
+          offset: { y: scaled(-1, dim("clapperLength")) },
         },
         child: { part: "clapper" },
+      },
+    ],
+    joints: [
+      {
+        id: "bell",
+        kind: "hinge",
+        at: { ...axle, axes: "model", facing: forward },
+        travel: dim("bellTravel"),
+        reverse: dim("bellTravel"),
+        carries: ["yoke", "bell-crown", "bell-shoulder", "bell-flare", "bell-lip"],
+        rides: null,
+      },
+      {
+        id: "clapper",
+        kind: "hinge",
+        at: {
+          part: "bell-crown",
+          align: { y: "min" },
+          axes: "model",
+          facing: forward,
+        },
+        travel: dim("clapperTravel"),
+        reverse: dim("clapperTravel"),
+        carries: ["clapper-rod", "clapper"],
+        rides: "bell",
       },
     ],
     sites: [
@@ -270,10 +384,24 @@ export function declareBellFrame(
         at: {
           part: "plinth",
           align: { y: "max", z: "max" },
-          offset: { z: -step / 2 },
+          offset: { z: scaled(-0.5, step) },
         },
         width,
         depth: step,
+      },
+      {
+        id: "lip",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "bell-lip",
+          align: { y: "center", z: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: lipHeight,
+        depth: lipHeight,
+        rides: "bell",
       },
     ],
     physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },

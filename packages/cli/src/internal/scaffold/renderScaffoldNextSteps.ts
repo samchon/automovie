@@ -24,7 +24,7 @@ export function renderScaffoldNextSteps(
     return (
       `\n\nNext (from ${directory}):\n` +
       `  1. ${install}\n` +
-      `  2. Add a film with pnpm automovie add shorts/<name> or series/<name>, then run pnpm install again.\n` +
+      `  2. Add a film with pnpm automovie add <folder>, then run pnpm install again.\n` +
       `  3. Open this folder in your coding agent and tell it the film you want.\n` +
       `\nThe guide: ${GUIDE}\n`
     );

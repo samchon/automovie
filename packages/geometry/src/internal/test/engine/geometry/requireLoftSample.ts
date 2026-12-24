@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { requireGeometryValue } from "./requireGeometryValue";
+import type { IAutoMovieLoftSectionNative } from "../../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 /** Sample a station known to admit geometry in the fixture. */
 export function requireLoftSample<T>(

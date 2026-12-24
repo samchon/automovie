@@ -1,7 +1,9 @@
 import type {
+  AutoMovieMeshDepthAxis,
   IAutoMovieMeasureMeshClearance,
   IAutoMovieMesh,
   IAutoMovieMeshClearanceWitness,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMeasureMeshClearanceResultItem } from "./IMeasureMeshClearanceResultItem";
@@ -97,10 +99,11 @@ function clipTrianglePair(
 export function measureMeshClearance(
   front: IAutoMovieMesh,
   back: IAutoMovieMesh,
-  axis: "x" | "y" | "z",
+  axis: AutoMovieMeshDepthAxis,
   visit?: (witness: IAutoMovieMeshClearanceWitness) => void,
 ): IAutoMovieMeasureMeshClearance.IResult {
-  const axes: readonly number[] = depthAxes(axis);
+  const axes: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] =
+    depthAxes(axis);
   const fronts: IProjectedClearanceTriangle[] = triangles(front, axes);
   const backs: IProjectedClearanceTriangle[] = triangles(back, axes);
   // A hierarchy rejects disjoint projected regions before polygon clipping.

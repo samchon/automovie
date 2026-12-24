@@ -21,6 +21,8 @@ export interface IAutoMovieWaterSurfaceSea {
   /**
    * How many waves are drawn, at least 1; 64 when absent.
    *
+   * @todo Waits for the engine to refuse a sea without this value by its name;
+   *   then this field is required and its default goes.
    * @minimum 1
    * @multipleOf 1
    */
@@ -29,6 +31,8 @@ export interface IAutoMovieWaterSurfaceSea {
   /**
    * How pointed the crests are, 0 to 1; 0.5 when absent.
    *
+   * @todo Waits for the engine to refuse a sea without this value by its name;
+   *   then this field is required and its default goes.
    * @minimum 0
    * @maximum 1
    */

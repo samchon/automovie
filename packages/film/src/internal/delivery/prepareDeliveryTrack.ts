@@ -4,7 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeliverySpan } from "./IDeliverySpan";
-import { trackMetric } from "./trackMetric";
+import type { IDeliveryProperty } from "./IDeliveryProperty";
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
+
+/** Length error of a unit quaternion whose four numbers are rounded to binary32. */
+const UNIT_ROUNDING: number = 1 / 0x800000;
 
 // Retain the recipient-precision checks of resolveGltfOptics, fitsGltfSpot,
 // fitsGltfProjection and readGltfSample through the compiler handoff.
@@ -14,17 +18,22 @@ export function prepareDeliveryTrack(
 ): { metric: AutoMovieExportMetric; read(row: ArrayLike<number>): Float64Array | null } | null {
   const { path, source, interpolation } = track;
   const { scene } = span;
-  if (interpolation === "CUBICSPLINE" && (!track.derivative || path === "rotation" || binding.type === "pointer"))
+  const property: IDeliveryProperty = DELIVERY_PROPERTIES[path];
+  if (interpolation === "CUBICSPLINE" && (!track.derivative || binding.type === "pointer"))
     return null;
-  let metric: AutoMovieExportMetric = trackMetric(path);
+  let metric: AutoMovieExportMetric = property.metrics[0];
   let accepts: (tuple: Float64Array) => boolean = (): boolean => true;
-  let width: number = 1;
+  const width: number | null = property.components;
   if (binding.type === "node") {
-    width = path === "rotation" ? 4 : path === "weights" ? 0 : 3;
-    if (path === "scale") accepts = (tuple): boolean =>
+    // glTF hides what a node holds while its scale is zero on all three axes.
+    // Zero on one axis alone would flatten a surface and leave it no normal.
+    if (path === "scale") accepts = (tuple): boolean => tuple.every((entry): boolean => entry === 0) ||
       Math.fround(tuple[0]!) > 0 && Math.fround(tuple[1]!) > 0 && Math.fround(tuple[2]!) > 0;
     if (path === "rotation") accepts = (tuple): boolean => {
       const norm: number = Math.hypot(tuple[0]!, tuple[1]!, tuple[2]!, tuple[3]!);
+      // The knots of a cubic turn enter its polynomial as they are written, and
+      // the recipient divides by the length afterwards.
+      if (interpolation === "CUBICSPLINE") return Math.abs(norm - 1) <= UNIT_ROUNDING;
       // Reject zero or overflowed quaternion norm before normalization.
       if (norm > 0 && norm < Infinity) {
         tuple[0] = tuple[0]! / norm;
@@ -63,7 +72,7 @@ export function prepareDeliveryTrack(
       const match: RegExpExecArray | null =
         /^\/extensions\/KHR_lights_punctual\/lights\/(?:0|[1-9]\d*)\/(.+)$/u.exec(binding.pointer);
       if (!light || source[2] !== "light" || lights.length !== 1 ||
-        match?.[1] !== (path === "coneAngle" ? "spot/outerConeAngle" : path)) return null;
+        match?.[1] !== property.streams[0]) return null;
       if (path === "coneAngle") {
         const fraction: number | undefined = target.spotPenumbra;
         if (light.type !== "spot" || fraction === undefined || fraction <= 0 || fraction > 1) return null;
@@ -78,7 +87,6 @@ export function prepareDeliveryTrack(
             Math.fround(Math.cos(b)) > Math.fround(Math.cos(a));
         };
       } else if (path === "color") {
-        width = 3;
         accepts = (tuple): boolean => {
           const c0: number = tuple[0]!;
           const c1: number = tuple[1]!;
@@ -88,7 +96,7 @@ export function prepareDeliveryTrack(
             (c2 === 0 || (c2 <= 1 && Math.fround(c2) > 0));
         };
       } else if (path === "intensity") {
-        if (light.type === "directional") metric = "illuminance-lux";
+        if (light.type === "directional") metric = property.metrics[1] ?? metric;
         accepts = (tuple): boolean => tuple[0] === 0 || Math.fround(tuple[0]!) > 0;
       } else if (path === "range" && "range" in light && light.range !== null && light.range !== undefined)
         accepts = (tuple): boolean => Math.fround(tuple[0]!) > 0;
@@ -97,8 +105,8 @@ export function prepareDeliveryTrack(
   }
   return { metric, read(row: ArrayLike<number>): Float64Array | null {
     const len: number = row.length;
-    if (!len || (width && len !== width)) return null;
-    const tuple: Float64Array = new Float64Array(path === "coneAngle" ? 2 : len);
+    if (!len || (width !== null && len !== width)) return null;
+    const tuple: Float64Array = new Float64Array(len * property.streams.length);
     tuple.set(row);
     // Reject binary32 conversion overflow before publishing glTF FLOAT samples.
     for (let i: number = 0; i < tuple.length; ++i)

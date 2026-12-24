@@ -1,18 +1,21 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
+import { LONG_GUN_BUILD } from "../firearm-geometry/LONG_GUN_BUILD";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
 import { declareBoltAction } from "../firearm-geometry/declareBoltAction";
 import { declareLeverAction } from "../firearm-geometry/declareLeverAction";
 import { declareLongGun } from "../firearm-geometry/declareLongGun";
 import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
 import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
-import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import type { ILongGunLockSizes } from "./ILongGunLockSizes";
+import { LONG_GUN_LOCK_SIZES } from "./LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
 
@@ -22,27 +25,18 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
-
 /**
- * Declare a carbine, a pump shotgun, a musket, a bolt-action rifle or a lever
- * action. A carbine, a musket and a rifle are one of their read models whole.
+ * Declare a carbine, a shotgun, a musket, a rifle or a lever action.
  *
- * The supporting hand takes a musket "at the swell" (The Manual Exercise, as
- * Ordered by His Majesty in 1764,
- * https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764),
- * the stock's bulge where the ramrod enters it, taken at the rearmost pipe; any
- * other gun under the middle of its barrel.
+ * A carbine, a musket and a rifle are one of their models whole, unless the
+ * author gives the sizes of a specimen. The supporting
+ * hand takes a musket at its rearmost ramrod pipe and any other gun under the
+ * middle of its barrel.
+ *
+ * @reference The Manual Exercise, as Ordered by His Majesty, in 1764,
+ *   https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764:
+ *   the left hand at the swell, the stock's bulge where the ramrod enters it,
+ *   taken here as the rearmost pipe.
  */
 export function createLongGunArchetype(
   params: AutoMovieArchetypeLongGun.IParams,
@@ -70,107 +64,138 @@ export function createLongGunArchetype(
         value: params.kind,
         options: {
           carbine: {
-            bands: LONG_GUN_BANDS.carbine,
             limits: {
-              lengthOfPull: positiveLimit(
+              lengthOfPull: authoredLimit(
                 "m",
                 "Author-supplied carbine length of pull",
               ),
-              sightHeight: positiveLimit(
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied carbine sight height",
               ),
             },
             choices: {
-              model: {
-                value:
-                  params.model ?? (seed === undefined ? "r0977hb" : undefined),
-                options: {
-                  r0977hb: { figures: carbine.r0977hb },
-                  r0979: { figures: carbine.r0979 },
-                  cr6921: { figures: carbine.cr6921 },
+              sizes: specimenChoice(
+                params.sizes,
+                LONG_GUN_BANDS.carbine,
+                LONG_GUN_UNITS,
+                undefined,
+                {
+                  choices: {
+                    model: {
+                      value: params.model,
+                      options: {
+                        r0977hb: { figures: carbine.r0977hb },
+                        r0979: { figures: carbine.r0979 },
+                        cr6921: { figures: carbine.cr6921 },
+                      },
+                    },
+                  },
+                  fixes: ["mass"],
                 },
-              },
+              ),
             },
           },
           shotgun: {
-            bands: LONG_GUN_BANDS.shotgun,
+            choices: {
+              sizes: specimenChoice(
+                params.sizes,
+                LONG_GUN_BANDS.shotgun,
+                LONG_GUN_UNITS,
+              ),
+            },
             limits: {
-              travel: positiveLimit("m", "Author-supplied shotgun pump stroke"),
-              sightHeight: positiveLimit(
+              travel: authoredLimit("m", "Author-supplied shotgun pump stroke"),
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied shotgun sight height",
               ),
-              mass: positiveLimit("kg", "Author-supplied shotgun mass"),
+              mass: authoredLimit("kg", "Author-supplied shotgun mass"),
             },
           },
           musket: {
             limits: {
-              lengthOfPull: positiveLimit(
+              lengthOfPull: authoredLimit(
                 "m",
                 "Author-supplied musket length of pull",
               ),
-              sightHeight: positiveLimit(
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied musket sight height",
               ),
-              mass: positiveLimit("kg", "Author-supplied musket mass"),
-              ball: positiveLimit("m", "Author-supplied musket ball diameter"),
+              mass: authoredLimit("kg", "Author-supplied musket mass"),
+              ball: authoredLimit("m", "Author-supplied musket ball diameter"),
             },
             choices: {
-              model: {
-                value:
-                  params.model ?? (seed === undefined ? "shortLand" : undefined),
-                options: {
-                  shortLand: { figures: LONG_GUN_MODELS.musket!.shortLand },
+              sizes: specimenChoice(
+                params.sizes,
+                {},
+                LONG_GUN_UNITS,
+                undefined,
+                {
+                  choices: {
+                    model: {
+                      value: params.model,
+                      options: {
+                        shortLand: { figures: LONG_GUN_MODELS.musket!.shortLand },
+                      },
+                    },
+                  },
+                  fixes: ["length", "barrel"],
                 },
-              },
+              ),
             },
           },
           rifle: {
+            limits: {
+              lengthOfPull: authoredLimit(
+                "m",
+                "Author-supplied rifle length of pull",
+              ),
+              sightHeight: authoredLimit(
+                "m",
+                "Author-supplied rifle sight height",
+              ),
+            },
             choices: {
-              model: {
-                value:
-                  params.model ?? (seed === undefined ? "m1903" : undefined),
-                options: {
-                  m1903: {
-                    figures: rifle.m1903,
-                    limits: {
-                      barrel: positiveLimit(
-                        "m",
-                        "Author-supplied M1903 barrel length",
-                      ),
-                      lengthOfPull: positiveLimit(
-                        "m",
-                        "Author-supplied M1903 length of pull",
-                      ),
-                      sightHeight: positiveLimit(
-                        "m",
-                        "Author-supplied M1903 sight height",
-                      ),
+              sizes: specimenChoice(
+                params.sizes,
+                {},
+                LONG_GUN_UNITS,
+                undefined,
+                {
+                  choices: {
+                    model: {
+                      value: params.model,
+                      options: {
+                        m1903: {
+                          figures: rifle.m1903,
+                          limits: {
+                            barrel: authoredLimit(
+                              "m",
+                              "Author-supplied M1903 barrel length",
+                            ),
+                          },
+                        },
+                        kar98k: { figures: rifle.kar98k },
+                      },
                     },
                   },
-                  kar98k: {
-                    figures: rifle.kar98k,
-                    limits: {
-                      lengthOfPull: positiveLimit(
-                        "m",
-                        "Author-supplied Kar 98k length of pull",
-                      ),
-                      sightHeight: positiveLimit(
-                        "m",
-                        "Author-supplied Kar 98k sight height",
-                      ),
-                    },
-                  },
+                  fixes: ["length", "barrel", "mass"],
                 },
-              },
+              ),
             },
           },
           leverAction: {
-            bands: LONG_GUN_BANDS.leverAction,
+            choices: {
+              sizes: specimenChoice(
+                params.sizes,
+                LONG_GUN_BANDS.leverAction,
+                LONG_GUN_UNITS,
+              ),
+            },
             limits: {
-              sightHeight: positiveLimit(
+              sightHeight: authoredLimit(
                 "m",
                 "Author-supplied lever-action sight height",
               ),
@@ -184,7 +209,15 @@ export function createLongGunArchetype(
   const { kind } = params;
   const barrel: Quantity = { dimension: "barrel" };
   const length: Quantity = { dimension: "length" };
-  const front: number = LONG_GUN_LOCK_ESTIMATES.rod.pipe;
+  const lock: ILongGunLockSizes = {
+    flint: { ...LONG_GUN_LOCK_SIZES.flint, ...params.lock?.flint },
+    rod: { ...LONG_GUN_LOCK_SIZES.rod, ...params.lock?.rod },
+    stud: { ...LONG_GUN_LOCK_SIZES.stud, ...params.lock?.stud },
+    bolt: { ...LONG_GUN_LOCK_SIZES.bolt, ...params.lock?.bolt },
+    lever: { ...LONG_GUN_LOCK_SIZES.lever, ...params.lock?.lever },
+    breech: { ...LONG_GUN_LOCK_SIZES.breech, ...params.lock?.breech },
+  };
+  const front: number = lock.rod.pipe;
   const step: Quantity = {
     operator: "/",
     left: { operator: "-", left: barrel, right: front },
@@ -205,14 +238,16 @@ export function createLongGunArchetype(
 
   return declareLongGun(
     kind,
+    { ...LONG_GUN_BUILD, ...params.build },
+    lock,
     hold,
     kind === "musket"
-      ? declareMusketAction(step)
+      ? declareMusketAction(step, lock)
       : kind === "rifle"
-        ? declareBoltAction()
+        ? declareBoltAction(lock.bolt)
         : kind === "leverAction"
-          ? declareLeverAction()
-          : declareSlidingAction(kind),
+          ? declareLeverAction(lock)
+          : declareSlidingAction(kind, lock.breech),
     params.location,
     params.id,
     draw,

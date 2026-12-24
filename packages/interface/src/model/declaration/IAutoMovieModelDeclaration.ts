@@ -11,6 +11,7 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDistance } from "./IAutoMovieModelDistance";
+import type { IAutoMovieModelDomeRadius } from "./IAutoMovieModelDomeRadius";
 import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
@@ -18,13 +19,19 @@ import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadiu
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
+import type { IAutoMovieModelInscribedSide } from "./IAutoMovieModelInscribedSide";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
 import type { IAutoMovieModelOctave } from "./IAutoMovieModelOctave";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
+import type { IAutoMovieModelPolygonArea } from "./IAutoMovieModelPolygonArea";
 import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
+import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
+import type { IAutoMovieModelRunLength } from "./IAutoMovieModelRunLength";
+import type { IAutoMovieModelSectionSide } from "./IAutoMovieModelSectionSide";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelSwingClearance } from "./IAutoMovieModelSwingClearance";
 import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
 
 /**
@@ -37,6 +44,8 @@ import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
  *
  * @template Id The model's joint and site ids.
  * @template Dimension The family's dimensions.
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export interface IAutoMovieModelDeclaration<
   Id extends string = string,
@@ -107,6 +116,9 @@ export interface IAutoMovieModelDeclaration<
 
   /** The contact sites. */
   sites?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Id>, Dimension>[];
+
+  /** How far things keep apart, and what lies inside, on or above what. */
+  relations?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelRelation<Id>, Dimension>[];
 
   /** What motion laws read of a body that moves itself, such as an animal. */
   entity?: IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension>;
@@ -182,10 +194,16 @@ export namespace IAutoMovieModelDeclaration {
   /** Geometry measured once from named dimensions of the selected draw. */
   export type IMeasure<Dimension extends string = string> =
     | IAutoMovieModelDistance<Dimension>
+    | IAutoMovieModelDomeRadius<Dimension>
     | IAutoMovieModelEllipseComplement<Dimension>
     | IAutoMovieModelIncline<Dimension>
+    | IAutoMovieModelInscribedSide<Dimension>
     | IAutoMovieModelOctave<Dimension>
+    | IAutoMovieModelPolygonArea<Dimension>
     | IAutoMovieModelProjection<Dimension>
+    | IAutoMovieModelRunLength<Dimension>
+    | IAutoMovieModelSectionSide<Dimension>
+    | IAutoMovieModelSwingClearance<Dimension>
     | IAutoMovieModelEllipseRadius<Dimension>;
 
   /** A draw output, for example the car width shared by its landing doors. */
@@ -202,9 +220,10 @@ export namespace IAutoMovieModelDeclaration {
    * Ordinary arithmetic over the same placement's chosen dimensions.
    *
    * Addition, subtraction, minimum and maximum preserve the common unit.
-   * A literal in these operations takes the other operand's unit. Literal
-   * factors are dimensionless. Two lengths multiply to an area in `m2`.
-   * Dividing that area by a length returns a length in metres.
+   * A literal in these operations takes the other operand's unit. A literal
+   * factor is dimensionless beside a measure with a unit; beside a plain ratio
+   * it may be a rate, such as 180 degrees for each half turn. Two lengths multiply to an area in `m2`, and
+   * an area and a length to a volume in `m3`. Division reverses both.
    * Validate both operands even when selecting an extremum. Reject
    * incompatible units, zero divisors and nonfinite values.
    * Measured and physical relationships remain distinct compiler services.

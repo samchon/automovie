@@ -1,0 +1,30 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+
+type Affordance = AutoMovieArchetypeBag.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<
+  Value,
+  AutoMovieArchetypeBag.Dimension
+>;
+
+/** What a bag has besides its body. */
+export interface IBagFittings {
+  /** Handles, straps, walls, wheels and zips. */
+  parts: readonly Node<IAutoMovieModelElement>[];
+
+  /** Where the fittings meet the body and each other. */
+  connections: readonly Node<IAutoMovieModelConnection>[];
+
+  /** What turns or slides. */
+  joints: readonly Node<IAutoMovieModelJoint<Affordance>>[];
+
+  /** The places a hand, a wearer or a load takes. */
+  sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
+}

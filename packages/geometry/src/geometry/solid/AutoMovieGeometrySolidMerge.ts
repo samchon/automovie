@@ -1,10 +1,10 @@
-import type { IAutoMovieSolidJoin } from "@automovie/interface";
 
 import { solidMergeCreate } from "../../internal/solid-join/solidMergeCreate";
+import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
 
 /**
  * The solid merge: one lofted part attached to its host by the curve where
- * their surfaces meet and a G2 blend along it, the union of the two solids.
+ * their surfaces meet and a blend along it, the union of the two solids.
  *
  * The part is built whole in its own frame and runs into the host (an arm tube
  * into the trunk past the axilla, a leg into the pelvis, a finger into the
@@ -12,9 +12,9 @@ import { solidMergeCreate } from "../../internal/solid-join/solidMergeCreate";
  * exist. The merge finds their intersection curve
  * (`AutoMovieGeometrySolidIntersection`), trims the part back to a rail on its outside
  * part and the host back to a rail outside the part, and
- * spans the two rails by the quintic blend that copies both surfaces' 2-jets
- * (`AutoMovieGeometrySolidBlend`), so the merged skin is G2 across both rails. What the
- * two solids leave is the union: a branch (one loop becoming two) and an
+ * spans the two rails by the blend that continues each surface to its declared
+ * order, the curvature unless the input states less
+ * (`AutoMovieGeometrySolidBlend`). What the two solids leave is the union: a branch (one loop becoming two) and an
  * overhang need no special case, because neither surface is a graph over the
  * other.
  *

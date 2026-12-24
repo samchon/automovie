@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieViewAxis } from "@automovie/interface";
 
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { owner } from "./owner";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
 
 const FRAME = { origin: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1] };
 const axis = (): IAutoMovieViewAxis.IAxis => ({ at: () => FRAME, jet: () => null }) as unknown as IAutoMovieViewAxis.IAxis;

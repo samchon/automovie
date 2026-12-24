@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanBase as Base } from "../authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   humanPerformer,
@@ -12,11 +12,7 @@ import {
   readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanEvaluator.prepareSample.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 describe("compiler performance sampling", (): void => {
   test("reads a deterministic posed sample, root, clinical pose and bones at an action second", (): void => {

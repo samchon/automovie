@@ -1,24 +1,40 @@
 import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstructionProfile";
 
 /**
- * Detroit Institute of Arts 53.220, German matchlock gun, late 16th century and
- * later, steel, wood, staghorn and pigment: "Overall: 5 9/16 × 2 13/16 × 44 7/8
- * inches (14.2 × 7.1 × 114 cm) Overall (barrel): 31 15/16 inches (81.1 cm)",
- * photographed in seven gallery views, reproduction credited to the Gift of the
- * William Randolph Hearst Foundation
- * (https://dia.org/collection/matchlock-gun/31695, read 2026-11-21). The record
- * gives no mass, barrel radius or length of pull, so those are provisional
- * estimates.
+ * A German matchlock gun of the late 16th century.
+ *
+ * Its mass and its whole build are authored.
+ *
+ * @reference Detroit Institute of Arts 53.220, Matchlock Gun,
+ *   https://dia.org/collection/matchlock-gun/31695: the overall 14.2 x 7.1 x 114
+ *   cm and the barrel's 81.1 cm.
  */
 export const STAGE_MATCHLOCK_PROFILE: Readonly<IStagePeriodGunConstructionProfile> = {
   name: "stage matchlock",
   record:
-    "DIA 53.220: overall 114 cm, barrel 81.1 cm, depth 14.2 cm and width 7.1 cm read; mass, barrel radius and pull estimated",
-  overall: 1.14,
-  barrel: 0.811,
-  depth: 0.142,
-  width: 0.071,
-  radius: 0.013,
-  pull: 0.34,
-  mass: 4.5,
+    "DIA 53.220: overall 114 cm, barrel 81.1 cm, depth 14.2 cm and width 7.1 cm read; mass and build authored",
+  sizes: {
+    overall: 1.14,
+    barrel: 0.811,
+    depth: 0.142,
+    width: 0.071,
+    mass: 4.5,
+  },
+  build: {
+    radius: 0.013,
+    bore: 0.016,
+    plug: 0.03,
+    pull: 0.34,
+    butt: 0.06,
+    handRoom: 0.12,
+    comb: 0.02,
+    density: 0.6,
+    wristRadius: 0.018,
+    wristDrop: 0.02,
+    foreWidth: 0.6,
+    foreDrop: 0.0375,
+    foreShort: 0.08,
+    foreHold: 0.04,
+    triggerDrop: 0.045,
+  },
 };

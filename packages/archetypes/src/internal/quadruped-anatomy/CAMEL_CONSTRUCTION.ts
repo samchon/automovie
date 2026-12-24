@@ -1,8 +1,10 @@
 import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 
 /**
- * Named normalized hump estimates: radius/withers and distance behind trunk
- * midpoint/trunk length.
+ * Authored humps of a camel.
+ *
+ * A radius is a share of the withers' height, and a distance behind the trunk's
+ * middle a share of the trunk's length.
  */
 export const CAMEL_CONSTRUCTION: Readonly<AutoMovieArchetypeCamel.IConstruction> = {
   humpRadius: 0.12,

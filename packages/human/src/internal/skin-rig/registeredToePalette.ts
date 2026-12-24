@@ -10,8 +10,9 @@ import { humanFootToeSourcesNames } from "../digit/foot-toe-sources/humanFootToe
 
 /**
  * Divide the donor ToeBase share between the web and the exposed digit.
- * Call once at binding. The normalized drawing keeps both slots on the
- * same carrier and shares its weights with the anatomical palette.
+ * A nail turns with its digit entirely. Call once at binding. The normalized
+ * drawing keeps both slots on the same carrier and shares its weights with
+ * the anatomical palette.
  */
 export function registeredToePalette(
   skin: IAutoMovieMeshSkin,
@@ -24,7 +25,8 @@ export function registeredToePalette(
   const joints: AutoMovieSkinJoint[] = skin.joints.slice();
   const boneIndices: Uint16Array = new Uint16Array(skin.boneIndices);
   const source: Int32Array = new Int32Array(owners.length).fill(-1);
-  const target: Int32Array = new Int32Array(owners.length);
+  const target: Int32Array = new Int32Array(owners.length).fill(-1);
+  const nail: Uint8Array = new Uint8Array(owners.length);
   const digits = ["big", "index", "middle", "ring", "little"];
   for (const side of ["left", "right"] as const) {
     const slot: number = joints.indexOf(`${side}Toes`);
@@ -36,7 +38,9 @@ export function registeredToePalette(
     for (const [index, root] of roots.entries()) {
       // Paired lofts author the +Z (right) half and reflect it across the midline.
       const paired = `toe.${digits[index]}${side === "left" ? ".mirror" : ""}`;
-      const charts = [owners.indexOf(names[index]!), owners.indexOf(paired)];
+      const plate: number = owners.indexOf(`${names[index]!}.nail`);
+      if (plate >= 0) nail[plate] = 1;
+      const charts = [owners.indexOf(names[index]!), owners.indexOf(paired), plate];
       if (charts.every((owner) => owner < 0)) continue;
       if (slot < 0) throw new Error(`Missing toe carrier for ${root}.`);
       const pivot = joints.push(root) - 1;
@@ -71,8 +75,9 @@ export function registeredToePalette(
       if (source[owner]! < 0) continue;
       const station = coordinates[3 * v + 1]!;
       tip[owner] = Math.max(tip[owner]!, station);
-      if (coordinates[3 * indices[t + (j + 1) % 3]!] !== owner ||
-          coordinates[3 * indices[t + (j + 2) % 3]!] !== owner)
+      // The border of a nail lies within its digit.
+      if (target[coordinates[3 * indices[t + (j + 1) % 3]!]!] !== target[owner] ||
+          target[coordinates[3 * indices[t + (j + 2) % 3]!]!] !== target[owner])
         web[owner] = Math.max(web[owner]!, station);
     }
   }
@@ -88,7 +93,7 @@ export function registeredToePalette(
     // Keep the common carrier through the last attached section. The
     // free pad takes the full rotation by the middle of the exposed ray.
     let gain = 1;
-    if (start > -Infinity && span > 0) {
+    if (!nail[owner] && start > -Infinity && span > 0) {
       const u = Math.min(1, Math.max(0, 2 * (coordinates[3 * row + 1]! - start) / span));
       gain = u * u * (3 - 2 * u);
     }

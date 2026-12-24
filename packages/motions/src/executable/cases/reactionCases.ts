@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieHumanInput,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -14,13 +16,10 @@ import { captureFigures } from "./captureFigures";
 import { capturePerformance } from "./capturePerformance";
 import { requireValue } from "./requireValue";
 import { captureTimes } from "./captureTimes";
+import { judgeMotionFeaturePromise } from "./feature/judgeMotionFeaturePromise";
+import { DEFAULT_FLINCH, DEFAULT_KNOCKDOWN } from "./feature/reactionFeatures";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-
-interface IStaging {
-  flinch?: Omit<Reaction.IFlinch, "target">;
-  knockdown?: Reaction.IKnockdown;
-}
 
 /*
  * Capture cases of the reaction laws on the polygon man, each performed alone
@@ -30,13 +29,11 @@ interface IStaging {
  * Every case reports the largest range-of-motion overshoot (none). Beyond that:
  *
  * - `reaction-flinch-ahead` and `reaction-flinch-side`: a flinch from a threat
- *   ahead at head height and from one at the left; foot slip at most 5 mm, each
+ *   ahead at eye height and from one at the left; foot slip at most 5 mm, each
  *   planted foot within 5 mm of the floor, the head farther from the threat at
- *   the peak than at the start and moved no more than the law's size allows
- *   (its height above the hips times the lean's sine, plus the shift and 30 mm
- *   for the neck's duck), and each wrist before the face at the peak, within
- *   the cover's own reach of the face point (the forearm's radius, two fists
- *   and one hand).
+ *   the peak than at the start and moved no farther than the declared bow and
+ *   shift carry it, and each fist before the face and on the cheek it covers at
+ *   the peak.
  * - `reaction-stagger-back` and `reaction-stagger-side`: a 1 m/s push from the
  *   threat ahead and from the one at the left, caught by the stagger's
  *   recovery steps; foot slip at most 5 mm, each planted foot within 5 mm of
@@ -52,46 +49,28 @@ interface IStaging {
  */
 export function* reactionCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
-  stage: IStaging = {},
 ): Generator<IMotionCaptureCase> {
-  const location = { file: "packages/motions/src/executable/cases/reactionCases.ts", line: 93, column: 13 };
+  const location = here();
   for (const input of bodies) {
     const id = typeof input === "string" ? input : input.id;
     const suffix = bodies.length === 1 ? "" : `-${id}`;
     const compiler = new AutoMovieCompiler();
     try {
       const body = captureBody(input, location);
-      const stature = compiler.model.product(body, { type: "bodyMeasure", name: "stature" });
+      const measure = requireValue(compiler.model.product(body, { type: "measure" }));
       for (const [action, label] of [
         ["flinch", "ahead"], ["flinch", "side"],
         ["stagger", "back"], ["stagger", "side"], ["knockdown", ""],
       ] as const) {
         const name = `reaction-${action}${label ? "-" + label : ""}${suffix}`;
         try {
-          const head = requireValue(stature) * 0.93;
-          const at = label === "side" ? { x: 1, y: head, z: 0 } : { x: 0, y: head, z: 1 };
+          const at = label === "side" ? { x: 1, y: measure.eyeHeight, z: 0 } : { x: 0, y: measure.eyeHeight, z: 1 };
           const target = { kind: "point", at, frame: "world" } as const;
-          let play: IAutoMovieMotionHumanPlay;
-          if (action === "flinch") {
-            const radius = compiler.model.product(body, { type: "bodyMeasure", name: "forearmRadius" });
-            const hand = compiler.model.product(body, { type: "bodyMeasure", name: "hand" });
-            if (!radius.success || !hand.success || !stage.flinch) {
-              const errors = [...(radius.success ? [] : radius.errors), ...(hand.success ? [] : hand.errors)];
-              yield {
-                name, times: [], performers: [], diagnostics: errors,
-                verdicts: [
-                  ...errors.map((error) => ({ name: "cover measurements", passed: false, detail: JSON.stringify(error) })),
-                  ...(stage.flinch ? [] : [{ name: "flinch pose", passed: false, detail: "Missing lean, shift, duck and cover goals." }]),
-                ],
-              };
-              continue;
-            }
-            play = Reaction.flinch({ ...stage.flinch, target });
-          } else if (action === "stagger") play = Reaction.stagger({ target, speed: 1 });
-          else {
-            if (!stage.knockdown) throw new Error("Missing knockdown seat, roll and hold durations.");
-            play = Reaction.knockdown(stage.knockdown);
-          }
+          const play: IAutoMovieMotionHumanPlay = action === "flinch"
+            ? Reaction.flinch({ ...DEFAULT_FLINCH, target })
+            : action === "stagger"
+              ? Reaction.stagger({ target, speed: 1 })
+              : Reaction.knockdown(DEFAULT_KNOCKDOWN);
           const { source, bodies: cast } = capturePerformance({
             name, location, seed: "reaction", performers: [{ subject: "a", body }],
             composition: AutoMovieMotionHumanChain.subject("a").play({ id: action, location, ...play }),
@@ -109,7 +88,7 @@ export function* reactionCases(
           const verdicts = action === "knockdown"
             ? [everydayVerdicts.overshoot(playback, "a")]
             : everydayVerdicts.standard(playback, "a", "ground");
-          if (action === "flinch") verdicts.push(...cover(playback, at, time));
+          if (action === "flinch") verdicts.push(...cover(playback, at, time, measure.headHeight - measure.hipHeight));
           else {
             verdicts.push(...floor(playback, action === "knockdown" ? time : undefined));
             if (action === "stagger") {
@@ -163,8 +142,10 @@ function floor(
     if (!result.success) checks.push({ name, passed: false, detail: JSON.stringify(result.errors) });
     else {
       const height = result.value.min;
+      // The skin gives this much where the body presses on the floor.
+      const give = Tolerance.FILM_SELF;
       checks.push({
-        name, passed: height >= -0.01 && (filmSecond === undefined || height <= 0.01),
+        name, passed: height >= -give && (filmSecond === undefined || height <= give),
         detail: `lowest height ${height} m`,
       });
     }
@@ -184,6 +165,7 @@ function cover(
   { motion, reader }: everydayVerdicts.IPlayback,
   point: IAutoMovieVector3,
   peak: number,
+  trunk: number,
 ): IMotionCaptureCase.IVerdict[] {
   const head = { type: "joint", performer: "a", path: ["head"] } as const;
   const gap = (filmSecond: number) => requireValue(motion.audit.compareFrames(reader, {
@@ -195,26 +177,29 @@ function cover(
     first: head, second: head, firstAt: { filmSecond: reader.interval.start },
     at: { filmSecond: peak }, measure: "distance",
   })).value;
-  const checks = [
+  // The bow and the duck turn the head about joints no farther from it than the
+  // hips, so it cannot swing farther than the whole turn there, plus the shift.
+  const turn = ((DEFAULT_FLINCH.lean + DEFAULT_FLINCH.duck) * Math.PI) / 180;
+  const limit = 2 * trunk * Math.sin(turn / 2) + DEFAULT_FLINCH.shift;
+  const checks: IMotionCaptureCase.IVerdict[] = [
     { name: "head farther from the threat at the peak", passed: end > start, detail: `${start} to ${end} m` },
-    {
-      name: "head travel at the peak", passed: false,
-      detail: `${travel} m. Missing compiler limit for lean, hip shift and 30 mm neck allowance.`,
-    },
+    { name: "head no farther than the declared bow and shift", passed: travel <= limit, detail: `${travel} m of ${limit} m` },
   ];
   for (const side of ["left", "right"] as const) {
-    const observe = (measure: "projection" | "distance") => requireValue(motion.audit.compareFrames(reader, {
+    const ahead = requireValue(motion.audit.compareFrames(reader, {
       first: { type: "site", performer: "a", path: ["face"] },
       second: { type: "joint", performer: "a", path: [`${side}Hand`] },
-      at: { filmSecond: peak }, measure,
+      at: { filmSecond: peak }, measure: "projection",
     })).value;
-    const ahead = observe("projection");
+    const cap = side === "left" ? "Left" : "Right";
     checks.push(
       { name: `${side} wrist before the face at the peak`, passed: ahead > 0, detail: `${ahead} m ahead` },
-      {
-        name: `${side} wrist within cover reach`, passed: false,
-        detail: `${observe("distance")} m. Missing compiler reach for forearm radius, two fists and hand length.`,
-      },
+      judgeMotionFeaturePromise(motion, reader, {
+        type: "meet",
+        a: { type: "socket", subject: "a", socket: `fist${cap}` },
+        b: { type: "region", subject: "a", region: `cheek${cap}` },
+        during: { type: "at", instants: [{ type: "event", subject: "a", action: "flinch", event: "stroke" }] },
+      }, ["a"]),
     );
   }
   return checks;

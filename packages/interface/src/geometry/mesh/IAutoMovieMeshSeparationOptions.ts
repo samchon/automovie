@@ -2,8 +2,8 @@ import type { IAutoMovieMeshQueryBudget } from "./IAutoMovieMeshQueryBudget";
 import type { IAutoMovieMeshSeparationAttachment } from "./IAutoMovieMeshSeparationAttachment";
 
 /**
- * Required clearance and caller-owned budget with optional registration for a
- * touching fan root.
+ * Required clearance and caller-owned budget, with an optional region where the
+ * two surfaces may touch and an optional registration for a touching fan root.
  */
 export interface IAutoMovieMeshSeparationOptions {
   /**
@@ -24,6 +24,15 @@ export interface IAutoMovieMeshSeparationOptions {
    * charged.
    */
   budget: IAutoMovieMeshQueryBudget;
+
+  /**
+   * Original ordinals of the resident triangles where the feature is meant to
+   * touch: under a button sewn on, around the root of a horn or a branch. The
+   * query leaves them out for any feature and any clearance, and measures
+   * against every other triangle as before. Its result says nothing about the
+   * gap to the region itself.
+   */
+  contact?: readonly number[];
 
   /**
    * Optional root seat and support metadata for a three-vertex fan at zero

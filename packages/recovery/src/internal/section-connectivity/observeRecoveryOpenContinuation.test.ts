@@ -63,6 +63,7 @@ function saved(
     loft: {
       sections: stations.map((coordinateMm) => ({ coordinateMm, loops: [] })),
       events: [],
+      intervals: [],
       chordToleranceMm: input.chordToleranceMm,
     },
     reports,
@@ -99,8 +100,34 @@ test("pairs the two open section lines and applies the registered material-side 
   assert.deepEqual(reversed.orientations, [[1], [1]]);
 });
 
-test("retains the saved ordinals as unresolved when their endpoint order changes", (): void => {
+test("passes the caller's vertex budget of one run on to the reconstruction", (): void => {
+  const limited: IAutoMovieRecoveryInput = { ...rectangle, maxVerticesPerRun: 64 };
+  assert.equal(requireRecoveryValue(observeRecoveryOpenContinuation(limited, saved(rectangle, true))).maxVerticesPerRun, 64);
+  assert.equal(requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, saved(rectangle, true))).maxVerticesPerRun, 2_000_000);
+});
+
+test("finds a saved curve that runs against its source, with the other material side", (): void => {
   const result = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, saved(rectangle, false)));
+  assert.deepEqual(result.orientations, [[1], [1]]);
+  assert.deepEqual(result.intervals, [{
+    beforeSection: 0,
+    afterSection: 1,
+    pairs: [{ before: 0, after: 0, reverseAfter: false }],
+    unresolved: [],
+  }]);
+});
+
+test("retains the saved ordinals as unresolved when their ends lie elsewhere", (): void => {
+  const bundle = saved(rectangle, true);
+  const moved: IAutoMovieRecoveryMeshSections = {
+    ...bundle,
+    reports: bundle.reports.map((report: IAutoMovieRecoverySectionReport): IAutoMovieRecoverySectionReport => {
+      const z: number = report.coordinateMm;
+      const span: AutoMovieCubicBezierControls3 = [[3, 0, z], [2, 0, z], [1, 0, z], [0, 0, z]];
+      return { ...report, open: report.open.map((fit) => ({ ...fit, curve: { ...fit.curve, spans: [span] } })) };
+    }),
+  };
+  const result = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, moved));
   assert.deepEqual(result.orientations, [[null], [null]]);
   assert.deepEqual(result.intervals, [{
     beforeSection: 0,

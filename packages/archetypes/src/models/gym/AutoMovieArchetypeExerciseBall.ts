@@ -1,0 +1,94 @@
+import type {
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
+} from "@automovie/interface";
+
+import { EXERCISE_BALL_UNITS } from "../../internal/strength-equipment/EXERCISE_BALL_UNITS";
+import { createExerciseBall } from "../../internal/strength-equipment/createExerciseBall";
+
+/** A ball to sit on, lie over, lift or throw: a stability, medicine or slam ball. */
+export namespace AutoMovieArchetypeExerciseBall {
+  /**
+   * Declares one ball resting on the floor over the origin.
+   *
+   * Filled with `air` it is a thin shell, as a stability ball is, and `solid` it
+   * weighs through and through, as a medicine or slam ball does. A measured
+   * `squeeze` lets it sink under a body and a measured `rebound` lets it bounce.
+   *
+   * @param params The ball's own measures.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeExerciseBall.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeExerciseBall.Affordance,
+    AutoMovieArchetypeExerciseBall.Dimension
+  > {
+    return createExerciseBall(params, seed);
+  }
+
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the ball's centre, closed on from any side.
+   * - `leftGrip`, `rightGrip`: the same centre for two hands, the left from `+X` and
+   *   the right from `-X`.
+   * - `top`: the crown, for the feet, the shins, the back or a hand.
+   * - `seat`: the crown as a seat, its sitter facing `+Z`.
+   */
+  export type Affordance = "grip" | "leftGrip" | "rightGrip" | "top" | "seat";
+
+  /** `diameter` in metres and `mass` in kilograms. */
+  export type Dimension = "diameter" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = EXERCISE_BALL_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One ball. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `exerciseBall` when absent. */
+    id?: string;
+
+    /** What fills the ball. */
+    fill: "air" | "solid";
+
+    /** Diameter, metres; of a filled ball under no load. */
+    diameter: number;
+
+    /** The whole ball, kilograms. */
+    mass: number;
+
+    /** What its surface is made of. */
+    material: AutoMovieModelMaterial;
+
+    /** How deep the ball sinks under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** A measured drop and the height it comes back to; unknown when absent. */
+    rebound?: IRebound;
+
+    /** Flat sRGB swatch. */
+    color?: string;
+  }
+
+  /** One drop test. */
+  export interface IRebound {
+    /** Height it falls from, metres. */
+    drop: number;
+
+    /** Height it comes back to, metres. */
+    rise: number;
+  }
+}

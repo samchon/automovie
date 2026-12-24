@@ -1,8 +1,7 @@
+import type { IAutoMovieConstructionProfile, IAutoMovieConstructionProfilePiece } from "@automovie/interface";
 import type {
-  IAutoMovieConstructionProfile,
-  IAutoMovieConstructionProfilePiece,
   IAutoMovieConstructionProfileSource,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
 
 /** One admitted original chart and the stations it owns. */
 export interface CreateConstructionProfilePhaseChart {

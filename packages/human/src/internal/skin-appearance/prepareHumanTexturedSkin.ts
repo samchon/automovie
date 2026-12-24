@@ -4,10 +4,12 @@ import {
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
+  IAutoMovieHumanSkinSites,
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieMesh,
@@ -16,28 +18,55 @@ import type {
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
+import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
+import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { partitionHumanEyeGlobeCharts } from "../skin-charts/partitionHumanEyeGlobeCharts";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
+import type { IHumanSkinMarkLayer } from "../skin-marks/IHumanSkinMarkLayer";
+import type { IHumanSkinMarkTable } from "../skin-marks/IHumanSkinMarkTable";
+import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
+import { listHumanSkinMarkLayers } from "../skin-marks/listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
+import { prepareHumanMicroRelief } from "../skin-relief/prepareHumanMicroRelief";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
+import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
+import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import type { IHumanLipTexels } from "./IHumanLipTexels";
+import type { IHumanNailTexels } from "./IHumanNailTexels";
+import type { IHumanPoreTexels } from "./IHumanPoreTexels";
+import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
+import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { HUMAN_CONJUNCTIVA_RATIO } from "./HUMAN_CONJUNCTIVA_RATIO";
+import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
+import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
+import { HUMAN_SKIN_DIFFUSION } from "./HUMAN_SKIN_DIFFUSION";
+import { bakeHumanEyeGloss } from "./bakeHumanEyeGloss";
 import { bakeHumanIris } from "./bakeHumanIris";
+import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
+import { findHumanConjunctiva } from "./findHumanConjunctiva";
+import { liftHumanSkinTone } from "./liftHumanSkinTone";
+import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
+import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
+import { prepareHumanSkinMarkTints } from "./prepareHumanSkinMarkTints";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
+import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
+import { weighHumanFaceOil } from "./weighHumanFaceOil";
+import { weighHumanSkinPlaces } from "./weighHumanSkinPlaces";
 import { weighHumanSkinSites } from "./weighHumanSkinSites";
 
 /**
@@ -46,19 +75,22 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  *
  * Pigment and regional tone stay vertex colours, so later colour layers still
  * read them there. Images carry only what is finer than a vertex: the relief of
- * pores and wrinkles as a normal map, and marks as a multiplier over the tone.
- * Both are laid out by one unwrapping of the rest surface, where the face takes
- * the finer texel. They follow the skin through every pose and under every
- * light. An omitted finish draws no image and splits no vertex, and omitted
+ * pores and wrinkles as a normal map, marks and the shade of the pores as a
+ * multiplier over the tone, and
+ * the gloss of nails, pores and corneas. Those of
+ * the skin are laid out by one unwrapping of the rest surface, where the face, the
+ * lips and the nails take the finer texel. They follow the skin through every pose and under every
+ * light. The wall behind the lids has charts of its own and continues the corners
+ * of the eyeball as conjunctiva. An omitted finish draws no image and splits no vertex, and omitted
  * pigmentation keeps the prepared tone and globes.
  *
  * The prepared skin is not written. Only the body's vertices change number, and
  * `sources` maps them back. Triangle order, poses and contact stay the same.
  *
  * @param prepared The immutable prepared skin.
- * @param author Authored pigmentation and finish.
- * @param size Image edge in pixels. It sets the texel on the face by UMA's
- *   density of 0.16 mm at 4096 pixels.
+ * @param author Authored pigmentation and finish, and the head whose eyeballs were measured.
+ * @param size Image edge in pixels. The texel on the face is 0.16 mm at 4096
+ *   pixels and grows as the edge shrinks.
  * @throws {RangeError} For a value outside the contracts, or an image too small
  *   for the face.
  */
@@ -67,18 +99,29 @@ export function prepareHumanTexturedSkin(
     IAutoMovieHumanPreparedSkin,
     "bodyMesh" | "coordinates" | "eyeMeshes" | "model" | "mouth" | "owners" | "restBones" | "revision"
   >,
-  author: { appearance?: { skin?: IAutoMovieHumanSkinAppearance }; pigmentation?: IAutoMovieHumanPigmentation },
+  author: {
+    appearance?: { skin?: IAutoMovieHumanSkinAppearance };
+    pigmentation?: IAutoMovieHumanPigmentation;
+    head?: IHumanEyeGlobeSource;
+  },
   size: number = 4096,
 ): IHumanTexturedSkin {
   const finish: IAutoMovieHumanSkinAppearance | undefined = author.appearance?.skin;
-  const paint: IHumanSkinPaint | undefined =
-    prepareHumanSkinAppearance(prepared)(author.pigmentation, finish);
+  const globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(author.head?.face?.eyeGlobe);
+  const read: ReturnType<typeof prepareHumanSkinAppearance> =
+    prepareHumanSkinAppearance(prepared, undefined, finish !== undefined, globe);
+  const paint: IHumanSkinPaint | undefined = read(author.pigmentation, finish);
   const { bodyMesh, model }: typeof prepared = prepared;
-  const tone: ITone = layTone(bodyMesh, material(model, "human.skin"), paint);
+  // The conjunctiva goes on from the eyeball and takes the colour of its corners.
+  const conjunctiva: number[] | null = finish === undefined || author.pigmentation === undefined
+    ? null
+    : rgb(material(model, "human.eye")).map((eye: number, c: number): number =>
+        eye * HUMAN_SCLERA_WHITE[c]! * HUMAN_CONJUNCTIVA_RATIO[c]!);
+  const tone: ITone = layTone(bodyMesh, material(model, "human.skin"), paint, conjunctiva);
   const images: IAutoMovieImage[] = [...(model.images ?? [])];
 
   /**
-   * Carry one RGB image. Its id digests everything it was drawn from, so equal
+   * Carry one RGB or grey-alpha image. Its id digests everything it was drawn from, so equal
    * images share an id and no authored value or shape shows in a published file.
    */
   function carry(
@@ -93,7 +136,7 @@ export function prepareHumanTexturedSkin(
       data: AutoMovieGeometryPicture.encodeAutoMoviePng({
         width: edge,
         height: edge,
-        channels: 3,
+        channels: (pixels.length / (edge * edge)) as 2 | 3,
         pixels,
       }),
     });
@@ -112,23 +155,30 @@ export function prepareHumanTexturedSkin(
 
   const drawn: IDrawn = finish === undefined
     ? {
-        mesh: Object.assign(copyMesh(bodyMesh), {
+        mesh: Object.assign(copyPreparedMesh(bodyMesh), {
           colors: Array.from(tone.factors),
         }),
         sources: Int32Array.from(
           { length: tone.factors.length / 3 },
           (_: unknown, v: number): number => v,
         ),
+        base: tone.base,
         skin: {},
       }
-    : drawSkin(prepared, finish, tone, size, carry);
+    : drawSkin(
+        prepared, finish, author.pigmentation, conjunctiva, tone, paint,
+        (change: IHumanSkinPigmentChange): IHumanSkinPaint => read(author.pigmentation, finish, change)!,
+        paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
+      );
   let iris: IAutoMovieTextureReference | null = null;
+  let film: IAutoMovieTextureReference | null = null;
   if (author.pigmentation !== undefined && prepared.eyeMeshes.length > 0) {
     const sclera: [number, number, number] = rgb(material(model, "human.eye"));
     iris = carry(
-      "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE), IRIS_SIZE, "srgb",
-      [author.pigmentation.iris, String(sclera[0]), String(sclera[1]), String(sclera[2])],
+      "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE, globe), IRIS_SIZE, "srgb",
+      [author.pigmentation.iris, ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String)],
     );
+    film = carry("film", bakeHumanEyeGloss(IRIS_SIZE, globe), IRIS_SIZE, "linear", [globe.radial, globe.limbusRadius].map(String));
   }
   return {
     model: {
@@ -146,7 +196,7 @@ export function prepareHumanTexturedSkin(
             );
         return eye === undefined
           ? part
-          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye) } };
+          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye, globe) } };
       }),
       materials: model.materials.map((
         entry: IAutoMovieMaterial,
@@ -154,7 +204,7 @@ export function prepareHumanTexturedSkin(
         if (entry.id === "human.skin")
           return {
             ...entry,
-            baseColor: { r: tone.base[0], g: tone.base[1], b: tone.base[2], a: entry.baseColor.a, hex: null },
+            baseColor: { r: drawn.base[0], g: drawn.base[1], b: drawn.base[2], a: entry.baseColor.a, hex: null },
             roughness: paint?.roughness ?? entry.roughness,
             ...(typeof paint?.specularIntensity === "number" ? { specularIntensity: paint.specularIntensity } : {}),
             ...(typeof paint?.ior === "number" ? { ior: paint.ior } : {}),
@@ -165,6 +215,8 @@ export function prepareHumanTexturedSkin(
             ...entry,
             baseColor: { r: 1, g: 1, b: 1, a: entry.baseColor.a, hex: null },
             baseColorTexture: iris,
+            roughness: HUMAN_GLOSS_ROUGHNESS.sclera,
+            metallicRoughnessTexture: film,
           };
         return entry;
       }),
@@ -178,7 +230,19 @@ export function prepareHumanTexturedSkin(
 interface IDrawn {
   readonly mesh: IAutoMovieMesh;
   readonly sources: Int32Array;
-  readonly skin: Partial<Pick<IAutoMovieMaterial, "baseColorTexture" | "normalScale" | "normalTexture">>;
+  /** Material base under the vertex colours and the image. */
+  readonly base: readonly [number, number, number];
+  readonly skin: Partial<Pick<
+    IAutoMovieMaterial,
+    | "baseColorTexture"
+    | "metallicRoughnessTexture"
+    | "normalScale"
+    | "normalTexture"
+    | "roughness"
+    | "specularIntensity"
+    | "specularIntensityTexture"
+    | "subsurfaceRadius"
+  >>;
 }
 
 /** A material base and the factors over it, every factor at most one. */
@@ -187,11 +251,18 @@ interface ITone {
   readonly factors: Float32Array;
 }
 
-/** UMA's texel on the face at `UMA_SIZE` pixels, metres. */
-const UMA_TEXEL: number = 0.00016;
+/** ESTIMATE: texel on the face at `REFERENCE_SIZE` pixels, metres. */
+const REFERENCE_TEXEL: number = 0.00016;
 
-/** Image edge UMA bakes its face at, pixels. */
-const UMA_SIZE: number = 4096;
+/** Image edge that `REFERENCE_TEXEL` belongs to, pixels. */
+const REFERENCE_SIZE: number = 4096;
+
+/**
+ * Strength of the fine relief's slopes: `1.34 * 0.65`, the normals of a face at the
+ * defaults of Humanoit's src/skin/material.js at ab8ca9cf (MIT), times the 0.79
+ * its cheeks take.
+ */
+const MICRO_SCALE: number = 0.688;
 
 /**
  * Iris image edge, pixels. The iris spans about 225 of them, so each of UMA's
@@ -212,30 +283,8 @@ function rgb(entry: IAutoMovieMaterial): [number, number, number] {
   return [entry.baseColor.r, entry.baseColor.g, entry.baseColor.b];
 }
 
-/** A copy whose typed arrays move over unread, leaving the prepared mesh's own. */
-function copyMesh(mesh: IAutoMovieMesh): IAutoMovieMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    mesh,
-  );
-  const out: IAutoMovieMesh = {
-    positions: buffers?.positions === undefined ? mesh.positions : [],
-    normals: buffers?.normals === undefined ? mesh.normals : null,
-    uvs: buffers?.uvs === undefined ? mesh.uvs : null,
-    indices: buffers?.indices === undefined ? mesh.indices : null,
-    skin: mesh.skin,
-    ...(mesh.physicalVertices === undefined ? {} : { physicalVertices: mesh.physicalVertices }),
-    ...(mesh.targets === undefined ? {} : { targets: mesh.targets }),
-    ...(mesh.contact === undefined ? {} : { contact: mesh.contact }),
-  };
-  if (buffers !== undefined) {
-    const { colors: _, ...rest }: IPreparedMeshBuffers = buffers;
-    attachPreparedMeshBuffers(out, rest);
-  }
-  return out;
-}
-
 /** A globe laid on the iris image, its own vertex colours left out. */
-function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
+function layGlobe(eye: IAutoMovieHumanPreparedSkinEye, globe: IAutoMovieHumanEyeGlobe.IDimensions): IAutoMovieMesh {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(eye.mesh);
   const positions: ArrayLike<number> = buffers?.positions ?? eye.mesh.positions;
   const indices: ArrayLike<number> | null = buffers?.indices ?? eye.mesh.indices;
@@ -244,22 +293,25 @@ function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
       eye.bone === "leftEye" ? "left" : "right",
       positions,
       indices,
+      globe,
     );
   }
   const uvs: Float32Array = unwrapHumanGlobe(positions);
-  const out: IAutoMovieMesh = copyMesh(eye.mesh);
+  const out: IAutoMovieMesh = copyPreparedMesh(eye.mesh);
   out.uvs = Array.from(uvs);
   return out;
 }
 
 /**
  * Put the resolved tone on a base that no vertex exceeds. A mesh colour may not
- * pass one, while a palm is lighter than the ordinary skin.
+ * pass one, while a palm is lighter than the ordinary skin and the conjunctiva
+ * lighter still.
  */
 function layTone(
   mesh: IAutoMovieMesh,
   skin: IAutoMovieMaterial,
   paint: IHumanSkinPaint | undefined,
+  conjunctiva: readonly number[] | null,
 ): ITone {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
     mesh,
@@ -282,7 +334,7 @@ function layTone(
   }
   const base: [number, number, number] = [...(paint?.base ?? rgb(skin))];
   for (let c: number = 0; c < 3; ++c) {
-    let most: number = 0;
+    let most: number = conjunctiva === null ? 0 : conjunctiva[c]! / base[c]!;
     for (let i: number = c; i < length; i += 3)
       most = Math.max(most, factors[i]!);
     if (most <= 1) continue;
@@ -297,7 +349,12 @@ function layTone(
 function drawSkin(
   prepared: Parameters<typeof prepareHumanTexturedSkin>[0],
   finish: IAutoMovieHumanSkinAppearance,
+  pigmentation: IAutoMovieHumanPigmentation | undefined,
+  conjunctiva: readonly number[] | null,
   tone: ITone,
+  paint: IHumanSkinPaint | undefined,
+  cover: (change: IHumanSkinPigmentChange) => IHumanSkinPaint,
+  roughness: number,
   size: number,
   carry: (
     kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", tokens: readonly string[],
@@ -307,72 +364,73 @@ function drawSkin(
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
     mesh,
   );
-  const positions: number[] = buffers?.positions === undefined
-    ? mesh.positions
-    : Array.from(buffers.positions);
+  const drawn: number[] | Float32Array = buffers?.positions ?? mesh.positions;
+  const positions: number[] = Array.isArray(drawn) ? drawn : Array.from(drawn);
   const normals: ArrayLike<number> | null = buffers?.normals ?? mesh.normals;
   const corners: ArrayLike<number> | null = buffers?.indices ?? mesh.indices;
   if (corners === null || normals === null)
     throw new Error("Textured skin needs an indexed surface with normals.");
   const seed: number = finish.seed ?? 0;
   const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
-  const sites: IHumanSkinSites = weighHumanSkinSites(
-    prepared,
-    prepareHumanSkinRegions(prepared),
-    face,
-  );
+  const regions: IHumanSkinRegions = prepareHumanSkinRegions(prepared);
+  const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
+  const lips: IHumanLipTexels | null = regions.vermilion &&
+    prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates);
+  const nails: IHumanNailTexels | null = pigmentation === undefined
+    ? null
+    : prepareHumanNailTexels(
+        regions, corners, prepared.coordinates, prepareHumanSkinTone(pigmentation), tone.factors,
+      );
+  const wall: Uint8Array = findHumanConjunctiva(prepared, positions, corners);
+  // The wall behind the lids lies within the face and has neither pores nor lines.
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
-    if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
+    if (sites.face[corners[i]!]! > 0 && wall[(i / 3) | 0] === 0) active[(i / 3) | 0] = 1;
+  const texel: number = (REFERENCE_TEXEL * REFERENCE_SIZE) / size;
   const unwrap: IHumanSkinUnwrap = unwrapHumanSkin(
     positions,
     corners,
     AutoMovieGeometryMath.resolveMeshPhysicalVertices({
       positions, physicalVertices: mesh.physicalVertices,
     }).vertices,
-    active,
+    // The border of the lips and the free edge of a nail are finer than the texel of the body.
+    active.map((fine: number, t: number): number =>
+      wall[t] === 1 ? 2 : fine | (lips?.triangles[t] ?? 0) | (nails?.triangles[t] ?? 0)),
     size,
-    (UMA_TEXEL * UMA_SIZE) / size,
+    texel,
   );
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
   const skin: {
     baseColorTexture?: IAutoMovieTextureReference;
+    metallicRoughnessTexture?: IAutoMovieTextureReference;
     normalScale?: number;
     normalTexture?: IAutoMovieTextureReference;
-  } = {};
+    roughness?: number;
+    specularIntensity?: number;
+    specularIntensityTexture?: IAutoMovieTextureReference;
+    subsurfaceRadius: IAutoMovieMaterial["subsurfaceRadius"];
+  } = { subsurfaceRadius: HUMAN_SKIN_DIFFUSION };
 
-  if (face !== null) {
-    const height: ReturnType<typeof prepareHumanSkinRelief> =
-      prepareHumanSkinRelief(face, finish.wrinkles, seed);
-    skin.normalTexture = carry("relief", bakeHumanSkinRelief(
-      unwrap, owners, positions, normals, active,
-      (point, normal, triangle, weights): number => {
-        const tri: number = 3 * triangle;
-        const w0: number = weights[0]! > 0 ? weights[0]! : 0;
-        const w1: number = weights[1]! > 0 ? weights[1]! : 0;
-        const w2: number = weights[2]! > 0 ? weights[2]! : 0;
-        const lip: number =
-          w0 * sites.lip[corners[tri]!]! +
-          w1 * sites.lip[corners[tri + 1]!]! +
-          w2 * sites.lip[corners[tri + 2]!]!;
-        return height(point[0]!, point[1]!, point[2]!, normal[0]!, lip < 1 ? lip : 1);
-      },
-    ), size, "linear", [String(seed), String(finish.wrinkles)]);
-    // Attenuate young-skin micro-relief normal scale smoothly by wrinkle depth
-    // so 0.1 mm primary lines stay delicate while old skin keeps full relief.
-    skin.normalScale = 0.42 + 0.58 * finish.wrinkles;
-  }
-
+  // The usual pores stand at half of the authored share.
+  const grown: number = (finish.pores ?? 0.5) / 0.5;
+  const validPores: boolean = grown >= 0 && grown <= 2;
+  if (!validPores) throw new RangeError("Skin pores outside the appearance contract");
+  let places: ReturnType<typeof weighHumanSkinPlaces> | undefined;
+  const layers: readonly IHumanSkinMarkLayer[] = listHumanSkinMarkLayers(
+    finish, sites,
+    (shares: IAutoMovieHumanSkinSites): Float32Array =>
+      (places ??= weighHumanSkinPlaces(prepared, regions, sites, face))(shares),
+    finish.marks === undefined
+      ? undefined
+      : closeTriangles(regions, wall, corners, positions.length / 3),
+  );
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({
     positions,
     indices: corners,
     ...(mesh.physicalVertices === undefined ? {} : { physicalVertices: mesh.physicalVertices }),
     coordinates: prepared.coordinates,
     owners: prepared.owners,
-    freckleWeights: sites.freckle,
-    moleWeights: sites.mole,
-    acneWeights: sites.acne,
-    appearance: finish,
+    fields: layers,
     // A disc of one texel's area on the chart each triangle lies in.
     filterRadiusMm: Float64Array.from(unwrap.charts.chart, (
       chart: number,
@@ -380,11 +438,129 @@ function drawSkin(
       1000 / (unwrap.density[chart]! * Math.sqrt(Math.PI)),
     ),
   });
-  if (marks.freckles.count + marks.moles.count + marks.acne.count > 0)
+
+  let pores: IHumanPoreTexels | null = null;
+  // Height of the lines, the grain and the pores of the face.
+  let facial: ((
+    point: readonly number[], normal: readonly number[], triangle: number, weights: readonly [number, number, number],
+  ) => number) | null = null;
+  // Attenuate young-skin normal scale smoothly by wrinkle depth so 0.1 mm
+  // primary lines stay delicate while old skin keeps full relief. The grain,
+  // the pores and the marks are the same at every age.
+  const scale: number = 0.42 + 0.58 * finish.wrinkles;
+  if (face !== null) {
+    const height: ReturnType<typeof prepareHumanSkinRelief> =
+      prepareHumanSkinRelief(face, finish.wrinkles, seed, scale);
+    const micro: ReturnType<typeof prepareHumanMicroRelief> =
+      prepareHumanMicroRelief(texel);
+    const grain: number = (grown * MICRO_SCALE) / scale;
+    pores = {
+      triangles: active,
+      depth(triangle, weights, vermilion): number {
+        const point: [number, number, number] = [0, 0, 0];
+        const normal: [number, number, number] = [0, 0, 0];
+        for (let k: number = 0; k < 3; ++k) {
+          const at: number = 3 * corners[3 * triangle + k]!;
+          for (let d: number = 0; d < 3; ++d) {
+            point[d]! += weights[k]! * positions[at + d]!;
+            normal[d]! += Math.max(0, weights[k]!) * normals[at + d]!;
+          }
+        }
+        const length: number = Math.hypot(...normal);
+        if (length === 0) return 0;
+        for (let d: number = 0; d < 3; ++d) normal[d]! /= length;
+        return grown * MICRO_SCALE * (1 - vermilion) *
+          weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
+      },
+    };
+    facial = (point, normal, triangle, weights): number => {
+      const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
+      return height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
+        grain * (1 - vermilion) *
+          weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal);
+    };
+  }
+  const { raised }: IHumanSkinMarks = marks;
+  if (face !== null || raised !== null) {
+    const lines: typeof facial = facial;
+    const cover: Float64Array = new Float64Array(layers.length);
+    skin.normalTexture = carry("relief", bakeHumanSkinRelief(
+      unwrap, owners, positions, normals,
+      raised === null ? active : active.map((fine: number, t: number): number => fine | raised[t]!),
+      (point, normal, triangle, weights): number => {
+        let height: number = lines !== null && active[triangle] === 1
+          ? lines(point, normal, triangle, weights)
+          : 0;
+        if (raised !== null && raised[triangle] === 1) {
+          marks.sample(triangle, weights[0], weights[1], weights[2], cover);
+          for (let f: number = 0; f < layers.length; ++f)
+            height += (cover[f]! * layers[f]!.relief) / scale;
+        }
+        return height;
+      },
+    ), size, "linear", [
+      String(seed), String(finish.wrinkles),
+      ...(grown === 1 ? [] : [`p:${grown}`]),
+      ...(raised === null ? [] : [JSON.stringify(finish.marks)]),
+    ]);
+    skin.normalScale = scale;
+  }
+
+  if (regions.nail.vertices.length > 0) {
+    const plate: Float32Array = new Float32Array(positions.length / 3);
+    for (const { vertices, weights } of [regions.nail, regions.edge])
+      for (let i: number = 0; i < vertices.length; ++i)
+        plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
+    const gloss: ReturnType<typeof bakeHumanNailGloss> =
+      bakeHumanNailGloss(unwrap, owners, plate, roughness, Float32Array.from(
+        plate,
+        (_: number, v: number): number => Math.min(1, finish.oiliness * (face === null
+          ? 1
+          : weighHumanFaceOil(
+              face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!,
+            ))),
+      ), finish.oiliness, pores === null
+        ? null
+        : (triangle, weights): number => active[triangle] === 0
+            ? 0
+            : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0),
+      nails?.weigh ?? null);
+    // An image can only lower a value, so it holds the whole one over a material of one.
+    skin.roughness = 1;
+    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [
+      String(roughness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
+    ]);
+    skin.specularIntensity = 1;
+    skin.specularIntensityTexture = carry(
+      "oil", gloss.strength, size, "linear", [
+        String(finish.oiliness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
+      ],
+    );
+  }
+
+  // Without an authored pigment the lips keep the prepared colour.
+  const red: IHumanLipTexels | null = pigmentation === undefined ? null : lips;
+  const { tints, most }: ReturnType<typeof prepareHumanSkinMarkTints> =
+    prepareHumanSkinMarkTints(layers, pigmentation, paint, cover, tone.factors, corners);
+  const lift: [number, number, number] = [1, 1, 1];
+  most.forEach((ratio: readonly [number, number, number], f: number): void => {
+    if (marks.tables[f]!.count > 0)
+      for (let c: number = 0; c < 3; ++c) lift[c] = lift[c]! * Math.max(1, ratio[c]!);
+  });
+  const lifted: ReturnType<typeof liftHumanSkinTone> | null = Math.max(...lift) === 1
+    ? null
+    : liftHumanSkinTone(
+        tone.base, tone.factors, corners, lift,
+        conjunctiva === null ? null : { color: conjunctiva, triangles: wall },
+      );
+  if (marks.tables.some((table: IHumanSkinMarkTable): boolean => table.count > 0) || red !== null || nails !== null || pores !== null)
     skin.baseColorTexture = carry(
-      "marks", bakeHumanSkinMarks(unwrap, owners, marks), size, "srgb",
+      "marks", bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails), size, "srgb",
       [
         String(seed),
+        red === null ? "none" : "lip",
+        pores === null ? "none" : "pores",
+        ...(nails === null ? [] : ["nails"]),
         finish.freckles === undefined
           ? "none"
           : `f:${finish.freckles.density}:${finish.freckles.diameterMm}:${finish.freckles.contrast}`,
@@ -394,11 +570,39 @@ function drawSkin(
         finish.acne === undefined
           ? "none"
           : `a:${finish.acne.density}:${finish.acne.diameterMm}:${finish.acne.severity}`,
+        ...(grown === 1 ? [] : [`p:${grown}`]),
+        ...(finish.marks === undefined ? [] : [JSON.stringify(finish.marks)]),
+        // The nails, the marks and the room for lighter ones follow every colour of the skin.
+        ...(nails === null && lifted === null && tints.every((tint: IHumanSkinMarkTint): boolean => tint.local === null)
+          ? []
+          : [JSON.stringify([pigmentation, finish.flush, finish.eyeShade])]),
       ],
     );
+  const split: IAutoMovieMesh = splitHumanSkinMesh(mesh, unwrap, lifted?.factors ?? tone.factors);
+  const colors: number[] | Float32Array = readPreparedMeshBuffers(split)!.colors!;
+  const base: readonly [number, number, number] = lifted?.base ?? tone.base;
+  const white: readonly number[] | null = lifted?.wall ?? conjunctiva;
+  // No chart spans the edge of the wall, so its vertices belong to it alone.
+  if (white !== null)
+    for (let i: number = 0; i < unwrap.indices.length; ++i)
+      if (wall[(i / 3) | 0] === 1)
+        for (let c: number = 0; c < 3; ++c)
+          colors[3 * unwrap.indices[i]! + c] = white[c]! / base[c]!;
   return {
-    mesh: splitHumanSkinMesh(mesh, unwrap, tone.factors),
+    mesh: split,
     sources: unwrap.sources,
+    base,
     skin,
   };
+}
+
+/** One per triangle that lies wholly on the lining of the mouth, a nail or the wall behind the lids. */
+function closeTriangles(regions: IHumanSkinRegions, wall: Uint8Array, corners: ArrayLike<number>, count: number): Uint8Array {
+  const covered: Uint8Array = new Uint8Array(count);
+  for (const vertices of [regions.lining, regions.nail.vertices, regions.edge.vertices])
+    for (let i: number = 0; i < vertices.length; ++i) covered[vertices[i]!] = 1;
+  return wall.map((walled: number, t: number): number =>
+    walled === 1 || (covered[corners[3 * t]!]! + covered[corners[3 * t + 1]!]! + covered[corners[3 * t + 2]!]! === 3)
+      ? 1
+      : 0);
 }

@@ -23,11 +23,8 @@ export namespace AutoMovieArchetypeStageHammerProp {
     return createStageHammerPropArchetype(params, seed);
   }
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
-  export type Dimension = "height" | "mass";
+  /** The sizes of `AutoMovieArchetypeStageWeaponProp.Dimension`. */
+  export type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
 
   /**
    * The stage weapon props' shared affordance ids, documented on
@@ -37,8 +34,8 @@ export namespace AutoMovieArchetypeStageHammerProp {
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** The model's scene id and the authored height, metres. */
-  export type IParams = Pick<
+  export type IParams = Omit<
     AutoMovieArchetypeStageWeaponProp.IParams,
-    "id" | "location" | "mass" | "height"
+    "kind"
   >;
 }

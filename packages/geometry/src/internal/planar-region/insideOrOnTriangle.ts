@@ -1,20 +1,19 @@
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { planarCross } from "../planar-intersection/planarCross";
-import { PLANAR_EPSILON } from "./PLANAR_EPSILON";
+import { planarSide } from "../planar-outline/planarSide";
 
 /**
  * Is the point inside or on the counter-clockwise triangle `a b c`?
  */
 export function insideOrOnTriangle(
-  a: IAutoMovieProfilePoint,
-  b: IAutoMovieProfilePoint,
-  c: IAutoMovieProfilePoint,
-  point: IAutoMovieProfilePoint,
+  a: IAutoMovieVector2,
+  b: IAutoMovieVector2,
+  c: IAutoMovieVector2,
+  point: IAutoMovieVector2,
 ): boolean {
   return (
-    planarCross(a, b, point) >= -PLANAR_EPSILON &&
-    planarCross(b, c, point) >= -PLANAR_EPSILON &&
-    planarCross(c, a, point) >= -PLANAR_EPSILON
+    planarSide(a, b, point) !== -1 &&
+    planarSide(b, c, point) !== -1 &&
+    planarSide(c, a, point) !== -1
   );
 }

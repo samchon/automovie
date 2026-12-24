@@ -10,6 +10,11 @@ export interface IDetailNormalShaderPatch {
   key: string;
 
   /**
+   * The captured detail uniforms.
+   */
+  uniforms: IAutoMovieRenderMaterialShaderSource["uniforms"];
+
+  /**
    * Edits the shader source and attaches the captured detail uniforms.
    */
   apply: (

@@ -10,9 +10,9 @@ import type {
 
 export namespace IAutoMovieRecoveryEpipolarConsensusFitting {
   /**
-   * Result of the operation: Draw deterministic distinct eight-point proposals,
-   * project each surviving model into essential space, and score finite signed
-   * Sampson support.
+   * Result of the operation: Draw deterministic distinct five-point proposals,
+   * solve each for its essential matrices, and score finite signed Sampson
+   * support.
    */
   export interface IResult {
     /**
@@ -42,10 +42,10 @@ export namespace IAutoMovieRecoveryEpipolarConsensusFitting {
      */
     conditionalTrialTargetMet: boolean;
 
-    /** Numerically refused raw proposal fits. */
+    /** Draws that no essential matrix explains. */
     numericalRefusals: number;
 
-    /** Eligible proposals entering a bounded local refinement. */
+    /** Proposals refined because they beat the best so far. */
     localRefinements: number;
 
     /**

@@ -6,6 +6,7 @@ import type {
   AutoMovieSkinJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperDriver,
+  IAutoMovieHelperFloor,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
@@ -57,6 +58,66 @@ describe("validateSkeletonHelpers", (): void => {
       helper.bone === "tongueTip" ? { ...helper, closure: { opposite: "leftUpperLid", axis: "flexion", contact: 40 } } : helper,
     );
     assert.deepEqual(paths(both), ["$skeleton.helpers[0].closure.opposite", "$skeleton.helpers[2].closure.opposite"]);
+  });
+});
+
+describe("validateSkeletonHelpers with floors", (): void => {
+  const floor: IAutoMovieHelperFloor = {
+    normal: { x: 0, y: 1, z: 0 },
+    offset: -0.01,
+    chain: [{ bone: "tongueRoot", clearance: 0.01 }, { bone: "tongueTip", clearance: 0 }],
+    end: { position: { x: 0, y: 0, z: 0.09 }, clearance: 0 },
+    points: [{ position: { x: 0, y: -0.01, z: 0.07 }, joints: ["jaw", "tongueTip"], weights: [0.25, 0.75] }],
+  };
+  function floorPaths(change: Partial<IAutoMovieHelperFloor>): string[] {
+    const out = new AutoMovieGeometryViolationCollector();
+    validateSkeletonHelpers({ ...HELPER_TEST_SKELETON, floors: [{ ...floor, ...change }] }, "$skeleton", out);
+    return out.items.map((item) => item.path);
+  }
+
+  test("admits a chain of helpers over the joint that carries the plane", (): void => {
+    assert.deepEqual(floorPaths({}), []);
+  });
+
+  test("refuses a plane without a direction, a negative clearance and an empty chain", (): void => {
+    assert.deepEqual(floorPaths({ normal: { x: 0, y: 0, z: 0 } }), ["$skeleton.floors[0].normal"]);
+    assert.deepEqual(floorPaths({ end: { ...floor.end, clearance: -1 } }), ["$skeleton.floors[0].end.clearance"]);
+    assert.deepEqual(floorPaths({ chain: [{ bone: "tongueRoot", clearance: -1 }] }), ["$skeleton.floors[0].chain[0].clearance"]);
+    assert.deepEqual(floorPaths({ chain: [] }), ["$skeleton.floors[0].chain"]);
+  });
+
+  test("refuses a relief or a ceiling without a direction, a step or full rows", (): void => {
+    const relief: IAutoMovieHelperFloor.IRelief = {
+      corner: { x: 0, y: 0, z: 0 }, along: { x: 1, y: 0, z: 0 }, step: 0.01, columns: 2, heights: [0, 0, 0, 0],
+    };
+    const ceiling: IAutoMovieHelperFloor.ICeiling = { normal: { x: 0, y: -1, z: 0 }, offset: 0, relief };
+    assert.deepEqual(floorPaths({ relief, ceiling }), []);
+    assert.deepEqual(floorPaths({ ceiling: { ...ceiling, normal: { x: 0, y: 0, z: 0 }, relief: undefined } }), ["$skeleton.floors[0].ceiling.normal"]);
+    for (const [change, field] of [
+      [{ along: { x: 0, y: 2, z: 0 } }, "along"], [{ step: 0 }, "step"],
+      [{ columns: 1 }, "heights"], [{ heights: [0, 0] as number[] }, "heights"], [{ heights: [0, 0, 0, 0, 0] as number[] }, "heights"],
+    ] as const) {
+      assert.deepEqual(floorPaths({ relief: { ...relief, ...change } }), [`$skeleton.floors[0].relief.${field}`]);
+      assert.deepEqual(floorPaths({ ceiling: { ...ceiling, relief: { ...relief, ...change } } }), [`$skeleton.floors[0].ceiling.relief.${field}`]);
+    }
+  });
+
+  test("refuses a chain that skips to a helper the last one does not carry", (): void => {
+    assert.deepEqual(
+      floorPaths({ chain: [floor.chain[0]!, { bone: "leftUpperLid", clearance: 0 }] }),
+      ["$skeleton.floors[0].chain[1].bone"],
+    );
+    assert.deepEqual(
+      floorPaths({ chain: [floor.chain[0]!, { bone: "tongueBody", clearance: 0 }] }),
+      ["$skeleton.floors[0].chain[1].bone"],
+    );
+  });
+
+  test("refuses a point on a joint off the chain or without one weight for each joint", (): void => {
+    const point: IAutoMovieHelperFloor.IPoint = floor.points[0]!;
+    assert.deepEqual(floorPaths({ points: [{ ...point, joints: ["head", "tongueTip"] }] }), ["$skeleton.floors[0].points[0].joints[0]"]);
+    for (const weights of [[1], [-0.5, 1.5], [0, 0]])
+      assert.deepEqual(floorPaths({ points: [{ ...point, weights }] }), ["$skeleton.floors[0].points[0].weights"]);
   });
 });
 

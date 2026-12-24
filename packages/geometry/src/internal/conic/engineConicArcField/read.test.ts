@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicArc, IAutoMovieConicFieldJet } from "@automovie/interface";
 
 import { read } from "./read";
+import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 const E: number = Math.SQRT2 - 1;
 const jet = (value: number, ds: number = 0): IAutoMovieConicFieldJet.IJet => [value, ds, 0, 0, 0, 0];

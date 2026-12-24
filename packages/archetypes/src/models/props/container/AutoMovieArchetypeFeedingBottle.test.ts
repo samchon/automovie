@@ -15,8 +15,11 @@ function near(got: number, wanted: number, label: string): void {
 test("tops the barrel with the teat, holds the barrel's whole length round its middle and feeds from the teat's tip", (): void => {
   for (const seed of [1, 2, 3]) {
     const { reader, model } = prepareStationery(AutoMovieArchetypeFeedingBottle.create({ location: { file: "src/models/props/container/AutoMovieArchetypeFeedingBottle.test.ts", line: 17, column: 49 },  ...fixture, height: 0.14 + 0.02 * seed }, seed));
-    near(model.masses.teat!, fixture.teatMass, "weighed teat");
-    near(model.masses.barrel!, fixture.mass - fixture.teatMass, "loaded barrel");
+    // A hollow part is built of several pieces, each with its own mass.
+    const weight = (name: string): number =>
+      model.parts.filter((part) => part.name === name).reduce((sum, { id }) => sum + model.masses[id]!, 0);
+    near(weight("teat"), fixture.teatMass, "weighed teat");
+    near(weight("barrel"), fixture.mass - fixture.teatMass, "loaded barrel");
     const barrel = archetypeExtent(reader, "y", ["barrel"]);
     const teat = archetypeExtent(reader, "y", ["teat"]);
     near(barrel.low, 0, `${seed} barrel on the table`);

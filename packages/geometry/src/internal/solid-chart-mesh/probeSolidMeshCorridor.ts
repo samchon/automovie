@@ -1,15 +1,11 @@
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
 import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 const orientSolidChart =

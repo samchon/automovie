@@ -1,4 +1,5 @@
 import type { AutoMovieToneMapping } from "./AutoMovieToneMapping";
+import type { IAutoMovieDeliveryFormat } from "./IAutoMovieDeliveryFormat";
 import type { IAutoMovieRenderFrameFormat } from "./IAutoMovieRenderFrameFormat";
 
 /**
@@ -8,7 +9,8 @@ import type { IAutoMovieRenderFrameFormat } from "./IAutoMovieRenderFrameFormat"
  *
  * The pipeline: `N = round(duration * frameFormat.fps)` frames, sampled at `t =
  * i / frameFormat.fps` (rational, not accumulated, for determinism), each
- * rendered headless to an sRGB image, then encoded by `ffmpeg -framerate fps
+ * rendered headless to an sRGB image, then encoded as `delivery` states, or
+ * without one by `ffmpeg -framerate fps
  * -c:v libx264 -pix_fmt yuv420p -crf crf -bf 0 -vf scale=w=width:h=height:
  * out_color_matrix=bt709:out_range=full -color_primaries bt709 -color_trc
  * iec61966-2-1 -colorspace bt709 -color_range pc -r fps -movflags +faststart`:
@@ -43,10 +45,16 @@ export interface IAutoMovieRenderSpec {
    */
   toneMapping: AutoMovieToneMapping;
 
-  /** Video codec; `h264` through libx264 is the only encoder path. */
+  /**
+   * How the film is encoded. Absent, it is the H.264 film the next three fields
+   * describe; present, it holds every encoding setting and they are not read.
+   */
+  delivery?: IAutoMovieDeliveryFormat;
+
+  /** Video codec without a `delivery`: `h264` through libx264. */
   codec: "h264";
 
-  /** Pixel format passed to the encoder; the supported path uses `yuv420p`. */
+  /** Pixel format without a `delivery`: `yuv420p`. */
   pixelFormat: "yuv420p";
 
   /**

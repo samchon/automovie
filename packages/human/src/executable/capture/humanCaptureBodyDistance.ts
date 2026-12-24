@@ -8,6 +8,7 @@ import type {
 
 import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
+import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
 
 /**
  * The fixed camera distance for all whole-body views, in metres.
@@ -39,16 +40,13 @@ export function humanCaptureBodyDistance(
       prepared.jointAxes,
       prepared.restFrames,
     );
+  const poseOf: ReturnType<typeof prepareHumanCapturePose> = prepareHumanCapturePose(prepared);
   let radiusSquared: number = size * size / 4;
   let previous: number = -1;
   for (const frame of frames) {
     if (previous === frame.entryIndex) continue;
     previous = frame.entryIndex;
-    const bones: readonly IAutoMovieResolvedBone[] = resolve({
-      skeleton: prepared.skeleton.id,
-      root: null,
-      joints: [...frame.entry.joints],
-    });
+    const bones: readonly IAutoMovieResolvedBone[] = resolve(poseOf(frame.entry.joints));
     for (const { worldPosition: point } of bones)
       radiusSquared = Math.max(
         radiusSquared,

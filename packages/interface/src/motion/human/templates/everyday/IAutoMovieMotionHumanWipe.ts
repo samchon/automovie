@@ -14,6 +14,9 @@ import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotio
  * needed to reach. Move the patch or the performer nearer if the circle
  * remains beyond reach. The preferred working height is 200 to 250 mm below
  * the elbow (Li, Chang and Zhang 2024, Sensors 24:7056).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWipe {
   /** Parameters. */

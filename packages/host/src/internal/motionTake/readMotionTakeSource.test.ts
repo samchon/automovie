@@ -20,9 +20,10 @@ const ESBUILD: string = path.resolve(
  * refusal before import from one after it.
  */
 const SOURCE: string = `
+import "@someone/dragon-motions";
 const sway = () => 1;
 globalThis.automovieTakeImports = (globalThis.automovieTakeImports ?? 0) + 1;
-export function createMotionTakeSource() {
+export default function () {
   return {
     assets: ["media/cue.json"],
     bindings: [{ id: "motions:sway", version: "2.0.0", value: sway }],
@@ -38,13 +39,17 @@ declare global {
 }
 
 describe("readMotionTakeSource", () => {
-  test("measures the source graph, installed identities and assets, then imports the fixed export", async () => {
+  test("measures the source graph, installed identities and assets, then imports the default export", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const read: IMotionTakeSourceRecord = await readMotionTakeSource(
         root,
         "src/take.mjs",
       );
       assert.equal(globalThis.automovieTakeImports, 1);
+      assert.deepEqual(read.source, {
+        module: "src/take.mjs",
+        export: "default",
+      });
       assert.deepEqual(read.provenance, {
         files: [
           { path: "media/cue.json", sha256: sha256("{}") },
@@ -52,8 +57,8 @@ describe("readMotionTakeSource", () => {
           { path: "tsconfig.json", sha256: sha256("{}") },
         ],
         providers: [
-          { id: "npm:@automovie/compiler", version: "1.0.0" },
-          { id: "npm:@automovie/motions", version: "1.1.0" },
+          { id: "npm:@someone/dragon-motions", version: identity(DRAGON) },
+          { id: "npm:@someone/wings", version: identity(WINGS) },
           { id: "motions:sway", version: "2.0.0" },
         ],
         seeds: [
@@ -68,29 +73,37 @@ describe("readMotionTakeSource", () => {
     });
   });
 
-  test("adds the lockfile identity of the production's workspace", async () => {
+  test("opens a take recorded by versions and lockfile, and keeps its form", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await fs.writeFile(
         path.join(root, "pnpm-workspace.yaml"),
         "packages: []\n",
       );
-      await fs.writeFile(
-        path.join(root, "pnpm-lock.yaml"),
-        "lockfileVersion: '9.0'\n",
-      );
-      const read: IMotionTakeSourceRecord = await readMotionTakeSource(
+      await fs.writeFile(path.join(root, "pnpm-lock.yaml"), "a\n");
+      const first: IMotionTakeSourceRecord = await readMotionTakeSource(
         root,
         "src/take.mjs",
       );
+      const providers: IAutoMovieMotionTake["provenance"]["providers"] = [
+        { id: "npm:@someone/wings", version: "1.1.0" },
+        { id: "npm:@someone/dragon-motions", version: "1.0.0" },
+        { id: "install:pnpm-lock", version: sha256("a\n") },
+        { id: "motions:sway", version: "2.0.0" },
+      ];
+      const saved: Pick<IAutoMovieMotionTake, "source" | "provenance"> = {
+        source: first.source,
+        provenance: { ...first.provenance, providers },
+      };
       assert.deepEqual(
-        read.provenance.providers.filter(({ id }) => id.startsWith("install:")),
-        [
-          {
-            id: "install:pnpm-lock",
-            version: sha256("lockfileVersion: '9.0'\n"),
-          },
-        ],
+        (await readMotionTakeSource(root, "src/take.mjs", saved)).provenance
+          .providers,
+        providers,
       );
+
+      await fs.writeFile(path.join(root, "pnpm-lock.yaml"), "b\n");
+      await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
+        message: `take-provenance: install:pnpm-lock changed since save from ${sha256("a\n")} to ${sha256("b\n")}`,
+      });
     });
   });
 
@@ -100,67 +113,54 @@ describe("readMotionTakeSource", () => {
         root,
         "src/take.mjs",
       );
-      const saved: Pick<IAutoMovieMotionTake, "source" | "provenance"> = save(
-        "src/take.mjs",
-        first,
-      );
-      await readMotionTakeSource(root, "src/take.mjs", saved);
+      await readMotionTakeSource(root, "src/take.mjs", first);
 
       await fs.writeFile(
         path.join(root, "tsconfig.json"),
         '{"compilerOptions":{}}',
       );
       const imports: number | undefined = globalThis.automovieTakeImports;
-      await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
-        message:
-          "take-provenance: files[tsconfig.json].sha256 changed since save",
+      await assert.rejects(readMotionTakeSource(root, "src/take.mjs", first), {
+        message: `take-provenance: files[tsconfig.json].sha256 changed since save from ${sha256("{}")} to ${sha256('{"compilerOptions":{}}')}`,
       });
       assert.equal(globalThis.automovieTakeImports, imports);
     });
   });
 
-  test("refuses a saved take whose source, export or installed versions differ", async () => {
+  test("refuses a saved take whose source, export or installed bytes differ", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const first: IMotionTakeSourceRecord = await readMotionTakeSource(
         root,
         "src/take.mjs",
       );
       await assert.rejects(
-        readMotionTakeSource(
-          root,
-          "src/other.mjs",
-          save("src/take.mjs", first),
-        ),
+        readMotionTakeSource(root, "src/other.mjs", first),
         {
           message:
             "take-provenance: independently selected source differs from the saved source",
         },
       );
-      const saved: Pick<IAutoMovieMotionTake, "source" | "provenance"> = save(
-        "src/take.mjs",
-        first,
-      );
-      saved.source.export = "createOther";
-      await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
-        message:
-          "take-provenance: independently selected source differs from the saved source",
-      });
-      const older: IMotionTakeSourceRecord = {
-        ...first,
-        provenance: {
-          ...first.provenance,
-          providers: first.provenance.providers.map((provider) =>
-            provider.id === "npm:@automovie/motions"
-              ? { ...provider, version: "1.0.0" }
-              : provider,
-          ),
-        },
-      };
       await assert.rejects(
-        readMotionTakeSource(root, "src/take.mjs", save("src/take.mjs", older)),
+        readMotionTakeSource(root, "src/take.mjs", {
+          ...first,
+          source: { ...first.source, export: "createOther" },
+        }),
         {
           message:
-            "take-provenance: installed dependency versions or lockfile changed since save",
+            "Motion take source src/take.mjs must export the function createOther its saved take names",
+        },
+      );
+
+      // The same version of a package the take reaches only through another.
+      const wings: IPackage = {
+        ...WINGS,
+        "index.js": WINGS["index.js"].replace("1", "2"),
+      };
+      await install(root, wings);
+      await assert.rejects(
+        readMotionTakeSource(root, "src/take.mjs", first),
+        {
+          message: `take-provenance: npm:@someone/wings changed since save from ${identity(WINGS)} to ${identity(wings)}`,
         },
       );
     });
@@ -177,7 +177,7 @@ describe("readMotionTakeSource", () => {
     });
   });
 
-  test("refuses a source without the fixed export", async () => {
+  test("refuses a source that exports no function", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await fs.writeFile(
         path.join(root, "src", "other.mjs"),
@@ -185,21 +185,47 @@ describe("readMotionTakeSource", () => {
       );
       await assert.rejects(readMotionTakeSource(root, "src/other.mjs"), {
         message:
-          "Motion take source src/other.mjs must export createMotionTakeSource()",
+          "Motion take source src/other.mjs must default-export the function that builds its take",
       });
     });
   });
 });
 
-/** The part of a saved take the read verifies: its selected source and provenance. */
-function save(
-  module: string,
-  read: IMotionTakeSourceRecord,
-): Pick<IAutoMovieMotionTake, "source" | "provenance"> {
-  return {
-    source: { module, export: "createMotionTakeSource" },
-    provenance: read.provenance,
-  };
+/** The two files of an installed fixture package. */
+interface IPackage {
+  "index.js": string;
+  "package.json": string;
+}
+
+const DRAGON: IPackage = {
+  "index.js": 'exports.fly = require("@someone/wings");\n',
+  "package.json":
+    '{"name":"@someone/dragon-motions","version":"1.0.0","dependencies":{"@someone/wings":"1.1.0"}}',
+};
+const WINGS: IPackage = {
+  "index.js": "module.exports = 1;\n",
+  "package.json": '{"name":"@someone/wings","version":"1.1.0"}',
+};
+
+/** The identity a take records of a package: its version and its files. */
+function identity(pack: IPackage): string {
+  const { version } = JSON.parse(pack["package.json"]) as { version: string };
+  return `${version} sha256:${sha256(
+    JSON.stringify(
+      Object.entries(pack).map(([file, text]): string[] => [
+        file,
+        sha256(text),
+      ]),
+    ),
+  )}`;
+}
+
+async function install(root: string, pack: IPackage): Promise<void> {
+  const { name } = JSON.parse(pack["package.json"]) as { name: string };
+  const folder: string = path.join(root, "node_modules", ...name.split("/"));
+  await fs.mkdir(folder, { recursive: true });
+  for (const [file, text] of Object.entries(pack))
+    await fs.writeFile(path.join(folder, file), text);
 }
 
 function sha256(text: string): string {
@@ -223,21 +249,8 @@ async function withProduction(
     await fs.writeFile(path.join(root, "src", "take.mjs"), SOURCE);
     await fs.mkdir(path.join(root, "media"));
     await fs.writeFile(path.join(root, "media", "cue.json"), "{}");
-    for (const [name, version] of [
-      ["@automovie/compiler", "1.0.0"],
-      ["@automovie/motions", "1.1.0"],
-    ] as const) {
-      const folder: string = path.join(
-        root,
-        "node_modules",
-        ...name.split("/"),
-      );
-      await fs.mkdir(folder, { recursive: true });
-      await fs.writeFile(
-        path.join(folder, "package.json"),
-        JSON.stringify({ name, version }),
-      );
-    }
+    await install(root, DRAGON);
+    await install(root, WINGS);
     await fs.symlink(
       await fs.realpath(ESBUILD),
       path.join(root, "node_modules", "esbuild"),

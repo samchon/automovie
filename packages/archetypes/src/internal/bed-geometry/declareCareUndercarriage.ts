@@ -1,0 +1,273 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelOutlinePoint,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { BED_CORNERS } from "./BED_CORNERS";
+import type { ICareUndercarriage } from "./ICareUndercarriage";
+import type { IDeclareCareUndercarriageProps } from "./IDeclareCareUndercarriageProps";
+
+type Dimension = AutoMovieArchetypeBed.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** The two columns and the end each stands toward. */
+const COLUMNS = [
+  ["head", -1],
+  ["foot", 1],
+] as const;
+
+/**
+ * Four swivel casters under a chassis whose two columns raise the litter. A
+ * column's outer stage is fixed, its middle one goes half the way and its inner
+ * one the whole way with the litter.
+ */
+export function declareCareUndercarriage(
+  props: IDeclareCareUndercarriageProps,
+): ICareUndercarriage {
+  const { build, track, under, carries } = props;
+  const litter = quantity<Dimension>("litter");
+  const radius: number = build.caster / 2;
+  const underside: number = build.caster + build.casterRoom;
+  const mount: number = build.caster + build.casterRoom / 2;
+  const arm: number = build.casterWidth / 2 + build.casterArm;
+  const plate: number = arm + build.casterArm;
+  // A wheel trails outward at rest and ends where the frame does.
+  const axle: Value = difference(
+    scaled(0.5, quantity<Dimension>("overallLength")),
+    radius,
+  );
+  const pivot: Value = difference(axle, build.casterTrail);
+  const place: Value = scaled(
+    build.columnPlace,
+    quantity<Dimension>("overallLength"),
+  );
+  const raised: Value = difference(litter, build.lowest);
+  const stage: number =
+    build.lowest - under - build.columnFloor;
+  const stages = [
+    { id: "outer", lift: 0 },
+    { id: "middle", lift: 0.5 },
+    { id: "inner", lift: 1 },
+  ].map(({ id, lift }, k) => {
+    const outer: number =
+      build.column - k * (build.columnWall + build.columnPlay);
+    return { id, lift, outer, inner: k === 2 ? 0 : outer - build.columnWall };
+  });
+  const half: Value = sum(track, build.casterWidth / 2);
+  const end: Value = sum(pivot, plate);
+  return {
+    parts: [
+      ...BED_CORNERS.flatMap(([k, sx, , sz]): Node<IAutoMovieModelElement>[] => {
+        const side: Value = sum(scaled(sx, track), -sx * arm);
+        return [
+          {
+            id: `caster-${k}`,
+            shape: {
+              type: "strut",
+              radius,
+              from: {
+                part: null,
+                offset: {
+                  x: sum(scaled(sx, track), -build.casterWidth / 2),
+                  y: radius,
+                  z: scaled(sz, axle),
+                },
+              },
+              to: {
+                part: null,
+                offset: {
+                  x: sum(scaled(sx, track), build.casterWidth / 2),
+                  y: radius,
+                  z: scaled(sz, axle),
+                },
+              },
+            },
+            color: build.tyreColor,
+            surface: "rubber",
+          },
+          {
+            id: `mount-${k}`,
+            shape: {
+              type: "cylinder",
+              radius: plate,
+              height: build.casterRoom / 2,
+            },
+            color: build.frameColor,
+          },
+          {
+            id: `fork-${k}`,
+            shape: {
+              type: "strut",
+              radius: build.casterArm,
+              from: {
+                part: null,
+                offset: { x: side, y: mount, z: scaled(sz, pivot) },
+              },
+              to: {
+                part: null,
+                offset: { x: side, y: radius, z: scaled(sz, axle) },
+              },
+            },
+            color: build.frameColor,
+          },
+        ];
+      }),
+      {
+        id: "chassis",
+        shape: {
+          type: "extrusion",
+          outer: ring(half, end, 0),
+          holes: COLUMNS.map(([, sz]) =>
+            ring(build.column, build.column, scaled(sz, place)),
+          ),
+          depth: build.chassis,
+        },
+        color: build.frameColor,
+      },
+      ...COLUMNS.flatMap(([at]) =>
+        stages.map(
+          ({ id, outer, inner }): Node<IAutoMovieModelElement> => ({
+            id: `column-${id}-${at}`,
+            shape: {
+              type: "tube",
+              segments: 24,
+              stations: [0, stage].map((y) => ({ y, outer, inner })),
+            },
+            color: build.frameColor,
+          }),
+        ),
+      ),
+    ],
+    connections: [
+      ...BED_CORNERS.map(
+        ([k, sx, , sz]): Node<IAutoMovieModelConnection> => ({
+          parent: {
+            part: null,
+            offset: {
+              x: scaled(sx, track),
+              y: underside,
+              z: scaled(sz, pivot),
+            },
+          },
+          child: { part: `mount-${k}`, align: { y: "max" } },
+        }),
+      ),
+      {
+        // The outline lies in the floor's plane, its depth downward.
+        parent: { part: null, offset: { y: underside }, turn: { x: 90 } },
+        child: { part: "chassis", align: { z: "max" } },
+      },
+      ...COLUMNS.flatMap(([at, sz]) =>
+        stages.map(
+          ({ id, lift }): Node<IAutoMovieModelConnection> => ({
+            parent: {
+              part: null,
+              offset: {
+                y: sum(build.columnFloor, scaled(lift, raised)),
+                z: scaled(sz, place),
+              },
+            },
+            child: { part: `column-${id}-${at}`, align: { y: "min" } },
+          }),
+        ),
+      ),
+    ],
+    joints: [
+      {
+        id: "lift",
+        kind: "slider",
+        at: { part: null, facing: UP },
+        travel: difference(build.highest, litter),
+        reverse: raised,
+        carries: [
+          ...COLUMNS.map(([at]) => `column-inner-${at}`),
+          ...carries,
+        ],
+        rides: null,
+      },
+      {
+        id: "liftStage",
+        kind: "slider",
+        at: { part: null, facing: UP },
+        follows: { type: "ratio", id: "lift", ratio: 0.5 },
+        carries: COLUMNS.map(([at]) => `column-middle-${at}`),
+        rides: null,
+      },
+      ...BED_CORNERS.flatMap(
+        ([k, sx, , sz]): Node<
+          IAutoMovieModelJoint<AutoMovieArchetypeBed.CareJoint>
+        >[] => [
+          {
+            id: `caster${k}Swivel`,
+            kind: "hinge",
+            at: {
+              part: `mount-${k}`,
+              align: { y: "max" },
+              facing: {
+                out: { x: 0, y: 1, z: 0 },
+                along: { x: 0, y: 0, z: sz },
+              },
+            },
+            // Half a turn each way: the two ends meet.
+            travel: 180,
+            reverse: 180,
+            carries: [`mount-${k}`, `fork-${k}`],
+            rides: null,
+          },
+          {
+            id: `caster${k}Roll`,
+            kind: "crank",
+            at: {
+              part: null,
+              offset: {
+                x: scaled(sx, track),
+                y: radius,
+                z: scaled(sz, axle),
+              },
+              facing: {
+                out: { x: 1, y: 0, z: 0 },
+                along: { x: 0, y: 0, z: 1 },
+              },
+            },
+            carries: [`caster-${k}`],
+            rides: `caster${k}Swivel`,
+          },
+        ],
+      ),
+    ],
+  };
+}
+
+/** A slide straight up. */
+const UP = {
+  out: { x: 0, y: 0, z: 1 },
+  along: { x: 0, y: 1, z: 0 },
+} as const;
+
+/** A rectangle about the place `z` along the bed. */
+function ring(
+  x: Value,
+  length: Value,
+  z: Value,
+): Node<IAutoMovieModelOutlinePoint>[] {
+  return (
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const
+  ).map(([sx, sz]) => ({
+    x: scaled(sx, x),
+    y: sum(z, scaled(sz, length)),
+  }));
+}

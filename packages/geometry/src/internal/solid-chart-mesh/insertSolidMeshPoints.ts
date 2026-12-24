@@ -1,12 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { IInsertSolidMeshPointsBoundary } from "./IInsertSolidMeshPointsBoundary";
@@ -15,6 +9,8 @@ import { incircleSolidChart } from "./incircleSolidChart";
 import { insertSolidMeshPointsAdmitted } from "./insertSolidMeshPointsAdmitted";
 import { insertSolidMeshPointsDescribe } from "./insertSolidMeshPointsDescribe";
 import { insertSolidMeshPointsSide } from "./insertSolidMeshPointsSide";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

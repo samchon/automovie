@@ -10,6 +10,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 
 const LOCATION = {
@@ -46,6 +47,60 @@ function near(
 }
 
 describe("AutoMovieArchetypeTableKnife", (): void => {
+  test("rounds the tip from the edge to the back and thins the blade to its edge, at the author's sizes too", (): void => {
+    for (const own of [
+      { model: "robertWelch" },
+      {
+        length: 0.21,
+        blade: 0.11,
+        bladeWidth: 0.02,
+        bladeThickness: 0.0015,
+        mass: 0.07,
+      },
+    ] as const) {
+      const declaration = AutoMovieArchetypeTableKnife.create({
+        location: LOCATION,
+        gripDiameter: TOOL_INPUTS.knife.gripDiameter,
+        ...own,
+      });
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const size = publication.model.dimensions;
+      for (const [name, value] of Object.entries(own))
+        if (name !== "model") assert.equal(size[name], value, name);
+      const count = crossedFaces(declaration);
+      /** Faces met across the blade, by shares of its width from the tip and edge. */
+      const across = (down: number, back: number, x = 0.01): number => {
+        const y: number = size.length! - down * size.bladeWidth!;
+        const z: number = (0.5 - back) * size.bladeWidth!;
+        return count(["blade"], { x: -x, y, z }, { x, y, z });
+      };
+      assert.ok(across(1.5, 0.1) >= 2, "the edge runs straight below the tip");
+      assert.equal(across(0.1, 0.1), 0, "the edge has curved away at the tip");
+      assert.ok(across(0.1, 0.9) >= 2, "the back runs on to the tip");
+      // A quarter of the back's thickness off the middle lies in the back only.
+      const quarter: number = 0.25 * size.bladeThickness!;
+      const beside = (back: number): number => {
+        const y: number = size.length! - 2 * size.bladeWidth!;
+        const z: number = (0.5 - back) * size.bladeWidth!;
+        return count(["blade"], { x: quarter, y, z }, { x: 0.01, y, z });
+      };
+      assert.equal(beside(0.9), 1, "a ray from inside the back leaves it once");
+      assert.equal(beside(0.1), 0, "it starts beside the thin edge");
+    }
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeTableKnife.create({
+        location: LOCATION,
+        gripDiameter: TOOL_INPUTS.knife.gripDiameter,
+        model: "eichenlaub",
+        blade: 0.015,
+      }),
+    );
+    assert.ok(
+      !refused.success &&
+        refused.errors.some(({ reason }) => reason.includes("straight edge")),
+    );
+  });
+
   test("draws each read knife whole, its blade beyond the handle", (): void => {
     for (const [model, length, blade, width, mass] of KNIVES) {
       const publication = requireArchetypeFixture(

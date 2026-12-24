@@ -26,6 +26,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param props The window, the bed and the bouncing.
    * @returns The trampoline bout declaration.
+   * @todo Waits for a flight between two supports that a law of the bed's spring carries.
+   *   Then this declaration plays as it stands; today the compiler refuses it.
    */
   export function bounce<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFlight.IBounce<Instant>, "phases">,
@@ -41,6 +43,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param props The anchor, cord, window and velocity.
    * @returns The tethered fall declaration.
+   * @todo Waits for a flight between two supports that a law of the cord's spring carries.
+   *   Then this declaration plays as it stands; today the compiler refuses it.
    */
   export function tether<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFlight.ITether<Instant>, "phases">,
@@ -53,6 +57,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param props The launch, instants, landing part, surface and postures.
    * @returns The impact declaration.
+   * @todo Waits for a flight between two supports that a law of a stated velocity carries.
+   *   Then this declaration plays as it stands; today the compiler refuses it.
    */
   export function impact<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFlight.IImpact<Instant>, "phases">,
@@ -68,6 +74,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param props The seat, push and instants.
    * @returns The leap declaration.
+   * @todo Waits for a flight between two supports that a law of the moving seat carries.
+   *   Then this declaration plays as it stands; today the compiler refuses it.
    */
   export function leap<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFlight.ILeap<Instant>, "phases">,
@@ -126,6 +134,9 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The exit velocity, the drag, the canopy or line, the landing,
    *   the postures and the instants.
    * @returns The fall declaration.
+   * @todo Waits, for its `line` alone, for a law that carries a falling body on a
+   *   taut line. Then a fall with a line plays as it stands; today the compiler
+   *   refuses it.
    */
   export function fall<Instant extends string>(
     props: IAutoMovieMotionHumanFlight.IFall<Instant>,

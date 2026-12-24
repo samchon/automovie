@@ -3,11 +3,11 @@ import type {
   IAutoMovieCurveLengthMeasurement64,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieViewSection,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { length as sectionLength } from "../engineViewSectionConic/length";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /**
  * Measure two target refinements of the same mapped source.

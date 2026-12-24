@@ -1,75 +1,62 @@
-import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISingleGate } from "./ISingleGate";
 import type { ISinglePlacement } from "./ISinglePlacement";
 
+/**
+ * Place a camera of fixed rotation so that the points touch the gate's upper
+ * and lower edges and are centred on its column in the picture.
+ *
+ * Gaffer 1ed7cca1bb0f src/GafferScene/FramingConstraint.cpp:265–332,503–562:
+ * each edge is a plane, moved to its limiting point. The two planes meet at the
+ * camera's height and depth, whatever the depths of the points are. The outer
+ * points in the picture then depend on the sideways place, so that place is the
+ * root of a function which falls strictly and is linear while the same two
+ * points stay outermost.
+ */
 export function fitSingle(
   input: Pick<ISinglePlacement, "points" | "projection">,
   gate: ISingleGate,
 ): IAutoMovieResolvedCamera | null {
   const { points, projection: p } = input;
-  const { rotation, inverse, axis, upper, lower, centre } = gate;
+  const { rotation, inverse, upper, lower, centre } = gate;
   if (points.length < 2) return null;
   const base: IAutoMovieVector3 = points[0]!;
-  // Compare world dot products before rounding the difference or rotation.
-  function sameDepth(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-    return a === b || AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
-      [axis.x, a.x], [axis.y, a.y], [axis.z, a.z],
-      [-axis.x, b.x], [-axis.y, b.y], [-axis.z, b.z],
-    ]) === 0;
-  }
-
-  // Gaffer 1ed7cca1bb0f src/GafferScene/FramingConstraint.cpp:265–332,503–562.
-  // The authored edges define two planes. Translate each to its limiting
-  // joint, then intersect them without changing the lens or clip distances.
-  const count: number = points.length;
-  const offsets: Float64Array = new Float64Array(count);
-  const depths: Float64Array = new Float64Array(count);
-  let left: number = 0;
-  let right: number = 0;
-  let high: number = 0;
-  let low: number = 0;
-  for (let i: number = 0; i < count; ++i) {
-    const site: IAutoMovieVector3 = points[i]!;
-    const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(inverse,
-      AutoMovieGeometryVector3.subtract(site, base));
-    const z: number = sameDepth(site, base) ? 0 : local.z;
-    const offset: number = local.x + centre * z;
-    // Own-arithmetic overflow check on oblique ray projection.
-    if (Math.abs(offset) === Infinity) return null;
-    offsets[i] = offset;
-    depths[i] = z;
-    if (offset < offsets[left]! || (offset === offsets[left] && z > depths[left]!)) left = i;
-    if (offset > offsets[right]! || (offset === offsets[right] && z > depths[right]!)) right = i;
-    const lowCandidate: number = local.y + lower * z;
-    const highCandidate: number = local.y + upper * z;
-    if (lowCandidate < low) low = lowCandidate;
-    if (highCandidate > high) high = highCandidate;
-  }
+  const locals: readonly IAutoMovieVector3[] = points.map((point): IAutoMovieVector3 =>
+    AutoMovieGeometryQuaternion.rotateVector(inverse, AutoMovieGeometryVector3.subtract(point, base)));
+  const high: number = Math.max(...locals.map(({ y, z }): number => y + upper * z));
+  const low: number = Math.min(...locals.map(({ y, z }): number => y + lower * z));
   const depth: number = (high - low) / (upper - lower);
-  // Gaffer python/GafferSceneTest/FramingConstraintTest.py:250–352.
-  // Equal lateral margins in metres need not center the picture. Require
-  // co-depth horizontal supports and check closer sites against their rays.
-  if (!sameDepth(points[left]!, points[right]!)) return null;
-  const mid: number = offsets[left]! / 2 + offsets[right]! / 2;
-  const half: number = offsets[right]! / 2 - offsets[left]! / 2;
-  const support: number = depth - depths[left]!;
-  if (support < p.near || support > p.far) return null;
-  for (let i: number = 0; i < count; ++i) {
-    const distance: number = depth - depths[i]!;
-    if (distance < p.near || distance > p.far) return null;
-    if (distance < support && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
-      [Math.abs(offsets[i]! - mid), support], [-half, distance],
-    ]) === 1) return null;
+  const distances: readonly number[] = locals.map(({ z }): number => depth - z);
+  if (distances.some((distance): boolean => !(distance >= p.near && distance <= p.far))) return null;
+
+  const columns: readonly number[] = locals.map(({ x }, i): number => x - centre * distances[i]!);
+  let left: number = Math.min(...columns);
+  let right: number = Math.max(...columns);
+  let x: number = left / 2 + right / 2;
+  while (left < right) {
+    let first: number = 0;
+    let last: number = 0;
+    for (let i: number = 1; i < locals.length; ++i) {
+      const slope: number = (locals[i]!.x - x) / distances[i]!;
+      if (slope < (locals[first]!.x - x) / distances[first]!) first = i;
+      if (slope > (locals[last]!.x - x) / distances[last]!) last = i;
+    }
+    const a: number = distances[first]!;
+    const b: number = distances[last]!;
+    // The weighted form of x_a / a + x_b / b − 2 c = x (1 / a + 1 / b).
+    const root: number = (columns[first]! * b + columns[last]! * a) / (a + b);
+    if (root === x) break;
+    if (root > x) left = x;
+    else right = x;
+    const middle: number = left / 2 + right / 2;
+    if (root > left && root < right) x = root;
+    else if (middle > left && middle < right) x = middle;
+    else break;
   }
-  const local: IAutoMovieVector3 = {
-    x: mid - centre * depth,
-    y: high - upper * depth,
-    z: depth,
-  };
   const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(base,
-    AutoMovieGeometryQuaternion.rotateVector(rotation, local));
+    AutoMovieGeometryQuaternion.rotateVector(rotation, { x, y: high - upper * depth, z: depth }));
   // Own-arithmetic overflow check on camera position reconstruction.
   return Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity
     ? null : { position, rotation };

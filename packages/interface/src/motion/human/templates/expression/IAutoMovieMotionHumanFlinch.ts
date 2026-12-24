@@ -27,6 +27,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * all rise to the `stroke` instant and fall to the end on the clock's envelope.
  * A guard or a defence may cancel it from the peak on, a stagger or a knockdown
  * at any time.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanFlinch {
   /** Parameters. */

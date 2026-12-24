@@ -4,6 +4,10 @@ import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
 /**
  * Members that steer by their neighbours in three dimensions: away from the
  * near ones, along with the middle ones and toward the far ones.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionSpacingSteered {
   /** Steering by neighbours. */

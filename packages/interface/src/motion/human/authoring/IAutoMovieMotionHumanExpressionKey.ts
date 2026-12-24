@@ -4,6 +4,9 @@ import type { IAutoMovieExpressionRecipe } from "../../../expression/IAutoMovieE
  * An expression at an instant.
  *
  * @template Instant The instants the enclosing action names.
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanExpressionKey<
   Instant extends string = string,

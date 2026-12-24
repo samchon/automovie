@@ -1,58 +1,107 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A round bar along X, level between two uprights just outside its ends. */
+type Dimension = AutoMovieArchetypePullUpBar.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/**
+ * A round bar along X, level between two uprights.
+ *
+ * Its length is the room between them, and it runs on into each as far as the
+ * upright's axis.
+ *
+ * Each upright stands on a floor plate. With guys, two cables hold the head of
+ * each to anchors in the floor, one ahead of the bar and one behind.
+ */
 export function declarePullUpBar(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypePullUpBar.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePullUpBar.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypePullUpBar.Affordance,
-  AutoMovieArchetypePullUpBar.Dimension
-> {
-  const height = { dimension: "height" } as const;
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const upright = { dimension: "upright" } as const;
-  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  guyed: boolean,
+): IAutoMovieModelDeclaration<AutoMovieArchetypePullUpBar.Affordance, Dimension> {
+  const height = quantity<Dimension>("height");
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("diameter");
+  const upright = quantity<Dimension>("upright");
+  const plate = quantity<Dimension>("plate");
+  const plateThickness = quantity<Dimension>("plateThickness");
+  const guy = scaled(0.5, quantity<Dimension>("guyDiameter"));
+  const radius = scaled(0.5, diameter);
   const uprights = [
-    { name: "left", side: 1 },
-    { name: "right", side: -1 },
+    { name: "left", side: 1, end: "y-max" },
+    { name: "right", side: -1, end: "y-min" },
   ] as const;
+  /** On an upright's axis, one radius outside the length between the two. */
+  const axis = (side: 1 | -1, y: IAutoMovieModelDeclaration.IBind<number, Dimension>): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x: scaled(side * 0.5, length), y },
+    reach: { x: scaled(side, upright) },
+  });
   return {
     type: "model", location: params.location, id: params.id ?? "pullUpBar",
     name: params.kind === "gym" ? "pull-up bar" : "horizontal bar",
     draw,
     parts: [
       {
+        // @todo The bar stays straight under a swing. The engine's elastic rod,
+        // which bends by its load and springs back, replaces this stiff one.
         id: "bar",
         color: "#b8bcc2",
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: { operator: "*", left: -0.5, right: length }, y: height } },
-          to: { part: null, offset: { x: { operator: "*", left: 0.5, right: length }, y: height } },
+          from: axis(-1, height),
+          to: axis(1, height),
         },
       },
-      ...uprights.map(
-        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypePullUpBar.Dimension> => ({
-
+      ...uprights.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
+        {
           id: `upright-${name}`,
           color: "#5a5f66",
           shape: {
             type: "strut",
             radius: upright,
-            from: { part: null, offset: { x: { operator: "*", left: side * 0.5, right: length } }, reach: { x: { operator: "*", left: side, right: upright } } },
-            to: { part: null, offset: { x: { operator: "*", left: side * 0.5, right: length }, y: height }, reach: { x: { operator: "*", left: side, right: upright }, y: radius } },
+            from: axis(side, plateThickness),
+            to: axis(side, sum(height, radius)),
           },
-        }),
-      ),
+        },
+        {
+          id: `plate-${name}`,
+          color: "#5a5f66",
+          shape: { type: "box", width: plate, height: plateThickness, depth: plate },
+        },
+      ]),
     ],
+    connections: uprights.map(({ name, side }) => ({
+      parent: axis(side, 0),
+      child: { part: `plate-${name}`, align: { y: "min" as const } },
+    })),
+    lines: guyed
+      ? uprights.flatMap(({ name, side }) =>
+          ([["front", 1], ["rear", -1]] as const).map(([way, ahead]): Node<IAutoMovieModelLine> => ({
+            id: `guy-${name}-${way}`,
+            color: "#8b9096",
+            radius: guy,
+            from: { part: `upright-${name}`, align: { y: "max" } },
+            to: {
+              part: null,
+              offset: {
+                x: scaled(side * 0.5, quantity<Dimension>("guySpan")),
+                y: guy,
+                z: scaled(ahead * 0.5, quantity<Dimension>("guyDepth")),
+              },
+            },
+          })))
+      : [],
     sites: [
       {
         id: "bar",
@@ -67,6 +116,8 @@ export function declarePullUpBar(
         aperture: diameter,
       },
     ],
-    physics: { mass, material: "steel" },
+    // Each post carries the full thickness of the bar's end.
+    relations: uprights.map(({ name, end }) => ({ type: "inside", things: [{ part: "bar", end }], of: `upright-${name}` } as const)),
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

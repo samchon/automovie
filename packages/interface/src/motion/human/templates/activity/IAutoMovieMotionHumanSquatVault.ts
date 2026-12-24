@@ -21,6 +21,9 @@
  * depth farther along the heading. A landing that lies no farther ahead than
  * the push-off is refused: no flight carries the body over the box to it.
  * Events: `handsDown`, `tucked` (the push-off), `touchdown`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSquatVault {
   /** Parameters. */

@@ -10,8 +10,8 @@ export namespace IAutoMoviePrepareBicubicAtlasBoundary64 {
   /**
    * Canonical curves, coefficient equivalences and complete edge uses. A side
    * without an explicit binding can inherit one oriented interval from a
-   * complete-edge peer with the same four control IDs. Its legacy normal fan
-   * stays separate from explicitly authored fans.
+   * complete-edge peer with the same four control IDs. Its normal fan stays
+   * separate from explicitly authored fans.
    *
    * Identity comes from declared IDs and phase keys. Position comparisons
    * qualify those relations. Consistent restricted nets on different named
@@ -30,8 +30,8 @@ export namespace IAutoMoviePrepareBicubicAtlasBoundary64 {
     authorities: Map<string, readonly number[]>;
 
     /**
-     * PatchID:side keys to explicit borrowed bindings or newly transported
-     * legacy bindings. Unbound sides without a declared complete-edge peer have
+     * PatchID:side keys to explicit borrowed bindings or newly transported ones.
+     * Unbound sides without a declared complete-edge peer have
      * no entry.
      */
     bindings: Map<string, IAutoMoviePrepareBicubicAtlasBoundary64Binding>;

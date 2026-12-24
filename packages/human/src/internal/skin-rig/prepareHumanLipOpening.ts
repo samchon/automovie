@@ -4,35 +4,36 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
  * Prepare the common lip paths for speech and jaw opening.
  *
  * Use the carried central and corner displacements for speech. Model
- * the two free edges together, as in VocalTractLab's lip construction
- * (backend df30392f, VocalTract.cpp L2983-3008; Birkholz 2013,
- * doi:10.1371/journal.pone.0060603).
+ * the two free edges together by their centres and corners, as in Birkholz
+ * 2013 (doi:10.1371/journal.pone.0060603).
  *
- * Source: the registered HM08 `faceunits01` jawOpen target (CC0) at the central
- * free edges and both commissures.
- * Derived: the sagittal similarity mapping the lower centre's shift to
- * the incisor's travel also carries the upper centre and the corner.
- * Average both sides in one half-face frame for a symmetric opening.
- * Without a donor opening, interpolate from the fixed maxilla to the
- * moving mandible, meeting halfway at the commissures.
+ * An opening turns the centre of the lower lip with the mandible and sinks it
+ * past that turn, leaves the centre of the upper lip on the maxilla and moves
+ * the corners by their shares of the lower lip's travel (`HUMAN_LIP_OPENING`). Speech without carried lips interpolates from the
+ * maxilla to the mandible, meeting halfway at the commissures.
  *
- * ESTIMATE: use the lateral share of each resting half-lip as the
- * parameter of a rational quadratic. The two central controls share
- * one sagittal displacement. Narrowing is odd.
- * The lower lip turns through the jaw angle from the free edge to
- * the vermilion border. The influence fades to the donor by the subnasale
+ * From centre to corner each half-lip follows one cubic Hermite in its
+ * resting lateral share. It leaves the centre with zero slope, so the two
+ * halves join smoothly, and ends with the slope of `HUMAN_LIP_OPENING`.
+ *
+ * ESTIMATE: narrowing is odd and linear in the lateral share.
+ * What the lower lip sinks past the mandible changes linearly from the free
+ * edge to the vermilion border and stays the same below it. The influence fades to the donor by the subnasale
  * and menton and over a half-width into each cheek, with zero end slopes.
  * These ranges do not model individual lip stiffness.
  *
  * Inputs use metres except for the mouth's dimensions in millimetres.
  * Include all skin in the path, even on the fixed maxilla. Write the
- * residual before the free lining follows its own rim.
+ * residual before the free lining follows its own rim. `near` names the lip of
+ * a vertex off the rims. A vertex that it leaves out takes the side of the
+ * contact line it lies on.
  */
 export function prepareHumanLipOpening(
   mouth: IAutoMovieHumanOralAnatomy,
@@ -42,6 +43,7 @@ export function prepareHumanLipOpening(
   lining: Uint8Array,
   include: (v: number) => void,
   pivot: readonly number[] = [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0],
+  near: Int8Array = sides,
 ): (
   motion: IHumanJawRig.IMotion,
   carried: Float64Array,
@@ -98,7 +100,7 @@ export function prepareHumanLipOpening(
   const sampleSlot: Int32Array = new Int32Array(sides.length).fill(-1);
   const sampleUpperList: number[] = [];
   const sampleWeightList: number[] = [];
-  const sampleLagList: number[] = [];
+  const sampleDepthList: number[] = [];
   const sampleLateralList: number[] = [];
   const sampleCornerList: number[] = [];
   const rear: number = mouth.front - width;
@@ -121,7 +123,8 @@ export function prepareHumanLipOpening(
     if (radial >= 1) continue;
     const contact: number = lipContact(z);
     const h: number = y - contact;
-    const upper: boolean = sides[v] === 0 ? h >= 0 : sides[v] === 1;
+    const side: number = sides[v] !== 0 ? sides[v]! : near[v]!;
+    const upper: boolean = side === 0 ? h >= 0 : side === 1;
     const height: number = upper ? mouth.upper : mouth.lower;
     const end: number = upper ? high - contact : contact - low;
     const offset: number = Math.abs(h);
@@ -134,48 +137,54 @@ export function prepareHumanLipOpening(
     const t: number = u >= 1
       ? z / width
       : Math.sign(z) * (1 - (distance * u * (2 - u)) / width);
-    // VocalTractLab elliptical lip contour (Birkholz 2013): open height
-    // follows sqrt(1 - s^2), matching Luna's measured SKM_Face.dna lateral
-    // opening (0.850 at s=0.5, 0.360 at s=0.94 vs 0.164 for the old rational
-    // quadratic) while the Hermite corner blend keeps finite slope at s = 1.
+    // Cubic Hermite from 0 at the centre, level, to 1 at the corner.
     const s: number = Math.abs(t);
-    const corner: number = 1 - Math.sqrt(Math.max(0, 1 - s * s));
+    const corner: number =
+      s * s * (3 - 2 * s + HUMAN_LIP_OPENING.slope * (s - 1));
     sampleSlot[v] = sampleWeightList.length;
     sampleUpperList.push(upper ? 1 : 0);
     sampleWeightList.push(fade(radial) * fade(extent));
     sampleLateralList.push(t);
     sampleCornerList.push(corner);
-    // Fade the lower lip's soft-tissue lag smoothly to zero across the lower
-    // vermilion height (`0 >= h >= -height`) so the sublabial hollow and chin
-    // pad follow the exact rigid mandible turn about `pivot` with 0.000 mm
-    // discrepancy against both the attached lower gum and rigid chin.
-    sampleLagList.push(upper ? 1 : fade(Math.min(1, Math.max(0, -h / height))));
+    // Depth below the free edge, one at the vermilion border.
+    sampleDepthList.push(upper ? 0 : Math.min(1, Math.max(0, -h / height)));
     include(v);
   }
   const sampleUpper: Uint8Array = Uint8Array.from(sampleUpperList);
   const sampleWeight: Float64Array = Float64Array.from(sampleWeightList);
-  const sampleLag: Float64Array = Float64Array.from(sampleLagList);
+  const sampleDepth: Float64Array = Float64Array.from(sampleDepthList);
   const sampleLateral: Float64Array = Float64Array.from(sampleLateralList);
   const sampleCorner: Float64Array = Float64Array.from(sampleCornerList);
   const pivotX: number = pivot[0]!;
   const pivotY: number = pivot[1]!;
+  const centreX: number = lowerCentre >= 0 ? positions[3 * lowerCentre]! : 0;
+  const centreY: number = lowerCentre >= 0 ? positions[3 * lowerCentre + 1]! : 0;
   type Apply = ReturnType<ReturnType<typeof prepareHumanLipOpening>>;
   return (motion: IHumanJawRig.IMotion, carried: Float64Array): Apply => {
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
     const opening: boolean = motion.channel === "jawOpen";
-    // Measured lip-follow shares of the lower incisor's excursion under
-    // `CTRL_expressions.jawOpen = 1` on MetaHuman SKM_Face.dna:
-    // lower lip follows (0.927, 0.947),
-    // upper lip pulls down (0, 0.045), commissures follow (0.521, 0.386) and
-    // narrow inward by 0.054 of the incisor chord.
-    const chord: number = Math.hypot(retreat, fall);
-    let lowerX: number = opening ? 0.927 * retreat : retreat;
-    let lowerY: number = opening ? 0.947 * fall : fall;
+    const { corner: [forward, up, outward], edge, border } = HUMAN_LIP_OPENING;
+    const rad: number = opening ? (motion.flexion * Math.PI) / 180 : 0;
+    const rotSin: number = Math.sin(rad);
+    const rotCos: number = Math.cos(rad) - 1;
+    const travel: number = Math.hypot(retreat, fall);
+    /** Shift of the opening lower lip in the median plane, from its place. */
+    function sink(x: number, y: number, depth: number): [forward: number, up: number] {
+      // The mandible flexes about -Z through `pivot` and slides with its condyles.
+      const rx: number = x - pivotX;
+      const ry: number = y - pivotY;
+      return [
+        rx * rotCos + ry * rotSin + motion.residual[0] + travel * (edge[0] + depth * (border[0] - edge[0])),
+        ry * rotCos - rx * rotSin + motion.residual[1] + travel * (edge[1] + depth * (border[1] - edge[1])),
+      ];
+    }
+    let [lowerX, lowerY]: [number, number] = opening && lowerCentre >= 0
+      ? sink(centreX, centreY, 0) : [retreat, fall];
     let upperX: number = 0;
-    let upperY: number = opening ? 0.045 * fall : 0;
-    let cornerX: number = opening ? 0.521 * retreat : retreat / 2;
-    let cornerY: number = opening ? 0.386 * fall : fall / 2;
-    let cornerZ: number = opening ? -0.054 * chord : 0;
+    let upperY: number = 0;
+    let cornerX: number = (opening ? forward : 1 / 2) * lowerX;
+    let cornerY: number = (opening ? up : 1 / 2) * lowerY;
+    let cornerZ: number = opening ? outward * Math.hypot(lowerX, lowerY) : 0;
     if (paired && !opening) {
       lowerX = carried[3 * lowerCentre]!;
       lowerY = carried[3 * lowerCentre + 1]!;
@@ -185,9 +194,6 @@ export function prepareHumanLipOpening(
       cornerY = (carried[3 * right + 1]! + carried[3 * left + 1]!) / 2;
       cornerZ = (carried[3 * right + 2]! - carried[3 * left + 2]!) / 2;
     }
-    const rad: number = opening ? (motion.flexion * Math.PI) / 180 : 0;
-    const rotSin: number = Math.sin(rad);
-    const rotCos: number = Math.cos(rad) - 1;
     const upperDX: number = cornerX - upperX;
     const upperDY: number = cornerY - upperY;
 
@@ -210,19 +216,7 @@ export function prepareHumanLipOpening(
       } else {
         let baseX: number = lowerX;
         let baseY: number = lowerY;
-        if (opening) {
-          // Exact 2D rigid mandible rotation about `pivot` (-Z flexion): matches
-          // `placeJaw(1)` on both X and Y regardless of chin protrusion (x - x_inc)
-          // or sublabial height (y - y_inc), eliminating the vertical squish step
-          // where the attached lower gum hands off to the chin pad.
-          const rx: number = rest[0]! - pivotX;
-          const ry: number = rest[1]! - pivotY;
-          const rigidX: number = rx * rotCos + ry * rotSin;
-          const rigidY: number = -rx * rotSin + ry * rotCos;
-          const lag: number = sampleLag[slot]!;
-          baseX = rigidX + lag * (lowerX - rigidX);
-          baseY = rigidY + lag * (lowerY - rigidY);
-        }
+        if (opening) [baseX, baseY] = sink(rest[0]!, rest[1]!, sampleDepth[slot]!);
         dx = baseX + c * (cornerX - baseX);
         dy = baseY + c * (cornerY - baseY);
       }

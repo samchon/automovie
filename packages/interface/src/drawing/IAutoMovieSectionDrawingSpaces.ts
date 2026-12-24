@@ -12,11 +12,14 @@ export namespace IAutoMovieSectionDrawingSpaces {
    * Borrowed validated design and resolved page frame for sectioning selected
    * logical spaces.
    *
-   * DeriveAutoMovieDrawing calls this only for cutting projections, after
-   * validateBuiltEnvironment and AutoMovieCoreDrawing.autoMovieDrawingFrame.
+   * Only a cutting projection needs it, after the environment and the frame are
+   * validated.
    * The lower-level sectioner assumes that referenced boundary elements exist,
    * that the design index matches the environment, and that the frame is
    * usable; it does not revalidate or mutate the authored design.
+   *
+   * @todo Waits for the engine's one root of a scene. Then it takes the
+   *   place of the built environment here.
    */
   export interface IProps {
     /**
@@ -45,8 +48,7 @@ export namespace IAutoMovieSectionDrawingSpaces {
   }
 
   /**
-   * Fresh mutable section regions and the facts
-   * AutoMovieCoreDrawing.deriveAutoMovieDrawing turns into section gaps.
+   * Fresh mutable section regions and the facts that become section gaps.
    *
    * Each bounded cell section with at least three unrounded points becomes one
    * region. Its page-metre polygon is rounded to six decimals before shoelace

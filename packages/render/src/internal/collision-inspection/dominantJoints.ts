@@ -1,6 +1,8 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 
-import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import type { VisitSkinInfluences } from "../skeletal-pose/VisitSkinInfluences";
+import { prepareSkinInfluenceVisit } from "../skeletal-pose/prepareSkinInfluenceVisit";
 
 /**
  * Name the joint with the largest weight of each vertex, from the drawn skin
@@ -9,43 +11,19 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 export function dominantJoints(
   mesh: PosedSkinnedMesh,
 ): ((vertex: number) => string | undefined) | undefined {
-  const indices:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = mesh.geometry.getAttribute("skinIndex");
-  const weights:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = mesh.geometry.getAttribute("skinWeight");
-  const indices1:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = mesh.geometry.getAttribute("skinIndex1");
-  const weights1:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = mesh.geometry.getAttribute("skinWeight1");
+  const visit: VisitSkinInfluences | undefined = prepareSkinInfluenceVisit(
+    mesh.geometry,
+  );
   const bones: THREE.Bone[] | undefined = mesh.skeleton?.bones;
-  if (indices === undefined || weights === undefined || bones === undefined)
-    return undefined;
+  if (visit === undefined || bones === undefined) return undefined;
   return (vertex: number): string | undefined => {
     let best: number = -1;
-    let weight: number = -Infinity;
-    for (let k: number = 0; k < weights.itemSize; ++k) {
-      const w: number = weights.getComponent(vertex, k);
-      if (w > weight) {
-        weight = w;
-        best = indices.getComponent(vertex, k);
-      }
-    }
-    if (indices1 !== undefined && weights1 !== undefined)
-      for (let k: number = 0; k < weights1.itemSize; ++k) {
-        const w: number = weights1.getComponent(vertex, k);
-        if (w > weight) {
-          weight = w;
-          best = indices1.getComponent(vertex, k);
-        }
-      }
+    let largest: number = -Infinity;
+    visit(vertex, (joint: number, weight: number): void => {
+      if (weight <= largest) return;
+      largest = weight;
+      best = joint;
+    });
     const name: string | undefined = bones[best]?.name;
     return name === undefined || name === "" ? undefined : name;
   };

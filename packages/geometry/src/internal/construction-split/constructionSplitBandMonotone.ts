@@ -1,8 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieBlendColumn,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
 
 /**
  * Whether a column with ribbons scaled by `f` advances along its chord.

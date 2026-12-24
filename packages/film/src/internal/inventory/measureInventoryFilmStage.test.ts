@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -9,11 +10,12 @@ import type {
 import type { IFilmStageResult } from "./IFilmStageResult";
 import { measureInventoryFilmStage } from "./measureInventoryFilmStage";
 
+const KERNELS = AutoMovieGeometryFilmGlareKernels;
+
 const SETTINGS: IAutoMovieRenderTargetSettings = {
   width: 1280,
   height: 720,
   pixelRatio: 2,
-  shadows: true,
   shadowType: "pcf",
   toneMapping: "none",
   exposure: 1,
@@ -55,20 +57,35 @@ describe("measureInventoryFilmStage", (): void => {
     );
   });
 
-  test("adds the glare pyramid and kernel pairs, and a quad into each, once a second glares", (): void => {
+  test("adds the glare pyramid, kernel pairs and sum with their quads once a second glares", (): void => {
     const film = measure(
-      { optics: { ev100: 0, toneMapping: "agx", glare: { strength: 0.1 } } },
+      { optics: { ev100: 0, toneMapping: "agx", glare: { strength: 0.1, kernels: KERNELS } } },
       SETTINGS,
     );
-    // Levels 0, 2 and 5: five pyramid targets of 9,820,800 bytes and three
-    // pairs of 62,726,400.
+    // Levels 0, 2 and 5: five pyramid targets of 9,820,800 bytes, three pairs
+    // of 62,726,400 and the sum of 2560 x 1440 pixels of 8 bytes. The sum takes
+    // one quad per kernel.
     assert.deepEqual(
       [film.targets, film.bytes, film.drawCalls, film.triangles],
-      [13, 44_236_800 + 9_820_800 + 62_726_400, 12, 24],
+      [14, 44_236_800 + 9_820_800 + 62_726_400 + 29_491_200, 15, 30],
+    );
+    // One narrow kernel at level 0 needs no pyramid.
+    assert.equal(
+      measure(
+        {
+          optics: {
+            ev100: 0,
+            toneMapping: "agx",
+            glare: { strength: 1, kernels: [{ deviation: 0.001, weight: 5 }] },
+          },
+        },
+        SETTINGS,
+      ).drawCalls,
+      4,
     );
     assert.deepEqual(
       measure(
-        { optics: { ev100: 0, toneMapping: "agx", glare: { strength: 0 } } },
+        { optics: { ev100: 0, toneMapping: "agx", glare: { strength: 0, kernels: KERNELS } } },
         SETTINGS,
       ).bytes,
       44_236_800,
@@ -96,7 +113,7 @@ describe("measureInventoryFilmStage", (): void => {
       [null, null, 1, 2, ["textures", "textureBytes"]],
     );
     const glaring = measure({
-      optics: { ev100: 0, toneMapping: "agx", glare: { strength: 0.2 } },
+      optics: { ev100: 0, toneMapping: "agx", glare: { strength: 0.2, kernels: KERNELS } },
     });
     assert.deepEqual([glaring.drawCalls, glaring.triangles], [null, null]);
     assert.deepEqual(glaring.gaps, [

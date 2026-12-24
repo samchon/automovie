@@ -8,7 +8,7 @@ import type {
  * Four-point homographies compete with symmetric pixel transfer. Absence of a
  * dominant model requires the conditional trial target for the forbidden
  * overlap fraction, not the much weaker best homography's own support ratio. A
- * found forbidden overlap is sufficient refusal evidence and ends the search.
+ * found overlap ends the search.
  */
 
 export namespace IAutoMovieRecoveryHomographyConsensusFitting {

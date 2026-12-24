@@ -11,9 +11,9 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
+  IAutoMovieMaterial,
   IAutoMovieModelProducts,
   IAutoMovieMotionPerformance,
-  IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -60,15 +60,15 @@ export function playgroundTrousers(
           type: "layer",
           dressing,
           layer: garment.subject,
-          band: { joint: "hips", depth: playgroundTrousers.BAND },
+          // The waistband stays up by its fit and slides over the hips as they bend.
+          band: { joint: "hips" },
           // The wearer's displayed body joins the floor here as the cloth follows it.
           colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
           selfCollision: true,
           solver: {
-            // The shortest sewn edge on the fitted trouser mesh is ~7.5 mm;
-            // 240 Hz keeps the XPBD travel number dt*referenceSpeed/l_min <= 1.
-            fixedStepDuration: 1 / 240,
-            maxSteps: 14400,
+            // The implicit cloth is stable at any step, so it takes one for each of 60 frames.
+            fixedStepDuration: 1 / 60,
+            maxSteps: 3600,
             iterations: 10,
             referenceSpeed: 1,
             gravity: AutoMovieGeometryGravity.down(),
@@ -94,7 +94,10 @@ export namespace playgroundTrousers {
    * Development Process", Polymers 17(15) 2013, 2025, doi 10.3390/polym17152013:
    * density and thickness of table 1, and of table 4 the stiffnesses whose
    * simulated trousers came closest to the sewn ones. Bending is the mean of
-   * warp and weft. The study gives no damping. The indexed XPBD edge and
+   * warp and weft as table 2 measured it, 0.356 and 0.093 cN cm. The conversions
+   * beneath it and in table 4 are ten times smaller than that measurement, and a
+   * cloth of this weight would hang over a finger's width like a veil with them.
+   * The study gives no damping. The indexed XPBD edge and
    * dihedral compliances invert the mean warp/weft extensional stiffness and
    * Grinspun equilateral-mesh hinge stiffness (`2 sqrt(3) * bending`).
    */
@@ -105,11 +108,11 @@ export namespace playgroundTrousers {
     warp: 691.472,
     weft: 425.985,
     shear: 89.21,
-    bending: 3.6145e-6,
+    bending: 2.245e-5,
     damping: 0,
     indexed: {
       stretchCompliance: 2 / (691.472 + 425.985),
-      dihedralCompliance: 1 / (2 * Math.sqrt(3) * 3.6145e-6),
+      dihedralCompliance: 1 / (2 * Math.sqrt(3) * 2.245e-5),
     },
   };
 
@@ -126,11 +129,16 @@ export namespace playgroundTrousers {
   export const BAND: number = 0.035;
 
   /** The drawn cloth. */
-  export const FINISH: NonNullable<IAutoMovieRenderSoftPropFrame["finish"]> = {
+  export const MATERIAL: IAutoMovieMaterial = {
     id: "indigo",
+    name: null,
     baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null },
     roughness: 0.8,
     metallic: 0,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+    doubleSided: true,
   };
 
   /** Declare the trousers pattern to a body's tape measures. */
@@ -163,7 +171,7 @@ export namespace playgroundTrousers {
         crotch: { front: tape.crotchFront, back: tape.crotchBack },
         crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
         rise, depth: tape.waistToSeat, band: BAND,
-        left: leg, right: leg, levels: [], darts: [],
+        left: leg, right: leg, levels: [], darts: [], pockets: { front: true, back: true },
         allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
         segments: 8, spacing: 0.03,
       }),

@@ -1,69 +1,52 @@
 import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 
-/** Read source ticks from the showinfo filter after the selection, in PNG order. */
+/**
+ * Read the source ticks of the extracted stills from FFmpeg's `framecrc` list:
+ * the line `#tb 0: numerator/denominator`, and for each frame in PNG order a row
+ * `stream, dts, pts, duration, size, checksum`.
+ *
+ * @param clock The whole list.
+ * @param streamIndex The absolute stream index the extraction mapped.
+ * @param selected The source index of each still.
+ * @reference FFmpeg documentation, the `framecrc` muxer.
+ */
 export function readVideoPresentation(
-  log: string,
+  clock: string,
   streamIndex: number,
   fileSha256: string,
   selected: readonly number[],
 ): IAutoMovieCaptureVideoSource.IPresentation {
-  const maps: number[] = [
-    ...log.matchAll(/^\s+Stream #0:(\d+) -> #0:0\b/gmu),
-  ].map((mapping: RegExpMatchArray): number => Number(mapping[1]));
-  if (maps.length !== 1 || maps[0] !== streamIndex)
+  const bases: RegExpExecArray[] = [...clock.matchAll(/^#tb 0:\s*(\d+)\/(\d+)\s*$/gmu)];
+  const timeBase: readonly [number, number] = [
+    Number(bases[0]?.[1]),
+    Number(bases[0]?.[2]),
+  ];
+  if (
+    bases.length !== 1 ||
+    !timeBase.every((term: number): boolean => Number.isSafeInteger(term) && term > 0)
+  )
     return {
       success: false,
-      reason: "The decoder did not confirm the selected video stream.",
+      reason: "The selected frames do not share one exact decoder time base.",
     };
 
-  let timeBase: readonly [number, number] | undefined;
-  const frames: IAutoMovieCaptureVideoSource.IFrame[] = [];
-  for (const line of log.split(/\r?\n/u)) {
-    const output: string | undefined =
-      /^\[Parsed_showinfo_\d+ @ [^\]]+\]\s+(.*)$/u.exec(line)?.[1];
-    if (output === undefined) continue;
-    const clock: RegExpExecArray | null =
-      /^config in time_base:\s*(\d+)\/(\d+),/u.exec(output);
-    if (clock !== null) {
-      const numerator: number = Number(clock[1]);
-      const denominator: number = Number(clock[2]);
-      if (
-        timeBase !== undefined ||
-        ![numerator, denominator].every(Number.isSafeInteger) ||
-        numerator <= 0 ||
-        denominator <= 0
-      )
-        return {
-          success: false,
-          reason:
-            "The selected frames do not share one exact decoder time base.",
-        };
-      timeBase = [numerator, denominator];
-    }
-    if (!output.startsWith("n:")) continue;
-    const row: RegExpExecArray | null =
-      /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:/u.exec(output);
-    const frame: number | undefined = selected[frames.length];
-    const ticks: number = Number(row?.[2]);
-    if (
-      Number(row?.[1]) !== frames.length ||
-      frame === undefined ||
-      !Number.isSafeInteger(ticks)
-    )
-      return {
-        success: false,
-        reason: "A selected frame has missing or invalid presentation ticks.",
-      };
-    frames.push({ frame, ticks });
-  }
-  if (
-    timeBase === undefined ||
-    frames.length !== selected.length ||
-    frames.length === 0
-  )
+  const rows: string[] = clock
+    .split(/\r?\n/u)
+    .filter((line: string): boolean => line.trim() !== "" && !line.startsWith("#"));
+  if (rows.length !== selected.length || rows.length === 0)
     return {
       success: false,
       reason: "The decoded frame clock does not cover the complete selection.",
     };
+  const frames: IAutoMovieCaptureVideoSource.IFrame[] = [];
+  for (const [index, row] of rows.entries()) {
+    const ticks: string | undefined = /^0,\s*-?\d+,\s*(-?\d+),/u.exec(row)?.[1];
+    if (!Number.isSafeInteger(Number(ticks)))
+      return {
+        success: false,
+        reason: "A selected frame has missing or invalid presentation ticks.",
+      };
+    frames.push({ frame: selected[index]!, ticks: Number(ticks) });
+  }
   return { success: true, fileSha256, streamIndex, timeBase, frames };
 }

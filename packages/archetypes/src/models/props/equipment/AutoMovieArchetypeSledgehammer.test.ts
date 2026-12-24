@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSledgehammer } from "./AutoMovieArchetypeSledgehammer";
 
 const LOCATION = {
@@ -42,6 +43,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
             location: LOCATION,
+            kind: "sledgehammer",
             length,
             head,
             headMass,
@@ -72,6 +74,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     const refused = compiler.model.compile(
       AutoMovieArchetypeSledgehammer.create({
         location: LOCATION,
+        kind: "sledgehammer",
         length: 0.9,
         head: 0.2,
         headMass: 4.5,
@@ -80,12 +83,8 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     );
     assert.equal(refused.success, false);
     assert.ok(
-      refused.errors.some(({ segments }) =>
-        segments.some((segment) =>
-          ["mass", "headMass", "length", "constraints"].includes(
-            String(segment),
-          ),
-        ),
+      refused.errors.some(({ reason }) =>
+        /handle weighs .* less than 800 kg\/m3/.test(reason),
       ),
     );
     assert.doesNotThrow((): unknown =>
@@ -93,6 +92,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         compiler.model.compile(
           AutoMovieArchetypeSledgehammer.create({
             location: LOCATION,
+            kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
             headMass: 4.5,
@@ -109,6 +109,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         AutoMovieArchetypeSledgehammer.create(
           {
             location: LOCATION,
+            kind: "sledgehammer",
             length: 0.9,
             head: 0.2,
             headMass: 3.5,
@@ -204,14 +205,77 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     };
     const face = publication.model.affordances.find(({ id }) => id === "face");
     assert.ok(face !== undefined);
+    const { headHeight, droop } = publication.model.dimensions;
     near(
       face.frame.translation,
-      { x: 0, y: (head.y.low + head.y.high) / 2, z: head.z.high },
-      "the point",
+      { x: 0, y: headHeight! / 2 - droop!, z: head.z.high },
+      "the point, below the middle of the eye",
     );
     assert.ok(
       face.width !== undefined && face.width < head.x.size,
       "a point narrower than the head",
+    );
+  });
+
+  test("bends a pick of the author's sizes down from its eye to a point and a chisel", (): void => {
+    for (const own of [
+      {},
+      {
+        head: 0.7,
+        headWidth: 0.05,
+        headHeight: 0.07,
+        droop: 0.02,
+        handleDiameter: 0.032,
+      },
+    ]) {
+      const declaration = AutoMovieArchetypeSledgehammer.create({
+        location: LOCATION,
+        kind: "pickaxe",
+        length: 0.9,
+        headMass: 3.2,
+        mass: 4.2,
+        ...own,
+      });
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      );
+      const size = publication.model.dimensions;
+      for (const [name, value] of Object.entries(own)) assert.equal(size[name], value, name);
+      const span = archetypeExtent(reader, "z", ["head"]);
+      assert.ok(Math.abs(span.size - size.head!) <= 1e-9);
+      assert.ok(Math.abs(archetypeExtent(reader, "y").low) <= 1e-9, "it stands on its eye");
+      const count = crossedFaces(declaration);
+      const down = (x: number, z: number, top: number): number =>
+        count(["head"], { x, y: top, z }, { x, y: -0.05, z });
+      const near = 0.49 * size.head!;
+      const wide = 0.4 * size.headWidth!;
+      assert.ok(down(0, near, 0.5) >= 2, "the point ends the front arm");
+      assert.equal(down(wide, near, 0.5), 0, "narrower than the head");
+      assert.ok(down(wide, -near, 0.5) >= 2, "the chisel keeps the width");
+      assert.equal(
+        count(
+          ["head"],
+          { x: 0, y: 0.5 * size.headHeight!, z: near },
+          { x: 0, y: 0.5 * size.headHeight!, z: 2 * near },
+        ),
+        0,
+        "both arms have fallen below the middle of the eye",
+      );
+    }
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeSledgehammer.create({
+        location: LOCATION,
+        kind: "pickaxe",
+        length: 0.9,
+        headMass: 3.2,
+        mass: 4.2,
+        droop: 0.06,
+      }),
+    );
+    assert.ok(
+      !refused.success &&
+        refused.errors.some(({ reason }) => /head reaches .* below/.test(reason)),
     );
   });
 });

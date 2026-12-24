@@ -226,9 +226,9 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
    * group nobody supplied.
    */
   const TIERS: IAutoMovieModelLod[] = [
-    { tier: "hero", maxDistance: 2, model: "member-hero" },
-    { tier: "near", maxDistance: 20, model: "member" },
-    { tier: "far", maxDistance: null, model: "member-far" },
+    { tier: "hero", minimumPixels: 200, deadband: 0.1, model: "member-hero" },
+    { tier: "near", minimumPixels: 20, deadband: 0.1, model: "member" },
+    { tier: "far", minimumPixels: 0, deadband: 0, model: "member-far" },
   ];
 
   /** The supplied model groups: the base and its hero group, but no far group. */
@@ -279,25 +279,26 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
    * 2. Heroes compile in slot order at their authored unturned positions, with a
    *    heading quaternion; a quarter heading turns that quaternion a quarter
    *    about +Y.
-   * 3. Anonymous tiers drop the design's declared hero tier and keep the rest in
-   *    order; a tier whose model group is supplied carries the Node digest of
-   *    that group, and every tier carries its runtime model id. A formation
-   *    declaring no tiers draws through one unbounded near tier of its base
-   *    group.
-   * 4. The member radius is the largest tier radius, a tier without one borrowing
-   *    the base group's, then half a metre, and never below a centimetre.
+   * 3. Anonymous members keep every declared tier in order, whatever its name; a
+   *    tier whose model group is supplied carries the Node digest of that group,
+   *    and every tier carries its runtime model id. A formation declaring no
+   *    tiers draws through one unbounded tier of its base group.
+   * 4. The member radius is the largest tier radius: a stated one, or the reach of
+   *    the group's own surface. A tier with neither borrows the base group's, a
+   *    millimetre stays a millimetre, and a base with neither is refused, as is a
+   *    radius of zero.
    * 5. Only terrain reaching the rank's own footprint is snapshotted, in declared
    *    order; a surface beyond it on each of the four sides is dropped.
    * 6. The record's digest is the Node digest of every other field, identical for
    *    identical input and different for another seed, with and without terrain.
-   * 7. Omitted tiers, model groups, radii and terrain compile a record with no
-   *    terrain, one near tier and a half-metre radius, and a hero outside the
-   *    formation refuses compilation.
+   * 7. Omitted tiers and terrain compile a record with no terrain and one tier at
+   *    the stated radius, and a hero outside the formation refuses compilation.
    */
   test("A formation compiles to compact placement laws, summaries and repeatable digests", (): void => {
     // 1. Chunks.
     const compiled: IAutoMovieCompiledFormation =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([["member", 0.5]]),
         formation: column(),
       });
     const [first, last]: IAutoMovieFormationChunk[] = compiled.chunks;
@@ -368,6 +369,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
     // 2. Heroes.
     const turned: IAutoMovieCompiledFormation =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([["member", 0.5]]),
         formation: column({ facingDeg: 90 }),
       });
     assert.deepEqual(namedFacts([
@@ -441,15 +443,17 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
           (): boolean =>
             withTiers.lod
               .map(
-                (item: IAutoMovieCompiledFormationLod): "hero" | "near" | "far" =>
+                (item: IAutoMovieCompiledFormationLod): string =>
                   item.tier,
               )
-              .join(",") === "near,far",
+              .join(",") === "hero,near,far",
         ],
         [
-          "nearDigest",
+          "digests",
           (): boolean =>
-            withTiers.lod[0]!.modelDigest === nodeDigest(models.get("member")),
+            withTiers.lod[0]!.modelDigest ===
+              nodeDigest(models.get("member-hero")) &&
+            withTiers.lod[1]!.modelDigest === nodeDigest(models.get("member")),
         ],
         [
           "models",
@@ -459,25 +463,26 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
                 (item: IAutoMovieCompiledFormationLod): string =>
                   item.runtimeModel,
               )
-              .join() === "automovie:model:member,automovie:model:member-far" &&
+              .join() ===
+              "automovie:model:member-hero,automovie:model:member,automovie:model:member-far" &&
             withTiers.lod
               .map((item: IAutoMovieCompiledFormationLod): string => item.model)
-              .join() === "member,member-far",
+              .join() === "member-hero,member,member-far",
         ],
         [
           "defaultTier",
           (): boolean =>
             compiled.lod.length === 1 &&
-            compiled.lod[0]!.tier === "near" &&
-            compiled.lod[0]!.maxDistance === null &&
+            compiled.lod[0]!.tier === "full" &&
+            compiled.lod[0]!.minimumPixels === 0 &&
             compiled.lod[0]!.model === "member",
         ],
       ]), {
         tiers: true,
-        nearDigest: true,
+        digests: true,
         models: true,
         defaultTier: true,
-      }, "anonymous tiers drop the hero tier and bind each model group digest");
+      }, "anonymous members keep every tier and bind each model group digest");
 
     // 4. Radius.
     function radius(
@@ -504,17 +509,39 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
             ),
         ],
         ["borrowsBase", (): boolean => nclose(radius([["member", 0.4]]), 0.4, 0)],
-        ["halfMetre", (): boolean => nclose(radius([]), 0.5, 0)],
+        // The groups are boxes of 0.4 by 0.6 by 0.2 m about their root.
+        ["measured", (): boolean => nclose(radius([]), Math.sqrt(0.14), 1e-12)],
         [
-          "centimetreFloor",
-          (): boolean => nclose(radius([["member", 0.001]], []), 0.01, 0),
+          "millimetre",
+          (): boolean => nclose(radius([["member", 0.001]], []), 0.001, 0),
+        ],
+        [
+          "unknownRefuses",
+          (): boolean =>
+            throwsError(
+              (): IAutoMovieCompiledFormation =>
+                AutoMovieGeometryPopulationRuntime.materializeCompiledFormation(
+                  { formation: column() },
+                ),
+              'Population model "member" has no geometry to measure and no stated radius.',
+            ),
+        ],
+        [
+          "zeroRefuses",
+          (): boolean =>
+            throwsError(
+              (): number => radius([["member", 0]]),
+              'Population model "member" has the radius 0 m; a size is positive and finite.',
+            ),
         ],
       ]), {
         largest: true,
         borrowsBase: true,
-        halfMetre: true,
-        centimetreFloor: true,
-      }, "the member radius is the largest tier radius with its fallbacks");
+        measured: true,
+        millimetre: true,
+        unknownRefuses: true,
+        zeroRefuses: true,
+      }, "the member radius is the largest stated or measured tier radius");
 
     // 5. Terrain snapshot. The rank's footprint is x in [-512, 512] at z = 0.
     const under: IAutoMovieWorldSurface = strip(
@@ -531,6 +558,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
     );
     const grounded: IAutoMovieCompiledFormation =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([["member", 0.5]]),
         formation: column(),
         surfaces: [
           strip("east", { x: 600, z: 0 }, { x: 700, z: 0 }, 2),
@@ -573,6 +601,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
           "repeatable",
           (): boolean =>
             AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+              projectionRadii: new Map([["member", 0.5]]),
               formation: column(),
             }).digest === digest,
         ],
@@ -580,6 +609,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
           "seed",
           (): boolean =>
             AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+              projectionRadii: new Map([["member", 0.5]]),
               formation: column({ seed: 12 }),
             }).digest !== digest,
         ],
@@ -602,6 +632,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
             throwsError(
               (): IAutoMovieCompiledFormation =>
                 AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+                  projectionRadii: new Map([["member", 0.5]]),
                   formation: column({
                     count: 2,
                     layout: {
@@ -682,6 +713,7 @@ describe("AutoMovieGeometryPopulationRuntime.compiledFormationSlot", (): void =>
     const design: IAutoMovieFormationDesign = unit();
     const compiled: IAutoMovieCompiledFormation =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([["member", 0.5]]),
         formation: design,
         surfaces: [bank],
       });
@@ -814,19 +846,19 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
       { x: 0, z: 0 },
       { x: 20, z: 0 },
     ],
-    allowedFormationWidth: 3,
+    width: 3,
   };
 
   /** The base tree's declared tiers: a hero tier and a near tier of itself. */
   const TREE_TIERS: IAutoMovieModelLod[] = [
-    { tier: "hero", maxDistance: 5, model: "tree-hero" },
-    { tier: "near", maxDistance: 20, model: "tree" },
+    { tier: "hero", minimumPixels: 100, deadband: 0.1, model: "tree-hero" },
+    { tier: "near", minimumPixels: 0, deadband: 0, model: "tree" },
   ];
 
   /** The shrub prototype's declared tiers: a near tier of itself and a far tier. */
   const SHRUB_TIERS: IAutoMovieModelLod[] = [
-    { tier: "near", maxDistance: 10, model: "shrub" },
-    { tier: "far", maxDistance: null, model: "shrub-far" },
+    { tier: "near", minimumPixels: 50, deadband: 0.1, model: "shrub" },
+    { tier: "far", minimumPixels: 0, deadband: 0, model: "shrub-far" },
   ];
 
   /** The supplied tree model group, hashed into every tier that names it. */
@@ -861,8 +893,8 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
    *    and the laws are copied rather than shared with the design.
    * 5. An unavailable route and a route of no length refuse compilation.
    * 6. The digest is the Node digest of every other field, repeatable, and different
-   *    for another seed; omitted tiers, model groups and radii compile one near
-   *    tier of the base group at half a metre.
+   *    for another seed; omitted tiers and model groups compile one tier of the
+   *    base group at its stated radius.
    * 7. Five points are visited once in ascending order, yielding three chunks with
    *    independent centroids and a whole bounds/centroid summary.
    */
@@ -934,7 +966,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
           (): boolean =>
             compiled.lod
               .map(
-                (item: IAutoMovieCompiledFormationLod): "hero" | "near" | "far" =>
+                (item: IAutoMovieCompiledFormationLod): string =>
                   item.tier,
               )
               .join(",") === "hero,near",
@@ -991,7 +1023,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
           "undeclaredDrawsNear",
           (): boolean =>
             tall!.lod.length === 1 &&
-            tall!.lod[0]!.tier === "near" &&
+            tall!.lod[0]!.tier === "full" &&
             tall!.lod[0]!.model === "tall-tree",
         ],
         [
@@ -1044,6 +1076,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
     });
     const along: IAutoMovieCompiledInstanceSet =
       AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+        projectionRadii: new Map([["tree", 0.5]]),
         instanceSet: alongDesign,
         world: { routes: [lane] },
       });
@@ -1095,6 +1128,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
             throwsError(
               (): IAutoMovieCompiledInstanceSet =>
                 AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+                  projectionRadii: new Map([["tree", 0.5]]),
                   instanceSet: alongDesign,
                   world: { routes: [] },
                 }),
@@ -1107,6 +1141,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
             throwsError(
               (): IAutoMovieCompiledInstanceSet =>
                 AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+                  projectionRadii: new Map([["tree", 0.5]]),
                   instanceSet: alongDesign,
                   world: {
                     routes: [
@@ -1129,6 +1164,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
     const { digest, ...core }: IAutoMovieCompiledInstanceSet = compiled;
     const bare: IAutoMovieCompiledInstanceSet =
       AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+        projectionRadii: new Map([["tree", 0.5]]),
         instanceSet: row(),
         world: { routes: [] },
       });
@@ -1156,7 +1192,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
           "bareTier",
           (): boolean =>
             bare.lod.length === 1 &&
-            bare.lod[0]!.tier === "near" &&
+            bare.lod[0]!.tier === "full" &&
             bare.lod[0]!.model === "tree",
         ],
         ["bareRadius", (): boolean => nclose(bare.projectionRadius, 0.5, 0)],
@@ -1440,6 +1476,7 @@ describe("AutoMovieGeometryPopulationRuntime prototype distribution", (): void =
     const compiled: ReturnType<
       typeof AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet
     > = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["body", 0.5], ["tall-body", 0.5], ["short-body", 0.5]]),
       instanceSet: design,
       world: { routes: [] },
     });
@@ -2433,8 +2470,7 @@ describe("selectInstancePrototype", (): void => {
    * read off an implementation: a lone choice is always drawn, a zero weight is
    * never drawn by weight, shares follow the weights, and scaling every weight by
    * the same power of two changes no slot's choice. A table with no weight at all
-   * has nothing to spend, so its slots take the last choice, which is the choice
-   * that remains once every earlier one has been passed.
+   * asks for none of its choices, so a slot cannot draw from it.
    *
    * Scenarios:
    *
@@ -2442,8 +2478,8 @@ describe("selectInstancePrototype", (): void => {
    * 2. Weights 1:2:1 are drawn in about those shares. A zero-weight choice between
    *    two others is never drawn while its twin of weight one takes about a
    *    third; a zero-weight first choice is never drawn; a table whose weights
-   *    are all zero draws its last choice on every slot; and quadrupling every
-   *    weight changes no slot's choice.
+   *    are all zero refuses the draw; and quadrupling every weight changes no
+   *    slot's choice.
    * 3. The same seed draws the same choice on every slot again, and another seed
    *    draws a different choice on most slots.
    * 4. An explicit member takes the entry it names, even one of weight zero. A
@@ -2467,9 +2503,6 @@ describe("selectInstancePrototype", (): void => {
       grove([choice("a", 1), choice("z", 1), choice("c", 1)]),
     );
     const leadingZero: IChoice[] = draws(grove([choice("z", 0), choice("b", 1)]));
-    const allZero: IChoice[] = draws(
-      grove([choice("x", 0), choice("y", 0), choice("z", 0)]),
-    );
     const quadrupled: IChoice[] = draws(
       grove([choice("a", 4), choice("b", 8), choice("c", 4)]),
     );
@@ -2507,7 +2540,15 @@ describe("selectInstancePrototype", (): void => {
           "leadingZeroNeverDrawn",
           (): boolean => nclose(share(leadingZero, "z"), 0, 0),
         ],
-        ["allZeroTakesLast", (): boolean => nclose(share(allZero, "z"), 1, 0)],
+        [
+          "allZeroRefuses",
+          (): boolean =>
+            throwsError(
+              (): IChoice[] =>
+                draws(grove([choice("x", 0), choice("y", 0), choice("z", 0)])),
+              'Instance set "grove" slot 0 draws among 3 prototypes whose weights are all zero.',
+            ),
+        ],
         [
           "scaleInvariant",
           (): boolean =>
@@ -2523,7 +2564,7 @@ describe("selectInstancePrototype", (): void => {
         zeroNeverDrawn: true,
         zeroTwinDrawn: true,
         leadingZeroNeverDrawn: true,
-        allZeroTakesLast: true,
+        allZeroRefuses: true,
         scaleInvariant: true,
       }, "a slot draws by the declared weights and never by a zero weight");
 
@@ -2609,6 +2650,7 @@ describe("AutoMovieGeometryPopulationRuntime source oracle", (): void => {
   const formation: ReturnType<
     typeof AutoMovieGeometryPopulationRuntime.materializeCompiledFormation
   > = AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+    projectionRadii: new Map([["member", 0.5]]),
     formation: {
       id: "unit",
       model: "member",
@@ -2632,6 +2674,7 @@ describe("AutoMovieGeometryPopulationRuntime source oracle", (): void => {
   const crowd: ReturnType<
     typeof AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet
   > = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+    projectionRadii: new Map([["body", 0.5], ["tall-body", 0.5], ["short-body", 0.5]]),
     instanceSet: {
       id: "crowd",
       model: "body",

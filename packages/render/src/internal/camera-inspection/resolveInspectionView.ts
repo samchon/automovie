@@ -8,23 +8,32 @@ import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawVi
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { INSPECTION_NAMED_VIEWPOINTS } from "./INSPECTION_NAMED_VIEWPOINTS";
+import { setMetricFrustum } from "../scene-assembly/setMetricFrustum";
+import type { IBoxFit } from "./IBoxFit";
 import type { IViewCameras } from "./IViewCameras";
 import { aimInspectionCamera } from "./aimInspectionCamera";
+import { findNamedViewpoint } from "./findNamedViewpoint";
+import { fitBoxView } from "./fitBoxView";
 import { frameViewerSubject } from "./frameViewerSubject";
-import { framingRadius } from "./framingRadius";
+import { orthographicViewClips } from "./orthographicViewClips";
 import { perspectiveViewCamera } from "./perspectiveViewCamera";
+import { readCameraLens } from "./readCameraLens";
 import { resolveInspectionViewRecord } from "./resolveInspectionViewRecord";
+import { sizeFramedBounds } from "./sizeFramedBounds";
 import { upOf } from "./upOf";
+import { viewpointDirection } from "./viewpointDirection";
 
 /**
  * Resolve an inspection view to the camera that draws it and its record.
  *
  * The film view draws the delivery camera as it is. A fixed view or a
- * subject's own view stands at its position and looks at its target, with
- * perspective unless a fixed view gives a scale. A named viewpoint fits the
- * drawn bounds, in perspective through the framing owner or orthographically
- * around the box's projected corners.
+ * subject's own view stands at its position and looks at its target, with the
+ * delivery camera's lens unless a fixed view gives a scale. A named viewpoint
+ * fits the drawn bounds, in perspective through the framing owner or
+ * orthographically around the box's projected corners, as the delivery camera
+ * or the view asks.
  *
  * @param props The view, the delivery camera, the raster and the bounds.
  * @param cameras The session's reusable perspective and orthographic cameras.
@@ -50,9 +59,15 @@ export function resolveInspectionView(
       record: resolveInspectionViewRecord(props.text, props.camera, props),
     };
 
+  const lens: AutoMovieRenderInspectionCamera.ILens = readCameraLens(
+    props.camera,
+  );
+
   // A fixed camera and a subject's view are a position and a target.
   const own: ((seconds: number) => IAutoMovieRenderDrawView) | undefined =
-    view.type === "named" ? props.views?.[view.name] : undefined;
+    view.type === "named" && view.from !== "viewpoint"
+      ? props.views?.[view.name]
+      : undefined;
   if (view.type === "fixed" || own !== undefined) {
     if (
       view.type === "named" &&
@@ -68,22 +83,29 @@ export function resolveInspectionView(
         ? view.up
         : { x: 0, y: 1, z: 0 };
 
-    // A fixed orthographic camera: its scale as written, its clips a quarter and three and a half times the eye's distance, a fitted orthographic view's own clips.
-    if (view.type === "fixed" && view.metresPerPixel !== null) {
+    // An orthographic camera: the scale as written or the delivery camera's, and unless it states its clips, those of a fitted orthographic view.
+    const metresPerPixel: number | null =
+      (view.type === "fixed" ? view.metresPerPixel : null) ??
+      (lens.type === "orthographic" ? lens.height / props.height : null);
+    if (metresPerPixel !== null || lens.type === "orthographic") {
       const distance: number = Math.hypot(
         placed.target.x - placed.position.x,
         placed.target.y - placed.position.y,
         placed.target.z - placed.position.z,
       );
-      const half: number = (view.metresPerPixel * props.height) / 2;
       const camera: THREE.OrthographicCamera =
         (cameras.orthographic ??= new THREE.OrthographicCamera());
-      camera.left = -half * aspect;
-      camera.right = half * aspect;
-      camera.top = half;
-      camera.bottom = -half;
-      camera.near = distance / 4;
-      camera.far = distance * 3.5;
+      setMetricFrustum(
+        camera,
+        props.width,
+        props.height,
+        metresPerPixel!,
+      );
+      const clips: { near: number; far: number } =
+        (view.type === "fixed" ? view.clip : undefined) ??
+        orthographicViewClips(distance);
+      camera.near = clips.near;
+      camera.far = clips.far;
       camera.updateProjectionMatrix();
       aimInspectionCamera(camera, placed.position, placed.target, up);
       return {
@@ -98,10 +120,10 @@ export function resolveInspectionView(
     }
     const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
       cameras,
-      props.camera.fov,
+      lens.fovDeg,
       aspect,
-      props.camera.near,
-      props.camera.far,
+      (view.type === "fixed" ? view.clip?.near : undefined) ?? lens.near,
+      (view.type === "fixed" ? view.clip?.far : undefined) ?? lens.far,
     );
     aimInspectionCamera(camera, placed.position, placed.target, up);
     return {
@@ -117,10 +139,7 @@ export function resolveInspectionView(
 
   // A named viewpoint is fitted to the bounds.
   const viewpoint: IAutoMovieRenderViewerViewpoint | undefined =
-    INSPECTION_NAMED_VIEWPOINTS.find(
-      (candidate: IAutoMovieRenderViewerViewpoint): boolean =>
-        candidate.id === view.name,
-    );
+    view.from === "scene" ? undefined : findNamedViewpoint(view.name);
   if (viewpoint === undefined)
     throw new Error(
       `Inspection view "${props.text}" names no view; the names are ${[
@@ -128,27 +147,35 @@ export function resolveInspectionView(
         ...INSPECTION_NAMED_VIEWPOINTS.map(
           (candidate: IAutoMovieRenderViewerViewpoint): string => candidate.id,
         ),
-      ].join(", ")}, besides film and x,y,z:tx,ty,tz`,
+      ].join(", ")}, besides film, az<degrees>-el<degrees> and x,y,z:tx,ty,tz`,
     );
   if (props.bounds === null)
     throw new Error(
       `Inspection view "${props.text}" has nothing to frame: nothing is drawn`,
     );
-  const up: IAutoMovieVector3 = upOf(viewpoint);
-  if (!view.orthographic) {
+  const bounds: IAutoMovieRenderViewerSubjectBounds | null = sizeFramedBounds(
+    props.bounds,
+    props.camera,
+  );
+  if (bounds === null)
+    throw new Error(
+      `Inspection view "${props.text}" has no size to frame: it is one point at the film camera's eye`,
+    );
+  if (!view.orthographic && lens.type === "perspective") {
     const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(
-      props.bounds,
+      bounds,
       viewpoint,
-      { fovDeg: props.camera.fov, aspect },
+      { fovDeg: lens.fovDeg, aspect },
+      lens.far,
     );
     const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
       cameras,
-      props.camera.fov,
+      lens.fovDeg,
       aspect,
       pose.near,
       pose.far,
     );
-    aimInspectionCamera(camera, pose.position, pose.target, up);
+    aimInspectionCamera(camera, pose.position, pose.target, pose.up!);
     return {
       camera,
       record: resolveInspectionViewRecord(
@@ -160,63 +187,48 @@ export function resolveInspectionView(
     };
   }
 
-  // Orthographic: stand back along the direction, then fit the frame to the box's corners on the picture plane.
-  const min: IAutoMovieVector3 = props.bounds.min;
-  const max: IAutoMovieVector3 = props.bounds.max;
-  const centre: THREE.Vector3 = new THREE.Vector3(
-    (min.x + max.x) / 2,
-    (min.y + max.y) / 2,
-    (min.z + max.z) / 2,
-  );
-  const halfExtent: IAutoMovieVector3 = {
-    x: (max.x - min.x) / 2,
-    y: (max.y - min.y) / 2,
-    z: (max.z - min.z) / 2,
+  // Orthographic: the same corners on the picture plane.
+  const centre: IAutoMovieVector3 = {
+    x: (bounds.min.x + bounds.max.x) / 2,
+    y: (bounds.min.y + bounds.max.y) / 2,
+    z: (bounds.min.z + bounds.max.z) / 2,
   };
-  const radius: number = framingRadius(halfExtent);
-  const azimuth: number = THREE.MathUtils.degToRad(viewpoint.azimuthDeg);
-  const elevation: number = THREE.MathUtils.degToRad(viewpoint.elevationDeg);
-  const direction: THREE.Vector3 = new THREE.Vector3(
-    Math.sin(azimuth) * Math.cos(elevation),
-    Math.sin(elevation),
-    Math.cos(azimuth) * Math.cos(elevation),
-  );
+  const back: IAutoMovieVector3 = viewpointDirection(viewpoint);
+  const up: IAutoMovieVector3 = upOf(viewpoint);
+  const fit: IBoxFit = fitBoxView({
+    halfExtent: {
+      x: (bounds.max.x - bounds.min.x) / 2,
+      y: (bounds.max.y - bounds.min.y) / 2,
+      z: (bounds.max.z - bounds.min.z) / 2,
+    },
+    ...{ back, up, aspect },
+    margin: viewpoint.distanceFactor,
+    fovDeg: null,
+    far: lens.far,
+  });
   const camera: THREE.OrthographicCamera =
     (cameras.orthographic ??= new THREE.OrthographicCamera());
-  camera.near = radius / 2;
-  camera.far = radius * 7;
+  camera.near = fit.near;
+  camera.far = fit.far;
+  setMetricFrustum(
+    camera,
+    props.width,
+    props.height,
+    (2 * fit.half) / props.height,
+  );
+  camera.updateProjectionMatrix();
   aimInspectionCamera(
     camera,
     {
-      x: centre.x + direction.x * radius * 2,
-      y: centre.y + direction.y * radius * 2,
-      z: centre.z + direction.z * radius * 2,
+      x: centre.x + back.x * fit.distance,
+      y: centre.y + back.y * fit.distance,
+      z: centre.z + back.z * fit.distance,
     },
-    { x: centre.x, y: centre.y, z: centre.z },
+    centre,
     up,
   );
-  const axis: THREE.Vector3 = new THREE.Vector3();
-  function halfAlong(column: number): number {
-    axis.setFromMatrixColumn(camera.matrixWorld, column);
-    // The support distance of an axis-aligned box along this camera axis.
-    return Math.abs(axis.x) * halfExtent.x +
-      Math.abs(axis.y) * halfExtent.y + Math.abs(axis.z) * halfExtent.z;
-  }
-  const fit: number = Math.max(halfAlong(1), halfAlong(0) / aspect);
-  // Use a neighborhood when a point or an end-on line has no projected extent.
-  const half: number = (fit > Number.EPSILON * radius ? fit : radius) *
-    viewpoint.distanceFactor;
-  camera.top = half;
-  camera.bottom = -half;
-  camera.right = half * aspect;
-  camera.left = -half * aspect;
-  camera.updateProjectionMatrix();
   return {
     camera,
-    record: resolveInspectionViewRecord(props.text, camera, props, {
-      x: centre.x,
-      y: centre.y,
-      z: centre.z,
-    }),
+    record: resolveInspectionViewRecord(props.text, camera, props, centre),
   };
 }

@@ -15,6 +15,6 @@ export interface IAutoMovieSupportSectionVertex {
    */
   tight: number[];
 
-  /** Fresh mutable X and Z coordinates in the offsets' local metre chart. */
+  /** Fresh mutable first and second plane coordinates, metres. */
   point: [number, number];
 }

@@ -6,6 +6,9 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  * rootScale. A chain unresolved on either rig is skipped by the contact pass.
  * This preserves an authored source slide rather than pinning the entire window
  * to its first hand position.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieRetargetHandContact {
   /** Hand end-effector bone held on its source contact. */

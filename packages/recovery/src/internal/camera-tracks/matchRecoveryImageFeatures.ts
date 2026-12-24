@@ -8,23 +8,38 @@ import type {
 import {
   countRecoveryImageDescriptorComparisons,
 } from "../image-descriptors/countRecoveryImageDescriptorComparisons";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 
 /**
  * Match two admitted descriptor populations by unique reciprocal nearest
- * choices and a strict first-to-second distance ratio.
+ * choices and a strict first-to-second distance ratio. Both populations must
+ * come from one extractor, because distances between two methods mean nothing.
  */
 export function matchRecoveryImageFeatures(
-  first: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
-  second: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
+  one: Pick<IAutoMovieRecoveryImageFeaturesExtraction.IResult, "extractor" | "points">,
+  other: Pick<IAutoMovieRecoveryImageFeaturesExtraction.IResult, "extractor" | "points">,
   ratio: number,
   maxPairs: number,
   path: string = "$input.maxPairs",
   pairs: number = countRecoveryImageDescriptorComparisons(
-    first.length,
-    second.length,
+    one.points.length,
+    other.points.length,
   ),
-): IAutoMovieResult<IAutoMovieRecoveryImageFeaturesMatching.IResult, IAutoMovieRecoveryError.IUndecided, null> {
+): IAutoMovieResult<
+  IAutoMovieRecoveryImageFeaturesMatching.IResult,
+  IAutoMovieRecoveryError.IUndecided | IAutoMovieRecoveryError.IAdmission,
+  null
+> {
+  if (one.extractor !== other.extractor)
+    return refuseRecoveryAdmission(
+      "$input.second.extractor", other.extractor,
+      `Features of the same extractor as the first population, "${one.extractor}".`,
+      "camera-matches: features of two extractors cannot be compared",
+      "Observe both pictures with one extractor.",
+    );
+  const first: typeof one.points = one.points,
+    second: typeof other.points = other.points;
   if (pairs > maxPairs)
     return undecidedRecoveryFinding(
       path,
@@ -49,21 +64,15 @@ export function matchRecoveryImageFeatures(
     for (let j: number = 0; j < second.length; j++) {
       const target: Float64Array = second[j]!.descriptor;
       // FLANN 1.9.2, src/cpp/flann/algorithms/dist.h, L2::operator()
-      // (Marius Muja and David G. Lowe, BSD). Check every four channels
-      // but preserve the scalar sum order. Remaining squares cannot lower
-      // the sum, and both runner-up updates require strict improvement.
+      // (Marius Muja and David G. Lowe, BSD). Check after every
+      // four channels. Remaining squares cannot lower the sum, and both
+      // runner-up updates require strict improvement.
       const cutoff: number = Math.max(forwardSecond[i]!, reverseSecond[j]!);
       let squared: number = 0;
-      for (let channel: number = 0; channel < 128; channel += 4) {
-        const a: number = source[channel]! - target[channel]!;
-        const b: number = source[channel + 1]! - target[channel + 1]!;
-        const c: number = source[channel + 2]! - target[channel + 2]!;
-        const d: number = source[channel + 3]! - target[channel + 3]!;
-        squared += a * a;
-        squared += b * b;
-        squared += c * c;
-        squared += d * d;
-        if (squared >= cutoff) break;
+      for (let channel: number = 0; channel < source.length; channel++) {
+        const difference: number = source[channel]! - target[channel]!;
+        squared += difference * difference;
+        if (channel % 4 === 3 && squared >= cutoff) break;
       }
       if (squared < forward[i]!) {
         forwardSecond[i] = forward[i]!;

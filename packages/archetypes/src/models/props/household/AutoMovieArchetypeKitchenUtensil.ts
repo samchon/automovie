@@ -21,7 +21,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    *
    * The `peeler`, `spatula`, `whisk` and `tongs` lie along `+Z`, the handle
    * end toward the origin; the `rollingPin` lies along `X`, its left handle
-   * toward `+X`; the `grater` stands on its open base.
+   * toward `+X`; the `grater` stands on its open base. The peeler's blade is
+   * fixed between its arms, and the tongs' arms state no spring force.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -76,7 +77,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * - `bladeEdge`: the peeler's blade.
    * - `topHandle`, `grateFace`, `base`: the grater's handle, perforated face
    *   and open foot.
-   * - `leftHandle`, `rightHandle`, `barrel`: the rolling pin.
+   * - `leftHandle`, `rightHandle`, `barrel`: the rolling pin; `roll`: its barrel,
+   *   which turns on the rod between the handles without an end.
    * - `workingFace`: the spatula's blade or the whisk's crown.
    * - `leftArm`, `rightArm`: the tongs' arms. The left one closes to where the
    *   tips meet and the right one follows it.
@@ -92,6 +94,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "leftHandle"
     | "rightHandle"
     | "barrel"
+    | "roll"
     | "workingFace"
     | "leftArm"
     | "rightArm"
@@ -108,6 +111,15 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "bladeDepth"
     | "mass";
 
+  /**
+   * What an author may state of a peeler, in metres: `armDiameter` (0.36 of the
+   * handle's), `bladeThickness` (0.08 of `bladeDepth`) and `slotWidth`, the
+   * slot's size along the blade's depth (0.3 of it).
+   */
+  export type PeelerOpenDimension =
+    | "armDiameter"
+    | "bladeThickness"
+    | "slotWidth";
   /** The grater's measurements, metres except `mass` in kilograms. */
   export type GraterDimension =
     | "width"
@@ -120,6 +132,12 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "handleDiameter"
     | "mass";
 
+  /**
+   * What an author may state of a grater, in metres: `toothRise`, how far a tooth
+   * stands out of the face (0.2 of `holeHeight`), and `gripRoom`, the least room
+   * for fingers under the top handle (0.035).
+   */
+  export type GraterOpenDimension = "toothRise" | "gripRoom";
   /** The rolling pin's measurements, metres except `mass` in kilograms. */
   export type RollingPinDimension =
     | "barrelLength"
@@ -128,6 +146,11 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "handleDiameter"
     | "mass";
 
+  /**
+   * What an author may state of a rolling pin, in metres: `rodDiameter`, the rod
+   * its barrel rolls on (0.35 of the handles' diameter).
+   */
+  export type RollingPinOpenDimension = "rodDiameter";
   /** The spatula's measurements, metres except `mass` in kilograms. */
   export type SpatulaDimension =
     | "handleLength"
@@ -139,6 +162,12 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "bladeThickness"
     | "mass";
 
+  /**
+   * What an author may state of a spatula, in metres: `neckDiameter` (0.7 of
+   * `handleThickness`) and `slotWidth`, each slot's size across the blade (0.06
+   * of `bladeWidth`).
+   */
+  export type SpatulaOpenDimension = "neckDiameter" | "slotWidth";
   /** The whisk's measurements, metres except `mass` in kilograms. */
   export type WhiskDimension =
     | "handleLength"
@@ -157,6 +186,11 @@ export namespace AutoMovieArchetypeKitchenUtensil {
     | "mass";
 
   /**
+   * What an author may state of tongs, in metres: `tipLength` (0.06 of
+   * `armLength`) and `tipThickness` (three times `armThickness`).
+   */
+  export type TongsOpenDimension = "tipLength" | "tipThickness";
+  /**
    * Every measurement of any kind:
    *
    * - `handleLength`, `handleDiameter`, `handleWidth`, `handleThickness`,
@@ -170,14 +204,22 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * - `wireDiameter`: the whisk's wire.
    * - `armLength`, `armWidth`, `armThickness`, `openWidth`: the tongs.
    * - `mass`: the whole utensil.
+   * - `armDiameter`, `slotWidth`, `toothRise`, `gripRoom`, `rodDiameter`,
+   *   `neckDiameter`, `tipLength`, `tipThickness`: the open sizes, which follow
+   *   the others unless the author states them.
    */
   export type Dimension =
     | PeelerDimension
+    | PeelerOpenDimension
     | GraterDimension
+    | GraterOpenDimension
     | RollingPinDimension
+    | RollingPinOpenDimension
     | SpatulaDimension
+    | SpatulaOpenDimension
     | WhiskDimension
-    | TongsDimension;
+    | TongsDimension
+    | TongsOpenDimension;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -234,7 +276,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   /** The peeler's parameters. */
   export interface IPeelerParams
     extends IShared,
-      Record<PeelerDimension, number> {
+      Record<PeelerDimension, number>,
+      Partial<Record<PeelerOpenDimension, number>> {
     /** Selects the peeler. */
     kind: "peeler";
   }
@@ -242,15 +285,29 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   /** The grater's parameters. */
   export interface IGraterParams
     extends IShared,
-      Record<GraterDimension, number> {
+      Record<GraterDimension, number>,
+      Partial<Record<GraterOpenDimension, number>> {
     /** Selects the grater. */
     kind: "grater";
+    /**
+     * Columns of openings across the face.
+     *
+     * @default 3
+     */
+    columns?: number;
+    /**
+     * Openings in each column.
+     *
+     * @default 5
+     */
+    rows?: number;
   }
 
   /** The rolling pin's parameters. */
   export interface IRollingPinParams
     extends IShared,
-      Record<RollingPinDimension, number> {
+      Record<RollingPinDimension, number>,
+      Partial<Record<RollingPinOpenDimension, number>> {
     /** Selects the rolling pin. */
     kind: "rollingPin";
   }
@@ -258,9 +315,16 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   /** The spatula's parameters. */
   export interface ISpatulaParams
     extends IShared,
-      Record<SpatulaDimension, number> {
+      Record<SpatulaDimension, number>,
+      Partial<Record<SpatulaOpenDimension, number>> {
     /** Selects the spatula. */
     kind: "spatula";
+    /**
+     * Slots through the blade.
+     *
+     * @default 3
+     */
+    slots?: number;
   }
 
   /** The whisk's parameters. */
@@ -269,12 +333,19 @@ export namespace AutoMovieArchetypeKitchenUtensil {
       Record<WhiskDimension, number> {
     /** Selects the whisk. */
     kind: "whisk";
+    /**
+     * Wire loops of the head.
+     *
+     * @default 6
+     */
+    loops?: number;
   }
 
   /** The tongs' parameters. */
   export interface ITongsParams
     extends IShared,
-      Record<TongsDimension, number> {
+      Record<TongsDimension, number>,
+      Partial<Record<TongsOpenDimension, number>> {
     /** Selects the tongs. */
     kind: "tongs";
   }

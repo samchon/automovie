@@ -1,6 +1,6 @@
 import type { IAutoMovieSweepSectionSketch } from "@automovie/interface";
 
-import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { GAUSS_LEGENDRE_FIVE } from "../surface-rig/GAUSS_LEGENDRE_FIVE";
 
@@ -15,7 +15,7 @@ interface IPreparedSketchSection {
  * Admit a mixed-degree 2D sketch section and precompute its arc-length table.
  *
  * Segment points are finite; conic weights are positive; consecutive endpoints
- * close within one shared mesh weld cell (`1 / AutoMovieGeometryMeshWeldGrid`);
+ * close within the distance a mesh of the section's size welds;
  * every segment has positive finite length; and their total length is positive
  * and finite. Arc lengths use five-point Gauss-Legendre quadrature of the exact
  * analytic derivative (`GAUSS_LEGENDRE_FIVE`, exact to polynomial degree
@@ -28,16 +28,19 @@ export function prepareSketchSection(
   if (section.segments.length === 0)
     throw new Error("sketch section needs at least one segment");
   const count: number = section.segments.length;
-  const closure: number = 1 / AutoMovieGeometryMeshWeldGrid;
+  const closure: number = weldDistance(
+    section.segments.reduce(
+      (reach: number, segment: IAutoMovieSweepSectionSketch.ISegment): number => {
+        const end = endOf(segment);
+        return Math.max(reach, Math.abs(segment.p0.x), Math.abs(segment.p0.y), Math.abs(end.x), Math.abs(end.y));
+      },
+      0,
+    ),
+  );
   const lengths: number[] = new Array<number>(count);
   section.segments.forEach(
     (segment: IAutoMovieSweepSectionSketch.ISegment, i: number): void => {
-      const end: IAutoMovieSweepSectionSketch.IPoint =
-        segment.kind === "line"
-          ? segment.p1
-          : segment.kind === "conic"
-            ? segment.p2
-            : segment.p3;
+      const end: IAutoMovieSweepSectionSketch.IPoint = endOf(segment);
       if (segment.kind === "conic" && segment.weight <= 0)
         throw new Error(
           `sketch section segment ${i} conic weight must be positive`,
@@ -125,6 +128,16 @@ export function prepareSketchSection(
         }),
       ),
   };
+}
+
+function endOf(
+  segment: IAutoMovieSweepSectionSketch.ISegment,
+): IAutoMovieSweepSectionSketch.IPoint {
+  return segment.kind === "line"
+    ? segment.p1
+    : segment.kind === "conic"
+      ? segment.p2
+      : segment.p3;
 }
 
 function pointOf(

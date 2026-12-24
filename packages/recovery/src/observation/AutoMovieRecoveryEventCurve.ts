@@ -53,15 +53,14 @@ import { sameRecoveryCurvePoint } from "../internal/event-curves/sameRecoveryCur
 export namespace AutoMovieRecoveryEventCurve {
   /**
    * Return four millimetre Bernstein controls for the occurrence's oriented
-   * interval of its native cubic. Optional native endpoint evaluation preserves
-   * the compiler's shared endpoint policy. The source must retain one admitted
+   * interval of its native cubic. The end controls are the values of the native
+   * cubic at the ends of the interval. The source must retain one admitted
    * native cubic.
    */
   export function controls(
     piece: IAutoMovieRecoveryEventCurvePiece,
-    nativeEndpoints: boolean = undefined!,
   ): AutoMovieCubicBezierControls3 {
-    return readRecoveryEventCurveControls(piece, nativeEndpoints);
+    return readRecoveryEventCurveControls(piece);
   }
 
   /**

@@ -1,24 +1,35 @@
 import type { IPhotoControlEstimate } from "./IPhotoControlEstimate";
 export type { IPhotoControlEstimate } from "./IPhotoControlEstimate";
 
-import { BODY_FIT_PIN } from "../../internal/photo-runtime/photo-fit/BODY_FIT_PIN";
-import { PHOTO_FIT_LEVELS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
-import { photoCoefficientReader } from "../../internal/photo-runtime/photo-fit/photoCoefficientReader";
-import { preparePhotoFit } from "../../internal/photo-runtime/photo-fit/preparePhotoFit";
+import type { IPhotoControl } from "../../internal/photo-runtime/photo-fit/IPhotoControl";
+import type { IPhotoControlErrors } from "../../internal/photo-runtime/photo-fit/IPhotoControlErrors";
+import type { IPhotoFitReader } from "../../internal/photo-runtime/photo-fit/IPhotoFitReader";
+import { loadPhotoFit } from "../../internal/photo-runtime/photo-fit/loadPhotoFit";
+import { selectPhotoErrors } from "../../internal/photo-runtime/photo-fit/selectPhotoErrors";
+import type { IPhotoModelFile } from "../../internal/photo-runtime/photo-model/IPhotoModelFile";
 import type { PhotoModelLoader } from "./structures/PhotoModelLoader";
 
-const coefficients = photoCoefficientReader(BODY_FIT_PIN, preparePhotoFit);
-
-/** Estimate synthetic mesh controls, keeping observed Human measures separate. */
+/**
+ * Estimate synthetic mesh controls, keeping observed Human measures separate.
+ *
+ * @param profile Widths from fitPhotoProfile at the model's own levels and
+ * views, which loadPhotoControlLayout reads.
+ * @param models Where the coefficient files are served, or a function that reads one.
+ * @param file Another silhouette document than the packaged one, by name,
+ * length and digest. It describes its own controls, views and levels.
+ */
 export async function estimatePhotoControls(
   profile: (number | null)[],
   models?: string | PhotoModelLoader,
+  file?: IPhotoModelFile,
 ): Promise<IPhotoControlEstimate | null> {
-  const fit = await coefficients(models);
-  const [controls] = await fit.predict([profile]);
-  if (!controls) return null;
-  const paired: boolean = profile.slice(PHOTO_FIT_LEVELS.length).some(
-    (x: number | null): boolean => x !== null,
-  );
-  return { controls, errors: (paired ? fit.paired : fit.front).slice() };
+  const { fit, predict }: IPhotoFitReader = await loadPhotoFit(models, file);
+  const [controls] = await predict([profile]);
+  const errors: IPhotoControlErrors | null = selectPhotoErrors(fit, profile);
+  if (!controls || errors === null) return null;
+  return {
+    names: fit.controls.map(({ name }: IPhotoControl): string => name),
+    controls,
+    errors: errors.values.slice(),
+  };
 }

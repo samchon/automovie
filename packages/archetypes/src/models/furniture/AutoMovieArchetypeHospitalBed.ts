@@ -2,19 +2,19 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHospitalBedArchetype } from "../../internal/bed-geometry/createHospitalBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
-/** Constructs a caster hospital bed with a patient surface and fixed side rails. */
+/** Constructs a hospital bed that rolls, lifts, sits up and drops its rails. */
 export namespace AutoMovieArchetypeHospitalBed {
   /**
-   * Build a hospital bed with four casters, a litter, a mattress and fixed
-   * rails.
+   * Build a hospital bed flat and with raised rails, its litter at `litter`.
    *
-   * The side seats mark the long mattress edges beside the raised rail solids.
-   * The rail bars expose grasp frames at their tops.
+   * The side seats mark the long mattress edges, which a raised rail stands
+   * before. `surface` and the side seats span the whole flat mattress; under a
+   * turned backrest only their foot part still lies on it.
    *
    * @param params Optional ID and fixed dimensions in the hospital bed bands.
    *   The ID defaults to `bed`.
-   * @param seed Numeric seed for omitted dimensions. Without it the patient
-   *   surface is 0.7025 metres above the floor.
+   * @param seed Numeric seed for omitted dimensions. Without it an omitted
+   *   dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -51,24 +51,34 @@ export namespace AutoMovieArchetypeHospitalBed {
    *   facing outward where a patient sits on the edge. Each frame sits at the
    *   edge's middle with `+Y` up; the seat runs the `length` and reaches half
    *   the `width` in.
-   * - `leftRail`, `rightRail`: the fixed siderails' tops on `+X` and `-X`, the
+   * - `leftRail`, `rightRail`: the siderails' tops on `+X` and `-X`, the
    *   `rail` rise above the mattress, bars a hand grips in a power grip along
    *   the mattress's `length`. Each frame sits at the rail's middle with `+X`
    *   along `+Z` and `+Y` pointing out from the bed; the flat panel top makes
    *   the grasp repeat after half a turn.
+   *
+   * - `lift`, `liftStage` and each caster's `Swivel` and `Roll`: the joints under
+   *   the litter, `AutoMovieArchetypeBed.CareJoint`.
+   * - `backrestTurn`: turns the head section up about the mattress's upper crease.
+   * - `leftRailDrop`, `rightRailDrop`: let a rail down by its rise, until its top
+   *   is level with the mattress.
+   *
+   * It has no lift grips: it stands on casters and is rolled, by a hand on
+   * `leftRail` or `rightRail`.
    */
   export type Affordance =
-    | "leftRail"
+    | AutoMovieArchetypeBed.CareJoint
+    | AutoMovieArchetypeBed.CareRail
+    | "backrestTurn"
     | "leftSide"
-    | "rightRail"
     | "rightSide"
     | "surface";
 
   /**
-   * Optional ID and fixed values in the hospital bed bands, including litter
-   * height, rail rise and empty mass.
+   * Optional ID, build and values in the hospital bed bands or a specimen's,
+   * including litter height, rail rise and empty mass.
    */
-  export type IParams = Pick<
+  export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
     | "location"
     | "id"
@@ -80,5 +90,9 @@ export namespace AutoMovieArchetypeHospitalBed {
     | "thickness"
     | "rail"
     | "mass"
-  >;
+    | "sizes"
+  > {
+    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.hospital`. */
+    build?: Partial<AutoMovieArchetypeBed.IHospitalBuild>;
+  }
 }

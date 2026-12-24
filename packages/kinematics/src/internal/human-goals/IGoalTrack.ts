@@ -9,8 +9,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IBodyTerms } from "../body-solve/IBodyTerms";
-
 export interface IGoalTrack {
   /** The arm is free outside the stated contact spans. */
   readonly freeArm?: {
@@ -40,8 +38,8 @@ export interface IGoalTrack {
   readonly keepPickupEnd?: boolean;
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
-  /** The seconds between start and end at which the limb comes to a stated place or leaves it. */
-  readonly keys?: readonly number[];
+  /** Resolve a follower grip's fixed local attachment once from the live lead arm poses. */
+  resolveFollow?(leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined): void;
   /** An extended reach solves the shoulder girdle as well as the arm. */
   readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
@@ -54,10 +52,10 @@ export interface IGoalTrack {
   readonly limb: AutoMovieHumanLimb;
   readonly start: number;
   readonly end: number;
-  /** The performer before any goal, which a following grip reads its leading hand on. */
+  /** Optional base performer reader enabling preparation-time curve solving (G6 M4/M6/R). */
   base?(instant: Reader.IInstant): Reader.ISubject | undefined;
-  /** The terms on which the limb keeps its goal at an instant, for the whole body to choose within. */
-  terms?(instant: Reader.IInstant): IBodyTerms | null;
+  /** Optional decisive film seconds within [start, end] for preparation-time key solving. */
+  readonly decisive?: readonly number[];
   /** Check material constraints after all simultaneous limb fits. */
   checkFit?(instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] | undefined;
   at(

@@ -12,7 +12,12 @@ import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
 import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
 import type { IAutoMovieTrajectoryIntegrationError } from "./IAutoMovieTrajectoryIntegrationError";
 
-/** An unrealized performer or entity action, or a finding about its motion. */
+/**
+ * An unrealized performer or entity action, or a finding about its motion.
+ *
+ * @todo Waits for the engine to report a failed constraint with its frames,
+ *   interval, value and bound. Then that finding replaces the human law here.
+ */
 export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
   "motion",
   IAutoMovieMotionError.Kind

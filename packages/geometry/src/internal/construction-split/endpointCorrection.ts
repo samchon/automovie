@@ -1,9 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * The least displacement in the seam plane that makes its endpoint

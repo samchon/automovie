@@ -5,6 +5,9 @@ import type { IAutoMovieHumanForceSite } from "../../contact/IAutoMovieHumanForc
  * An impulse delivered to a performer at a film instant, in world newton
  * seconds. Hit conversion and reaction laws exchange this record without
  * changing its force application site.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanImpulse {
   /** The discriminator. */

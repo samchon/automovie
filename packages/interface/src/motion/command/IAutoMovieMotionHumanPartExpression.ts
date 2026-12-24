@@ -13,6 +13,10 @@ import type { IAutoMovieMotionHumanExpressionKeys } from "../human/authoring/IAu
  * The part writes the channels its expressions name and no other. Two parts
  * that write one channel over the same seconds at one priority are a finding,
  * never an average.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartExpression<
   Instant extends string = string,

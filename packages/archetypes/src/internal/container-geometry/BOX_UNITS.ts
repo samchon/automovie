@@ -11,6 +11,7 @@ export const BOX_UNITS: Readonly<
   depth: "m",
   mass: "kg",
   load: "kg",
+  rating: "kg",
   board: "m",
   minorReach: "m",
 };

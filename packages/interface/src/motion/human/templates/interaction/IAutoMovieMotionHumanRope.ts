@@ -14,6 +14,9 @@ import type { IAutoMovieMotionHumanRopeTraverseRope } from "./IAutoMovieMotionHu
  * anchor, and level for a traverse. The rope's grips and foot lock reference
  * that line. The final rappel transfers the lock to the floor. A rope too
  * short for the request or a nonpositive descent rate is refused.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRope {
   /** `rappel` transfers to the floor; `fastRope` slides and stops on the line. */

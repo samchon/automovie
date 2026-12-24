@@ -13,8 +13,7 @@ import { declareKitchenDraw } from "./declareKitchenDraw";
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
 type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 
-/** Wires that leave the handle; two opposite ones make a loop. */
-const WIRES: number = 12;
+
 
 /**
  * A balloon whisk lying along `+Z` on the butt of its handle and on the belly
@@ -24,7 +23,7 @@ export function createWhisk(
   params: AutoMovieArchetypeKitchenUtensil.IWhiskParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, loops = 6, ...fixed } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handleDiameter);
@@ -66,6 +65,7 @@ export function createWhisk(
         wireDiameter: "The wire is a positive diameter.",
         mass: "The whisk has a positive mass.",
       },
+      // Both rows order the lengths and widths of the one head.
       constraints: [
         {
           terms: { headLength: 1, headWidth: -0.5 },
@@ -117,12 +117,15 @@ export function createWhisk(
     repeats: [
       {
         parts: ["wire"],
-        at: { part: "handle", align: { y: "max" } },
+        // Two opposite wires make a loop. The quarter turn lays the first loop
+        // upright, so that a wire touches the table at any count.
+        at: { part: "handle", align: { y: "max" }, turn: { y: 90 } },
         course: { type: "circle" },
-        count: WIRES,
+        count: 2 * loops,
       },
     ],
-    connections: [],
+    // A path keeps the model's frame unless a connection gives it its copy's.
+    connections: [{ parent: { part: null }, child: { part: "wire" } }],
     sites: [
       {
         id: "grip",

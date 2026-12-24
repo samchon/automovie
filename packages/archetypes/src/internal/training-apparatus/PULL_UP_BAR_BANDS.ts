@@ -4,7 +4,11 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { PULL_UP_BAR_FIG_SOURCE } from "../suspended-apparatus/PULL_UP_BAR_FIG_SOURCE";
 
-/** The band of each pull-up bar dimension, by kind. */
+/**
+ * The band of each pull-up bar dimension, by kind.
+ *
+ * The horizontal bar's are the norm's measures with the tolerance each has.
+ */
 export const PULL_UP_BAR_BANDS: Readonly<
   Record<
     AutoMovieArchetypePullUpBar.Kind,
@@ -13,12 +17,12 @@ export const PULL_UP_BAR_BANDS: Readonly<
 > = {
   gym: {},
   horizontalBar: {
-    height: AutoMovieArchetypeBand.metres(2.8, 2.8, PULL_UP_BAR_FIG_SOURCE),
-    length: AutoMovieArchetypeBand.metres(2.4, 2.4, PULL_UP_BAR_FIG_SOURCE),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.028,
-      0.028,
-      PULL_UP_BAR_FIG_SOURCE,
-    ),
+    top: AutoMovieArchetypeBand.metres(2.79, 2.81, PULL_UP_BAR_FIG_SOURCE),
+    length: AutoMovieArchetypeBand.metres(2.39, 2.41, PULL_UP_BAR_FIG_SOURCE),
+    diameter: AutoMovieArchetypeBand.metres(0.0279, 0.0281, PULL_UP_BAR_FIG_SOURCE),
+    guySpan: AutoMovieArchetypeBand.metres(5.45, 5.55, PULL_UP_BAR_FIG_SOURCE),
+    guyDepth: AutoMovieArchetypeBand.metres(3.95, 4.05, PULL_UP_BAR_FIG_SOURCE),
+    // The norm gives the greatest thickness alone.
+    guyDiameter: AutoMovieArchetypeBand.metres(0.01, 0.01, PULL_UP_BAR_FIG_SOURCE),
   },
 };

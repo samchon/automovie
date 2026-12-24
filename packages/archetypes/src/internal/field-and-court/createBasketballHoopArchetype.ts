@@ -13,5 +13,6 @@ export function createBasketballHoopArchetype(
   AutoMovieArchetypeBasketballHoop.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  return declareBasketballHoop(drawGoal("basketballHoop", params, seed), params);
+  const { hold: _hold, basket: _basket, pole: _pole, drop: _drop, sizes, ...fixed } = params;
+  return declareBasketballHoop(drawGoal("basketballHoop", fixed, seed, sizes), params);
 }

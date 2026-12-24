@@ -1,15 +1,11 @@
 import type {
-  IAutoMovieCompileSweepFeatureOutput,
-  IAutoMovieCompileSweepGuideOutput,
   IAutoMovieGeometryError,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
-  IAutoMovieSweepFrame,
-  IAutoMovieSweepOrientation,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepPath,
   IAutoMovieSweepSection,
-  IAutoMovieSweepTransport,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,6 +36,14 @@ import { pathSweepTransport } from "./pathSweepTransport";
 import { prepareGuideCorrection } from "./prepareGuideCorrection";
 import { prepareSweepFeature } from "./prepareSweepFeature";
 import { sampleSweepSection } from "./sampleSweepSection";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Compile an evaluable sweep in metres. */
 export function compileSweepResult(
@@ -49,7 +53,7 @@ export function compileSweepResult(
   if (!loaded.success) return loaded;
   const transport: IAutoMovieSweepTransport = loaded.value;
   const path: IAutoMovieSweepPath = pathSweepTransport(transport);
-  const stations: IAutoMovieSweep.IStation[] = sweep.stations;
+  const stations: IAutoMovieSweep.IParameterStation[] = sweep.stations;
   if (stations.length === 0)
     return refuseGeometry("surface", "sweep needs at least one station", {
       path: "$input.sweep.stations",
@@ -67,7 +71,7 @@ export function compileSweepResult(
       });
   }
   const knots: number[] = stations.map(
-    (s: IAutoMovieSweep.IStation): number => s.at,
+    (s: IAutoMovieSweep.IParameterStation): number => s.at,
   );
   const byParameter: boolean = sweep.correspondence === "parameter";
   const holes: number = stations[0]!.holes?.length ?? 0;
@@ -78,26 +82,13 @@ export function compileSweepResult(
         { path: `$input.sweep.stations[${k}].holes`, value: s.holes },
       );
   }
-  if (!byParameter && holes > 0)
-    return refuseGeometry("surface", "sweep holes need parameter correspondence", {
-      path: "$input.sweep.correspondence",
-      value: sweep.correspondence,
-    });
-  if (
-    byParameter &&
-    ((sweep.guides?.length ?? 0) > 0 || (sweep.features?.length ?? 0) > 0)
-  )
-    return refuseGeometry("surface",
-      "sweep guides and features need direction correspondence",
-      { path: "$input.sweep.correspondence", value: sweep.correspondence },
-    );
   const loops: ICompiledLoop[] = byParameter
     ? Array.from(
         { length: 1 + holes },
         (_: unknown, l: number): ICompiledLoop =>
           compileLoop(
             stations.map(
-              (s: IAutoMovieSweep.IStation): IAutoMovieSweepSection =>
+              (s: IAutoMovieSweep.IParameterStation): IAutoMovieSweepSection =>
                 l === 0 ? s.section : s.holes![l - 1]!,
             ),
             knots,
@@ -107,7 +98,7 @@ export function compileSweepResult(
     : [];
   const radii: number[][] = byParameter
     ? []
-    : stations.map((s: IAutoMovieSweep.IStation): number[] =>
+    : stations.map((s: IAutoMovieSweep.IParameterStation): number[] =>
         sampleSweepSection({
           section: s.section,
           count: SWEEP_GUIDE_DIRECTIONS,
@@ -309,7 +300,7 @@ export function compileSweepResult(
     knots: Float64Array.from(knots),
     fixed: sweep.orientation === "fixed",
   });
-  stations.forEach((s: IAutoMovieSweep.IStation, k: number): void => {
+  stations.forEach((s: IAutoMovieSweep.IParameterStation, k: number): void => {
     if (s.rotation === undefined) return;
     const q: IAutoMovieQuaternion = s.rotation;
     if (Math.hypot(q.x, q.y, q.z, q.w) === 0)
@@ -326,7 +317,7 @@ export function compileSweepResult(
       z: scratch[at + 2]!,
     };
   }
-  function frame(u: number): IAutoMovieSweepFrame {
+  function frame(u: number): IAutoMovieOrientedPlane {
     orientation.frame(u, scratch, 0);
     return {
       origin: vector(0),
@@ -336,11 +327,11 @@ export function compileSweepResult(
     };
   }
   function point(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
-    const f: IAutoMovieSweepFrame = frame(u);
+    const f: IAutoMovieOrientedPlane = frame(u);
     return place(f, section(u, v, loop));
   }
   function place(
-    f: IAutoMovieSweepFrame,
+    f: IAutoMovieOrientedPlane,
     p: IAutoMovieSweepSection.IPoint,
   ): IAutoMovieVector3 {
     return add(f.origin, add(scaleVector(f.x, p.x), scaleVector(f.y, p.y)));
@@ -354,7 +345,7 @@ export function compileSweepResult(
     );
   }
   function normal(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
-    const f: IAutoMovieSweepFrame = frame(u);
+    const f: IAutoMovieOrientedPlane = frame(u);
     if (!byParameter && loop !== 0)
       throw new Error("a sweep by direction has one loop");
     const band: ISweepSectionRow = prepareRow(u, false);

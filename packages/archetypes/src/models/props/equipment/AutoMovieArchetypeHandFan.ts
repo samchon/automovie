@@ -56,8 +56,9 @@ export namespace AutoMovieArchetypeHandFan {
 
   /**
    * The folding fan's `radius` from the rivet to a blade's tip, a blade's
-   * `ribWidth` at the stick, `leafWidth` at the tip and `thickness`, and the
-   * `openAngle` in degrees; the paddle's `handleLength`, `handleDiameter`,
+   * `ribWidth` at the stick, `leafWidth` at the tip and `thickness`, the
+   * `stickLength` from the rivet to where a blade widens, and the `openAngle` in
+   * degrees; the paddle's `handleLength`, `handleDiameter`,
    * `bladeRadius` and `thickness`. Lengths are in metres and `mass` in
    * kilograms.
    */
@@ -67,6 +68,7 @@ export namespace AutoMovieArchetypeHandFan {
     | "leafWidth"
     | "thickness"
     | "openAngle"
+    | "stickLength"
     | "handleLength"
     | "handleDiameter"
     | "bladeRadius"
@@ -93,6 +95,8 @@ export namespace AutoMovieArchetypeHandFan {
      * @minimum 2
      */
     ribs: number;
+    /** From the rivet to where a blade widens; 0.4 of `radius` when left out. */
+    stickLength?: number;
 
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;

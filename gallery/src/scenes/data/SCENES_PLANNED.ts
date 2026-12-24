@@ -1,11 +1,11 @@
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
+import { slowestPace } from "../../playground/package/slowestPace";
 import {
   AutoMovieArchetypeDoor,
   type AutoMovieArchetypeDoubleScull,
 } from "@automovie/archetypes";
 
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanRun,
@@ -20,8 +20,11 @@ import {
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
+import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
+import { SceneFight } from "./SceneFight";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
 import { SCENE_CHARIOT } from "./SCENE_CHARIOT";
 import { SCENE_CHARIOT_DRIVE } from "./SCENE_CHARIOT_DRIVE";
@@ -40,6 +43,7 @@ import { sceneFrame } from "./sceneFrame";
 
 const {
   act,
+  arm,
   at,
   fitted,
   mutual,
@@ -48,28 +52,20 @@ const {
   scene,
   seat,
   sheathed,
+  staged,
   to,
+  world,
+  site,
 }: typeof SceneBuild = SceneBuild;
 
-/** The stock ox's one measured walking speed in m/s (Catavitello et al., 2018, Table 1). */
-const OX_WALK: number = 0.71;
+/** The one speed in m/s at which the walk of each animal was measured. */
+const OX_WALK: number = slowestPace(GALLERY_GAITS.ox);
+const DOG_WALK: number = slowestPace(GALLERY_GAITS.dog);
 
 /** The film second the shot rings out in the square. */
 const SHOT: number = 4;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
-
-const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  y: { metres: 0.08 },
-  z: { shares: { forearm: 0.85 } },
-};
 
 const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
 const CART_STEPS = { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 } as const;
@@ -88,65 +84,6 @@ function gunRecoil(entity: string): IAutoMovieMotionFrameTarget {
     type: "offset",
     of: gunGoal(entity),
     transform: { position: { x: 0, y: 0.03, z: -0.04 }, rotation: IDENTITY },
-  };
-}
-
-const BLADE_AXIS = { from: "grip", to: "point", edge: "edge" } as const;
-
-const GUARD_GOAL: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { metres: -0.18 },
-  y: { metres: -0.05 },
-  z: { shares: { forearm: 1.0 } },
-};
-
-const CUT_WINDUP: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "site", site: "crown" },
-  axes: "heading",
-  x: { metres: -0.15 },
-  y: { metres: 0.22 },
-  z: { metres: 0.15 },
-};
-
-const PARRY_HIGH_OUTSIDE: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { metres: -0.24 },
-  y: { metres: 0.16 },
-  z: { shares: { forearm: 0.9 } },
-};
-
-function knightFootwork(deltaZ: number) {
-  const goal = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget => ({
-    type: "proportional",
-    of: { type: "root" },
-    axes: "heading",
-    x: { metres: side === "left" ? 0.14 : -0.14 },
-    z: { metres: deltaZ },
-  });
-  return {
-    first: (deltaZ >= 0 ? "right" : "left") as AutoMovieHumanSide,
-    firstGoal: goal(deltaZ >= 0 ? "right" : "left"),
-    followGoal: goal(deltaZ >= 0 ? "left" : "right"),
-    lift: 0.08,
-    firstSeconds: 0.35,
-    between: 0.1,
-    followSeconds: 0.35,
-    hold: 0.25,
-    propCue: "firstSettle" as const,
-    trunk: {
-      type: "trunkLean" as const,
-      props: {
-        start: "start",
-        end: "end",
-        toward: { type: "heading" as const, azimuth: 0 },
-        angle: 6,
-      },
-    },
   };
 }
 
@@ -310,21 +247,28 @@ const DIVE_POOL: Readonly<IRowingBasin> = { x: 4, z: 0, lane: 2.5, length: 10, w
 /**
  * The starting platform the diver dives from: its top level and 0.7 m over
  * the water, inside FR 2.7's 0.5 to 0.75 m, so the dive's support is level.
+ * Its backstroke grip hangs inside the rule's 0.3 to 0.6 m over the water.
  */
-const DIVE_EDGE = { deck: 1, ledge: 0.1, recess: 0.1, grip: 0.03, mass: 3050 };
+const DIVE_EDGE = { deck: 1, ledge: 0.1, mass: 3050 };
 const DIVE_BLOCK: Readonly<Record<string, number>> = {
   ...DIVE_EDGE,
   width: DIVE_POOL.lane,
   freeboard: DIVE_POOL.freeboard,
+  grip: 0.03,
+  handRoom: 0.07,
   platformHeight: 0.7,
+  gripHeight: 0.355,
   slope: 0,
 };
 
 /**
  * A knight's armour, each piece fitted to the knight and worn on the part it
  * covers from the start: a closed helmet on the head and a cuirass over the
- * chest. A fitting takes one piece a part, so the cuirass covers the chest
- * alone, without mail beneath it.
+ * chest.
+ *
+ * @todo The mail shirt goes on beneath the cuirass once `@automovie/archetypes`
+ *   makes it a cloth. It is one rigid shell on the chest that reaches the
+ *   thighs, which the legs of a fighter would pass through.
  *
  * @param knight The wearer.
  * @returns The helmet and the cuirass.
@@ -336,14 +280,12 @@ function armoured(knight: string): IPlaygroundComposition.IObject[] {
   ];
 }
 
-/**
- * The knights' feet apart at the start, metres: wide enough for two longswords
- * (0.96 m blades) after ser's armoured step and cutting advance.
- */
-const KNIGHT_GAP: number = 1.65;
+/** A knight's longsword in the sword hand. */
+const SER_SWORD = { blade: "swordS", side: "right" } as const;
+const TOR_SWORD = { blade: "swordT", side: "right" } as const;
 
-/** The armoured step ser closes by before his cut, metres. */
-const KNIGHT_STEP: number = 0.35;
+/** A heavy step in armour, longer and slower than a fencer's: its length in half shoulder widths and its seconds. */
+const KNIGHT_STEP = { lead: "right", length: 1.75, seconds: 1.05 } as const;
 
 /**
  * Where the loading scene parks the van and the pickup along X, world metres,
@@ -529,7 +471,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
       parting("gil", "m2", 0.8, -4.6, 0, { entry: to(2.4, -0.4), exit: to(2.4, 5.4) }, to(0.8, 8.6)),
     ],
     [
-      { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
+      {
+        ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, {
+          mass: 500, poleLength: 2.8, floorHeight: 0.55, seatHeight: 0.95, boxHeight: 1.6,
+          doorWidth: 0.6, doorHeight: 1.2,
+          lineGripHeight: 1.84, lineGripAhead: 0.525, lineGripSpacing: 0.2,
+        }),
+        trajectory: CARRIAGE_ROUTE,
+      },
       { ...SceneBuild.harnessedHorse("near-horse", 0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
       { ...SceneBuild.harnessedHorse("off-horse", -0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
@@ -564,7 +513,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("ben", "m1", 0.4, -0.6, 300, [act("stand", { hold: 1 }), heard()]),
       person("cal", "m2", -0.5, 0.4, 120, [act("stand", { hold: 1 }), heard()]),
       person("dee", "f2", 1.6, 1.4, 200, [
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("stand", { hold: 0.5 }),
         heard(),
       ]),
@@ -657,7 +606,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
   rowing(),
   SCENE_THROWING_WEAPONS,
   SCENE_BREAKAWAY,
-  scene(
+  staged(
     {
       id: "knights",
       title: "Knights",
@@ -669,118 +618,42 @@ export const SCENES_PLANNED: readonly IScene[] = [
       view: "side",
     },
     "knights",
-    [
-      person("ser", "m2", 0, 0, 0, [
-        act("pickUp", {
-          prop: "swordS",
-          handle: "grip",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.BLADE_USE,
-        }),
-        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
+    { ser: "m2", tor: "m1" },
+    ({ ser, tor }) => ({ performers: [
+      person("ser", ser.body, 0, 0, 0, [
+        SceneBuild.unsheathe("swordS"),
+        act("enGarde", { ...SER_SWORD, raise: 0.4, hold: 1 }),
         // The knights stand out of distance; ser closes in armour before the
         // cut, as the sabre bout's fencer steps in before his.
-        act("stageBladeFootwork", knightFootwork(KNIGHT_STEP)),
+        act("stageBladeFootwork", { ...KNIGHT_STEP, direction: "forward" }),
         act(
           "strikeCut",
-          {
-            blade: "swordS",
-            side: "right",
-            target: { type: "site", entity: "tor", site: "crown" },
-            outcome: { type: "stop" },
-            speed: 9,
-            delivery: 0.35,
-            follow: 0.12,
-            followSeconds: 0.12,
-            recovery: 0.4,
-            swing: 0.25,
-            windupSeconds: 0.25,
-            windup: { target: CUT_WINDUP },
-          },
+          { ...SER_SWORD, target: site("tor", "crown"), parried: true, advance: "step", lead: "right" },
           { anchor: "kn-head" },
         ),
-        act("stageBladeFootwork", knightFootwork(-KNIGHT_STEP)),
-        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 0.6 }),
-        act(
-          "parry",
-          {
-            blade: "swordS",
-            side: "right",
-            axis: BLADE_AXIS,
-            along: 0.65,
-            line: PARRY_HIGH_OUTSIDE,
-            approach: 0.25,
-            hold: 0.45,
-          },
-          { anchor: "kn-close" },
-        ),
+        act("stageBladeFootwork", { ...KNIGHT_STEP, direction: "back", length: 2.3 }),
+        act("enGarde", { ...SER_SWORD, raise: 0.35, hold: 0.6 }),
+        act("parry", { ...SER_SWORD, approach: 0.25, hold: 0.45 }, { anchor: "kn-close" }),
         act(
           "riposte",
-          {
-            blade: "swordS",
-            side: "right",
-            target: { type: "site", entity: "tor", site: "chestRight" },
-            outcome: { type: "land" },
-            speed: 7,
-            through: { x: 0, y: 0, z: 1 },
-            delivery: 0.3,
-            follow: 0.1,
-            followSeconds: 0.1,
-            recovery: 0.4,
-          },
+          { ...SER_SWORD, target: site("tor", "chestRight"), advance: "lunge", lead: "right" },
           { anchor: "kn-touch" },
         ),
-        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 1.5 }),
+        act("enGarde", { ...SER_SWORD, raise: 0.35, hold: 1.5 }),
       ]),
-      person("tor", "m1", 0, KNIGHT_GAP, 180, [
-        act("pickUp", {
-          prop: "swordT",
-          handle: "grip",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.BLADE_USE,
-        }),
-        act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
+      // Far enough apart that tor's lunge brings the point to the parry, and
+      // near enough that ser's edge reaches tor's after two steps.
+      person("tor", tor.body, 0, 1.7 * (arm(ser.measure) + arm(tor.measure)), 180, [
+        SceneBuild.unsheathe("swordT"),
+        act("enGarde", { ...TOR_SWORD, raise: 0.4, hold: 1 }),
         act(
           "parry",
-          {
-            blade: "swordT",
-            side: "right",
-            axis: BLADE_AXIS,
-            along: 0.65,
-            line: { against: { performer: "ser", action: "kn-head" }, share: 0.65 },
-            approach: 0.25,
-            hold: 0.45,
-          },
+          { ...TOR_SWORD, line: { against: { performer: "ser", action: "kn-head" } }, approach: 0.25, hold: 0.45 },
           { sync: { of: "kn-head", align: "stroke" } },
         ),
         act(
           "lunge",
-          {
-            blade: "swordT",
-            side: "right",
-            lead: "right",
-            travel: 0.45,
-            target: { type: "site", entity: "ser", site: "chestRight" },
-            outcome: { type: "stop" },
-            speed: 7.5,
-            through: { x: 0, y: 0, z: 1 },
-            delivery: 0.35,
-            follow: 0.1,
-            followSeconds: 0.1,
-            recovery: 0.45,
-          },
+          { ...TOR_SWORD, target: site("ser", "chestRight"), parried: true, travel: 0.35, lead: "right" },
           { sync: { of: "kn-close", event: "stroke", align: "stroke" } },
         ),
         act(
@@ -798,15 +671,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
           },
           { sync: { of: "kn-touch" } },
         ),
-        act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 1.5 }),
+        act("enGarde", { ...TOR_SWORD, raise: 0.35, hold: 1.5 }),
       ]),
-    ],
-    [
+    ], objects: [
       sheathed("swordS", "longsword", "ser", "left"),
       sheathed("swordT", "longsword", "tor", "left"),
       ...armoured("ser"),
       ...armoured("tor"),
-    ],
+    ] }),
   ),
   dinner(),
   scene(
@@ -840,7 +712,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         }),
         gait: GALLERY_GAITS.dog,
         trajectory: {
-          cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
+          cruise: DOG_WALK, startSpeed: DOG_WALK, endSpeed: DOG_WALK,
           legs: [{ kind: "straight", length: 2.35 }],
         },
       },
@@ -863,7 +735,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
           draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
-          lineGripHeight: 1.55, lineGripAhead: 0.35,
+          lineGripHeight: 1.55, lineGripAhead: 0.35, singleTreeAhead: 0.9,
         }),
         tow: { leader: "ox", site: "hitch" },
       },
@@ -1258,6 +1130,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         }),
         act("walk", { to: to(-1.5, 2.34), face: 0 }),
         act("scramble", {
+          knee: "right",
           on: { kind: "prop", subject: "ledge", point: "front" },
           durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
           lift: 0.12,
@@ -1329,7 +1202,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("cid", "m2", -1.5, 0, 0, [act("stand", { hold: 0.5 })]),
       person("dot", "f2", -1.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
       person("eve", "f1", 1.5, -0.2, 0, [act("stand", { hold: 0.5 })]),
-      person("fox", "m1", 1.5, 0.6, 0, [
+      // Facing the helper, so that he sits up toward her hand.
+      person("fox", "m1", 1.5, 0.6, 180, [
         act("lieDown", { kind: "supine", lead: "right", side: "right", kneel: 0.6, stage: 0.6, hold: 0.5, from: "standing" }),
       ]),
       // The helper's right ribs meet the walker's left, the second helper's
@@ -1386,15 +1260,28 @@ export const SCENES_PLANNED: readonly IScene[] = [
       id: "grappling",
       title: "Grappling rehearsal",
       summary:
-        "Two actors rehearse matched reaction cues. Each turns, crouches or settles to the floor on their own mark.",
+        "One actor steps in and holds the other behind the neck with both hands. Back on their marks, they rehearse the turn and the dip that answer the hold.",
       setting: "partner",
       roles: { ari: "actor", bez: "actor" },
       needs: [4942],
     },
     "grappling-rehearsal",
     [
-      person("ari", "m1", -1.45, 0, 20, [act("stand", { hold: 0.4, sway: 0 })]),
-      person("bez", "m2", 1.45, 0, -20, [act("stand", { hold: 0.4, sway: 0 })]),
+      person("ari", "m1", -1.45, 0, 20, [
+        act("walk", { to: to(0, -0.25), face: 0 }),
+        // Both hands behind the neck, the elbows before the collarbones.
+        act("clinch", SceneFight.clinch("bez", 1.2), { anchor: "gr-tie", sync: { of: "gr-set", event: "end" } }),
+        act("walk", { to: to(-1.45, 0), face: 20 }),
+        act("stand", { hold: 0.4, sway: 0 }),
+      ]),
+      person("bez", "m2", 1.45, 0, -20, [
+        act("walk", { to: to(0, 0.25), face: 180 }),
+        act("stand", { hold: 0.5, sway: 0 }, { anchor: "gr-set" }),
+        // Held until the hands come away.
+        act("stand", { hold: 4, sway: 0 }, { until: { type: "anchor-event", of: "gr-tie", event: "end" } }),
+        act("walk", { to: to(1.45, 0), face: -20 }),
+        act("stand", { hold: 0.4, sway: 0 }),
+      ]),
     ],
     [],
     [
@@ -1446,9 +1333,8 @@ function heavyHaul(): IScene {
     const crate = { width: 0.4375, height: 0.375, depth: 0.375, mass: 0.4 };
     const cargo = ArchetypeRegistry.build("createBox", { ...crate, load }, undefined, compiler);
     const trolleyParams = { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 };
-    const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams }, undefined, compiler);
     // Use the upper end of the door model's mass and opening force bands.
-    const doorParams = { mass: 45, force: 22.2 };
+    const doorParams = { hinge: "right", hardware: "lever", mass: 45, force: 22.2 } as const;
     const declaration = AutoMovieArchetypeDoor.create({
       kind: "hinged", ...doorParams, id: "door",
       location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
@@ -1476,7 +1362,7 @@ function heavyHaul(): IScene {
         carrier: "cart",
         handles,
         steps: CART_STEPS,
-        resistance: { type: "weight", coefficient: 0.02, load: trolley.dimensions.mass! + cargo.dimensions.mass! + load } as const,
+        resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: cargo.dimensions.mass! + load } as const,
         arrival: { position: to(0, z), rotation },
       };
     }

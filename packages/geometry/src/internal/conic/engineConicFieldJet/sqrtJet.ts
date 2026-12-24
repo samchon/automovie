@@ -1,4 +1,5 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+
 
 /** Square root of a jet by implicit recurrence, avoiding inverse powers. */
 export function sqrtJet(

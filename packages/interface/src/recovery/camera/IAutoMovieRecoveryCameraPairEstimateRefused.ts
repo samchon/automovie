@@ -10,7 +10,7 @@ export interface IAutoMovieRecoveryCameraPairEstimateRefused
   /** One or more failed qualifications in evaluation order. */
   refusalReasons: [string, ...string[]];
 
-  /** Attempted consensus, or `null` with fewer than eight tentative matches. */
+  /** Attempted consensus, or `null` with fewer than five tentative matches. */
   consensus: IAutoMovieRecoveryCameraConsensus | null;
 
   /** No pose passed all qualification checks. */

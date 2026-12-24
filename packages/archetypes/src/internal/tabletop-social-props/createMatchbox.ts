@@ -10,6 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
+import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareMatch } from "./declareMatch";
 
@@ -23,12 +24,6 @@ const CARD: string = "#b83c2e";
 const BOARD: string = "#d9c7a0";
 const STRIP: string = "#4b3626";
 
-/** The tray's clearance to the sleeve, as a share of the card's thickness. */
-const PLAY: number = 0.25;
-
-/** The striking strips' length as a share of the sleeve's. */
-const STRIKE: number = 0.85;
-
 /**
  * A box of matches lying flat along `+Z`: an open-ended sleeve with a striking
  * strip on each side, a tray that slides out of its front, and a layer of
@@ -39,10 +34,15 @@ export function createMatchbox(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, matches, ...fixed } = params;
+  const { play, strikeLength, strikeThickness } =
+    TABLETOP_SOCIAL_PROPS_REFERENCE.matchbox;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const length = { dimension: "length" } as const;
   const wall = { dimension: "wall" } as const;
+  // What the tray keeps from the sleeve beside and above it.
+  const free = { dimension: "play" } as const;
+  const strike = { dimension: "strikeLength" } as const;
   const trayTravel = { dimension: "trayTravel" } as const;
   const headDiameter = { dimension: "headDiameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -50,9 +50,9 @@ export function createMatchbox(
   const halfWidth = scaled(0.5, width);
   const sleeveHalf = difference(halfWidth, wall);
   const sleeveTop = difference(height, wall);
-  const trayHalf = difference(halfWidth, scaled(1 + PLAY, wall));
-  const trayInner = difference(halfWidth, scaled(2 + PLAY, wall));
-  const trayTop = difference(height, scaled(1 + PLAY, wall));
+  const trayHalf = difference(sleeveHalf, free);
+  const trayInner = difference(trayHalf, wall);
+  const trayTop = difference(sleeveTop, free);
   const trayFloor = scaled(2, wall);
   const layerTop = sum(trayFloor, headDiameter);
   const innerLength = difference(length, scaled(2, wall));
@@ -81,9 +81,9 @@ export function createMatchbox(
     id: name,
     shape: {
       type: "box",
-      width: scaled(0.2, wall),
+      width: { dimension: "strikeThickness" },
       height: difference(height, scaled(2, wall)),
-      depth: scaled(STRIKE, length),
+      depth: strike,
     },
     color: STRIP,
   });
@@ -106,7 +106,19 @@ export function createMatchbox(
     declareMatch(
       `match${i}`,
       `matchHead${i}`,
-      scaled((2 * i + 1) / matches - 1, trayInner),
+      {
+        spread: {
+          index: i,
+          count: matches,
+          course: {
+            type: "line",
+            along: "x",
+            align: "center",
+            length: scaled(2, trayInner),
+            space: "around",
+          },
+        },
+      },
       sum(trayFloor, scaled(0.5, headDiameter)),
     ),
   );
@@ -120,11 +132,15 @@ export function createMatchbox(
       family: "tabletopSocialProps",
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
-      fixed,
+      fixed: { play, strikeLength, strikeThickness, ...fixed },
       bands: TABLETOP_SOCIAL_PROPS_BANDS.matchbox,
       choices: {
         kind: { value: "matchbox", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
+      // @todo The compiler has no check that a part stays inside another over
+      // a joint's travel. Once it has, the matches are declared inside the
+      // tray and the tray inside the sleeve, and the sums over the box's
+      // length, height, width and travel go.
       constraints: [
         {
           terms: { length: 1, wall: -2, stickLength: -1 },
@@ -132,12 +148,12 @@ export function createMatchbox(
           reason: "The matches lie inside the tray's ends.",
         },
         {
-          terms: { height: 1, wall: -3 - PLAY, headDiameter: -1 },
+          terms: { height: 1, wall: -3, play: -1, headDiameter: -1 },
           minimum: 0,
           reason: "The match heads fit under the sleeve.",
         },
         {
-          terms: { width: 1, wall: -4 - 2 * PLAY, headDiameter: -matches },
+          terms: { width: 1, wall: -4, play: -2, headDiameter: -matches },
           minimum: 0,
           reason: "The match heads fit side by side in the tray.",
         },
@@ -155,6 +171,11 @@ export function createMatchbox(
           terms: { length: 1, trayTravel: -1 },
           minimum: 0,
           reason: "The tray stays in the sleeve when drawn.",
+        },
+        {
+          terms: { length: 1, strikeLength: -1 },
+          minimum: 0,
+          reason: "The striking strips lie on the sleeve.",
         },
       ],
     },
@@ -268,7 +289,7 @@ export function createMatchbox(
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: scaled(STRIKE, length),
+        width: strike,
         depth: difference(height, scaled(2, wall)),
       },
     ],

@@ -12,6 +12,10 @@ import type {
  * successful target references this result's fits array instead. Consumers
  * commit the new patch bytes separately and resolve the two namespaces in an
  * explicit ledger; this result never overwrites an original curve collection.
+ *
+ * The recuts are bound by their raw addresses and by whether each contour is
+ * closed. The original coefficients are neither supplied nor read. The caller
+ * answers for the source bytes, the registration and the original policy.
  */
 export interface IAutoMovieRecoveryContourResume<
   Format extends AutoMovieRecoveryCurveFormat = "bezier",
@@ -36,21 +40,6 @@ export interface IAutoMovieRecoveryContourResume<
 
   /** Actual normalized zero-origin physical frame shared by all recuts. */
   frame: IAutoMovieRecoverySlabs["frame"];
-
-  /**
-   * Independently verified binding scope; original curve geometry remains
-   * caller-attested.
-   */
-  bindingAuthority: "raw-cut-addresses-and-closure-only";
-
-  /**
-   * Source/artifact hashing, registration and actual original policy remain
-   * caller obligations.
-   */
-  callerBindingRequired: true;
-
-  /** Original coefficient payloads were neither supplied nor read. */
-  originalCurveCoefficientsRead: false;
 
   /**
    * Verified recut sections in input order, with original publication addresses.

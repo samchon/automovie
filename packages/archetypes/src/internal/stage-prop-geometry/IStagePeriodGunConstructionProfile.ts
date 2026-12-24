@@ -1,50 +1,20 @@
-/**
- * The read record of one silhouette and its authored proportions, metres and
- * kilograms.
- */
+import type { IStagePeriodGunBuild } from "./IStagePeriodGunBuild";
+import type { IStagePeriodGunSizes } from "./IStagePeriodGunSizes";
+
+/** One recorded gun and the authored build that completes it. */
 export interface IStagePeriodGunConstructionProfile {
-  /**
-   * The model's name.
-   */
+  /** The model's name. */
   name: string;
 
   /**
-   * The cited record: institution, accession, date and the read figures.
+   * The cited record: institution, accession, date and the read figures. It says
+   * which of `sizes` are authored because the record lacks them.
    */
   record: string;
 
-  /**
-   * Butt plate to muzzle, read.
-   */
-  overall: number;
+  /** The gun's sizes. */
+  sizes: Readonly<IStagePeriodGunSizes>;
 
-  /**
-   * Breech to muzzle, read.
-   */
-  barrel: number;
-
-  /**
-   * The stock's greatest depth, read or estimated as `record` states.
-   */
-  depth: number;
-
-  /**
-   * The stock's width, read or estimated as `record` states.
-   */
-  width: number;
-
-  /**
-   * The barrel's outer radius, estimated.
-   */
-  radius: number;
-
-  /**
-   * The butt plate to the trigger's face, estimated.
-   */
-  pull: number;
-
-  /**
-   * The whole gun's mass, read or estimated as `record` states.
-   */
-  mass: number;
+  /** Everything else. */
+  build: Readonly<IStagePeriodGunBuild>;
 }

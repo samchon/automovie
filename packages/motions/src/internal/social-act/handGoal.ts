@@ -6,34 +6,33 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+
 /**
  * One arm brings one hand surface to a place, stays there over a window and
  * returns to the entered posture, unless it stays to the end of the act.
  */
 export function handGoal(props: handGoal.IProps): IAutoMovieMotionHumanOperand<string> {
   const { side, surface, target, start, end, align, touch, offset, delay, shape, stay } = props;
-  return {
-    type: "reachArm",
-    props: {
-      side,
-      ...(stay ? {} : { back: "end" }),
-      ...(shape === undefined ? {} : { shape }),
-      stages: [{
-        type: "goal",
-        start,
-        end,
-        goal: {
-          effector: { type: "hand", side, surface },
-          target,
-          align,
-          track: "live",
-          ...(offset === undefined ? {} : { offset }),
-          ...(delay === undefined ? {} : { delay }),
-        },
-        ...(touch ? { touch: true } : {}),
-      }],
-    },
-  };
+  return AutoMovieMotionHumanReach.arm({
+    side,
+    ...(stay ? {} : { back: "end" }),
+    ...(shape === undefined ? {} : { shape }),
+    stages: [{
+      type: "goal",
+      start,
+      end,
+      goal: {
+        effector: { type: "hand", side, surface },
+        target,
+        align,
+        track: "live",
+        ...(offset === undefined ? {} : { offset }),
+        ...(delay === undefined ? {} : { delay }),
+      },
+      ...(touch ? { touch: true } : {}),
+    }],
+  });
 }
 
 /** Companion types of {@link handGoal}. */

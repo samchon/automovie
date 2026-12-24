@@ -1,8 +1,8 @@
-import type { IAutoMovieViewOutline } from "@automovie/interface";
 
 import { interiorQuadraticRoots } from "../../polynomial-roots/interiorQuadraticRoots";
 import { critical as criticalViewHermite } from "../engineViewHermite/critical";
 import { station as stationViewParameter } from "../engineViewParameter/station";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /**
  * Isolated interior zero-slope stations of source spans, with every named knot.

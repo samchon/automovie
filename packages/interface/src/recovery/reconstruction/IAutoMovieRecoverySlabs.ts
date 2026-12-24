@@ -5,8 +5,11 @@ import type {
 } from "../..";
 
 /**
- * Raw saved-cut binding evidence and source slab observations, with coefficient
- * handling excluded.
+ * Raw saved-cut binding evidence and source slab observations.
+ *
+ * The saved cuts are bound by their raw addresses and by whether each contour
+ * is closed. Curve coefficients are not read. The caller answers for the
+ * identity and the registration of the source.
  */
 export interface IAutoMovieRecoverySlabs {
   /** Caller label for this source-slab observation collection. */
@@ -29,21 +32,6 @@ export interface IAutoMovieRecoverySlabs {
 
   /** Common registered zero-origin physical frame of the admitted cuts. */
   frame: IAutoMovieRecoverySections["frame"];
-
-  /** Literal scope of binding on raw cut addresses and observed closure kind. */
-  bindingAuthority: "raw-cut-addresses-and-closure-only";
-
-  /**
-   * Literal acknowledgement that external identity and registration
-   * verification belong to the caller.
-   */
-  callerBindingRequired: true;
-
-  /**
-   * Literal false because no curve coefficients are read during this
-   * observation.
-   */
-  curveCoefficientsRead: false;
 
   /**
    * Bound saved sections in request order, each carrying independent source

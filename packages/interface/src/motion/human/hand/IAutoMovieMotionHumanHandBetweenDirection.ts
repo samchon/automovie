@@ -1,6 +1,11 @@
 import type { AutoMovieMotionHumanHandAxis } from "./AutoMovieMotionHumanHandAxis";
 
-/** A direction a share of the way from one named axis to another. */
+/**
+ * A direction a share of the way from one named axis to another.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandBetweenDirection {
   /** Discriminant of the blended axes. */
   type: "between";

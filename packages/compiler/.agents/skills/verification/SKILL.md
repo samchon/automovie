@@ -7,16 +7,21 @@ description: Checks compiler results, dependency tracking and cost through publi
 
 Prove each dependency and reuse rule with [unit tests at its owner](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Use queries whose inputs, outputs and execution counts are known independently of any motion or model library.
 
-Compare a request after an edit with a fresh request for the same inputs.
+## Loading
+
+Import the package alone and require that no family registers a query or initializes a domain table. Then request a model or a motion and require that unrequested families, such as film, neither register queries nor execute work.
+
+## Edits
+
+Run the [reuse tests](../../../../../.agents/skills/optimization/reuse.md#test) on each stored result. Compare a request after an edit with a fresh request for the same inputs.
 
 | Change | What must hold |
 | --- | --- |
-| Package import alone | No family query registers and no domain table initializes until a family is requested. |
-| A model or motion request | Unrequested families, such as film, neither register queries nor execute work. |
-| An unused branch changes | The selected result and its findings stay fixed. The unused calculation stays idle. |
 | A missing reference becomes available | The old refusal expires even if no previously resolved object changed. |
 | A different source yields the same answer | Later edits follow the new source. Equal geometry alone cannot justify reusing a finding. |
-| A reader survives an edit or eviction | It still describes its original revision. A fresh reader sees the accepted revision. |
+| An edit or an eviction while a reader is held | The held reader and a new one meet the [reader rule](../design/SKILL.md#bind-a-reader). |
 | A request narrows its interval | The overlap agrees on values, events and boundary ownership under the same obligations. |
+
+## Cost
 
 Measure import cost separately from first-request, repeat and edit costs under [measurement](../../../../../.agents/skills/optimization/measurement.md).

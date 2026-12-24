@@ -16,6 +16,7 @@ import { extremeScale } from "../vectors/vector3/extremeScale";
 import { representableVector } from "../geometry-admission/representableVector";
 
 import { MINIMUM_NORMAL } from "./MINIMUM_NORMAL";
+import { allocateStream } from "./allocateStream";
 import { inverseScaleDirection } from "./inverseScaleDirection";
 
 export function transformMesh(
@@ -24,7 +25,7 @@ export function transformMesh(
 ): IAutoMovieMesh {
   if (mesh.skin !== null)
     throw new Error("procedural mesh transform does not accept skinning");
-  const triangles: number[] = triangleIndicesOf(mesh, "mesh transform");
+  const triangles: number[] | Uint16Array | Uint32Array = triangleIndicesOf(mesh, "mesh transform");
   if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
   const translation: IAutoMovieVector3 = transform.translation ?? {
     x: 0,
@@ -54,9 +55,9 @@ export function transformMesh(
   const try_: number = translation.y;
   const trz: number = translation.z;
 
-  const srcPositions: number[] = mesh.positions;
+  const srcPositions: ArrayLike<number> = mesh.positions;
   const posLen: number = srcPositions.length;
-  const positions: number[] = new Array<number>(posLen);
+  const positions: number[] | Float32Array = allocateStream([mesh.positions], posLen);
   for (let index: number = 0; index < posLen; index += 3) {
     const sx: number = srcPositions[index]! * scx;
     const sy: number = srcPositions[index + 1]! * scy;
@@ -92,22 +93,22 @@ export function transformMesh(
     const x: number = rx + trx;
     const y: number = ry + try_;
     const z: number = rz + trz;
-    // Detects overflow of this code's own placement, not an invalid input.
-    const finitePlaced: boolean =
-      Math.abs(x) < Infinity &&
-      Math.abs(y) < Infinity &&
-      Math.abs(z) < Infinity;
-    if (!finitePlaced)
-      throw new Error("mesh transform positions must remain finite");
     positions[index] = x;
     positions[index + 1] = y;
     positions[index + 2] = z;
+    // Detects overflow of this code's own placement in the numbers of the
+    // stream, not an invalid input.
+    const finitePlaced: boolean =
+      Math.abs(positions[index]!) < Infinity &&
+      Math.abs(positions[index + 1]!) < Infinity &&
+      Math.abs(positions[index + 2]!) < Infinity;
+    if (!finitePlaced)
+      throw new Error("mesh transform positions must remain finite");
   }
 
-  const source: readonly number[] = mesh.normals ?? [];
+  const source: ArrayLike<number> = mesh.normals ?? [];
   const normLen: number = source.length;
-  const normals: number[] =
-    mesh.normals === null ? [] : new Array<number>(normLen);
+  const normals: number[] | Float32Array = allocateStream([mesh.normals], normLen);
   for (let index: number = 0; index < normLen; index += 3) {
     const nx0: number = source[index]!;
     const ny0: number = source[index + 1]!;
@@ -190,29 +191,23 @@ export function transformMesh(
 
   const mirrored: boolean =
     Math.sign(scx) * Math.sign(scy) * Math.sign(scz) < 0;
-  const triLen: number = triangles.length;
-  const indices: number[] = new Array<number>(triLen);
-  if (mirrored) {
-    for (let index: number = 0; index < triLen; index += 3) {
-      indices[index] = triangles[index]!;
+  const indices: number[] | Uint16Array | Uint32Array = triangles.slice();
+  if (mirrored)
+    for (let index: number = 0; index < triangles.length; index += 3) {
       indices[index + 1] = triangles[index + 2]!;
       indices[index + 2] = triangles[index + 1]!;
     }
-  } else {
-    for (let index: number = 0; index < triLen; index += 3) {
-      indices[index] = triangles[index]!;
-      indices[index + 1] = triangles[index + 1]!;
-      indices[index + 2] = triangles[index + 2]!;
-    }
-  }
   const result: IAutoMovieMesh = {
     positions,
     normals: mesh.normals === null ? null : normals,
-    uvs: mesh.uvs === null ? null : [...mesh.uvs],
-    ...(mesh.colors === undefined ? {} : { colors: [...mesh.colors] }),
+    uvs: mesh.uvs === null ? null : mesh.uvs.slice(),
+    ...(mesh.moreUvs === undefined
+      ? {}
+      : { moreUvs: mesh.moreUvs.map((set: number[] | Float32Array): number[] | Float32Array => set.slice()) }),
+    ...(mesh.colors === undefined ? {} : { colors: mesh.colors.slice() }),
     ...(mesh.reliefWeights === undefined
       ? {}
-      : { reliefWeights: [...mesh.reliefWeights] }),
+      : { reliefWeights: mesh.reliefWeights.slice() }),
     indices,
     skin: null,
     ...(mesh.physicalVertices === undefined

@@ -41,15 +41,39 @@ describe("rootsViewSinPolynomial", () => {
     assert.deepEqual(result, { success: true, value: [0.25] });
   });
 
-  test("rejects an angular range outside [0, pi] or an empty interval", () => {
-    for (const [offset, span, interval] of [
-      [0, 0, [0, 1]],
-      [-0.1, 1, [0, 1]],
-      [1, 3, [0, 1]],
-      [0, 1, [0.5, 0.5]],
-    ] as [number, number, [number, number]][])
+  test("finds every crossing of several turns, in either turning direction", () => {
+    // sin(5 pi t - pi / 2) = 0 at t = 0.1, 0.3, 0.5, 0.7 and 0.9.
+    for (const sign of [1, -1]) {
+      const result: IAutoMovieResult<number[], IAutoMovieGeometryError, null> = rootsViewSinPolynomial(
+        [0],
+        (-sign * Math.PI) / 2,
+        sign * 5 * Math.PI,
+        1,
+      );
+      assert.ok(result.success);
+      assert.equal(result.value.length, 5);
+      for (const [k, root] of result.value.entries())
+        assert.ok(Math.abs(root - (0.1 + 0.2 * k)) <= 1e-12);
+    }
+  });
+  test("adds a sine of a standing angle to the polynomial", () => {
+    assert.deepEqual(rootsViewSinPolynomial([-0.75, 1], Math.PI / 2, 0, 0.5), { success: true, value: [0.25] });
+  });
+  test("solves a polynomial of degree five beside the sine", () => {
+    // t^5 + sin(pi t) = 1/32 + 1 at t = 1/2.
+    const result: IAutoMovieResult<number[], IAutoMovieGeometryError, null> = rootsViewSinPolynomial(
+      [-1 - 1 / 32, 0, 0, 0, 0, 1],
+      0,
+      Math.PI,
+      1,
+    );
+    assert.ok(result.success);
+    assert.ok(result.value.some((root: number): boolean => Math.abs(root - 0.5) <= 1e-12));
+  });
+  test("rejects an empty interval or one outside [0, 1]", () => {
+    for (const interval of [[0.5, 0.5], [-0.1, 1], [0, 1.1]] as [number, number][])
       assert.equal(
-        rootsViewSinPolynomial([1], offset, span, 1, interval).success,
+        rootsViewSinPolynomial([1], 0, 1, 1, interval).success,
         false,
       );
   });

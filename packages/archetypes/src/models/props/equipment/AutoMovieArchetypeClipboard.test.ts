@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
 
 type Clipboard = ReturnType<typeof prepareStationery>;
@@ -16,7 +17,8 @@ describe("AutoMovieArchetypeClipboard", (): void => {
   test("draws a clipboard inside Esselte's size and weight over 200 seeds", (): void => {
     for (const [model, mass] of [["56055", 0.168], ["604037", 0.19]] as const) {
       const board = prepareStationery(AutoMovieArchetypeClipboard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeClipboard.test.ts", line: 18, column: 39 },  model }));
-      assert.equal(board.model.properties!.mass, mass);
+      // The weight is the sum of the parts' shares, rounded at each of them.
+      assert.ok(Math.abs(board.model.properties!.mass - mass) <= 1e-12, model);
     }
     assert.deepEqual(
       archetypeBandSweep.measure(
@@ -37,13 +39,22 @@ describe("AutoMovieArchetypeClipboard", (): void => {
     for (const seed of [0, 1, 2]) {
       const board: Clipboard = prepareStationery(AutoMovieArchetypeClipboard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeClipboard.test.ts", line: 38, column: 50 }, }, seed));
       const grip = stationerySite(board.model, "grip");
-      const height = archetypeExtent(board.reader, "y");
-      assert.ok(Math.abs(height.low) <= 1e-12, `${seed} on Y zero`);
+      const height = archetypeExtent(board.reader, "y", ["board"]);
+      assert.ok(Math.abs(archetypeExtent(board.reader, "y").low) <= 1e-12, `${seed} on Y zero`);
       assert.ok(Math.abs(grip.frame.translation.z - archetypeExtent(board.reader, "z").high) <= 1e-9, `${seed} the far edge`);
       assert.ok(Math.abs((grip.aperture ?? 0) - height.size) <= 1e-9, `${seed} through the board`);
       assert.ok(Math.abs((grip.length ?? 0) - archetypeExtent(board.reader, "x").size) <= 1e-9, `${seed} across the edge`);
       assert.ok(Math.abs(stationerySite(board.model, "face").frame.translation.y - height.high) <= 1e-9, `${seed} the face on top`);
     }
+  });
+
+  test("refuses an author's size beside a catalogue model", (): void => {
+    const result = compiler.model.compile(AutoMovieArchetypeClipboard.create({
+      location: { file: "src/models/props/equipment/AutoMovieArchetypeClipboard.test.ts", line: 51, column: 43 },
+      model: "56055",
+      size: { width: 0.17, length: 0.23, thickness: 0.004, mass: 0.12 },
+    }));
+    assert.ok(!result.success && result.errors.some(({ segments }) => segments.includes("width")));
   });
 
   test("lays each model's face flat on the board, its top toward model -Z", (): void => {

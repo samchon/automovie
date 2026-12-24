@@ -1,26 +1,47 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeGolfTee.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Flat sides of the turned wood. */
+const SIDES: number = 16;
+
+const WOOD: string = "#dca96c";
 
 /**
- * A drawn stem that flares into a shallow cup. Two undrawn cylinders bear on the
- * turf and at the cup's centre, clear of the lip and the incoming club.
+ * A stem from the turf that flares to a level seat, a low lip round the seat,
+ * and the spike below the turf where the author states one.
  */
 export function declareGolfTee(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGolfTee.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeGolfTee.IParams,
-): IAutoMovieModelDeclaration<"seat", AutoMovieArchetypeGolfTee.Dimension> {
-  const height = { dimension: "height" } as const;
-  const stem: number = 0.0018;
-  const head: number = 0.0055;
-  const seat: number = 0.003;
-  const lip: number = 0.00045;
-  const neck = ({ operator: "+", left: height, right: -0.003 } as const);
-  const shoulder = ({ operator: "+", left: height, right: -0.0018 } as const);
-  const rim = ({ operator: "+", left: height, right: lip } as const);
+): IAutoMovieModelDeclaration<"seat", Dimension> {
+  const height = quantity<Dimension>("height");
+  const stem = quantity<Dimension>("stem");
+  const head = quantity<Dimension>("head");
+  const seat = quantity<Dimension>("seat");
+  const lip = quantity<Dimension>("lip");
+  const flare = quantity<Dimension>("flare");
+  const buried = quantity<Dimension>("buried");
+  /** The flare's radius at the seat, on its straight way from the stem to the lip. */
+  const brim: Bind<number> = sum(stem, {
+    operator: "/",
+    left: { operator: "*", left: difference(head, stem), right: flare },
+    right: sum(flare, lip),
+  });
+  const spike = params.buried !== undefined;
   return {
     type: "model",
     location: params.location,
@@ -30,49 +51,72 @@ export function declareGolfTee(
     parts: [
       {
         id: "tee",
-        color: "#dca96c",
+        color: WOOD,
         shape: {
-          type: "revolution",
-          segments: 16,
-          profile: [
-            { x: 0, y: 0 },
-            { x: stem, y: 0 },
-            { x: stem, y: neck },
-            { x: head, y: rim },
-            { x: seat, y: height },
-            { x: 0, y: height },
+          type: "tube",
+          segments: SIDES,
+          stations: [
+            { y: 0, outer: stem },
+            { y: difference(height, flare), outer: stem },
+            { y: height, outer: brim },
           ],
         },
       },
       {
-        id: "stem",
-        opacity: 0,
+        id: "lip",
+        color: WOOD,
         shape: {
-          type: "strut",
-          radius: stem,
-          from: { part: null },
-          to: { part: null, offset: { y: shoulder } },
+          type: "tube",
+          segments: SIDES,
+          stations: [
+            { y: 0, outer: brim, inner: seat },
+            {
+              y: lip,
+              outer: head,
+              inner: difference(head, quantity<Dimension>("lipWidth")),
+            },
+          ],
         },
       },
-      {
-        id: "cup",
-        opacity: 0,
-        shape: {
-          type: "strut",
-          radius: seat,
-          from: { part: "stem", align: { y: "max" } },
-          to: { part: null, offset: { y: height } },
-        },
-      },
+      ...(spike
+        ? ([
+            {
+              id: "spike",
+              color: WOOD,
+              shape: {
+                type: "tube",
+                segments: SIDES,
+                stations: [
+                  { y: 0, outer: quantity<Dimension>("point") },
+                  { y: buried, outer: stem },
+                ],
+              },
+            },
+          ] satisfies Node<IAutoMovieModelElement>[])
+        : []),
     ],
-    connections: [{ parent: { part: null }, child: { part: "tee" } }],
+    connections: [
+      { parent: { part: null }, child: { part: "tee" } },
+      {
+        parent: { part: null, offset: { y: height } },
+        child: { part: "lip" },
+      },
+      ...(spike
+        ? ([
+            {
+              parent: { part: null, offset: { y: scaled(-1, buried) } },
+              child: { part: "spike" },
+            },
+          ] satisfies Node<IAutoMovieModelConnection>[])
+        : []),
+    ],
     sites: [
       {
         id: "seat",
         kind: "surface",
         at: { part: null, offset: { y: height } },
-        width: 2 * seat,
-        depth: 2 * seat,
+        width: scaled(2, seat),
+        depth: scaled(2, seat),
       },
     ],
     physics: { density: params.density, material: "wood" },

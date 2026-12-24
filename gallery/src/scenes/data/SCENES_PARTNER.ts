@@ -1,4 +1,4 @@
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
@@ -6,23 +6,24 @@ import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanPose,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
-  type AutoMovieMotionHumanExpression,
-  type AutoMovieMotionHumanReaction,
   type AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
+import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
+import { SceneExercise } from "./SceneExercise";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const {
   act,
@@ -33,6 +34,7 @@ const {
   person,
   scene,
   seat,
+  staged,
   to,
 }: typeof SceneBuild = SceneBuild;
 
@@ -56,97 +58,38 @@ const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
     ),
 );
 
-/** Seconds the troopers take to mount before the squadron moves off. */
-const CHARGE_MOUNT: number = 5;
+/** Seconds the troopers draw and settle in the saddle before the squadron moves off. */
+const CHARGE_START: number = 2;
 
-/** Seconds each trooper rides: the trajectory's walk, trot, canter and gallop. */
-const CHARGE_RIDE: number = 34;
+/** The longest a trooper rides, seconds: the horse's stop ends the ride, so this bounds it and times nothing. */
+const CHARGE_BOUND: number = 60;
+
+/** The squadron's speeds at the walk, trot, canter and gallop, m/s. */
+const CHARGE_SPEEDS = { walk: 1.6, trot: 3.4, canter: 6, gallop: 8 } as const;
+
+/** How fast the squadron gains and loses speed, m/s². */
+const CHARGE_ACCELERATION: number = 1.2;
+
+/** Seconds from the change to the gallop until the horses reach its speed, when the trumpet calls. */
+const CHARGE_SURGE: number = (CHARGE_SPEEDS.gallop - CHARGE_SPEEDS.canter) / CHARGE_ACCELERATION;
 
 /**
- * Cue the display during the final gallop, before the route ends.
+ * Where a practice sword hangs on a mounted trooper: point down behind the left
+ * thigh and clear of the horse's barrel, for a cross draw by the right hand.
  */
-const CHARGE_CUE: number = 28;
+const CHARGE_SWORD: IAutoMovieRigidTransform = {
+  position: { x: 0.34, y: 0.2, z: -0.12 },
+  rotation: { x: 1, y: 0, z: 0, w: 0 },
+};
 
 /** The partner dance's tempo, beats a minute: the dance law's default `BPM`. */
 const DANCE_BPM: number = 120;
 
-/**
- * Beats each turn of the partner dance takes, one pivot step a beat: four, as
- * the dance captures turn (`danceCases`); no measured turn backs a default.
- */
+/** Beats each turn of the partner dance takes, one pivot step a beat: one bar of four, the scene's choice. */
 const TURN_BEATS: number = 4;
 
 const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
 const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
-
-const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 0.4 } },
-  y: { metres: 0.05 },
-  z: { shares: { forearm: 0.85 } },
-};
-
-const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: -0.5 } },
-  y: { metres: -0.05 },
-  z: { shares: { forearm: 0.9 } },
-  facing: {
-    y: { x: 0, y: 0, z: -1 },
-    z: { x: 0, y: 1, z: 0 },
-  },
-};
-
-const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
-  rise: 0.2,
-  recover: 0.4,
-  lean: 15,
-  shift: 0.08,
-  duck: 12,
-  left: {
-    effector: { type: "hand", side: "left", surface: "fist" },
-    target: { type: "site", site: "cheekLeft" },
-  },
-  right: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: { type: "site", site: "cheekRight" },
-  },
-};
-
-const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
-  enter: { duration: 0.3, angles: { neck: [15, 0, 0] } },
-  peak: { duration: 0.3, angles: { neck: [0, 15, 0] } },
-  leave: { duration: 0.4, peak: 0.2, angles: { neck: [-10, 0, 0] } },
-};
-
-const SHOULDER_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
-  enter: { duration: 0.3, angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] } },
-  peak: { duration: 0.3, angles: { leftShoulder: [12, 0, 0], rightShoulder: [12, 0, 0] } },
-  leave: { duration: 0.4, peak: 0.2, angles: { leftShoulder: [0, -6, 0], rightShoulder: [0, -6, 0] } },
-};
-
-const ONE_KNEE = {
-  kind: "one",
-  knee: "right",
-  step: 0.5,
-  lower: 0.5,
-  settle: 0.5,
-  hold: 1,
-  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
-} as const;
-
-const CLOSED_HOLD_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  joints: {
-    leftUpperArm: { flexion: 60, abduction: 70 },
-    leftLowerArm: { flexion: 80 },
-    rightUpperArm: { flexion: 70, abduction: 30 },
-    rightLowerArm: { flexion: 85 },
-  },
-};
 
 const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   rests: "abdomen",
@@ -174,13 +117,7 @@ const GREET_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.2,
-    at: {
-      type: "world",
-      transform: {
-        position: { x: 0, y: 1.15, z: 0 },
-        rotation: { x: Math.SQRT1_2, y: -Math.SQRT1_2, z: 0, w: 0 },
-      },
-    },
+    placement: { height: "waist", facing: "medial" },
     roles: [
       { name: "initiator", subject: "b", side: "right" },
       { name: "responder", subject: "a", side: "right" },
@@ -192,18 +129,25 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.0,
-    at: {
-      type: "world",
-      transform: {
-        position: { x: -0.23, y: 1.15, z: 0.305 },
-        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-      },
-    },
+    placement: { height: "waist", facing: "medial" },
     roles: [
       { name: "initiator", subject: "red", side: "right" },
       { name: "responder", subject: "blue", side: "right" },
     ],
   });
+
+/** Where a wrestler stops to offer a hand. */
+const WRESTLE_MARK = to(0, -0.21);
+
+/** The leader's raised left hand, low enough above the crown for the follower to reach. */
+const ARCH: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "crown" },
+  axes: "heading",
+  x: { shares: { shoulderHalfWidth: 1 } },
+  y: { metres: 0.18 },
+  z: { metres: 0.12 },
+};
 
 /**
  * Follower's right palm connects live to the leader's raised left palm during
@@ -430,9 +374,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "greet-seen" },
         ),
-        act("gestureWave", {}, { anchor: "greet-wave" }),
+        act("wave", SCENE_GESTURES.wave, { anchor: "greet-wave" }),
         act("walk", { to: to(0, -0.45), face: 0 }),
-        // Arrived, a waits for b to finish beckoning, then they shake.
+        // Arrived, a waits for b to start the handshake after beckoning.
         act(
           "handshake",
           {
@@ -450,10 +394,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
             cycleSeconds: 0.45,
             amplitude: 0.04,
           },
-          { anchor: "greet-shake-a", sync: { of: "greet-shake" } },
+          { anchor: "greet-shake-a", sync: { of: "greet-shake", event: "start" } },
         ),
-        act("gesturePalmsUp"),
-        act("gestureNod"),
+        act("palmsUp", SCENE_GESTURES.palmsUp),
+        act("nod", SCENE_GESTURES.nod),
         // Leave the handshake at arm's length, then close for the clasp.
         act("walk", { to: to(0, -0.3), face: 0 }),
       ]),
@@ -466,12 +410,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           hold: 0.2,
           fall: 0.2,
         }),
-        act(
-          "gestureWave",
-          { hand: "left" },
-          { sync: { of: "greet-wave", event: "strokeStart", offset: 0.1 } },
-        ),
-        act("gestureBeckon"),
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"] }, { sync: { of: "greet-wave", event: "stroke", offset: 0.1 } }),
+        act("beckon", SCENE_GESTURES.beckon),
         act(
           "handshake",
           {
@@ -491,8 +431,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "greet-shake" },
         ),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
-        act("gestureNod"),
+        act("shrug", SCENE_GESTURES.shrug),
+        act("nod", SCENE_GESTURES.nod),
       ]),
     ],
     [],
@@ -500,7 +440,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       mutual({
         name: "shoulderClasp",
         cast: { one: "a", other: "b" },
-        params: { approach: 0.45, hold: 1, withdraw: 0.4 },
+        params: { side: "right", approach: 0.45, hold: 1, withdraw: 0.4 },
       }),
     ],
   ),
@@ -518,28 +458,16 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "dance",
     [
       person("lea", "m1", 0, 0, 0, [
-        act("workout", {
-          kind: "closedHold",
-          count: 1,
-          tempo: {
-            eccentricDuration: 0.4,
-            bottomPauseDuration: 0.4,
-            concentricDuration: 0.4,
-          },
-          pause: 0,
-          effort: CLOSED_HOLD_EFFORT,
-          rest: "entered",
-        }),
+        SceneExercise.row("closedHold", 1, [0.4, 0.4, 0.4]),
         act("walk", { to: to(0, 0), face: 180 }),
         act("walk", { to: to(0, 0), face: 0 }),
         // The arch stays up while she turns under it, one beat a pivot step.
         act(
           "gesture",
-          galleryGestureStroke({
-            kind: "raiseHand",
-            hand: "left",
-            hold: (TURN_BEATS * 60) / DANCE_BPM,
-          }),
+          {
+            kind: "raiseHand", side: "left", at: ARCH,
+            approach: 0.35, hold: (TURN_BEATS * 60) / DANCE_BPM, retract: 0.35,
+          },
           { anchor: "dance-arch" },
         ),
         act("stand", { hold: 2.3 }),
@@ -548,22 +476,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { to: to(0, 2.2), pace: AutoMovieMotionHumanPace.SLOW },
           { anchor: "dance-walk" },
         ),
-        act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
-        act("gestureNod", {}, { anchor: "dance-nod" }),
+        act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+        act("nod", SCENE_GESTURES.nod, { anchor: "dance-nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [
-        act("workout", {
-          kind: "closedHold",
-          count: 1,
-          tempo: {
-            eccentricDuration: 0.4,
-            bottomPauseDuration: 0.4,
-            concentricDuration: 0.4,
-          },
-          pause: 0,
-          effort: CLOSED_HOLD_EFFORT,
-          rest: "entered",
-        }),
+        SceneExercise.row("closedHold", 1, [0.4, 0.4, 0.4]),
         act("walk", { to: to(0, 0.45), face: 0 }),
         act("walk", { to: to(0, 0.45), face: 180 }),
         // She turns under his raised left hand, her own right raised to it.
@@ -670,12 +587,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
         act(
           "checkWatch",
-          {
-            approach: 0.45,
-            hold: 0.8,
-            recover: 0.45,
-            target: WATCH_FRAME,
-          },
+          SCENE_GESTURES.watch,
           { anchor: "goodnight-watch" },
         ),
         act("look", {
@@ -690,7 +602,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           hold: 0.4,
           fall: 0.3,
         }),
-        act("gestureWave", {}, { anchor: "goodnight-wave" }),
+        act("wave", SCENE_GESTURES.wave, { anchor: "goodnight-wave" }),
       ]),
       person("kid", "f2", 0, 0.9, 180, [
         act("look", {
@@ -700,7 +612,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           hold: 0.4,
           fall: 0.3,
         }),
-        act("gestureWave"),
+        act("wave", SCENE_GESTURES.wave),
         act("stand", { hold: 2.5, sway: 0 }),
         act(
           "flickOff",
@@ -722,17 +634,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
             sync: { of: "goodnight-watch", event: "end" },
           },
         ),
-        act(
-          "gestureWave",
-          { hand: "left" },
-          {
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"] }, {
             sync: {
               of: "goodnight-wave",
-              event: "strokeStart",
+              event: "stroke",
               offset: 0.3,
             },
-          },
-        ),
+          }),
       ]),
     ],
     [object("entryStep", "createKerb", "step", 0, 0.31, 0, 0, GOODNIGHT_STEP)],
@@ -798,12 +706,12 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
-        act("gestureWave", { count: 4 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 4 } }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+          { ...SCENE_GESTURES.touchFace, region: "forehead" },
         ),
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act(
           "borne",
           {
@@ -832,41 +740,17 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "judo",
     [
       person("tor", "m2", 0, -0.27, 8, [
-        act("gestureBow", { depth: 30 }),
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [SHOULDER_ORBIT],
-        }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("bow", { ...SCENE_GESTURES.bow, degrees: 30 }),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
       person("uke", "m1", 0.09, 0.27, 188, [
-        act("gestureBow", { depth: 30 }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [SHOULDER_ORBIT],
-        }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("bow", { ...SCENE_GESTURES.bow, degrees: 30 }),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
     ],
@@ -912,7 +796,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       }),
     ],
   ),
-  scene(
+  staged(
     {
       id: "wrestling-reset",
       title: "Wrestling reset",
@@ -921,13 +805,18 @@ export const SCENES_PARTNER: readonly IScene[] = [
       setting: "partner",
       roles: { red: "initiator", blue: "defender" },
       needs: [],
-
-      // The alternate cast cannot reach the staged grip at these marks.
-      bodySwap: false,
     },
     "exercise-grapple-singleLeg",
-    [
-      person("red", "m1", 0, -2, 0, [
+    { red: "m1", blue: "m2" },
+    ({ red, blue }) => {
+      // Two bent arms from the mark where Red offers a hand.
+      const stand: SceneBuild.IFloorPoint = SceneBuild.apart(
+        WRESTLE_MARK,
+        { x: -0.46, z: 0.82 },
+        0.94 * (SceneBuild.arm(red.measure) + SceneBuild.arm(blue.measure)),
+      );
+      return { performers: [
+      person("red", red.body, 0, -2, 0, [
         // Let Blue complete the neck roll before Red offers a hand.
         act("dance", {
           kind: "bounce",
@@ -936,7 +825,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           excursion: READY_BOUNCE,
           beats: bounceBeats(9),
         }),
-        act("walk", { to: to(0, -0.21), face: 0 }),
+        act("walk", { to: WRESTLE_MARK, face: 0 }),
         act(
           "handshake",
           {
@@ -965,21 +854,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
-      person("blue", "m2", -0.46, 0.82, 165, [
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [SHOULDER_ORBIT],
-        }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
+      person("blue", blue.body, stand.x, stand.z, 165, [
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act(
           "handshake",
           {
@@ -1008,9 +885,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
-    ],
-    [],
-    [
+    ], mutuals: [
       mutual({
         name: "grappling",
         cast: { initiator: "red", receiver: "blue" },
@@ -1024,7 +899,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
         },
       }),
-    ],
+    ] };
+    },
   ),
   scene(
     {
@@ -1058,7 +934,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { anchor: "rescue-seen" },
         ),
         act("hurry", { to: to(0, 1), ...HURRY }),
-        act("kneelBriefly", ONE_KNEE),
+        act("kneelBriefly", SCENE_GESTURES.oneKnee),
         act(
           "walk",
           { to: to(0, -4.3) },
@@ -1077,7 +953,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("hur", "f1", 0, 1.6, 180, [
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act("touch", {
           approach: 0.35,
           hold: 1,
@@ -1093,8 +969,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         // Three waves leave the hurt time to let go of her hip before the
         // fastest rescuer the takes cast reaches her: `borne` starts on the
         // rescuer's clock, and a hold cannot be cut into it.
-        act("gestureWave", { count: 3 }),
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act("touch", {
           approach: 0.35,
           hold: 0.3,
@@ -1155,20 +1031,17 @@ export const SCENES_PARTNER: readonly IScene[] = [
                 hold: 0.8,
                 fall: 0.35,
               }),
-              act("gestureWave", { count: 3 }),
+              act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
               act(
                 "gesture",
-                galleryGestureStroke({
-                  kind: "point",
-                  target: {
+                { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: {
                     kind: "point",
                     frame: "world",
                     at: { x: 6, y: 1.5, z: -1 },
-                  },
-                  hold: 0.8,
-                }),
+                  } }), hold: 0.8 },
               ),
-              act("gestureCheer"),
+              // A cheer bounces on planted feet, so a rider throws both arms up instead.
+              act("wave", { ...SCENE_GESTURES.wave, form: "overhead", sides: ["left", "right"] }),
             ],
           },
         ),
@@ -1206,17 +1079,37 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person(
         `r${k}`,
         k % 2 === 0 ? "m1" : "f1",
-        // On the near side, the horse's left, where a horse is mounted from.
-        trooper.x + 0.6,
-        trooper.z - 0.2,
+        // In the saddle from the start.
+        trooper.x,
+        trooper.z,
         0,
         [
-          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-          act("sitCarried", { seat: seat(`h${k}`), ...SEAT_TIMING, hold: 0.5 }),
           act(
             "rideSeated",
-            { on: `h${k}`, duration: CHARGE_RIDE, posture: "astride", share: 0, hands: { left: "leftRein" }, approach: 0.4 },
-            { over: [act("propCue", {
+            {
+              on: `h${k}`,
+              seat: "seat",
+              feet: { left: "leftStirrup", right: "rightStirrup" },
+              duration: CHARGE_BOUND,
+              posture: "astride",
+              share: 0,
+              hands: { left: "leftRein" },
+              approach: 0.4,
+            },
+            { until: { type: "anchor-event", of: `h${k}:trajectory`, event: "stop" }, over: [act("quiverDraw", {
+              arrow: `s${k}`,
+              site: "grip",
+              hand: "right",
+              lift: 0.15,
+              reach: 0.5,
+              gripClosed: 0.12,
+              liftOff: 0.9,
+              // Drawn to an upright carry before the right shoulder.
+              carry: {
+                ...SceneBuild.carryTarget("right"),
+                facing: { y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+              },
+            }), act("propCue", {
               performer: `r${k}`,
               prop: `s${k}`,
               hand: "right",
@@ -1227,47 +1120,51 @@ export const SCENES_PARTNER: readonly IScene[] = [
               approach: 0.6,
               hold: 0.5,
               recover: 0.6,
-            }, { anchor: `display-${k}`, sync: { of: "charge", event: "charge", align: "accent" } })] },
+            }, {
+              anchor: `display-${k}`,
+              sync: { of: "h0:gaits", event: "gait:canter-gallop", offset: CHARGE_SURGE, align: "accent" },
+            })] },
           ),
         ],
       ),
     ),
     [
-      ...SQUADRON.map((trooper: ITrooper, k: number) =>
-        // Within a clear reach ahead of the standing trooper's right hand.
-        object(
+      ...SQUADRON.map((_: ITrooper, k: number) => ({
+        ...object(
           `s${k}`,
           "createStagePracticeSwordProp",
           undefined,
-          trooper.x + 0.35,
-          trooper.z + 0.1,
           0,
-          0.9,
+          0,
+          0,
+          0,
           { length: 1.15, mass: 0.55 },
         ),
-      ),
+        worn: { subject: `r${k}`, bone: "hips" as const, offset: CHARGE_SWORD },
+      })),
+      // The ride-out's saddle and leathers, chosen for a rider 1.70 m tall.
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
-        ...SceneBuild.horse(`h${k}`, trooper.x, trooper.z, 0),
+        ...SceneBuild.horse(`h${k}`, trooper.x, trooper.z, 0, {
+          seatSize: 0.4572,
+          stirrupDrop: 0.675,
+        }),
         gait: GALLERY_GAITS.equine,
         trajectory: {
-          at: CHARGE_MOUNT,
+          at: CHARGE_START,
           legs: [
             { kind: "straight" as const, length: 12, gait: "walk" },
             { kind: "straight" as const, length: 16, gait: "trot" },
             { kind: "straight" as const, length: 30, gait: "canter" },
             { kind: "straight" as const, length: 40, gait: "gallop" },
           ],
-          cruise: 8,
-          speeds: [1.6, 3.4, 5.5, 8],
-          acceleration: 1.2,
-          deceleration: 1.2,
+          cruise: CHARGE_SPEEDS.gallop,
+          speeds: [CHARGE_SPEEDS.walk, CHARGE_SPEEDS.trot, CHARGE_SPEEDS.canter, CHARGE_SPEEDS.gallop],
+          acceleration: CHARGE_ACCELERATION,
+          deceleration: CHARGE_ACCELERATION,
           startFromStanding: true as const,
         },
       })),
     ],
-    [],
-    [],
-    { charge: [{ name: "charge", seconds: CHARGE_CUE }] },
   ),
   scene(
     {
@@ -1282,12 +1179,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "into-a-car",
     [
       person("drv", "m1", 1.6, -3.4, 0, [
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("walk", { to: to(1.15, -0.2), face: 270 }),
         act("openDoor", {
           door: "car",
@@ -1301,13 +1193,14 @@ export const SCENES_PARTNER: readonly IScene[] = [
           seat: seat("car", "driverSeat"),
           approach: { type: "site", entity: "car", site: "driverSeat" },
           through: { type: "aperture", entity: "car", id: "driverAperture" },
+          first: "foot",
           gap: 0.02,
           settling: 0.25,
           transfer: 1.8,
           swing: 1,
           hold: 0.5,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       person("pas", "f1", -1.6, -3.4, 0, [
         act("checkPhone", {
@@ -1316,7 +1209,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
         act("walk", { to: to(-1.15, -0.2), face: 90 }),
         act("openDoor", {
@@ -1331,13 +1224,14 @@ export const SCENES_PARTNER: readonly IScene[] = [
           seat: seat("car", "passengerSeat"),
           approach: { type: "site", entity: "car", site: "passengerSeat" },
           through: { type: "aperture", entity: "car", id: "passengerAperture" },
+          first: "foot",
           gap: 0.02,
           settling: 0.25,
           transfer: 1.8,
           swing: 1,
           hold: 0.5,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
     ],
     [SceneBuild.car("car", "sedan", 0, 0)],
@@ -1370,6 +1264,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
+          type: "world",
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
@@ -1391,6 +1286,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           recover: 0.45,
         }),
         act("putDown", {
+          type: "world",
           prop: "sawA",
           hand: "right",
           to: { ...SAW_A, y: SceneBuild.COUNTER_TOP },
@@ -1412,6 +1308,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
+          type: "world",
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
@@ -1435,6 +1332,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
+          type: "world",
           prop: "hammerB",
           hand: "right",
           to: { ...HAMMER_B, y: SceneBuild.COUNTER_TOP },
@@ -1455,7 +1353,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+          { ...SCENE_GESTURES.touchFace, region: "forehead" },
         ),
         taken("hammerB", "square"),
         act("useTool", {
@@ -1470,9 +1368,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
       ]),
       // The hauling porter stands 0.35 m behind the trolley's push bar, which
-      // lies 0.56 m behind its centre, as in park-a-cart, and pushes it 1.2 m
-      // on: the empty trolley's 23 kg rolling at a coefficient of 0.02
-      // (provisional).
+      // lies 0.56 m behind its centre, as in park-a-cart, and pushes the empty
+      // trolley 1.2 m on.
       person("w3", "m2", 1.5, -1, 0, [
         act("pushCart", {
           carrier: "trolley",
@@ -1480,7 +1377,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
             { side: "left", site: "leftHandle" },
             { side: "right", site: "rightHandle" },
           ],
-          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: 0 },
           to: to(1.5, 0.2),
           arrival: {
             position: { x: 1.5, y: 0, z: 1.11 },
@@ -1488,7 +1385,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           steps: { lead: "left", length: 0.45, period: 0.6, swing: 0.7, lift: 0.06 },
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       // The carrying porter takes a basket by its handle from the counter
       // ahead, turns and carries it to the counter behind, setting it down in
@@ -1497,6 +1394,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("walk", { to: to(-2.5, -0.6), face: 180 }),
         act("putDown", {
+          type: "world",
           prop: "basket",
           hand: "right",
           to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
@@ -1508,7 +1406,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+          { ...SCENE_GESTURES.touchFace, region: "forehead" },
         ),
       ]),
     ],

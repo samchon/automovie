@@ -4,11 +4,26 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A long rod along X with a grip for each hand, mirrored about its middle. */
+/** Straight pieces of a drooping pole from a hand to its end. */
+const PIECES: number = 8;
+
+/**
+ * A long rod along X with a grip for each hand, mirrored about its middle.
+ *
+ * With a measured `drop` it runs level between the hands and falls away from each
+ * by the square of the distance to its end.
+ *
+ * @todo The pole keeps this shape however it is moved. The engine's elastic rod,
+ *   which bends by its own weight and springs back, replaces the stiff rod.
+ */
 export function declareBalancePole(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBalancePole.Dimension>,
-  params: Pick<AutoMovieArchetypeBalancePole.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeBalancePole.IParams, "location" | "id" | "drop">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
@@ -22,6 +37,20 @@ export function declareBalancePole(
     { id: "leftGrip", x: { operator: "*", left: 0.5, right: grip } },
     { id: "rightGrip", x: { operator: "*", left: -0.5, right: grip } },
   ] as const;
+  type Dimension = AutoMovieArchetypeBalancePole.Dimension;
+  const radius = scaled(0.5, diameter);
+  const beyond = scaled(0.5, difference(length, grip));
+  const bent = [-1, 1].flatMap((side) => {
+    const half = Array.from({ length: PIECES + 1 }, (_, index) => {
+      const share = index / PIECES;
+      return {
+        x: scaled(side, sum(scaled(0.5, grip), scaled(share, beyond))),
+        y: scaled(-(share ** 2), quantity<Dimension>("drop")),
+        z: 0,
+      };
+    });
+    return side < 0 ? half.reverse() : half;
+  });
   return {
     type: "model", location: params.location, id: params.id ?? "balancePole",
     name: "balancing pole",
@@ -30,14 +59,15 @@ export function declareBalancePole(
       {
         id: "pole",
         color: "#a07a4c",
-        shape: {
+        shape: params.drop !== undefined ? { type: "path", radius, points: bent } : {
           type: "strut",
-          radius: { operator: "*", left: 0.5, right: diameter },
+          radius,
           from: { part: null, offset: { x: { operator: "*", left: -0.5, right: length } } },
           to: { part: null, offset: { x: { operator: "*", left: 0.5, right: length } } },
         },
       },
     ],
+    connections: params.drop === undefined ? [] : [{ parent: { part: null }, child: { part: "pole" } }],
     sites: hands.map((hold) => ({
       id: hold.id,
       kind: "handle",
@@ -51,6 +81,7 @@ export function declareBalancePole(
       length: hand,
       aperture: diameter,
     })),
+    relations: [{ type: "inside", things: hands.map(({ id }) => ({ site: id })), of: "pole" }],
     physics: { mass, material: "wood" },
   };
 }

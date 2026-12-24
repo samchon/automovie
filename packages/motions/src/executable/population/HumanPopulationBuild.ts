@@ -51,7 +51,8 @@ export namespace HumanPopulationBuild {
 
   /*
    * The body measures the survey defines, the relaxed arm girths held inside
-   * their declared domain, the inseam as crotch height over the lateral
+   * the domain the generator supports (the smallest woman's upper arm, 199 mm,
+   * is held at 210), the inseam as crotch height over the lateral
    * malleolus (ISO 8559-1 5.7.6), and the fat percentage the end's body mass
    * index implies by Deurenberg et al.'s relation (1991: percent fat = 1.2 BMI +
    * 0.23 age - 10.8 male - 5.4) at ANSUR 1988's mean age of the sex.

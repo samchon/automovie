@@ -154,6 +154,41 @@ describe("updatePlayer", (): void => {
     assert.ok(Math.abs(2 * Math.atan2(Math.abs(jaw.quaternion.x), jaw.quaternion.w) - (12 * Math.PI) / 180) <= 1e-9);
     assert.deepEqual(frames[0]!.expression, speaking);
   });
+
+  test("opens the jaw by the voice effort, and an argument wins over the sample's own mouth", (): void => {
+    const weights: Map<string, number> = new Map();
+    const player: IPlayer = createPlayer(
+      {
+        object: new THREE.Group(),
+        bones: new Map(),
+        parts: new Map(),
+        expressionTargets: [
+          { setExpressionValue: (name: string, weight: number): void => void weights.set(name, weight) },
+        ],
+      },
+      { id: "rig", bones: [] },
+      { ...motion("speak", 0, 0), keyframes: motion("speak", 0, 0).keyframes.map((key) => ({ ...key, expression: null })) },
+      undefined,
+      false,
+      undefined,
+    );
+    function jaw(): number {
+      return weights.get("jawOpen") ?? 0;
+    }
+    updatePlayer(player, 0, { aa: 0.4 });
+    assert.ok(Math.abs(jaw() - 0.4) <= 1e-12);
+    updatePlayer(player, 0, { aa: 0.4 }, 1.5);
+    assert.ok(Math.abs(jaw() - 0.6) <= 1e-12);
+
+    const silent: IPlayer["sampleMotion"] = player.sampleMotion;
+    player.sampleMotion = (seconds: number): ReturnType<IPlayer["sampleMotion"]> => ({
+      ...silent(seconds), visemes: { aa: 0.5 }, voiceEffort: 0.5,
+    });
+    updatePlayer(player, 0);
+    assert.ok(Math.abs(jaw() - 0.25) <= 1e-12);
+    updatePlayer(player, 0, { aa: 0.4 }, 1);
+    assert.ok(Math.abs(jaw() - 0.4) <= 1e-12);
+  });
 });
 
 describe("readPlayerExpression", (): void => {

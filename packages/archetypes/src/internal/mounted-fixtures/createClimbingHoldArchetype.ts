@@ -1,25 +1,12 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { CLIMBING_HOLD_COLOR } from "./CLIMBING_HOLD_COLOR";
 import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
 import { declareClimbingHold } from "./declareClimbingHold";
 
 type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 /** Declare a wall-mounted climbing ledge. */
 export function createClimbingHoldArchetype(
@@ -34,16 +21,21 @@ export function createClimbingHoldArchetype(
   if (params.rise !== undefined) fixed.rise = params.rise;
   if (params.depth !== undefined) fixed.depth = params.depth;
   if (params.mass !== undefined) fixed.mass = params.mass;
-  return declareClimbingHold(params.location, params.id, {
-    family: "climbingHold",
-    units: CLIMBING_HOLD_UNITS,
-    seed,
-    fixed,
-    limits: {
-      width: positiveLimit("m", "Author-supplied climbing hold width"),
-      rise: positiveLimit("m", "Author-supplied climbing hold rise"),
-      depth: positiveLimit("m", "Author-supplied climbing hold depth"),
-      mass: positiveLimit("kg", "Author-supplied climbing hold mass"),
+  return declareClimbingHold(
+    params.location,
+    params.id,
+    {
+      family: "climbingHold",
+      units: CLIMBING_HOLD_UNITS,
+      seed,
+      fixed,
+      limits: {
+        width: authoredLimit("m", "Author-supplied climbing hold width"),
+        rise: authoredLimit("m", "Author-supplied climbing hold rise"),
+        depth: authoredLimit("m", "Author-supplied climbing hold depth"),
+        mass: authoredLimit("kg", "Author-supplied climbing hold mass"),
+      },
     },
-  });
+    params.color ?? CLIMBING_HOLD_COLOR,
+  );
 }

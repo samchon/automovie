@@ -6,22 +6,25 @@ import { normalizeSurfaceFrame as internalNormalizeSurfaceFrame } from "../inter
 export namespace AutoMovieGeometrySurfacePlacementOperations {
   export const normalizeSurfaceFrame = internalNormalizeSurfaceFrame;
   /**
-   * Place a prepared rigid triangle in a destination metre frame.
+   * Place prepared rigid points in a destination metre frame.
    *
-   * Supply all three finite offsets in original order. The normalized heading
+   * Supply all finite offsets in original order. The normalized heading
    * and plane normal determine the basis, and the target origin provides the
-   * centroid. Retain the triangle size and return three newly owned points. A
+   * centroid. Retain the distances and return newly owned points. An
    * invalid basis or unrepresentable placement raises an error. The result
    * supplies rigid points for the caller's separate support and reach checks.
    */
   export const placeSurfaceFrame = internalPlaceSurfaceFrame;
 
   /**
-   * Prepare exactly three finite, noncollinear metre points for rigid
-   * placement. Their centroid is the origin, point 0 to point 1 is forward, and
-   * the ordered edge cross product supplies the normal. Optional
-   * referenceNormal chooses its sign; a zero or exactly perpendicular reference
-   * refuses. It does not tilt the triangle. The result owns its coordinates
+   * Prepare three or more finite metre points for rigid placement. Their
+   * centroid is the origin and point 0 to point 1, laid into the plane, is
+   * forward. Three noncollinear points give their own plane, more give the plane
+   * with the least squared distance to them; points that spread over no single
+   * plane refuse. The normal faces the side from which the order runs counter
+   * clockwise. Optional referenceNormal chooses its sign instead, and is
+   * required when the order encloses no area; a zero or exactly perpendicular
+   * reference refuses. It does not tilt the plane. The result owns its coordinates
    * independently of subsequent input edits. Inputs whose differences or
    * coordinates overflow refuse; near-collinearity remains a binary64
    * conditioning limit.

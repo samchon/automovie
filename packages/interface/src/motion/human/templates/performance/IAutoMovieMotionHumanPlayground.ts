@@ -5,6 +5,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * Authoring inputs for riding playground equipment whose motion the rider
  * drives: a pumped swing, a seesaw, a pushed roundabout and the leap off a
  * swing.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPlayground {
   /**

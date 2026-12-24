@@ -24,7 +24,6 @@ export function fitHermiteField(
   const size: number = 4 * count;
   const stride: number = size + 1;
   const matrix: Float64Array = new Float64Array(size * stride);
-  let largest: number = 0;
 
   for (let k: number = 0; k < count; ++k) {
     const k3: number = 3 * k;
@@ -97,10 +96,6 @@ export function fitHermiteField(
       matrix[reverse + 3 * stride + 1] = hxz;
       matrix[reverse + 3 * stride + 2] = hyz;
       matrix[reverse + 3 * stride + 3] = hzz;
-      largest = Math.max(
-        largest, r3, Math.abs(gx), Math.abs(gy), Math.abs(gz),
-        hxx, hyy, hzz, Math.abs(hxy), Math.abs(hxz), Math.abs(hyz),
-      );
     }
     matrix[row0 + size] = 0;
     matrix[row1 + size] = normals[k3]!;
@@ -108,11 +103,7 @@ export function fitHermiteField(
     matrix[row3 + size] = normals[k3 + 2]!;
   }
 
-  const solved: Float64Array | null = solveFlatDenseSystem(
-    matrix,
-    size,
-    largest,
-  );
+  const solved: Float64Array | null = solveFlatDenseSystem(matrix, size);
   if (solved === null) return null;
   const alphas: Float64Array = new Float64Array(count);
   const betas: Float64Array = new Float64Array(3 * count);

@@ -9,6 +9,9 @@
  * shows does not change with the sweep count or the step, unlike the relaxation
  * weights of `IAutoMovieSoftStiffness`. Zero is a rigid constraint: an
  * inextensible cord, a sheet that does not stretch.
+ *
+ * @todo Waits for the engine to solve every deformable body from a material in
+ *   physical units. Then that material replaces this type.
  */
 export interface IAutoMovieSoftCompliance {
   /**

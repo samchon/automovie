@@ -1,27 +1,32 @@
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { HOLSTER_BLADE_FIT } from "./HOLSTER_BLADE_FIT";
-import { HOLSTER_WULFLUND_SOURCE } from "./HOLSTER_WULFLUND_SOURCE";
 
 /**
- * A scabbard's or a sheath's length and width made to one of `createSword`'s
- * read swords, whole.
+ * The length and width of a scabbard made to a read blade, each only where the
+ * blade's source gives it.
  */
 export function fitHolsterToSword(
-  name: string,
   sword: Readonly<Partial<Record<AutoMovieArchetypeSword.Dimension, number>>>,
 ): AutoMovieArchetypeHolster.Fitted {
   return {
-    length: AutoMovieArchetypeBand.metres(
-      sword.bladeLength! + HOLSTER_BLADE_FIT.length,
-      sword.bladeLength! + HOLSTER_BLADE_FIT.length,
-      `${HOLSTER_WULFLUND_SOURCE}, on the ${name}'s read ${sword.bladeLength} m blade`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      sword.bladeWidth! + HOLSTER_BLADE_FIT.width,
-      sword.bladeWidth! + HOLSTER_BLADE_FIT.width,
-      `${HOLSTER_WULFLUND_SOURCE}, on the ${name}'s read ${sword.bladeWidth} m blade width`,
-    ),
+    ...(sword.bladeLength === undefined
+      ? {}
+      : {
+          length: {
+            operator: "+",
+            left: sword.bladeLength,
+            right: HOLSTER_BLADE_FIT.length,
+          },
+        }),
+    ...(sword.bladeWidth === undefined
+      ? {}
+      : {
+          width: {
+            operator: "+",
+            left: sword.bladeWidth,
+            right: HOLSTER_BLADE_FIT.width,
+          },
+        }),
   };
 }

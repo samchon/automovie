@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -20,12 +21,6 @@ import type { IScene } from "../scenes/structures/IScene";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
-
-/**
- * The bound, metres, for the screen at the nose bridge, the support hand on the
- * shell and the head's tangle depth.
- */
-const TOUCH: number = 0.01;
 
 /** The left hand's bones, whose colliders support the camera. */
 const LEFT_HAND: RegExp = /^left(Hand|Thumb|Index|Middle|Ring|Little)/;
@@ -54,6 +49,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const take: IScene.ITake = played.take;
   const input: IPlaygroundComposition = played.composition;
   const performance: IAutoMoviePerformanceReader = played.performance;
+  const { compiler } = played;
   const photo = readPerformance.actions(performance, "ivy", false).find(
     ({ program }) => program === "photograph",
   )!;
@@ -74,9 +70,9 @@ function read(played: checkSceneTakes.IPlayed): void {
   );
   const shell: IAutoMoviePhysicalShape[] = prepareGalleryModel.solids(camera);
   const body = readPerformance.bodyOf(input, "ivy");
-  const nose = readPerformance.prepareBoneSite(body, "noseBridge", "ivy");
-  const segments = readPerformance.colliderSegments(body, "ivy");
-  const place = readPerformance.prepareColliderPlacement(body, "ivy", segments);
+  const nose = readPerformance.prepareBoneSite(compiler, body, "noseBridge", "ivy");
+  const segments = readPerformance.colliderSegments(compiler, body, "ivy");
+  const place = readPerformance.prepareColliderPlacement(compiler, body, "ivy", segments);
   type Distance = ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
   const probes: Map<IAutoMoviePhysicalShape, Distance[]> = new Map();
   for (const segment of segments) {
@@ -97,9 +93,9 @@ function read(played: checkSceneTakes.IPlayed): void {
     keypoints: ["ivy"],
     shapes: ["ivy"],
     mass: ["ivy"],
-  });
+  }, compiler);
   assert.ok(shaped.success, shaped.success ? undefined : JSON.stringify(shaped.errors));
-  const headDepths = readPerformance.penetration(shaped.value.performance, {
+  const headDepths = readPerformance.penetration(compiler, shaped.value.performance, {
     subject: "ivy",
     bones: ["head"],
     prop: "camera",
@@ -108,7 +104,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     rate: { numerator: 24, denominator: 1 },
     instants: sampleInstants,
   });
-  assert(headDepths.self <= TOUCH, `${take.label} head self penetration ${headDepths.self} m`);
+  assert(headDepths.self <= AutoMovieGeometryFilmToleranceOperations.FILM_SELF, `${take.label} head self penetration ${headDepths.self} m`);
 
   const bonesAt = readPerformance.bones(performance, "ivy");
   const propAt = readPerformance.prop(performance, "camera");
@@ -118,7 +114,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     const screen: IAutoMovieVector3 = cameraAt(at)("screen").pose.translation;
     const bones: IAutoMovieResolvedBones = bonesAt(at);
     assert(
-      AutoMovieGeometryVector3.distance(nose.at(bones).point, screen) <= TOUCH,
+      AutoMovieGeometryVector3.distance(nose.at(bones).point, screen) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       take.label + " screen at the eye",
     );
     const left: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -134,6 +130,6 @@ function read(played: checkSceneTakes.IPlayed): void {
         assert(distances, take.label + " left-hand collider");
         for (const distance of distances) gap = Math.min(gap, distance(pose, frame));
       }
-    assert(gap <= TOUCH, take.label + " left hand on camera");
+    assert(gap <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, take.label + " left hand on camera");
   }
 }

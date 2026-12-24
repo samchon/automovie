@@ -71,15 +71,16 @@ export function checkObliqueProjection(
   const marker = new THREE.Vector3(0.5, 1, 0).project(camera);
   const trial: Calibration.ILocation = {
     view, rotation: view.pose.rotation,
-    suppliedDistance: { type: "registered-distance", distanceM: 1, uncertaintyM: 0, revision: "fixture" },
-    validation: { site: [0.5, 1, 0], pixel: [512 * (1 + marker.x) - 0.5, 512 * (1 - marker.y) - 0.5] },
+    siteUnitM: 1,
+    distances: [{ source: "marker post", between: [[0, 0, 0], [0, 1, 0]], distanceM: 1, uncertaintyM: 0, revision: "fixture" }],
+    validation: [{ site: [0.5, 1, 0], pixel: [512 * (1 + marker.x) - 0.5, 512 * (1 - marker.y) - 0.5] }],
     anchors: [
       { site: [0, 0, 0], pixel: [511.5, 716.3] },
       { site: [0, 1, 0], pixel: [511.5, 511.5] },
     ],
     // Two normalized rays have ratio about 0.099. Keep one decimal order
     // of margin above the conditioning floor on this exact synthetic rig.
-    minimumRatio: 0.01, tolerancePx: 1e-9, budget: { maxLinearEntries: 10, maxSingularSweeps: 32 },
+    minimumRatio: 0.01, tolerancePx: 1e-9, budget: { maxSingularSweeps: 32 },
   };
   // A different yaw leaves both vertical anchors unchanged. Only the
   // third marker distinguishes the two camera hypotheses.
@@ -87,7 +88,7 @@ export function checkObliqueProjection(
     ...trial,
     rotation: [1, 0, 0, 0, -1, 0, 0, 0, -1],
   });
-  assert.ok(!wrong.success && wrong.errors[0]!.path === "$input.validation");
+  assert.ok(!wrong.success && wrong.errors[0]!.path === "$input.validation[0]");
   const fitted = Calibration.locate(trial);
   if (!fitted.success) assert.fail(JSON.stringify(fitted.errors));
   const independent = Photo.project(

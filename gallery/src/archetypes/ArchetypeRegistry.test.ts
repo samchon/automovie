@@ -21,6 +21,28 @@ describe("ArchetypeRegistry", (): void => {
     }
   });
 
+  test("resolves nothing for a name no producer has and hands out records a caller may change", (): void => {
+    const [id] = ArchetypeRegistry.rootIds();
+    assert.ok(id !== undefined);
+    for (const name of ["", "constructor", "toString", `${id}.constructor`, `${id}.toString`])
+      assert.equal(ArchetypeRegistry.get(name), undefined, name);
+    ArchetypeRegistry.get(id)!.id = "changed";
+    assert.equal(ArchetypeRegistry.get(id)?.id, id);
+  });
+
+  test("refuses a form no dispatcher publishes with the forms it has", (): void => {
+    for (const factory of ArchetypeRegistry.families().flatMap(({ factories }) => factories)) {
+      const { key, values } = factory.variant;
+      if (key === "") continue;
+      const refused = ArchetypeRegistry.construct(factory, { [key]: "" });
+      assert.ok(!refused.success, factory.id);
+      const [error] = refused.errors;
+      assert.ok(error !== undefined && ArchetypeRegistry.isArchetypeError(error), factory.id);
+      assert.equal(error.path, key, factory.id);
+      assert.deepEqual(error.feasible, { kind: "alternatives", values }, factory.id);
+    }
+  });
+
   test("offers only families with models to place in the gallery", (): void => {
     const families: readonly ArchetypeRegistry.IFamily[] = ArchetypeRegistry.families();
     for (const family of families)

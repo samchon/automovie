@@ -1,4 +1,9 @@
-/** Hold a foot at its first source key's world position scaled by rootScale. */
+/**
+ * Hold a foot at its first source key's world position scaled by rootScale.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
+ */
 export interface IAutoMovieRetargetPlant {
   /** Both skeletons must carry this foot and its upper and lower leg. */
   foot: "leftFoot" | "rightFoot";

@@ -39,6 +39,9 @@ import type { IAutoMovieMotionHumanCarried } from "./IAutoMovieMotionHumanCarrie
  *   helped hand gripping the helper's palm until the feet bear alone.
  *
  * A tug of war has no law.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCoupled {
   /** The shared parameters of a carry. */

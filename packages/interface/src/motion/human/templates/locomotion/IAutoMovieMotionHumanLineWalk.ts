@@ -9,6 +9,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  * The line is a prop's: a beam's `surface` runs along its depth, a rope's or a
  * bar's `bar` along its length. A walk that would leave the line, or a line
  * narrower than the foot's grip on it, is refused.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanLineWalk {
   /** The line walked on. */

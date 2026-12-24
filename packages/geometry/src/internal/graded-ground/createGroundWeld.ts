@@ -1,6 +1,5 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";
 import type { IGroundWeld } from "./IGroundWeld";
 
 /**
@@ -8,11 +7,13 @@ import type { IGroundWeld } from "./IGroundWeld";
  *
  * Points are looked up in square cells four clip distances wide, so a place and
  * the one it is welded to lie in the same or in neighbouring cells.
+ *
+ * @param clip Clip distance in metres, from `groundClipDistance`.
  */
-export function createGroundWeld(): IGroundWeld {
+export function createGroundWeld(clip: number): IGroundWeld {
   const points: IAutoMovieHeightRule.IBedCorner[] = [];
   const cells: Map<string, number[]> = new Map();
-  const width: number = 4 * CLIP_EPSILON;
+  const width: number = 4 * clip;
   return {
     points,
     index: (point: IAutoMovieHeightRule.IBedCorner): number => {
@@ -23,7 +24,7 @@ export function createGroundWeld(): IGroundWeld {
           for (const known of cells.get(`${i + di}/${j + dj}`) ?? [])
             if (
               Math.hypot(points[known]!.x - point.x, points[known]!.z - point.z) <=
-              CLIP_EPSILON
+              clip
             )
               return known;
       const index: number = points.push(point) - 1;

@@ -20,7 +20,7 @@ import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBracke
 /** Attach measured source components to observed section port identities. */
 export function observeRecoverySourceSlabs(
   input: IAutoMovieRecoverySourceSlabsObservation.IInput,
-): IAutoMovieResult<IAutoMovieRecoverySlabObservation[], IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySlabObservation[] | null> {
+): IAutoMovieResult<IAutoMovieRecoverySlabObservation[], IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySlabObservation[] | null> {
   if (!input.pairs.length) return { success: true, value: [] };
   const region: (
     query: IAutoMovieRecoveryEventRegion.IQuery,
@@ -262,8 +262,7 @@ export function observeRecoverySourceSlabs(
     const brackets: IAutoMovieRecoveryCriticalBracketsPreparation.IResult =
       prepareRecoveryCriticalBrackets(
         selected,
-        heights,
-        pair.afterMm - pair.beforeMm,
+        [...heights, pair.beforeMm, pair.afterMm],
         new Set(),
         diagnostics,
         [],
@@ -293,7 +292,7 @@ export function observeRecoverySourceSlabs(
       const eventDiagnostics: string[] = [];
       if (brackets.unsupportedVertices.has(event.vertex))
         eventDiagnostics.push(
-          "PL event link, plateau or physical bracket remains unsupported",
+          "The faces around the vertex form no closed fan, or no height lies next to it",
         );
       if (components.length !== 1)
         eventDiagnostics.push(

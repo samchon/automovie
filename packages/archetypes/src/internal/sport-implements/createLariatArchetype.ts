@@ -1,8 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { withReference } from "../authored-measures/withReference";
+import { LARIAT_REFERENCE } from "./LARIAT_REFERENCE";
 import { LARIAT_UNITS } from "./LARIAT_UNITS";
 import { declareLariat } from "./declareLariat";
+
+type Dimension = AutoMovieArchetypeLariat.Dimension;
 
 /** Declare a lariat laid open on the floor. */
 export function createLariatArchetype(
@@ -10,19 +15,44 @@ export function createLariatArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLariat.Affordance,
-  AutoMovieArchetypeLariat.Dimension
+  Dimension
 > {
-  return declareLariat({
-      family: "lariat",
-      units: LARIAT_UNITS,
-      seed,
-      limits: {
-        length: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure length in metres." },
-        diameter: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure diameter in metres." },
-        loop: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure loop in metres." },
-        spoke: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure spoke in metres." },
-        mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+  return declareLariat(
+    withReference<Dimension>(
+      {
+        family: "lariat",
+        units: LARIAT_UNITS,
+        seed,
+        fixed: params,
+        limits: authoredLimits<Dimension>(LARIAT_UNITS, {
+          length: "The rope has a length.",
+          diameter: "The rope has a thickness.",
+          loop: "The loop is open.",
+          spoke: "The hand holds the rope past the hondo.",
+          hondoLength: "The rope ends in an eye.",
+          coilRadius: "The tail is wound in a coil.",
+          mass: "Weigh the complete rope.",
+        }),
+        constraints: [
+          {
+            terms: { hondoLength: 1, diameter: -3 },
+            minimum: 0,
+            reason: "The rope runs through the hondo.",
+          },
+          {
+            terms: { loop: 1, hondoLength: -1 },
+            minimum: 0,
+            reason: "The loop is wider than its hondo.",
+          },
+          {
+            terms: { spoke: 1, holdLength: -0.5 },
+            minimum: 0,
+            reason: "The hand holds the spoke past the hondo.",
+          },
+        ],
       },
-      fixed: params,
-    }, params);
+      LARIAT_REFERENCE,
+    ),
+    params,
+  );
 }

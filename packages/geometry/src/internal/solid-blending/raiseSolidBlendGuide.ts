@@ -5,13 +5,12 @@ import type {
   IAutoMovieConstructionJoin,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidBlendChain,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { raiseSolidBlendGuidePositive } from "./raiseSolidBlendGuidePositive";
+import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
@@ -45,7 +44,7 @@ export function raiseSolidBlendGuide(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   const last: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
     readSurface1 !== undefined
       ? readSurface1(span, clock)
@@ -190,12 +189,12 @@ export function raiseSolidBlendGuide(
   const guided: IAutoMovieSolidSurface = {
     ...surface,
     jet,
+    jet1,
     point: (u, v) => {
       const sample: ReturnType<typeof jet1> = jet1(u, v);
       return sample.success ? { success: true, value: sample.value.p } : sample;
     },
   };
-  solidSurfaceJet1.set(guided, jet1);
   return {
     success: true,
     value: guided,

@@ -10,37 +10,33 @@ import { bindHumanAttachment } from "./bindHumanAttachment";
 /**
  * Bind one side's brow to the body's own joints and shapes.
  *
- * Every vertex of a strip takes the binding of the skin point under it. The skin
- * under the lower strips turns a little with the lids. Between corners that turn
- * by different shares, one averaged binding leaves the skin, so the strips also
- * meet it at the lids' key poses.
+ * Every vertex of a card takes the binding of the skin vertex under it. The
+ * skin under the lower hairs turns a little with the lids, and the cards meet it
+ * at the lids' key poses.
  *
  * @param body Prepared skinned body the set is bound to.
- * @param set Brow of one side.
+ * @param set Brow of one side, whose cards are bound.
  * @param skin Skin the body belongs to.
  * @throws {Error} If the body has no skin.
  */
 export function bindHumanBrows(
   body: IAutoMovieMesh,
-  set: IHumanBrowSet,
+  { side, cards }: IHumanBrowSet,
   skin: IAutoMovieHumanPreparedSkin,
 ): IHumanAttachmentPart {
   const draw: IHumanBrowDraw = {
-    positions: new Float32Array(3 * set.count),
-    normals: new Float32Array(3 * set.count),
+    positions: new Float32Array(3 * cards.count),
+    normals: new Float32Array(3 * cards.count),
   };
   return bindHumanAttachment(body, {
-    vertices: set.vertices,
-    roots: Array.from({ length: set.count }, (_: unknown, i: number): IHumanAttachment["roots"][number] => ({
-      count: 1,
-      shares: [3 * i, 3 * i + 1, 3 * i + 2].map((at: number): [number, number] =>
-        [set.corners[at]!, set.weights[at]!]),
-    })),
-    uvs: set.uvs,
-    indices: set.indices,
+    vertices: cards.vertices,
+    roots: Array.from(cards.sources, (vertex: number): IHumanAttachment["roots"][number] =>
+      ({ count: 1, shares: [[vertex, 1]] })),
+    uvs: cards.uvs,
+    indices: cards.indices,
     draw,
     write(positions: ArrayLike<number>): void {
-      set.sample(positions, draw);
+      cards.sample(positions, draw);
     },
-  }, { skin, poses: listHumanLidKeys(set.side) });
+  }, { skin, poses: listHumanLidKeys(side) });
 }

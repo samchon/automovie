@@ -1,13 +1,15 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
-import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import type { IPieceMorphDeltaCache } from "./IPieceMorphDeltaCache";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
 import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
+import { createTableTexture } from "./createTableTexture";
+import { ownShapePieceGeometry } from "./ownShapePieceGeometry";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 /**
@@ -23,10 +25,8 @@ import { readSparseMorphLayout } from "./readSparseMorphLayout";
  * reusable per-part `Int32Array` slot table, incurring zero GPU or heap
  * allocations and preserving full sibling isolation.
  *
- * Preflight validation in `prepareApplyShape` rejects any nonzero position or
- * normal delta outside the template target's fixed CSR support before mutation,
- * so every requested nonzero motion lands in an existing CSR entry while
- * immutable offset textures stay shared without reallocation.
+ * Every nonzero delta has an entry to land in: `prepareApplyShape` first calls
+ * `widenShapeMorphs` for the vertices that a target begins to move.
  * Incrementing `layout.version` invalidates `PosedSkinnedMesh`'s CPU
  * `evaluateSkinPose` cache without bumping `position.needsUpdate` or forcing a
  * redundant rest-position VBO upload.
@@ -54,7 +54,10 @@ export function writeShapeMorphDeltas(
   for (const piece of part.pieces) {
     const templateLayout: ISparseMorphLayout | undefined =
       readSparseMorphLayout(piece.geometry);
-    if (templateLayout === undefined) continue;
+    const drawnLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+      piece.mesh.geometry,
+    );
+    if (drawnLayout === undefined) continue;
 
     // Fast skip before detaching when this piece carries none of the updated targets.
     let cache: IPieceMorphDeltaCache | undefined = pieceCaches.get(piece);
@@ -62,7 +65,7 @@ export function writeShapeMorphDeltas(
     if (cache === undefined) {
       let pieceAffected: boolean = false;
       for (let i: number = 0; i < deltas.length; ++i) {
-        if (templateLayout.names.includes(deltas[i]!.name)) {
+        if (drawnLayout.names.includes(deltas[i]!.name)) {
           pieceAffected = true;
           break;
         }
@@ -70,20 +73,15 @@ export function writeShapeMorphDeltas(
       if (!pieceAffected) continue;
       if (stats !== undefined && piece.mesh.geometry === piece.geometry)
         stats.geometriesDetached += 1;
-      const geometry: THREE.BufferGeometry = ownPieceGeometry(
+      const geometry: THREE.BufferGeometry = ownShapePieceGeometry(
         piece,
         ownedGeometries,
       );
-      const existingLayout: ISparseMorphLayout | undefined =
-        readSparseMorphLayout(geometry);
-      newlyDetached =
-        existingLayout === undefined || existingLayout === templateLayout;
+      newlyDetached = drawnLayout === templateLayout;
       if (stats !== undefined && newlyDetached) stats.morphLayoutsDetached += 1;
-      const layout: ISparseMorphLayout = ownPieceMorphLayout(
-        geometry,
-        templateLayout,
-        ownedMorphLayouts,
-      );
+      const layout: ISparseMorphLayout = newlyDetached
+        ? detachPieceMorphLayout(geometry, drawnLayout, ownedMorphLayouts)
+        : drawnLayout;
       cache = buildPieceMorphDeltaCache(
         layout,
         geometry.userData.automovieSourceVertices as Int32Array | undefined,
@@ -248,14 +246,9 @@ export function writeShapeMorphDeltas(
       }
     }
 
-    // Keep DataTexture uploads conservatively full (empty `updateRanges`) when
-    // entries change: Three.js r187 `WebGLTextures.uploadTexture` allocates blank
-    // `texStorage2D` on any new renderer or restored WebGL context and then
-    // honors `updateRanges` on the first upload, which would leave untouched rows
-    // uninitialized. Unchanged pieces/entries still skip uploads and `version`
-    // bumps completely.
+    // An array texture is uploaded whole. Unchanged pieces skip the upload and the
+    // `version` bump completely.
     if (posUpdated) {
-      layout.posEntryTexture.clearUpdateRanges();
       layout.posEntryTexture.needsUpdate = true;
       if (stats !== undefined)
         stats.morphUploadBytes += layout.posEntries.byteLength;
@@ -266,7 +259,6 @@ export function writeShapeMorphDeltas(
       layout.normEntryTexture !== null &&
       layout.normEntries !== null
     ) {
-      layout.normEntryTexture.clearUpdateRanges();
       layout.normEntryTexture.needsUpdate = true;
       if (stats !== undefined)
         stats.morphUploadBytes += layout.normEntries.byteLength;
@@ -340,8 +332,9 @@ function buildPieceMorphDeltaCache(
       const start: number = normOffsets[local]!;
       const end: number = normOffsets[local + 1]!;
       for (let e: number = start; e < end; ++e) {
-        const t: number = Math.round(
-          THREE.DataUtils.fromHalfFloat(normEntries[e * 4 + 3]!),
+        const t: number = SPARSE_MORPH_NORMAL_INDEX.read(
+          normEntries[e * 4 + 3]!,
+          layout.targetCount,
         );
         normTargetStarts[t + 1] = normTargetStarts[t + 1]! + 1;
       }
@@ -359,8 +352,9 @@ function buildPieceMorphDeltaCache(
       const sourceVertex: number = sourceVertices?.[local] ?? local;
       for (let e: number = start; e < end; ++e) {
         const dst: number = e * 4;
-        const t: number = Math.round(
-          THREE.DataUtils.fromHalfFloat(normEntries[dst + 3]!),
+        const t: number = SPARSE_MORPH_NORMAL_INDEX.read(
+          normEntries[dst + 3]!,
+          layout.targetCount,
         );
         const at: number = normCursor[t]!;
         normCursor[t] = at + 1;
@@ -382,50 +376,30 @@ function buildPieceMorphDeltaCache(
   };
 }
 
-function ownPieceGeometry(
-  piece: IPreparedShapePiece,
-  ownedGeometries: THREE.BufferGeometry[],
-): THREE.BufferGeometry {
-  if (piece.mesh.geometry === piece.geometry) {
-    const cloned: THREE.BufferGeometry = createContactGeometry(
-      piece.geometry,
-      true,
-    );
-    piece.mesh.geometry = cloned;
-    ownedGeometries.push(cloned);
-    return cloned;
-  }
-  return piece.mesh.geometry;
-}
-
-function ownPieceMorphLayout(
+function detachPieceMorphLayout(
   geometry: THREE.BufferGeometry,
   templateLayout: ISparseMorphLayout,
   ownedMorphLayouts: ISparseMorphLayout[],
 ): ISparseMorphLayout {
-  const current: ISparseMorphLayout | undefined =
-    readSparseMorphLayout(geometry);
-  if (current !== undefined && current !== templateLayout) return current;
-
   const posEntries: Float32Array<ArrayBuffer> = new Float32Array(
     templateLayout.posEntries,
   );
-  const posEntryTexture: THREE.DataTexture = createEntryTexture(
+  const posEntryTexture: THREE.DataArrayTexture = createTableTexture(
     posEntries,
-    templateLayout.posEntrySize.x,
-    templateLayout.posEntrySize.y,
+    templateLayout.posEntrySize.toArray(),
+    THREE.RGBAFormat,
     THREE.FloatType,
   );
   const normEntries: Uint16Array<ArrayBuffer> | null =
     templateLayout.hasNormals && templateLayout.normEntries !== null
       ? new Uint16Array(templateLayout.normEntries)
       : null;
-  const normEntryTexture: THREE.DataTexture | null =
+  const normEntryTexture: THREE.DataArrayTexture | null =
     normEntries !== null && templateLayout.normEntrySize !== null
-      ? createEntryTexture(
+      ? createTableTexture(
           normEntries,
-          templateLayout.normEntrySize.x,
-          templateLayout.normEntrySize.y,
+          templateLayout.normEntrySize.toArray(),
+          THREE.RGBAFormat,
           THREE.HalfFloatType,
         )
       : null;
@@ -450,28 +424,4 @@ function ownPieceMorphLayout(
   geometry.userData.automovieMorphLayout = detached;
   ownedMorphLayouts.push(detached);
   return detached;
-}
-
-function createEntryTexture(
-  data: THREE.TypedArray,
-  width: number,
-  height: number,
-  type: THREE.TextureDataType,
-): THREE.DataTexture {
-  const texture: THREE.DataTexture = new THREE.DataTexture(
-    data,
-    width,
-    height,
-    THREE.RGBAFormat,
-    type,
-  );
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.generateMipmaps = false;
-  texture.flipY = false;
-  texture.unpackAlignment = 4;
-  texture.needsUpdate = true;
-  return texture;
 }

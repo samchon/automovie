@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { EARBUDS_BUILDS } from "./EARBUDS_BUILDS";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
@@ -15,13 +16,14 @@ export function createEarbud(
   AutoMovieArchetypeEarbuds.Affordance,
   AutoMovieArchetypeEarbuds.Dimension
 > {
+  const build = { ...EARBUDS_BUILDS.earbud, ...params.build };
   const headDiameter = quantity("headDiameter");
   const stemDiameter = quantity("stemDiameter");
   const stemLength = quantity("stemLength");
   const head = scaled(0.5, headDiameter);
   const tip = scaled(0.5, quantity("tipDiameter"));
   // The stem ends inside the head.
-  const center = sum(stemLength, scaled(0.8, head));
+  const center = sum(stemLength, scaled(1 - build.neck, head));
   // The left bud's tip points toward the middle of the head, `-X`.
   const medial: 1 | -1 = params.side === "left" ? -1 : 1;
   return {
@@ -70,13 +72,13 @@ export function createEarbud(
         id: "tip",
         shape: {
           type: "ellipsoid",
-          radii: { x: scaled(0.6, tip), y: tip, z: tip },
+          radii: { x: scaled(build.tip.depth, tip), y: tip, z: tip },
           latitudes: 8,
           longitudes: 24,
         },
         color: "#c9cbce",
         surface: "rubber",
-        density: 0.5,
+        density: build.tip.density,
       },
     ],
     connections: [
@@ -87,7 +89,10 @@ export function createEarbud(
       {
         parent: {
           part: null,
-          offset: { x: scaled(medial, sum(head, scaled(0.4, tip))), y: center },
+          offset: {
+            x: scaled(medial, sum(head, scaled(build.tip.seat, tip))),
+            y: center,
+          },
         },
         child: { part: "tip" },
       },
@@ -111,7 +116,13 @@ export function createEarbud(
         kind: "socket",
         at: {
           part: null,
-          offset: { x: scaled(medial, sum(head, tip)), y: center },
+          offset: {
+            x: scaled(
+              medial,
+              sum(head, scaled(build.tip.seat + build.tip.depth, tip)),
+            ),
+            y: center,
+          },
           facing: {
             out: { x: medial, y: 0, z: 0 },
             along: { x: 0, y: 0, z: 1 },

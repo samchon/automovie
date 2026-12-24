@@ -1,38 +1,19 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+import { exposedFaces } from "../model-form/exposedFaces";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
-import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 
 /** Traverse exposed faces in cumulative area order. Shared interfaces cancel and cuts carry no leaves. */
 export function foliageCover(part: IModelPlacement, index: number, blade: number): {
   count: number; at: (i: number, u: number, v: number) => IAutoMovieTransform;
 } {
-  interface Face { loop: IAutoMovieVector3[]; normal: IAutoMovieVector3 }
-  const exposed = new Map<string, Face | null>();
-  for (const form of part.forms) {
-    const cell = form.cell;
-    if (!cell) throw new RangeError("Cover needs convex cells");
-    const point = preparePoint({ position: form.frame.translation, rotation: form.frame.rotation });
-    for (const face of cell.hull.faces) {
-      const normal = rotateVector(form.frame.rotation, face.normal);
-      const loop = face.loop.map(point);
-      if (Math.abs(dot(loop[0]!, normal)) <= cell.hull.tolerance) continue;
-      const key = JSON.stringify([...loop].sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z)
-        .map((p) => [p.x, p.y, p.z]));
-      const prior = exposed.get(key);
-      if (prior === undefined) exposed.set(key, { loop, normal });
-      else if (prior && dot(prior.normal, normal) < 0) exposed.set(key, null);
-      else throw new RangeError("Ambiguous foliage cover interface");
-    }
-  }
   const triangles: { end: number; a: IAutoMovieVector3; b: IAutoMovieVector3;
     c: IAutoMovieVector3; normal: IAutoMovieVector3 }[] = [];
   let area: number = 0;
-  for (const face of exposed.values()) if (face) {
-    const { loop, normal } = face;
+  for (const { loop, normal } of exposedFaces(part.forms,
+    (corner, out, tolerance) => Math.abs(dot(corner, out)) <= tolerance)) {
     const a = loop[0]!;
     for (let k: number = 2; k < loop.length; ++k) {
       const b = subtract(loop[k - 1]!, a);

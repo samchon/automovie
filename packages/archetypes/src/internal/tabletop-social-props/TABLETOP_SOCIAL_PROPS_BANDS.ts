@@ -17,6 +17,8 @@ export const TABLETOP_SOCIAL_PROPS_BANDS: Readonly<
   >
 > = {
   cardDeck: {},
+  cardHand: {},
+  singleCard: {},
   matchbox: {},
   matchStick: {},
   chessClock: {},

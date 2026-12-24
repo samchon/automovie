@@ -197,8 +197,8 @@ export namespace IAutoMovieBicubicAtlas64 {
     /** Patch side ordinal: 0 bottom v=0, 1 right u=1, 2 top v=1, 3 left u=0. */
     side: number;
     /**
-     * Whether the legacy control-id edge order reverses this side's increasing
-     * local coordinate.
+     * Whether the canonical order of the edge's control ids reverses this
+     * side's increasing local coordinate.
      */
     reverse: boolean;
     /**
@@ -207,8 +207,8 @@ export namespace IAutoMovieBicubicAtlas64 {
      */
     requests: Map<string, number>;
     /**
-     * Optional declared authority interval and normal fan; absence selects
-     * legacy four-control-id identity.
+     * Declared authority interval and normal fan; absent, the side's four
+     * control ids are its identity.
      */
     binding?: IAutoMovieBicubicAtlas64.Binding;
   }
@@ -263,14 +263,14 @@ export namespace IAutoMovieBicubicAtlas64 {
   }
 
   /**
-   * Per-invocation shared boundary registry with exact requested phases and a
-   * legacy render-vertex cache. Canonically bound normal fans use a separate
+   * Per-invocation shared boundary registry with exact requested phases and
+   * the render vertices of a side known by its control ids. Canonically bound normal fans use a separate
    * vertex map.
    */
   export interface IEdge {
     /**
-     * Declared authority identity prefixed by authority:, or the canonical
-     * legacy four-control-id tuple spelling.
+     * Declared authority identity prefixed by authority:, or the canonically
+     * ordered four control ids.
      */
     key: string;
     /**
@@ -299,18 +299,18 @@ export namespace IAutoMovieBicubicAtlas64 {
      */
     roundedCollisions: number;
     /**
-     * Legacy normalized canonical edge coordinate to emitted global vertex
-     * receipt, reused until the last incident patch.
+     * Normalized canonical edge coordinate to emitted global vertex receipt of
+     * an edge known by its control ids, reused until the last incident patch.
      */
     vertices: Map<number, IAutoMovieBicubicAtlas64.IVertex>;
     /**
-     * First retained incident patch side, which supplies legacy position and
-     * normal ownership.
+     * First retained incident patch side, which supplies the position and
+     * normal of an edge known by its control ids.
      */
     owner: IAutoMovieBicubicAtlas64.IOccurrence;
     /**
-     * Last incident input patch ordinal; its completion permits releasing
-     * legacy edge vertex storage.
+     * Last incident input patch ordinal; its completion permits releasing the
+     * edge's vertex storage.
      */
     last: number;
   }

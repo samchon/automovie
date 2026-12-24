@@ -66,7 +66,7 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
   const neutral: IHumanCaptureAction = action("neutral", []);
   const bare: IHumanLashFrame = {
     name: "bare lids",
-    representation: "tube",
+    representation: "card",
     action: neutral,
     view: front,
     aim: "both",
@@ -91,7 +91,7 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
   ] satisfies AutoMovieHumanHairColor[])
     frames.push({ ...standard, name: color, lashPair: pair(10, 10, color) });
   for (const view of views)
-    for (const representation of ["tube", "ribbon"] as const)
+    for (const representation of ["card", "tube", "ribbon"] as const)
       for (const aim of ["both", "right"] as const)
         frames.push({
           ...standard, representation, view, aim,

@@ -13,6 +13,9 @@ import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoi
  * selected profile and allocates this mutable result without retaining
  * container or sidecar storage. These facts do not certify complete glTF
  * validity or image decoding.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieExternalModelInspection {
   /** Profile the caller selected and the inspection enforced. */

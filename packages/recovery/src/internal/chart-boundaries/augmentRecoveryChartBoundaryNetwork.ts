@@ -7,6 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /** Insert registered base-edge cuts into the copied chart banks. */
@@ -35,7 +37,6 @@ export function augmentRecoveryChartBoundaryNetwork(
     orderedCuts,
     diagnostics,
     normal,
-    indexed,
     blend,
   }: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult = context;
   let {
@@ -64,14 +65,14 @@ export function augmentRecoveryChartBoundaryNetwork(
     const path: string = `$input.charts[${c}]`;
     const chart: (typeof charts)[number] = charts[c]!,
       source: (typeof input.charts)[number] = input.charts[c]!;
-    const incidence: Map<string, Set<number>> = new Map();
+    const incidence: Map<number, Set<number>> = new Map();
     function update(
       triangle: readonly [number, number, number],
       face: number,
       add: boolean,
     ): void {
       for (let k: number = 0; k < 3; k++) {
-        const key: string = indexed(triangle[k]!, triangle[(k + 1) % 3]!);
+        const key: number = keyRecoveryMeshEdge(triangle[k]!, triangle[(k + 1) % 3]!);
         if (!incidence.has(key)) incidence.set(key, new Set());
         if (add) incidence.get(key)!.add(face);
         else incidence.get(key)!.delete(face);
@@ -178,7 +179,7 @@ export function augmentRecoveryChartBoundaryNetwork(
               cut.fraction >= Math.max(qa, qb)
             )
               continue;
-            const rows: Set<number> | undefined = incidence.get(indexed(a, b));
+            const rows: Set<number> | undefined = incidence.get(keyRecoveryMeshEdge(a, b));
             if (!rows || rows.size !== 1)
               return refuse(
                 `${path}.sides[${sideIndex}][${at}]`, { a, b, faces: rows === undefined ? [] : [...rows] },
@@ -254,13 +255,13 @@ export function augmentRecoveryChartBoundaryNetwork(
       if (!found) missingBanks++;
     }
     let finalArea: number = 0;
-    const sideEdges: Set<string> = new Set();
+    const sideEdges: Set<number> = new Set();
     for (const [sideIndex, side] of chart.sides.entries())
       for (let i: number = 0; i + 1 < side.length; i++) {
-        const key: string = indexed(side[i]!, side[i + 1]!);
+        const key: number = keyRecoveryMeshEdge(side[i]!, side[i + 1]!);
         if (sideEdges.has(key) || incidence.get(key)?.size !== 1)
           return refuse(
-            `${path}.sides[${sideIndex}][${i}]`, key,
+            `${path}.sides[${sideIndex}][${i}]`, [side[i], side[i + 1]],
             "Augmented side incidence is duplicated or is not a private boundary",
           );
         sideEdges.add(key);
@@ -268,7 +269,7 @@ export function augmentRecoveryChartBoundaryNetwork(
     for (const [key, faces] of incidence)
       if ((faces.size === 1 && !sideEdges.has(key)) || faces.size > 2)
         return refuse(
-          `${path}.triangles`, { key, faces: [...faces] },
+          `${path}.triangles`, { edge: readRecoveryMeshEdge(key), faces: [...faces] },
           "Private triangle boundary is missing from the four sides or nonmanifold",
         );
     for (const [triangle, t] of chart.triangles.entries()) {

@@ -3,8 +3,6 @@ import type {
   IAutoMovieConstructionView,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -12,6 +10,8 @@ import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { frameConstructionViews } from "./frameConstructionViews";
 import { partConstructionViewsFullness } from "./partConstructionViewsFullness";
 import { partConstructionViewsPair } from "./partConstructionViewsPair";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 export function partConstructionViews(
   view: IAutoMovieConstructionView | IAutoMovieConstructionSource,

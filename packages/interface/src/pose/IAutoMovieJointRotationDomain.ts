@@ -7,11 +7,15 @@ import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConst
  *
  * Every rotation has a second Euler-style reading, and full-turn aliases of
  * each. With a constraint, the inverse scores both readings with
- * `AutoMovieCoreKinematics.prepareJointRomOvershoot` against it and keeps the
+ * `AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot` against it and keeps the
  * one with less overshoot, the principal reading on a tie. Chart selection
  * never clamps a coordinate or changes this domain, so a rotation no chart
  * admits still reports its overshoot downstream. The chain plant passes one
  * domain per joint.
+ *
+ * @todo Waits for the engine's one joint family, whose numbered coordinates
+ *   each have an axis, a range and a unit. Then that joint replaces this type,
+ *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMovieJointRotationDomain {
   /**

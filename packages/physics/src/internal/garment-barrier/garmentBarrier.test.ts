@@ -415,4 +415,25 @@ describe("garmentBarrier", () => {
     // A pair already inside its offset admits no motion.
     assert.equal(advanceGarmentPair(false, FIRST, point, fall, 0.5, 1), 0);
   });
+
+  it("keeps two crossing edges apart that touch their offset to the last bit", () => {
+    const offset: number = 0.00025;
+    for (let k: number = 0; k < 2000; ++k) {
+      const turn: number = 0.3 + 2.5 * k / 2000;
+      const lean: number = 0.7 * Math.sin(k);
+      const [x, z, tilt] = [0.01 * Math.cos(turn), 0.01 * Math.sin(turn), 0.01 * Math.sin(lean)];
+      // The first edge rises along `lean`, and the normal of both leads the second one away.
+      const n: number[] = [tilt * z, -0.01 * z, -tilt * x].map((value) => -value);
+      const length: number = Math.hypot(...n);
+      const [u, v, w] = n.map((value) => value / length);
+      const gap: number = offset * (1 + k % 7 * Number.EPSILON);
+      const pose: number[] = [
+        -0.01, -tilt, 0, 0.01, tilt, 0,
+        gap * u! - x, gap * v!, gap * w! - z, gap * u! + x, gap * v!, gap * w! + z,
+      ];
+      const steps: number[] = [0, 0, 0, 0, 0, 0, ...[0, 1].flatMap(() => [-u! * offset, -v! * offset, -w! * offset])];
+      const time: number = advanceGarmentPair(true, FIRST, pose, steps, offset, 1);
+      assert.ok(time < 1e-9, `${k}: ${time}`);
+    }
+  });
 });

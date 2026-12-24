@@ -1,21 +1,14 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { ELEVATOR_ADA_SOURCE } from "./ELEVATOR_ADA_SOURCE";
 import { ELEVATOR_CALL_SOURCE } from "./ELEVATOR_CALL_SOURCE";
 
-/** The band of each free dimension. */
+/** The published range of each dimension that has one, drawn when it is not stated. */
 export const ELEVATOR_BANDS: Readonly<
-  Record<
-    Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight" | "mass">,
-    IAutoMovieModelBand
-  >
+  Record<"door" | "callHeight", IAutoMovieModelBand>
 > = {
-  width: AutoMovieArchetypeBand.metres(2.03, 2.03, ELEVATOR_ADA_SOURCE),
-  depth: AutoMovieArchetypeBand.metres(1.37, 1.37, ELEVATOR_ADA_SOURCE),
-  returnDepth: AutoMovieArchetypeBand.metres(1.295, 1.295, ELEVATOR_ADA_SOURCE),
   door: AutoMovieArchetypeBand.metres(1.049, 1.065, ELEVATOR_ADA_SOURCE),
   callHeight: AutoMovieArchetypeBand.metres(
     ADA_RANGES.reach.low,

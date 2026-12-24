@@ -48,6 +48,9 @@ import type { IAutoMovieMotionHumanLexiconWeaponMeleeParams } from "./IAutoMovie
  * The open parameters of every installed Human lexicon row, by family and then
  * by the row's export key: what a row leaves to the author after the parameters
  * it fixes, each with its law's own default, unit and required status.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconParams {
   /**

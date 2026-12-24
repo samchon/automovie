@@ -77,8 +77,8 @@ export namespace AutoMovieArchetypeGoal {
    * - `leftPost`, `rightPost`: the upright posts on `+X` and `-X` of a football
    *   goal, a volleyball or a tennis net, bars.
    * - `rim`, `board`: a basketball ring's front, a bar, and the backboard's face.
-   * - `rimLeft`, `rimRight`: a basketball ring's bars 45 degrees round from its
-   *   front on `+X` and `-X`.
+   * - `rimLeft`, `rimRight`: two more places on a basketball ring, on either side
+   *   of its front.
    * - `rimOpening`: a basketball ring's circular opening, `+Y` up at the ring's
    *   centre.
    * - `top`: a net's top as a ledge along `X`: a volleyball net's whole top, a
@@ -111,6 +111,8 @@ export namespace AutoMovieArchetypeGoal {
    * - `offset`: a basketball ring's nearest point from the backboard, or a net
    *   post's distance outside the court.
    * - `post`: a volleyball post's height, or a tennis net's height at its posts.
+   * - `lean`, `slope`: how far a field goal's rear net leans over its height and
+   *   its length up that slope, both worked out from its `pocket`.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -122,6 +124,8 @@ export namespace AutoMovieArchetypeGoal {
     | "ring"
     | "offset"
     | "post"
+    | "lean"
+    | "slope"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -163,7 +167,7 @@ export namespace AutoMovieArchetypeGoal {
   export type Net = IKindNets[Kind];
 
   /**
-   * The figures each class fixes, by kind, the default first: a volleyball
+   * The figures each class fixes, by kind: a volleyball
    * net's top, FIVB Official Volleyball Rules 2025-2028, 2.1.1, "2.43 m for men
    * and 2.24 m for women"
    * (https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf).
@@ -182,12 +186,39 @@ export namespace AutoMovieArchetypeGoal {
    * fixed to a value inside its band.
    */
   export type IParams = {
-    [K in Kind]: IKindParams<K> & (K extends "volleyballNet" ? { postDiameter: number; meshDepth: number; antennaRadius: number; netDensity: number } : K extends "tennisNet" ? { netDensity: number } : K extends "iceHockeyGoal" ? { bar: number } : {});
+    [K in Kind]: IKindParams<K> & IKindBuilds[K] & (K extends "volleyballNet" ? { postDiameter: number; meshDepth: number; antennaRadius: number; netDensity: number } : K extends "tennisNet" ? { netDensity: number } : K extends "iceHockeyGoal" ? { bar: number } : {});
   }[Kind];
+
+  /** What each kind's own family takes beside the shared dimensions. */
+  export interface IKindBuilds {
+    /** A football goal's net. */
+    footballGoal: AutoMovieArchetypeFieldGoal.IOwn;
+
+    /** A field hockey goal's net. */
+    fieldHockeyGoal: AutoMovieArchetypeFieldGoal.IOwn;
+
+    /** An ice hockey goal's net. */
+    iceHockeyGoal: AutoMovieArchetypeFieldGoal.IOwn;
+
+    /** A lacrosse goal's net. */
+    lacrosseGoal: AutoMovieArchetypeFieldGoal.IOwn;
+
+    /** A handball goal's net. */
+    handballGoal: AutoMovieArchetypeFieldGoal.IOwn;
+
+    /** A hoop's side holds, board, net and pole. */
+    basketballHoop: AutoMovieArchetypeBasketballHoop.IOwn;
+
+    /** A volleyball net's own sizes. */
+    volleyballNet: AutoMovieArchetypeVolleyballNet.IOwn;
+
+    /** A tennis net's own sizes. */
+    tennisNet: AutoMovieArchetypeTennisNet.IOwn;
+  }
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
+    Record<Exclude<Dimension, "lean" | "slope">, number>
   > {
     location: IAutoMovieCompilerLocation;
     mass: number;
@@ -199,6 +230,12 @@ export namespace AutoMovieArchetypeGoal {
      * has one.
      */
     net?: IKindNets[K];
+
+    /**
+     * `published`, the rules' sizes, when absent; a `specimen` states every size
+     * its kind has.
+     */
+    sizes?: "published" | "specimen";
 
     /** The model's id, unique in a scene; `goal` when absent. */
     id?: string;

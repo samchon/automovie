@@ -19,6 +19,21 @@ export namespace IAutoMovieSequenceRenderFrame {
     path: string;
   }
 
+  /** One of several plays that a frame mixes. */
+  export interface ILayer {
+    /** Shot id. */
+    shot: string;
+    /** Shot-local time in seconds. */
+    shotTimeSeconds: number;
+    /**
+     * Linear weight in the finished picture. Black takes what all leave.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    weight: number;
+  }
+
   /** The outgoing shot's tail blended into a transition frame. */
   export interface IOutgoingBlend {
     /** Outgoing shot id. */

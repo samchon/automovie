@@ -10,8 +10,10 @@ export namespace AutoMovieArchetypeComb {
   /**
    * Build a pocket comb with its length along model `+Z`.
    *
-   * The teeth are one block below the spine. The grip faces `+X` and the
-   * teeth's `face` points down along `-Y`.
+   * The teeth hang below the spine, one at each end and between them as many as
+   * leave at least `toothGap` open. The grip faces `+X` and the teeth's `face`
+   * points down along `-Y`. A tooth size that is not stated takes its share of
+   * the width or the thickness.
    *
    * @param params Source and specimen measurements in metres, kilograms and degrees.
    * @param seed Optional stream for catalogue choices and tube length.
@@ -31,10 +33,19 @@ export namespace AutoMovieArchetypeComb {
   export type Affordance = "face" | "grip";
 
   /**
-   * Metre-valued length along Z, height as `width` and thickness along X. Mass
-   * is in kilograms.
+   * Metre-valued length along Z, height as `width` and thickness along X, and
+   * of a tooth its `toothHeight`, `toothWidth` along Z, least `toothGap` to the
+   * next one and `toothThickness`. Mass is in kilograms.
    */
-  export type Dimension = "length" | "width" | "thickness" | "mass";
+  export type Dimension =
+    | "length"
+    | "width"
+    | "thickness"
+    | "toothHeight"
+    | "toothWidth"
+    | "toothGap"
+    | "toothThickness"
+    | "mass";
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
@@ -43,5 +54,9 @@ export namespace AutoMovieArchetypeComb {
     width: number;
     thickness: number;
     mass: number;
+    toothHeight?: number;
+    toothWidth?: number;
+    toothGap?: number;
+    toothThickness?: number;
   }
 }

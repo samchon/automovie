@@ -12,6 +12,8 @@ import { applyRenderShaderPatches } from "../../internal/material-textures/apply
 import { buildRenderMaterial } from "../../internal/material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../../internal/material-textures/createDefaultRenderMaterial";
 import { readMaterialTextureSources as readMaterialTextureSourcesImplementation } from "../../internal/material-textures/readMaterialTextureSources";
+import type { SHADER_LINES } from "../../internal/shader-program/SHADER_LINES";
+import { editShader as editShaderImplementation } from "../../internal/shader-program/editShader";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
 import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderMaterialShaderPatch } from "./IAutoMovieRenderMaterialShaderPatch";
@@ -44,6 +46,43 @@ export namespace AutoMovieRenderMaterial {
     apply: (shader: Shader) => void;
   }
 
+  /**
+   * A place in a program of three.js where code can go.
+   *
+   * - `main`: the main function. Text before it declares, text after it opens the
+   *   function's body.
+   * - The name of a chunk of three.js, such as `begin_vertex`.
+   * - One line within a chunk or program: `normalSlopes` scales the slopes of the
+   *   normal map; `tangentNormal` turns them into the normal; `mapSample`
+   *   multiplies the base colour by its image; `diffuseSum` adds direct and
+   *   indirect diffuse light; `absorption` and `transmittance` compute what a
+   *   volume lets through; `lineEnd`, `lineEnds` and `lineClip` declare, place
+   *   and project the ends of a wide line.
+   */
+  export type ShaderPlace =
+    | "main"
+    | "morphinstance_vertex"
+    | keyof typeof THREE.ShaderChunk
+    | keyof typeof SHADER_LINES;
+
+  /** Code to put at one place of a shader program. */
+  export interface IShaderEdit {
+    /** Where the code goes. */
+    readonly place: ShaderPlace;
+
+    /** Code that runs directly before the place, after any put there earlier. */
+    readonly before?: string;
+
+    /** Code that runs directly after the place, before any put there earlier. */
+    readonly after?: string;
+
+    /** Code that takes the place's own. Later edits still find a chunk. */
+    readonly replace?: string;
+
+    /** Whether a program without the place stays as it is; otherwise it throws. */
+    readonly optional?: boolean;
+  }
+
   /** Build one owned Three physical material for a canonical material record. */
   export function build(
     material: IAutoMovieMaterial,
@@ -62,6 +101,17 @@ export namespace AutoMovieRenderMaterial {
     patch: IAutoMovieRenderMaterialShaderPatch,
   ): void {
     addRenderShaderPatch(material, patch);
+  }
+
+  /**
+   * Put code at named places of a program of three.js, for use in a patch's
+   * `apply`. It throws when the installed three.js no longer has a place.
+   */
+  export function editShader(
+    source: string,
+    edits: readonly IShaderEdit[],
+  ): string {
+    return editShaderImplementation(source, edits);
   }
 
   /** Apply shader patch operations in registration order. */
@@ -83,12 +133,18 @@ export namespace AutoMovieRenderMaterial {
    * retains ownership of those materials and textures. An initial key can
    * select the part's original material by supplying that same reference.
    *
-   * This updates only tracked parts. When reusing a mounted scene across shots,
-   * restore its staged materials or author opening tracks for parts whose prior
-   * shot changed their material.
+   * A part is a mesh, or a group whose meshes below all change. A mesh with
+   * several materials needs the cue's slot, and only that slot of a copied list
+   * changes, so other meshes over the same list keep theirs.
    *
-   * @throws {Error} A target has no distinct single-material mesh, or its
-   *   selected variant is unavailable.
+   * This updates only tracked parts. When reusing a mounted scene across shots,
+   * call the returned function first, or author opening tracks for parts whose
+   * prior shot changed their material.
+   *
+   * @returns A function that puts the replaced materials back as staged.
+   * @throws {Error} A target has no mesh, asks for a slot it does not have or
+   *   leaves it open among several, is changed twice, or its selected variant is
+   *   unavailable. Nothing is changed then.
    */
   export function applyPracticalSurfaceMaterials(
     view: Pick<IAutoMovieFilmView, "practicalSurfaces">,
@@ -98,8 +154,8 @@ export namespace AutoMovieRenderMaterial {
       part: string,
       material: string,
     ) => THREE.Material | undefined,
-  ): void {
-    applyPracticalSurfaceMaterialsImplementation(
+  ): () => void {
+    return applyPracticalSurfaceMaterialsImplementation(
       view,
       resolveNode,
       resolveMaterial,

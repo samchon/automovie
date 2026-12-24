@@ -1,16 +1,26 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+type Dimension = AutoMovieArchetypeCart.Dimension;
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /** Wheelbarrow. */
 export function createWheelbarrowArchetype(
@@ -20,84 +30,211 @@ export function createWheelbarrowArchetype(
   AutoMovieArchetypeWheelbarrow.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("wheelbarrow", params, drawCart("wheelbarrow", params, seed), [declareWheelbarrow()]);
+  return declareCart("wheelbarrow", params, drawCart("wheelbarrow", params, seed), [
+    declareWheelbarrow(),
+  ]);
 }
 
-/** A tray over one front wheel, two legs behind and two handles reaching back. */
+/**
+ * A tray that opens upward, on a tubular frame whose two rails run back from the
+ * wheel's axle under the tray and rise behind it to the handles. A leg and its
+ * stay stand under each rail, and a brace holds the tray's nose over the wheel.
+ */
 function declareWheelbarrow(): ICartForm {
-  const d = {
-    gripDiameter: { dimension: "gripDiameter" },
-    handleHeight: { dimension: "handleHeight" },
-    handleSpacing: { dimension: "handleSpacing" },
-    length: { dimension: "length" },
-    wheelDiameter: { dimension: "wheelDiameter" },
-    width: { dimension: "width" },
-  } as const;
-  const grip = { operator: "*", left: 0.5, right: d.gripDiameter } as const;
-  const wheel = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
-  const back = { operator: "*", left: -0.5, right: d.length } as const;
-  const rear = { operator: "+", left: back, right: AutoMovieArchetypeCart.GRIP } as const;
-  const axle = { operator: "-", left: { operator: "*", left: 0.5, right: d.length }, right: wheel } as const;
-  // The tray's 0.88 m length and 0.3 m depth are authored.
-  const tray: number = 0.88;
-  const prop = { operator: "-", left: d.handleHeight, right: 0.2 } as const;
-  const steel = { color: "#8a8d91" };
-  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
-    {
-      id: "tray",
-      size: [d.width, 0.3, tray],
-      on: placeCart(
-        0,
-        { operator: "-", left: d.handleHeight, right: 0.05 },
-        { operator: "+", left: { operator: "-", left: { operator: "-", left: { operator: "*", left: 0.5, right: d.length }, right: d.wheelDiameter }, right: { operator: "/", left: tray, right: 2 } }, right: 0.2 },
-      ),
-      color: "#4f7f5a",
-      density: 0.2,
-    },
-  ]);
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const handleHeight = quantity<Dimension>("handleHeight");
+  const handleSpacing = quantity<Dimension>("handleSpacing");
+  const gripDiameter = quantity<Dimension>("gripDiameter");
+  const gripLength = quantity<Dimension>("gripLength");
+  const wheelWidth = quantity<Dimension>("wheelWidth");
+  const trayLength = quantity<Dimension>("trayLength");
+  const trayHeight = quantity<Dimension>("trayHeight");
+  const sheet = quantity<Dimension>("sheet");
+  const floorLength = quantity<Dimension>("trayFloorLength");
+  const floorWidth = quantity<Dimension>("trayFloorWidth");
+  const nose = quantity<Dimension>("trayNose");
+  const tube = quantity<Dimension>("frameTube");
+  const wheel = scaled(0.5, quantity<Dimension>("wheelDiameter"));
+  const grip = scaled(0.5, gripDiameter);
+  const rail = scaled(0.5, tube);
+  const back = scaled(-0.5, length);
+  const axle = difference(scaled(0.5, length), wheel);
+  // The tray's floor, by its front and rear edges along the barrow.
+  const floorFront = difference(axle, quantity<Dimension>("trayBehind"));
+  const floorBack = difference(floorFront, floorLength);
+  const brim = sum(trayHeight, quantity<Dimension>("trayDepth"));
+  // The rails bend up to the handles just behind the floor they carry.
+  const bend = difference(floorBack, tube);
+  const deck = difference(trayHeight, rail);
+  const beside = sum(sum(scaled(0.5, wheelWidth), quantity<Dimension>("wheelRoom")), rail);
+  const spread = scaled(0.5, quantity<Dimension>("frameWidth"));
+
+  const steel = {
+    color: "#8a8d91",
+    density: MATERIAL_DENSITIES.steel,
+    hollow: quantity<Dimension>("frameWall"),
+  };
+  const painted = { color: "#4f7f5a", density: MATERIAL_DENSITIES.steel };
+  const seat = difference(wheel, quantity<Dimension>("tyreDepth"));
+  const rim = quantity<Dimension>("rimWidth");
+  const ring = (
+    y: Bind<number>,
+    x: Bind<number>,
+    behind: Bind<number>,
+    ahead: Bind<number>,
+  ): Bind<IAutoMovieVector3>[] => [
+    { x: scaled(-1, x), y, z: behind },
+    { x, y, z: behind },
+    { x, y, z: ahead },
+    { x: scaled(-1, x), y, z: ahead },
+  ];
+  const mouth = sum(floorFront, nose);
+  const tail = difference(mouth, trayLength);
   return {
     parts: [
-      ...parts,
-      ...declareBars<AutoMovieArchetypeCart.Dimension>([
+      {
+        id: "tray",
+        ...painted,
+        shape: { type: "box", width: floorWidth, height: sheet, depth: floorLength },
+      },
+      {
+        // The four walls, sloping out from the floor's edges to the brim.
+        id: "trayWalls",
+        ...painted,
+        shape: {
+          type: "loft",
+          closed: true,
+          outer: [
+            ring(trayHeight, scaled(0.5, floorWidth), floorBack, floorFront),
+            ring(brim, scaled(0.5, width), tail, mouth),
+          ],
+          inner: [
+            ring(
+              trayHeight,
+              difference(scaled(0.5, floorWidth), sheet),
+              sum(floorBack, sheet),
+              difference(floorFront, sheet),
+            ),
+            ring(
+              brim,
+              difference(scaled(0.5, width), sheet),
+              sum(tail, sheet),
+              difference(mouth, sheet),
+            ),
+          ],
+        },
+      },
+      {
+        id: "wheel",
+        color: "#22262b",
+        density: MATERIAL_DENSITIES.rubber,
+        surface: "rubber",
+        shape: {
+          type: "tube",
+          stations: [-0.5, 0.5].map((share) => ({
+            y: scaled(share, wheelWidth),
+            outer: wheel,
+            inner: seat,
+          })),
+        },
+      },
+      {
+        // A pressed disc between the tyre and the axle it turns on.
+        id: "wheelRim",
+        color: "#8a8d91",
+        density: MATERIAL_DENSITIES.aluminium,
+        shape: {
+          type: "tube",
+          stations: [-0.5, 0.5].map((share) => ({
+            y: scaled(share, rim),
+            outer: seat,
+            inner: rail,
+          })),
+        },
+      },
+      ...declareBars<Dimension>([
         {
-          id: "wheel",
-          radius: wheel,
-          from: placeCart(-0.04, wheel, axle),
-          to: placeCart(0.04, wheel, axle),
-          color: "#22262b",
-          surface: "rubber",
+          id: "axle",
+          radius: rail,
+          from: placeCart(scaled(-1, beside), wheel, axle),
+          to: placeCart(beside, wheel, axle),
+          color: "#8a8d91",
+          density: MATERIAL_DENSITIES.steel,
         },
         ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
-          const x = { operator: "*", left: { operator: "/", left: sign, right: 2 }, right: d.handleSpacing } as const;
-          const foot = { operator: "*", left: 0.8, right: x } as const;
+          const knee = placeCart(scaled(sign, spread), deck, bend);
+          const hand = scaled(sign / 2, handleSpacing);
           return [
             {
+              id: `rail-${side}`,
+              radius: rail,
+              from: placeCart(scaled(sign, beside), wheel, axle),
+              to: knee,
+              ...steel,
+            },
+            {
               id: `shaft-${side}`,
-              radius: grip,
-              from: { part: `grip-${side}`, align: { y: "max" } },
-              // To the wheel's axle, 80 mm out from its middle.
-              to: { part: "wheel", axes: "model", offset: { x: sign * 0.08 } },
+              radius: rail,
+              from: knee,
+              to: { part: `grip-${side}`, align: { y: "max" } },
               ...steel,
             },
             {
               id: `grip-${side}`,
               radius: grip,
-              from: placeCart(x, d.handleHeight, back),
-              to: placeCart(x, d.handleHeight, rear),
+              from: placeCart(hand, handleHeight, back),
+              to: placeCart(hand, handleHeight, sum(back, gripLength)),
               color: "#22262b",
+              density: MATERIAL_DENSITIES.rubber,
             },
             {
               id: `leg-${side}`,
-              radius: 0.015,
-              from: placeCart(foot, 0, -0.1),
-              to: placeCart(foot, prop, -0.1),
+              radius: rail,
+              from: placeCart(scaled(sign, spread), 0, bend),
+              to: knee,
+              ...steel,
+            },
+            {
+              // From the leg's foot forward to the middle of the rail.
+              id: `stay-${side}`,
+              radius: rail,
+              from: placeCart(scaled(sign, spread), tube, bend),
+              to: { part: `rail-${side}` },
+              ...steel,
+            },
+            {
+              // Up beside the wheel to the brim of the tray's nose.
+              id: `brace-${side}`,
+              radius: rail,
+              from: placeCart(scaled(sign, beside), wheel, axle),
+              to: placeCart(scaled(sign, beside), brim, mouth),
               ...steel,
             },
           ];
         }),
       ]),
     ],
-    connections,
+    connections: [
+      {
+        parent: placeCart(0, trayHeight, floorFront),
+        child: { part: "tray", align: { y: "min", z: "max" } },
+      },
+      { parent: { part: null }, child: { part: "trayWalls" } },
+      ...["wheel", "wheelRim"].map((part) => ({
+        parent: { ...placeCart(0, wheel, axle), ...AXLE },
+        child: { part },
+      })),
+    ],
+    joints: [
+      {
+        id: "wheelSpin",
+        kind: "crank",
+        at: { ...placeCart(0, wheel, axle), ...AXLE },
+        carries: ["wheel", "wheelRim"],
+        rides: null,
+      },
+    ],
     sites: [
       ...CART_SIDES.map(({ side }) => ({
         id: `${side}Handle` as const,
@@ -109,16 +246,24 @@ function declareWheelbarrow(): ICartForm {
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,
-        aperture: d.gripDiameter,
-        length: AutoMovieArchetypeCart.GRIP,
+        aperture: gripDiameter,
+        length: gripLength,
       })),
       {
         id: "load",
         kind: "surface",
-        at: { part: "tray", align: { y: "min" } },
-        width: d.width,
-        depth: tray,
+        at: { part: "tray", align: { y: "max" } },
+        width: difference(floorWidth, scaled(2, sheet)),
+        depth: difference(floorLength, scaled(2, sheet)),
       },
+    ],
+    relations: [
+      {
+        type: "apart",
+        things: ["wheel"],
+        from: ["tray", "trayWalls", "rail-left", "rail-right", "brace-left", "brace-right"],
+      },
+      { type: "apart", things: ["trayWalls"], from: ["shaft-left", "shaft-right"] },
     ],
   };
 }

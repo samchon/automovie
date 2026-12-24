@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
   IAutoMoviePose,
   IAutoMovieTransform,
@@ -121,6 +122,52 @@ function compareRest(
       );
     }
   }
+}
+
+/** The tube bent at its middle joint, which drives both of its targets. */
+function tubePose(flexion: number): IAutoMoviePose {
+  return {
+    skeleton: "tube-rig",
+    root: null,
+    joints: [{ bone: "spine", flexion, abduction: null, twist: null }],
+  };
+}
+
+/** The posed position of each source vertex, the same on every piece. */
+function drawnBy(
+  instance: IAutoMovieRenderModelInstance,
+): Map<number, THREE.Vector3> {
+  instance.model.object.updateMatrixWorld(true);
+  const out: Map<number, THREE.Vector3> = new Map();
+  for (const piece of piecesOf(instance)) {
+    const sources: Int32Array | undefined =
+      piece.geometry.userData.automovieSourceVertices;
+    const count: number = piece.geometry.getAttribute("position").count;
+    for (let local: number = 0; local < count; ++local) {
+      const v: number = sources?.[local] ?? local;
+      const point: THREE.Vector3 = piece.getVertexPosition(
+        local,
+        new THREE.Vector3(),
+      );
+      const known: THREE.Vector3 | undefined = out.get(v);
+      if (known === undefined) out.set(v, point);
+      else
+        assert.ok(known.distanceTo(point) < 1e-6, `pieces part at vertex ${v}`);
+    }
+  }
+  return out;
+}
+
+function assertSameDrawing(
+  actual: ReadonlyMap<number, THREE.Vector3>,
+  expected: ReadonlyMap<number, THREE.Vector3>,
+): void {
+  assert.equal(actual.size, expected.size);
+  for (const [v, point] of expected)
+    assert.ok(
+      actual.get(v)!.distanceTo(point) < 1e-6,
+      `vertex ${v} is ${actual.get(v)!.distanceTo(point)} m off`,
+    );
 }
 
 /** Every piece's posed vertex reads the reference at its source vertex. */
@@ -691,7 +738,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       let initialGeometries: THREE.BufferGeometry[] = [];
       let initialPositionAttrs: THREE.BufferAttribute[] = [];
       let initialLayouts: (ISparseMorphLayout | undefined)[] = [];
-      let initialTextures: (THREE.DataTexture | undefined)[] = [];
+      let initialTextures: (THREE.DataArrayTexture | undefined)[] = [];
 
       for (let step: number = 0; step < 1000; ++step) {
         const s: number = 0.85 + 0.3 * ((step % 20) / 19);
@@ -925,166 +972,136 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("rejects nonzero out-of-support dense and sparse morphDeltas (position and normal) before mutation with sibling isolation", (): void => {
+  test("lets a morph target move vertices that it did not move before", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
     const mesh: IAutoMovieMesh = geometry.mesh;
-    // The lower ring has position support but no normal entries.
     const vertexCount: number = mesh.positions.length / 3;
-    const outOfSupportVertex: number = vertexCount - 1;
-    const inSupportVertex: number = mesh.targets![0]!.indices![0]!;
+    const lower: IAutoMovieMeshMorphTarget = mesh.targets![0]!;
+    const moved: number = lower.indices![0]!;
+    // A bend of the lower target over the whole tube, with normals.
+    const everywhere: Float32Array = new Float32Array(3 * vertexCount);
+    const turned: Float32Array = new Float32Array(3 * vertexCount);
+    for (let v: number = 0; v < vertexCount; ++v) {
+      everywhere[3 * v] = 0.02 + 0.001 * v;
+      turned[3 * v + 1] = 0.25;
+    }
+    const pose: IAutoMoviePose = tubePose(45);
 
-    // Give the same vertex normal support on a separate target.
-    mesh.targets!.push({
-      name: "normalPin",
-      indices: [inSupportVertex],
-      positions: [0.01, 0, 0],
-      normals: [0.25, 0, 0],
-    });
+    /** What a model with this lower target draws at the pose, by source vertex. */
+    function drawnFresh(
+      change: Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals">,
+    ): Map<number, THREE.Vector3> {
+      const fresh: IAutoMovieModel = createMorphRegionTubeModel();
+      const part = fresh.parts[0]!.geometry;
+      assert.equal(part.type, "mesh");
+      part.mesh.targets![0] = { ...part.mesh.targets![0]!, ...change };
+      const template: IAutoMovieRenderPreparedModel = prepareSceneModel(fresh);
+      const instance: IAutoMovieRenderModelInstance = template.instantiate();
+      try {
+        instance.applyPose(pose);
+        return drawnBy(instance);
+      } finally {
+        instance.dispose();
+        template.dispose(true);
+      }
+    }
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
     const sibling: IAutoMovieRenderModelInstance = template.instantiate();
-    const widened: number[] = widenedPositions(mesh);
-    const movedRest: IAutoMovieTransform = {
-      translation: { x: 0, y: 1.25, z: 0 },
-      rotation: IDENTITY_ROTATION,
-      scale: UNIT_SCALE,
-    };
-
     try {
-      const initialGeometries: THREE.BufferGeometry[] = piecesOf(live).map(
-        (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
-      );
-      const initialSpineY: number = live.model.bones.get("spine")!.position.y;
-
-      // 1. Sparse out-of-support nonzero position delta (paired with valid positions/restTransforms).
-      assert.throws(
-        () =>
-          live.applyShape({
-            positions: new Map([["tube", widened]]),
-            restTransforms: { spine: movedRest },
-            morphDeltas: new Map([
-              [
-                "tube",
-                [
-                  {
-                    name: "lower",
-                    indices: [inSupportVertex, outOfSupportVertex],
-                    positions: new Float32Array([0.02, 0, 0, 0.05, 0, 0]),
-                    normals: null,
-                  },
-                ],
-              ],
-            ]),
-          }),
-        /outside the template CSR sparse morph support/,
+      live.applyPose(pose);
+      sibling.applyPose(pose);
+      const before: Map<number, THREE.Vector3> = drawnBy(sibling);
+      assert.ok(
+        piecesOf(live).some(
+          (piece: PosedSkinnedMesh): boolean =>
+            readSparseMorphLayout(piece.geometry) === undefined,
+        ),
+        "one piece begins without targets",
       );
 
-      // 2. Dense out-of-support nonzero position delta.
-      const denseBadPos: Float32Array = new Float32Array(mesh.positions.length);
-      denseBadPos[3 * outOfSupportVertex] = 0.03;
-      assert.throws(
-        () =>
-          live.applyShape({
-            positions: new Map([["tube", widened]]),
-            morphDeltas: new Map([
-              [
-                "tube",
-                [
-                  {
-                    name: "lower",
-                    indices: null,
-                    positions: denseBadPos,
-                    normals: null,
-                  },
-                ],
-              ],
-            ]),
-          }),
-        /outside the template CSR sparse morph support/,
-      );
+      const wide = { name: "lower", indices: null, positions: everywhere, normals: turned };
+      live.applyShape({ morphDeltas: new Map([["tube", [wide]]]) });
+      const expected: Map<number, THREE.Vector3> = drawnFresh(wide);
+      assertSameDrawing(drawnBy(live), expected);
+      // Every piece now draws the target, turned normals included.
+      for (const piece of piecesOf(live)) {
+        const layout: ISparseMorphLayout = readSparseMorphLayout(piece.geometry)!;
+        assert.equal(layout.hasNormals, true);
+        assert.equal(
+          layout.targetCount,
+          piece.morphTargetInfluences!.length,
+        );
+      }
 
-      // 3. Sparse out-of-support nonzero normal delta on a target whose template has no normal CSR entries.
-      assert.throws(
-        () =>
-          live.applyShape({
-            morphDeltas: new Map([
-              [
-                "tube",
-                [
-                  {
-                    name: "lower",
-                    indices: [inSupportVertex],
-                    positions: new Float32Array([0.01, 0, 0]),
-                    normals: new Float32Array([0.1, 0, 0]),
-                  },
-                ],
-              ],
-            ]),
-          }),
-        /nonzero normal delta.*outside the template CSR sparse morph support/,
-      );
+      // A pose written after the edit drives the pieces that joined.
+      live.applyPose(tubePose(0));
+      live.applyPose(pose);
+      assertSameDrawing(drawnBy(live), expected);
 
-      // 4. A dense update cannot extend the normal pin to another vertex.
-      const denseBadNormPos: Float32Array = new Float32Array(mesh.positions.length);
-      denseBadNormPos[3 * inSupportVertex] = 0.02;
-      const denseBadNorm: Float32Array = new Float32Array(mesh.positions.length);
-      denseBadNorm[3 * inSupportVertex] = 0.25;
-      denseBadNorm[3 * outOfSupportVertex] = 0.1;
-      assert.throws(
-        () =>
-          live.applyShape({
-            morphDeltas: new Map([
-              [
-                "tube",
-                [
-                  {
-                    name: "normalPin",
-                    indices: null,
-                    positions: denseBadNormPos,
-                    normals: denseBadNorm,
-                  },
-                ],
-              ],
-            ]),
-          }),
-        /nonzero normal delta.*outside the template CSR sparse morph support/,
+      // A vertex at rest again keeps its entry, so no texture is made anew.
+      const layouts: ISparseMorphLayout[] = piecesOf(live).map(
+        (piece: PosedSkinnedMesh): ISparseMorphLayout =>
+          readSparseMorphLayout(piece.geometry)!,
       );
-
-      // Every rejected update left geometry un-detached, rest transforms untouched, and sibling isolated.
+      const narrow = {
+        name: "lower",
+        indices: [moved],
+        positions: [0.04, 0, 0],
+        normals: [0, 0, 0],
+      };
+      live.applyShape({ morphDeltas: new Map([["tube", [narrow]]]) });
+      assertSameDrawing(drawnBy(live), drawnFresh(narrow));
+      live.applyShape({ morphDeltas: new Map([["tube", [wide]]]) });
+      assertSameDrawing(drawnBy(live), expected);
       piecesOf(live).forEach((piece: PosedSkinnedMesh, k: number): void => {
-        assert.strictEqual(piece.geometry, initialGeometries[k]);
+        assert.strictEqual(readSparseMorphLayout(piece.geometry), layouts[k]);
       });
-      assert.equal(live.model.bones.get("spine")!.position.y, initialSpineY);
-      compareRest(live, mesh.positions);
-      compareRest(sibling, mesh.positions);
 
-      // 5. Dense update with zeros outside support and nonzeros strictly inside support succeeds cleanly.
-      const denseValidPos: Float32Array = new Float32Array(mesh.positions.length);
-      denseValidPos[3 * inSupportVertex] = 0.04;
-      const denseValidNorm: Float32Array = new Float32Array(mesh.positions.length);
-      denseValidNorm[3 * inSupportVertex] = 0.5;
-      live.applyShape({
-        morphDeltas: new Map([
-          [
-            "tube",
-            [
-              {
-                name: "normalPin",
-                indices: null,
-                positions: denseValidPos,
-                normals: denseValidNorm,
-              },
-            ],
-          ],
-        ]),
-      });
-      compareRest(sibling, mesh.positions);
+      assertSameDrawing(drawnBy(sibling), before);
     } finally {
       live.dispose();
       sibling.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("releases the textures of a layout that grew", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    try {
+      const piece: PosedSkinnedMesh = piecesOf(live).find(
+        (drawn: PosedSkinnedMesh): boolean =>
+          drawn.morphTargetDictionary?.lower !== undefined,
+      )!;
+      const shared: ISparseMorphLayout = readSparseMorphLayout(piece.geometry)!;
+      const sources: Int32Array = piece.geometry.userData.automovieSourceVertices;
+      const free: number[] = [...sources].filter(
+        (v: number): boolean => v < 48 || v >= 64,
+      );
+      const released: THREE.Texture[] = [];
+      for (const [i, v] of [free[0]!, free[1]!].entries()) {
+        live.applyShape({
+          morphDeltas: new Map([
+            ["tube", [{ name: "lower", indices: [v], positions: [0.01, 0, 0] }]],
+          ]),
+        });
+        const drawn: ISparseMorphLayout = readSparseMorphLayout(piece.geometry)!;
+        assert.equal(drawn.posEntryCount, shared.posEntryCount + i + 1);
+        assert.equal(released.length, 2 * i);
+        for (const texture of [drawn.posOffsetTexture, drawn.posEntryTexture])
+          texture.addEventListener("dispose", (): void => {
+            released.push(texture);
+          });
+      }
+      live.dispose();
+      assert.equal(released.length, 4);
+    } finally {
+      live.dispose();
       template.dispose(true);
     }
   });

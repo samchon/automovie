@@ -42,8 +42,8 @@ export namespace AutoMovieArchetypeSword {
    * @param params The kind, the model where the kind has read models, and any
    *   dimension the author fixes.
    * @param seed The seed that picks the model left free and draws every
-   *   dimension left free inside its band; absent, the first model and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, a model or dimension
+   *   left free is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -71,40 +71,22 @@ export namespace AutoMovieArchetypeSword {
    * curve, guard, pommel and hilt mass split.
    */
   export type IShape = ICreateSwordShapesShape;
-  /**
-   * Each kind's shape. The hands and edges define the kinds; every other number
-   * is an estimate that no source gives, except that a katana's curve stands
-   * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
-   * curve.
-   */
+  /** Authored shape of each kind; the hands and edges define the kinds. */
   export const SHAPES: Readonly<Record<Kind, IShape>> = CREATE_SWORD_SHAPES_SHAPES;
 
   /** How many boxes a blade is laid as. */
   export const SEGMENTS: number = SWORD_SEGMENTS;
 
-  /**
-   * A blade's thickness at the guard, metres: an estimate, not read at a
-   * source.
-   */
+  /** Authored thickness of a blade at the guard, metres. */
   export const THICKNESS: number = SWORD_THICKNESS;
 
-  /**
-   * A blade's width and thickness at the point as a fraction of those at the
-   * guard: an estimate that stands for profile and distal taper, not read at a
-   * source.
-   */
+  /** Authored share of a blade's width and thickness left at the point. */
   export const TAPER: number = SWORD_TAPER;
 
-  /**
-   * A guard's thickness along the blade, metres: an estimate, not read at a
-   * source.
-   */
+  /** Authored thickness of a guard along the blade, metres. */
   export const GUARD: number = SWORD_GUARD;
 
-  /**
-   * A grip's diameter, metres, which is its `aperture`: an estimate, not read
-   * at a source.
-   */
+  /** Authored diameter of a grip, which is its `aperture`, metres. */
   export const GRIP: number = SWORD_GRIP;
 
   /**
@@ -214,7 +196,7 @@ export namespace AutoMovieArchetypeSword {
     id?: string;
   }
 
-  /** Each kind's read models whole, the default first. */
+  /** Each kind's read models whole. */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<
       Record<

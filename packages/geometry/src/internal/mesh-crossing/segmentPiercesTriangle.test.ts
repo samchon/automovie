@@ -32,6 +32,22 @@ describe("segmentPiercesTriangle", () => {
     assert.equal(segmentPiercesTriangle([0, 0, 1], [1, 1, 1], FLOOR, 0), false);
   });
 
+  test("answers alike at any size and on both sides of a hair's breadth", () => {
+    for (const size of [2 ** -40, 1, 2 ** 40]) {
+      const scaled = (point: number[]): number[] => point.map((value) => value * size);
+      const floor: number[][] = FLOOR.map(scaled);
+      const through = (x: number): boolean =>
+        segmentPiercesTriangle(scaled([x, 0.25, -1]), scaled([x, 0.25, 1]), floor, 0);
+      assert.equal(through(2 ** -60), true, `${size} inside`);
+      assert.equal(through(0), false, `${size} on the edge`);
+      assert.equal(through(-(2 ** -60)), false, `${size} outside`);
+      const down = (z: number): boolean =>
+        segmentPiercesTriangle(scaled([0.25, 0.25, 1]), scaled([0.25, 0.25, z]), floor, 0);
+      assert.equal(down(-(2 ** -60)), true, `${size} through`);
+      assert.equal(down(2 ** -60), false, `${size} above`);
+    }
+  });
+
   test("narrows every bound inward by the tolerance", () => {
     // u = 0.05 lies inside, but within a 0.1 margin of the edge.
     assert.equal(segmentPiercesTriangle([0.05, 0.3, -1], [0.05, 0.3, 1], FLOOR, 0), true);

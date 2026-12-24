@@ -141,11 +141,11 @@ describe("projectRecoveryMapPoint", (): void => {
           [1, 2, 0],
           [Number.MAX_VALUE, Number.MAX_VALUE, ...calibration.slice(2)],
         ),
-      { message: "camera-map: nonrepresentable projection derivative" },
+      { termination: "nonfinite", message: "camera-map: nonrepresentable projection derivative" },
     );
     assert.throws(
       () => projectRecoveryMapPoint({ rotation: identity, translation: [Number.MAX_VALUE, 0, 2] }, [Number.MAX_VALUE, 2, 0], calibration),
-      { message: "camera-map: nonrepresentable camera coordinates" },
+      { termination: "nonfinite", message: "camera-map: nonrepresentable camera coordinates" },
     );
   });
 });

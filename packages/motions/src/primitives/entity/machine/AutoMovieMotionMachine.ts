@@ -128,6 +128,10 @@ export namespace AutoMovieMotionMachine {
   /**
    * Reach for a payload, carry it and set it down. The machine takes it at
    * `grip` and lets go at `release`.
+   *
+   * @todo Waits for a goal of any rig's effector on a target frame. Then each
+   *   phase names where the holder goes, on the payload or on its place, and
+   *   the joints' `from` and `to` go.
    */
   export function pickAndPlace<Machine extends string>(
     props: IHandling<Machine>,

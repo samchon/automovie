@@ -1,9 +1,13 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
-import type { AutoMovieSurfaceKind } from "../scene/AutoMovieSurfaceKind";
 
-/** Bounded supporting face. OSM2World AttachmentConnector.java:86–105. */
+/**
+ * Bounded supporting face. OSM2World AttachmentConnector.java:86–105.
+ *
+ * @todo Waits for the engine to rest and move bodies on any surface or joint.
+ *   Then a surface with a load, or a model with joints, replaces this type.
+ */
 export interface IAutoMovieEnvironmentSupport {
   /** Stable surface id in the containing space. */
   readonly surfaceId: string;
@@ -14,8 +18,11 @@ export interface IAutoMovieEnvironmentSupport {
   /** Entry carrying the support at rest. */
   readonly entryId: string;
 
-  /** A bearing face can support a prop without admitting a walk. */
-  readonly kind: AutoMovieSurfaceKind | "seat" | "shelf" | "wall" | "ceiling";
+  /**
+   * The patch's own label, by which a query may select supports. Whether a walk
+   * is admitted is the space's `walkable` list, not this word.
+   */
+  readonly kind: string;
 
   /** Ordered world boundary in metres. Query the rule for interior relief. */
   readonly boundary: readonly IAutoMovieVector3[];

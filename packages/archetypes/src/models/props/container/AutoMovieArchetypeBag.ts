@@ -3,8 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { BAG_BUILDS } from "../../../internal/container-geometry/BAG_BUILDS";
+import { BAG_GROSS_LIMITS } from "../../../internal/container-geometry/BAG_GROSS_LIMITS";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../../internal/container-geometry/BAG_PULLS";
@@ -22,19 +25,20 @@ export namespace AutoMovieArchetypeBag {
    * briefcase, a toolbox, a handbag or a duffel.
    *
    * The bag stands on its base at the origin, its wide face toward `+Z`; a
-   * suitcase's, a briefcase's, a toolbox's and a duffel's top handle is the
-   * Revised NIOSH Lifting Equation's optimal handle, applied, and a handbag's
-   * handle is that handle's bar and length standing its read drop above the
-   * top: a bar of its diameter band and its 11.5 cm length, standing its 5 cm
-   * clearance above the top; a backpack's straps are on its `-Z` face, against
+   * suitcase's, a briefcase's, a toolbox's and a duffel's top handle is as long
+   * and as clear of the top as the author gives, and without that as `HANDLE`;
+   * a handbag's stands its drop above the top. Every bag is hollow. A backpack,
+   * a suitcase and a briefcase open at the front by a `lid` hinged on their
+   * right edge, a toolbox, a handbag and a duffel at the top by one hinged at
+   * the back that carries the handle. What a bag holds is a mass inside it. A backpack's straps are on its `-Z` face, against
    * the back of a wearer who faces `-Z`. A suitcase's pull handle is a part on
    * the `telescope` slider, so drawing it out raises it to the height it is
    * pulled at.
    *
    * @param params The kind, the load and any dimension the author fixes.
    * @param seed The seed that picks the model when none is given and draws
-   *   every dimension left free inside its band; absent, the first model and
-   *   the middle of each band.
+   *   every dimension left free inside its band. Without a seed, a model or
+   *   dimension left free is refused.
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
@@ -47,11 +51,107 @@ export namespace AutoMovieArchetypeBag {
     return createBagArchetype(params, seed);
   }
 
-  /**
-   * An open tote's wall and bottom thickness, metres (provisional: a stiff
-   * canvas or leather panel).
-   */
+  /** Authored thickness of an open tote's wall and bottom, metres. */
   export const WALL: number = BAG_WALL;
+
+  /**
+   * How a bag is made, lengths in metres and the rest in shares. Every kind reads
+   * `wall`; the other fields name the kinds that read them.
+   */
+  export interface IBuild {
+    /** Thickness of the walls. */
+    wall: number;
+
+    /** The share of a closed bag's depth that lies behind its seam and zip. */
+    seam: number;
+
+    /** How far a closed bag's lid turns, degrees. A tote has no lid. */
+    opening: number;
+
+    /** A suitcase's telescopic handle. */
+    pull: IPull;
+
+    /** A backpack's shoulder straps. */
+    straps: IStraps;
+
+    /** Lengths of a tote's handle and strap, of its width. */
+    loops: ILoops;
+
+    /** The zip of a closed bag, and the thickness of a tote's. */
+    zip: IZipBuild;
+
+    /** A tote's zipped pocket. */
+    pocket: IPocket;
+
+    /** The forks of a suitcase's wheels. */
+    fork: IFork;
+  }
+
+  /** A retracted telescopic handle. */
+  export interface IPull {
+    /** Height of the bar above the top. */
+    rise: number;
+
+    /** Distance of the bar and its posts from the back. */
+    inset: number;
+
+    /** Length of the bar, of the case's width. */
+    reach: number;
+
+    /** Radius of each post. */
+    post: number;
+  }
+
+  /** Where shoulder straps run on the back panel. */
+  export interface IStraps {
+    /** Distance between the two, of the width. */
+    apart: number;
+
+    /** Height of the lower end, of the height. */
+    low: number;
+
+    /** Height of the upper end, of the height. */
+    high: number;
+  }
+
+  /** A tote's two loops. */
+  export interface ILoops {
+    handle: number;
+    strap: number;
+  }
+
+  /** A zip. */
+  export interface IZipBuild {
+    /** Radius of its track and of its pull. */
+    radius: number;
+
+    /** Length of a closed bag's track, of the width. */
+    reach: number;
+  }
+
+  /** A pocket on a tote's front wall. */
+  export interface IPocket {
+    /** Its width, of the tote's. */
+    width: number;
+
+    /** Its height, of the tote's. */
+    height: number;
+
+    /** Height of its upper edge, of the tote's. */
+    top: number;
+  }
+
+  /** A wheel's fork, in shares of the wheel's width. */
+  export interface IFork {
+    /** From the wheel's middle to an arm. */
+    gap: number;
+
+    /** Thickness of an arm. */
+    arm: number;
+  }
+
+  /** The build of a bag whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<Record<Kind, IBuild>> = BAG_BUILDS;
 
   /**
    * The kinds of bag:
@@ -86,12 +186,16 @@ export namespace AutoMovieArchetypeBag {
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
-   * metres, applied to a suitcase's, a briefcase's, a toolbox's, a duffel's and
-   * a handbag's handle (Applications Manual, NIOSH 94-110, Table 6 note 1, p.
-   * 30, https://stacks.cdc.gov/view/cdc/209665/cdc_209665_DS1.pdf): at least
-   * 11.5 cm long, 5 cm clear of the top.
+   * metres (Applications Manual, NIOSH 94-110, Table 6 note 1, p. 30,
+   * https://stacks.cdc.gov/view/cdc/209665/cdc_209665_DS1.pdf): at least 11.5 cm
+   * long, 5 cm clear of the top. A suitcase, a briefcase, a toolbox, a duffel
+   * and a handbag have it unless `handleLength` and `handleClearance` say
+   * otherwise.
    */
   export const HANDLE: Readonly<IHandle> = BAG_HANDLE;
+
+  /** Published limits on a bag and its contents together, for `grossLimit`. */
+  export const GROSS_LIMITS: Readonly<{ iataPiece: number }> = BAG_GROSS_LIMITS;
 
   /**
    * The affordance ids:
@@ -111,14 +215,24 @@ export namespace AutoMovieArchetypeBag {
    *   across, through which a hand reaches in.
    * - `inside`: a tote's floor inside, on top of its bottom, an unrotated surface
    *   frame with `+Y` up, the inside width by the inside depth, where things
-   *   put in the bag rest.
-   * - `topHandle`, `sideHandle`: with a suitcase's `hoist`, its top carry
-   *   handle and a second bar on the left (`+X`) face.
+   *   put in the bag rest. In a closed bag it is the cavity that the lid shuts,
+   *   on the same floor.
+   * - `lid`: a closed bag's lid, a hinge shut at zero.
+   * - `lidEdge`: the free edge of a front lid, pinched to open it. A top lid is
+   *   raised by the `handle` that stands on it.
+   * - `sideHandle`: with a suitcase's `hoist`, a second bar on the left (`+X`)
+   *   face.
    * - `wheelSpinLeft`, `wheelSpinRight`: with `wheels`, each back wheel's spin.
    * - `zipSlide`, `zipTrack`, `zipPull`: with `zip`, the pull's slider along
-   *   `+X`, the track it runs on and the pinched pull tab.
+   *   `+X`, the track it runs on and the pinched pull tab, across the top of a
+   *   closed bag or over the front pocket of a tote.
    * - `wearBack`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
    *   `wear`, its back panel and the loop at the top of each strap.
+   * - `leftStrapOpening`, `rightStrapOpening`: with `wear`, the opening between
+   *   each strap and the back panel, an aperture whose `+Y` points toward the
+   *   strap along `-Z` and whose `+Z` points sideways away from the bag's
+   *   middle, the way an arm goes through; its width runs along the strap and
+   *   its height is `strapClearance`.
    */
   export type Affordance =
     | "handle"
@@ -129,7 +243,8 @@ export namespace AutoMovieArchetypeBag {
     | "pull"
     | "opening"
     | "inside"
-    | "topHandle"
+    | "lid"
+    | "lidEdge"
     | "sideHandle"
     | "wheelSpinLeft"
     | "wheelSpinRight"
@@ -138,7 +253,9 @@ export namespace AutoMovieArchetypeBag {
     | "zipPull"
     | "wearBack"
     | "leftShoulderLoop"
-    | "rightShoulderLoop";
+    | "rightShoulderLoop"
+    | "leftStrapOpening"
+    | "rightStrapOpening";
 
   /**
    * The free dimensions, metres unless stated:
@@ -146,12 +263,21 @@ export namespace AutoMovieArchetypeBag {
    * - `width`, `height`, `depth`: the body along `+X`, `+Y` and `+Z`.
    * - `handleDrop`: the top of a tote's or a handbag's handles above its body.
    * - `strapDrop`: the top of a tote's shoulder strap above its body.
+   * - `strapClearance`: the gap a worn backpack's straps leave before its back
+   *   panel, given in `wear`.
    * - `pullHeight`: a suitcase's pull bar above the floor when drawn out.
    * - `handleDiameter`: a suitcase's, a briefcase's, a toolbox's, a duffel's or a
    *   handbag's handle bar, or a tote's or a backpack's handle and strap
    *   webbing.
+   * - `handleLength`: the carry handle's length between its two feet; every kind
+   *   but a tote.
+   * - `handleClearance`: the space under that handle; every kind but a tote and a
+   *   handbag, whose `handleDrop` gives it.
    * - `mass`: the empty bag, kilograms.
-   * - `load`: what the bag holds, kilograms.
+   * - `load`: what the bag holds, kilograms, filling a closed bag and lying on a
+   *   tote's bottom.
+   * - `grossLimit`: the most the bag and its contents may weigh together,
+   *   kilograms.
    * - `wheelDiameter`, `wheelWidth`: a suitcase's wheels, given in `wheels`.
    * - `zipPullLength`: a zip pull tab's length, given in `zip`.
    */
@@ -161,10 +287,14 @@ export namespace AutoMovieArchetypeBag {
     | "depth"
     | "handleDrop"
     | "strapDrop"
+    | "strapClearance"
     | "pullHeight"
     | "handleDiameter"
+    | "handleLength"
+    | "handleClearance"
     | "mass"
     | "load"
+    | "grossLimit"
     | "wheelDiameter"
     | "wheelWidth"
     | "zipPullLength";
@@ -188,10 +318,19 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the suitcase. */
     kind: "suitcase";
 
-    /** Adds a second hoisting bar on the left face, and names the top one. */
+    /**
+     * Whose sizes these are. `published` takes the cited ones. A `specimen`
+     * states its own width, height and depth. A bag without cited sizes always
+     * states its own.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
+    /** Adds a second hoisting bar on the left face. */
     hoist?: boolean;
 
-    /** Adds two wheels behind the back face. */
+    /** Adds two wheels behind the back face, each in its own fork. */
     wheels?: IWheels;
 
     /** Adds a zip track across the top with a sliding pull. */
@@ -203,8 +342,14 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the backpack. */
     kind: "backpack";
 
-    /** Adds the back panel and shoulder-loop sites a wearer takes. */
-    wear?: boolean;
+    /** Never present: a backpack always states its own sizes. */
+    sizes?: never;
+
+    /**
+     * Stands the shoulder straps off the back panel and adds the places a
+     * wearer takes. Without it the straps lie flat on the panel.
+     */
+    wear?: IWear;
 
     /** Adds a zip track across the top with a sliding pull. */
     zip?: IZip;
@@ -216,13 +361,23 @@ export namespace AutoMovieArchetypeBag {
     pull?: never;
   }
 
-  /** A tote, open at the top, which takes no zip. */
+  /** A tote, open at the top, whose zip closes a pocket on its front. */
   export interface IToteParams extends ISharedParams {
     /** Selects the tote. */
     kind: "tote";
 
-    /** Never present: a tote is open at the top. */
-    zip?: never;
+    /** Never present: a tote always states its own sizes. */
+    sizes?: never;
+
+    /** Adds a pocket on the front wall, its zip along the upper edge. */
+    zip?: IZip;
+
+    /**
+     * What was measured of the walls' cloth, its warp running upward. Without it
+     * the walls are rigid. With it they are limp, held by the handle and strap
+     * above and the rigid bottom below; the pocket stays rigid.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** Never present: only a suitcase has a cabin-limit model. */
     model?: never;
@@ -236,6 +391,15 @@ export namespace AutoMovieArchetypeBag {
     /** A closed bag other than the suitcase and backpack. */
     kind: Exclude<Kind, "suitcase" | "backpack" | "tote">;
 
+    /**
+     * Whose sizes these are. `published` takes the cited ones. A `specimen`
+     * states its own width, height and depth. A bag without cited sizes always
+     * states its own.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
     /** Adds a zip track across the top with a sliding pull. */
     zip?: IZip;
 
@@ -244,6 +408,12 @@ export namespace AutoMovieArchetypeBag {
 
     /** Never present: only a suitcase has a pull height. */
     pull?: never;
+  }
+
+  /** How a worn backpack's straps stand, metres. */
+  export interface IWear {
+    /** The clear gap between each strap and the back panel, for an arm. */
+    strapClearance: number;
   }
 
   /** A suitcase's wheels, metres. */
@@ -273,7 +443,7 @@ export namespace AutoMovieArchetypeBag {
   export type Model = "lufthansa" | "iata";
 
   /**
-   * Each kind's models whole, the default first: a suitcase's height x width x
+   * Each kind's models whole: a suitcase's height x width x
    * depth, Lufthansa's carry-on limit 55 x 40 x 23 cm
    * (https://www.lufthansa.com/us/en/carry-on-baggage) and IATA's 56 x 45 x 25
    * cm guide
@@ -287,7 +457,7 @@ export namespace AutoMovieArchetypeBag {
   export type Pull = "pull100" | "pull110";
 
   /**
-   * Each kind's pull heights, the default first: 100 and 110 cm, tested in
+   * Each kind's pull heights: 100 and 110 cm, tested in
    * Industrial Health 45(6):756-765, 2007
    * (https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article).
    */
@@ -318,7 +488,10 @@ export namespace AutoMovieArchetypeBag {
   interface ISharedParams
     extends Partial<
       Record<
-        Exclude<Dimension, "wheelDiameter" | "wheelWidth" | "zipPullLength">,
+        Exclude<
+          Dimension,
+          "strapClearance" | "wheelDiameter" | "wheelWidth" | "zipPullLength"
+        >,
         number
       >
     > {
@@ -331,17 +504,29 @@ export namespace AutoMovieArchetypeBag {
     /** A suitcase's cabin limit; drawn from the seed when absent. */
     model?: Model;
 
-    /** A suitcase's pull height; drawn from the seed when absent. */
+    /**
+     * A suitcase's pull height; drawn from the seed when neither this nor
+     * `pullHeight` is given.
+     */
     pull?: Pull;
 
-    /** The model's id, unique in a scene; `bag` when absent. */
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
 
+    /** What the bag is made to, over the kind's {@link BUILDS}. */
+    build?: Partial<IBuild>;
+
     /**
-     * The mass of what the bag holds, kilograms: up to 16 for a tote, a
-     * backpack, a briefcase, a toolbox, a handbag or a duffel and 27.7 for a
-     * suitcase; empty when absent.
+     * The mass of what the bag holds, kilograms. Absent, the bag is empty and
+     * publishes no load.
      */
     load?: number;
+
+    /**
+     * The most the bag and its load may weigh together, kilograms, as an airline
+     * or a lifting rule sets it, such as `GROSS_LIMITS.iataPiece`. A heavier
+     * packed bag is refused. Absent, nothing limits it.
+     */
+    grossLimit?: number;
   }
 }

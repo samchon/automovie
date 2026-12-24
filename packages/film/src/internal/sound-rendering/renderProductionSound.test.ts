@@ -25,6 +25,46 @@ import { requireProductionSoundMix as renderProductionSound } from "../test/engi
 import { renderProductionSound as soundOutcome } from "./renderProductionSound";
 
 describe("renderProductionSound", (): void => {
+  test("plays a line in its place with its own fades, levelled before its distance counts", (): void => {
+    const plan: IAutoMovieProductionSoundPlan = { ...createSoundPropagationTestInputs().eventPlan(), events: [] };
+    const speech: Float32Array = Float32Array.from({ length: plan.sampleRate / 2 },
+      (_: unknown, index: number): number => 0.1 * Math.sin((2 * Math.PI * 440 * index) / plan.sampleRate));
+    function spoken(metres: number): IAutoMovieRenderedProductionSound {
+      return renderProductionSound({
+        plan: { ...plan, dialogue: [{
+          id: "l1", text: "hello", language: "en", startFrame: 0, endFrame: plan.totalFrames,
+          fadeInSeconds: 0.1, fadeOutSeconds: 0,
+          place: { referenceMeters: 2, keys: [{ frame: 0, position: { x: -metres, y: 0, z: 0 } }] },
+        }] },
+        dialogue: new Map([["l1", speech]]),
+      });
+    }
+    const near: IAutoMovieRenderedProductionSound = spoken(2);
+    const far: IAutoMovieRenderedProductionSound = spoken(8);
+    assert.deepEqual(far.loudness.lines, near.loudness.lines);
+    const gain: number = Math.SQRT2 * 10 ** (near.loudness.lines[0]!.gainDb / 20);
+    for (const index of [0, 485, 2405, 4805, speech.length - 1]) {
+      const expected: number = speech[index]! * gain * Math.min(1, index / (0.1 * plan.sampleRate));
+      assert.ok(nclose(near.pcm[index * 2]!, expected, 1e-6));
+      assert.ok(nclose(far.pcm[index * 2]!, expected / 4, 1e-6));
+      assert.ok(nclose(near.pcm[index * 2 + 1]!, 0, 1e-6));
+    }
+  });
+
+  test("reports an event whose recording is absent and plays the sound of its kind", (): void => {
+    const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
+    const named: ReturnType<typeof soundOutcome> = soundOutcome({ plan: {
+      ...plan,
+      events: plan.events.map((event) => ({ ...event, sound: { source: { type: "recording", asset: "bell.wav" } } })),
+    } });
+    assert.equal(named.success, true);
+    assert.deepEqual(
+      named.warnings?.filter(({ severity }): boolean => severity === "warning").map(({ path }) => path),
+      plan.events.map((_, index): string => `$input.plan.events[${index}].sound.source.asset`),
+    );
+    assert.deepEqual(named.value?.pcm, renderProductionSound({ plan }).pcm);
+  });
+
   test("direct-path receipts and the actual native mix preserve emission, cross-cut arrival, exact unpropagated bytes and trim silence", (): void => {
     const {
       profile,
@@ -188,10 +228,39 @@ describe("renderProductionSound", (): void => {
         assets: new Map([["public/bed.wav", source]]),
       }).pcm;
 
-    const standIn: Float32Array<ArrayBufferLike> =
-      renderProductionSound({
-        plan: plan({ gain }),
-      }).pcm;
+    // Every cue whose recording is absent is named, and a stand-in is heard.
+    const missingPlan: IAutoMovieProductionSoundPlan = plan({ gain });
+    const missing = soundOutcome({
+      plan: {
+        ...missingPlan,
+        cues: (["ambience", "music", "effects", "dialogue"] as const).map((bus) => ({
+          ...missingPlan.cues[0]!, id: bus, bus, asset: `public/${bus}.wav`,
+        })),
+      },
+    });
+    assert.equal(missing.success, true);
+    assert.deepEqual(missing.warnings?.map(({ path, value, severity }) => [path, value, severity]), [
+      ["$input.plan.cues[0].asset", "public/ambience.wav", "warning"],
+      ["$input.plan.cues[1].asset", "public/music.wav", "warning"],
+      ["$input.plan.cues[2].asset", "public/effects.wav", "warning"],
+      ["$input.plan.cues[3].asset", "public/dialogue.wav", "warning"],
+    ], "each missing recording is a warning at its cue");
+    const standIns: Float32Array<ArrayBufferLike>[] = (["ambience", "music", "effects", "dialogue"] as const).map(
+      (bus): Float32Array<ArrayBufferLike> =>
+        soundOutcome({ plan: { ...missingPlan, cues: [{ ...missingPlan.cues[0]!, bus }] } }).value.pcm,
+    );
+    standIns.forEach((pcm, index): void => {
+      assert.ok(pcm.some((value: number): boolean => Math.abs(value) > 1e-3), "a stand-in is audible");
+      for (const other of [...standIns.slice(0, index), played])
+        assert.notDeepEqual(pcm, other, "a stand-in is neither another bus nor the recording");
+    });
+
+    // The bus decides ducking alone: the same samples play the same on each.
+    for (const bus of ["music", "effects"] as const)
+      assert.deepEqual(renderProductionSound({
+        plan: { ...missingPlan, cues: [{ ...missingPlan.cues[0]!, bus }] },
+        assets: new Map([["public/bed.wav", source]]),
+      }).pcm, played, "one loop plays every bus");
 
     const shorterCue: Float32Array<ArrayBufferLike> =
       renderProductionSound({
@@ -214,11 +283,6 @@ describe("renderProductionSound", (): void => {
     const OFFSET: number = 1_000;
 
     assert.ok(nclose(at(played, OFFSET), source[OFFSET]! * gain, 1e-6) &&
-        // The stand-in still sounds, and sounds like something else: without both
-        // halves this reads as "the mix produced a number" rather than "the mix
-        // produced the asset".
-        Math.abs(at(standIn, OFFSET)) > 1e-6 &&
-        nclose(at(standIn, OFFSET), at(played, OFFSET), 1e-6) === false &&
         // A cue half as long as its asset reads the first half of it, not the
         // whole asset at twice the speed.
         nclose(at(shorterCue, OFFSET), longSource[OFFSET]! * gain, 1e-6) &&
@@ -497,8 +561,8 @@ describe("renderProductionSound", (): void => {
         nclose(withUnusedAsset.pcm[1]!, 0.125, 1e-12), "a referenced asset plays even when an unused asset is empty");
 
     assert.deepEqual(namedFacts([
-        // An empty generation is neither a missing asset (which mixes the
-        // stand-in) nor a finite one: a supplied buffer with nothing in it is
+        // An empty generation is neither a missing asset nor a finite one: a
+        // supplied buffer with nothing in it is
         // refused by identity rather than rendered as silence.
         [
           "anEmptySuppliedGenerationIsRefusedRatherThanSilenced",
@@ -755,8 +819,8 @@ describe("renderProductionSound", (): void => {
       });
     }
     // The integrated loudness alone, without a true-peak pass nothing reads.
-    const placedLoudness: (pcm: Float32Array) => number | null =
-      measureIntegratedLoudness;
+    const placedLoudness = (pcm: Float32Array): number | null =>
+      measureIntegratedLoudness(pcm, 48_000);
 
     const quiet: IAutoMovieRenderedProductionSound = mix(tone(3, -31));
     const quietLevelled: number | null = placedLoudness(quiet.pcm);
@@ -768,11 +832,24 @@ describe("renderProductionSound", (): void => {
         quiet.loudness.source === "ebu-r128-default" &&
         quiet.loudness.dialogueLufs === -23, "a line placed at −31.0 LUFS gets +8.0 dB and lands on −23 LUFS");
 
-    assert.ok(throwsError(() => mix(tone(3, -41)), ['"line"', "-41.0", "18.0"]), "a line placed at −41.0 LUFS needs +18.0 dB and is refused");
+    const whisper: IAutoMovieRenderedProductionSound = mix(tone(3, -41));
+    assert.ok(nclose(whisper.loudness.lines[0]!.gainDb, 18, 0.02) &&
+        nclose(placedLoudness(whisper.pcm)!, -23, 0.02), "a line placed at −41.0 LUFS gets +18.0 dB and lands on −23 LUFS");
+
+    // One line under the gate is reported, and its neighbour is still mixed.
+    const audible: Float32Array = tone(3, -31);
+    const pair: IAutoMovieProductionSoundPlan = plan(audible.length);
+    const partial = soundOutcome({
+      plan: { ...pair, dialogue: [{ ...pair.dialogue[0]!, id: "mute" }, pair.dialogue[0]!] },
+      dialogue: new Map([["mute", new Float32Array(48_000)], ["line", audible]]),
+    });
+    assert.equal(partial.success, false);
+    assert.deepEqual(partial.errors.map(({ path, value }) => [path, value]), [["$input.plan.dialogue[0]", "mute"]]);
+    assert.deepEqual(partial.value.pcm, quiet.pcm, "a silent line does not stop the others");
 
     const mono: Float32Array = tone(3, -34 + 10 * Math.log10(2));
     const monoMeter: IAutoMovieLoudnessMeter =
-      createLoudnessMeter(1);
+      createLoudnessMeter(1, 48_000);
     monoMeter.push(mono);
     const monoLufs: number | null = monoMeter.measure().integratedLufs;
     const dual: IAutoMovieRenderedProductionSound = mix(mono);
@@ -963,7 +1040,7 @@ describe("renderProductionSound", (): void => {
       }, { firstTransientFalls: true, adjacentEnergyFalls: true }, "declared spectral absorption filters the complete event including its transient");
   });
 
-  test("a one-sample presentation keeps missing dialogue silent, refuses a line that fits its span but that its edge fade silences, and refuses one that does not fit, and refuses a phoneme that falls past its line", (): void => {
+  test("a one-sample presentation keeps missing dialogue silent with a warning, refuses a line that fits its span but that its edge fade silences, and refuses one that does not fit, and refuses a phoneme that falls past its line", (): void => {
     const { eventPlan }: ReturnType<typeof createSoundPropagationTestInputs> =
       createSoundPropagationTestInputs();
 
@@ -997,6 +1074,10 @@ describe("renderProductionSound", (): void => {
     });
     assert.equal(longerLine.success, false);
     assert.match(longerLine.errors[0]!.reason, /has 2 samples/u);
+
+    const absent = soundOutcome({ plan: oneSampleDialoguePlan });
+    assert.deepEqual(absent.warnings?.map(({ path, severity }) => [path, severity]),
+      [["$input.plan.dialogue[0]", "warning"]], "a line without its recording is reported");
 
     assert.deepEqual({
         missingDialogueSilent: nclose(
@@ -1053,7 +1134,7 @@ describe("renderProductionSound", (): void => {
       cues: [
         {
           id: "music",
-          asset: "public/music.json",
+          asset: "public/music.wav",
           bus: "music",
           seed: 7,
           sourceDurationFrames: 100,
@@ -1067,13 +1148,20 @@ describe("renderProductionSound", (): void => {
       ],
     };
     const original: IAutoMovieProductionSoundPlan = structuredClone(plan);
+    // A ramp that is nowhere zero, over the cue's 100 source frames of 48 samples.
+    const assets: ReadonlyMap<string, Float32Array> = new Map([[
+      "public/music.wav",
+      Float32Array.from({ length: 4_800 }, (_: unknown, index: number): number => (index + 1) / 4_801),
+    ]]);
     const first: Float32Array<ArrayBufferLike> =
       renderProductionSound({
         plan,
+        assets,
       }).pcm;
     const second: Float32Array<ArrayBufferLike> =
       renderProductionSound({
         plan,
+        assets,
       }).pcm;
     assert.equal(
       Buffer.from(first.buffer).equals(Buffer.from(second.buffer)),
@@ -1147,6 +1235,7 @@ describe("renderProductionSound", (): void => {
     const shifted: Float32Array<ArrayBufferLike> =
       renderProductionSound({
         plan: { ...plan, cues: [{ ...plan.cues[0], sourceOffsetFrame: 20 }] },
+        assets,
       }).pcm;
     assert.equal(
       !Buffer.from(first.buffer).equals(Buffer.from(shifted.buffer)),

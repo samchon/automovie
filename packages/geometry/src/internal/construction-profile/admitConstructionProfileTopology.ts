@@ -1,11 +1,13 @@
 import type {
   IAutoMovieConstructionProfile,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
 
 export function admitConstructionProfileTopology(
   definition: IAutoMovieConstructionProfile,

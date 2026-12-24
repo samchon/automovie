@@ -1,0 +1,65 @@
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
+
+import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
+import type { IPhotoSubjectView } from "../../photo/IPhotoSubjectView";
+import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
+import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
+import type { IPhotoFitProblem } from "./IPhotoFitProblem";
+import type { IPhotoFitState } from "./IPhotoFitState";
+import { measurePhotoOutline } from "./measurePhotoOutline";
+import { projectPhotoSubject } from "./projectPhotoSubject";
+
+/**
+ * Compare one trial with every photo, length and prior.
+ *
+ * @param known Shapes that are already built for these values.
+ * @returns Null where a point falls behind its camera or a shape is undefined.
+ */
+export function evaluatePhotoFit(
+  problem: IPhotoFitProblem,
+  state: IPhotoFitState,
+  known?: readonly IPhotoSubjectModel.IShape[],
+): IPhotoFitEvaluation | null {
+  const { model, views, lengths, prior } = problem;
+  const residuals: number[] = [];
+  const weights: number[] = [];
+  let cost: number = 0;
+  function put(parts: readonly number[], outlier: number): void {
+    const norm: number = Math.hypot(...parts);
+    const loss: { cost: number; weight: number } = outlier === Infinity
+      ? { cost: (norm * norm) / 2, weight: 1 }
+      : measureRecoverySoftLoss(norm, outlier);
+    cost += loss.cost;
+    for (const part of parts) {
+      residuals.push(part);
+      weights.push(loss.weight);
+    }
+  }
+  const shapes: IPhotoSubjectModel.IShape[] = [];
+  for (const [index, view] of views.entries()) {
+    const shape: IPhotoSubjectModel.IShape | null = known?.[index] ?? model.evaluate(state.values, index);
+    if (shape === null) return null;
+    shapes.push(shape);
+    const camera: IPhotoSubjectView.ICamera = state.cameras[index]!;
+    for (const { name, pixel, deviationPx } of view.landmarks ?? []) {
+      const place: AutoMovieVector2Tuple | null = projectPhotoSubject(camera, shape.landmarks.get(name) ?? [NaN, NaN, NaN]);
+      if (place === null) return null;
+      put([(place[0] - pixel[0]) / deviationPx, (place[1] - pixel[1]) / deviationPx], problem.outlier);
+    }
+    if (view.outline) {
+      const gaps: number[] | null = shape.surface ? measurePhotoOutline(camera, shape.surface, view.outline.points) : null;
+      if (gaps === null) return null;
+      for (const gap of gaps) put([gap / view.outline.deviationPx], problem.outlier);
+    }
+  }
+  for (const { from, to, length, deviation } of lengths) {
+    const a: readonly number[] | undefined = shapes[0]!.landmarks.get(from);
+    const b: readonly number[] | undefined = shapes[0]!.landmarks.get(to);
+    if (!a || !b) return null;
+    put([(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) - length) / deviation], Infinity);
+  }
+  for (const { row, right } of prior)
+    put([row.reduce((sum: number, value: number, k: number): number => sum + value * state.values[k]!, 0) - right], Infinity);
+  // Detects a missing landmark, a shape that is not finite and overflow.
+  return Number.isFinite(cost) ? { cost, residuals, weights, shapes } : null;
+}

@@ -10,6 +10,9 @@ import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
  * Synchronous population accounting before simulation and material closure.
  * Counts are uncropped upper bounds; independent LOD maxima need not occur in
  * one frame. Collections belong to one inventory request and are not retained.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
  */
 export namespace IAutoMovieMeasureRenderPopulation {
   /**

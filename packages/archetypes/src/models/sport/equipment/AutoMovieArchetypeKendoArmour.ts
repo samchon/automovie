@@ -2,8 +2,10 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { KENDO_ARMOUR_REFERENCE } from "../../../internal/sport-implements/KENDO_ARMOUR_REFERENCE";
 import { KENDO_ARMOUR_UNITS } from "../../../internal/sport-implements/KENDO_ARMOUR_UNITS";
 import { createKendoArmourArchetype } from "../../../internal/sport-implements/createKendoArmourArchetype";
 import { KENDO_ARMOUR_FIK_SOURCE } from "../../../internal/wearable-geometry/KENDO_ARMOUR_FIK_SOURCE";
@@ -25,6 +27,9 @@ export namespace AutoMovieArchetypeKendoArmour {
    * (`tsuki`), the do's right and left sides (`migiDo`, `hidariDo`) and the
    * kote's wrist cuff (`kote`). The tare is protection and names none.
    *
+   * The pieces follow their wearer by joints: the men's shoulder flaps and
+   * throat flap, the kote's wrist, and the tare's belt sides and flaps.
+   *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -42,8 +47,8 @@ export namespace AutoMovieArchetypeKendoArmour {
   /**
    * The pieces of the armour (bogu):
    *
-   * - `men`: the helmet with its grille and throat flap.
-   * - `do`: the breastplate.
+   * - `men`: the helmet with its grille, shoulder flaps and throat flap.
+   * - `do`: the breastplate with its padded chest.
    * - `kote`: a padded glove.
    * - `tare`: the waist protector.
    */
@@ -51,6 +56,9 @@ export namespace AutoMovieArchetypeKendoArmour {
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["men", "do", "kote", "tare"];
+
+  /** What a piece's parts are made of: quilted cotton, metal bars, the plate. */
+  export type Material = "pad" | "grille" | "plate";
 
   /**
    * The affordance ids:
@@ -61,6 +69,16 @@ export namespace AutoMovieArchetypeKendoArmour {
    * - `migiDo`, `hidariDo`: the do's right and left sides, facing out and
    *   forward.
    * - `kote`: the kote's wrist cuff on the back of the hand's side.
+   * - `liftLeft`, `liftRight`: the hinges of the men's shoulder flaps, which
+   *   lift outward.
+   * - `throat`: the hinge of the throat flap, which gives way backward.
+   * - `wrist`: the kote's hinge, which bends the mitten toward the palm.
+   * - `wrapLeft`, `wrapRight`: the hinges of the tare's belt sides, which wrap
+   *   back round the hips.
+   * - `hangLeft`, `hangMiddle`, `hangRight`: the hinges of the front flaps, which
+   *   swing forward.
+   * - `hangRearLeft`, `hangRearRight`: the rear flaps' hinges, which follow the
+   *   front ones.
    *
    * The struck regions are the rules' datotsu-bui (FIK, Article 14).
    */
@@ -70,7 +88,18 @@ export namespace AutoMovieArchetypeKendoArmour {
     | "tsuki"
     | "migiDo"
     | "hidariDo"
-    | "kote";
+    | "kote"
+    | "liftLeft"
+    | "liftRight"
+    | "throat"
+    | "wrist"
+    | "wrapLeft"
+    | "wrapRight"
+    | "hangLeft"
+    | "hangMiddle"
+    | "hangRight"
+    | "hangRearLeft"
+    | "hangRearRight";
 
   /** The struck regions a valid strike or thrust lands on, in the rules' order. */
   export const STRUCK: readonly Affordance[] = [
@@ -84,23 +113,88 @@ export namespace AutoMovieArchetypeKendoArmour {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `width`: the men's shell across, the do's and the tare's front across, the
-   *   kote's mitten across.
+   * - `width`: the men's shell across, the do across, the kote's mitten across,
+   *   the tare's belt laid flat.
    * - `height`: the men from the throat flap's foot to its top, the do's and a
-   *   tare flap's height, the kote from cuff to fingertip.
-   * - `depth`: the men front to back, the do's standing off the solar plexus, the
+   *   front flap's height, the kote from cuff to fingertip.
+   * - `depth`: the men front to back, the do's front before the solar plexus, the
    *   tare's belt off the abdomen, the kote's mitten thickness.
+   * - `padThickness`: the padding, and the do's plate.
+   * - `crownHeight`: the men's shell from the brow up.
+   * - `grilleHeight`, `grilleBulge`: the grille from the brow to its lowest bar,
+   *   and how far it stands before the shell.
+   * - `barDiameter`: a bar of the grille.
+   * - `throatWidth`, `throatSwing`: the throat flap, and how far it gives way,
+   *   degrees.
+   * - `shoulderLength`, `shoulderDepth`: a shoulder flap down and front to back.
+   * - `shoulderSpread`, `shoulderSwing`: a shoulder flap's lean outward at rest
+   *   and its further lift, degrees.
+   * - `plateHeight`: the do's plate, below its chest.
+   * - `wrap`: how far the do's sides reach back from its front.
+   * - `chestArc`: the part of the plate's half round that the chest covers,
+   *   degrees.
+   * - `cuffLength`, `cuffDiameter`: the kote's cuff.
+   * - `wristBend`: how far the kote bends toward the palm, degrees.
+   * - `wearReach`: the middle of the hand's back beyond the kote's wrist.
+   * - `strikeReach`: the struck place on the cuff before the wrist.
+   * - `thumbDiameter`, `thumbLength`: the kote's thumb.
+   * - `thumbGap`: the opening of the mitten's wall round the thumb, degrees.
+   * - `thumbSpread`: the thumb from the fingers' way, degrees.
+   * - `beltHeight`: the tare's belt.
+   * - `beltTurn`, `beltBend`: a belt side's turn back at rest and its further
+   *   wrap, degrees.
+   * - `flapWidth`, `flapSwing`: a front flap, and how far it swings, degrees.
+   * - `rearFlapWidth`, `rearFlapHeight`: a rear flap.
    * - `mass`: kilograms.
    */
-  export type Dimension = "width" | "height" | "depth" | "mass";
+  export type Dimension =
+    | "width"
+    | "height"
+    | "depth"
+    | "padThickness"
+    | "crownHeight"
+    | "grilleHeight"
+    | "grilleBulge"
+    | "barDiameter"
+    | "throatWidth"
+    | "throatSwing"
+    | "shoulderLength"
+    | "shoulderDepth"
+    | "shoulderSpread"
+    | "shoulderSwing"
+    | "plateHeight"
+    | "wrap"
+    | "chestArc"
+    | "cuffLength"
+    | "cuffDiameter"
+    | "wristBend"
+    | "wearReach"
+    | "strikeReach"
+    | "thumbDiameter"
+    | "thumbLength"
+    | "thumbGap"
+    | "thumbSpread"
+    | "beltHeight"
+    | "beltTurn"
+    | "beltBend"
+    | "flapWidth"
+    | "flapSwing"
+    | "rearFlapWidth"
+    | "rearFlapHeight"
+    | "mass";
 
-  /** Each dimension's unit, which its band shares. */
+  /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KENDO_ARMOUR_UNITS;
 
+  /** What a size is that neither its author nor a share of the piece gives. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = KENDO_ARMOUR_REFERENCE;
+
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, its outer sizes, its padding and mass, and any
+   * lesser size its author measured. A size of another kind is refused.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -111,6 +205,19 @@ export namespace AutoMovieArchetypeKendoArmour {
     padThickness: number;
     /** Which piece. */
     kind: Kind;
+    /**
+     * The men's level bars; 14 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    bars?: number;
+    /** The hand a kote is made for; `right` when absent. */
+    hand?: "left" | "right";
+    /** How heavy each material is beside the others; the references when absent. */
+    densities?: Readonly<Partial<Record<Material, number>>>;
+    /** How the padding gives way to a strike; rigid when absent. */
+    padding?: Omit<IAutoMovieModelYieldSqueeze, "type">;
 
     /** The model's id, unique in a scene; `kendo <kind>` names it when absent. */
     id?: string;

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCompileSweepFeatureOutput, IAutoMovieSweep } from "@automovie/interface";
+import type { IAutoMovieSweep } from "@automovie/interface";
 
 import { prepareSweepFeature } from "./prepareSweepFeature";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
 
 const UNIT = { length: 1, radius: 1 };
 const FLAT = (): number => 0;
@@ -16,7 +19,7 @@ const HALF_WIDTH_SHARE: number = 27 / 64;
 
 describe("prepareSweepFeature", (): void => {
   test("a single relative point is a round bump of its offset", (): void => {
-    const feature: IAutoMovieSweep.IFeature = { points: [{ at: 0.5, angle: 0, offset: 0.01 }], width: 0.1 };
+    const feature: IAutoMovieSweep.IFeature = { type: "offset", points: [{ at: 0.5, angle: 0, offset: 0.01 }], width: 0.1 };
     const output: IAutoMovieCompileSweepFeatureOutput = prepareSweepFeature(feature, UNIT);
     near(output.displacement(0.5, 0, 1, 1, FLAT), 0.01);
     near(output.displacement(0.5, 2 * Math.PI, 1, 1, FLAT), 0.01);
@@ -29,7 +32,7 @@ describe("prepareSweepFeature", (): void => {
   });
 
   test("an absolute point displaces by its radius over the guided surface", (): void => {
-    const feature: IAutoMovieSweep.IFeature = { points: [{ at: 0.5, angle: 1, radius: 0.2 }], width: 0.1 };
+    const feature: IAutoMovieSweep.IFeature = { type: "radius", points: [{ at: 0.5, angle: 1, radius: 0.2 }], width: 0.1 };
     const guided = (u: number, angle: number): number => 0.1 + u * angle * 0.1;
     near(prepareSweepFeature(feature, UNIT).displacement(0.5, 1, 1, 1, guided), 0.2 - 0.15);
     // A fixed guide is read once at the point and overrides the query's guide.
@@ -39,6 +42,7 @@ describe("prepareSweepFeature", (): void => {
 
   test("two relative points sweep a straight band with interpolated offset", (): void => {
     const feature: IAutoMovieSweep.IFeature = {
+      type: "offset",
       points: [
         { at: 0, angle: 0, offset: 0.01 },
         { at: 0, angle: 0, offset: 0.5 },
@@ -61,6 +65,7 @@ describe("prepareSweepFeature", (): void => {
 
   test("consecutive angles unwrap the shorter way round", (): void => {
     const feature: IAutoMovieSweep.IFeature = {
+      type: "offset",
       points: [
         { at: 0, angle: 3, offset: 0.01 },
         { at: 1, angle: -3, offset: 0.01 },

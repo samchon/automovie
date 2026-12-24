@@ -251,6 +251,19 @@ test("a later shared opening consumes the wait but preserves the full delay afte
     assert.ok(nclose(row.interval.end, row.performer === "c" ? 5 : 10, 0));
 });
 
+test("a role that starts on an instant of the shared clock is refused as a cycle between both roles", () => {
+  const take: IPerformanceCall = member("take");
+  const waiting: IPerformanceCall = { ...take, action: { ...take.action,
+    at: { type: "instant", performer: "a", anchor: "offer0", calls: [], iterations: [], name: "hold" } } };
+  for (const calls of [[member("offer"), waiting], [waiting, member("offer")]]) {
+    const result: ReturnType<typeof schedulePerformance> =
+      schedulePerformance(context([]), clock, ["a", "b"], calls, []);
+    assert.ok(!result.success && result.value.actions.length === 0);
+    assert.ok(result.errors.some((error) => error.kind === "cycle" &&
+      error.reason.includes('"offer"') && error.reason.includes('"take"')));
+  }
+});
+
 test("a wait on the pending partner cannot re-enter and publish a second agreement", () => {
   const roles: Cast = { ...cast, offer: { ...cast.offer, props: { phases: [
     { name: "reach", length: { type: "until", against: { performer: "b", action: "take0" } } },

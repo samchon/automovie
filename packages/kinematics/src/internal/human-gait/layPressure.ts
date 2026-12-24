@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryUnitStepOperations as Ease,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IGaitStance } from "./IGaitStance";
@@ -44,26 +41,18 @@ export function layPressure(props: {
     left: steps.filter((step: IGaitStep): boolean => step.side === "left"),
     right: steps.filter((step: IGaitStep): boolean => step.side === "right"),
   };
-  function rests({ position, rotation }: IAutoMovieRigidTransform): IAutoMovieVector3 {
-    return placeLevel(position, soleHeading({ position, rotation }), root).position;
-  }
-  // Where the root rests over a foot that stands or slides over an interval, or nothing in its swing.
-  function over(side: AutoMovieHumanSide, start: number, end: number): Record<"stands" | "slides", IAutoMovieVector3[]> {
+  // Where the root rests over a foot from `start` on, or nothing in its swing.
+  function over(side: AutoMovieHumanSide, start: number): IAutoMovieVector3[] {
     const own: readonly IGaitStep[] = feet[side];
     while (next[side] < own.length && own[next[side]]!.land <= start) ++next[side];
     const step: IGaitStep | undefined = own[next[side]];
-    const from: IAutoMovieVector3 = rests(own[next[side] - 1]?.place ?? entry.feet[side]);
-    if (!step || step.leave > start) return { stands: [from], slides: [] };
-    if (!step.slide) return { stands: [], slides: [] };
-    const share: number = ((start + end) / 2 - step.leave) / (step.land - step.leave);
-    return { stands: [], slides: [V.prepareLerp(from, rests(step.place))(Ease.smootherstep(share))] };
+    if (step && step.leave <= start) return [];
+    const place: IAutoMovieRigidTransform = own[next[side] - 1]?.place ?? entry.feet[side];
+    return [placeLevel(place.position, soleHeading(place), root).position];
   }
   const bearings: readonly IBearing[] = times.slice(1).map((end: number, k: number): IBearing => {
     const start: number = times[k]!;
-    const left: ReturnType<typeof over> = over("left", start, end), right: ReturnType<typeof over> = over("right", start, end);
-    // A sliding foot carries the body only where no other foot stands.
-    const stands: IAutoMovieVector3[] = [...left.stands, ...right.stands];
-    return { start, end, points: stands.length ? stands : [...left.slides, ...right.slides] };
+    return { start, end, points: [...over("left", start), ...over("right", start)] };
   });
   // A support of both feet opens and closes on the single support beside it.
   function side(k: number, beside: number): IAutoMovieVector3 {

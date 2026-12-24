@@ -11,6 +11,9 @@ import type { AutoMovieMotionHumanChannelClaim } from "../performance/AutoMovieM
  * Every instant is one of the play's own, or `start` or `end`. A change adds to
  * the declaration and removes nothing, so the compiler refuses a face, a gaze
  * or a posture that meets a part of the play on one channel.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPlayChange {
   /** An expression shown on the play's clock. None when absent. */
@@ -34,6 +37,16 @@ export interface IAutoMovieMotionHumanPlayChange {
    * None when absent.
    */
   readonly keepFree?: readonly AutoMovieMotionHumanChannelClaim[];
+
+  /**
+   * Seconds in which the play's movement dies away when the next action cuts it, in
+   * place of those its cut rules state. Zero stops it dead. A redirected cut has none.
+   * The rules stay as they are when absent, and the compiler refuses a cut before the
+   * end that neither action gives seconds.
+   *
+   * @minimum 0
+   */
+  readonly release?: number;
 
   /** Repeats of the whole play. It keeps its own when absent. */
   readonly loop?: IAutoMovieMotionHumanLoop;

@@ -1,14 +1,14 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide";
-import type { IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide";
-import type { IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide";
 import type { IAutoMovieMotionHumanSurfaceSnowGlide } from "./IAutoMovieMotionHumanSurfaceSnowGlide";
 
 /**
  * Authoring inputs for the surface motion laws. A glide shapes a travel path
  * from the performer's entry, while a ride preserves the foot placements on a
  * separately animated deck.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSurface {
   /** One displayed contact point and the equipment's forward direction at it. */
@@ -179,11 +179,7 @@ export namespace IAutoMovieMotionHumanSurface {
    * A bilateral snow glide on an authored plane containing the entered support.
    * The author stages the boots on the slope before entering.
    */
-  export type ISnowGlideParams =
-    | IAutoMovieMotionHumanSurfaceSnowGlide
-    | IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide
-    | IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide
-    | IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide;
+  export type ISnowGlideParams = IAutoMovieMotionHumanSurfaceSnowGlide;
 
   /** One selected set of ski edges and the opposite set after an unweighting. */
   export interface ISkiEdgeTransfer {

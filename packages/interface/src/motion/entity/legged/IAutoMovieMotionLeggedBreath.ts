@@ -3,6 +3,9 @@
  * whatever else it does.
  *
  * Depths are metres of the ribcage's radius and rates breaths a minute.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieMotionLeggedBreath {
   /** The part that swells. */

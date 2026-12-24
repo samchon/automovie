@@ -55,6 +55,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         railHeight: 0.9,
         railDiameter: 0.04,
         mass: 40,
+        rail: "both",
       }),
     promises: [
       {
@@ -76,6 +77,57 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "stairs-with-a-deep-landing": {
+    create: () =>
+      AutoMovieArchetypeStairs.create({
+        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 47, column: 7 },
+        steps: 7,
+        occupancy: "under50",
+        riser: 0.17,
+        tread: 0.29,
+        railHeight: 0.9,
+        railDiameter: 0.04,
+        landing: 2,
+        mass: 40,
+        rail: "right",
+        build: { extension: 0.5 },
+      }),
+    promises: [
+      {
+        name: "the landing is as deep as its author says",
+        read: { type: "extent", parts: ["landing"], along: "z" },
+        equals: 2,
+        within: 1e-9,
+      },
+      {
+        name: "the landing rises from the floor by all seven risers",
+        read: { type: "extent", parts: ["landing"], along: "y" },
+        equals: 7 * 0.17,
+        within: 1e-9,
+      },
+      {
+        name: "the landing begins at the last nosing",
+        read: {
+          type: "distance",
+          from: { site: "step7" },
+          to: { parts: ["landing"], align: { y: "max", z: "min" } },
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the rail runs on level as far as its author says",
+        read: {
+          type: "distance",
+          from: { site: "step7" },
+          to: { parts: ["post-high-right"] },
+          along: "z",
+        },
+        equals: 0.5,
+        within: 1e-9,
+      },
+    ],
+  },
   // A flight has 2 to 20 risers, a ladder 2 to 30 rungs, and ADA 405.2 lets a
   // ramp rise no steeper than 1 in 12.
   "stairs-of-one-riser": {
@@ -88,7 +140,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "Value outside a flight has 2 to 20 risers between landings",
   },
   "stairs-of-21-risers": {
     create: () =>
@@ -100,7 +152,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "Value outside a flight has 2 to 20 risers between landings",
   },
   "ladder-of-31-rungs": {
     create: () =>
@@ -112,7 +164,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "Value outside a ladder has 2 to 30 rungs",
   },
   "ramp-steeper-than-1-in-12": {
     create: () =>
@@ -124,7 +176,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "a ramp run no steeper than 1:12",
   },
   "ramp-slope": {
     create: () =>
@@ -133,6 +185,8 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         slope: 1 / 12,
         rise: 0.6,
         width: 1,
+        railHeight: 0.9,
+        railDiameter: 0.04,
         mass: 300,
       }),
     promises: [
@@ -172,6 +226,89 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         least: 0,
+      },
+      {
+        name: "the incline runs from the floor line to the top's edge",
+        read: { type: "extent", parts: ["incline"], along: "z" },
+        equals: { read: { type: "dimension", id: "run" } },
+      },
+      {
+        name: "the incline climbs the whole rise",
+        read: { type: "extent", parts: ["incline"], along: "y" },
+        equals: { read: { type: "dimension", id: "rise" } },
+      },
+      {
+        name: "the slope contact lies on the incline's face",
+        read: {
+          type: "crossings",
+          from: { site: "slope", offset: { y: 0.001 } },
+          to: { site: "slope", offset: { y: -0.001 } },
+          parts: ["incline"],
+        },
+        least: 1,
+      },
+    ],
+  },
+  "ramp-with-one-rail": {
+    create: () =>
+      AutoMovieArchetypeRamp.create({
+        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 126, column: 7 },
+        slope: 1 / 20,
+        rise: 0.2,
+        width: 1.4,
+        rail: "left",
+        railHeight: 0.95,
+        railDiameter: 0.035,
+        mass: 300,
+        build: { landing: 2.5, extension: 0.4, posts: 1 },
+      }),
+    promises: [
+      {
+        name: "the landing is as deep as its author says",
+        read: { type: "extent", parts: ["landing"], along: "z" },
+        equals: 2.5,
+        within: 1e-9,
+      },
+      {
+        name: "the hand line climbs the rise",
+        read: {
+          type: "distance",
+          from: { site: "leftHandrail", u: 0 },
+          to: { site: "leftHandrail", u: 1 },
+          along: "y",
+        },
+        equals: 0.2,
+        within: 1e-9,
+      },
+      {
+        name: "the rail starts level before the foot",
+        read: { type: "extent", parts: ["rail-foot-left"], along: "z" },
+        equals: 0.4,
+        within: 1e-9,
+      },
+      {
+        // Four metres of run and a little more of slope take five steps.
+        name: "a post stands at least every metre, the last at the crest",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["post-left-5"] },
+          along: "z",
+        },
+        equals: 4,
+        within: 1e-9,
+      },
+      {
+        name: "every post stands on the floor",
+        each: "post-left-",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["$"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
       },
     ],
   },

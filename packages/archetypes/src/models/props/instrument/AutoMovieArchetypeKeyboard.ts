@@ -14,11 +14,10 @@ import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 /** Replays saved desktop keyboards and laptops. */
 export namespace AutoMovieArchetypeKeyboard {
   /**
-   * Build the desktop keyboard or laptop of a saved recipe. A laptop built here
-   * stands open without a hinge; `AutoMovieArchetypeLaptop` builds one that
-   * closes.
+   * Build the desktop keyboard or laptop of a saved recipe, as the kind's own
+   * producer builds it.
    *
-   * @param params The saved kind, model and optional identifier.
+   * @param params The saved kind with what its producer takes.
    * @param seed The seed used to select a model when omitted.
    * @returns A model declaration with the selected keyboard layout.
    */
@@ -44,24 +43,66 @@ export namespace AutoMovieArchetypeKeyboard {
    *
    * - `keys`, `homeRow`: the key field and its home row on the deck's top, both
    *   kinds; see `AutoMovieArchetypeDesktopKeyboard.Affordance`.
-   * - `screen`, `lid`: a laptop's display face and the lid's top edge; see
+   * - `screen`, `lid`: a laptop's display and the lid's top edge; see
    *   `AutoMovieArchetypeLaptop.Display`.
-   * - `lidGrip`, `powerButton`: a laptop's pinch on the lid's bezel and its power
-   *   button; see `AutoMovieArchetypeLaptop.Affordance`.
+   * - `hinge`, `lidGrip`, `powerButton`, `palmRestSteady`, `trackpad`: a laptop's
+   *   other contacts; see `AutoMovieArchetypeLaptop.Affordance`.
    */
   export type Affordance =
-    | "keys"
-    | "homeRow"
-    | "screen"
-    | "lid"
-    | "lidGrip"
-    | "powerButton"
-    | Key;
+    | AutoMovieArchetypeDesktopKeyboard.Affordance
+    | AutoMovieArchetypeLaptop.Affordance;
+
+  /** The joint that presses each key down along `-Y`. */
+  export type Press = `${KeyName}Press`;
 
   /**
-   * The key ids, one per character of the US layout and named by it in lower
-   * case, with `" "` for the space bar. Each is a key-pitch square at the key's
-   * centre in the frame of `keys`, with `+Y` up on the key's top.
+   * The name of every key, after the standard key codes of browsers with a letter
+   * for a letter. A key's cap is the part `<name>Cap`.
+   */
+  export type KeyName =
+    | Exclude<Key, Digit | "`" | "-" | "=" | "[" | "]" | "\\" | ";" | "'" | "," | "." | "/" | " ">
+    | `digit${Digit}`
+    | "backquote"
+    | "minus"
+    | "equal"
+    | "bracketLeft"
+    | "bracketRight"
+    | "backslash"
+    | "semicolon"
+    | "quote"
+    | "comma"
+    | "period"
+    | "slash"
+    | "space"
+    | NamedKey;
+
+  /** The digit keys' characters. */
+  export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+
+  /**
+   * The keys that type no character, each also the id of its contact site: one
+   * pitch deep and as wide as the key.
+   */
+  export type NamedKey =
+    | "backspace"
+    | "tab"
+    | "capsLock"
+    | "enter"
+    | "shiftLeft"
+    | "shiftRight"
+    | "controlLeft"
+    | "metaLeft"
+    | "altLeft"
+    | "altRight"
+    | "metaRight"
+    | "menu"
+    | "controlRight";
+
+  /**
+   * The character keys' site ids, one per character of the US layout and named by
+   * it in lower case, with `" "` for the space bar. Each is a key-pitch square at
+   * the key's centre in the frame of `keys`, with `+Y` up on the key's top, and
+   * goes down with the key.
    */
   export type Key =
     | "a"
@@ -116,7 +157,7 @@ export namespace AutoMovieArchetypeKeyboard {
   /** The base's outside dimensions in metres and the whole mass in kilograms. */
   export type Dimension = "width" | "depth" | "height" | "mass" | "closedHeight" | "lidThickness" | "lidMass" | "opening" | "margin";
 
-  /** The saved kind, manufacturer model and optional identifier. */
+  /** The saved kind with a manufacturer's model or the author's own sizes. */
   export type IParams =
     | ({ kind: "keyboard" } & AutoMovieArchetypeDesktopKeyboard.IParams)
     | ({ kind: "laptop" } & AutoMovieArchetypeLaptop.IParams);

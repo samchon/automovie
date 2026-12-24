@@ -12,18 +12,23 @@ import type { IClosurePair } from "./IClosurePair";
 import { closureError } from "./closureError";
 import { closureState } from "./closureState";
 
-/** Bind by chart and retained flat vertex, never by a coincident world point. */
+/**
+ * Bind by chart and retained flat vertex, never by a coincident world point.
+ *
+ * @param fastened Ids of the sites that are shut before the first stroke.
+ */
 export function prepareGarmentClosures(
   mesh: IAutoMovieGarmentTopology,
   sites: readonly IAutoMovieGarmentClosure[],
   mechanism: IAutoMovieMotionMovementClothClosure.IMechanism,
-): IAutoMovieResult<Closures.IState, IAutoMovieConstraintError, null> {
+  fastened: readonly string[] = [],
+):IAutoMovieResult<Closures.IState, IAutoMovieConstraintError, null> {
   const zip: boolean = mechanism.type === "zipper";
   const dimension: number = mechanism.type === "zipper"
     ? mechanism.width
     : mechanism.radius;
-  if (!(dimension > 0 && Number.isFinite(dimension)))
-    return closureError("mechanism", dimension, "a finite positive button radius or slider width");
+  if (dimension <= 0)
+    return closureError("mechanism", dimension, "a positive button radius or slider width");
   if (sites.length < (zip ? 2 : 1))
     return closureError("sites", sites.length, "at least one button or two zipper stops");
 
@@ -47,10 +52,13 @@ export function prepareGarmentClosures(
   let forward: boolean | undefined;
   let distance: number = 0;
   for (const [i, site] of sites.entries()) {
-    const left: number = vertices.get(key(site.left.panel, site.left.point)) ??
-      -1;
-    const right: number = vertices.get(key(site.right.panel, site.right.point)) ??
-      -1;
+    // The cut names the vertices of its own closures. It places them along an
+    // edge, which need not return the declared coordinates bit for bit.
+    const sewn: IAutoMovieGarmentTopology.IClosure | undefined = mesh.closures?.find(({ id }) => id === site.id);
+    const left: number = sewn ? mesh.particles[sewn.left]!
+      : vertices.get(key(site.left.panel, site.left.point)) ?? -1;
+    const right: number = sewn ? mesh.particles[sewn.right]!
+      : vertices.get(key(site.right.panel, site.right.point)) ?? -1;
     const path: string = `sites[${i}]`;
     if (!site.id || names.has(site.id) || left < 0 || right < 0 || left === right ||
         used.has(left) || used.has(right))
@@ -60,8 +68,8 @@ export function prepareGarmentClosures(
     used.add(right);
     const a: number = mesh.masses[left]!;
     const b: number = mesh.masses[right]!;
-    if (!(a > 0 && b > 0 && Number.isFinite(a + b)))
-      return closureError(path, [a, b], "two finite positive particle masses with a finite sum");
+    if (a <= 0 || b <= 0)
+      return closureError(path, [a, b], "two positive particle masses");
     if (zip && i > 0) {
       const prior: IClosurePair = track[i - 1]!;
       const previous: IAutoMovieGarmentClosure = sites[i - 1]!;
@@ -73,8 +81,8 @@ export function prepareGarmentClosures(
       const from: IAutoMovieVector2 = previous.left.point;
       const to: IAutoMovieVector2 = site.left.point;
       const end: number = distance + Math.hypot(to.x - from.x, to.y - from.y);
-      if (!(Number.isFinite(end) && end > distance))
-        return closureError(path, end, "strictly increasing finite material travel");
+      if (end <= distance)
+        return closureError(path, end, "strictly increasing material travel");
       distance = end;
     }
     const fan: [number, number][] = [];
@@ -98,8 +106,14 @@ export function prepareGarmentClosures(
           mesh.particles[mesh.indices[i + (j + 2) % 3]!]!,
         ]);
       }
+  const shut: IClosurePair[] = track.filter(({ id }) => fastened.includes(id));
+  // A slider shuts every tooth below it.
+  const open: number = track.findIndex(({ id }) => !fastened.includes(id));
+  if (zip && open >= 0 && shut.length > open)
+    return closureError("sites", track[open]!.id, "teeth shut without a gap from the lower stop to the slider");
   return {
     success: true,
-    value: closureState(track, mechanism, 3 * mesh.masses.length, new Set(), 0),
+    value: closureState(track, mechanism, 3 * mesh.masses.length, new Set(shut.map(({ id }) => id)),
+      zip ? shut.at(-1)?.distance ?? 0 : 0),
   };
 }

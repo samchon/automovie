@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 
 describe("prepareHumanLipOpening", (): void => {
-  test("closure-prepare guard: skips all prepare-time input reads across motion binding and vertex application, isolates caller mutations, and matches exact analytic elliptical lip opening", (): void => {
+  test("closure-prepare guard: skips all prepare-time input reads across motion binding and vertex application, isolates caller mutations, and follows the cubic lip opening", (): void => {
     const baseMouth: IAutoMovieHumanOralAnatomy =
       createHumanSkinTubeFace().mouth;
     let mouthReads: number = 0;
@@ -41,7 +42,7 @@ describe("prepareHumanLipOpening", (): void => {
     // v3: central lower lip rim (sides = -1, z = 0)
     // v4: half-width lateral lower lip (sides = -1, z = +0.5 * halfWidthM)
     // v5: excluded lining vertex (lining = 1)
-    // v6: sublabial vertex at y = stomion - lower (lag = 0 -> exact rigid pivot rotation)
+    // v6: vermilion border at y = stomion - lower
     const rawPositions: number[] = [
       frontM, stomionM, -halfWidthM,
       frontM, stomionM, halfWidthM,
@@ -138,7 +139,8 @@ describe("prepareHumanLipOpening", (): void => {
       abduction: 0,
       twist: 0,
       rotation: [0, 0, 0, 1],
-      residual: [0, 0, 0],
+      // The condyles slide forward and down.
+      residual: [0.018, -0.008, 0],
       incisorShift: [retreat, fall, 0],
     };
     const carried: Float64Array = new Float64Array(rawPositions.length);
@@ -162,29 +164,31 @@ describe("prepareHumanLipOpening", (): void => {
     assert.equal(soft[3 * 5 + 1], 0);
     assert.equal(soft[3 * 5 + 2], 0);
 
-    // Sublabial vertex v6 (lag = 0, w = 1, corner = 0) follows exact rigid 2D mandible rotation
-    // about the hoisted original pivot (proving rawPivot mutation isolation).
+    // The border v6 and the edge v3 turn with the mandible about the original pivot, which
+    // the mutated `rawPivot` no longer holds, and sink past it by their shares of the travel.
     const rad: number = (20 * Math.PI) / 180;
     const rx6: number = frontM - origPivotX;
     const ry6: number = stomionM - lowerM - origPivotY;
-    const expRigidX6: number = rx6 * (Math.cos(rad) - 1) + ry6 * Math.sin(rad);
-    const expRigidY6: number = -rx6 * Math.sin(rad) + ry6 * (Math.cos(rad) - 1);
-    assert.ok(Math.abs(soft[3 * 6]! - expRigidX6) <= 1e-12);
-    assert.ok(Math.abs(soft[3 * 6 + 1]! - expRigidY6) <= 1e-12);
+    const expRigidX6: number = rx6 * (Math.cos(rad) - 1) + ry6 * Math.sin(rad) + 0.018;
+    const expRigidY6: number = -rx6 * Math.sin(rad) + ry6 * (Math.cos(rad) - 1) - 0.008;
+    const chord: number = Math.hypot(retreat, fall);
+    const { edge, border } = HUMAN_LIP_OPENING;
+    assert.ok(Math.abs(soft[3 * 6]! - expRigidX6 - border[0] * chord) <= 1e-12);
+    assert.ok(Math.abs(soft[3 * 6 + 1]! - expRigidY6 - border[1] * chord) <= 1e-12);
     assert.ok(Math.abs(soft[3 * 6 + 2]! - 0) <= 1e-12);
 
     // Exact analytic checks at central upper (v2), central lower (v3), and lateral lower (v4).
-    const chord: number = Math.hypot(retreat, fall);
-    const lowerX: number = 0.927 * retreat;
-    const lowerY: number = 0.947 * fall;
-    const upperY: number = 0.045 * fall;
-    const cornerX: number = 0.521 * retreat;
-    const cornerY: number = 0.386 * fall;
-    const cornerZ: number = -0.054 * chord;
-    const lateralCorner: number = 1 - Math.sqrt(1 - 0.5 * 0.5);
+    const ry3: number = stomionM - origPivotY;
+    const lowerX: number = rx6 * (Math.cos(rad) - 1) + ry3 * Math.sin(rad) + 0.018 + edge[0] * chord;
+    const lowerY: number = -rx6 * Math.sin(rad) + ry3 * (Math.cos(rad) - 1) - 0.008 + edge[1] * chord;
+    const cornerX: number = HUMAN_LIP_OPENING.corner[0] * lowerX;
+    const cornerY: number = HUMAN_LIP_OPENING.corner[1] * lowerY;
+    const cornerZ: number = HUMAN_LIP_OPENING.corner[2] * Math.hypot(lowerX, lowerY);
+    // A cubic Hermite from 0 to 1 passes halfway at 1/2 less an eighth of its end slope.
+    const lateralCorner: number = 1 / 2 - HUMAN_LIP_OPENING.slope / 8;
 
     assert.ok(Math.abs(soft[3 * 2]! - 0) <= 1e-12);
-    assert.ok(Math.abs(soft[3 * 2 + 1]! - upperY) <= 1e-12);
+    assert.ok(Math.abs(soft[3 * 2 + 1]! - 0) <= 1e-12);
     assert.ok(Math.abs(soft[3 * 2 + 2]! - 0) <= 1e-12);
 
     assert.ok(Math.abs(soft[3 * 3]! - lowerX) <= 1e-12);
@@ -209,5 +213,29 @@ describe("prepareHumanLipOpening", (): void => {
     assert.equal(liningReads, liningAfter);
     assert.equal(pivotReads, pivotAfter);
     assert.equal(contactCalls, contactAfter);
+  });
+
+  test("a vertex off the rims moves with the lip it belongs to, not with the side of the contact line", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const [x, y]: [number, number] = [mouth.front / 1000, mouth.stomion / 1000];
+    // Two corners, both centres and a vertex of the lower lip half a millimetre over the contact line.
+    const positions: number[] = [x, y, -0.024, x, y, 0.024, x, y, 0, x, y, 0, x, y + 0.0005, 0];
+    const sides: Int8Array = Int8Array.of(1, 1, 1, -1, 0);
+    const motion: IHumanJawRig.IMotion = {
+      channel: "viseme_aa", flexion: 0, abduction: 0, twist: 0,
+      rotation: [0, 0, 0, 1], residual: [0, 0, 0], incisorShift: [-0.004, -0.01, 0],
+    } as IHumanJawRig.IMotion;
+    const carried: Float64Array = new Float64Array(positions.length);
+    carried.set([-0.004, -0.01, 0], 9);
+    const moved = (near?: Int8Array): number => {
+      const soft: Float64Array = new Float64Array(positions.length);
+      const rest: number[] = positions.slice(12);
+      prepareHumanLipOpening(
+        mouth, sides, (): number => mouth.stomion, positions, new Uint8Array(5), (): void => {}, undefined, near,
+      )(motion, carried)(4, rest, rest, soft);
+      return soft[13]!;
+    };
+    assert.ok(Math.abs(moved(Int8Array.of(1, 1, 1, -1, -1)) + 0.01) <= 1e-12);
+    assert.ok(Math.abs(moved()) <= 1e-12);
   });
 });

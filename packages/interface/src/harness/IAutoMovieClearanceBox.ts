@@ -3,7 +3,7 @@ import type { IAutoMoviePropBox } from "./IAutoMoviePropBox";
 /**
  * One axis-aligned model-local volume another prop may not occupy.
  *
- * `validatePropPlacements` refuses a blank or repeated clearance id within the
+ * The placement check refuses a blank or repeated clearance id within the
  * prop and a box without `min < max` on every axis. It then transforms the
  * keep-out volume by the prop's staged placement and refuses it when it
  * overlaps the transformed occupancy of any other forged, uniquely staged prop

@@ -74,6 +74,7 @@ describe("markAffordances", (): void => {
   test("a seat reaches back from its front edge and a surface lies round its centre", (): void => {
     const marks: IAutoMovieMark[] = markAffordances({
       path: "chair",
+      arrow: 0.2,
       affordances: [
         site({ id: "seat", kind: "seat", width: 0.4, depth: 0.5 }),
         site({ id: "top", kind: "surface", width: 0.4, depth: 0.5 }),
@@ -92,6 +93,7 @@ describe("markAffordances", (): void => {
       outline(
         markAffordances({
           path: "desk",
+          arrow: 0.2,
           affordances: [site({ kind: "slider", travel: 0.3, reverse: 0.1 })],
         })[1],
       ),
@@ -103,6 +105,7 @@ describe("markAffordances", (): void => {
     const points: number[] = outline(
       markAffordances({
         path: "car",
+        arrow: 0.2,
         affordances: [site({ kind: "wheel", radius: 0.2, travel: 90 })],
       })[1],
     );
@@ -112,7 +115,7 @@ describe("markAffordances", (): void => {
 
   test("a kind without its size gives the arrow alone", (): void => {
     assert.equal(
-      markAffordances({ path: "box", affordances: [site({ width: 1 })] })
+      markAffordances({ path: "box", arrow: 0.2, affordances: [site({ width: 1 })] })
         .length,
       1,
     );

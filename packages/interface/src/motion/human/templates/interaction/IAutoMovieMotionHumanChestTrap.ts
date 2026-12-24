@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 
-/** Receive an incoming football on the sternum and take away its normal speed. */
+/**
+ * Receive an incoming football on the sternum and take away its normal speed.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanChestTrap {
   /** The incoming loose ball with one spherical collider. */
   ball: string;

@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import type { RecoveryExtentRefusal } from "../profile-fitting/RecoveryExtentRefusal";
 import { recoveryReasons } from "../test/recoveryReasons";
 import { fitRecoveryImageLoft } from "./fitRecoveryImageLoft";
 
@@ -44,6 +45,12 @@ describe("fitRecoveryImageLoft", (): void => {
     assertRefusal(fitRecoveryImageLoft(observation, { ...ellipse, maxViews: 2 }), /invalid-image-fit:/u, "budget of two");
   });
 
+  test("says how many heights a cubic span needs when the views share fewer", (): void => {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    for (const view of observation.views) view.rows.splice(3);
+    assertRefusal(fitRecoveryImageLoft(observation, ellipse), /3 common heights, and one cubic span needs 4/u, "three rows");
+  });
+
   test("refuses an unnamed object or frame", (): void => {
     assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), objectId: " " }, ellipse), /invalid-image-fit:/u, "object");
     assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), frame: "" }, ellipse), /invalid-image-fit:/u, "frame");
@@ -52,7 +59,7 @@ describe("fitRecoveryImageLoft", (): void => {
   test("reports the original view row rejected by its metric pixel chart", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
     const row = observation.views[0]!.rows[0]!;
-    row.lowerMm += 0.1;
+    row.lowerMm! += 0.1;
     const result = fitRecoveryImageLoft(observation, ellipse);
     assert.ok(!result.success && result.type === "refused");
     assert.equal(result.value, null);
@@ -92,6 +99,39 @@ describe("fitRecoveryImageLoft", (): void => {
     assert.deepEqual(recoveryReasons(result), ["Cancelled before fit transfer"]);
   });
 
+  test("names the height where a radius falls to zero and fits the waist with more spans", (): void => {
+    const policy: typeof ellipse = { ...ellipse, maxRows: 600, maximumResidualPx: 1 };
+    const refused: ReturnType<typeof fitRecoveryImageLoft> = fitRecoveryImageLoft(waist(), { ...policy, maxSpans: 1 });
+    assert.ok(!refused.success && refused.type === "refused" && refused.value === null);
+    const finding: (typeof refused.errors)[number] = refused.errors[0]!;
+    assert.ok(finding.kind === "admission" && finding.path === "$input.policy.maxSpans");
+    const extent = finding.value as RecoveryExtentRefusal.IExtent;
+    assert.equal(extent.profile, "radiusX");
+    assert.ok(Math.abs(extent.lowerYMm - 0.5) < 1e-9 && Math.abs(extent.upperYMm - 199.5) < 1e-9);
+    assert.ok(extent.lowestMm < 0);
+    const fitted: ReturnType<typeof fitRecoveryImageLoft> = fitRecoveryImageLoft(waist(), { ...policy, maxSpans: 8 });
+    assert.ok(fitted.value !== null && fitted.value.recipe.loft.spans.length > 1);
+  });
+
+  /** A round body of 200 rows whose half width falls from 80 to 1 pixel and back. */
+  function waist(): IAutoMovieRecoveryImageObservation {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    return {
+      ...observation,
+      views: observation.views.map((view: (typeof observation.views)[number]) => ({
+        ...view,
+        width: 200,
+        height: 200,
+        camera: { ...view.camera, pixelPitchMm: 1, principalPointPx: [100, 200] },
+        quantizationMm: 0.5,
+        rows: Array.from({ length: 200 }, (_: unknown, row: number) => {
+          const half: number = Math.max(1, Math.round(80 * (Math.abs(row - 99.5) / 100) ** 6));
+          return { yMm: row + 0.5, lowerMm: -half, upperMm: half, runs: 1 };
+        }),
+      })),
+    };
+  }
+
   function assertRefusal(result: IAutoMovieRecoveryResult<unknown>, diagnostic: RegExp, label: string): void {
     assert.equal(result.type, "refused", label);
     assert.equal(result.success, false, label);
@@ -104,7 +144,6 @@ describe("fitRecoveryImageLoft", (): void => {
     return {
       objectId: "four-constant-support-rows",
       frame: "registered-millimetres",
-      cohort: "analytic",
       method: "fixed-background-channel-distance-v1",
       views: [0, Math.PI / 4, Math.PI / 2].map(
         (azimuthRadians: number, index: number): IAutoMovieRecoveryImageObservation["views"][number] => ({
@@ -121,7 +160,8 @@ describe("fitRecoveryImageLoft", (): void => {
             principalPointPx: [5, 6],
           },
           quantizationMm: 5,
-          rows: [15, 25, 35, 45].map((yMm: number) => ({ yMm, lowerMm: -20, upperMm: 20 })),
+          outlines: [],
+          rows: [15, 25, 35, 45].map((yMm: number) => ({ yMm, lowerMm: -20, upperMm: 20, runs: 1 })),
         }),
       ),
     };

@@ -1,6 +1,10 @@
 import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
-import type { IAutoMovieFilmPassPlan } from "@automovie/interface";
+import type {
+  IAutoMovieFilmOptics,
+  IAutoMovieFilmPassPlan,
+} from "@automovie/interface";
 
+const filmGlareKernels = AutoMovieGeometryFilmPassOperations.filmGlareKernels;
 const filmGlareLevels = AutoMovieGeometryFilmPassOperations.filmGlareLevels;
 const planFilmMediumTarget = AutoMovieGeometryFilmPassOperations.planFilmMediumTarget;
 const planFilmOcclusionTargets = AutoMovieGeometryFilmPassOperations.planFilmOcclusionTargets;
@@ -28,14 +32,15 @@ export namespace AutoMovieFilmPass {
 
   /**
    * The response's targets: the linear frame with its depth texture, then the
-   * glare pyramid and one pair per kernel when the film glares.
+   * glare pyramid, one pair per kernel and the kernels' sum when there are
+   * kernels.
    */
   export function responseTargets(
     width: number,
     height: number,
-    glare: boolean,
+    kernels: readonly IAutoMovieFilmOptics.IGlareKernel[],
   ): IAutoMovieFilmPassPlan.ITarget[] {
-    return planFilmResponseTargets(width, height, glare);
+    return planFilmResponseTargets(width, height, kernels);
   }
 
   /** The two sums that average sub-frame samples. */
@@ -74,10 +79,20 @@ export namespace AutoMovieFilmPass {
   }
 
   /**
-   * The pyramid level each glare kernel is blurred at, in the order of
-   * `AutoMovieGeometryFilmGlareKernels`.
+   * The kernels that spread light under one glare, their weights summing to
+   * one; empty when nothing is spread.
    */
-  export function glareLevels(height: number): number[] {
-    return filmGlareLevels(height);
+  export function glareKernels(
+    glare: IAutoMovieFilmOptics.IGlare | undefined,
+  ): IAutoMovieFilmOptics.IGlareKernel[] {
+    return filmGlareKernels(glare);
+  }
+
+  /** The pyramid level each glare kernel is blurred at, in the kernels' order. */
+  export function glareLevels(
+    height: number,
+    kernels: readonly IAutoMovieFilmOptics.IGlareKernel[],
+  ): number[] {
+    return filmGlareLevels(height, kernels);
   }
 }

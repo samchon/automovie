@@ -2,7 +2,6 @@ import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanBase as Base,
-  IAutoMovieMotionInterval,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -47,8 +46,6 @@ export function prepareHeldBearing(
   const parent = Rigid.prepareParent(tip);
   const transfers: ITransfer[] = [];
   const loads: { start: number; end: number; share: number }[] = [];
-  /** The spans in which the tip stands, and so the hand with it. */
-  const plants: IAutoMovieMotionInterval[] = [{ start, end: start }];
   let from: Frame = Rigid.prepareCompose(entry)(tip);
   let leave: number = start;
   for (const [i, contact] of contacts.entries()) {
@@ -80,7 +77,6 @@ export function prepareHeldBearing(
       from = placed.value;
     }
     leave = until;
-    plants.push({ start: land, end: until });
     if (load) {
       const a = load.start === undefined ? land : times.get(load.start);
       const b = load.end === undefined ? until : times.get(load.end);
@@ -98,7 +94,6 @@ export function prepareHeldBearing(
   const carried: Frame = Rigid.prepareRelative(exit.root)(course?.at(stop) ?? parent(from));
   hold.paths.push({
     action, start, stop,
-    kept: course ? [{ start, end: stop }] : plants,
     bend: course?.bend,
     at(second, actor) {
       if (second > stop) return Rigid.prepareCompose(actor.root)(carried);

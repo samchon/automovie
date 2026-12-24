@@ -1,7 +1,7 @@
 import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import type { ILegacyPhaseResult } from "./ILegacyPhaseResult";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const readLoftChainSection = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainSection;
 

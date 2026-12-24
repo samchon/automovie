@@ -6,6 +6,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * long double support, the trunk flexed forward, the arms barely swinging and
  * the feet low over the floor, graded by `severity` from a healthy older
  * adult's walk to a shuffle.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFrailWalk {
   /** Where the walk ends, world metres. */

@@ -1,0 +1,77 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
+} from "@automovie/interface";
+
+import { FOAM_ROLLER_UNITS } from "../../internal/strength-equipment/FOAM_ROLLER_UNITS";
+import { createFoamRoller } from "../../internal/strength-equipment/createFoamRoller";
+
+/** A foam roller that a body rolls over on the floor. */
+export namespace AutoMovieArchetypeFoamRoller {
+  /**
+   * Declares one roller lying on the floor along `X`, its middle over the origin.
+   *
+   * Nothing holds it, so it rolls along `Z` as a round body does. A `bore` makes
+   * it a tube.
+   *
+   * @param params The roller's own measures.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeFoamRoller.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeFoamRoller.Affordance,
+    AutoMovieArchetypeFoamRoller.Dimension
+  > {
+    return createFoamRoller(params, seed);
+  }
+
+  /**
+   * The affordance ids:
+   *
+   * - `top`: the line a back, a thigh or a calf lies across.
+   * - `leftGrip`, `rightGrip`: the halves toward `+X` and `-X`, for two hands.
+   */
+  export type Affordance = "top" | "leftGrip" | "rightGrip";
+
+  /** Every dimension, described at the parameters. */
+  export type Dimension = "length" | "diameter" | "bore" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = FOAM_ROLLER_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One roller. Lengths are in metres. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `foamRoller` when absent. */
+    id?: string;
+
+    /** From end to end. */
+    length: number;
+
+    /** Outer diameter. */
+    diameter: number;
+
+    /** Diameter of the hole through it; absent for a solid roller. */
+    bore?: number;
+
+    /** The whole roller, kilograms. */
+    mass: number;
+
+    /** How deep the foam sinks under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** Flat sRGB swatch; black when absent. */
+    color?: string;
+  }
+}

@@ -1,12 +1,14 @@
-import { LineMaterial } from "#three-addon/lines/LineMaterial";
-import { LineSegments2 } from "#three-addon/lines/LineSegments2";
-import { LineSegmentsGeometry } from "#three-addon/lines/LineSegmentsGeometry";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { markSceneHelper } from "../render-modes/markSceneHelper";
+import { editShader } from "../shader-program/editShader";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
-import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
-import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
+import { INSPECTION_DEPTH_STEPS } from "./INSPECTION_DEPTH_STEPS";
+import { inspectionLeadShader } from "./inspectionLeadShader";
 
 /**
  * Make the line object inspection marks are drawn with: segments taken in
@@ -28,9 +30,9 @@ import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
  * its owner places it and its vertices move.
  *
  * With `xray` the marks ignore depth and draw after everything else. Without it
- * they are depth-tested `AutoMovieRenderInspectionDepthLead` nearer the camera
- * than they lie, through a patch to the line shader that leads both ends toward
- * the eye, so a mark on a surface is not lost to that surface.
+ * they are depth-tested `AutoMovieRenderInspectionDepthLead` of their own width
+ * nearer the camera than they lie, through a patch to the line shader that
+ * leads both ends toward the eye, so a mark on a surface is not lost to it.
  */
 export function createInspectionStrokes(
   positions: Float32Array,
@@ -60,18 +62,21 @@ export function createInspectionStrokes(
       key: "automovie-inspection-stroke-lead",
       apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
         // Lead both view-space ends toward the eye before the segment is widened.
-        shader.vertexShader = shader.vertexShader.replace(
-          VIEW_SPACE_ENDS,
-          [
-            VIEW_SPACE_ENDS,
-            `start.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( start.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
-            `end.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( end.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
-          ].join("\n"),
-        );
+        shader.vertexShader = editShader(shader.vertexShader, [
+          {
+            place: "lineEnds",
+            after: [
+              inspectionLeadShader("start", "resolution.y", options.stroke),
+              inspectionLeadShader("end", "resolution.y", options.stroke),
+            ].join("\n"),
+          },
+          { place: "lineClip", after: INSPECTION_DEPTH_STEPS },
+        ]);
       },
     });
 
   const strokes: LineSegments2 = new LineSegments2(geometry, material);
+  markSceneHelper(strokes);
   strokes.matrixAutoUpdate = false;
   strokes.frustumCulled = false;
   if (options.xray) strokes.renderOrder = Number.MAX_SAFE_INTEGER;

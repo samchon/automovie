@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { restExtent } from "../model-runtime/restExtent";
+import { pathNode } from "../path-tree/pathNode";
 import { inverse, prepareCompose, prepareRelative } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import { environmentDimension } from "./environmentDimension";
@@ -31,7 +33,6 @@ export function environmentLift(
   const owner: string = qualify([id]);
   const world = prepareCompose(frame);
   const relative = prepareRelative(frame);
-  const eps = SURFACE_EDGE_TOLERANCE;
   if (wall <= 0) fail(["wall"], "Use positive shaft wall thickness");
   if (gap <= 0) fail(["gap"], "Use a positive sill gap");
   if (body.stops.length < 2 || !body.stops.some((s) => s.id === rest.stop))
@@ -57,6 +58,7 @@ export function environmentLift(
   const closed = restExtent(car.scene.parts);
   const panel = restExtent(doors.scene.parts);
   const opened = restExtent((doors.poses?.get("doors") ?? doors).scene.parts);
+  const eps = placeWeldDistance([frame.position, offset.position, ...[cab, closed, panel, opened].flatMap(({ min, max }) => [min, max])]);
   const front: number = gap - Math.min(panel.min.z, opened.min.z, -wall / 2);
   const face: number = front + wall / 2;
   const outer: number = landing ? gap + landing.depth : face;
@@ -84,8 +86,9 @@ export function environmentLift(
   const rows = body.stops.map(({ id: name, at }) => {
     const target = at.type === "anchor" ? relative(builder.anchor(at.anchor)) : environmentFrame({ x: 0, y: at.height, z: 0 });
     const { x, y, z } = target.position;
-    if (Math.abs(x) > eps || Math.min(Math.abs(z), Math.abs(z - gap), Math.abs(z - front)) > eps ||
-      target.rotation.x || target.rotation.z || Math.min(Math.abs(target.rotation.y), Math.abs(target.rotation.w)) > eps)
+    const near = Math.max(eps, placeWeldDistance([target.position]));
+    if (Math.abs(x) > near || Math.min(Math.abs(z), Math.abs(z - gap), Math.abs(z - front)) > near ||
+      target.rotation.x || target.rotation.z || Math.min(Math.abs(target.rotation.y), Math.abs(target.rotation.w)) > weldDistance(1))
       fail(["stops", name, "at", "anchor"], "Misaligned sill by " + x + " m along +X and " + z + " m along +Z");
     const key: Path = [id, "stops", name];
     const spaceId = at.type === "anchor" && !landing ? builder.landings.get(qualify(at.anchor)) : qualify(key);
@@ -105,8 +108,8 @@ export function environmentLift(
     stops.push({ id: name, portalId: portal.id, frame: sill, occupied, open, doorId: "stops/" + name + "/opening" });
     const doorPath: Path = [...key, "opening"];
     publish(doorPath, door);
-    state.fixtures.set(JSON.stringify(doorPath), { id: portal.id, kind: "opening", entryId: qualify([...key, "doors"]),
-      frame: door, jointIds: body.doors.joints ?? [], stops: [] });
+    pathNode(state.fixtures, doorPath).value = { id: portal.id, kind: "opening", entryId: qualify([...key, "doors"]),
+      frame: door, jointIds: body.doors.joints ?? [], stops: [] };
     emit.push(() => {
       builder.place([...key, "doors"], door, staged);
       for (const leaf of fill.operation?.panels ?? []) state.sweeps.panels.push({
@@ -132,11 +135,10 @@ export function environmentLift(
       }));
       builder.built(path, world(environmentFrame({ x: 0, y: y - thickness, z: 0 })), scene, shapes, finish.material);
       builder.space(spaceId, key, scene.affordances.map((site) => {
-        const anchor = { x: 0, y: 0, z: site.frame.translation.z };
-        const ring = environmentOutline({ type: "rectangle", x: -site.width! / 2, z: anchor.z - site.depth! / 2,
+        const ring = environmentOutline({ type: "rectangle", x: -site.width! / 2, z: site.frame.translation.z - site.depth! / 2,
           width: site.width!, depth: site.depth! }, environmentFrame()).boundary;
         return { ...environmentPatch(spaceId, spaceId, { id: site.id, kind: "floor", polygon: ring,
-          anchor, material: finish.material }, sill, true), ...(site.id === "sill" ? { headroom: height } : {}) };
+          height: { kind: "constant", value: 0 }, material: finish.material }, sill, true), ...(site.id === "sill" ? { headroom: height } : {}) };
       }));
     });
     return { name, y, sill, portal };
@@ -154,8 +156,8 @@ export function environmentLift(
   const posed = rest.doors === "open" ? car.poses?.get("cab") ?? car : car;
   publish([id, "cab"], cabin);
   builder.sites([id, "cab"], cabin, posed);
-  state.fixtures.set(JSON.stringify([id]), { id: owner, kind: "lift", entryId: qualify([id, "cab"]),
-    frame: restFrame, stops, jointIds: body.car.joints ?? [] });
+  pathNode(state.fixtures, [id]).value = { id: owner, kind: "lift", entryId: qualify([id, "cab"]),
+    frame: restFrame, stops, jointIds: body.car.joints ?? [] };
   return () => {
     if (shaft) {
       const back = Math.min(cab.min.z, closed.min.z) + offset.position.z - shaft.clearance;

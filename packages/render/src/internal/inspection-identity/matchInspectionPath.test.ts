@@ -36,7 +36,14 @@ describe("matchInspectionPath", (): void => {
     assert.equal(matchInspectionPath("a(1)", "a(1)"), true);
   });
 
-  test("refuses an empty pattern", (): void => {
+  test("reads a percent code as its character and never as a wildcard", (): void => {
+    assert.equal(matchInspectionPath("a, b", "a%2C%20b"), true);
+    assert.equal(matchInspectionPath("pipe*2", "pipe%2A2"), true);
+    assert.equal(matchInspectionPath("pipe12", "pipe%2A2"), false);
+  });
+
+  test("refuses an empty pattern and a % that begins no code", (): void => {
     assert.throws(() => matchInspectionPath("hero", ""), /An inspection pattern cannot be empty/);
+    assert.throws(() => matchInspectionPath("hero", "50%"), /at position 2 /u);
   });
 });

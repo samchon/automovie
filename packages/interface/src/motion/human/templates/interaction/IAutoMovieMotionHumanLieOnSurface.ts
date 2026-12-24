@@ -5,6 +5,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * the trunk onto the side toward the head end while the legs swing up, then
  * roll onto the back; or, with `rise`, the reverse from lying to sitting on the
  * edge.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLieOnSurface {
   /** The bed or sofa prop. */

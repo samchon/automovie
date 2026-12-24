@@ -16,6 +16,7 @@ export const faceTopicInventory = {
       saccade: "saccade",
     },
     AutoMovieMotionHumanFacial: {
+      show: "showFace",
       joy: "joy",
       smirk: "smirk",
       sadness: "sadness",

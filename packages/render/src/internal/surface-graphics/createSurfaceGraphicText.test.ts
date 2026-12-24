@@ -33,6 +33,7 @@ const layer: IAutoMovieSurfaceGraphicLayerText = {
   kind: "text",
   text: "I",
   font: "block",
+  tolerance: 0.00005,
   size: 0.25,
   x: 0.25,
   y: 0.25,
@@ -47,7 +48,7 @@ describe("createSurfaceGraphicText", (): void => {
       createSurfaceGraphicText(2, 1, layer, font, "$input.layer");
     assert.ok(prepared.success);
     const geometry: THREE.BufferGeometry = prepared.value;
-    const laid: IAutoMovieTessellation = AutoMovieGeometryTypography.buildTextGeometry({ font, text: "I", size: 0.25, box: { width: 1, height: 0.5 } });
+    const laid: IAutoMovieTessellation = AutoMovieGeometryTypography.buildTextGeometry({ font, text: "I", size: 0.25, box: { width: 1, height: 0.5 }, tolerance: 0.00005 });
     // left (0.25 - 0.5)·2 = -0.5; bottom (0.25 + 0.5 - 0.5)·1 = 0.25.
     const expected: number[] = [];
     for (let i: number = 0; i < laid.positions.length; i += 3) expected.push(-0.5 + laid.positions[i], 0, 0.25 - laid.positions[i + 1]);
@@ -70,6 +71,15 @@ describe("createSurfaceGraphicText", (): void => {
       const [a, b, c] = [0, 1, 2].map((k: number): THREE.Vector3 => new THREE.Vector3().fromBufferAttribute(position, index[t + k]));
       assert.ok(new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).y > 0);
     }
+  });
+
+  test("refuses authored lettering without its outline tolerance", (): void => {
+    const { tolerance: _, ...bare } = layer;
+    const prepared: ReturnType<typeof createSurfaceGraphicText> =
+      createSurfaceGraphicText(2, 1, bare, font, "$input.layer");
+    assert.equal(prepared.success, false);
+    assert.equal(prepared.value, null);
+    assert.deepEqual(prepared.errors.map(({ path }) => path), ["$input.layer.tolerance"]);
   });
 
   test("propagates the engine's refusal of an unmapped code point", (): void => {

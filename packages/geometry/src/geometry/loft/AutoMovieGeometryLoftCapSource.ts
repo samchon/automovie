@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftCapSource";
+import type { IAutoMovieLoftCapSource } from "./IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
 /** Explicit ownership of original cap intervals beyond principal positive rows. */
 export namespace AutoMovieGeometryLoftCapSource {

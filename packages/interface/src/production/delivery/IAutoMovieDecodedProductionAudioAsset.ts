@@ -20,7 +20,7 @@ export interface IAutoMovieDecodedProductionAudioAsset {
    */
   sourceSampleRate: number;
 
-  /** Source channel count, 1 or 2, before the mono downmix. */
+  /** Source channel count before the mix to mono. */
   sourceChannels: number;
 
   /**
@@ -54,8 +54,8 @@ export namespace IAutoMovieDecodedProductionAudioAsset {
   /**
    * Complete resident source bytes and an explicit mono output rate.
    *
-   * The ingest decoder admits RIFF/WAVE 16-bit PCM or 32-bit float, mono or
-   * stereo. Invalid fields throw an asset/field diagnostic; allocation errors
+   * The ingest decoder admits WAVE files of whole numbers up to 32 bits and of 32-bit
+   * or 64-bit floats, with any number of channels. Invalid fields throw an asset/field diagnostic; allocation errors
    * may propagate because no product memory budget bounds the requested rate.
    */
   export interface IProps {
@@ -65,7 +65,7 @@ export namespace IAutoMovieDecodedProductionAudioAsset {
      */
     path: string;
 
-    /** Complete RIFF/WAVE file, borrowed unchanged for the synchronous decode. */
+    /** Complete WAVE file, borrowed unchanged for the synchronous decode. */
     bytes: Uint8Array;
 
     /**
@@ -75,5 +75,12 @@ export namespace IAutoMovieDecodedProductionAudioAsset {
      * @exclusiveMinimum 0
      */
     sampleRate: number;
+
+    /**
+     * Weight of each source channel in the mono output, one row in channel order.
+     * Omit it for one channel, which is kept, and for the front left and right,
+     * which give their mean. Every other layout needs it.
+     */
+    matrix?: readonly [readonly number[]];
   }
 }

@@ -1,0 +1,84 @@
+import { nclose } from "@automovie/config";
+import type { IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { modelSource } from "../test/modelSource";
+import type { IModelSource } from "./IModelSource";
+import { modelLinks } from "./modelLinks";
+import { modelTree } from "./modelTree";
+
+const upright = { x: 0, y: 0, z: 0, w: 1 };
+const origin = { x: 0, y: 0, z: 0 };
+
+const arm: IAutoMovieModelProducts.IJoint = {
+  id: "arm", kind: "hinge", parent: null, parts: ["beam"],
+  rest: { translation: { x: 0, y: 1, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+  axes: [{ channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
+};
+
+function body(link: string, mass: number, x: number, part: string): IAutoMovieLinkBody {
+  return {
+    link, parts: [part], body: { mass, centerOfMass: { x, y: 0, z: 0 } }, inertia: { x: 0.1, y: 0.2, z: 0.3 },
+    shapes: [{ kind: "sphere", id: part, material: "steel", radius: 0.1, transform: { position: origin, rotation: upright } }],
+  };
+}
+
+/** An arm on a base with a cap that is fixed 1 m along it. */
+function supplied(bodies: IAutoMovieEntity["bodies"]): IModelSource {
+  const rest = { translation: { x: 1, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } };
+  return modelSource({
+    joints: [arm],
+    entity: {
+      id: "thing", profile: null, bodies, sites: [], slots: [], effectors: [],
+      rig: { id: "thing", bones: [
+        { bone: "base", parent: null, rest: { ...rest, translation: origin }, joint: { type: "fixed" } },
+        { bone: "arm", parent: "base", rest: arm.rest, joint: {
+          type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 90 },
+        } },
+        { bone: "cap", parent: "arm", rest, joint: { type: "fixed" } },
+      ] },
+    },
+    restLinks: {
+      base: { position: origin, rotation: upright },
+      arm: { position: { x: 0, y: 1, z: 0 }, rotation: upright },
+      cap: { position: { x: 1, y: 1, z: 0 }, rotation: upright },
+    },
+  });
+}
+
+function read(source: IModelSource): (id: string) => IAutoMovieRigLink {
+  const links = modelLinks(source, modelTree(source));
+  return (id) => links.find((link) => link.id === id)!;
+}
+
+describe("The mass and the solids of the links", (): void => {
+  test("a link that is held fixed gives its matter to the one that carries it", (): void => {
+    const link = read(supplied([body("arm", 2, 0, "beam"), body("cap", 1, 0.1, "cap")]))("arm");
+    assert.ok(link.mass !== null);
+    assert.equal(link.mass.mass, 3);
+    assert.ok(nclose(link.mass.centre.x, 1.1 / 3, 1e-12) && nclose(link.mass.centre.y, 0, 1e-12));
+    // The two centres lie 1.1 m apart, so their reduced mass of 2/3 kg adds to the turn about Y.
+    assert.ok(nclose(link.mass.moments.y, 0.4 + (2 / 3) * 1.21, 1e-12) && nclose(link.mass.moments.x, 0.2, 1e-12));
+    assert.deepEqual(link.solids.map((solid) => solid.kind === "sphere" && [solid.id, solid.transform.position.x]), [["beam", 0], ["cap", 1]]);
+  });
+
+  test("a body without a measured inertia and parts without a body leave the mass unknown", (): void => {
+    const light = { ...body("arm", 2, 0, "beam"), inertia: undefined } as IAutoMovieLinkBody;
+    assert.equal(read(supplied([light]))("arm").mass, null);
+    assert.equal(read(supplied([]))("arm").mass, null);
+    assert.equal(read(supplied([]))("base").mass?.mass, 0);
+  });
+
+  test("a mass without a place or a part without a mass is unknown, and a stated 0 is not", (): void => {
+    const still = (given: Partial<IModelSource>): IAutoMovieRigLink => read(modelSource({ fixedParts: ["frame"], ...given }))("root");
+    assert.equal(still({ masses: { frame: 2 } }).mass, null);
+    assert.equal(still({}).mass, null);
+    assert.equal(still({ masses: { frame: 0 } }).mass?.mass, 0);
+    const known = still({
+      masses: { frame: 2 },
+      moments: { frame: { mass: 2, centerOfMass: { x: 1, y: 0, z: 0 }, inertia: { x: 1, y: 2, z: 3 }, inertiaRotation: upright } },
+    });
+    assert.deepEqual([known.mass?.mass, known.mass?.centre.x], [2, 1]);
+  });
+});

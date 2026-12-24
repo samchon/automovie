@@ -5,6 +5,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * at the hips as far as they go, the head and arms hanging down one side and
  * the legs down the other, resting where its centre of mass lies over the
  * seat, carried by the carrier's contact. The act ends lying.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanDrape {
   /** The carrier's subject id. */

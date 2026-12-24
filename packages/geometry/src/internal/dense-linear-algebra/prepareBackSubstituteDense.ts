@@ -1,5 +1,5 @@
 /**
- * Prepare back substitution on a reduced upper-triangular matrix.
+ * Prepare back substitution on a reduced matrix, reading its upper triangle.
  *
  * Without `right`, the solver reads the right side from the matrix's augmented
  * last column.

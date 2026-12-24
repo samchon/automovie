@@ -1,9 +1,9 @@
-import type { IAutoMovieSolidMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
 import { fairSolidMesh } from "./fairSolidMesh";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 function patch(): IAutoMovieSolidMesh.IMesh {
   const mesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();

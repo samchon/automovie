@@ -1,8 +1,15 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
-import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Public operations for Auto Movie Archetype Practice Baton. */
+import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
+import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
+import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
+import type { AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
+
+/** A straight practice baton. */
 export namespace AutoMovieArchetypePracticeBaton {
   /**
    * An inert straight practice baton for film staging.
@@ -10,8 +17,8 @@ export namespace AutoMovieArchetypePracticeBaton {
    * The digital prop stands on its butt along +Y. The saved grip and contact
    * frames remain available to existing takes.
    *
-   * @param params The identifier, existing display profile and any free
-   *   dimensions set within their bands.
+   * @param params The identifier, a catalogued baton or the author's own, its
+   *   mass and any other size.
    * @param seed Select an omitted catalogue row.
    * @returns The model declaration for the compiler.
 
@@ -27,43 +34,61 @@ export namespace AutoMovieArchetypePracticeBaton {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes that are the reference's unless the author states them, metres:
+   *
+   * - `diameter`: the shaft's.
+   * - `hold`: from the butt up to the middle of the hand.
+   * - `gripLength`: the run that the hand takes.
+   * - `sweet`: from the tip down to where a blow lands.
    */
-  export type Dimension = "diameter" | "length" | "mass";
+  export type Shape = "diameter" | "hold" | "gripLength" | "sweet";
+
+  /** The dimensions: a {@link Shape}, `length`, metres, and `mass`, kilograms. */
+  export type Dimension = Shape | "length" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CLUB_BUILD_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> =
+    CLUB_REFERENCE.baton;
 
   /**
    * The affordance ids. The baton stands on its butt along `+Y`:
    *
-   * - `grip`: the 0.12 m run near the butt that one hand holds in a power grip
-   *   round the baton's `diameter`, framed on the axis 8 cm up with `+X` along
-   *   the baton and `+Y` toward `-Z`, the side the hand closes from; any turn
-   *   about it is the same grasp.
-   * - `strike`: the striking place on the `+Z` surface 5.5 in (0.14 m) below the
-   *   tip, its `+Y` out along `+Z`, where a blow lands.
+   * - `grip`: the run near the butt that one hand holds in a power grip round the
+   *   baton's `diameter`, `gripLength` long and framed on the axis `hold` up with
+   *   `+X` along the baton and `+Y` toward `-Z`, the side the hand closes from;
+   *   any turn about it is the same grasp.
+   * - `strike`: the striking place on the `+Z` surface `sweet` below the tip, its
+   *   `+Y` out along `+Z`, where a blow lands.
    */
   export type Affordance = "grip" | "strike";
 
   /**
    * The recorded practice batons, each fixing its length:
    *
-   * - `mp24`: a 24 in baton; the default.
+   * - `mp24`: a 24 in baton.
    * - `mp26`: a 26 in baton.
    */
   export type Model = "mp24" | "mp26";
 
-  /** The identifier, recorded model choice and adjustable dimensions. */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeClub.IParams,
-    "id" | "diameter"
-  > {
+  /** The baton's sizes and identity. */
+  export interface IParams extends Partial<Record<Shape, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
 
+    /** Of a `specimen`, metres; a recorded baton has its own. */
+    length?: number;
+
     /**
-     * A recorded profile. Omission uses the seed or the first profile without a
-     * seed.
+     * A recorded baton, or `specimen`, whose `length` the author states. Drawn
+     * from the seed when absent and refused without one.
      */
-    model?: Model;
+    model?: Model | "specimen";
+
+    /** The model's id, unique in a scene; `club` when absent. */
+    id?: string;
   }
 }

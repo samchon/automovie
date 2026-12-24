@@ -20,14 +20,14 @@ export namespace AutoMovieArchetypeRowingMachine {
    * end) toward `+Z`, so the rower sits facing `+Z`. `seat` is the seat at its
    * catch-most place near the feet, `+Z` the way the rower faces; `handle` the
    * bar the hands pull, along `X` in front of the stretchers at rest on its
-   * hook; `leftFoot` and `rightFoot` the stretchers' plates, tilted back toward
+   * hook, with the chain from its middle to the housing; `leftFoot` and `rightFoot` the stretchers' plates, tilted back toward
    * the rower. The seat and the handle travel toward `-Z` through separate
-   * sliders. Both grip sites move with the handle.
+   * sliders. Both grip sites move with the handle. A `fan` turns in the housing when
+   * one is given.
    *
-   * @param params The legs and any dimension the author fixes.
-   * @param seed The seed that draws the legs when they are not given and every
-   *   dimension left free inside its band; absent, the standard legs and the
-   *   middle of each band.
+   * @param params The legs or a seat height and a mass, and the measured sizes.
+   * @param seed The seed that draws the legs when they are not given and still
+   *   have something to give. Without a seed such legs are refused.
    * @returns The admitted model or the independent authored input findings.
    */
   export function create(
@@ -48,10 +48,11 @@ export namespace AutoMovieArchetypeRowingMachine {
    * - `leftGrip`, `rightGrip`: the handle's half on `+X` and on `-X`.
    * - `seatTravel`, `handleTravel`: the sliders the seat and the handle run on.
    * - `leftFoot`, `rightFoot`: the stretchers' plates, `+Y` out toward the soles.
+   * - `fan`: the fan's axle, free to turn, when there is one.
    */
   export type Affordance =
     | "seat" | "seatTravel" | "handle" | "handleTravel"
-    | "leftGrip" | "rightGrip" | "leftFoot" | "rightFoot";
+    | "leftGrip" | "rightGrip" | "leftFoot" | "rightFoot" | "fan";
 
   /**
    * The free dimensions, metres unless stated:
@@ -60,6 +61,12 @@ export namespace AutoMovieArchetypeRowingMachine {
    * - `length`: the rail's.
    * - `width`: the feet's.
    * - `handleWidth`: the handle's.
+   * - `reach`: the seat's front behind the machine's front, at the catch.
+   * - `caseWidth`, `caseHeight`, `caseDepth`: the housing's across, up and along.
+   * - `handleRise`, `handleInset`: the handle at rest above the rail and behind the front.
+   * - `plateInset`, `plateGap`: the foot plates behind the front and apart.
+   * - `chain`: the chain's diameter.
+   * - `fanDiameter`, `fanThickness`: the fan's.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -87,7 +94,10 @@ export namespace AutoMovieArchetypeRowingMachine {
     | "plateGap"
     | "seatTravel"
     | "handleTravel"
-    | "mass";
+    | "mass"
+    | "chain"
+    | "fanDiameter"
+    | "fanThickness";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -98,7 +108,7 @@ export namespace AutoMovieArchetypeRowingMachine {
   export type Legs = "standard" | "tall";
 
   /**
-   * Each legs' seat height and mass, metres and kilograms, the default first:
+   * Each legs' seat height and mass, metres and kilograms:
    * Concept2's "14 in (36 cm) from the floor on the standard legs and 20 in (51
    * cm) on the tall legs", "57 lb on the standard legs, 68 lb on the tall legs"
    * (https://www.concept2.com/ergs/rowerg).
@@ -108,13 +118,24 @@ export namespace AutoMovieArchetypeRowingMachine {
   > = ROWING_MACHINE_LEGS;
 
   /**
-   * The parameters: the legs and the measured assembly dimensions in value inside
-   * its band.
+   * The parameters: the measured assembly, and what Concept2's machine gives
+   * where the author states nothing: `length`, `width`, and by its legs
+   * `seatHeight` and `mass`.
    */
-  export interface IParams extends Record<Exclude<Dimension, "length" | "width" | "seatHeight" | "mass">, number> {
+  export interface IParams
+    extends Record<
+        Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness">, number
+      >,
+      Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>> {
     location: IAutoMovieCompilerLocation;
-    /** Concept2's legs; drawn from the seed when absent. */
+    /**
+     * Concept2's legs, which give a seat height and a mass the author leaves out;
+     * drawn from the seed when absent.
+     */
     legs?: Legs;
+
+    /** The fan that turns in the housing, metres; the housing is closed when absent. */
+    fan?: { diameter: number; thickness: number };
 
     /** The model's id, unique in a scene; `rowingMachine` when absent. */
     id?: string;

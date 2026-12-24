@@ -80,6 +80,19 @@ export function describeRecoveryDomains(
     });
     ranges.set(key, list);
   }
+  const joined: Set<string> = new Set();
+  for (const join of result.levelJoins ?? []) {
+    if (join.reason !== null) continue;
+    const key: string = `${join.interval}:${join.group}`;
+    joined.add(key);
+    if (join.triangleCount > 0)
+      ranges.set(key, [{
+        part: "recovery.curve-loft",
+        firstTriangle: join.firstTriangle,
+        triangleCount: join.triangleCount,
+        patch: null,
+      }]);
+  }
   for (const [interval, slab] of (input.loft.intervals ?? []).entries()) {
     for (const [group, declared] of slab.groups.entries()) {
       const key: string = `${interval}:${group}`;
@@ -119,11 +132,11 @@ export function describeRecoveryDomains(
             ? null
             : declared.supported === false
               ? false
-              : emitted.length > 0
+              : emitted.length > 0 || joined.has(key)
                 ? true
                 : null,
         admitted:
-          delegatedTo !== null || emitted.length > 0
+          delegatedTo !== null || emitted.length > 0 || joined.has(key)
             ? true
             : declared.supported === false
               ? false

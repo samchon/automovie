@@ -1,11 +1,14 @@
 import type { IAutoMovieSequenceDisplay } from "@automovie/interface";
 
 import type { IRatio } from "./IRatio";
+import type { ILayerSpan } from "./ILayerSpan";
 import type { ISpan } from "./ISpan";
 
 export interface IEdit {
   readonly display: IAutoMovieSequenceDisplay;
   readonly spans: readonly ISpan[];
+  /** Clips of all layers from the bottom to the top, each layer in playback order. */
+  readonly layers: readonly ILayerSpan[];
   readonly count: number;
   readonly boundaries: ReadonlyMap<number, IRatio>;
 }

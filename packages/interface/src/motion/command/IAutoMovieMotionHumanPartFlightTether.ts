@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanFlight } from "../human/templates/locomotion/IAutoMovieMotionHumanFlight";
 
-/** Fall and rebound on a virtual elastic cord. */
+/**
+ * Fall and rebound on a virtual elastic cord.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartFlightTether<
   Instant extends string = string,
 > {

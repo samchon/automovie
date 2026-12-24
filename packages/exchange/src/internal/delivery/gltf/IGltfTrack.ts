@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGltfOptics } from "./IGltfOptics";
+import type { IGltfOutput } from "./IGltfOutput";
 
 /** A resolved channel and its independently measured sample domain. */
 export interface IGltfTrack {
@@ -15,6 +16,8 @@ export interface IGltfTrack {
   readonly node: number;
   /** Optical property resolved through this frame, when present. */
   readonly optics?: IGltfOptics;
+  /** Properties that one sample sets, in the order of its components. */
+  readonly outputs: readonly IGltfOutput[];
   /** Required component count for a single sample. */
   readonly width: number;
   /** Unit of local residual. */

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Toss juggling on an authored action clock. */
 export namespace AutoMovieMotionHumanJuggling {
@@ -32,7 +33,7 @@ export namespace AutoMovieMotionHumanJuggling {
       law: {
         type: "human",
         timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [
           { type: "input", name: "pattern", operation: "custodyJuggle", over: ["base"] },
         ],

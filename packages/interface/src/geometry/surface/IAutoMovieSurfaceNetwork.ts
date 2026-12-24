@@ -4,7 +4,6 @@ import type { IAutoMovieSurfaceNetworkSweepEdge } from "../sweep/IAutoMovieSurfa
 import type { IAutoMovieSurfaceNetworkSweepNode } from "../sweep/IAutoMovieSurfaceNetworkSweepNode";
 import type { IAutoMovieSurfaceNetworkSweepPatch } from "../sweep/IAutoMovieSurfaceNetworkSweepPatch";
 import type { IAutoMovieSweep } from "../sweep/IAutoMovieSweep";
-import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSurfaceNetworkBridgePatch } from "./IAutoMovieSurfaceNetworkBridgePatch";
 import type { IAutoMovieSurfaceNetworkCoonsPatch } from "./IAutoMovieSurfaceNetworkCoonsPatch";
 import type { IAutoMovieSurfaceNetworkFreeNode } from "./IAutoMovieSurfaceNetworkFreeNode";
@@ -67,8 +66,14 @@ export interface IAutoMovieSurfaceNetwork {
 
 /** Data and callback contracts shared by the SurfaceNetwork operations. */
 export namespace IAutoMovieSurfaceNetwork {
-  /** Segment count by tier. */
-  export type ICounts = Record<AutoMovieSurfaceTier, number>;
+  /**
+   * Segment count by the name of a tier.
+   *
+   * The author names any number of tiers, and every count of a network states
+   * each of them. All tiers address the same surface coordinates, so a point, a
+   * texture or a garment placed on one maps onto every other.
+   */
+  export type ICounts = Readonly<Record<string, number>>;
 
   /**
    * A node: a free point, or a point of a sweep's domain so curves meet the
@@ -155,7 +160,7 @@ export namespace IAutoMovieSurfaceNetwork {
   /** Semantic name shared by the patch variants for region masks. */
   export interface IPatchTag {
     /**
-     * Optional semantic region name, such as `palm` or `sole`, reported with
+     * Optional semantic region name, such as `rim` or `base`, reported with
      * the patch's cage face indices.
      */
     semanticTag?: string;
@@ -207,25 +212,10 @@ export namespace IAutoMovieSurfaceNetwork {
     edges: IAutoMovieSurfaceNetwork.IEdge[];
 
     /**
-     * Control positions the loop's vertices take, in loop order, metres; they
-     * are kept as given and not fitted. Omitted, the vertices are fitted like
-     * any other.
+     * What the loop is held to: stated control positions or a stated limit
+     * perimeter. Omitted, its vertices are fitted like any other.
      */
-    positions?: IAutoMovieVector3[];
-
-    /**
-     * Target limit perimeter at rest, metres, such as a measured girth;
-     * omitted, none. The loop must run once round one sweep at one `u`, through
-     * vertices of valence four whose loop neighbours lie opposite, beside rows
-     * of such vertices, so the limit along it is a uniform cubic B-spline; it
-     * cannot also have `positions`. The sweep's points are scaled radially by a
-     * factor along `u`, the sampled-overshoot-policy spline through 1 at the
-     * sweep's other rings at one `u` and, at each such loop, the factor solved
-     * so the fitted cage's limit perimeter there matches, holding its end
-     * values beyond the outermost knots; the factor is solved at rest for each
-     * tier and retained, without re-solving the perimeter in every pose.
-     */
-    perimeter?: number;
+    hold?: IRingPositions | IRingPerimeter;
 
     /**
      * Optional sharpness of the cage edges round this loop, from 0 to 10 or
@@ -236,12 +226,45 @@ export namespace IAutoMovieSurfaceNetwork {
     sharpness?: number;
 
     /**
-     * Optional semantic name published with this loop, such as
-     * `eyelid.upper.anterior` or `lip.vermilion`. The compiled cage reports the
-     * loop's vertex indices under this name and the subdivision table
-     * propagates them to the refined topology.
+     * Optional semantic name published with this loop, such as `rim.outer`. The
+     * compiled cage reports the loop's vertex indices under this name and the
+     * subdivision table propagates them to the refined topology.
      */
     semanticTag?: string;
+  }
+
+  /** A loop pinned to control positions, which are kept and not fitted. */
+  export interface IRingPositions {
+    /** Discriminator. */
+    type: "positions";
+
+    /** The positions of the loop's vertices, in loop order, metres. */
+    positions: IAutoMovieVector3[];
+  }
+
+  /**
+   * A loop held to a limit perimeter at rest, such as a measured girth.
+   *
+   * The loop must run once round one sweep at one `u`, through vertices of
+   * valence four whose loop neighbours lie opposite, beside rows of such
+   * vertices, so the limit along it is a uniform cubic B-spline. The sweep's
+   * points are scaled radially by a factor along `u`, the
+   * sampled-overshoot-policy spline through 1 at the sweep's other rings at one
+   * `u` and, at each such loop, the factor solved so the fitted cage's limit
+   * perimeter there matches, holding its end values beyond the outermost knots;
+   * the factor is solved at rest for each tier and retained, without re-solving
+   * the perimeter in every pose.
+   */
+  export interface IRingPerimeter {
+    /** Discriminator. */
+    type: "perimeter";
+
+    /**
+     * The limit perimeter, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    perimeter: number;
   }
 
   /**

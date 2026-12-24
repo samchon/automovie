@@ -1,18 +1,18 @@
 import {
   AutoMovieGeometryCanonicalJson,
   AutoMovieGeometryPicture,
-  AutoMovieGeometryRenderTarget,
+  AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieDecodedProductionAudioAsset,
-  IAutoMovieProductionPhonemeChunk,
   IAutoMovieProductionTtsReceipt,
 } from "@automovie/interface";
 
 import { formatCount } from "../text/formatCount";
 import { decodeWaveAudio } from "../wave/decodeWaveAudio";
 import { resampleProductionAudio } from "../wave/resampleProductionAudio";
+import { checkLinePhonemes } from "./checkLinePhonemes";
 import { parseReceipt } from "./parseReceipt";
 
 /** Check that the supplied speech receipt belongs to this dialogue request. */
@@ -28,18 +28,9 @@ export function admitDialogueReceipt(
     fail("sampleRate", "the output rate must be positive in Hz.");
   const receipt: IAutoMovieProductionTtsReceipt = parseReceipt(
     props.receipt,
+    props.line,
     fail,
   );
-  if (receipt.line !== props.line.id)
-    fail(
-      "line",
-      `belongs to line "${receipt.line}", not to line "${props.line.id}".`,
-    );
-  if (receipt.text !== props.line.text)
-    fail(
-      "text",
-      `records the text ${JSON.stringify(receipt.text)}, but line "${props.line.id}" says ${JSON.stringify(props.line.text)}.`,
-    );
 
   // The file is decoded at its own rate, so the samples read are its bytes.
   const native: IAutoMovieDecodedProductionAudioAsset =
@@ -62,6 +53,7 @@ export function admitDialogueReceipt(
       "sourceSamples",
       `records ${formatCount(receipt.sourceSamples, "sample")}, but "${props.pcmPath}" holds ${native.sourceFrames}.`,
     );
+  checkLinePhonemes(receipt.phonemeChunks, receipt.sourceSamples, fail);
   const bytes: Uint8Array = new Uint8Array(native.samples.length * 4);
   const view: DataView = new DataView(bytes.buffer);
   native.samples.forEach((sample: number, index: number): void =>
@@ -74,26 +66,7 @@ export function admitDialogueReceipt(
       `records ${receipt.pcmDigest}, but the samples of "${props.pcmPath}" digest to ${digest}.`,
     );
 
-  let previousEnd: number = 0;
-  receipt.phonemeChunks?.forEach(
-    (chunk: IAutoMovieProductionPhonemeChunk, index: number): void => {
-      if (
-        Number.isSafeInteger(chunk.startSample) === false ||
-        Number.isSafeInteger(chunk.endSample) === false ||
-        chunk.startSample < previousEnd ||
-        chunk.endSample <= chunk.startSample ||
-        chunk.endSample > receipt.sourceSamples ||
-        chunk.phonemes.trim().length === 0
-      )
-        fail(
-          `phonemeChunks[${index}]`,
-          `spans samples ${chunk.startSample} to ${chunk.endSample} with phonemes ${JSON.stringify(chunk.phonemes)}; a chunk carries phonemes over a nonempty interval inside [0, ${receipt.sourceSamples}] that starts at or after the previous chunk's end ${previousEnd}.`,
-        );
-      previousEnd = chunk.endSample;
-    },
-  );
-
-  const cacheKey: string = AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+  const cacheKey: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize([
       receipt.text,
       receipt.model,

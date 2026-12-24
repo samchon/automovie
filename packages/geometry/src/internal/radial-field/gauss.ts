@@ -1,21 +1,27 @@
+import type { IGaussLegendreRule } from "../numeric-integration/IGaussLegendreRule";
+import { gaussLegendreRule } from "../numeric-integration/gaussLegendreRule";
+
 /*
- * Four-node rule integrates the supported edge polynomials of degree at most
- * six.
+ * Integrate a polynomial of degree at most `2 count - 1` over an interval.
  */
 export function gauss(
   read: (t: number) => number,
   lo: number,
   hi: number,
+  count: number,
 ): number {
   const middle: number = (lo + hi) / 2;
   const half: number = (hi - lo) / 2;
-  return (
-    half *
-    (0.3478548451374538 *
-      (read(middle - half * 0.8611363115940526) +
-        read(middle + half * 0.8611363115940526)) +
-      0.6521451548625461 *
-        (read(middle - half * 0.3399810435848563) +
-          read(middle + half * 0.3399810435848563)))
-  );
+  const rule: IGaussLegendreRule = gaussLegendreRule(count);
+  let sum: number = 0;
+  // Nodes lie in mirrored pairs; the middle one of an odd count stands alone.
+  for (let i: number = 0; 2 * i < count; i++) {
+    const reach: number = half * rule.nodes[i]!;
+    const pair: number =
+      2 * i + 1 === count
+        ? read(middle)
+        : read(middle + reach) + read(middle - reach);
+    sum += rule.weights[i]! * pair;
+  }
+  return half * sum;
 }

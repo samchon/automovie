@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 
-/** The holding hand's fingers drive the prop's articulations. */
+/**
+ * The holding hand's fingers drive the prop's articulations.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanHeldWorkDriven
   extends IAutoMovieMotionHumanHeldWork.IBase {
   /** Discriminator: a drive. */

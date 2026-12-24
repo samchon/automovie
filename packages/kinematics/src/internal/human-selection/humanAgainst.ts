@@ -53,7 +53,7 @@ export function humanAgainst(
     if (part.type !== "strike" && part.type !== "reachStrike") continue;
     const plan: ReturnType<typeof strikePlan> = strikePlan(row, part);
     if (!plan.success) return refuse(plan.errors[0]!.reason);
-    if (plan.value.feint !== undefined || plan.value.extend || plan.value.contact > plan.value.end) continue;
+    if (plan.value.feint !== undefined || plan.value.contact > plan.value.end) continue;
     if (landing) return refuse("More than one strike lands in the occurrence.");
     landing = plan.value;
   }

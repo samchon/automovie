@@ -7,6 +7,10 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
  * Dominance only mirrors which limb performs. It never changes an outcome, a
  * target or a contact the action declares, and a side named on the action
  * keeps precedence.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanDominance {
   /**

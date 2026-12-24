@@ -45,6 +45,7 @@ export async function inspectDrawPlacement(
     renderer: placement.renderer,
     markKinds: placement.scene.markKinds,
     references: placement.scene.references,
+    passes: placement.scene.passes,
     place: (): Promise<IAutoMovieMark[]> => gap ? Promise.resolve([]) :
       placeDrawPlacementSecond(
         placement,

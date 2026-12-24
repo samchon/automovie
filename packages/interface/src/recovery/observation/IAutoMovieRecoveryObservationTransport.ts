@@ -36,11 +36,5 @@ export namespace IAutoMovieRecoveryObservationTransport {
 
     /** Whether the output retains every original current-cycle point. */
     originalPointsRetained: boolean;
-
-    /** Geometric anchor ordering does not establish material motion. */
-    materialCorrespondenceQualified: false;
-
-    /** This operation observes no longitudinal source guide. */
-    sourceGuideQualified: false;
   }
 }

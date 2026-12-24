@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 
@@ -88,6 +89,42 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
         ringParts.every(({ id }) => publication.model.surfaces[id] === "steel"),
     );
     assert.equal(publication.model.surfaces.stem, "steel");
+  });
+
+  test("sharpens the stem and takes a garrison gun's longer wire", (): void => {
+    for (const own of [
+      {},
+      { length: 16 * INCH, wire: 0.2 * INCH, ring: 2.5 * INCH, pointLength: INCH },
+    ]) {
+      const declaration = AutoMovieArchetypeStagePrimingWire.create({
+        location: LOCATION,
+        mass: FIELD_MASS,
+        ...own,
+      });
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const size = publication.model.dimensions;
+      for (const [name, value] of Object.entries(own)) assert.equal(size[name], value, name);
+      const count = crossedFaces(declaration);
+      const across = (below: number, z: number): number => {
+        const y: number = size.length! - below;
+        return count(["stem"], { x: -0.02, y, z }, { x: 0.02, y, z });
+      };
+      const off: number = 0.3 * size.wire!;
+      assert.equal(across(1.5 * size.pointLength!, off), 2, "the full wire");
+      assert.equal(across(0.1 * size.pointLength!, off), 0, "the point is thinner");
+      assert.equal(across(0.1 * size.pointLength!, 0), 2, "and runs up the middle");
+    }
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeStagePrimingWire.create({
+        location: LOCATION,
+        mass: FIELD_MASS,
+        length: 2.5 * INCH,
+      }),
+    );
+    assert.ok(
+      !refused.success &&
+        refused.errors.some(({ reason }) => reason.includes("leave a stem")),
+    );
   });
 
   test("pinches the ring at its middle in a precision grip and points the face out of the stem's tip", (): void => {

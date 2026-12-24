@@ -1,3 +1,6 @@
+import type { IAutoMovieSoundInverseDistanceGain } from "./IAutoMovieSoundInverseDistanceGain";
+import type { IAutoMovieSoundOctaveBandAbsorption } from "./IAutoMovieSoundOctaveBandAbsorption";
+
 /**
  * Production-selected bounded direct-path propagation model.
  *
@@ -16,12 +19,15 @@ export interface IAutoMovieSoundPropagationProfile {
   speedOfSoundMetersPerSecond: number;
 
   /** Declared distance-gain law. */
-  distanceGain: IAutoMovieSoundPropagationProfile.IDistanceGain;
+  distanceGain:
+    | IAutoMovieSoundPropagationProfile.IDistanceGain
+    | IAutoMovieSoundInverseDistanceGain;
 
   /** Declared spectral treatment; `none` never masquerades as absorption. */
   spectral:
     | IAutoMovieSoundPropagationProfile.ISpectralNone
-    | IAutoMovieSoundPropagationProfile.ISpectralBroadbandHighFrequencyV1;
+    | IAutoMovieSoundPropagationProfile.ISpectralBroadbandHighFrequencyV1
+    | IAutoMovieSoundOctaveBandAbsorption;
 
   /** Authored edit decision when arrival lies beyond the source shot segment. */
   segmentBoundary: "carry-across-cut" | "trim-at-segment";
@@ -31,12 +37,15 @@ export interface IAutoMovieSoundPropagationProfile {
    *
    * @minItems 1
    */
-  assumptions: string[];
+  assumptions: readonly string[];
 }
 
 /** Named shapes of `IAutoMovieSoundPropagationProfile`. */
 export namespace IAutoMovieSoundPropagationProfile {
-  /** The `distanceGain` of `IAutoMovieSoundPropagationProfile`. */
+  /**
+   * The `kind: "softened-inverse-square-v1"` variant of `distanceGain` of
+   * `IAutoMovieSoundPropagationProfile`.
+   */
   export interface IDistanceGain {
     /** Current bounded law, `1 / (1 + coefficient * distance^2)`. */
     kind: "softened-inverse-square-v1";

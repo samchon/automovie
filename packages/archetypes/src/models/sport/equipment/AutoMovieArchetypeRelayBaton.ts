@@ -1,11 +1,11 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { RELAY_BATON_BANDS } from "../../../internal/sport-implements/RELAY_BATON_BANDS";
+import { RELAY_BATON_REFERENCE } from "../../../internal/sport-implements/RELAY_BATON_REFERENCE";
 import { RELAY_BATON_UNITS } from "../../../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../../../internal/sport-implements/createRelayBatonArchetype";
 
@@ -19,8 +19,8 @@ export namespace AutoMovieArchetypeRelayBaton {
    * `+Y` out of the tube: the incoming runner pushes one end into the outgoing
    * runner's palm (`relayPass`'s `end`).
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The mass, and any size the author states within the rule.
+   * @param seed No dimension is drawn; kept for a caller that seeds every model.
    * @returns The model declaration.
    */
   export function create(
@@ -47,24 +47,28 @@ export namespace AutoMovieArchetypeRelayBaton {
    *
    * - `length`: end to end.
    * - `diameter`: across the tube.
+   * - `wall`: the tube's thickness.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "diameter" | "mass";
+  export type Dimension = "length" | "diameter" | "wall" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = RELAY_BATON_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
+  /** The parameters: the mass, and any size within the rule's limits. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
+    /** What it is made of, which the rule leaves open; aluminium when absent. */
+    material?: AutoMovieModelMaterial;
+    /** Its colour, `#rrggbb`; an authored yellow when absent. */
+    color?: string;
     /** The model's id, unique in a scene; `relayBaton` when absent. */
     id?: string;
   }
-
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
-    RELAY_BATON_BANDS;
+  /** What a dimension is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    RELAY_BATON_REFERENCE;
 }

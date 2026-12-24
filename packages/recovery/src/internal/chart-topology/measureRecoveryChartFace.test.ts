@@ -14,13 +14,13 @@ describe("measureRecoveryChartFace", (): void => {
   }
 
   test("retains the signed normal of a face and distinguishes collapsed physical and repeated index inputs", (): void => {
-    assert.deepEqual(measureRecoveryChartFace(vertices, [0, 1, 2], refuse, "collapsed"), {
+    assert.deepEqual(measureRecoveryChartFace(vertices, [0, 1, 2], refuse), {
       normal: [0, 0, 12], length: 12, areaMm2: 6,
     });
-    assert.deepEqual(measureRecoveryChartFace(vertices, [0, 2, 1], refuse, "collapsed"), {
+    assert.deepEqual(measureRecoveryChartFace(vertices, [0, 2, 1], refuse), {
       normal: [0, 0, -12], length: 12, areaMm2: 6,
     });
-    assert.throws(() => measureRecoveryChartFace(vertices, [0, 2, 3], refuse, "collapsed"), /collapsed/u);
-    assert.throws(() => measureRecoveryChartFace(vertices, [0, 2, 2], refuse, "collapsed"), /addresses are invalid/u);
+    assert.throws(() => measureRecoveryChartFace(vertices, [0, 2, 3], refuse), /a triangle area is collapsed/u);
+    assert.throws(() => measureRecoveryChartFace(vertices, [0, 2, 2], refuse), /triangle addresses are invalid/u);
   });
 });

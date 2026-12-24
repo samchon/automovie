@@ -2,6 +2,7 @@ import type * as THREE from "three";
 
 import type { IPlaygroundRefusal, IPlaygroundTimeline, IScene } from "@automovie/gallery";
 import type { IAutoMovieError } from "@automovie/interface";
+import type { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 /** A computed take, ready to be posed at any second and drawn. */
 export interface IScenePlayer {
@@ -17,6 +18,9 @@ export interface IScenePlayer {
   /** Frames a second the take was posed at. */
   fps: number;
 
+  /** The film clock that names its frames, loaded together with the take. */
+  grid: typeof AutoMovieRenderFrameGrid;
+
   /** Each performer's placed actions on the film clock. */
   timeline: IPlaygroundTimeline;
 
@@ -31,6 +35,9 @@ export interface IScenePlayer {
 
   /** The middle of the action, world metres, which the camera orbits. */
   centre: [number, number, number];
+
+  /** Metres from the middle that hold the whole action, which bound how near and far the camera goes. */
+  radius: number;
 
   /**
    * Pose everything at a second.

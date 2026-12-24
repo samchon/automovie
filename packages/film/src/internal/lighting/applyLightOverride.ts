@@ -34,13 +34,14 @@ export function applyLightOverride(
         type: "spot",
         range: override.range ?? light.range,
         coneAngle: override.coneAngle ?? light.coneAngle,
+        ...(light.innerConeAngle === undefined ? {} : { innerConeAngle: light.innerConeAngle }),
       };
     case "area":
       return {
         ...base,
         type: "area",
-        width: light.width,
-        height: light.height,
+        width: override.width ?? light.width,
+        height: override.height ?? light.height,
       };
   }
 }

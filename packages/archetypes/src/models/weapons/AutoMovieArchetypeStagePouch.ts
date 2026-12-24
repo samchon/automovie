@@ -11,8 +11,7 @@ export namespace AutoMovieArchetypeStagePouch {
    * An 1841 Ordnance Manual infantry cartridge box with a separately articulated
    * lid, belt or strap hooks and individually addressed cartridge sites.
    *
-   * @param params Source location, scene id, optional slot count (1 to 20; 20
-   *   when absent) and authored flap thickness, flap opening angle and mass.
+   * @param params Source location, scene id, slot count (1 to 20) and authored flap thickness, flap opening angle and mass.
    * @param seed Reserved for compiler draw consistency.
    * @returns The cartridge box model declaration.
    */
@@ -39,7 +38,7 @@ export namespace AutoMovieArchetypeStagePouch {
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
   /**
-   * Source location, model id, optional cartridge count (1 to 20), flap
+   * Source location, model id, cartridge count (1 to 20), flap
    * dimensions and authored mass.
    */
   export type IParams = Pick<
@@ -51,8 +50,11 @@ export namespace AutoMovieArchetypeStagePouch {
     | "thickness"
     | "depth"
     | "width"
+    | "wall"
     | "flapThickness"
     | "flapOpen"
     | "mass"
+    | "sizes"
+    | "build"
   >;
 }

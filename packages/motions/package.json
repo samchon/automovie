@@ -1,7 +1,7 @@
 {
   "name": "@automovie/motions",
   "version": "0.5.1",
-  "description": "automovie human motion vocabulary: body-scaled, seeded and interruptible action laws an LLM author drives through a fluent chain",
+  "description": "Declarations of motion outcomes and the actions composed from them, for people, animals, props and other entities, which the AutoMovie compiler solves",
   "main": "src/index.ts",
   "files": [
     "AGENTS.md",
@@ -35,11 +35,13 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:cases": "vitest run --config vitest.cases.config.ts",
+    "test:cases": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/cases.ts",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
+    "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts",
     "node:capture": "ttsx --no-plugins --noCheck src/executable/motionCapture.ts",
     "node:grip": "ttsx --no-plugins --noCheck src/executable/motionGrip.ts",
+    "node:person": "ttsx --no-plugins --noCheck src/executable/motionPerson.ts",
     "node:props": "ttsx --no-plugins --noCheck src/executable/motionProps.ts",
     "node:resolve": "ttsx --no-plugins --noCheck src/executable/motionResolve.ts"
   },

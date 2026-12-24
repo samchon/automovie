@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
+import { HANDHOLD_BUILD } from "./HANDHOLD_BUILD";
 import { HANDHOLD_STRAPS } from "./HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "./HANDHOLD_UNITS";
 import { declareHandhold } from "./declareHandhold";
@@ -17,18 +19,24 @@ export function createHandholdArchetype(
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
 > {
-  const { height, diameter, run, tape, mass } = params;
+  const { height, diameter, length, run, tape, mass } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeHandhold.Dimension> = {
     family: "handhold",
     units: HANDHOLD_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { height, diameter, run, tape, mass },
+    fixed: { height, diameter, length, run, tape, mass },
     choices: {
       kind: {
         value: params.kind,
         options: {
           pole: {
-            bands: HANDHOLD_BANDS.pole,
+            choices: {
+              sizes: specimenChoice<AutoMovieArchetypeHandhold.Dimension>(
+                params.sizes,
+                HANDHOLD_BANDS.pole,
+                HANDHOLD_UNITS,
+              ),
+            },
             limits: {
               mass: {
                 required: true,
@@ -41,7 +49,6 @@ export function createHandholdArchetype(
             },
           },
           strap: {
-            bands: HANDHOLD_BANDS.strap,
             limits: {
               run: {
                 required: true,
@@ -61,12 +68,26 @@ export function createHandholdArchetype(
               },
             },
             choices: {
-              strap: { value: params.strap, options: HANDHOLD_STRAPS },
+              sizes: specimenChoice<AutoMovieArchetypeHandhold.Dimension>(
+                params.sizes,
+                HANDHOLD_BANDS.strap,
+                HANDHOLD_UNITS,
+                undefined,
+                {
+                  choices: {
+                    strap: { value: params.strap, options: HANDHOLD_STRAPS },
+                  },
+                  fixes: ["length", "mass"],
+                },
+              ),
             },
           },
         },
       },
     },
   };
-  return declareHandhold(params, draw);
+  return declareHandhold(params, draw, {
+    ...HANDHOLD_BUILD,
+    ...params.build,
+  });
 }

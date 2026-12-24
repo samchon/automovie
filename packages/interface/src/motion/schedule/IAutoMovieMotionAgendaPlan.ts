@@ -10,6 +10,10 @@ import type { IAutoMovieMotionAgenda } from "./IAutoMovieMotionAgenda";
  * It is a pure function of the agenda and its leg reader, so every read of it,
  * forward, backward or shuffled, and either side of a cut, sees the same
  * actors in the same places with the same owners.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieMotionAgendaPlan {
   /** Each actor's jobs, in the agenda's actor order. */

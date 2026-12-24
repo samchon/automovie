@@ -13,14 +13,16 @@ import { createRack } from "../../internal/load-models/createRack";
 /** Public operations for Auto Movie Archetype Rack. */
 export namespace AutoMovieArchetypeRack {
   /**
-   * A squat rack: two uprights, each with a hook a barbell rests on.
+   * A squat rack: two uprights bored with holes, each with a hook a barbell rests
+   * on, standing on feet that a crossbar ties behind.
    *
-   * It stands on the floor with the middle of its footprint at the origin, the
-   * uprights on either side of `X`, the hooks reaching toward `-Z`, where the
+   * It stands on the floor with the middle between its uprights at the origin,
+   * the uprights on either side of `X`, the hooks reaching toward `-Z`, where the
    * lifter stands. `rest` is the place between the two hooks where the bar's
-   * middle lies, on the bar's axis, with `+Y` up.
+   * middle lies, on the bar's axis, with `+Y` up. With `safety`, an arm under
+   * each hook catches a bar the lifter lets go.
    *
-   * @param params The kind and any dimension the author fixes.
+   * @param params The rack's sizes, its holes, its feet and its safety arms.
    * @param seed Selects any free catalogue dimensions.
    * @returns A model declaration for the compiler.
    */
@@ -43,9 +45,10 @@ export namespace AutoMovieArchetypeRack {
 
   /**
    * The affordance ids: `rest`, where a bar laid on both hooks has its middle,
-   * on the bar's axis, `+Y` up.
+   * on the bar's axis, `+Y` up; `safety`, the top of the two safety arms, midway
+   * along them, `+Y` up, on a rack that has them.
    */
-  export type Affordance = "rest";
+  export type Affordance = "rest" | "safety";
 
   /**
    * The free dimensions, metres unless stated:
@@ -55,15 +58,29 @@ export namespace AutoMovieArchetypeRack {
    * - `pin`, `pitch`: adjustment index and distance between pin holes.
    * - `rest`: a resting bar's axis above the floor.
    * - `mass`: kilograms.
+   * - `post`: the side of an upright and of a foot.
+   * - `hook`, `lip`: a hook's reach and its thickness.
+   * - `barDiameter`: the shaft that rests on the hooks.
+   * - `lowest`, `highest`: a resting bar's axis on the first pin and on the last.
+   * - `hole`: a hole's diameter.
+   * - `front`, `rear`: how far the feet run ahead of an upright and behind it.
+   * - `safetyHeight`, `safetyReach`, `safetyThickness`: the safety arms' top above
+   *   the floor, their length ahead of the uprights and their thickness.
    */
-  export type Dimension = "height" | "width" | "rest" | "mass" | "post" | "hook" | "lip" | "barDiameter" | "pin" | "pitch";
+  export type Dimension =
+    | "height" | "width" | "rest" | "mass" | "post" | "hook" | "lip" | "barDiameter"
+    | "pin" | "pitch" | "lowest" | "highest" | "hole" | "front" | "rear"
+    | "safetyHeight" | "safetyReach" | "safetyThickness";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = RACK_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
+  /**
+   * The parameters. A rack that states neither `lowest`, `pitch` nor `pins` holds
+   * a bar at every height the competition rules ask for.
+   */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
     height: number;
@@ -75,13 +92,44 @@ export namespace AutoMovieArchetypeRack {
     lip: number;
     /** Diameter of the supported shaft, metres. */
     barDiameter: number;
-    /** Pin index from the lowest bar position. */
+    /** Pin index from the lowest bar position; drawn when absent. */
     pin?: number;
-    /** Which rack; `squat` when absent. */
-    kind?: Kind;
+    /** Height of a bar's axis on pin 0, metres; the rules' 1 m when absent. */
+    lowest?: number;
+    /** Distance between two holes, metres; the rules' 25 mm when absent. */
+    pitch?: number;
+    /**
+     * Holes of an upright; the rules' 29 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    pins?: number;
+    /** Diameter of a hole, metres; a share of the pitch when absent. */
+    hole?: number;
+    /** Length of the feet ahead of each upright, metres; authored when absent. */
+    front?: number;
+    /** Length of the feet behind each upright, metres; authored when absent. */
+    rear?: number;
+    /** An arm under each hook that catches the bar; none when absent. */
+    safety?: ISafety;
+    /** Which rack. */
+    kind: Kind;
 
     /** The model's id, unique in a scene; `rack` when absent. */
     id?: string;
+  }
+
+  /** Two level arms toward the lifter, one on each upright. */
+  export interface ISafety {
+    /** Top of the arms above the floor, metres, under the hooks. */
+    height: number;
+
+    /** Length ahead of the uprights, metres. */
+    reach: number;
+
+    /** Thickness of an arm, metres. */
+    thickness: number;
   }
 
   /** The band of each free dimension, by kind. */

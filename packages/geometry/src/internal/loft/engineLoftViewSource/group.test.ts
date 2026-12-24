@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
 
 import { group } from "./group";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 describe("group", () => {
   const ends = {} as IAutoMovieViewOutline.IEnds;

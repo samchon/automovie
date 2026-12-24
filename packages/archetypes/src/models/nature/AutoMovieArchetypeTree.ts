@@ -1,7 +1,14 @@
-import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeGrowth,
+} from "@automovie/interface";
 
 import { TREE_BANDS } from "../../internal/vegetation-geometry/TREE_BANDS";
 import { TREE_BREAST_HEIGHT } from "../../internal/vegetation-geometry/TREE_BREAST_HEIGHT";
+import { TREE_FORMS } from "../../internal/vegetation-geometry/TREE_FORMS";
 import { TREE_JENKINS } from "../../internal/vegetation-geometry/TREE_JENKINS";
 import { TREE_KINDS } from "../../internal/vegetation-geometry/TREE_KINDS";
 import { TREE_MAX_BRANCHES } from "../../internal/vegetation-geometry/TREE_MAX_BRANCHES";
@@ -11,13 +18,15 @@ import { createTreeArchetype } from "../../internal/vegetation-geometry/createTr
 /** Constructs the tree archetype from its recipe. */
 export namespace AutoMovieArchetypeTree {
   /**
-   * A standing tree: a mature white oak or an old-growth Douglas-fir.
+   * A standing tree: a mature white oak, an old-growth Douglas-fir, or a tree of
+   * the author's own size, species and form.
    *
    * It stands on the ground at the origin, `+Y` up: a trunk of the drawn
    * diameter at breast height from the ground to its crown base, and above it
-   * the crown, drawn as a ball as deep as the crown is tall, a construction
-   * detail no act reads. `trunk` is the bole's `+Z` face at breast height,
-   * facing out, where a person leans on it or hides behind it.
+   * the crown's drawn limbs and leaves. A ball as deep as the crown is tall, which
+   * is not drawn, carries the crown's mass and is what a body meets there; the
+   * drawn limbs and leaves are no colliders. `trunk` is the bole's `+Z` face at
+   * breast height, facing out, where a person leans on it or hides behind it.
    *
    * Its mass is green aboveground biomass: Jenkins et al. 2003's dry biomass
    * for the kind's species group (hard maple/oak/hickory/beech, Douglas-fir)
@@ -147,14 +156,107 @@ export namespace AutoMovieArchetypeTree {
   > = TREE_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * Where the tree's own dimensions come from: `published` draws a mature tree of
+   * the kind, `specimen` takes the author's, such as a sapling's, and requires
+   * each.
+   */
+  export type Source = "published" | "specimen";
+
+  /** A species other than the kind's own, with its masses. */
+  export interface ISpecies {
+    /** What the tree is called, such as `silver birch`. */
+    readonly name: string;
+
+    /** Its dry mass above the ground, kilograms. */
+    readonly dryMass: number;
+
+    /** The dry mass of its trunk, wood and bark, kilograms. */
+    readonly dryStem: number;
+  }
+
+  /**
+   * The drawn limbs of the crown, as the engine's growth takes them. Lengths and
+   * the first radius are in the levels' own unit; the crown's depth and the
+   * trunk's diameter give them their metres.
+   */
+  export interface IWood extends Pick<
+    IAutoMovieModelShapeGrowth,
+    "seed" | "habit" | "levels" | "pull"
+  > {
+    /** The crown's width as a share of its depth; as it grew when absent. */
+    width?: number;
+  }
+
+  /** The leaf, or the spray of needles, that the last limbs bear. */
+  export interface ILeaf {
+    /** Seed of the leaves' arrangement. */
+    seed: number;
+
+    /** Length, metres, or the limbs' own unit where `scaled`. */
+    length: number;
+
+    /** Greatest width, in the same unit. */
+    width: number;
+
+    /** Where it is widest, as a share of its length. */
+    widest: number;
+
+    /** Leaves on each of the last limbs. */
+    count: number;
+
+    /** Where along the limb the first may stand, as a share of it. */
+    start: number;
+
+    /** Angle off the limb, degrees. */
+    pitch: number;
+
+    /** Whether it is measured in the limbs' own unit instead of metres. */
+    scaled: boolean;
+
+    /** Most by which one differs in size, as a share. */
+    vary: number;
+  }
+
+  /** How a tree is drawn, `#rrggbb` for its colors. */
+  export interface IForm {
+    readonly wood: Readonly<IWood>;
+    readonly leaf: Readonly<ILeaf>;
+    readonly colors: Readonly<Record<"bark" | "leaf", string>>;
+  }
+
+  /** How each kind is drawn. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = TREE_FORMS;
+
+  /**
+   * The parameters: the kind, the source, and any free dimension, inside its band
+   * where the source is published.
    */
   export type IParams = Partial<Record<TreeDimension, number>> & {
     readonly location: IAutoMovieCompilerLocation;
     readonly kind: Kind;
     readonly id?: string;
-  } & ({ readonly branches?: 0 } | IBranches);
+
+    /** Where its dimensions come from; `published` when absent. */
+    readonly source?: Source;
+
+    /**
+     * The species, where it is another than the kind's. It replaces the kind's
+     * biomass equations; the kind still gives the drawn form that `form` leaves
+     * out.
+     */
+    readonly species?: ISpecies;
+
+    /** What differs from the kind's entry in {@link FORMS}. */
+    readonly form?: {
+      readonly [Key in keyof IForm]?: Readonly<Partial<IForm[Key]>>;
+    };
+  } & (IBare | IBranches);
+
+  /** A tree without lower branches. */
+  export interface IBare {
+    /** Absent or 0: the tree has no lower branches. */
+    readonly branches?: 0;
+  }
 
   /** Staged limb geometry in metres, with strength supplied by the author. */
   export interface IBranches extends Record<BranchDimension, number> {

@@ -6,6 +6,9 @@ import type { IAutoMovieMotionHumanPutDown } from "../templates/interaction/IAut
  * Open parameters of the archery lexicon family, keyed by each runtime export
  * name. Release rows can also transfer one staged prop onto an authored
  * continuation.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconArcheryParams {
   /** Take an arrow by its shaft. */

@@ -2,22 +2,22 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
+import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
 import type { IRecoveryPhotoLensSample } from "./IRecoveryPhotoLensSample";
-import { boundRecoveryPhotoDistortion } from "./boundRecoveryPhotoDistortion";
+import { boundRecoveryPhotoSlope } from "./boundRecoveryPhotoSlope";
+import { resolveRecoveryPhotoLensModel } from "./resolveRecoveryPhotoLensModel";
 import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
 
 /**
  * Prepare a bounded inverse on the disk certified for one capture mode.
  *
- * Write F(x) = x + d(x) for distortion in normalized coordinates. The
- * regularity check bounds the operator norm of d′ strictly below one.
- * Iterating y − d(x) for the observed ray y is a contraction there.
- * Euclidean projection onto the closed disk is nonexpansive and preserves
- * every in-domain solution. An exterior target can have a projected fixed
- * point. Check the projected pixel against the original observation.
+ * The model bounds the slope s of its distortion F from below on the disk, so
+ * F is injective there. Solve F(x) = y for the observed ray y by Newton steps.
+ * Halve a step until it lowers the error. A trial outside the disk is moved to
+ * its edge, and an exterior target finds no pixel of the original observation.
  * If an inverse exists in the disk, its error in pinhole pixels is
- * bounded in exact arithmetic by cond₂(K₂) / (1 − L) times the forward
- * residual. L bounds the distortion perturbation. K₂ is the two-axis
+ * bounded in exact arithmetic by cond₂(K₂) / s times the forward
+ * residual. K₂ is the two-axis
  * linear chart. This numerical stopping test covers neither sensor
  * uncertainty nor floating-point errors of the model evaluation.
  *
@@ -35,12 +35,17 @@ export function prepareRecoveryPhotoCorrection(
   maxIterations: number,
 ): ((pixel: Readonly<AutoMovieVector2Tuple>) => AutoMovieVector2Tuple | null) | null {
   const lens: IRecoveryPhotoLens = {
+    ...source,
     matrix: [...source.matrix],
     distortion: source.distortion === null ? null : [...source.distortion],
   };
+  const model: IRecoveryPhotoLensModel = resolveRecoveryPhotoLensModel(
+    lens.distortion === null ? "pinhole" : lens.model ?? "brown",
+  );
   const k: readonly number[] = lens.matrix;
   if (
     k.length !== 9 ||
+    (lens.distortion ?? []).length !== model.coefficients.length ||
     k[0]! <= 0 ||
     k[4]! <= 0 ||
     k[3] !== 0 ||
@@ -51,8 +56,8 @@ export function prepareRecoveryPhotoCorrection(
     !Number.isSafeInteger(maxIterations) ||
     maxIterations <= 0
   ) return null;
-  const bound: number = boundRecoveryPhotoDistortion(lens, radius);
-  if (bound >= 1) return null;
+  const slope: number = boundRecoveryPhotoSlope(lens, radius);
+  if (slope <= 0) return null;
   const step: typeof AutoMovieGeometryMath.adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   function up(value: number): number {
     return value < Number.MAX_VALUE ? step(value, true) : Infinity;
@@ -61,7 +66,7 @@ export function prepareRecoveryPhotoCorrection(
   // both K₂ and its adjugate. Divide by each focal separately.
   const normBound: number = up(Math.max(k[0]!, k[4]!) + Math.abs(k[1]!));
   const condition: number = up(up(normBound / k[0]!) * up(normBound / k[4]!));
-  const gain: number = up(condition / step(1 - bound, false));
+  const gain: number = up(condition / slope);
   // Detects arithmetic overflow in the upper condition bound.
   if (gain === Infinity) return null;
   const limit: number = step(tolerancePx / gain, false);
@@ -79,6 +84,10 @@ export function prepareRecoveryPhotoCorrection(
     let y: number = v;
     let previousX: number = Infinity;
     let previousY: number = Infinity;
+    let least: number = Infinity;
+    let fraction: number = 1;
+    let from: AutoMovieVector2Tuple = [x, y];
+    let move: AutoMovieVector2Tuple = [0, 0];
     for (let i: number = 0; i < maxIterations; i++) {
       const norm: number = Math.hypot(x, y);
       // Detects arithmetic overflow in the iterated normalized ray radius.
@@ -108,8 +117,18 @@ export function prepareRecoveryPhotoCorrection(
       // Detects arithmetic overflow in the forward reprojection residual.
       if (error === Infinity) return null;
       if (error <= limit) return [px, py];
-      x = u - (scratch.u - x);
-      y = v - (scratch.v - y);
+      if (error < least) {
+        const [a, b, c, d] = model.differentiate(x, y, lens.distortion ?? []).ray;
+        const determinant: number = a * d - b * c;
+        const du: number = u - scratch.u;
+        const dv: number = v - scratch.v;
+        least = error;
+        fraction = 1;
+        from = [x, y];
+        move = [(d * du - b * dv) / determinant, (a * dv - c * du) / determinant];
+      } else fraction /= 2;
+      x = from[0] + fraction * move[0];
+      y = from[1] + fraction * move[1];
     }
     return null;
   };

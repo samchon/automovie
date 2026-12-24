@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
@@ -8,26 +9,19 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface IStage {
-  mass: number;
-  collar: Omit<AutoMovieMotionHumanWardrobe.IJacketOn, "prop" | "hand">;
-  sleeves: Record<"left" | "right", Pick<AutoMovieMotionHumanWardrobe.IThread, "approach" | "passage" | "recover">>;
-}
-
 /**
  * A jacket laid on the collar is worn, and each arm then passes its sleeve's
  * opening and comes through.
  */
-export function jacketFeatures(stage?: IStage): readonly IMotionFeatureCase[] {
-  return [sleevesIn(stage)];
+export function jacketFeatures(): readonly IMotionFeatureCase[] {
+  return [sleevesIn()];
 }
 
 /** The first half of the gallery's wardrobe change. */
-function sleevesIn(stage?: IStage): IMotionFeatureCase {
-  const input = () => stage ?? DEFAULT_STAGE;
+function sleevesIn(): IMotionFeatureCase {
   const jacket = () => AutoMovieArchetypeStageJacket.create({
-    mass: input().mass,
-    location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 30, column: 5 },
+    mass: 0.46,
+    location: here(),
     id: "jacket",
     width: 0.39,
     depth: 0.3,
@@ -44,45 +38,44 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
   });
   return {
     name: "handling-jacket-sleeves-in",
-    location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 47, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
       return [
         AutoMovieMotionHumanObject.prop({
           id: "jacket",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 53, column: 11 },
+          location: here(),
           subject: jacket(),
           frame: { position: { x: 0, y: 1.06, z: 0.24 }, rotation: AutoMovieGeometryQuaternion.identity() },
         }),
       ];
     },
     get composition() {
-      const { collar, sleeves } = input();
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 64, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "pickUp",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 69, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "jacket", handle: "hold", hand: "left", lift: 0.02, reach: 0.45, gripClosed: 0.12, liftOff: 0.15, lifted: 0.3 }),
         })
         .play({
           id: "jacketOn",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 74, column: 11 },
-          ...AutoMovieMotionHumanWardrobe.jacketOn({ ...collar, prop: "jacket", hand: "left" }),
+          location: here(),
+          ...AutoMovieMotionHumanWardrobe.jacketOn({ ...COLLAR, prop: "jacket", hand: "left" }),
         })
         .play({
           id: "right",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 79, column: 11 },
-          ...AutoMovieMotionHumanWardrobe.thread({ ...sleeves.right, kind: "sleeveIn", prop: "jacket", side: "right" }),
+          location: here(),
+          ...AutoMovieMotionHumanWardrobe.thread({ ...SLEEVE, kind: "sleeveIn", prop: "jacket", side: "right" }),
         })
         .play({
           id: "left",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 84, column: 11 },
-          ...AutoMovieMotionHumanWardrobe.thread({ ...sleeves.left, kind: "sleeveIn", prop: "jacket", side: "left" }),
+          location: here(),
+          ...AutoMovieMotionHumanWardrobe.thread({ ...SLEEVE, kind: "sleeveIn", prop: "jacket", side: "left" }),
         });
     },
     promises: [
@@ -95,6 +88,14 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
           at("left", "sleeveOpening"),
           at("left", "sleeveClear"),
         ],
+      },
+      {
+        // The collar's socket stays where the hand laid it, 16 cm above the chest's joint.
+        type: "apart",
+        a: { type: "site", prop: "jacket", site: "wear" },
+        b: { type: "joint", subject: "a", bone: "chest" },
+        during: { type: "at", instants: [at("jacketOn", "jacketWorn"), { type: "film", bound: "end" }] },
+        maximum: 0.17,
       },
       ...(["right", "left"] as const).map((side) => ({
         type: "travel" as const,
@@ -112,21 +113,20 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
   };
 }
 
-const DEFAULT_STAGE: IStage = {
-  mass: 0.46,
-  collar: {
-    seat: {
-      type: "offset",
-      of: { type: "link", link: "chest" },
-      transform: { position: { x: 0, y: 0.16, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
-    },
-    setback: 0.04,
-    retreat: 0.08,
-    approach: 0.5,
-    recover: 0.45,
+/** The collar's place over the chest joint and the seconds of laying it there. */
+const COLLAR: Omit<AutoMovieMotionHumanWardrobe.IJacketOn, "prop" | "hand"> = {
+  seat: {
+    type: "offset",
+    of: { type: "link", link: "chest" },
+    transform: { position: { x: 0, y: 0.16, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
   },
-  sleeves: {
-    left: { approach: 0.4, passage: 0.6, recover: 0.4 },
-    right: { approach: 0.4, passage: 0.6, recover: 0.4 },
-  },
+  setback: 0.04,
+  retreat: 0.08,
+  approach: 0.5,
+  recover: 0.45,
+};
+
+/** The seconds of an arm's way through its sleeve. */
+const SLEEVE: Pick<AutoMovieMotionHumanWardrobe.IThread, "approach" | "passage" | "recover"> = {
+  approach: 0.4, passage: 0.6, recover: 0.4,
 };

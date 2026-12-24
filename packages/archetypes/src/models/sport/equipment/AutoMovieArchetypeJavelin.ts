@@ -7,6 +7,7 @@ import type {
 
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
 import { JAVELIN_CORD_WIDTH } from "../../../internal/sport-implements/JAVELIN_CORD_WIDTH";
+import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_REFERENCE";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
 import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
 
@@ -34,9 +35,38 @@ export namespace AutoMovieArchetypeJavelin {
    * - `length`: from the point to the tail.
    * - `diameter`: the shaft's, at its thickest.
    * - `balance`: the centre of gravity's distance from the point.
-   * - `mass`: kilograms.
+   * - a {@link Shape}.
    */
-  export type Dimension = "length" | "diameter" | "balance" | "mass";
+  export type Dimension = Shape | "length" | "diameter" | "balance";
+
+  /**
+   * The figures that are the reference's unless the author states them, metres
+   * unless stated:
+   *
+   * - `mass`: kilograms, no less than the rule admits.
+   * - `cordWidth`: the grip's width along the shaft.
+   * - `headLength`: the metal head's.
+   * - `tip`, `end`: the diameters of the point and of the tail's end.
+   * - `nose`, `headEnd`, `front`: the diameter as a share of the thickest, 0.15 m
+   *   from the point, at the head's end and midway to the centre of gravity.
+   * - `rear`, `tail`: the same midway from there to the tail and 0.15 m from it.
+   */
+  export type Shape =
+    | "mass"
+    | "cordWidth"
+    | "headLength"
+    | "tip"
+    | "nose"
+    | "headEnd"
+    | "front"
+    | "rear"
+    | "tail"
+    | "end";
+
+  /** What such a figure is, by category, where the author states none. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<Shape, number>>>
+  > = JAVELIN_REFERENCE;
 
   /**
    * The parameters: the category, and any free dimension fixed to a value

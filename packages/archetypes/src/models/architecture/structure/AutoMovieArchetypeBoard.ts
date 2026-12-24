@@ -19,20 +19,18 @@ export namespace AutoMovieArchetypeBoard {
    * A wall board: a whiteboard, a blackboard or a cork notice board.
    *
    * The board is one of its maker's standard sizes, given or drawn from the
-   * seed. It hangs in the `XY` plane with the wall at `z = 0` behind it and its
-   * face toward `+Z`, its bottom edge at the drawn mounting height: a
-   * whiteboard at the classroom standard's, the others on the floor's line for
-   * a production to raise, since no source read mounts them. `face` is the
-   * writing or pinning face, its `+Y` out of the board; a whiteboard's or
-   * blackboard's `tray` is its tray's front edge along its foot, a ledge a
-   * marker or chalk rests on.
+   * seed, or a `specimen` the author measures. It hangs in the `XY` plane with
+   * the wall at `z = 0` behind it and its face toward `+Z`, its bottom edge at
+   * `mount`: a published whiteboard at the classroom standard's height, the
+   * others where the author hangs them. `face` is the writing or pinning face,
+   * its `+Y` out of the board; a whiteboard's or blackboard's `tray` is its
+   * tray's front edge along its foot, a ledge a marker or chalk rests on.
    *
    * @param params The kind, its size and any dimension the author fixes.
    * @param seed The seed that draws the size when it is not given and every
-   *   dimension left free inside its band; absent, the kind's first size and
-   *   the middle of each band.
+   *   dimension left free inside its band. Without a seed, a size or dimension
+   *   left free is refused.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeBoard.IParams,
@@ -113,8 +111,7 @@ export namespace AutoMovieArchetypeBoard {
   export type Size = IKindSizes[Kind];
 
   /**
-   * Each kind's standard sizes with the height and width each gives, metres,
-   * its default first.
+   * Each kind's standard sizes with the height and width each gives, metres.
    */
   export const SIZES: Readonly<{
     [K in Kind]: Readonly<
@@ -129,8 +126,9 @@ export namespace AutoMovieArchetypeBoard {
    *
    * - `width`, `height`: the board, its standard size's.
    * - `depth`: its frame off the wall.
-   * - `tray`: a tray's projection from the wall.
-   * - `mount`: a whiteboard's bottom edge above the floor.
+   * - `tray`: a tray's projection from the wall; `trayHeight`: its front's
+   *   height, 0.02 when absent.
+   * - `mount`: the bottom edge above the floor.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -138,6 +136,7 @@ export namespace AutoMovieArchetypeBoard {
     | "height"
     | "depth"
     | "tray"
+    | "trayHeight"
     | "mount"
     | "mass";
 
@@ -154,15 +153,27 @@ export namespace AutoMovieArchetypeBoard {
     [K in Kind]: IKindParams<K>;
   }[Kind];
 
-  /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Exclude<Dimension, "width" | "height">, number>
-  > {
+  /**
+   * Where a board takes its sizes from: `published` is its maker's catalogue and
+   * `specimen` the author's own measures.
+   */
+  export type Source = "published" | "specimen";
+
+  /**
+   * One kind's parameters. A published board takes its width and height from its
+   * `size` and refuses other ones; a specimen states every dimension and takes
+   * no `size`.
+   */
+  export interface IKindParams<K extends Kind>
+    extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Which board. */
     kind: K;
+
+    /** Whose sizes the board has, `published` when absent. */
+    source?: Source;
 
     /** One of the kind's standard sizes; drawn from the seed when absent. */
     size?: IKindSizes[K];
@@ -171,7 +182,7 @@ export namespace AutoMovieArchetypeBoard {
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
+  /** The published figure of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BOARD_BANDS;

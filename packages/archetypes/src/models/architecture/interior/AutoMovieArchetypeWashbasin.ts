@@ -38,37 +38,53 @@ export namespace AutoMovieArchetypeWashbasin {
    * - `tap`: the mixer's lever on top of its body on the deck behind the bowl, a
    *   knob a fingertip turns in a precision grip about its vertical `+Y` axis,
    *   50 degrees toward `+X` and as far the other way.
-   * - `lift`: the lever's lift about a level axis across it, a hinge whose `+Y`
-   *   runs along `-X`, raising the lever up to 39 degrees from closed to full
-   *   flow. It rides `tap`, so a turned lever lifts in its turned plane.
+   * - `lift`: the lever's lift about a level axis across the mixer's back edge, a
+   *   hinge whose `+Y` runs along `-X`, raising the lever up to 39 degrees from
+   *   closed to full flow. It rides `tap`, so a turned lever lifts in its turned
+   *   plane.
    * - `spout`: the mixer's mouth, `tapReach` in front of its body at the outlet
    *   height, a socket whose `+Y` points down where the water leaves.
    */
   export type Affordance = "bowl" | "lift" | "rim" | "spout" | "tap";
 
-  /** The dimensions the author may fix inside the producer's bands. */
-  export type Dimension =
+  /** The dimensions of the published basin and mixer. */
+  export type Published =
     | "basinDepth"
     | "bowlDepth"
     | "bowlWidth"
     | "depth"
-    | "mass"
-    | "rim"
     | "tapHeight"
     | "tapOutlet"
     | "tapReach"
     | "width";
 
-  /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The dimensions no sheet gives, which the author always states. */
+  export type Authored =
+    | "floorThickness"
+    | "leverDepth"
+    | "leverHeight"
+    | "leverWidth"
+    | "mass"
+    | "rim"
+    | "spoutDiameter"
+    | "tapDiameter";
+
+  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
+  export type Dimension = Published | Authored | "leverLift" | "leverTurn";
+
+  /** The author's measures and an optional scene identifier. */
+  export interface IParams
+    extends Partial<Record<Published, number>>, Record<Authored, number> {
     location: IAutoMovieCompilerLocation;
-    mass: number;
-    floorThickness: number;
-    tapDiameter: number;
-    spoutDiameter: number;
-    leverWidth: number;
-    leverHeight: number;
-    leverDepth: number;
+    /**
+     * `published`, when absent, is the basin and the mixer of the read sheets.
+     * `specimen` is one the author measured, who then states every dimension.
+     */
+    source?: "published" | "specimen";
+    /** The lever's turn to either side, degrees; 50 when absent. */
+    leverTurn?: number;
+    /** The lever's lift from closed to full flow, degrees; 39 when absent. */
+    leverLift?: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

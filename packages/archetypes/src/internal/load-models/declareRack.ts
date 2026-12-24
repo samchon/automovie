@@ -3,79 +3,168 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** Two uprights, each with a hook toward the lifter at `-Z`. */
+type Affordance = AutoMovieArchetypeRack.Affordance;
+type Dimension = AutoMovieArchetypeRack.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Straight edges a hole is drawn with. */
+const HOLE_EDGES: number = 8;
+
+/**
+ * Two bored uprights on feet, tied behind, each with a hook toward the lifter at
+ * `-Z` and, when asked for, a safety arm below it.
+ */
 export function declareRack(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeRack.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeRack.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRack.Affordance,
-  AutoMovieArchetypeRack.Dimension
-> {
-  const height = { dimension: "height" } as const;
-  const width = { dimension: "width" } as const;
-  const rest = { dimension: "rest" } as const;
-  const mass = { dimension: "mass" } as const;
-  const post = { dimension: "post" } as const;
-  const hook = { dimension: "hook" } as const;
-  const lip = { dimension: "lip" } as const;
-  const barDiameter = { dimension: "barDiameter" } as const;
-  const sides = [
-    { name: "left", x: { operator: "*", left: 0.5, right: width } },
-    { name: "right", x: { operator: "*", left: -0.5, right: width } },
-  ] as const;
+  pins: number,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const height = quantity<Dimension>("height");
+  const width = quantity<Dimension>("width");
+  const rest = quantity<Dimension>("rest");
+  const post = quantity<Dimension>("post");
+  const hook = quantity<Dimension>("hook");
+  const lip = quantity<Dimension>("lip");
+  const bar = scaled(0.5, quantity<Dimension>("barDiameter"));
+  const bore = scaled(0.5, quantity<Dimension>("hole"));
+  const safetyHeight = quantity<Dimension>("safetyHeight");
+  const safetyReach = quantity<Dimension>("safetyReach");
+  const frame = "#5a5f66";
+  const metal = "#b8bcc2";
+  const sides = [{ name: "left", side: 0.5 }, { name: "right", side: -0.5 }] as const;
+  const feet = [{ end: "front", side: -0.5 }, { end: "rear", side: 0.5 }] as const;
+  const half = scaled(0.5, post);
+  /** A hook hangs from the hole behind the middle of its plate. */
+  const holes = Array.from({ length: pins }, (_, pin) => [{
+    center: {
+      x: 0,
+      y: difference(
+        sum(quantity<Dimension>("lowest"), scaled(pin, quantity<Dimension>("pitch"))),
+        sum(bar, scaled(0.5, lip)),
+      ),
+    },
+    radii: { x: bore, y: bore },
+    from: 0, to: 360, segments: HOLE_EDGES,
+  }]);
+
   return {
     type: "model", location: params.location, id: params.id ?? "rack",
     name: "squat rack",
     draw,
-    parts: sides.flatMap(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRack.Dimension>[] => [
-      {
-        id: `upright-${name}`,
-        color: "#5a5f66",
-        shape: { type: "box", width: post, height, depth: post },
-      },
-      {
-        id: `hook-${name}`,
-        color: "#b8bcc2",
-        shape: {
-          type: "box",
-          width: post,
-          height: lip,
-          depth: hook,
+    parts: [
+      ...sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
+        {
+          id: `upright-${name}`,
+          color: frame,
+          shape: {
+            type: "extrusion",
+            outer: [
+              { x: scaled(-0.5, post), y: 0 },
+              { x: half, y: 0 },
+              { x: half, y: height },
+              { x: scaled(-0.5, post), y: height },
+            ],
+            holes,
+            depth: post,
+          },
         },
-      },
-    ]),
-    connections: sides.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeRack.Dimension>[] => [
-      {
-        parent: { part: null, offset: { x } },
-        child: { part: `upright-${name}`, align: { y: "min" } },
-      },
-      {
-        parent: {
-          part: `upright-${name}`,
-          align: { y: "min", z: "min" },
-          offset: { y: rest },
-          reach: { y: { operator: "*", left: -0.5, right: barDiameter } },
+        {
+          id: `hook-${name}`,
+          color: metal,
+          shape: { type: "box", width: post, height: lip, depth: hook },
         },
-        child: { part: `hook-${name}`, align: { y: "max", z: "max" } },
+        ...feet.map(({ end }): Node<IAutoMovieModelElement> => ({
+          id: `foot-${end}-${name}`,
+          color: frame,
+          shape: { type: "box", width: post, height: post, depth: quantity<Dimension>(end) },
+        })),
+        ...(params.safety === undefined
+          ? []
+          : [{
+              id: `safety-${name}`,
+              color: metal,
+              shape: {
+                type: "box" as const,
+                width: post, height: quantity<Dimension>("safetyThickness"), depth: safetyReach,
+              },
+            }]),
+      ]),
+      {
+        id: "tie",
+        color: frame,
+        shape: { type: "box", width: difference(width, post), height: post, depth: post },
       },
-    ]),
+    ],
+    connections: [
+      ...sides.flatMap(({ name, side }): Node<IAutoMovieModelConnection>[] => [
+        {
+          parent: { part: null, offset: { x: scaled(side, width) } },
+          child: { part: `upright-${name}`, align: { y: "min" } },
+        },
+        {
+          parent: {
+            part: `upright-${name}`,
+            align: { y: "min", z: "min" },
+            offset: { y: rest },
+            reach: { y: scaled(-1, bar) },
+          },
+          child: { part: `hook-${name}`, align: { y: "max", z: "max" } },
+        },
+        ...feet.map(({ end }): Node<IAutoMovieModelConnection> => ({
+          parent: { part: `upright-${name}`, align: { y: "min", z: end === "front" ? "min" : "max" } },
+          child: { part: `foot-${end}-${name}`, align: { y: "min", z: end === "front" ? "max" : "min" } },
+        })),
+        ...(params.safety === undefined
+          ? []
+          : [{
+              parent: {
+                part: `upright-${name}`,
+                align: { y: "min" as const, z: "min" as const },
+                offset: { y: safetyHeight },
+              },
+              child: { part: `safety-${name}`, align: { y: "max" as const, z: "max" as const } },
+            }]),
+      ]),
+      {
+        parent: { part: null, offset: { z: sum(half, quantity<Dimension>("rear")) } },
+        child: { part: "tie", align: { y: "min", z: "max" } },
+      },
+    ],
     sites: [
       {
         id: "rest",
         kind: "ledge",
         at: {
           part: null,
-          offset: { y: rest, z: { operator: "*", left: -0.5, right: post } },
-          reach: { z: { operator: "*", left: -0.5, right: hook } },
+          offset: { y: rest, z: scaled(-0.5, post) },
+          reach: { z: scaled(-0.5, hook) },
         },
         width,
         depth: hook,
       },
+      ...(params.safety === undefined
+        ? []
+        : [{
+            id: "safety",
+            kind: "ledge",
+            at: {
+              part: null,
+              offset: { y: safetyHeight, z: scaled(-0.5, post) },
+              reach: { z: scaled(-0.5, safetyReach) },
+            },
+            width,
+            depth: safetyReach,
+          } satisfies Node<IAutoMovieModelSite<Affordance>>]),
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

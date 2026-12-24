@@ -14,6 +14,6 @@ export function flameMeshGeometry(mesh: IAutoMovieMesh): THREE.BufferGeometry {
     "normal",
     new THREE.BufferAttribute(new Float32Array(mesh.normals ?? []), 3),
   );
-  if (mesh.indices !== null) geometry.setIndex(mesh.indices);
+  if (mesh.indices !== null) geometry.setIndex(Array.from(mesh.indices));
   return geometry;
 }

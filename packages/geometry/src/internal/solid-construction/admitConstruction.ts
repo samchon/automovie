@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
 import type { IAdmitConstructionNames } from "./IAdmitConstructionNames";
 import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
 import { admitConstructionUnion } from "./admitConstructionUnion";
@@ -62,6 +63,21 @@ export function admitConstruction(
         if (slot !== undefined) slot.declared = true;
         return { views: new Set([name]), faces: new Set([name]) };
       }
+      case "loft": {
+        const source: ReturnType<typeof createConstructionLoft> =
+          createConstructionLoft(node);
+        if (!source.success) {
+          errors.push(...source.errors);
+          return null;
+        }
+        const faces: Set<string> = new Set();
+        for (const id of source.value.curves.keys()) {
+          const face: string = name + "/" + id;
+          seen.add(face);
+          faces.add(face);
+        }
+        return { views: new Set(), faces };
+      }
       case "profile": {
         const faces: Set<string> = new Set();
         for (const loop of node.loops)
@@ -88,13 +104,21 @@ export function admitConstruction(
           invalid(
             `realizeAutoMovieConstruction: ${name}'s fair ${node.fair} m is not positive`,
           );
+        if ((node.parameter === undefined) === (node.loop === undefined))
+          invalid(
+            `realizeAutoMovieConstruction: ${name} needs either a parameter for its traced contact or a loop`,
+          );
+        if (node.clamp !== undefined && !(node.clamp > 0 && node.clamp < 1))
+          invalid(
+            `realizeAutoMovieConstruction: ${name}'s clamp ${node.clamp} is not a share between 0 and 1`,
+          );
         if (node.interiorGuide !== undefined) {
           const { direction, chordShare } = node.interiorGuide;
           const length: number = Math.hypot(...direction);
           // Own direction norm can overflow binary64 on huge components.
           if (
             node.kind !== "merge" ||
-            node.parameter.type !== "arc" ||
+            node.parameter?.type !== "arc" ||
             length <= 0 ||
             length === Infinity ||
             !positive(chordShare)
@@ -107,12 +131,14 @@ export function admitConstruction(
         if (
           node.contactPort !== undefined &&
           (node.kind !== "merge" ||
-            node.parameter.type !== "arc" ||
+            node.parameter?.type !== "arc" ||
             node.loop !== undefined ||
+            node.continuity.part !== "curvature" ||
+            node.continuity.host !== "curvature" ||
             !positive(node.contactPort))
         )
           invalid(
-            `realizeAutoMovieConstruction: ${name}'s contact port requires a traced arclength merge and a positive clearance`,
+            `realizeAutoMovieConstruction: ${name}'s contact port requires a traced arclength merge that keeps both curvatures and a positive clearance`,
           );
 
         // A mixed join's declared loop and each fold's reach (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth.reach`).
@@ -208,8 +234,13 @@ export function admitConstruction(
         const hostCut: typeof node.hostCut = node.hostCut;
         if (hostCut !== undefined && "plane" in hostCut) {
           flat(hostCut.plane, "host cut");
-        } else if (hostCut !== undefined && !positive(hostCut.riseMetres)) {
-          refuse(`host arch rise ${hostCut.riseMetres} m is not positive`);
+        } else if (hostCut !== undefined) {
+          if (!positive(hostCut.riseMetres))
+            refuse(`host arch rise ${hostCut.riseMetres} m is not positive`);
+          if (!Number.isSafeInteger(hostCut.power) || hostCut.power < 2)
+            refuse(
+              `host arch power ${hostCut.power} is not an integer of at least 2`,
+            );
         }
         if (node.compose !== undefined) {
           flat(node.compose.plane, "compose");
@@ -461,6 +492,23 @@ export function admitConstruction(
             new Set([node.band]),
           ),
         };
+      }
+      case "patch": {
+        const parts: (IAdmitConstructionNames | null)[] = node.parts.map(check);
+        if (!positive(node.deviation))
+          invalid(
+            `realizeAutoMovieConstruction: ${name}'s deviation ${node.deviation} m is not positive`,
+          );
+        const faces: Set<string> = new Set();
+        const views: Set<string> = new Set();
+        for (const part of parts) {
+          for (const face of part?.faces ?? []) faces.add(face);
+          for (const view of part?.views ?? []) views.add(view);
+        }
+        if (!parts.includes(null))
+          for (const { face } of node.boundaries)
+            need(faces, face, "boundary's face");
+        return errors.length === start ? { views, faces } : null;
       }
       case "trim": {
         const host: IAdmitConstructionNames | null = check(node.host);

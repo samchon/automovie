@@ -7,8 +7,8 @@ import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
  * extent overflows.
  */
 export function readMeshCrossingTriangles(
-  positions: readonly number[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
 ): IMeshCrossingTriangle[] {
   function at(vertex: number): number[] {
     return [

@@ -9,6 +9,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModel,
+  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -24,6 +25,7 @@ import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
+import { readContactPoseKey } from "./readContactPoseKey";
 
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** The rings around the hinge, which the network moves. */
@@ -34,7 +36,8 @@ const MOVED: readonly number[] = Array.from(
 
 /**
  * A network of two opposite units on one triangle, so either sense of a bend
- * moves the surface and neither moves it at rest.
+ * moves the surface and neither moves it at rest. Its fold evens the rings
+ * around the hinge.
  */
 function correctives(): IAutoMovieMeshSkinCorrectives {
   const inputs: number[] = [1, 2, 3, 4, 5];
@@ -53,20 +56,44 @@ function correctives(): IAutoMovieMeshSkinCorrectives {
       },
       blend: {
         starts: Uint32Array.of(0, 1, 2, 3),
-        columns: Uint32Array.of(0, 0, 0),
+        columns: Uint32Array.of(0, 1, 0),
         values: Float32Array.of(1, 1, 1),
       },
     },
     joints: [{ bone: "spine", parent: "hips", before: STILL, after: STILL }],
     swings: [],
-    turns: [0, 0, 0, 1],
+    turns: [0, 0, 0, 1, 0, 0, 0, 1],
+    carriers: ["hips", "spine"],
     moved: [...MOVED],
-    corners: MOVED.flatMap((): number[] => [0, 1, 2]),
-    shares: MOVED.flatMap((v: number): number[] => {
-      const a: number = (v % 16) / 16;
-      const b: number = (1 - a) * ((v % 5) / 5);
-      return [a, b, 1 - a - b];
-    }),
+    places: {
+      starts: Uint32Array.from(
+        { length: MOVED.length + 1 },
+        (_: unknown, i: number): number => 3 * i,
+      ),
+      columns: Uint32Array.from(MOVED.flatMap((): number[] => [0, 1, 2])),
+      values: Float32Array.from(
+        MOVED.flatMap((v: number): number[] => {
+          const a: number = (v % 16) / 16;
+          const b: number = (1 - a) * ((v % 5) / 5);
+          return [a, b, 1 - a - b];
+        }),
+      ),
+    },
+    folds: {
+      passes: 4,
+      places: [
+        {
+          center: { x: 0, y: 1, z: 0 },
+          radius: { x: 1, y: 0.4, z: 1 },
+          share: 0.6,
+          swings: [
+            { bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 } },
+          ],
+          from: 0.1,
+          to: 0.6,
+        },
+      ],
+    },
   };
 }
 
@@ -143,6 +170,30 @@ function compare(
   return normals;
 }
 
+/** The joints must turn the drawn rest normals into Three's shading of the posed surface. */
+function judgeShading(
+  model: IAutoMovieModel,
+  pose: IAutoMoviePose,
+  posed: ArrayLike<number>,
+  normals: ArrayLike<number>,
+): void {
+  const mesh: IAutoMovieMesh = meshOf(model);
+  const rig = prepareRenderRig({ skeleton: model.skeleton! });
+  const turns: Float64Array = AutoMovieGeometrySkinning.prepareSkinJacobians(
+    mesh,
+    readRenderRig(rig, { pose: poseOf(model, 0) }).bones,
+  )(readRenderRig(rig, { pose }).bones, MOVED, new Float64Array(9 * MOVED.length));
+  const whole: ArrayLike<number> = shade(mesh, posed);
+  MOVED.forEach((v: number, i: number): void => {
+    const drawn: THREE.Vector3 = new THREE.Vector3()
+      .fromArray(normals, 3 * v)
+      .applyMatrix3(new THREE.Matrix3().fromArray(turns, 9 * i).transpose())
+      .normalize();
+    const gap: number = drawn.distanceTo(new THREE.Vector3().fromArray(whole, 3 * v));
+    assert.ok(gap < 1e-5, `normal of vertex ${v} is ${gap} off`);
+  });
+}
+
 /** Three's own shading of a whole surface. */
 function shade(mesh: IAutoMovieMesh, positions: ArrayLike<number>): ArrayLike<number> {
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
@@ -163,6 +214,8 @@ describe("prepareCorrectedRestSurface", (): void => {
   const mesh: IAutoMovieMesh = meshOf(createSkinnedTubeModel());
   const count: number = mesh.positions.length / 3;
   const moved: number[] = [40, 41, 90];
+  const keep = (): void => undefined;
+  const untouched = (): void => assert.fail("The rest shape has normals of its own.");
   function offsetsOf(scale: number): Float64Array {
     const offsets: Float64Array = new Float64Array(3 * count);
     for (const v of moved)
@@ -171,32 +224,47 @@ describe("prepareCorrectedRestSurface", (): void => {
     return offsets;
   }
 
-  test("shades a moved surface as Three shades the whole of it", (): void => {
+  test("moves the listed vertices and takes their normals from the caller", (): void => {
     const normals: ArrayLike<number> = shade(mesh, mesh.positions);
     const surface: ICorrectedRestSurface = prepareCorrectedRestSurface(
       moved,
       mesh.indices,
       count,
+      AutoMovieGeometrySkinning.resolveSmoothVertices(mesh),
     )(mesh.positions, normals);
-    for (const scale of [0.05, -0.02]) {
-      const offsets: Float64Array = offsetsOf(scale);
-      surface.move(offsets);
-      assert.deepEqual(
-        Array.from(surface.positions),
-        mesh.positions.map((x: number, i: number): number => x + offsets[i]!),
-      );
-      const whole: ArrayLike<number> = shade(mesh, surface.positions);
-      surface.normals.forEach((x: number, i: number): void => {
-        assert.ok(Math.abs(x - whole[i]!) < 1e-12, `component ${i}`);
-      });
-    }
-    // Only the faces around a moved vertex shade anew.
+    const offsets: Float64Array = offsetsOf(0.05);
+    surface.move(offsets, (out: Float64Array): void => {
+      // The normals of the last pose are gone when the next ones are written.
+      assert.deepEqual(Array.from(out), Array.from(normals));
+      out[3 * moved[0]!] = 2;
+    });
+    assert.deepEqual(
+      Array.from(surface.positions),
+      mesh.positions.map((x: number, i: number): number => x + offsets[i]!),
+    );
+    assert.equal(surface.normals[3 * moved[0]!], 2);
+    // A face with a moved corner turns, so its other corners are listed too.
     const listed: Set<number> = new Set(surface.vertices);
-    assert.ok(moved.every((v: number): boolean => listed.has(v)));
+    for (let t: number = 0; t < mesh.indices!.length; t += 3) {
+      const face: number[] = Array.from(mesh.indices!.slice(t, t + 3));
+      if (face.some((v: number): boolean => moved.includes(v)))
+        assert.ok(face.every((v: number): boolean => listed.has(v)));
+    }
     assert.ok(listed.size < count / 4);
-    surface.move(null);
+    surface.move(null, untouched);
     assert.deepEqual(Array.from(surface.positions), Array.from(mesh.positions));
     assert.deepEqual(Array.from(surface.normals), Array.from(normals));
+  });
+
+  test("lists every copy of a point that a texture seam split", (): void => {
+    // Two triangles on one edge, each with its own copies of the edge's ends.
+    const surface: ICorrectedRestSurface = prepareCorrectedRestSurface(
+      [0],
+      [0, 1, 2, 3, 4, 5, 5, 6, 7],
+      8,
+      Int32Array.of(0, 1, 2, 2, 1, 5, 6, 7),
+    )(new Float64Array(24), new Float64Array(24));
+    assert.deepEqual([...surface.vertices], [0, 1, 2, 3, 4]);
   });
 
   test("a new rest shape carries the next displacements", (): void => {
@@ -204,15 +272,17 @@ describe("prepareCorrectedRestSurface", (): void => {
       moved,
       mesh.indices,
       count,
+      AutoMovieGeometrySkinning.resolveSmoothVertices(mesh),
     )(mesh.positions, mesh.normals!);
-    surface.move(offsetsOf(0.05));
-    const wide: number[] = mesh.positions.map(
+    surface.move(offsetsOf(0.05), keep);
+    const wide: number[] = Array.from(
+      mesh.positions,
       (x: number, i: number): number => (i % 3 === 1 ? x : 1.5 * x),
     );
     surface.reset(wide, mesh.normals!);
     assert.deepEqual(Array.from(surface.positions), wide);
     const offsets: Float64Array = offsetsOf(0.01);
-    surface.move(offsets);
+    surface.move(offsets, keep);
     assert.deepEqual(
       Array.from(surface.positions),
       wide.map((x: number, i: number): number => x + offsets[i]!),
@@ -255,6 +325,7 @@ describe("a drawn skin with a corrective network", (): void => {
             );
           } else {
             assert.ok(reach > 0.005, `the network moves ${reach} m`);
+            judgeShading(model, pose, expected, normals);
             assert.ok(
               MOVED.some(
                 (v: number): boolean =>
@@ -269,6 +340,75 @@ describe("a drawn skin with a corrective network", (): void => {
       }
     },
   );
+
+  test("the keys of a motion hold the solved positions and normals", (): void => {
+    const model: IAutoMovieModel = createModel("dual-quaternion");
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const solved: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const read = (second: number): IAutoMovieMotionSample => ({
+      pose: poseOf(model, 70 * second),
+      expression: null,
+    });
+    const drawn = (one: IAutoMovieRenderModelInstance): number[] => {
+      const values: number[] = [];
+      one.model.object.traverse((piece: THREE.Object3D): void => {
+        if (isAutoMovieSkinnedMesh(piece))
+          for (const name of ["position", "normal"])
+            values.push(...piece.geometry.getAttribute(name).array);
+      });
+      return values;
+    };
+    try {
+      const rest: number[] = drawn(solved);
+      const play: ReturnType<typeof instance.prepareMotion> =
+        instance.prepareMotion({ interval: { start: 0, end: 1 }, read });
+      for (const second of [1, 0]) {
+        play(read(second), second);
+        solved.applySample(read(second));
+        const expected: number[] = drawn(solved);
+        assert.equal(
+          expected.some((x: number, i: number): boolean => Math.abs(x - rest[i]!) > 0.01),
+          second === 1,
+        );
+        // A key rounds to 32,767ths of its largest displacement and of a normal.
+        const most: number = Math.max(
+          ...drawn(instance).map((x: number, i: number): number => Math.abs(x - expected[i]!)),
+        );
+        assert.ok(most <= 1 / 32_767, `${second} s is ${most} off`);
+      }
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("evens the folds a bend works and leaves a twist alone", (): void => {
+    const model: IAutoMovieModel = createModel();
+    const plain: IAutoMovieModel = createModel(undefined, (): void => undefined);
+    delete meshOf(plain).skin!.correctives!.folds;
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      for (const [flexion, twist, evened] of [
+        [70, 0, true],
+        [0, 60, false],
+      ] as const) {
+        const pose: IAutoMoviePose = poseOf(model, flexion, twist);
+        const expected: Float64Array = evaluate(model, pose);
+        const bare: Float64Array = evaluate(plain, pose);
+        const reach: number = Math.max(
+          ...Array.from(expected, (x: number, i: number): number =>
+            Math.abs(x - bare[i]!),
+          ),
+        );
+        assert.equal(reach > 0.005, evened, `the fairing moves ${reach} m`);
+        instance.applyPose(pose);
+        compare(instance, expected);
+      }
+    } finally {
+      prepared.dispose(true);
+    }
+  });
 
   test("keeps the displacements through a live change of shape and skeleton", (): void => {
     const widen = (mesh: IAutoMovieMesh): void => {
@@ -382,6 +522,79 @@ describe("a drawn skin with a corrective network", (): void => {
     } finally {
       prepared.dispose(true);
     }
+  });
+
+  test("draws either of the two latest poses again without solving it", (): void => {
+    const model: IAutoMovieModel = createModel();
+    const network: IAutoMovieMeshSkinCorrectives = meshOf(model).skin!.correctives!;
+    const { starts }: IAutoMovieMeshSkinCorrectives.IRows = network.places;
+    let reads: number = 0;
+    // The evaluator reads the first row's start once per solve.
+    network.places = {
+      ...network.places,
+      get starts(): Uint32Array {
+        ++reads;
+        return starts;
+      },
+    };
+    const [drawn, measured, later]: IAutoMoviePose[] = [70, -50, 30].map(
+      (flexion: number): IAutoMoviePose => poseOf(model, flexion),
+    );
+    const surfaces: Map<IAutoMoviePose, Float64Array> = new Map(
+      [drawn!, measured!, later!].map(
+        (pose: IAutoMoviePose): [IAutoMoviePose, Float64Array] => [
+          pose,
+          evaluate(model, pose),
+        ],
+      ),
+    );
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    function solves(pose: IAutoMoviePose): boolean {
+      const before: number = reads;
+      instance.applyPose(pose);
+      compare(instance, surfaces.get(pose)!);
+      return reads !== before;
+    }
+    try {
+      assert.deepEqual(
+        [drawn, measured, drawn, measured, later, measured, drawn].map(
+          (pose: IAutoMoviePose | undefined): boolean => solves(pose!),
+        ),
+        [true, true, false, false, true, false, true],
+      );
+      // A new shape takes the poses solved on the old one with it.
+      instance.applyShape({
+        positions: new Map([["tube", meshOf(model).positions]]),
+        normals: new Map([["tube", meshOf(model).normals!]]),
+      });
+      assert.ok(solves(drawn!));
+    } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("a pose is known by its bones, helpers and morph weights", (): void => {
+    const model: IAutoMovieModel = createModel();
+    const rig = prepareRenderRig({ skeleton: model.skeleton! });
+    const keyOf = (
+      flexion: number,
+      lid: number,
+      weight: number | undefined,
+    ): string =>
+      JSON.stringify(
+        readContactPoseKey(
+          readRenderRig(rig, { pose: poseOf(model, flexion) }).bones,
+          [{ bone: "tongueBody", flexion: lid, abduction: null, twist: null }],
+          [weight],
+        ),
+      );
+    assert.equal(keyOf(20, 5, undefined), keyOf(20, 5, 0));
+    assert.equal(
+      new Set([keyOf(20, 5, 0), keyOf(21, 5, 0), keyOf(20, 6, 0), keyOf(20, 5, 0.1)])
+        .size,
+      4,
+    );
   });
 
   test("a skin cannot take strain beside its correctives", (): void => {

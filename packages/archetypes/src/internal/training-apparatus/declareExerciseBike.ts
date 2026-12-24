@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
@@ -7,11 +8,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
-import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /**
  * A frame on a floor base with a saddle, a handlebar and a crank that carries
  * two opposite pedals.
+ *
+ * A flywheel turns between two stays that take the place of the single tube from
+ * the crank to the stem. A saddle or a handlebar that rises stands on a pin in a
+ * hollow post.
  */
 export function declareExerciseBike(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeExerciseBike.Dimension>,
@@ -46,6 +53,65 @@ export function declareExerciseBike(
   const crankRadius = { dimension: "crankRadius" } as const;
   const mass = { dimension: "mass" } as const;
   const steel = "#55595f";
+  const { flywheel, saddleSlide, barSlide } = params;
+  const ahead = quantity<Dimension>("flywheelAhead");
+  const stay = quantity<Dimension>("stay");
+  // The pin fills the bore of its post.
+  const pin = quantity<Dimension>("pin");
+  // The stays run past whichever stands farther ahead, the stem or the flywheel.
+  const front = { operator: "max", left: reach, right: ahead } as const;
+  const apart = sum(scaled(0.5, quantity<Dimension>("flywheelThickness")), scaled(2, stay));
+  const slides: Joint[] = [
+    ...(saddleSlide?.rise === undefined ? [] : [{
+      id: "saddleRise", kind: "slider",
+      at: { part: "saddle", align: { y: "min" }, facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } } },
+      travel: quantity<Dimension>("saddleRise"),
+      carries: saddleSlide.shift === undefined ? ["saddlePin", "saddle"] : ["saddlePin"],
+      rides: null,
+    } satisfies Joint]),
+    ...(saddleSlide?.shift === undefined ? [] : [{
+      id: "saddleShift", kind: "slider",
+      at: { part: "saddle", align: { y: "min" }, facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
+      travel: quantity<Dimension>("saddleShift"), reverse: quantity<Dimension>("saddleShift"),
+      carries: ["saddle"],
+      rides: saddleSlide.rise === undefined ? null : "saddleRise",
+    } satisfies Joint]),
+    ...(barSlide?.rise === undefined ? [] : [{
+      id: "barRise", kind: "slider",
+      at: { part: null, offset: { y: handlebarHeight, z: reach }, facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } } },
+      travel: quantity<Dimension>("barRise"),
+      carries: barSlide.shift === undefined ? ["barPin", "handlebar"] : ["barPin"],
+      rides: null,
+    } satisfies Joint]),
+    ...(barSlide?.shift === undefined ? [] : [{
+      id: "barShift", kind: "slider",
+      at: { part: null, offset: { y: handlebarHeight, z: reach }, facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
+      travel: quantity<Dimension>("barShift"), reverse: quantity<Dimension>("barShift"),
+      carries: ["handlebar", "barSlide"],
+      rides: barSlide.rise === undefined ? null : "barRise",
+    } satisfies Joint]),
+  ];
+  /** The hollow post and its pin, or one solid post where nothing rises. */
+  const post = (
+    names: readonly [post: string, pin: string], rises: boolean, z: typeof reach | typeof aft,
+    top: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+    end: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, Dimension>,
+  ): Part[] => {
+    const foot = { part: "base", align: { y: "max" }, offset: { z } } as const;
+    if (!rises)
+      return [{ id: names[0], color: steel, shape: { type: "strut", radius: tube, from: foot, to: end } }];
+    const wall = { outer: tube, inner: pin };
+    return [
+      {
+        id: names[0], color: steel,
+        shape: {
+          type: "tube", segments: 16,
+          stations: [{ y: 0, ...wall }, { y: { operator: "-", left: top, right: baseHeight }, ...wall }],
+        },
+      },
+      { id: names[1], color: "#8a8d91", shape: { type: "strut", radius: pin, from: foot, to: end } },
+    ];
+  };
   const bars = { y: handlebarHeight, z: reach };
   const aft = { operator: "*", left: -1, right: setback } as const;
   const upright = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } };
@@ -69,52 +135,61 @@ export function declareExerciseBike(
         color: "#2c2f33",
         shape: {
           type: "box",
-          width: EXERCISE_BIKE_FOOTPRINT.width,
+          width: quantity<Dimension>("width"),
           height: baseHeight,
-          depth: EXERCISE_BIKE_FOOTPRINT.length,
+          depth: quantity<Dimension>("length"),
         },
       },
-      {
-        id: "seatPost",
-        color: steel,
+      ...post(
+        ["seatPost", "saddlePin"], saddleSlide?.rise !== undefined, aft,
+        { operator: "-", left: saddleHeight, right: saddleThickness },
+        { part: "saddle", align: { y: "min" } },
+      ),
+      ...post(["stem", "barPin"], barSlide?.rise !== undefined, reach, handlebarHeight, { part: "handlebar" }),
+      ...(barSlide?.shift === undefined ? [] : [{
+        id: "barSlide", color: "#8a8d91",
         shape: {
-          type: "strut",
-          radius: tube,
-          from: {
-            part: "base",
-            align: { y: "max" },
-            offset: { z: aft },
-          },
-          to: { part: "saddle", align: { y: "min" } },
+          type: "strut", radius: pin,
+          from: { part: "handlebar", axes: "model", offset: { z: scaled(-1, quantity<Dimension>("barShift")) } },
+          to: { part: "handlebar", axes: "model", offset: { z: quantity<Dimension>("barShift") } },
         },
-      },
-      {
-        id: "stem",
-        color: steel,
-        shape: {
-          type: "strut",
-          radius: tube,
-          from: {
-            part: "base",
-            align: { y: "max" },
-            offset: { z: reach },
-          },
-          to: { part: "handlebar" },
-        },
-      },
-      {
-        id: "downTube",
-        color: steel,
-        shape: {
-          type: "strut",
-          radius: tube,
-          from: { part: null, offset: { y: bracket } },
-          to: {
-            part: null,
-            offset: { y: bracket, z: reach },
-          },
-        },
-      },
+      } satisfies Part]),
+      ...(flywheel === undefined
+        ? [{
+            id: "downTube", color: steel,
+            shape: {
+              type: "strut", radius: tube,
+              from: { part: null, offset: { y: bracket } },
+              to: { part: null, offset: { y: bracket, z: reach } },
+            },
+          } satisfies Part]
+        : [
+            {
+              id: "flywheel", color: "#6d7278", surface: "steel",
+              shape: {
+                type: "strut", radius: scaled(0.5, quantity<Dimension>("flywheelDiameter")),
+                from: { part: null, offset: { x: scaled(-0.5, quantity<Dimension>("flywheelThickness")), y: bracket, z: ahead } },
+                to: { part: null, offset: { x: scaled(0.5, quantity<Dimension>("flywheelThickness")), y: bracket, z: ahead } },
+              },
+            } satisfies Part,
+            ...sides.map(({ side, sign }): Part => ({
+              id: `stay-${side}`, color: steel,
+              shape: {
+                type: "strut", radius: stay,
+                from: { part: null, offset: { x: scaled(sign, apart), y: bracket } },
+                to: { part: null, offset: { x: scaled(sign, apart), y: bracket, z: front } },
+              },
+            })),
+            // Crossbars join the stays at the crank, at the flywheel and at the stem.
+            ...([["bottomBracket", 0], ["flywheelAxle", ahead], ["stemBridge", reach]] as const).map(([name, z]): Part => ({
+              id: name, color: steel,
+              shape: {
+                type: "strut", radius: stay,
+                from: { part: null, offset: { x: scaled(-1, apart), y: bracket, z } },
+                to: { part: null, offset: { x: apart, y: bracket, z } },
+              },
+            })),
+          ]),
       {
         id: "saddle",
         color: "#22262b",
@@ -186,6 +261,10 @@ export function declareExerciseBike(
     ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
+      ...([["seatPost", saddleSlide, aft], ["stem", barSlide, reach]] as const).flatMap(([id, slide, z]) =>
+        slide?.rise === undefined
+          ? []
+          : [{ parent: { part: "base", align: { y: "max" } as const, offset: { z } }, child: { part: id, align: { y: "min" } as const } }]),
       {
         parent: {
           part: null,
@@ -213,6 +292,21 @@ export function declareExerciseBike(
         radius: crank,
         carries: ["axle", "crank-left", "crank-right"],
       },
+      // @todo The pedals turn without effort and the flywheel does not run on by
+      // itself. It waits for the engine's resistance of a joint, a brake and what the
+      // joint carries keeps turning, which this ratio then takes beside it.
+      ...(flywheel === undefined ? [] : [{
+        id: "flywheel", kind: "crank",
+        at: {
+          part: null, offset: { y: bracket, z: ahead },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        radius: scaled(0.5, quantity<Dimension>("flywheelDiameter")),
+        follows: { type: "ratio", id: "crank", ratio: quantity<Dimension>("flywheelRatio") },
+        carries: ["flywheel"],
+        rides: null,
+      } satisfies Joint]),
+      ...slides,
       ...sides.map(({ side }): Joint => ({
         id: `${side}Spindle`,
         kind: "crank",
@@ -272,6 +366,25 @@ export function declareExerciseBike(
         }),
       ),
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    relations: [
+      { type: "on", things: ["seatPost", "stem"], of: "base" },
+      // The saddle keeps the whole head of what carries it, wherever it is set.
+      { type: "on", things: [{ part: saddleSlide?.rise === undefined ? "seatPost" : "saddlePin", end: "y-max" }], of: "saddle" },
+      // The right pedal rests at the bottom of its circle.
+      { type: "apart", things: ["pedal-left", "pedal-right", "saddle"], from: ["base"] },
+      ...(flywheel === undefined ? [] : [
+        // The wheel may turn before the stem or beyond it.
+        { type: "apart", things: ["flywheel"], from: ["base", "stem", "seatPost", "axle"] },
+        { type: "above", things: ["flywheel"] },
+        { type: "apart", things: ["crank-left", "crank-right"], from: ["stay-left", "stay-right"] },
+      ] as const),
+    ],
+    physics: {
+      mass,
+      ...(flywheel === undefined
+        ? {}
+        : { shares: [{ parts: ["flywheel"], mass: quantity<Dimension>("flywheelMass") }] }),
+      material: "composite", acoustic: "metal",
+    },
   };
 }

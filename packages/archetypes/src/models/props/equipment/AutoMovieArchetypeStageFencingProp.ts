@@ -10,8 +10,9 @@ export namespace AutoMovieArchetypeStageFencingProp {
   /**
    * Padded fencing stage prop.
    *
-   * A round visual guard and capped shaft surround the one-hand grip. The
-   * selected profile determines the visible guard and colour. Every profile
+   * A bell guard hangs round the fingers on the one-hand grip, and a sabre adds
+   * a knuckle bow. The selected profile determines guard, blade and colour, and
+   * any size may be the author's. Every profile
    * declares its point; the sabre, which also touches with its blade, declares
    * the edge of its whole blade above the guard.
    *
@@ -28,11 +29,8 @@ export namespace AutoMovieArchetypeStageFencingProp {
     return createStageBladePropArchetype(params, seed);
   }
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
-  export type Dimension = "length" | "mass";
+  /** The sizes of `AutoMovieArchetypeStageBladeProp.Dimension`. */
+  export type Dimension = AutoMovieArchetypeStageBladeProp.Dimension;
 
   /**
    * The affordance ids. The weapon stands along `+Y` from the handle's end at
@@ -43,7 +41,8 @@ export namespace AutoMovieArchetypeStageFencingProp {
    *   turn about it is the same grasp.
    * - `point`: the blade's tip at the weapon's `length`, a working surface whose
    *   `+Y` runs out along the blade, where a touch lands.
-   * - `edge`: a sabre's striking edge on the `+Z` side over `SABRE_EDGE`, the
+   * - `edge`: a sabre's striking edge on the `+Z` side over `SABRE_EDGE`, or from
+   *   the author's `edgeStart`, the
    *   blade above the guard, a ledge whose `+Y` faces out along `+Z`. Only the
    *   sabre builds it.
    */
@@ -65,9 +64,9 @@ export namespace AutoMovieArchetypeStageFencingProp {
   export type Kind = "foil" | "epee" | "sabre";
 
   /** The model identity, dimensions and this form's catalogue choices. */
-  export interface IParams extends Pick<
+  export interface IParams extends Omit<
     AutoMovieArchetypeStageBladeProp.IParams,
-    "id" | "location" | "mass" | "length"
+    "kind"
   > {
     /** The profile with the required outline. */
     kind: Kind;

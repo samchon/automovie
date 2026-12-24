@@ -18,14 +18,15 @@ export namespace AutoMovieArchetypeBar {
    * grab bar on a wall, or a level rail on posts.
    *
    * The bar runs along `+X`, centred above the origin on the floor, and is
-   * gripped from above. A grab bar stands off a wall behind it by the clearance
-   * the standard fixes; the wall is not part of the model.
+   * gripped from above. A grab bar stands off a wall behind it by `gap`; the
+   * wall is not part of the model. Sizes come from the published rules or, for a
+   * `specimen`, from the author, such as a bar in a doorway or a play yard.
    *
    * @param params The kind, a grab bar's wall and any dimension the author
    *   fixes.
    * @param seed The seed that draws a grab bar's wall when it is not given and
-   *   every dimension left free inside its band; absent, the rear wall and the
-   *   middle of each band.
+   *   every dimension left free inside its band. Without a seed, a model or
+   *   dimension left free is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -52,8 +53,8 @@ export namespace AutoMovieArchetypeBar {
   export const KINDS: readonly Kind[] = ["high", "grab", "rail"];
 
   /**
-   * A grab bar's gap to the wall behind it, metres: the 1-1/2 in (38 mm) of
-   * 2010 ADA Standards 609.3.
+   * A grab bar's gap to the wall behind it where its author states none, metres:
+   * the 1-1/2 in (38 mm) of 2010 ADA Standards 609.3.
    */
   export const GAP: number = BAR_GAP;
 
@@ -68,10 +69,24 @@ export namespace AutoMovieArchetypeBar {
    *
    * - `height`: the top of the bar above the floor.
    * - `diameter`: the bar's round section.
-   * - `length`: along `+X`.
+   * - `length`: along `+X`, from one support's axis to the other's.
+   * - `post`: the diameter of a high bar's or a rail's posts; 0.05 when absent.
+   * - `gap`: from a grab bar's back to its wall; `GAP` when absent.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "diameter" | "length" | "mass";
+  export type Dimension =
+    | "height"
+    | "diameter"
+    | "length"
+    | "post"
+    | "gap"
+    | "mass";
+
+  /**
+   * Where a bar's height, thickness and length come from: `published` draws them
+   * from the kind's rules, `specimen` takes the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -82,8 +97,8 @@ export namespace AutoMovieArchetypeBar {
   export type Wall = "rear" | "side";
 
   /**
-   * Each kind's walls with the least length each takes, metres, the default
-   * first: 2010 ADA Standards 604.5, the rear wall bar "at least 36 in (915
+   * Each kind's walls with the least length each takes, metres:
+   * 2010 ADA Standards 604.5, the rear wall bar "at least 36 in (915
    * mm)" and the side wall bar "at least 42 in (1065 mm)" long; the other bars
    * have none.
    */
@@ -97,8 +112,8 @@ export namespace AutoMovieArchetypeBar {
   > = BAR_WALLS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, the source and any free dimension, inside its band
+   * where the source is published.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
@@ -107,9 +122,12 @@ export namespace AutoMovieArchetypeBar {
     /** Which bar. */
     kind: Kind;
 
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
+
     /**
-     * The wall a grab bar is on, whose least length it takes; drawn from the
-     * seed when absent. Other bars have none.
+     * The wall a published grab bar is on, whose least length it takes; drawn
+     * from the seed when absent. A specimen and the other bars have none.
      */
     wall?: Wall;
 

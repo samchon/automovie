@@ -1,12 +1,7 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { witnessSolidChartTriangle } from "../solid-chart-mesh/witnessSolidChartTriangle";
@@ -15,6 +10,7 @@ import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import type { ISolidMeshPlanSortedVertices } from "./ISolidMeshPlanSortedVertices";
 
 import { solidMeshPlanClear } from "./solidMeshPlanClear";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const isOnSolidChartSegment = AutoMovieGeometrySolidConstructionOperations.isOnSolidChartSegment;

@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
@@ -65,6 +67,7 @@ function cloneSparseMorphMesh<T extends THREE.Mesh>(
 ): T {
   const cloned: T = THREE.Mesh.prototype.clone.call(this, recursive) as T;
   bindSparseMorphTargets(cloned);
+  bindVertexDeformations(cloned, readVertexDeformations(this));
   if (this.morphTargetInfluences !== undefined)
     cloned.morphTargetInfluences = this.morphTargetInfluences.slice();
   return cloned;

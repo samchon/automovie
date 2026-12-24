@@ -10,7 +10,7 @@ import type {
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
-import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
+import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
 import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
@@ -32,7 +32,9 @@ export function declareFieldGun(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  own?: Partial<AutoMovieArchetypeCannon.IFieldGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
+  const shares = { ...FIELD_GUN_SHARES, ...own };
   const wood: string = "#6b5a3e";
   const iron: string = "#3f4246";
   const radius: number = 0.5 * FIELD_GUN_CARRIAGE.wheel;
@@ -40,9 +42,9 @@ export function declareFieldGun(
   const trunnion: number = 0.5 * FIELD_GUN_TUBE.trunnion;
   const ring: number = FIELD_GUN_TUBE.baseRing - FIELD_GUN_TUBE.trunnionToFace;
   const width: number = FIELD_GUN_CARRIAGE.plates;
-  const depth: number = FIELD_GUN_ESTIMATES.stockDepth * width;
+  const depth: number = shares.stockDepth * width;
   const handspike: number =
-    FIELD_GUN_ESTIMATES.handspike * FIELD_GUN_SERVICE.handspike;
+    shares.handspike * FIELD_GUN_SERVICE.handspike;
   const contact = {
     part: null,
     offset: { z: -FIELD_GUN_CARRIAGE.trailContact },
@@ -99,7 +101,7 @@ export function declareFieldGun(
     parts: [
       {
         id: "tube",
-        shape: { type: "assembly", model: declareFieldGunTube(location) },
+        shape: { type: "assembly", model: declareFieldGunTube(location, shares) },
       },
       {
         id: "stock",
@@ -188,7 +190,7 @@ export function declareFieldGun(
           id: side.wheel,
           shape: {
             type: "assembly",
-            model: declareFieldGunWheel(location, side.side),
+            model: declareFieldGunWheel(location, side.side, shares),
           },
         }),
       ),

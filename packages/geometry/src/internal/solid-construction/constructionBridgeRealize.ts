@@ -1,23 +1,24 @@
 import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import type {
-  IAutoMovieConstructionBridgeRealize,
-  IAutoMovieConstructionNode,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionState,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionNode, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import { fanConstructionSplitBand } from "../construction-split/fanConstructionSplitBand";
+import type {
+  IAutoMovieConstructionBridgeRealize,
+} from "../../geometry/construction/IAutoMovieConstructionBridgeRealize";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

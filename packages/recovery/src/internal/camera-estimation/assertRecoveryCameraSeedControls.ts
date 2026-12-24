@@ -17,14 +17,15 @@ export function assertRecoveryCameraSeedControls(
   nested: boolean = false,
 ): IAutoMovieResult<undefined, IAutoMovieRecoveryError.IAdmission, null> {
   if (
-    policy.minimumCornerResponse <= 0 ||
+    !((policy.minimumFeatureContrast ?? 1) > 0) ||
+    !((policy.maximumFeatureEdgeRatio ?? 1) >= 1) ||
     !insideUnitInterval(policy.suppressionRobustness) ||
     !insideUnitInterval(policy.descriptorDistanceRatio) ||
     policy.maximumSampsonErrorPx <= 0 ||
     !insideUnitInterval(policy.samplingConfidence) ||
     policy.samplingSeed < 0 ||
     policy.samplingSeed > 0xffffffff ||
-    policy.minimumInliers < 8 ||
+    policy.minimumInliers < 6 ||
     !positiveFraction(policy.minimumInlierFraction) ||
     policy.maximumMedianErrorPx <= 0 ||
     policy.maximumP90ErrorPx <= 0 ||
@@ -37,7 +38,7 @@ export function assertRecoveryCameraSeedControls(
   )
     return refuseRecoveryAdmission(
       nested ? "$input.seedPolicy" : "$input.policy", policy,
-      "A calibrated two-view policy with at least eight inliers and admissible sampling and matching thresholds.",
+      "A calibrated two-view policy with at least six inliers and admissible sampling and matching thresholds.",
       "camera-admission: invalid seed policy",
       "Correct the seed policy thresholds and use an unsigned 32-bit sampling seed.",
     );
@@ -46,7 +47,6 @@ export function assertRecoveryCameraSeedControls(
       budget.maxPixels,
       budget.maxCandidates,
       budget.maxFeatures,
-      budget.maxPyramidLevels,
       budget.maxDescriptorPairs,
       budget.maxRansacTrials,
       budget.minimumRansacTrials,

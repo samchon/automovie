@@ -1,3 +1,4 @@
+import type { IAutoMovieEventSound } from "../delivery/IAutoMovieEventSound";
 import type { IAutoMovieShotPredicate } from "./IAutoMovieShotPredicate";
 
 /**
@@ -27,6 +28,9 @@ export interface IAutoMovieShotEventContract {
    * @minItems 1
    */
   predicates: IAutoMovieShotPredicate[];
+
+  /** How the event sounds. Omitted: the sound of its `kind`. */
+  sound?: IAutoMovieEventSound;
 }
 
 /** Named shapes of `IAutoMovieShotEventContract`. */

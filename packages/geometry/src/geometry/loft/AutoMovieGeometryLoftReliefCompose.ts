@@ -1,12 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftReliefCompose";
+import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSurfaceJet } from "./IAutoMovieLoftSurfaceJet";
 
 /**
  * Shared relief addition for native originals and existing chain consumers.

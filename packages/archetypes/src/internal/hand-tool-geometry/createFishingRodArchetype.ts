@@ -1,10 +1,20 @@
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
-import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "./LONG_IMPLEMENT_DRAW_ROD_GRIP";
+import { difference } from "../authored-measures/difference";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { drawLongImplement } from "./drawLongImplement";
 
-/** A fishing rod standing on its butt, gripped there and casting from its tip. */
+/**
+ * A fishing rod standing on its butt, gripped round its handle and casting from
+ * its tip. The blank bends between the tip and the handle.
+ *
+ * @todo A blank thins from its handle to its tip and bends most near the tip.
+ *   The compiler bends only a bar of one thickness; a bend over a tapering bar
+ *   replaces the even blank.
+ */
 export function createFishingRodArchetype(
   params: AutoMovieArchetypeFishingRod.IParams,
   seed?: number,
@@ -12,10 +22,9 @@ export function createFishingRodArchetype(
   AutoMovieArchetypeFishingRod.Affordance,
   LongImplementDrawDimension
 > {
-  const mass = { dimension: "mass" } as const;
-  const shaftDiameter = { dimension: "shaftDiameter" } as const;
-  const length = { dimension: "length" } as const;
-  const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
+  const length = quantity<LongImplementDrawDimension>("length");
+  const shaftDiameter = quantity<LongImplementDrawDimension>("shaftDiameter");
+  const gripLength = quantity<LongImplementDrawDimension>("gripLength");
   return {
     type: "model",
     id: params.id ?? "longTool",
@@ -24,14 +33,38 @@ export function createFishingRodArchetype(
     draw: drawLongImplement("fishingRod", params, seed),
     parts: [
       {
+        id: "handle",
+        shape: {
+          type: "strut",
+          radius: scaled(0.5, shaftDiameter),
+          from: { part: null },
+          to: { part: null, offset: { y: gripLength } },
+        },
+        color: "#b58a5a",
+        density: MATERIAL_DENSITIES.cork,
+      },
+      {
+        // From the free end down, since the last link stays with the handle.
         id: "rod",
         shape: {
           type: "strut",
-          radius,
-          from: { part: null },
-          to: { part: null, offset: { y: length } },
+          radius: scaled(0.5, quantity("blankDiameter")),
+          from: { part: null, offset: { y: length } },
+          to: { part: null, offset: { y: gripLength } },
         },
         color: "#2c2f33",
+        density: MATERIAL_DENSITIES.epoxyGlassFibre,
+      },
+    ],
+    bends: [
+      {
+        id: "bend",
+        part: "rod",
+        length: difference(length, gripLength),
+        about: { x: 1, y: 0, z: 0 },
+        shortest: params.bend?.shortest ?? 0.5,
+        longest: params.bend?.longest ?? 0.2,
+        halvings: params.bend?.halvings ?? 5,
       },
     ],
     sites: [
@@ -40,22 +73,26 @@ export function createFishingRodArchetype(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "rod",
-          align: { y: "min" },
-          offset: { y: LONG_IMPLEMENT_DRAW_ROD_GRIP / 2 },
+          part: "handle",
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",
         aperture: shaftDiameter,
-        length: LONG_IMPLEMENT_DRAW_ROD_GRIP,
+        length: gripLength,
       },
       {
         id: "tip",
         kind: "surface",
         direction: "along",
-        at: { part: "rod", align: { y: "max" } },
+        materialPart: "rod",
+        at: {
+          part: "rod",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: 1, z: 0 } },
+          axes: "model",
+        },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

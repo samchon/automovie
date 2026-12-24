@@ -1,0 +1,189 @@
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
+
+import { layApproach } from "../internal/approach-laying/layApproach";
+
+/** Lay the way of each coordinate through solved poses. */
+export namespace AutoMovieKinematicsApproachLaying {
+  /** What is asked. */
+  export interface IProps {
+    /** The state that is there at the begin, with its rates. */
+    readonly from: IAutoMovieResolvedPose;
+
+    /**
+     * Curves that still run below the new movement, or `null`. It is added to them, so
+     * value, speed and acceleration go on without a jump where a target was shifted
+     * while the body was on its way. `from` is then the state on them at `start`.
+     */
+    readonly over: readonly IAutoMovieResolvedPieces[] | null;
+
+    /** The second of the begin. */
+    readonly start: number;
+
+    /**
+     * What is met one after the other without a hold between, in rising order of the
+     * seconds. Coordinates that a relation keeps begin a new list behind it.
+     *
+     * @minItems 1
+     */
+    readonly targets: readonly ITarget[];
+
+    /** The roots and coordinates that move. All others keep their value. */
+    readonly unknowns: readonly IUnknown[];
+
+    /** By how much the place and the attitude of a root may pass a turning point without being named. */
+    readonly tolerance: IAutoMovieTolerance;
+  }
+
+  /** What moves of one body. */
+  export interface IUnknown extends IAutoMovieResolvedPart.IUnknown {
+    /**
+     * By how much each of `coordinates` may pass a turning point without being named,
+     * in their order and each in its own unit.
+     */
+    readonly tolerances: Float64Array;
+  }
+
+  /** One pose that is met. */
+  export interface ITarget {
+    /** Its second. */
+    readonly second: number;
+
+    /**
+     * The solved pose. Its rates are the speeds with which it is passed. A target
+     * that has none leaves its speed to the movements that overlap there.
+     */
+    readonly pose: IAutoMovieResolvedPose;
+
+    /**
+     * The solved pose when half of the way is done, or `null` when the way is
+     * straight in the coordinates. The way is drawn to it by an addition that is 0
+     * at both targets, so the speed still rises and falls once.
+     */
+    readonly half: IAutoMovieResolvedPose | null;
+
+    /** The time of its movement. */
+    readonly time: ITime;
+
+    /** Coordinates that take a time of their own. */
+    readonly own: readonly IOwn[];
+
+    /** Movements of stated size that are added to the ones that are found. */
+    readonly beside: readonly IBeside[];
+  }
+
+  /** When a movement runs. */
+  export interface ITime {
+    /** The second at which it begins. It may lie before the earlier target. */
+    readonly begin: number;
+
+    /** Share of the whole movement at which it is fastest. */
+    readonly peak: number;
+
+    /**
+     * Share of the whole movement at which the target is met, or `null` when it
+     * follows from the speed.
+     */
+    readonly share: number | null;
+
+    /**
+     * Seconds in which it comes to rest when it still moves at the target, or `null`
+     * when it runs out by its own step. Only at the last target, such as a touch that
+     * leaves a coordinate little room behind it. Its acceleration then jumps there. One
+     * that has less room than others states its own, and the others go on as they were.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stop: number | null;
+  }
+
+  /** The time of one coordinate. */
+  export interface IOwn extends ITime {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate. */
+    readonly coordinate: number;
+  }
+
+  /** A movement whose size is stated. */
+  export interface IBeside {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate. */
+    readonly coordinate: number;
+
+    /** The second at which it begins. */
+    readonly begin: number;
+
+    /** The second at which it is over. */
+    readonly end: number;
+
+    /** Share of its time at which it is fastest. */
+    readonly peak: number;
+
+    /** Change of the coordinate, degrees or metres. */
+    readonly change: number;
+  }
+
+  /** The ways. */
+  export interface ILaid {
+    /** The curves of the unknowns. */
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+    /**
+     * Every root and coordinate that goes past a target or its begin, in rising order:
+     * of each body the place, the attitude and then the coordinates.
+     */
+    readonly beyond: readonly IBeyond[];
+  }
+
+  /** A root or a coordinate that goes further than it was asked. */
+  export interface IBeyond {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate, or which part of the root. */
+    readonly coordinate: number | "place" | "attitude";
+
+    /** Number of the target in `targets`, or -1 for the begin. */
+    readonly target: number;
+
+    /** The second at which it is furthest. */
+    readonly second: number;
+
+    /** How far past it, in the unit of the coordinate, metres for a place and degrees for an attitude. */
+    readonly amount: number;
+  }
+
+  /**
+   * Write one rise and one fall of the speed for each coordinate and target.
+   *
+   * Every coordinate has the value of each target at its second. The movements to
+   * the targets are added, and their sizes are found together, because one that
+   * begins early still acts on the target before it. For each coordinate that is a
+   * small system with a narrow band. A movement of stated size is added first, and
+   * the found ones make up for it, so each target is met with it. Between two targets
+   * a coordinate without such a movement does not go back on its way. One that turns at
+   * a target comes to rest there and does not pass it, although its next movement has
+   * already begun. Where a stated speed or the state at the begin lead it further, the
+   * answer says by how much. A movement that is not over at the last target goes on in
+   * the curve, so a caller that lets it run out has it already. A root turns by the
+   * shortest way.
+   *
+   * It solves no pose and looks at no relation, so what the way passes through is for
+   * others to find. Every speed at a target is met, also one against its way. Only one
+   * along its way of three times the mean speed and more is refused, with the
+   * coordinate, the target and the longest time that it admits. A changed target, second
+   * or share costs no pose.
+   */
+  export function lay(props: IProps): IAutoMovieStagingResult<ILaid> {
+    return layApproach(props);
+  }
+}

@@ -20,9 +20,10 @@ describe("validateMaterialOverlays", (): void => {
     );
   });
 
-  test("at most four overlays", (): void => {
-    assert.deepEqual(paths(Array.from({ length: 4 }, () => ({ strength: 0.5 }))), []);
-    assert.deepEqual(paths(Array.from({ length: 5 }, () => ({ strength: 0.5 }))), ["$o"]);
+  test("any number of overlays", (): void => {
+    const wall: object[] = Array.from({ length: 12 }, () => ({ strength: 0.5 }));
+    assert.deepEqual(paths(wall), []);
+    assert.deepEqual(paths([...wall, { strength: 2 }]), ["$o[12].strength"]);
   });
 
   test("strength and roughness lie in [0, 1]; factor and normal scale are nonnegative", (): void => {

@@ -3,6 +3,9 @@ import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether"
 /**
  * A length paid in by an articulation's travel: `metres - per × travel`,
  * never below zero.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanTetherDriven {
   /** The discriminant. */

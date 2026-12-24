@@ -81,48 +81,87 @@ export namespace AutoMovieArchetypeTissueBox {
    * - `slotLength`, `slotWidth`: the slot along `X` and `Z`.
    * - `tipHeight`, `tipThickness`: the tissue above the top.
    * - `mass`: the filled box.
+   *
+   * Those of {@link Lesser} follow an authored share where they are left out.
    */
-  export type Dimension = SharedDimension | "length" | "width" | "side";
+  export type Dimension =
+    | SharedDimension
+    | "length"
+    | "width"
+    | "side"
+    | Lesser;
+
+  /**
+   * The sizes an author may leave to a share of the greater ones, metres:
+   *
+   * - `stackHeight`: the tissues left in the box, `stackGap` from its boards.
+   * - `gatherWidth`: the standing tissue in the slot.
+   * - `fanWidth`: the same tissue where it spreads under and over the slot.
+   * - `tipWidth`: its tip.
+   * - `fanSway`, `tipSway`: how far the spread part and the tip stand toward `+Z`
+   *   off the slot's middle.
+   */
+  export type Lesser =
+    | "stackHeight"
+    | "stackGap"
+    | "gatherWidth"
+    | "fanWidth"
+    | "tipWidth"
+    | "fanSway"
+    | "tipSway";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TISSUE_BOX_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { rectangular: {}, cube: {} };
 
-  /** One authored carton of each kind; no product was measured for it. */
+  /**
+   * One carton of each kind for a hundred tissues. The outside and the mass of
+   * the full box are a maker's; the board, the slot and the tissue's tip are an
+   * authored choice.
+   *
+   * @reference Tork, Soft Facial Tissues White 140280,
+   *   https://www.torkglobal.com/gb/en/product/140280: the flat box 225 x 115 x
+   *   52 mm and 162.58 g gross.
+   * @reference Tork, Soft Facial Tissue Cube Box White 140278,
+   *   https://www.torkglobal.com/gb/en/product/140278: the cube 111 x 111 x 124
+   *   mm and 161.58 g gross.
+   */
   export const REFERENCE: Readonly<{
     rectangular: Readonly<Record<SharedDimension | "length" | "width", number>>;
     cube: Readonly<Record<SharedDimension | "side", number>>;
   }> = {
     rectangular: {
-      length: 0.24,
-      width: 0.12,
-      height: 0.075,
+      length: 0.225,
+      width: 0.115,
+      height: 0.052,
       wallThickness: 0.002,
       slotLength: 0.13,
       slotWidth: 0.025,
       tipHeight: 0.04,
       tipThickness: 0.001,
-      mass: 0.2,
+      mass: 0.16258,
     },
     cube: {
-      side: 0.115,
-      height: 0.13,
+      side: 0.111,
+      height: 0.124,
       wallThickness: 0.002,
       slotLength: 0.06,
       slotWidth: 0.03,
       tipHeight: 0.04,
       tipThickness: 0.001,
-      mass: 0.15,
+      mass: 0.16158,
     },
   };
 
   /** Source position and optional scene ID of any kind. */
-  export interface IShared extends Record<SharedDimension, number> {
+  export interface IShared
+    extends Record<SharedDimension, number>,
+      Partial<Record<Lesser, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

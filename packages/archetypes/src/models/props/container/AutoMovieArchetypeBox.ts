@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BOX_BUILD } from "../../../internal/container-geometry/BOX_BUILD";
 import { BOX_LOAD } from "../../../internal/container-geometry/BOX_LOAD";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../../internal/container-geometry/createBoxArchetype";
@@ -16,8 +17,8 @@ export namespace AutoMovieArchetypeBox {
    * The box's width is along +X and its bottom is at y = 0. With `sideHandles:
    * true`, two round bars run along the depth at half height, with mounts that
    * join them to the carton. The `left` and `right` affordances sit at the bar
-   * centres. The default places those affordances on the carton walls and uses a
-   * single box collider.
+   * centres. The default places those affordances on the carton walls. The
+   * carton is hollow and taped shut unless `flaps` open it.
    *
    * @param params Load, fixed dimensions, and whether to add round side handles.
    * @param seed Optional stream identity for a surrounding composition.
@@ -33,7 +34,10 @@ export namespace AutoMovieArchetypeBox {
     return createBoxArchetype(params, seed);
   }
 
-  /** Authored payload limit of this carton design, kilograms. */
+  /**
+   * An authored payload rating, kilograms, for the `rating` of a carton whose
+   * maker gives none.
+   */
   export const LOAD: number = BOX_LOAD;
 
   /**
@@ -73,9 +77,11 @@ export namespace AutoMovieArchetypeBox {
    *
    * - `width`, `height`, `depth`: along `+X`, `+Y` and `+Z`.
    * - `mass`: the empty carton, kilograms.
-   * - `load`: the contents, kilograms.
-   * - `board`, `minorReach`: with flaps, the board's thickness and how far the
-   *   side flaps reach over the top.
+   * - `load`: the contents, kilograms, filling a carton that is taped shut and
+   *   lying on the floor of one with flaps.
+   * - `rating`: the most the carton may hold, kilograms.
+   * - `board`: the board's thickness.
+   * - `minorReach`: with flaps, how far the side ones reach over the top.
    */
   export type Dimension =
     | "width"
@@ -83,6 +89,7 @@ export namespace AutoMovieArchetypeBox {
     | "depth"
     | "mass"
     | "load"
+    | "rating"
     | "board"
     | "minorReach";
 
@@ -99,27 +106,65 @@ export namespace AutoMovieArchetypeBox {
     minorReach: number;
   }
 
+  /** How a carton is made, metres. */
+  export interface IBuild {
+    /** Thickness of the corrugated board; {@link IFlaps.board} wins over it. */
+    board: number;
+
+    /** The round bar and mounts of each side that `sideHandles` adds. */
+    bar: IBar;
+  }
+
+  /** A side handle, metres. */
+  export interface IBar {
+    /** Radius of the bar. */
+    radius: number;
+
+    /** Its length between the mounts. */
+    length: number;
+
+    /** Distance of its axis from the wall. */
+    stand: number;
+
+    /** Radius of each mount. */
+    mount: number;
+  }
+
+  /** The build of a carton whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = BOX_BUILD;
+
   /** Box dimensions, load and the optional supported side handles. */
   export interface IParams
     extends Record<"width" | "height" | "depth" | "mass", number> {
     location: IAutoMovieCompilerLocation;
 
     /**
-     * Adds the four hinged top flaps, which make the carton hollow and close its
-     * top at its height. Absent, the carton is one solid with no flaps.
+     * Adds the four hinged top flaps, which close the top at the carton's height.
+     * Absent, a board closes the top and nothing opens it.
      */
     flaps?: IFlaps;
     /** Scene model id. Uses `box` when omitted. */
     id?: string;
 
-    /** Added contents, from zero to 25 kilograms. The default is zero. */
+    /**
+     * Added contents, kilograms. Absent, the carton is empty and publishes no
+     * load.
+     */
     load?: number;
 
     /**
-     * Add a round 36 mm-diameter handle supported by two mounts on each side.
-     * The grip is centred along 220 mm of the bar. The default is false and
-     * preserves the side-wall contacts.
+     * The payload the carton's maker rates it for, kilograms. A heavier `load` is
+     * refused. Absent, nothing limits the load.
+     */
+    rating?: number;
+
+    /**
+     * Add a round handle of {@link IBuild.bar} supported by two mounts on each
+     * side. The default is false and preserves the side-wall contacts.
      */
     sideHandles?: boolean;
+
+    /** What the carton is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 }

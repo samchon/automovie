@@ -1,0 +1,103 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { LANDMINE_UNITS } from "../../internal/strength-equipment/LANDMINE_UNITS";
+import { createLandmine } from "../../internal/strength-equipment/createLandmine";
+
+/** A pivot on the floor that holds one end of a barbell. */
+export namespace AutoMovieArchetypeLandmine {
+  /**
+   * Declares one landmine standing on the floor over the origin.
+   *
+   * The barbell's `endLeft` or `endRight` is set in `sleeve`, and the bar then runs
+   * toward `-Z`, where the lifter stands and faces `+Z`. The bar swings to
+   * either side, rises and turns about its own axis. A higher `pivot` makes the
+   * kind that hangs on a rack's post.
+   *
+   * @param params The landmine's own measures.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeLandmine.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeLandmine.Affordance,
+    AutoMovieArchetypeLandmine.Dimension
+  > {
+    return createLandmine(params, seed);
+  }
+
+  /**
+   * The affordance ids:
+   *
+   * - `swing`: the tube about the upright axis, degrees to either side. A positive
+   *   turn takes the bar's far end toward `-X`.
+   * - `lift`: the tube about its level pin, degrees; 0 is level, a positive turn
+   *   raises the far end and a negative one lowers it to the floor.
+   * - `spin`: the bar about its own axis, without limit.
+   * - `sleeve`: the closed end of the tube, `+Y` into it, as the end of a bar meets
+   *   it.
+   */
+  export type Affordance = "swing" | "lift" | "spin" | "sleeve";
+
+  /** Every dimension, described at the parameters. */
+  export type Dimension =
+    | "plate" | "plateThickness" | "pivot" | "stem" | "arm"
+    | "bore" | "outer" | "depth" | "swing" | "raise" | "lower" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = LANDMINE_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One landmine. Lengths are in metres and angles in degrees. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `landmine` when absent. */
+    id?: string;
+
+    /** Side of the square plate it stands on. */
+    plate: number;
+
+    /** Thickness of the plate. */
+    plateThickness: number;
+
+    /** From the floor to the pin the tube rises on. */
+    pivot: number;
+
+    /** Diameter of the post and of the arm. */
+    stem: number;
+
+    /** From the pin to the closed end of the tube. */
+    arm: number;
+
+    /** Inner diameter of the tube, which a bar's sleeve goes into. */
+    bore: number;
+
+    /** Outer diameter of the tube. */
+    outer: number;
+
+    /** How deep a bar goes in. */
+    depth: number;
+
+    /** Greatest swing to either side. */
+    swing: number;
+
+    /** Greatest angle of the bar above level. */
+    raise: number;
+
+    /** Greatest angle of the bar below level. */
+    lower: number;
+
+    /** The whole landmine, kilograms. */
+    mass: number;
+  }
+}

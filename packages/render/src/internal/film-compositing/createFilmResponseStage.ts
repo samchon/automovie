@@ -30,7 +30,6 @@ export function createFilmResponseStage(): IFilmResponseStage {
   const medium: IFilmMediumPass = createFilmMediumPass();
   const step: THREE.Vector2 = new THREE.Vector2();
   const weights: number[] = new Array<number>(32).fill(0);
-  const glareWeights: THREE.Vector3 = new THREE.Vector3();
   const response: THREE.Matrix3 = new THREE.Matrix3();
   const slope: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
   const offset: THREE.Vector3 = new THREE.Vector3();
@@ -60,15 +59,19 @@ export function createFilmResponseStage(): IFilmResponseStage {
     uWeights: { value: weights },
     uRadius: { value: 0 },
   });
+  const gather: THREE.RawShaderMaterial = material(
+    FILM_RESPONSE_SHADERS.gather,
+    { tSource: { value: null }, uWeight: { value: 0 } },
+  );
+  gather.blendEquation = THREE.AddEquation;
+  gather.blendSrc = THREE.OneFactor;
+  gather.blendDst = THREE.OneFactor;
   const final: THREE.RawShaderMaterial = material(
     FILM_RESPONSE_SHADERS.final,
     {
       tLinear: { value: null },
       tDepth: { value: null },
-      tGlare0: { value: null },
-      tGlare1: { value: null },
-      tGlare2: { value: null },
-      uGlareWeights: { value: glareWeights },
+      tGlare: { value: null },
       uGlareStrength: { value: 0 },
       uResponse: { value: response },
       uCurve: { value: 0 },
@@ -80,6 +83,19 @@ export function createFilmResponseStage(): IFilmResponseStage {
       uPower: { value: power },
       uSaturation: { value: 1 },
       uAlpha: { value: 0 },
+      uBlock: { value: 1 },
+      uLinear: { value: 0 },
+      uDither: { value: 0 },
+      uLook: { value: 0 },
+      uLookStops: { value: new THREE.Vector2(0, 1) },
+      tCurves: { value: null },
+      uCurves: { value: 0 },
+      uCurvesMinimum: { value: new THREE.Vector3() },
+      uCurvesMaximum: { value: new THREE.Vector3(1, 1, 1) },
+      tLattice: { value: null },
+      uLattice: { value: 0 },
+      uLatticeMinimum: { value: new THREE.Vector3() },
+      uLatticeMaximum: { value: new THREE.Vector3(1, 1, 1) },
     },
   );
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
@@ -94,18 +110,19 @@ export function createFilmResponseStage(): IFilmResponseStage {
   blank.needsUpdate = true;
   return {
     targets: null,
+    look: null,
     blank,
     quad,
     frame,
     camera,
     downsample,
     blur,
+    gather,
     final,
     sum,
     medium,
     step,
     weights,
-    glareWeights,
     response,
     slope,
     offset,

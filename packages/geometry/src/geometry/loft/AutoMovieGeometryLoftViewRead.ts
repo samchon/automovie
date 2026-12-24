@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
-  IAutoMovieLoftViewSource,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftViewRead";
+import type { IAutoMovieLoftViewRead } from "./IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
 
 /**
  * Original scalar values and qualified physical jets for native view

@@ -28,6 +28,17 @@ describe("reserveRenderOutput", () => {
     });
   });
 
+  test("stops with the cause when the output's folder cannot be claimed", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const staging: string = await fs.mkdtemp(path.join(root, ".render-"));
+      const missing: string = path.join(root, "missing", ".render-publish");
+      await assert.rejects(
+        reserveRenderOutput(staging, missing, "out", 0),
+        /Could not reserve out within 0 ms: ENOENT/u,
+      );
+    });
+  });
+
   test("refuses a reservation held by a live process and leaves its ticket in place", async () => {
     await withRoot(async (root: string, reservation: string): Promise<void> => {
       await fs.mkdir(reservation);

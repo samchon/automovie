@@ -39,6 +39,12 @@ describe("MotionInventory.templates", () => {
     assert.deepEqual(wrong, []);
   });
 
+  // A name bound twice would play whichever template was declared last.
+  test("binds no name twice", () => {
+    const names: string[] = MotionInventory.actions.map(({ name }) => name);
+    assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), []);
+  });
+
   test("each template and set of fixed inputs has one gallery name", () => {
     const variants: Map<string, MotionInventory.IBinding[]> = new Map();
     for (const binding of MotionInventory.templates.values()) {
@@ -73,6 +79,32 @@ describe("MotionInventory.templates", () => {
     assert.ok(kiss.bind({ ...timing, target: { type: "site", entity: "b", site: "cheekLeft" } }).success);
     for (const input of [{ partner: "b" }, { target: { type: "site" } }, { target: null }])
       assert.ok(!kiss.bind({ ...timing, ...input }).success);
+  });
+
+  test("names the input a saved strike, pour or stage prop owes, and takes one that has it", () => {
+    for (const [name, params, field] of [
+      ["closeStrike", { technique: "horizontalElbow" }, "at"],
+      ["footStrike", { technique: "side" }, "at"],
+      ["pour", { source: "jug", target: "cup" }, "timing"],
+      ["stageProp", { prop: "fixture" }, "beat"],
+    ] as const) {
+      const bound = MotionInventory.templates.get(name)!.bind(params);
+      assert.ok(!bound.success, name);
+      assert.deepEqual(
+        bound.errors.map((error) => error.domain === "constraint" ? error.path : error.domain), [`params.${field}`], name,
+      );
+    }
+    const fist = { fist: { type: "site", site: "chin" } };
+    const guards = { lead: fist, rear: fist };
+    const missed = { at: { kind: "none" }, body: { type: "entered", props: {} } };
+    for (const [name, params] of [
+      ["footStrike", { ...missed, technique: "side" }],
+      ["stageProp", { beat: "linked", prop: "fixture" }],
+      ["jab", { ...missed, gloves: { left: guards, right: guards } }],
+    ] as const) {
+      const bound = MotionInventory.templates.get(name)!.bind(params);
+      assert.ok(bound.success, `${name}: ${JSON.stringify(bound.success ? null : bound.errors)}`);
+    }
   });
 
   test("plays an agreed action under the program its partners look for", () => {

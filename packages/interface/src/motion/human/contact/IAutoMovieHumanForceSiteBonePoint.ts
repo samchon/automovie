@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 
-/** A force applied at one point fixed in a humanoid bone's frame. */
+/**
+ * A force applied at one point fixed in a humanoid bone's frame.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieHumanForceSiteBonePoint {
   /** Discriminant of the bone-point site. */
   type: "bone";

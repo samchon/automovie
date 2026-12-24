@@ -1,5 +1,2 @@
-/**
- * A blade's thickness at the guard, metres: an estimate, not read at a
- * source.
- */
+/** Authored thickness of a blade at the guard, metres. */
 export const SWORD_THICKNESS: number = 0.005;

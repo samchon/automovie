@@ -4,6 +4,7 @@ import { DELIVERY_MEDIA } from "./DELIVERY_MEDIA";
 import { classifyDeliveryInterval } from "./classifyDeliveryInterval";
 import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 import { deliveryCoversFilm } from "./deliveryCoversFilm";
+import { deliveryDetectorJudges } from "./deliveryDetectorJudges";
 import { deliveryDurationAtLeast } from "./deliveryDurationAtLeast";
 import { deliveryLoudnessFindings } from "./deliveryLoudnessFindings";
 import { deliveryOutputFrame } from "./deliveryOutputFrame";
@@ -13,13 +14,17 @@ import { validDeliveryRatio } from "./validDeliveryRatio";
 import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
 
 /**
- * Checks the decoded presentation's black, frozen and silent intervals.
+ * Checks the intervals each detector found in the decoded presentation, such as
+ * black, frozen and silent ones. An allowance for a detector without thresholds
+ * throws, and an observation of one is invalid.
  *
- * Each interval is classified: inside an authored allowance it is intentional;
- * where the encoder's own input (the drawn frames or the padded soundtrack,
- * measured the same way) shows the same condition it was drawn; elsewhere
- * encoding introduced it, or, without complete reference evidence, it stays
- * unclassified. Unexpected and unclassified intervals always block; drawn ones
+ * Each interval is compared with the encoder's own input (the drawn frames or
+ * the padded soundtrack, measured the same way). Where the input does not show
+ * the condition, encoding introduced it, and an authored allowance does not
+ * cover it. Where the input shows it, it is intentional inside an allowance and
+ * drawn outside one. An input that could not be measured leaves its medium's
+ * intervals unclassified; without any input to compare, an allowance alone
+ * decides. Unexpected and unclassified intervals always block; drawn ones
  * block unless the production waives authored approval. When the commission
  * carries loudness targets, the decoded audio's measured integrated loudness
  * must lie within the tolerance of the target and its true peak at or under
@@ -44,22 +49,22 @@ export function auditDeliveryContent(
   )
     throw new Error("Invalid delivery artifact identity or commissioned clock");
 
-  for (const threshold of [
-    thresholds.black.minimumDuration,
-    thresholds.frozen.minimumDuration,
-    thresholds.silence.minimumDuration,
-  ])
-    if (!validDeliveryTimestamp(threshold) || threshold.ticks < 0)
+  for (const settings of Object.values(thresholds)) {
+    const { minimumDuration, levels } = settings;
+    if (!validDeliveryTimestamp(minimumDuration) || minimumDuration.ticks < 0)
       throw new Error("Invalid delivery detector duration");
-
-  for (const threshold of [
-    thresholds.black.minimumPictureRatio,
-    thresholds.black.maximumPixelThreshold,
-    thresholds.frozen.maximumMeanDifference,
-    thresholds.silence.maximumAmplitude,
-  ])
-    if (threshold < 0 || threshold > 1)
-      throw new Error("Invalid delivery detector threshold");
+    for (const level of [
+      ...Object.values(settings),
+      ...Object.values(levels ?? {}),
+    ])
+      if (typeof level === "number" && !(level >= 0 && level <= 1))
+        throw new Error("Invalid delivery detector threshold");
+  }
+  for (const { detector } of expected.allowances ?? [])
+    if (!Object.hasOwn(thresholds, detector))
+      throw new Error(
+        `A delivery allowance names the detector "${detector}", which has no thresholds; they name ${Object.keys(thresholds).join(", ")}`,
+      );
 
   if (expected.loudness !== undefined && expected.loudness.toleranceLu < 0)
     throw new Error("Invalid delivery loudness targets");
@@ -77,11 +82,15 @@ export function auditDeliveryContent(
   const findings: IAutoMovieDeliveryContentAudit.IFinding[] = [];
   for (const media of DELIVERY_MEDIA) {
     const stream = streams[media];
-    const drawn = deliveryReferenceWindows(
-      media,
-      props.reference?.[media],
-      filmEnd,
-    );
+    const drawn =
+      props.reference?.[media] === undefined
+        ? undefined
+        : deliveryReferenceWindows(
+            media,
+            props.reference[media],
+            filmEnd,
+            thresholds,
+          );
     const required = media === "video" || expected.audioRequired;
     if (!stream.success && stream.type === "missing") {
       if (required)
@@ -118,7 +127,7 @@ export function auditDeliveryContent(
       const { detector, start } = observation;
       const end = observation.end ?? stream.end;
       if (
-        (detector === "silence") !== (media === "audio") ||
+        !deliveryDetectorJudges(detector, media, thresholds) ||
         !validDeliveryTimestamp(start) ||
         !validDeliveryTimestamp(end) ||
         start.ticks < 0 ||
@@ -136,7 +145,7 @@ export function auditDeliveryContent(
       }
       const usableEnd =
         compareDeliveryTimestamps(end, filmEnd) > 0 ? filmEnd : end;
-      const minimum = thresholds[detector].minimumDuration;
+      const minimum = thresholds[detector]!.minimumDuration;
       if (
         compareDeliveryTimestamps(start, usableEnd) >= 0 ||
         !deliveryDurationAtLeast(start, usableEnd, minimum)
@@ -145,8 +154,10 @@ export function auditDeliveryContent(
 
       for (const piece of classifyDeliveryInterval(
         { start, end: usableEnd },
-        allowances[detector],
-        drawn?.[detector] ?? null,
+        allowances.get(detector) ?? [],
+        drawn === undefined || drawn === null
+          ? drawn
+          : (drawn.get(detector) ?? []),
       )) {
         if (
           piece.outcome !== "intentional" &&

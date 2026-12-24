@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { trackResidual } from "./trackResidual";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
 
@@ -22,6 +23,7 @@ export function measureDeliveryRetiming(
   sample: (time: number) => number[] | IAutoMovieExportError,
 ): IAutoMovieExportError | null {
   const width: number = track.width;
+  const turns: boolean = DELIVERY_PROPERTIES[track.channel.path].measure === "turn";
   const actual: number[] = new Array<number>(width);
   const expected: number[] | undefined = track.channel.interpolation === "sampled"
     ? undefined
@@ -50,14 +52,14 @@ export function measureDeliveryRetiming(
         : (instant - from) / (to - from);
       const left: number[] = track.keys.get(source[l]!)!;
       const right: number[] = track.keys.get(source[r]!)!;
-      if (track.channel.path === "rotation")
+      if (turns)
         interpolate(expected, quaternion(left, 0), quaternion(right, 0), sourceRatio);
       else for (let axis: number = 0; axis < width; ++axis)
         expected[axis] =
           left[axis]! + sourceRatio * (right[axis]! -
           left[axis]!);
     }
-    if (track.channel.path === "rotation")
+    if (turns)
       interpolate(actual, quaternion(data, 4 * previous), quaternion(data, 4 * next), targetRatio);
     else for (let axis: number = 0; axis < width; ++axis) {
       const x: number = data[width * previous + axis]!;

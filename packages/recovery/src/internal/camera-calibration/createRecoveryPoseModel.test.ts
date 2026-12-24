@@ -24,7 +24,14 @@ describe("createRecoveryPoseModel", (): void => {
     );
   });
 
-  test("refuses a nonunit translation", (): void => {
-    assert.throws(() => createRecoveryPoseModel({ ...chart.pose, translation: [2, 0, 0] }, chart.first, chart.second));
+  test("takes the direction of a translation of any length", (): void => {
+    assert.deepEqual(
+      createRecoveryPoseModel({ ...chart.pose, translation: [2, 0, 0] }, chart.first, chart.second),
+      createRecoveryPoseModel({ ...chart.pose, translation: [1, 0, 0] }, chart.first, chart.second),
+    );
+    assert.throws(
+      () => createRecoveryPoseModel({ ...chart.pose, translation: [0, 0, 0] }, chart.first, chart.second),
+      { termination: "singular" },
+    );
   });
 });

@@ -11,6 +11,10 @@ import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMo
  * it, so the same checks run on a performance, on a recorded clip replayed
  * through forward kinematics, or on a motion a test builds by hand to prove a
  * check catches a defect.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanAuditMotion {
   /** The motion's length, film seconds. */

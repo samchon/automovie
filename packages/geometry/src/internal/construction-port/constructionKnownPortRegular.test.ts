@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 import { constructionKnownPortRegular } from "./constructionKnownPortRegular";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("constructionKnownPortRegular", () => {
   const jet = (u: [number, number, number], v: [number, number, number]): IAutoMovieSolidSurface.IJet => ({

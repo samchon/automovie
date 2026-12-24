@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieCapturePlanRequest,
-  IAutoMovieInspectionColorAssignment,
-  IAutoMovieInspectionRequest,
-} from "@automovie/interface";
+import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import {
   useMemo,
   useState,
@@ -12,113 +8,82 @@ import {
   type SetStateAction,
 } from "react";
 
-import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorPathNode } from "../../../inspector/IAutoMovieViewerInspectorPathNode";
+import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
+import { buildInspectorPathTree } from "../../inspection/buildInspectorPathTree";
+import type { IInspectorPathOperation } from "../IInspectorPathOperation";
+import { INSPECTOR_PATH_OPERATIONS } from "../INSPECTOR_PATH_OPERATIONS";
+import { styleInspectorValues } from "../styleInspectorValues";
+import { InspectorPathColor } from "./InspectorPathColor";
+import { InspectorPathColorReset } from "./InspectorPathColorReset";
+import { InspectorPathSwitch } from "./InspectorPathSwitch";
 
 /**
- * Selection: the subject's identity paths as a tree, with select, hide, label and colour per path.
+ * Selection: the subject's identity paths as a tree, with one column for each operation on a path.
  *
- * A header names the four columns. Each node edits the request by its pattern, the one that selects the node and its subtree: a checkbox puts the pattern in or takes it out of `parts`, `hide` or `label`, and the colour input gives it a `color` pair, which the clear button takes back. A node is checked when its own pattern is in the list, so a pattern typed in the address that matches several nodes checks none of them, and stays in the request. The empty path has no pattern and only a name.
+ * A header names the columns. Each node's controls edit the request for that path itself, whatever its name holds; a pattern typed in the address that matches the node half ticks it and stays in the request. A path that several objects share says how many, since its controls take them all.
  *
  * A node with children is folded until opened, with the number of paths under it, so a figure's dozens of bones do not fill the panel. Its disclosure button, between the controls and the name, opens and folds it and states whether it is open; it sits beside the controls, never around them, so no control is nested in another. The filter keeps the nodes whose path contains the typed text, with their ancestors, and opens them; while it does, their disclosure buttons are disabled.
  */
 export function InspectorSelectionPanel(
-  props: IProps,
+  props: IInspectorSelectionPanelProps,
 ): JSX.Element {
+  const { facts, request, dispatch }: IAutoMovieViewerInspectorPanel.IContext =
+    props.context;
   const tree: IAutoMovieViewerInspectorPathNode[] = useMemo(
     (): IAutoMovieViewerInspectorPathNode[] =>
-      AutoMovieViewerInspector.buildPathTree(props.paths),
-    [props.paths],
+      buildInspectorPathTree(facts?.paths ?? []),
+    [facts],
   );
   const [filter, setFilter]: [string, Dispatch<SetStateAction<string>>] =
     useState<string>("");
   const needle: string = filter.trim().toLowerCase();
   return (
-    <div>
+    <div
+      style={styleInspectorValues({
+        "--am-columns": INSPECTOR_PATH_OPERATIONS.length,
+      })}
+    >
       <input
         type="search"
+        className="am-search am-gap"
         aria-label="Filter paths"
         placeholder="Filter paths"
         value={filter}
-        style={{ width: "100%", boxSizing: "border-box", marginBottom: 6 }}
         onChange={(event: ChangeEvent<HTMLInputElement>): void =>
           setFilter(event.target.value)
         }
       />
-      <div
-        aria-hidden="true"
-        style={{
-          display: "flex",
-          fontSize: 11,
-          color: "#555",
-          borderBottom: "1px solid #ccc",
-          marginBottom: 2,
-        }}
-      >
-        {["Select", "Hide", "Label", "Colour"].map(
-          (name: string): JSX.Element => (
-            <span
-              key={name}
-              title={name}
-              style={{
-                width: COLUMN,
-                overflow: "hidden",
-                textAlign: "center",
-                writingMode: "vertical-rl",
-                transform: "rotate(180deg)",
-                height: 40,
-              }}
-            >
-              {name}
+      <div aria-hidden="true" className="am-row am-head">
+        {INSPECTOR_PATH_OPERATIONS.map(
+          ({ field, label }: IInspectorPathOperation): JSX.Element => (
+            <span key={field} className="am-column">
+              {label}
             </span>
           ),
         )}
-        <span style={{ alignSelf: "flex-end", paddingLeft: 6 }}>Path</span>
+        <span>Path</span>
       </div>
-      <ul style={{ listStyle: "none", paddingLeft: 0, margin: 0 }}>
-        {tree.map((node: IAutoMovieViewerInspectorPathNode): JSX.Element | null =>
-          shown(node, needle) ? (
-            <Row
-              key={node.path}
-              node={node}
-              needle={needle}
-              inspection={props.request.inspection}
-              dispatch={props.dispatch}
-            />
-          ) : null,
-        )}
-      </ul>
+      <Nodes
+        nodes={tree}
+        depth={0}
+        colorsOf={facts?.colorsOf ?? COLOURLESS}
+        {...{ needle, request, dispatch }}
+      />
     </div>
   );
 }
 
-interface IProps {
-  /**
-   * The request shown.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /**
-   * The subject's identity paths in scene order.
-   */
-  paths: readonly string[];
-
-  /**
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+interface IInspectorSelectionPanelProps {
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
 }
 
-/**
- * The width of each of the three checkbox columns and the colour column, pixels.
- */
-const COLUMN: number = 22;
-
-/**
- * The width of the disclosure button before a name, pixels.
- */
-const DISCLOSURE: number = 16;
+/** No path has a colour before the subject is ready. */
+const COLOURLESS: IAutoMovieViewerInspectorScene.IFacts["colorsOf"] =
+  (): null => null;
 
 /**
  * Whether a node or any node under it matches the filter.
@@ -147,144 +112,110 @@ function count(node: IAutoMovieViewerInspectorPathNode): number {
   );
 }
 
+/** The nodes at one place of the tree that the filter keeps. */
+function Nodes(
+  props: IRowsProps & {
+    readonly nodes: readonly IAutoMovieViewerInspectorPathNode[];
+  },
+): JSX.Element {
+  const { nodes, ...rest }: typeof props = props;
+  return (
+    <ul className="am-plain">
+      {nodes.map((node: IAutoMovieViewerInspectorPathNode): JSX.Element | null =>
+        shown(node, props.needle) ? (
+          <Row key={node.path} node={node} {...rest} />
+        ) : null,
+      )}
+    </ul>
+  );
+}
+
 /**
  * One node with its controls and, folded until opened, its children.
  */
-function Row(props: IRowProps): JSX.Element {
-  const { node, needle, inspection, dispatch }: typeof props = props;
+function Row(
+  props: IRowsProps & { readonly node: IAutoMovieViewerInspectorPathNode },
+): JSX.Element {
+  const { node, ...rest }: typeof props = props;
+  const { needle, request, dispatch }: IRowsProps = rest;
   const [open, setOpen]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(false);
-  const pattern: string | null = node.pattern;
-  const color: IAutoMovieInspectionColorAssignment | undefined =
-    pattern === null
-      ? undefined
-      : inspection.color.find(
-          (entry: IAutoMovieInspectionColorAssignment): boolean =>
-            entry.pattern === pattern,
-        );
   const label: string = node.name === "" ? "(unnamed)" : node.name;
 
   // A filter opens every node it keeps, so the matches are seen.
   const expanded: boolean = open || needle !== "";
-  function toggle(
-    type: IAutoMovieViewerInspectorAction.IToggle["type"],
-    list: readonly string[],
-  ): JSX.Element {
-    return (
-    <input
-      type="checkbox"
-      aria-label={`${type} ${label}`}
-      disabled={pattern === null}
-      checked={pattern !== null && list.includes(pattern)}
-      style={{ width: COLUMN - 8, margin: "0 4px" }}
-      onChange={(event: ChangeEvent<HTMLInputElement>): void => {
-        if (pattern !== null)
-          dispatch({ type, pattern, on: event.target.checked });
-      }}
-    />
-  );
-  }
-  // A node with children has a disclosure button between its controls and
-  // its name, beside them rather than around them, so no control sits inside
-  // another; a leaf keeps the button's width, so the names stay aligned.
   const leaf: boolean = node.children.length === 0;
-  const disclosure: JSX.Element = leaf ? (
-    <span style={{ display: "inline-block", width: DISCLOSURE }} />
-  ) : (
-    <button
-      type="button"
-      aria-expanded={expanded}
-      aria-label={`${label}, ${count(node)} paths`}
-      title={needle === "" ? undefined : "Opened by the filter"}
-      disabled={needle !== ""}
-      style={{
-        width: DISCLOSURE,
-        padding: 0,
-        border: 0,
-        background: "none",
-        cursor: "pointer",
-      }}
-      onClick={(): void => setOpen(!open)}
-    >
-      {expanded ? "▾" : "▸"}
-    </button>
-  );
-  const controls: JSX.Element = (
-    <span
-      style={{
-        whiteSpace: "nowrap",
-        display: "inline-flex",
-        alignItems: "center",
-      }}
-    >
-      {toggle("select", inspection.parts)}
-      {toggle("hide", inspection.hide)}
-      {toggle("label", inspection.label)}
-      <input
-        type="color"
-        aria-label={`colour ${label}`}
-        disabled={pattern === null}
-        value={`#${(color?.color ?? 0x808080).toString(16).padStart(6, "0")}`}
-        style={{ width: COLUMN - 4, height: 16, padding: 0, border: 0 }}
-        onChange={(event: ChangeEvent<HTMLInputElement>): void => {
-          if (pattern !== null)
-            dispatch({
-              type: "color",
-              pattern,
-              color: Number.parseInt(event.target.value.slice(1), 16),
-            });
-        }}
-      />
-      {color === undefined || pattern === null ? null : (
-        <button
-          type="button"
-          aria-label={`clear the colour of ${label}`}
-          onClick={(): void =>
-            dispatch({ type: "color", pattern, color: null })
-          }
-        >
-          x
-        </button>
-      )}
-      {disclosure}
-      <span style={{ fontWeight: node.drawn ? "normal" : "bold" }}>
-        {label}
-      </span>
-      {leaf ? null : (
-        <span aria-hidden="true" style={{ color: "#666", fontSize: 11 }}>
-          {" "}
-          {count(node)}
-        </span>
-      )}
-    </span>
-  );
-  if (leaf) return <li>{controls}</li>;
   return (
     <li>
-      {controls}
-      {expanded ? (
-        <ul style={{ listStyle: "none", paddingLeft: 14, margin: 0 }}>
-          {node.children.map(
-            (child: IAutoMovieViewerInspectorPathNode): JSX.Element | null =>
-              shown(child, needle) ? (
-                <Row
-                  key={child.path}
-                  node={child}
-                  needle={needle}
-                  inspection={inspection}
-                  dispatch={dispatch}
-                />
-              ) : null,
+      <div className="am-row">
+        {INSPECTOR_PATH_OPERATIONS.map(
+          (operation: IInspectorPathOperation): JSX.Element =>
+            operation.kind === "switch" ? (
+              <InspectorPathSwitch
+                key={operation.field}
+                {...{ operation, node, request, dispatch }}
+              />
+            ) : (
+              <InspectorPathColor
+                key={operation.field}
+                colors={props.colorsOf(node.path)}
+                {...{ operation, node, request, dispatch }}
+              />
+            ),
+        )}
+        <span
+          className="am-name"
+          style={styleInspectorValues({ "--am-depth": props.depth })}
+        >
+          {leaf ? (
+            // It keeps the button's width, so the names stay aligned.
+            <span className="am-disclosure" />
+          ) : (
+            <button
+              type="button"
+              className="am-disclosure"
+              aria-expanded={expanded}
+              aria-label={`${label}, ${count(node)} paths`}
+              title={needle === "" ? undefined : "Opened by the filter"}
+              disabled={needle !== ""}
+              onClick={(): void => setOpen(!open)}
+            >
+              {expanded ? "▾" : "▸"}
+            </button>
           )}
-        </ul>
-      ) : null}
+          <span className="am-path" data-drawn={node.drawn ? "" : undefined}>
+            {label}
+            {node.objects > 1 ? ` (${node.objects} objects)` : null}
+          </span>
+          {leaf ? null : (
+            <span aria-hidden="true" className="am-muted">
+              {" "}
+              {count(node)}
+            </span>
+          )}
+          <InspectorPathColorReset {...{ node, request, dispatch }} />
+        </span>
+      </div>
+      {leaf || !expanded ? null : (
+        <Nodes {...rest} nodes={node.children} depth={props.depth + 1} />
+      )}
     </li>
   );
 }
 
-interface IRowProps {
-  node: IAutoMovieViewerInspectorPathNode;
-  needle: string;
-  inspection: IAutoMovieInspectionRequest;
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+interface IRowsProps {
+  /** How many nodes these are beneath. */
+  readonly depth: number;
+
+  /** The filter's text in lower case. */
+  readonly needle: string;
+
+  /** The request shown. */
+  readonly request: IAutoMovieCapturePlanRequest;
+
+  /** The colours a path has by itself. */
+  readonly colorsOf: IAutoMovieViewerInspectorScene.IFacts["colorsOf"];
+
+  /** Where edits go. */
+  readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }

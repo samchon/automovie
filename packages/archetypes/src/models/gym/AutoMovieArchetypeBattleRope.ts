@@ -1,0 +1,106 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { BATTLE_ROPE_UNITS } from "../../internal/strength-equipment/BATTLE_ROPE_UNITS";
+import { createBattleRope } from "../../internal/strength-equipment/createBattleRope";
+
+/** A heavy rope round an anchor, whose two ends are whipped by the hands. */
+export namespace AutoMovieArchetypeBattleRope {
+  /**
+   * Declares one rope with its anchor on the origin line and its halves lying on
+   * the floor toward `-Z`.
+   *
+   * The user stands behind the handles at `-Z` and faces `+Z`. Each handle goes
+   * anywhere its half of the rope reaches: three hinges turn the half about the
+   * anchor, and `leftDraw` or `rightDraw` brings the handle nearer or farther.
+   *
+   * @param params The rope's own measures and how it is laid.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeBattleRope.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeBattleRope.Affordance,
+    AutoMovieArchetypeBattleRope.Dimension
+  > {
+    return createBattleRope(params, seed);
+  }
+
+  /**
+   * The affordance ids, the left ones at `+X`:
+   *
+   * - `anchor`: the bend of the rope, which goes round a post or a weight.
+   * - `leftSwing`, `rightSwing`: the turn of each half about the vertical through
+   *   its side of the anchor, degrees, positive counterclockwise from above.
+   * - `leftAim`, `rightAim`: the lift of each half, degrees, positive upward.
+   * - `leftTwist`, `rightTwist`: the turn of each half about its length, degrees.
+   * - `leftDraw`, `rightDraw`: how far a handle has come toward the anchor, metres; a
+   *   negative value takes up the slack until the half is taut.
+   * - `leftGrip`, `rightGrip`: the handles.
+   */
+  export type Affordance =
+    | "anchor"
+    | "leftSwing" | "leftAim" | "leftTwist" | "leftDraw" | "leftGrip"
+    | "rightSwing" | "rightAim" | "rightTwist" | "rightDraw" | "rightGrip";
+
+  /**
+   * Every dimension, described at the parameters. The last seven follow from the
+   * others and place the handles: half the rope, how far the handles lie, the
+   * straight way to the anchor and how far a handle may go either way.
+   */
+  export type Dimension =
+    | "length" | "diameter" | "mass" | "height" | "post" | "spread" | "slack"
+    | "hand" | "handleDiameter"
+    | "half" | "reach" | "aside" | "fall" | "taut" | "pay" | "gather";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = BATTLE_ROPE_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One rope. Lengths are in metres. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `battleRope` when absent. */
+    id?: string;
+
+    /** The whole rope from end to end, its handles included. */
+    length: number;
+
+    /** Diameter of the rope. */
+    diameter: number;
+
+    /** The whole rope, kilograms. */
+    mass: number;
+
+    /** From the floor to the rope's axis at the anchor. */
+    height: number;
+
+    /** Between the two halves where they leave the anchor. */
+    post: number;
+
+    /** Between the two handles as they lie. */
+    spread: number;
+
+    /** How much nearer than stretched out the handles lie. */
+    slack: number;
+
+    /** Length of a handle. */
+    hand: number;
+
+    /** Diameter of a handle. */
+    handleDiameter: number;
+
+    /** Flat sRGB swatch of the rope; black when absent. */
+    color?: string;
+  }
+}

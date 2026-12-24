@@ -4,7 +4,7 @@ Give each module explicit inputs and outputs, and any state outside motion an ex
 
 ## How the parts work together
 
-Name each entity capability for what it does and to whom. For people, combine the prepared body, recorded proficiency and scene targets.
+Name each entity capability for what it does and to whom. For a performer, combine the prepared body, recorded proficiency and scene targets.
 
 Scenes, films and catalog cases compose SDK declarations. Simple arithmetic may relate authored parameters. Leave algorithms, physical calculations, optimization and reuse to the compiler, including inside helpers and callbacks. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
 
@@ -22,7 +22,7 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 <!-- @reference Production subject registration and the installed film, motion and render declarations. -->
 
-Return the compiled performance as `humanPerformance` and each performer's scene path in `inspectionPerformance` from the film's `create`. When a film returns `humanPerformance`, pass `AutoMovieRenderFilm.subjects` in `src/subjects.ts` the reader that turns it into verdicts. Check prepared findings in the inspector and verdicts in capture.
+Return each performer's scene path in `inspectionPerformance` from the film's `create`. When the film has a Human performer, also return the compiled performance as `humanPerformance`. Check a film without one through [`motion.audit.continuity`](../production/checks.md#acting-rhythm-checks). When a film returns `humanPerformance`, pass `AutoMovieRenderFilm.subjects` in `src/subjects.ts` the reader that turns it into verdicts. Check prepared findings in the inspector and verdicts in capture.
 
 Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the [compiler](sdk.md#compiler)'s `film` facade and use the published camera and timeline for playback.
 

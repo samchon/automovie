@@ -2,14 +2,22 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 import { declarePaddleHead } from "./declarePaddleHead";
 import { declareRoundHead } from "./declareRoundHead";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
+/** Bristles of each column of a paddle whose author counts none, an oval field. */
+const FIELD: readonly number[] = [5, 7, 9, 9, 9, 7, 5];
+/** Rings of a round brush whose author counts none, and the bristles of each. */
+const RINGS: number = 8;
+const ROUND: number = 12;
 
 /**
  * A hairbrush lying along `+Z` from the butt of its handle: a paddle on its
@@ -19,10 +27,15 @@ export function createHairbrush(
   params: AutoMovieArchetypeHairCare.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, head, location, id, ...fixed } = params;
+  const { kind: _kind, head, location, id, ...sizes } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleThickness = quantity<Dimension>("handleThickness");
-  const form = head === "paddle" ? declarePaddleHead() : declareRoundHead();
+  const paddle = params.head === "paddle" ? params : null;
+  const field = paddle?.bristleField ?? FIELD;
+  const form =
+    params.head === "paddle"
+      ? declarePaddleHead(field)
+      : declareRoundHead(params.rings ?? RINGS, params.ringBristles ?? ROUND);
   const reasons: Partial<Record<Dimension, string>> = {
     handleLength: "The handle has a positive length.",
     handleWidth: "The handle has a positive width.",
@@ -30,6 +43,7 @@ export function createHairbrush(
     headLength: "The head has a positive length.",
     headWidth: "The head has a positive width.",
     bristleLength: "The bristles have a positive length.",
+    bristleRadius: "A bristle has a positive radius.",
     mass: "The brush has a positive mass.",
   };
   if (head === "paddle")
@@ -43,7 +57,19 @@ export function createHairbrush(
       family: "hairCare",
       units: HAIR_CARE_UNITS,
       seed,
-      fixed,
+      fixed: { ...sizes, bristleRadius: sizes.bristleRadius ?? HAIRBRUSH_PIN },
+      laws:
+        paddle === null
+          ? undefined
+          : openLaws<Dimension>(paddle, {
+              bristleSpacing: scaled(0.08, quantity<Dimension>("headLength")),
+            }),
+      limits:
+        paddle === null
+          ? undefined
+          : statedLimits<Dimension>(paddle, HAIR_CARE_UNITS, {
+              bristleSpacing: "Bristles stand apart along a column.",
+            }),
       choices: {
         kind: {
           value: "hairbrush",
@@ -59,6 +85,18 @@ export function createHairbrush(
           minimum: 0,
           reason: "The handle runs into a wider head.",
         },
+        ...(paddle === null
+          ? []
+          : [
+              {
+                terms: {
+                  headLength: 0.84,
+                  bristleSpacing: 1 - Math.max(...field),
+                },
+                minimum: 0,
+                reason: "The longest column of bristles stands on the cushion.",
+              },
+            ]),
       ],
     },
     stands: true,

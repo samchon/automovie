@@ -1,6 +1,12 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 
-/** A hard-chine hull planing straight ahead at one speed. */
+/**
+ * A hard-chine hull planing straight ahead at one speed.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionCoursePlaning {
   /** Planing. */
   readonly type: "planing";

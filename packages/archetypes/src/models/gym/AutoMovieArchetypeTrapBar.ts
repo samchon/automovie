@@ -1,0 +1,93 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import type { BarSleeveAffordance } from "../../internal/strength-equipment/BarSleeveAffordance";
+import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSleeveDimension";
+import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
+import { TRAP_BAR_UNITS } from "../../internal/strength-equipment/TRAP_BAR_UNITS";
+import { createTrapBar } from "../../internal/strength-equipment/createTrapBar";
+
+/** A hexagonal bar that a lifter stands inside: the trap or hex bar. */
+export namespace AutoMovieArchetypeTrapBar {
+  /**
+   * Declares one trap bar in the plane of its sleeves, whose axis runs along `X`
+   * through the origin.
+   *
+   * The lifter stands at the origin and faces `+Z`, a handle at either side. The
+   * bar lies on its plates, so a scene that rests it on the floor places it a
+   * plate's radius up.
+   *
+   * @param params The bar's own measures and its load.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeTrapBar.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeTrapBar.Affordance,
+    AutoMovieArchetypeTrapBar.Dimension
+  > {
+    return createTrapBar(params, seed);
+  }
+
+  /**
+   * The affordance ids, the left ones at `+X`:
+   *
+   * - `leftGrip`, `rightGrip`: the handles in the plane of the sleeves.
+   * - `leftHighGrip`, `rightHighGrip`: the raised handles, with `raise`.
+   * - `sleeveLeft`, `sleeveRight`: where the `bore` of the next loose plate is set.
+   * - `spinLeft`, `spinRight`: the bearing each sleeve turns on, without limit.
+   */
+  export type Affordance =
+    | "leftGrip" | "rightGrip" | "leftHighGrip" | "rightHighGrip"
+    | BarSleeveAffordance;
+
+  /**
+   * Every dimension, described at the parameters. `length` is the whole bar and
+   * `reach` half the length of a handle.
+   */
+  export type Dimension =
+    | "mass" | "width" | "flat" | "tube" | "spacing" | "handleDiameter" | "raise" | "reach"
+    | BarSleeveDimension;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = TRAP_BAR_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One trap bar. Lengths are in metres. */
+  export interface IParams extends IBarSleeveParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `trapBar` when absent. */
+    id?: string;
+
+    /** The bar without its discs, kilograms. */
+    mass: number;
+
+    /** From the middle of the front side to the middle of the rear one. */
+    width: number;
+
+    /** Length of the front and of the rear side. */
+    flat: number;
+
+    /** Thickness of the frame's bars, which are drawn round. */
+    tube: number;
+
+    /** Between the two handles, no less than `flat`. */
+    spacing: number;
+
+    /** Diameter of a handle. */
+    handleDiameter: number;
+
+    /** Height of the raised handles over the low ones; absent without them. */
+    raise?: number;
+  }
+}

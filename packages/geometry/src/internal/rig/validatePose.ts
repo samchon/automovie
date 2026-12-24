@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieGeometryViolationCollector as Collector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
+import { prepareJointSumLimits } from "../joint-rom/prepareJointSumLimits";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 
@@ -36,6 +37,8 @@ export function validatePose(
     if (limit) prepareScanJointRom(joint.bone, limit)(joint, (axis, actual, excess) =>
       collector.push("rom", path + "." + axis, "within " + joint.bone + " range", actual, excess));
   }
+  prepareJointSumLimits(skeleton).scan(pose.joints, ({ limit, actual, bound, excess }) =>
+    collector.push("rom", "$input.joints", "a shared sum within " + bound + " degrees (limit " + limit + ")", actual, excess));
   for (const [i, joint] of (pose.helpers ?? []).entries()) {
     const path = "$input.helpers[" + i + "]";
     const bone = helpers.get(joint.bone);

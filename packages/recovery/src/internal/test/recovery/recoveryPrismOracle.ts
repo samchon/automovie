@@ -178,7 +178,7 @@ export namespace recoveryPrismOracle {
           true,
           "index addresses a complete vertex",
         );
-        const p: number[] = mesh.positions.slice(index * 3, index * 3 + 3);
+        const p: number[] = Array.from(mesh.positions.slice(index * 3, index * 3 + 3));
         assert.equal(
           p[0]! >= -1e-12 &&
             p[0]! <= 0.003 + 1e-12 &&

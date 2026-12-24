@@ -2,16 +2,19 @@ import type { IAutoMovieLoudnessIntent } from "./IAutoMovieLoudnessIntent";
 import type { IAutoMovieProductionSoundAnalysis } from "./IAutoMovieProductionSoundAnalysis";
 
 /**
- * Fresh stereo samples of a production mix or its master, paired with analysis
- * of those exact samples.
+ * Fresh samples of a production mix or its master, paired with analysis of those
+ * exact samples.
  *
- * Engine's `renderProductionSound` returns the mix, with each dialogue line
- * levelled and no master stage, so its samples may leave [−1, 1]. Engine's
- * `masterProductionSound` returns the master of that mix, with
+ * `AutoMovieFilmSound.renderProductionSound` returns the mix, with each dialogue
+ * line levelled and no master stage, so its samples may leave [−1, 1].
+ * `AutoMovieFilmSound.masterProductionSound` returns the master of that mix, with
  * `loudness.master` present.
  */
 export interface IAutoMovieRenderedProductionSound {
-  /** Fixed 48 kHz stereo samples in LRLR order. */
+  /**
+   * Interleaved samples at the plan's rate: each sample frame holds one for each
+   * channel in the plan's order, left before right without a layout.
+   */
   pcm: Float32Array;
 
   /** Analysis calculated from these exact samples. */
@@ -47,7 +50,7 @@ export namespace IAutoMovieRenderedProductionSound {
 
     /**
      * The true peak the master's limiter holds the master under, in dBTP: the
-     * maximum true peak less the limiter's margin.
+     * maximum true peak less the margin the limiter used.
      */
     ceilingDbtp: number;
 
@@ -86,12 +89,12 @@ export namespace IAutoMovieRenderedProductionSound {
     id: string;
 
     /**
-     * Integrated loudness of the faded line as a dual-mono pair, before its
-     * gain.
+     * Integrated loudness of the faded line as every loudspeaker plays it,
+     * before its gain.
      */
     measuredLufs: number;
 
-    /** Gain applied to the line, within ±12 dB. */
+    /** Gain applied to the line, in dB. */
     gainDb: number;
   }
 }

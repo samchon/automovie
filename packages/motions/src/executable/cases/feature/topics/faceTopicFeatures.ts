@@ -1,7 +1,8 @@
 import type { MotionTopicFamily } from "../MotionTopicFamily";
 
-/** Facial acts, living eyes, breath and conversation. */
+/** Facial acts, hands that go to the face, living eyes, breath and conversation. */
 export const faceTopicFeatures: readonly MotionTopicFamily[] = [
+  ["handToFace", async () => (await import("../handToFaceFeatures")).handToFaceFeatures()],
   ["oralHabit", async () => (await import("../oralHabitFeatures")).oralHabitFeatures()],
   ["oculomotor", async () => (await import("../oculomotorFeatures")).oculomotorFeatures()],
   ["facial", async () => (await import("../facialFeatures")).facialFeatures()],

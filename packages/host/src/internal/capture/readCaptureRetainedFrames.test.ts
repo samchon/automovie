@@ -2,10 +2,7 @@ import type {
   IAutoMovieRetainedFrameError,
   IAutoMovieResult,
 } from "@automovie/interface";
-import {
-  AutoMovieRenderCapture,
-  AutoMovieRenderInspectionRequest,
-} from "@automovie/render";
+import { AutoMovieRenderCapture } from "@automovie/render";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -101,7 +98,7 @@ describe("readCaptureRetainedFrames", () => {
     };
   }
 
-  test("refuses an empty range, an out-of-bounds limit and an unaddressable source before reading", async () => {
+  test("refuses an empty range and an unaddressable source before reading", async () => {
     const base: AutoMovieHostCapture.IReadRetainedFramesProps = video(
       path.join(os.tmpdir(), "automovie-retained-absent"),
       fileSha256,
@@ -112,8 +109,6 @@ describe("readCaptureRetainedFrames", () => {
     ][] = [
       [{ fromFrame: -1 }, /nonempty native frame range/u],
       [{ fromFrame: 3, endFrame: 3 }, /nonempty native frame range/u],
-      [{ limit: 0 }, /limit from 1 through 256/u],
-      [{ limit: 257 }, /limit from 1 through 256/u],
       [
         { source: { type: "drawn", projectionKey: "" } },
         /exact projection key/u,
@@ -130,7 +125,7 @@ describe("readCaptureRetainedFrames", () => {
       );
   });
 
-  test("returns verified decoded frames with their decoder timestamps and truncates at the limit", async () => {
+  test("returns verified decoded frames with their decoder timestamps", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const record: object = decoded([
         { frame: 3, file: "frame-3.png", fileSha256: hash(still) },
@@ -138,33 +133,49 @@ describe("readCaptureRetainedFrames", () => {
       ]);
       const recordSha256: string = await write(root, record);
       const before: Buffer = await fs.readFile(path.join(root, "record.json"));
-      const lookup: AutoMovieHostCapture.IRetainedFrames =
-        await readCaptureRetainedFrames({
-          ...video(root, recordSha256),
-          endFrame: 6,
-          limit: 2,
-        });
-      assert.equal(lookup.requested, 3);
-      assert.equal(lookup.truncated, true);
-      assert.deepEqual(lookup.frames, [
-        {
-          success: true,
-          value: {
-            frame: 3,
-            picture: {
-              file: path.join(root, "frame-3.png"),
-              fileSha256: hash(still),
-              bytes: still,
-              inspection: "",
-              presentation: { ticks: 500, timeBase: [1, 1000] },
+      assert.deepEqual(
+        await readCaptureRetainedFrames(video(root, recordSha256)),
+        [
+          {
+            success: true,
+            value: {
+              frame: 3,
+              picture: {
+                file: path.join(root, "frame-3.png"),
+                fileSha256: hash(still),
+                inspection: "",
+                presentation: { ticks: 500, timeBase: [1, 1000] },
+              },
             },
           },
-        },
-        unavailable(4, "The stored PNG does not match its byte digest."),
-      ]);
+          unavailable(4, "The stored PNG does not match its byte digest."),
+        ],
+      );
       assert.deepEqual(
         await fs.readFile(path.join(root, "record.json")),
         before,
+      );
+    });
+  });
+
+  test("answers every frame of a range of 300", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const recordSha256: string = await write(
+        root,
+        decoded([{ frame: 3, file: "frame-3.png", fileSha256: hash(still) }]),
+      );
+      const found = await readCaptureRetainedFrames({
+        ...video(root, recordSha256),
+        fromFrame: 0,
+        endFrame: 300,
+      });
+      assert.deepEqual(
+        found.map((result) => result.value.frame),
+        Array.from({ length: 300 }, (_, frame: number): number => frame),
+      );
+      assert.deepEqual(
+        found.filter((result) => result.success).map((result) => result.value.frame),
+        [3],
       );
     });
   });
@@ -210,13 +221,14 @@ describe("readCaptureRetainedFrames", () => {
       ];
       for (const [rows, frame, reason] of cases) {
         const recordSha256: string = await write(root, decoded(rows));
-        const lookup: AutoMovieHostCapture.IRetainedFrames =
+        assert.deepEqual(
           await readCaptureRetainedFrames({
             ...video(root, recordSha256),
             fromFrame: frame,
             endFrame: frame + 1,
-          });
-        assert.deepEqual(lookup.frames, [unavailable(frame, reason)]);
+          }),
+          [unavailable(frame, reason)],
+        );
       }
     });
   });
@@ -273,7 +285,6 @@ describe("readCaptureRetainedFrames", () => {
     await withRoot(async (root: string): Promise<void> => {
       const render: AutoMovieHostCapture.IRetainedRender = {
         AutoMovieRenderCapture,
-        AutoMovieRenderInspectionRequest,
         AutoMovieRenderInspectionCamera: {
           recordedProjectionKey: (camera: string | null): string | null =>
             camera,
@@ -310,7 +321,7 @@ describe("readCaptureRetainedFrames", () => {
       }
       async function lookup(
         query: string | null,
-      ): Promise<AutoMovieHostCapture.IRetainedFrames> {
+      ): ReturnType<typeof readCaptureRetainedFrames> {
         return readCaptureRetainedFrames({
           root,
           record: "record.json",
@@ -336,13 +347,13 @@ describe("readCaptureRetainedFrames", () => {
           picture: {
             file: path.join(root, "frame-3.png"),
             fileSha256: hash(still),
-            bytes: still,
             inspection,
           },
         },
       });
-      assert.deepEqual((await lookup("subject=hero")).frames, [expected("")]);
-      assert.deepEqual((await lookup("subject=hero&label=hero")).frames, [
+      assert.deepEqual(await lookup("subject=hero"), [expected("")]);
+      assert.deepEqual(await lookup("subject=hero&shade=clay"), [expected("")]);
+      assert.deepEqual(await lookup("subject=hero&label=hero"), [
         expected("label=hero"),
       ]);
       await assert.rejects(lookup(null), /does not record the request/u);

@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieLoftContract,
-  IAutoMovieViewCurves,
-  IAutoMovieViewOutline,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieLoftContract } from "@automovie/interface";
 
 import { create as createViewOutline } from "../engineViewOutline/create";
+import type { IAutoMovieViewCurves } from "../../../geometry/loft/IAutoMovieViewCurves";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 /** Prepare every source edge, without fullness or a section. */
 export function create(

@@ -58,6 +58,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  *
  * Not drafted: seated and floor stretches, PNF, dynamic stretches and the flows
  * (sun salutation); they need floor supports for the hands and seat.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStretch {
   /** Parameters. */

@@ -42,11 +42,13 @@ export function prepareHumanVisemeInspection(
   ),
 ): IHumanVisemeInspection {
   const body: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
-  const triangles: number[] = body.indices!;
+  const triangles: ArrayLike<number> = body.indices!;
   const sides: Int8Array = readHumanMouthRimSides(
     triangles,
     prepared.coordinates,
     prepared.owners,
+    undefined,
+    body.positions,
   );
   const upper: number[] = [];
   const lower: number[] = [];

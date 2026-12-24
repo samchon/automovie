@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { ISolidRailContactCache } from "./ISolidRailContactCache";
 import { solidRailExplain } from "./solidRailExplain";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const CHORD: number = 2;
 const zero: AutoMovieVector3Tuple = [0, 0, 0];
@@ -68,7 +72,7 @@ describe("solidRailExplain", () => {
         },
       }),
     };
-    const explained = solidRailExplain(shifted, host, at([0, 1, 1, 0]), "outside", CHORD, CHORD, "lean", undefined, 1, true);
+    const explained = solidRailExplain(shifted, host, at([0, 1, 1, 0]), "outside", { type: "chord", chord: CHORD }, CHORD, "lean", undefined, 1, true);
     assert(explained.rail !== null, explained.refusal ?? "");
     // World +z in the chart (u, v) at s = CHORD: u = 1 and v = -CHORD / 5.
     assert(Math.abs(explained.rail.partAcross[0] - 1) < 1e-9);
@@ -77,14 +81,14 @@ describe("solidRailExplain", () => {
 
   test("explains refusals by their premise with the quantities read", () => {
     const part: IAutoMovieSolidSurface = plane("part", [0, 0, 1], [1, 0, 0]);
-    const off = solidRailExplain(part, host, { ...at([0, 1, 1, 0]), s: 500 }, "outside", CHORD, CHORD);
+    const off = solidRailExplain(part, host, { ...at([0, 1, 1, 0]), s: 500 }, "outside", { type: "chord", chord: CHORD }, CHORD);
     assert.equal(off.rail, null);
     assert.equal(off.refusal, "the part has no jet at the curve point");
     assert.equal(off.quantities.s, 500);
     assert.equal(off.quantities.partWidth, CHORD);
-    const flat = solidRailExplain(plane("flat", [0, 0, 1], [0, 0, 2]), host, at([0, 1, 1, 0]), "outside", CHORD, CHORD);
+    const flat = solidRailExplain(plane("flat", [0, 0, 1], [0, 0, 2]), host, at([0, 1, 1, 0]), "outside", { type: "chord", chord: CHORD }, CHORD);
     assert.equal(flat.refusal, "the part's normal vanishes at the curve point");
-    const hostOff = solidRailExplain(part, host, { ...at([0, 1, 1, 0]), y: -500 }, "outside", { station: 1 }, CHORD);
+    const hostOff = solidRailExplain(part, host, { ...at([0, 1, 1, 0]), y: -500 }, "outside", { type: "station", station: 1 }, CHORD);
     assert.equal(hostOff.refusal, "the host face has no jet at the curve point");
     assert.equal(hostOff.quantities.partStation, 1);
   });
@@ -146,7 +150,7 @@ describe("solidRailExplain", () => {
       countedHost,
       curvePt,
       "outside",
-      CHORD,
+      { type: "chord", chord: CHORD },
       CHORD,
       "lean",
       undefined,
@@ -169,7 +173,7 @@ describe("solidRailExplain", () => {
       countedHost,
       curvePt,
       "outside",
-      CHORD,
+      { type: "chord", chord: CHORD },
       CHORD,
       "lean",
       undefined,
@@ -187,7 +191,7 @@ describe("solidRailExplain", () => {
       countedHost,
       curvePt,
       "outside",
-      CHORD,
+      { type: "chord", chord: CHORD },
       CHORD,
       "lean",
       undefined,

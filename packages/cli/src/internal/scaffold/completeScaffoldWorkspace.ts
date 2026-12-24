@@ -1,20 +1,28 @@
-import * as path from "node:path";
-import type { Document } from "yaml";
+import type { Document, YAMLMap, YAMLSeq } from "yaml";
+
+import { readWorkspacePatterns } from "./readWorkspacePatterns";
+import { selectMemberPattern } from "./selectMemberPattern";
 
 /**
- * Complete missing pnpm catalogs while keeping the existing workspace settings.
+ * Complete missing pnpm catalogs, and list a member no pattern covers, while
+ * keeping the existing workspace settings.
  *
  * `yaml` loads on the first completed workspace, not with the package, so a
  * caller that only checks a name or an instruction path never loads it.
+ *
+ * @param catalogs The entries each catalog needs. The names in `automovie` are
+ *   the SDK's packages.
+ * @param findSiblings Find the packages beside the local packages of these
+ *   specifiers, by name. Called only when an SDK entry is missing and no
+ *   override owns it.
  */
 export function completeScaffoldWorkspace(
   source: string,
-  directory: string,
   catalogs: Readonly<Record<string, Readonly<Record<string, string>>>>,
-  findLinkedPackage: (
-    directories: ReadonlySet<string>,
-    name: string,
-  ) => string | undefined,
+  findSiblings: (
+    specifiers: readonly string[],
+  ) => ReadonlyMap<string, string>,
+  member?: string,
 ): string {
   const yaml: typeof import("yaml") = require("yaml");
   const document: Document = yaml.parseDocument(source, { merge: true });
@@ -35,22 +43,41 @@ export function completeScaffoldWorkspace(
     root.get("overrides"),
     "overrides",
   );
-  const directories: Set<string> = new Set();
-  for (const [name, spec] of new Map([...sdk, ...overrides]))
-    if (
-      name.startsWith("@automovie/") &&
-      typeof spec === "string" &&
-      spec.startsWith("link:")
+  const packages: Readonly<Record<string, string>> = catalogs.automovie ?? {};
+  const specifiers: string[] = [...new Map([...sdk, ...overrides])]
+    .filter(([name]: [string, unknown]): boolean =>
+      Object.hasOwn(packages, name),
     )
-      directories.add(
-        path.dirname(path.resolve(directory, spec.slice(5))),
-      );
+    .map(([, specifier]: [string, unknown]): unknown => specifier)
+    .filter(
+      (specifier: unknown): specifier is string =>
+        typeof specifier === "string",
+    );
+  let siblings: ReadonlyMap<string, string> | undefined;
 
   // pnpm reads the default catalog from a top-level `catalog` or from
   // `catalogs.default` and refuses both, so complete the one the file uses.
   const topLevelDefault: boolean = root.has("catalog");
   let changed: boolean = false;
   let catalogsIsolated: boolean = false;
+  if (member !== undefined) {
+    const patterns: readonly string[] = readWorkspacePatterns(
+      document.toJS()?.packages,
+    );
+    const pattern: string | null = selectMemberPattern(patterns, member);
+    if (pattern !== null) {
+      const list: unknown = document.getIn(["packages"], true);
+      if (yaml.isSeq(list) && !list.anchor) list.add(pattern);
+      else {
+        if (yaml.isSeq(list)) detachAliases(yaml, document, list, patterns);
+        document.setIn(
+          ["packages"],
+          document.createNode([...patterns, pattern]),
+        );
+      }
+      changed = true;
+    }
+  }
   for (const [catalog, dependencies] of Object.entries(catalogs)) {
     const keys: string[] =
       catalog === "default" && topLevelDefault
@@ -72,7 +99,7 @@ export function completeScaffoldWorkspace(
     for (const [name, range] of missing) {
       const link: string | undefined =
         catalog === "automovie" && !overrides.has(name)
-          ? findLinkedPackage(directories, name)
+          ? (siblings ??= findSiblings(specifiers)).get(name)
           : undefined;
       document.setIn([...keys, name], link ?? range);
     }
@@ -96,6 +123,16 @@ function isolateMapping(
     document.setIn(keys, document.createNode(values));
     return;
   }
+  detachAliases(yaml, document, node, values);
+}
+
+/** Replace every alias of a node by a copy of the values it holds now. */
+function detachAliases(
+  yaml: typeof import("yaml"),
+  document: Document,
+  node: YAMLMap | YAMLSeq,
+  values: unknown,
+): void {
   if (node.anchor)
     yaml.visit(document, {
       Alias: (_key, alias) => {

@@ -6,6 +6,7 @@ import type {
   IAutoMovieGarmentMeasurements,
   IAutoMovieGarmentSection,
   IAutoMovieGarmentStretchFit,
+  IAutoMovieGarmentSupport,
 } from "../garment";
 import type { IAutoMovieRigidTransform } from "../geometry";
 import type { IAutoMovieMeshSectionCut } from "../geometry/mesh/IAutoMovieMeshSectionCut";
@@ -25,10 +26,23 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
 } from "../human";
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile } from "../physics";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+} from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
-import type { AutoMovieHumanoidBone, AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
+import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
+import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
+  IAutoMovieBodyMeasure,
+  IAutoMovieHelperBone,
+  IAutoMovieSkeleton,
+} from "../skeleton";
+import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
@@ -42,12 +56,18 @@ import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
+import type { IAutoMovieModelRig } from "./declaration/IAutoMovieModelRig";
+import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
 
 /**
  * Result types indexed by independent product query.
  *
  * Requesting one never implies computing the others. See Drake's AnchorFrames and Newton's
  * MeshAdjacencyData in newton/_src/geometry/mesh.py.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieModelProducts {
   /** Lossless mapping from authored features to published part and cell ids. */
@@ -77,11 +97,26 @@ export interface IAutoMovieModelProducts {
   /** Link frames in model metres at rest, or null without an entity rig. */
   readonly restLinks: Readonly<Record<string, IAutoMovieRigidTransform>> | null;
 
+  /**
+   * The whole rig of a figure, made by the package that generates the figure. Every
+   * other model refuses it, because its rig follows from its parts and `statedRig`.
+   */
+  readonly rig: Omit<IAutoMovieRig, "location">;
+
+  /** What the declaration states for its rig, or null when it states nothing. */
+  readonly statedRig: IAutoMovieModelProducts.IStatedRig | null;
+
   /** Fixed groups included. Null for a drawing without mass. */
   readonly properties: IAutoMovieCompiledModel["properties"];
 
   /** Kilograms by qualified part id. */
   readonly masses: IAutoMovieCompiledModel["masses"];
+
+  /**
+   * Mass, centre and principal inertia of each part in the model's own frame at rest,
+   * by qualified part id. A part without mass has no entry.
+   */
+  readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
 
   /** Part-local collision hulls, indexed by qualified part id. */
   readonly convexCells: IAutoMovieCompiledModel["cells"];
@@ -147,6 +182,8 @@ export interface IAutoMovieModelProducts {
 
   /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
+  /** The wearer's drawn skin with what carries it through every pose. Refuse a wearer without bones. */
+  readonly wearerSkin: IAutoMovieModelProducts.IWearerSkin;
   /** Measure the neutral surface before cutting any layer. Refuse missing landmarks. */
   readonly garmentMeasurements: IAutoMovieGarmentMeasurements;
   readonly section: IAutoMovieGarmentSection;
@@ -160,7 +197,25 @@ export interface IAutoMovieModelProducts {
   /** Physical material at the requested part. */
   readonly surface: AutoMovieModelMaterial;
 
-  /** Measured dimensionless coefficients for the requested material pair. */
+  /**
+   * Record of each material that the parts name, by its identifier. One that the model
+   * states itself comes before a common one.
+   */
+  readonly substances: Readonly<Record<string, IAutoMovieModelSubstance>>;
+
+  /**
+   * Friction pairs that a part measured itself, by qualified part id. They come before
+   * those of its material.
+   */
+  readonly frictions: IAutoMovieCompiledModel["frictions"];
+
+  /** How each yielding part gives way, by qualified part id. Empty for a rigid model. */
+  readonly yields: IAutoMovieCompiledModel["yields"];
+
+  /**
+   * Measured dimensionless coefficients for the requested material pair. The
+   * part's own measured pair comes before the one its material states.
+   */
   readonly friction: IAutoMovieModelProducts.IFriction;
 
   /** Inertia in kg m² about the requested line. */
@@ -192,11 +247,22 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** The stated part of a rig, with each site already in the frame of its link. */
+  export interface IStatedRig extends Omit<IAutoMovieModelRig, "sites">, Pick<IAutoMovieRig, "sites"> {}
+
   export interface IBodySections {
     readonly floor: number;
     readonly crown: number;
-    /** Cut at millimetres above the floor. Select trunk triangles only when requested. */
-    cut(height: number, selected: boolean): IAutoMovieMeshSectionCut;
+    /**
+     * Cut at millimetres above the floor. Select trunk triangles only when requested.
+     * The farthest crossings are read along the unit `directions`, each along `+Z` and
+     * `+X`; none when omitted.
+     */
+    cut(
+      height: number,
+      selected: boolean,
+      directions?: readonly (readonly [number, number])[],
+    ): IAutoMovieMeshSectionCut;
   }
 
   export interface ITailorMeasurements {
@@ -344,10 +410,34 @@ export namespace IAutoMovieModelProducts {
     readonly reason: string;
   }
 
+  /** A skin that bears clothes while its wearer moves. */
+  export interface IWearerSkin {
+    /** The drawn skin with its weights, in neutral wearer metres. */
+    readonly mesh: IAutoMovieMesh;
+    /** Frames of the bones that the weights are bound to. */
+    readonly rest: readonly IAutoMovieResolvedBone[];
+    readonly helpers: readonly IAutoMovieHelperBone[];
+    /** The same bones in the same skin, in the axes that a posed body turns them by. */
+    readonly frames: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRigidTransform>>>;
+    /** Vertices of `mesh` that draw it more coarsely, in rising order. */
+    readonly vertices: readonly number[];
+    /** Outward faces of that drawing, three entries of `vertices` per face. */
+    readonly indices: readonly number[];
+    /** Metres that the coarser drawing may leave the skin by. */
+    readonly deviation: number;
+  }
+
   export interface ILayer {
     readonly id: string;
-    /** Layer origin in neutral wearer metres after resolving its landmark and offset. */
+    /**
+     * Layer origin in neutral wearer metres after resolving its landmark and
+     * offset, and the level of its held opening.
+     */
     readonly origin: IAutoMovieVector3;
+    /** The material and the fit the layer was authored with. */
+    readonly support: Pick<IAutoMovieGarmentSupport, "fabric" | "clearance" | "stretch" | "fastened">;
+    /** The dressing's stance, the pose `rest` was fitted in. Empty at bind rest. */
+    readonly stance: readonly IAutoMovieJointPose[];
     readonly cut: IAutoMovieGarmentCut;
     /**
      * Sewn particles in neutral wearer metres, with physical indices and masses.

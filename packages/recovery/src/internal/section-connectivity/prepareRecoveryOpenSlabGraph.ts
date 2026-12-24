@@ -6,8 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
+import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
 /**
@@ -60,25 +63,29 @@ export function prepareRecoveryOpenSlabGraph(
   const observeSheet: (typeof sheet)["value"] = sheet.value;
   const invalid: Set<number> = new Set();
   const invalidVertices: Set<number> = new Set();
-  const invalidEdges: Set<string> = new Set();
+  const invalidEdges: Set<number> = new Set();
   const winding: Set<number> = new Set();
-  const edges: Map<string, IPrepareEdgesEntry> = new Map();
+  const edges: Map<number, IPrepareEdgesEntry> = new Map();
   const links: Map<number, Map<number, Set<number>>> = new Map();
-  const faces: Map<string, number> = new Map();
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a},${b}` : `${b},${a}`;
+  function linkOf(vertex: number): Map<number, Set<number>> {
+    const link: Map<number, Set<number>> = links.get(vertex) ?? new Map();
+    links.set(vertex, link);
+    return link;
   }
   for (let ti: number = 0; ti < source.triangles.length; ti++) {
     const triangle: readonly number[] = source.triangles[ti]!;
     const ids: number[] = triangle.map((i: number): number => source.canon[i]!);
-    const face: string = [...ids]
-      .sort((a: number, b: number): number => a - b)
-      .join(",");
-    const prior: number | undefined = faces.get(face);
-    if (prior !== undefined) {
-      invalid.add(prior);
+    // A repeated face shares an edge and the corner opposite to it with the first.
+    if (linkRecoveryTriangle(linkOf, ids)) {
       invalid.add(ti);
-    } else faces.set(face, ti);
+      for (const prior of edges.get(keyRecoveryMeshEdge(ids[0]!, ids[1]!))!.faces)
+        if (
+          source.triangles[prior]!.some(
+            (i: number): boolean => source.canon[i] === ids[2],
+          )
+        )
+          invalid.add(prior);
+    }
     const a: readonly number[] = source.vertices[triangle[0]!]!;
     const u: number[] = source.vertices[triangle[1]!]!.map(
       (x: number, k: number): number => x - a[k]!,
@@ -94,9 +101,8 @@ export function prepareRecoveryOpenSlabGraph(
     if (new Set(ids).size !== 3 || area === 0) invalid.add(ti);
     for (let k: number = 0; k < 3; k++) {
       const at: number = ids[k]!,
-        next: number = ids[(k + 1) % 3]!,
-        other: number = ids[(k + 2) % 3]!;
-      const key: string = edgeKey(at, next);
+        next: number = ids[(k + 1) % 3]!;
+      const key: number = keyRecoveryMeshEdge(at, next);
       if (!edges.has(key))
         edges.set(key, {
           a: Math.min(at, next),
@@ -107,12 +113,6 @@ export function prepareRecoveryOpenSlabGraph(
       const edge: IPrepareEdgesEntry = edges.get(key)!;
       edge.faces.push(ti);
       edge.sign += at < next ? 1 : at > next ? -1 : 0;
-      if (!links.has(at)) links.set(at, new Map());
-      const link: Map<number, Set<number>> = links.get(at)!;
-      if (!link.has(next)) link.set(next, new Set());
-      if (!link.has(other)) link.set(other, new Set());
-      link.get(next)!.add(other);
-      link.get(other)!.add(next);
     }
   }
   for (const [key, edge] of edges) {
@@ -120,29 +120,8 @@ export function prepareRecoveryOpenSlabGraph(
     if (edge.faces.length === 2 && edge.sign !== 0)
       for (const face of edge.faces) winding.add(face);
   }
-  for (const [vertex, link] of links) {
-    const first: number = link.keys().next().value!;
-    const seen: Set<number> = new Set([first]),
-      queue: number[] = [first];
-    for (let i: number = 0; i < queue.length; i++)
-      for (const next of link.get(queue[i]!)!)
-        if (!seen.has(next)) {
-          seen.add(next);
-          queue.push(next);
-        }
-    const ends: number = [...link.values()].filter(
-      (neighbors: Set<number>): boolean => neighbors.size === 1,
-    ).length;
-    if (
-      seen.size !== link.size ||
-      (ends !== 0 && ends !== 2) ||
-      [...link.values()].some(
-        (neighbors: Set<number>): boolean =>
-          neighbors.size < 1 || neighbors.size > 2,
-      )
-    )
-      invalidVertices.add(vertex);
-  }
+  for (const [vertex, link] of links)
+    if (classifyRecoveryVertexLink(link).kind === "other") invalidVertices.add(vertex);
   const boundary: IPrepareBoundaryItem[] = [];
   const byFace: Map<number, number[]> = new Map();
   for (const [key, edge] of edges)
@@ -194,7 +173,7 @@ export function prepareRecoveryOpenSlabGraph(
         )
           localInvalid.add(face);
         if (
-          invalidEdges.has(edgeKey(vertices[k]!, vertices[(k + 1) % 3]!)) &&
+          invalidEdges.has(keyRecoveryMeshEdge(vertices[k]!, vertices[(k + 1) % 3]!)) &&
           Math.max(heights[k]!, heights[(k + 1) % 3]!) > input.beforeMm &&
           Math.min(heights[k]!, heights[(k + 1) % 3]!) < input.afterMm
         )
@@ -230,7 +209,7 @@ export function prepareRecoveryOpenSlabGraph(
           pair.push(`v:${vertex}`);
           const prior: number | undefined = vertexOwner.get(vertex);
           if (prior === undefined) vertexOwner.set(vertex, slot);
-          else joinRecoverySlabComponents(parent, rank, slot, prior);
+          else joinRecoveryComponents(parent, rank, slot, prior);
         } else {
           const side: "before" | "after" =
             h <= input.beforeMm ? "before" : "after";
@@ -286,7 +265,7 @@ export function prepareRecoveryOpenSlabGraph(
       end: IAutoMovieRecoveryOpenArcIncidence["ends"][number],
       side: "before" | "after",
     ): number | undefined {
-      const key: string = `${side}:${end.a === end.b ? `v:${end.a}` : `e:${edgeKey(end.a, end.b)}`}`;
+      const key: string = `${side}:${end.a === end.b ? `v:${end.a}` : `e:${keyRecoveryMeshEdge(end.a, end.b)}`}`;
       const found: Set<number> = new Set(
         (contacts.get(key) ?? []).map(
           (slot: number): number => ordinal.get(findRecoveryComponentRoot(parent, slot))!,
@@ -414,7 +393,7 @@ interface IPrepareBoundaryItem {
   a: number;
   b: number;
   face: number;
-  key: string;
+  key: number;
 }
 
 interface IPrepareEnd {

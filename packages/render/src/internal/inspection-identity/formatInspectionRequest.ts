@@ -1,13 +1,8 @@
-import type {
-  IAutoMovieInspectionColorAssignment,
-  IAutoMovieInspectionGrid,
-  IAutoMovieInspectionPickPoint,
-  IAutoMovieInspectionRequest,
-  IAutoMovieInspectionUnderlay,
-  IAutoMovieSectionPlane,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import { parseInspectionRequest } from "./parseInspectionRequest";
+import type { IInspectionText } from "./IInspectionText";
+import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
+import { writeRequestSettings } from "./writeRequestSettings";
 
 /**
  * Write an inspection request as the named text values
@@ -19,92 +14,37 @@ import { parseInspectionRequest } from "./parseInspectionRequest";
  * for nothing is the empty list. Lists are joined by commas, colours written
  * `pattern=rrggbb`, switches are written `1` or `0`, numbers in JavaScript's
  * shortest form that reads back to the same number, and a cut always in its
- * general `px,py,pz:nx,ny,nz` form. For every request the parser returns,
+ * general `px,py,pz:nx,ny,nz` form. A bare comma inside a pattern is written
+ * as its percent code, which matches it. The settings of the passes follow the
+ * `shade`, each under its pass's id; those of a pass the subject adds are
+ * written only when the pass is drawn. For every request the parser returns,
  * parsing the written values gives an equal request.
  *
  * ```ts
  * const address = new URLSearchParams(formatInspectionRequest(request));
  * ```
+ *
+ * @param request The request to write.
+ * @param passes Passes drawn besides the `shade`, whose settings are written
+ *   too.
  */
 export function formatInspectionRequest(
   request: IAutoMovieInspectionRequest,
+  passes: readonly string[] = [],
 ): [key: string, value: string][] {
-  const absent: IAutoMovieInspectionRequest = parseInspectionRequest(
-    (): undefined => undefined,
-  );
   const values: [key: string, value: string][] = [];
-  if (request.parts.length !== 0)
-    values.push(["parts", request.parts.join(",")]);
-  if (request.hide.length !== 0) values.push(["hide", request.hide.join(",")]);
-  if (request.shade !== absent.shade) values.push(["shade", request.shade]);
-  if (request.depth !== absent.depth) values.push(["depth", request.depth]);
-  if (request.pose !== absent.pose) values.push(["pose", request.pose]);
-  if (request.surface !== absent.surface)
-    values.push(["surface", request.surface ? "1" : "0"]);
-  if (request.marks.length !== 0)
-    values.push(["marks", request.marks.join(",")]);
-  if (request.sliver !== null) values.push(["sliver", String(request.sliver)]);
-  if (request.section !== null) {
-    const cut: IAutoMovieSectionPlane = request.section;
-    values.push([
-      "section",
-      `${cut.point.x},${cut.point.y},${cut.point.z}:${cut.normal.x},${cut.normal.y},${cut.normal.z}`,
-    ]);
+  function append<Key extends keyof typeof INSPECTION_TEXTS>(key: Key): void {
+    const form: IInspectionText<IAutoMovieInspectionRequest[Key]> =
+      INSPECTION_TEXTS[key];
+    const text: string | null = form.write(request[key]);
+    if (text !== null && text !== form.write(form.read(undefined)))
+      values.push([key, text]);
+    if (key === "shade")
+      values.push(
+        ...writeRequestSettings(request.settings, [request.shade, ...passes]),
+      );
   }
-  if (request.xray !== absent.xray)
-    values.push(["xray", request.xray ? "1" : "0"]);
-  if (request.stroke !== absent.stroke)
-    values.push(["stroke", String(request.stroke)]);
-  if (request.label.length !== 0)
-    values.push(["label", request.label.join(",")]);
-  if (request.color.length !== 0)
-    values.push([
-      "color",
-      request.color
-        .map(
-          (entry: IAutoMovieInspectionColorAssignment): string =>
-            `${entry.pattern}=${entry.color.toString(16).padStart(6, "0")}`,
-        )
-        .join(","),
-    ]);
-  if (request.trail.length !== 0)
-    values.push(["trail", request.trail.join(",")]);
-  if (request.reach !== absent.reach)
-    values.push(["reach", String(request.reach)]);
-  if (request.ticks !== absent.ticks)
-    values.push(["ticks", String(request.ticks)]);
-  if (request.grid !== null) {
-    const grid: IAutoMovieInspectionGrid = request.grid;
-    values.push([
-      "grid",
-      `${grid.min.x},${grid.min.z},${grid.max.x},${grid.max.z}@step=${grid.step}@y=${grid.y}`,
-    ]);
-  }
-  if (request.underlay !== null) {
-    const underlay: IAutoMovieInspectionUnderlay = request.underlay;
-    const placement: string =
-      underlay.kind === "corners"
-        ? `:${underlay.min.x},${underlay.min.z},${underlay.max.x},${underlay.max.z}`
-        : underlay.pins
-            .map(
-              ({ pixel, floor }: IAutoMovieInspectionUnderlay.IPin): string =>
-                `@pin=${pixel.u},${pixel.v},${floor.x},${floor.z}`,
-            )
-            .join("");
-    values.push([
-      "underlay",
-      `${underlay.name}${placement}@y=${underlay.y}@opacity=${underlay.opacity}`,
-    ]);
-  }
-  if (request.pick.length !== 0)
-    values.push([
-      "pick",
-      request.pick
-        .map(
-          (point: IAutoMovieInspectionPickPoint): string =>
-            `${point.u}:${point.v}`,
-        )
-        .join(","),
-    ]);
+  for (const key of Object.keys(INSPECTION_TEXTS))
+    append(key as keyof typeof INSPECTION_TEXTS);
   return values;
 }

@@ -1,6 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -9,12 +10,8 @@ import assert from "node:assert/strict";
 import { afterAll, onTestFinished } from "vitest";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { analyticHuman } from "./analyticHuman";
 import { movementRig } from "./movementRig";
-
-/** A located occurrence before binding it to the human in a test. */
-export type IHumanPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "law" | "binding" | "name">;
 
 /** The test owns the compiler until the last read or deliberately refused request. */
 export function motionSession(): AutoMovieCompiler {
@@ -45,7 +42,7 @@ export namespace motionSession {
 }
 
 /** A stationary interval with the requested length in film seconds. */
-export function heldPose(name: string, seconds: number): IHumanPlay {
+export function heldPose(name: string, seconds: number): IAutoMovieMotionHumanPlay {
   return {
     name,
     law: {
@@ -63,7 +60,7 @@ export function heldPose(name: string, seconds: number): IHumanPlay {
 export function humanPerformer(
   location: IAutoMovieCompilerLocation,
   id: string,
-  plays: readonly IHumanPlay[],
+  plays: readonly IAutoMovieMotionHumanPlay[],
   frame: IAutoMovieRigidTransform = movementRig.ORIGIN,
 ): IAutoMovieMotionPerformance.IPerformer {
   let track = AutoMovieMotionHumanChain.subject(id);

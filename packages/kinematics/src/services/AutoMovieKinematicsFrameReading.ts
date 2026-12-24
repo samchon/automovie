@@ -1,0 +1,116 @@
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameLoose,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
+  IAutoMovieStagingVelocity,
+} from "@automovie/interface";
+
+import { placeFrames } from "../internal/frame-reading/placeFrames";
+import type { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
+
+/** Place any frame that a staging can name, from the links of its bodies. */
+export namespace AutoMovieKinematicsFrameReading {
+  /** What is asked, at one moment. */
+  export interface IProps {
+    /** The bodies, by their numbers. Those of a staging that was read will do. */
+    readonly bodies: readonly IBody[];
+
+    /** The relations that hold at this moment, for what a body carries. */
+    readonly relations: readonly IRelation[];
+
+    /** Sites on loose parts that the frames read. */
+    readonly loose: readonly ILoose[];
+
+    /** The frames. */
+    readonly frames: readonly IAutoMovieResolvedFrame[];
+
+    /** The links of every body that the frames read, by the body's number. */
+    readonly links: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
+
+    /**
+     * The same bodies where only their bases place them, for frames that ask for
+     * it. `null` when none does.
+     */
+    readonly bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null;
+
+    /** Frames that stay where they were, by the number of their moment. */
+    readonly kept: readonly IKept[];
+  }
+
+  /** What is read of a body. */
+  export interface IBody {
+    /** Its rig. */
+    readonly rig: IAutoMovieResolvedRig;
+  }
+
+  /** What is read of a relation. */
+  export interface IRelation {
+    /** Its first frame. */
+    readonly a: IAutoMovieResolvedFrame;
+
+    /** Its second frame. */
+    readonly b: IAutoMovieResolvedFrame;
+
+    /** Share of the place of `b` that `a` gives, 0 to 1. */
+    readonly lead: number;
+  }
+
+  /** A site that moves with the points of a loose part. */
+  export interface ILoose {
+    /** The frame that reads it. */
+    readonly frame: IAutoMovieResolvedFrameLoose;
+
+    /** Where it is in the world. */
+    readonly at: IAutoMovieRigidTransform;
+
+    /** Its velocity in world axes, or `null` when the points have none. */
+    readonly velocity: Required<IAutoMovieStagingVelocity> | null;
+  }
+
+  /** The place that a frame had. */
+  export interface IKept {
+    /** The frame that stays. */
+    readonly frame: IAutoMovieResolvedFrame;
+
+    /** Where it was in the world. */
+    readonly at: IAutoMovieRigidTransform;
+
+    /**
+     * Its velocity in world axes, for a frame that is read from a movement without some
+     * statements. Absent, it stands still.
+     */
+    readonly velocity?: Required<IAutoMovieStagingVelocity>;
+  }
+
+  /** One frame in the world. */
+  export interface IPlaced {
+    /** Its place and attitude. */
+    readonly at: IAutoMovieRigidTransform;
+
+    /**
+     * Its velocity in world axes, or `null` when the links have none. It is the
+     * one of the frame itself, so a frame that slides over a surface moves
+     * against the link that it lies on.
+     */
+    readonly velocity: Required<IAutoMovieStagingVelocity> | null;
+  }
+
+  /**
+   * Give the place and the velocity of frames.
+   *
+   * It needs no staging, so a stored motion is read by it too. It is the only place
+   * that says what a frame means: fixed to a link, to a loose
+   * part, on a common mass, beside, between or turned toward others, laid onto a
+   * surface, kept from another moment, or where a base alone would have it. The
+   * solve, the measures, the player and the judge all read it here.
+   *
+   * A frame without a place is refused with its reason: a line that meets no
+   * surface, or an aim at its own origin. It changes nothing. The cost is a few
+   * steps for each frame, and one search for each frame on a surface.
+   */
+  export function place(props: IProps): IAutoMovieStagingResult<readonly IPlaced[]> {
+    return placeFrames(props);
+  }
+}

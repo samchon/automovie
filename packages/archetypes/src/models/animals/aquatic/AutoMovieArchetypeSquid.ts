@@ -1,0 +1,188 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { SQUID_BUILD } from "../../../internal/squid-geometry/SQUID_BUILD";
+import { SQUID_REFERENCE } from "../../../internal/squid-geometry/SQUID_REFERENCE";
+import { SQUID_UNITS } from "../../../internal/squid-geometry/SQUID_UNITS";
+import { createSquidArchetype } from "../../../internal/squid-geometry/createSquidArchetype";
+
+/** Declares a squid swimming tail first. */
+export namespace AutoMovieArchetypeSquid {
+  /**
+   * Declare a squid stretched out in the water: a pointed mantle with two
+   * fins, a head with its eyes and funnel, arms and two longer tentacles. Each
+   * limb is a chain of links that bends.
+   *
+   * The origin is the centre of the mantle's opening. The mantle's tip leads
+   * toward `+Z` and the arms trail along `-Z`, the way a backward jet carries
+   * it; `-Y` is the funnel's side. `build` states the outline, the number of
+   * arms and links and their shares. The mantle keeps its resting width while
+   * the motion pulses.
+   *
+   * @param params Source location, optional scene ID, the measurements and what
+   *   the squid is made to.
+   * @param seed Compiler seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeSquid.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeSquid.Affordance,
+    AutoMovieArchetypeSquid.Dimension
+  > {
+    return createSquidArchetype(params, seed);
+  }
+
+  /**
+   * Places and controls:
+   *
+   * - `arm1`, `arm2` and so on: an arm's ball joint at the head, in even steps
+   *   about `Z` from `+X`; `arm1Link2` is the joint between its first two links.
+   * - `leftTentacle` and `rightTentacle`: a tentacle's ball joint at the
+   *   head; `+X` is left. The joints along it are named alike.
+   *
+   * All swing and twist without a limit: a squid's limb has no bone and no joint
+   * that would stop it. Positive flexion spreads a limb outward.
+   */
+  export type Affordance =
+    `${`arm${number}` | "leftTentacle" | "rightTentacle"}${"" | `Link${number}`}`;
+
+  /**
+   * The measurements, metres except where stated:
+   *
+   * - `mantleLength`: from the mantle's opening to its tip.
+   * - `mantleDiameter`: the mantle at its thickest.
+   * - `finSpan`: both fins from edge to edge.
+   * - `armLength`: each of the arms.
+   * - `tentacleLength`: each of the two tentacles.
+   * - `mass`: the animal without the water in its mantle, kilograms.
+   */
+  export type Dimension =
+    | "mantleLength"
+    | "mantleDiameter"
+    | "finSpan"
+    | "armLength"
+    | "tentacleLength"
+    | "mass";
+
+  /** Source location, optional scene ID and the measurements. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `squid`. */
+    id?: string;
+
+    /** What the squid is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+  }
+
+  /**
+   * What a squid is made to, beside its measurements. A length without another
+   * measure is a share of the mantle's diameter.
+   */
+  export interface IBuild {
+    /**
+     * The mantle's outline from its opening to its tip: the way along it as a
+     * share of its length, and the radius there as a share of the greatest.
+     *
+     * @minItems 2
+     */
+    mantle: readonly (readonly [along: number, radius: number])[];
+
+    /** Where the fins begin, a share of the mantle's length. */
+    finRoot: number;
+
+    /** Where they are widest, a share of the mantle's length. */
+    finWidest: number;
+
+    /** Their thickness. */
+    finThickness: number;
+
+    /** The head's radius. */
+    headRadius: number;
+
+    /** The head's middle behind the mantle's opening. */
+    headBack: number;
+
+    /** An eye's radius. */
+    eyeRadius: number;
+
+    /** An eye's middle from the head's. */
+    eyeOut: number;
+
+    /** The funnel's radius. */
+    funnelRadius: number;
+
+    /** The middle of the funnel's root, along `Y` and `Z`. */
+    funnelRoot: readonly [y: number, z: number];
+
+    /** The middle of its mouth, along `Y` and `Z`. */
+    funnelMouth: readonly [y: number, z: number];
+
+    /** The limbs' roots behind the head's middle, a share of its radius. */
+    mouth: number;
+
+    /**
+     * Its arms, without the tentacles.
+     *
+     * @type uint32
+     */
+    arms: number;
+
+    /**
+     * The straight links of an arm.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    armLinks: number;
+
+    /** An arm's radius. */
+    armRadius: number;
+
+    /** The arms' roots from the middle. */
+    armRoot: number;
+
+    /** The arms' tips from the middle. */
+    armSpread: number;
+
+    /**
+     * The straight links of a tentacle.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    tentacleLinks: number;
+
+    /** A tentacle's radius. */
+    tentacleRadius: number;
+
+    /** The tentacles' roots from the middle. */
+    tentacleRoot: number;
+
+    /** The tentacles' tips from the middle. */
+    tentacleSpread: number;
+
+    /** The squid's colour. */
+    color: string;
+
+    /** The eyes' colour. */
+    eyeColor: string;
+  }
+
+  /** One authored build. */
+  export const BUILD: Readonly<IBuild> = SQUID_BUILD;
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SQUID_UNITS;
+
+  /** One authored layout to pass to {@link create}; it was not measured. */
+  export const REFERENCE: Readonly<Record<Dimension, number>> =
+    SQUID_REFERENCE;
+}

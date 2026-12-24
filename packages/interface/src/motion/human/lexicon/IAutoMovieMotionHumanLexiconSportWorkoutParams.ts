@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanStand } from "../templates/locomotion/IAutoMo
 /**
  * Open parameters of the sportWorkout lexicon family, keyed by each runtime
  * export name.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconSportWorkoutParams {
   /** The A-skip in place: the knees driven up in turn. */

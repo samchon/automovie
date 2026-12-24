@@ -10,5 +10,6 @@ export const SCENIC_STANDARD_UNITS: Readonly<
   shaftDiameter: "m",
   headSpan: "m",
   faceDepth: "m",
+  headEnd: "m",
   mass: "kg",
 };

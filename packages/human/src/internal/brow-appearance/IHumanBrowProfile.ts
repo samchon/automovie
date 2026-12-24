@@ -15,9 +15,9 @@ export interface IHumanBrowProfile {
   lines: number;
 
   /**
-   * Number of strip sets built, one per side and thickness change.
+   * Number of brows grown, one per side and thickness or density change.
    *
    * @minimum 0
    */
-  strips: number;
+  hairs: number;
 }

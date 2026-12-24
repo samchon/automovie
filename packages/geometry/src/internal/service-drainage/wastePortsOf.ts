@@ -1,17 +1,20 @@
 import type {
+  IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
   IAutoMovieServiceSystem,
 } from "@automovie/interface";
 
-import { SERVICE_WASTE_MEDIUM } from "./SERVICE_WASTE_MEDIUM";
+import { carriesLiquid } from "./carriesLiquid";
 
 /**
- * The outgoing waste-water ports a node carries, in declaration order.
+ * The outgoing ports by which a node gives a liquid to a system that takes it to
+ * its root, in declaration order.
  */
 export function wastePortsOf(
   node: IAutoMovieServiceNode,
   systems: ReadonlyMap<string, IAutoMovieServiceSystem>,
+  media: IAutoMovieServiceNetwork["media"],
 ): IAutoMovieServicePort[] {
   return node.ports.filter((port: IAutoMovieServicePort): boolean => {
     const system: IAutoMovieServiceSystem | undefined = systems.get(
@@ -20,8 +23,8 @@ export function wastePortsOf(
     return (
       port.direction === "out" &&
       system !== undefined &&
-      system.discipline === "drainage" &&
-      system.medium === SERVICE_WASTE_MEDIUM
+      system.flow === "to-root" &&
+      carriesLiquid(system, media)
     );
   });
 }

@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionInterval } from "../schedule/IAutoMovieMotionInterval";
 
-/** A spherical body launched without spin in a constant gravity field. */
+/**
+ * A spherical body launched without spin in a constant gravity field.
+ *
+ * @todo Waits for the engine to move any free body under declared forces and
+ *   contacts. Then that motion of a free body replaces this type.
+ */
 export interface IAutoMovieMotionFlightLaunch {
   /** World centre at the start, in metres. */
   readonly origin: IAutoMovieVector3;

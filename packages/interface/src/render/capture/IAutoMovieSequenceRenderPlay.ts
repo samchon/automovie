@@ -7,6 +7,11 @@ export interface IAutoMovieSequenceRenderPlay
   shot: string;
   /** Shot-local seconds of this play. */
   shotTimeSeconds: number;
-  /** Outgoing tail during an overlap. */
+  /** Outgoing tail while two plays overlap. */
   blend: IAutoMovieSequenceRenderFrame.IOutgoingBlend | null;
+  /**
+   * Every play of this frame from the bottom to the top. Present when more
+   * than two overlap or a layer has an active clip, and `blend` is then null.
+   */
+  layers?: IAutoMovieSequenceRenderFrame.ILayer[];
 }

@@ -4,12 +4,16 @@ import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
 
 /**
- * Recorded Alltub widths and paired razor lengths and masses. Each kind uses
- * its first row when model and seed are omitted.
+ * Tubes by width, and razors by length and mass.
  *
- * @see https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf
- * @see https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html
- * @see https://www.toolsofmen.com/?p=46812
+ * The figures of `gilletteMach3` are authored: no source has confirmed them.
+ *
+ * @reference Alltub, laminate tubes data sheet,
+ *   https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf:
+ *   the diameters it lists.
+ * @reference Edwin Jagger, Grey Chrome Mach 3 razor,
+ *   https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html:
+ *   129 mm and 87 g.
  */
 export const GROOMING_PROP_DRAW_MODELS: Readonly<{
   [K in GroomingPropDrawKind]?: Readonly<Record<IGroomingPropDrawKindModels[K], GroomingPropDrawFigures>>;

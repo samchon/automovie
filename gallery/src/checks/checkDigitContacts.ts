@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
@@ -19,8 +20,11 @@ import assert from "node:assert/strict";
 import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { SCENES } from "../scenes/SCENES";
+import type { IScene } from "../scenes/structures/IScene";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkPickupTakes } from "./checkPickupTakes";
+import type { checkSceneTakes } from "./checkSceneTakes";
 import { contactTimes } from "./contactTimes";
 import { requireSceneResult } from "./requireSceneResult";
 
@@ -37,6 +41,30 @@ import { requireSceneResult } from "./requireSceneResult";
  * so a hovering digit cannot excuse itself.
  */
 export namespace checkDigitContacts {
+  /** Every take of every composed scene with a performer. */
+  export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
+    ({ composition }: IScene): boolean => composition !== null && composition.performers.length !== 0,
+  ).map(({ id, takes }: IScene): checkSceneTakes.IReader => ({
+    scene: id,
+    takes: takes.map((_: IScene.ITake, index: number): number => index),
+    read: ({ take, performance, composition, compiler }: checkSceneTakes.IPlayed): number => {
+      const reports: IReport[] = composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): IReport =>
+        read(compiler, take.label, performance, composition, subject));
+      const failures: string[] = reports.flatMap((report: IReport): string[] => report.failures);
+      assert.equal(failures.length, 0, failures.join("\n"));
+      return reports.reduce((sum: number, { holds }: IReport): number => sum + holds, 0);
+    },
+  }));
+
+  /** What a performer's pickups gave. */
+  export interface IReport {
+    /** How many holds were measured. */
+    holds: number;
+
+    /** Every failure, a hold that could not be measured included. */
+    failures: string[];
+  }
+
   /** A digit, or the rest of the hand. */
   export type Part = IAutoMovieMotionHumanGrip.Digit | "Palm";
 
@@ -207,80 +235,88 @@ export namespace checkDigitContacts {
   /**
    * Read and judge every hold that a performer's pickups begin.
    *
-   * The object's colliders are those displayed as the grip closes, so a held
-   * object whose parts move during the hold is measured at that articulation.
+   * A pickup declares each hold as a hand's grip on a prop's handle. The
+   * object's colliders are those displayed as the grip closes, so a held object
+   * whose parts move during the hold is measured at that articulation.
    *
+   * @param compiler The session that played the take.
    * @param scene The scene and take, for the verdict.
    * @param performance The played performance reader.
    * @param composition The scene composition supplying body and prop models.
    * @param subject The performer.
-   * @returns Every failure; empty when each grip holds.
+   * @returns The holds measured and every failure.
    */
   export function read(
+    compiler: AutoMovieCompiler,
     scene: string,
     performance: IAutoMoviePerformanceReader,
     composition: IPlaygroundComposition,
     subject: string,
-  ): string[] {
+  ): IReport {
+    const report: IReport = { holds: 0, failures: [] };
     const actions = readPerformance.actions(performance, subject, false);
+    const pickups = actions.filter(({ program }): boolean => program === "pickUp");
+    if (pickups.length === 0) return report;
     const cues: number[] = actions.flatMap((action) => [
       action.entry,
       action.interval.end,
       ...action.events.map(({ filmSecond }) => filmSecond),
     ]);
-    const body = readPerformance.bodyOf(composition, subject);
-    const place = readPerformance.prepareColliderPlacement(body, subject);
+    const place = readPerformance.prepareColliderPlacement(compiler, readPerformance.bodyOf(composition, subject), subject);
     const bones = readPerformance.bones(performance, subject);
-    const failures: string[] = [];
-    for (const entry of actions) {
-      if (entry.program !== "pickUp") continue;
-      const propIds = new Set(
-        performance.custody
-          .filter(
-            (row) =>
-              row.carrier === subject &&
-              row.interval.start >= entry.interval.start - 1e-9 &&
-              row.interval.start <= entry.interval.end + 1e-9,
-          )
-          .map((row) => row.prop),
-      );
-      for (const propId of propIds) {
-        const custody = performance.custody.filter(
-          (row) =>
-            row.carrier === subject &&
-            row.prop === propId &&
-            row.interval.start >= entry.interval.start - 1e-9 &&
-            row.interval.start <= entry.interval.end + 1e-9,
-        );
-        const object = composition.objects?.find((candidate) => candidate.subject === propId);
-        if (object === undefined) continue;
-        const { closed, released } = checkPickupTakes.hold(performance, entry, propId);
-        const rest = SceneArchetype.model(object);
-        const state = readPerformance.state(performance, propId)(closed);
-        const hasState = Object.keys(state).length > 0;
-        const posed = hasState ? requireSceneResult(prepareGalleryModel.pose(rest, state)) : rest;
-        const solids = prepareGalleryModel.solids(posed);
-        const prop = readPerformance.prop(performance, propId);
-        for (const span of custody) {
-          const side: AutoMovieHumanSide =
-            span.site.toLowerCase().includes("left") || span.bone?.startsWith("left") ? "left" : "right";
-          const gripKind: AutoMovieGripKind | undefined =
-            rest.affordance("grip").grip;
-          const label: string = `${scene} ${subject} ${side} hand on ${propId}`;
-          const bears: IAutoMovieMotionHumanGrip.Digit[] = bearing({ side, grip: gripKind });
-          if (bears.length === 0) {
-            failures.push(`${label}: the hold declares no bearing digit`);
-            continue;
-          }
-          failures.push(...judge(label, measure(
-            side, bears, solids, contactTimes(closed, released, cues),
-            (time) => ({ prop: prop(time), segments: place(bones(time)) }),
-          )));
+    for (const entry of pickups) {
+      const grips = performance.contacts.filter((contact): boolean =>
+        contact.kind === "grip" && contact.performer === subject && contact.action === entry.action &&
+        contact.start >= entry.interval.start - 1e-9 && contact.start <= entry.interval.end + 1e-9);
+      if (grips.length === 0)
+        report.failures.push(`${scene} ${subject}: the pickup at ${entry.interval.start} s declares no grip`);
+      for (const { part, support } of grips) {
+        const label: string = `${scene} ${subject} ${part} on ${support.kind === "prop" ? support.subject : support.kind}`;
+        try {
+          assert(support.kind === "prop", "a pickup grips a prop");
+          assert(part === "leftHand" || part === "rightHand", "a pickup grips with a hand");
+          const side: AutoMovieHumanSide = part === "leftHand" ? "left" : "right";
+          const { subject: prop, point } = support;
+          const object = composition.objects?.find((candidate) => candidate.subject === prop);
+          assert(object, "the composition places no such object");
+          assert(point !== undefined, "the grip names no handle");
+          const { closed, released } = holdOf(performance, entry, prop);
+          const rest = SceneArchetype.model(object);
+          const state = readPerformance.state(performance, prop)(closed);
+          const posed = Object.keys(state).length > 0
+            ? requireSceneResult(prepareGalleryModel.pose(rest, state))
+            : rest;
+          const bears: IAutoMovieMotionHumanGrip.Digit[] = bearing({ side, grip: rest.affordance(point).grip });
+          assert(bears.length > 0, "the hold declares no bearing digit");
+          const frame = readPerformance.prop(performance, prop);
+          const readings: IReading[] = measure(
+            side, bears, prepareGalleryModel.solids(posed), contactTimes(closed, released, cues),
+            (time) => ({ prop: frame(time), segments: place(bones(time)) }),
+          );
+          ++report.holds;
+          report.failures.push(...judge(label, readings));
+        } catch (error: unknown) {
+          report.failures.push(`${label} cannot be measured: ${error instanceof Error ? error.message : String(error)}`);
         }
       }
     }
-    return failures;
+    return report;
   }
+}
+
+/** The film seconds from a pickup's closing to the release of what it holds. */
+function holdOf(
+  performance: IAutoMoviePerformanceReader,
+  entry: IAutoMoviePerformanceReader.IAction,
+  prop: string,
+): { closed: number; released: number } {
+  const closed: number = checkPickupTakes.cue(entry, "gripClosed");
+  const held = performance.custody.find(({ prop: of, carrier, interval }): boolean =>
+    of === prop && carrier === entry.performer && interval.start < entry.interval.start && interval.end > closed);
+  // A second hand joins a prop that the first one already carries.
+  return held === undefined
+    ? checkPickupTakes.hold(performance, entry, prop)
+    : { closed, released: held.interval.end };
 }
 
 /**

@@ -2,11 +2,11 @@ import type {
   IAutoMovieExportError,
   IAutoMovieFilmDeliveryGeneration,
   IAutoMovieExportObservation,
-  IAutoMovieFilmDeliveryPlan,
   IAutoMovieGeometry,
   IAutoMovieImage,
 } from "@automovie/interface";
 
+import type { IGltfClipTargets } from "./IGltfClipTargets";
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import type { IGltfPayload } from "./IGltfPayload";
 import type { indexGltfAnimation } from "./indexGltfAnimation";
@@ -16,11 +16,14 @@ export interface IGltfEvaluation {
   /** An external timeline can own duration beyond the last changing key. */
   readonly editorial: boolean;
   origin?: string;
+
+  /** Whether entries carry the names of the source. */
+  readonly names: "source" | "none";
   readonly influences: {
     readonly study: IAutoMovieFilmDeliveryGeneration.IInfluence;
     readonly evidence: IAutoMovieExportObservation[];
   }[];
-  readonly targets: { name: string; snapshot: boolean; bindings: IAutoMovieFilmDeliveryPlan.IBinding[] }[];
+  readonly targets: IGltfClipTargets[];
 
   /** Local streams and embedded payloads live only through static planning. */
   readonly geometry?: Map<IAutoMovieGeometry, IGltfGeometryBlock>;
@@ -35,7 +38,10 @@ export interface IGltfEvaluation {
    */
   readonly bakes: string[][];
 
-  /** Initial morph values before any animation or pose evaluation. */
+  /**
+   * Morph weights and hidden nodes of the file at rest. They are read before the static
+   * record of the file is taken, which the written file is compared with.
+   */
   readonly defaults: (() => void)[];
 
   /** One independent evaluation per clip or snapshot, in request order. */

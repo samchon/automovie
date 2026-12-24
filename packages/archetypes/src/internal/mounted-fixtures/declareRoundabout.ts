@@ -1,55 +1,71 @@
-import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
-import type {
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { authoredDraw } from "../device-parts/authoredDraw";
+import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
 
-/** The spindle a roundabout's disc turns on, with the ground round it. */
+type Dimension = AutoMovieArchetypeRoundabout.Dimension;
+
+/** The spindle a roundabout's disc turns on. */
 export function declareRoundabout(
   params: AutoMovieArchetypeRoundabout.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRoundabout.Affordance,
-  AutoMovieArchetypeRoundabout.Dimension
+  Dimension
 > {
-  const { radius, height, mass, deck, apron, spindleRadius, maximumHeight } = params;
-  const top = height - deck;
-  const side = 2 * (radius + apron);
+  const { radius, height, deck, spindleRadius, mass } = params;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "roundabout",
     name: "roundabout",
-    draw: {
-      family: "roundabout",
-      units: ROUNDABOUT_UNITS,
-      fixed: { radius, height, mass },
-      limits: {
-        height: { unit: "m", required: true, minimum: deck, open: "minimum", maximum: maximumHeight, source: "Platform installation clearance" },
-        radius: { unit: "m", required: true, minimum: spindleRadius, open: "minimum", maximum: null, source: "Spindle inside the platform" },
-      },
-    },
+    draw: authoredDraw<Dimension>(
+      "roundabout",
+      ROUNDABOUT_UNITS,
+      { radius, height, deck, spindleRadius, mass },
+      undefined,
+      [
+        {
+          terms: { height: 1, deck: -1 },
+          minimum: 0.001,
+          reason: "The platform turns above the ground.",
+        },
+        {
+          terms: { radius: 1, spindleRadius: -1 },
+          minimum: 0,
+          reason: "The spindle stands inside the platform.",
+        },
+      ],
+    ),
     parts: [
       {
         id: "spindle",
         color: "#555555",
         shape: {
           type: "strut",
-          radius: spindleRadius,
+          radius: quantity<Dimension>("spindleRadius"),
           from: { part: null },
-          to: { part: null, offset: { y: top } },
+          to: {
+            part: null,
+            offset: {
+              y: difference(
+                quantity<Dimension>("height"),
+                quantity<Dimension>("deck"),
+              ),
+            },
+          },
         },
       },
     ],
     sites: [
       {
-        id: "ground",
-        kind: "surface",
-        at: { part: null },
-        width: side,
-        depth: side,
+        id: "bearing",
+        kind: "socket",
+        at: { part: "spindle", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

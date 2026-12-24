@@ -196,7 +196,7 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
         floor,
         position.get(bone.bone)!.y + bone.heel.y - bone.position.y,
       );
-  if (!Number.isFinite(floor))
+  if (floor === Infinity)
     throw new Error("A canonical body needs both feet's heel points");
   function lift(p: IAutoMovieVector3): IAutoMovieVector3 {
     return {

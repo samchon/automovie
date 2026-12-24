@@ -15,6 +15,9 @@ export namespace AutoMovieMotionHumanSlot {
    *
    * @param props The entity, its site, the role, the occupying hand and the
    *   window. `after` as the end keeps the site past the action.
+   * @todo Waits for one count of every claimed place over all performers and the
+   *   roles a site admits. The compiler judges a `grip` alone today, against the
+   *   claimant's own hold, and passes over every other role.
    */
   export function claim<Instant extends string>(
     props: IAutoMovieMotionHumanPartClaim<Instant>["props"],
@@ -31,6 +34,9 @@ export namespace AutoMovieMotionHumanSlot {
    * _Fitting the Task to the Man_, ch. 5).
    *
    * @param props The entity, its site and the posture.
+   * @todo Waits for one resolver of every declared frame: the place of a body from
+   *   which a site lies within its hand's or seat's reach. A `station` is refused
+   *   wherever it is read today. A goal on the site itself then replaces it.
    */
   export function frame(
     props: IAutoMovieMotionHumanSlot.IFrame,

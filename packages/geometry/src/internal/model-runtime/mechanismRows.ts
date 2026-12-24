@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelCoupling, IAutoMovieModelCouplingStroke,
-  IAutoMovieModelLine, IAutoMovieVector3,
+  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelCoupling, IAutoMovieModelCouplingPickup,
+  IAutoMovieModelCouplingStroke, IAutoMovieModelLine, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderTravel";
@@ -14,7 +14,8 @@ import type { placeModel } from "./placeModel";
 
 /** Measure the travel on the side whose range the mechanism determines. */
 export function mechanismRows(
-  spec: Exclude<IAutoMovieModelCoupling, IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke>,
+  spec: Exclude<IAutoMovieModelCoupling,
+    IAutoMovieAffordanceCoupling | IAutoMovieModelCouplingStroke | IAutoMovieModelCouplingPickup>,
   leader: IAutoMovieAffordance, follower: IAutoMovieAffordance, layout: ReturnType<typeof placeModel>,
   owners: ReadonlyMap<string, string>, drives: Map<string, ILineDrive>,
 ): IAutoMovieAffordanceCoupling.IPoint[] {
@@ -90,11 +91,13 @@ export function mechanismRows(
     }
     case "line": {
       const line = layout.input.lines.find((x) => x.id === spec.line);
-      if (!line || leader.reverse || !leader.travel || line.radius <= 0)
+      // The table may miss the line's length by half of what it measures across.
+      const reach = line?.section ? line.section.thickness / 2 : line?.radius;
+      if (!line || leader.reverse || !leader.travel || reach === undefined || reach <= 0)
         throw new RangeError(`Missing line or incompatible stroke at ${spec.line}`);
       const tips = [line.from, line.to];
       const { rows, drive } = lineTransmission(hinge, subtract(end(follower.id), pivot), subtract(end(leader.id), pivot),
-        direction, leader.travel, line.radius, line.length);
+        direction, leader.travel, reach, line.length);
       // The reversible table must remain its own inverse in both directions.
       if (!spec.reversible) drives.set(follower.id, drive);
       return rows;

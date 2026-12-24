@@ -5,7 +5,7 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMoviePlantingMeshPlan,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -32,12 +32,12 @@ export function meshPlantingWood(
   const normals: number[] = new Array<number>(3 * count.vertices);
   const uvs: number[] = new Array<number>(2 * count.vertices);
   const indices: number[] = new Array<number>(3 * count.triangles);
-  const circles: Map<number, IAutoMovieProfilePoint[]> = new Map();
+  const circles: Map<number, IAutoMovieVector2[]> = new Map();
   let vertex: number = 0;
   let slot: number = 0;
   for (const limb of limbs) {
     const { sides, points, radii }: IPlantingLimb = limb;
-    const circle: IAutoMovieProfilePoint[] = circles.get(sides) ?? circleOf(sides);
+    const circle: IAutoMovieVector2[] = circles.get(sides) ?? circleOf(sides);
     circles.set(sides, circle);
     const rows: number[] = chordShares(points);
     const swept = meshSweep({
@@ -91,8 +91,8 @@ export function meshPlantingWood(
 }
 
 /** Corners of a unit circle's inscribed polygon, counterclockwise. */
-function circleOf(sides: number): IAutoMovieProfilePoint[] {
-  return Array.from({ length: sides }, (_: unknown, side: number): IAutoMovieProfilePoint => {
+function circleOf(sides: number): IAutoMovieVector2[] {
+  return Array.from({ length: sides }, (_: unknown, side: number): IAutoMovieVector2 => {
     const angle: number = (2 * Math.PI * side) / sides;
     return { x: Math.cos(angle), y: Math.sin(angle) };
   });

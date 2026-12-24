@@ -8,21 +8,25 @@ import type {
 import { TABLETOP_SOCIAL_PROPS_BANDS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
+import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
 import { createTabletopSocialPropsArchetype } from "../../../internal/tabletop-social-props/createTabletopSocialPropsArchetype";
 
 /**
- * Declares things played with at a table: a deck of cards, a box of matches, a
- * match out of it and a chess clock.
+ * Declares things played with at a table: a deck of cards in one piece or card by
+ * card, one player's hand of them, a box of matches, a match out of it and a
+ * chess clock.
  */
 export namespace AutoMovieArchetypeTabletopSocialProps {
   /**
    * Declare one prop chosen by `kind`.
    *
    * Every prop lies on the floor at the origin. A card's long edge, the
-   * matchbox's tray and a match run along `+Z`. The deck is declared card by
-   * card, so it cuts and fans. The matches in a box stay in its tray; a match
-   * that a hand takes out is a `matchStick` of its own. The chess clock is an
-   * electronic one: it faces `+Z` with a display for each player, its left
+   * matchbox's tray and a match run along `+Z`. The cards of the deck and of the
+   * hand are parts of one model, so it cuts and fans and none of them leaves it: a
+   * card that is played or drawn is a `singleCard`, and {@link createDeckOfCards}
+   * declares a whole deck of those. The matches in a box stay in
+   * its tray; a match that a hand takes out is a `matchStick` of its own. The
+   * chess clock is an electronic one: it faces `+Z` with a display for each player, its left
    * button is on the `+X` side, and each button springs back by itself, so the
    * two are not joined by a rocker.
    *
@@ -41,8 +45,39 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     return createTabletopSocialPropsArchetype(params, seed);
   }
 
+  /**
+   * Declare a deck whose every card is a model of its own.
+   *
+   * A hand can hold half of it, let the cards run one by one, fan them and take
+   * any one away, since nothing joins a card to the next. The ids are `id` and
+   * the card's number, from `0` for the lowest. They all lie at the origin until
+   * a scene stacks them: each card's `base` on the `top` of the one below it. For
+   * a fan, a card's `pivot` goes on the `pivotTop` of the one below, turned about
+   * it.
+   *
+   * @param params Source location, how many cards, the ids' beginning and one
+   *   card's measurements, metres and kilograms.
+   * @param seed Compiler seed for any optional measurement.
+   * @returns One model declaration for each card, the lowest first.
+   */
+  export function createDeckOfCards(
+    params: AutoMovieArchetypeTabletopSocialProps.ISingleCardsParams,
+    seed?: number,
+  ): readonly IAutoMovieModelDeclaration<
+    AutoMovieArchetypeTabletopSocialProps.Affordance,
+    AutoMovieArchetypeTabletopSocialProps.Dimension
+  >[] {
+    return createSingleCards(params, seed);
+  }
+
   /** The props. */
-  export type Kind = "cardDeck" | "matchbox" | "matchStick" | "chessClock";
+  export type Kind =
+    | "cardDeck"
+    | "cardHand"
+    | "singleCard"
+    | "matchbox"
+    | "matchStick"
+    | "chessClock";
 
   /**
    * Places and controls:
@@ -53,7 +88,19 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    * - `cut`: slides the upper half of the deck toward `-X`.
    * - `fanPivot`: turns the top card about `+Y` near the deck's corner at `+X`
    *   and `-Z`; every card below follows by its share, the lowest not at all.
-   * - `card1` and on: the cards' own turns, counted from the lowest.
+   * - `card0` and on: the cards' own turns, counted from the lowest.
+   * - `fan`: turns the top card of a hand by half of `fanAngle` about `+Y`; the
+   *   others follow by their share, the lowest as far the other way.
+   * - `pinch`: the hand of cards held between thumb and fingers at the fan's
+   *   pivot, near the short edge at `-Z`.
+   * - `slot`: the far edge of a hand's top card, pinched to draw a card there or to
+   *   put one in; there it rides `fan`. A single card has it too.
+   * - `base`, `top`: the middle of a single card's face and of its back, where the
+   *   card below and the card above it lie.
+   * - `pivot`, `pivotTop`: the places under and over a single card near its corner
+   *   at `+X` and `-Z`, about which cards fan.
+   * - `sides`, `ends`: a single card pinched by its long edges and by its short
+   *   ones, as a hand holds a packet of them.
    * - `sleeve`: the matchbox's sleeve, pinched across its width.
    * - `tray`: slides the matchbox's tray out toward `+Z`.
    * - `trayPush`: the tray's end at `-Z`, which a finger pushes to open it.
@@ -65,6 +112,15 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    *   their tops.
    */
   export type Affordance =
+    | "fan"
+    | "pinch"
+    | "slot"
+    | "base"
+    | "top"
+    | "pivot"
+    | "pivotTop"
+    | "sides"
+    | "ends"
     | "leftHalf"
     | "rightHalf"
     | "topCard"
@@ -86,10 +142,41 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     | "cardWidth"
     | "cardLength"
     | "cardThickness"
+    | "corner"
+    | "margin"
     | "cut"
     | "fanInset"
     | "fanAngle"
     | "mass";
+
+  /** Measurements of one card that is a model of its own. */
+  export type SingleCardDimension = Exclude<
+    CardDeckDimension,
+    "cut" | "fanAngle"
+  >;
+
+  /**
+   * Finer measurements, each {@link REFERENCE}'s where the author states none:
+   *
+   * - `corner`, `margin`: how much is cut off a card's corners, and the white
+   *   border of its printed back.
+   * - `play`: how far the tray keeps from the sleeve beside and above it.
+   * - `strikeLength`, `strikeThickness`: a striking strip along the box and how
+   *   thick it lies on it.
+   * - `caseCorner`, `displayRise`: how much is cut off the clock's long edges, and
+   *   how far a display stands out of its front.
+   */
+  export type Shape =
+    | "corner"
+    | "margin"
+    | "play"
+    | "strikeLength"
+    | "strikeThickness"
+    | "caseCorner"
+    | "displayRise";
+
+  /** Measurements of a player's hand of cards. */
+  export type CardHandDimension = Exclude<CardDeckDimension, "cut">;
 
   /** Measurements of one match. */
   export type MatchStickDimension =
@@ -106,6 +193,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     | "height"
     | "length"
     | "wall"
+    | "play"
+    | "strikeLength"
+    | "strikeThickness"
     | "trayTravel";
 
   /** Measurements of the chess clock. */
@@ -113,6 +203,8 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     | "width"
     | "height"
     | "depth"
+    | "caseCorner"
+    | "displayRise"
     | "displayWidth"
     | "displayHeight"
     | "buttonDiameter"
@@ -126,8 +218,15 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     | MatchboxDimension
     | ChessClockDimension;
 
+  /** One prop's measurements, the finer ones optional. */
+  export type Measures<D extends Dimension> = Record<
+    Exclude<D, Shape>,
+    number
+  > &
+    Partial<Record<Extract<D, Shape>, number>>;
+
   /** Source location, optional scene ID and deck measurements. */
-  export interface ICardDeckParams extends Record<CardDeckDimension, number> {
+  export interface ICardDeckParams extends Measures<CardDeckDimension> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -141,8 +240,47 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     id?: string;
   }
 
+  /** Source location, optional scene ID and the hand's measurements. */
+  export interface ICardHandParams extends Measures<CardHandDimension> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which prop. */
+    kind: "cardHand";
+
+    /** How many cards the player holds, two or more. */
+    cards: number;
+
+    /** Scene object ID, defaulting to `cardHand`. */
+    id?: string;
+  }
+
+  /** Source location, optional scene ID and one card's measurements. */
+  export interface ISingleCardParams extends Measures<SingleCardDimension> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which prop. */
+    kind: "singleCard";
+
+    /** Scene object ID, defaulting to `singleCard`. */
+    id?: string;
+  }
+
+  /** Source location, the number of cards and one card's measurements. */
+  export interface ISingleCardsParams extends Measures<SingleCardDimension> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** How many cards lie in the deck. */
+    cards: number;
+
+    /** What each card's scene ID begins with, defaulting to `card`. */
+    id?: string;
+  }
+
   /** Source location, optional scene ID and matchbox measurements. */
-  export interface IMatchboxParams extends Record<MatchboxDimension, number> {
+  export interface IMatchboxParams extends Measures<MatchboxDimension> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -170,8 +308,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   }
 
   /** Source location, optional scene ID and clock measurements. */
-  export interface IChessClockParams
-    extends Record<ChessClockDimension, number> {
+  export interface IChessClockParams extends Measures<ChessClockDimension> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -185,6 +322,8 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Parameters of any tabletop prop. */
   export type IParams =
     | ICardDeckParams
+    | ICardHandParams
+    | ISingleCardParams
     | IMatchboxParams
     | IMatchStickParams
     | IChessClockParams;
@@ -205,6 +344,9 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   export const REFERENCE: Readonly<{
     cardDeck: Readonly<Record<CardDeckDimension, number>> &
       Readonly<{ cards: number }>;
+    cardHand: Readonly<Record<CardHandDimension, number>> &
+      Readonly<{ cards: number }>;
+    singleCard: Readonly<Record<SingleCardDimension, number>>;
     matchbox: Readonly<Record<MatchboxDimension, number>> &
       Readonly<{ matches: number }>;
     matchStick: Readonly<Record<MatchStickDimension, number>>;

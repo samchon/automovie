@@ -1,5 +1,7 @@
 export type * from "./AutoMovieViseme";
 export type * from "./IAutoMovieClassifyPlaybackBoundary";
+export type * from "./IAutoMovieDialogueActivityRange";
+export type * from "./IAutoMovieDialogueChannel";
 export type * from "./IAutoMovieDialogueExpressionLayers";
 export type * from "./IAutoMovieDialogueMouth";
 export type * from "./IAutoMovieDialogueMouthRange";

@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { FURNITURE_INPUTS } from "../cases/internal/FURNITURE_INPUTS";
+import { ROOM_INPUTS } from "../cases/internal/ROOM_INPUTS";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
 
 /**
@@ -165,6 +165,7 @@ function window(
     kind: "window",
     between: { from: room, to: null },
     edge: { from, to },
+    offset: 0,
     width: 1.4,
     height: 1.3,
     sill: 0.9,
@@ -181,33 +182,44 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { offset: { x: -5, y: 0, z: -5 } },
       // The ground is open under the house, up to the outer faces of its walls.
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 187, column: 7 }, content:
-        AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 188, column: 9 },
-          {
-            size: { width: 20, depth: 20 },
-            meshTolerance: 0.01,
-            pads: {
-              house: {
-                shoulder: 1,
-                slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
-                outline: [
-                  { x: 4.925, z: 4.925 },
-                  { x: 15.075, z: 4.925 },
-                  { x: 15.075, z: 14.075 },
-                  { x: 4.925, z: 14.075 },
-                ],
-                height: 0,
-                cut: true,
+        AutoMovieArchetypeEnvironment.terrain({
+          width: 20,
+          depth: 20,
+          tolerance: 0.01,
+          relief: { type: "plane" },
+          finish: { color: "#85846a" },
+          pads: [
+            {
+              id: "house",
+              area: {
+                type: "outline",
+                outline: {
+                  type: "polygon",
+                  vertices: [
+                    { x: 4.925, z: 4.925 },
+                    { x: 15.075, z: 4.925 },
+                    { x: 15.075, z: 14.075 },
+                    { x: 4.925, z: 14.075 },
+                  ],
+                },
               },
+              height: { type: "local", height: 0 },
+              grade: {
+                shoulder: 1,
+                cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+              },
+              open: true,
             },
-          },
-
-        ),
+          ],
+        }),
     },
     {
       id: "house",
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 210, column: 7 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 209, column: 130 },
           {
             type: "levels",
+            color: "#c1b7a5",
             wallThickness: 0.15,
             slabThickness: 0.18,
             levels: [
@@ -223,6 +235,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "entrance",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "hall", to: null },
                     edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
                     offset: -0.8,
@@ -240,7 +253,9 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "service",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "hall", to: "kitchen" },
+                    offset: 0,
                     open: 90,
                   },
                   window("living-view", "living", { x: 10, z: 0 }, { x: 10, z: 5 }),
@@ -259,11 +274,14 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                   {
                     id: "bedroom-door",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "landing", to: "bedroom" },
+                    offset: 0,
                   },
                   {
                     id: "study-door",
                     kind: "door",
+                    door: { hinge: "right", hardware: "lever" },
                     between: { from: "landing", to: "study" },
                     // The wall's +X points away from the filing cabinet.
                     offset: 1.3,
@@ -292,12 +310,8 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { on: ["house", "ground", "living"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 293, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 289, column: 130 },
           {
-            coffeeHeight: 0.43,
-            coffeeMass: 12,
-            sofa: FURNITURE_INPUTS.seat.sofa,
-            armchair: FURNITURE_INPUTS.seat.armchair,
-            bookcaseMass: FURNITURE_INPUTS.storage.bookcase.mass,
-            room: { width: 5.85, depth: 4.85 },
+            ...ROOM_INPUTS.living,
+            room: { type: "size", width: 5.85, depth: 4.85 },
           },
         ),
     },
@@ -305,7 +319,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       id: "kitchen",
       place: { on: ["house", "ground", "kitchen"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 303, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 297, column: 130 },
-          { counterLength: 1.8, counterMass: 65,  room: { width: 5.85, depth: 3.85 } },
+          { ...ROOM_INPUTS.kitchen, room: { type: "size", width: 5.85, depth: 3.85 } },
         ),
     },
     {
@@ -313,11 +327,8 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { on: ["house", "upper", "bedroom"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 313, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 305, column: 130 },
           {
-            bedThickness: FURNITURE_INPUTS.bed.double.thickness,
-            bedMass: FURNITURE_INPUTS.bed.double.mass,
-            wardrobe: FURNITURE_INPUTS.storage.wardrobe,
-            chest: FURNITURE_INPUTS.storage.chest,
-            room: { width: 5.85, depth: 4.85 },
+            ...ROOM_INPUTS.bedroom,
+            room: { type: "size", width: 5.85, depth: 4.85 },
           },
         ),
     },
@@ -326,13 +337,10 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { on: ["house", "upper", "study"] },
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 323, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 313, column: 130 },
           {
-            deskLength: 1.4,
-            deskMass: 28,
-            chair: FURNITURE_INPUTS.seat.office,
-            filing: FURNITURE_INPUTS.storage.filingCabinet,
-            bookcaseMass: FURNITURE_INPUTS.storage.bookcase.mass,
-            room: { width: 5.85, depth: 3.85 },
+            ...ROOM_INPUTS.office,
+            room: { type: "size", width: 5.85, depth: 3.85 },
             desks: 1,
+            aisle: 0.915,
           },
         ),
     },
@@ -356,6 +364,7 @@ function gatehouse(
     type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 348, column: 5 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 344, column: 128 },
         {
           type: "levels",
+          color: "#c1b7a5",
           wallThickness: 0.15,
           slabThickness: 0.18,
           levels: [
@@ -374,6 +383,7 @@ function gatehouse(
                   kind: "passage",
                   between: { from: "inside", to: null },
                   edge: { from: { x: -1.5, z: 0 }, to: { x: 1.5, z: 0 } },
+                  offset: 0,
                   width: 1.6,
                   height: 2.2,
                 },
@@ -399,6 +409,7 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
         from: ["bridge-from", "room", "gate"],
         to: ["bridge-to", "room", "gate"],
         width: 1.5,
+        color: "#aaa398",
         thickness: 0.18,
       }),
     },
@@ -411,6 +422,7 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
         from: ["ramp-from", "room", "gate"],
         to: ["ramp-to", "room", "gate"],
         width: 1.5,
+        color: "#aaa398",
         thickness: 0.18,
       }),
     },
@@ -423,6 +435,7 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
         from: ["stairs-from", "room", "gate"],
         to: ["stairs-to", "room", "gate"],
         width: 1.5,
+        color: "#aaa398",
         steps: 12,
       }),
     },

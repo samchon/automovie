@@ -28,15 +28,64 @@ describe("prepareHumanMouthLiningBinding", (): void => {
   const [upperCentral] = right("upper");
   const [lowerCentral] = right("lower");
 
-  test("binds the palate behind the upper incisors to the head and the floor behind the lower ones to the jaw", (): void => {
+  test("binds the palate behind the upper incisors to the head and the lower gum to the jaw", (): void => {
     assert.deepEqual(bind([lingual(upperCentral!) - 3, above, 0]), {
       share: 0,
       bound: true,
     });
-    assert.deepEqual(bind([lingual(lowerCentral!) - 3, below, 0]), {
-      share: 1,
-      bound: true,
-    });
+    // The gum covers 4 mm beyond each neck, and its mucosa 2 mm more.
+    for (const { neck } of right("lower"))
+      assert.deepEqual(bind([neck[0], neck[1] - 5.9, neck[2]]), {
+        share: 1,
+        bound: true,
+      });
+  });
+
+  test("lets the jaw's share of the floor fall towards the throat as MakeHuman's does", (): void => {
+    const teeth: IAutoMovieHumanToothPlacement[] = right("lower");
+    const last: IAutoMovieHumanToothPlacement = teeth[teeth.length - 1]!;
+    const front: number =
+      lowerCentral!.neck[0] + lowerCentral!.axis[0] * lowerCentral!.crown.height;
+    const back: number =
+      last.neck[0] - (Math.abs(last.along[0]) * last.crown.width) / 2;
+    // Far enough below the teeth to stand clear of every gum's reach.
+    const low: number = Math.min(...teeth.map((t): number => t.neck[1])) - 2 * (front - back);
+    const at = (depth: number): number =>
+      bind([front - depth * (front - back), low, 0]).share;
+    // HM08's jaw weights at its cavity's median vertices below the teeth.
+    for (const [depth, share] of [
+      [0.246, 0.905], [0.51, 0.794], [0.835, 0.411], [1.475, 0.025], [2, 0],
+    ] as const)
+      assert.ok(Math.abs(at(depth) - share) < 1e-9, `${depth}: ${at(depth)}`);
+    for (let k: number = 1; k <= 200; ++k)
+      assert.ok(at(k / 100) <= at((k - 1) / 100));
+  });
+
+  test("runs from the last molar's gum to the free floor without a step", (): void => {
+    const teeth: IAutoMovieHumanToothPlacement[] = right("lower");
+    const [x, y, z] = teeth[teeth.length - 1]!.neck;
+    let before: number = bind([x, y - 5, z]).share;
+    assert.equal(before, 1);
+    for (let k: number = 1; k <= 600; ++k) {
+      const share: number = bind([x, y - 5 - k / 10, z]).share;
+      assert.ok(share <= before && before - share < 0.04, `${k}: ${share}`);
+      before = share;
+    }
+    assert.ok(before < 0.6);
+  });
+
+  test("keeps the soft floor ahead of the arch as the jaw opens", (): void => {
+    const teeth: IAutoMovieHumanToothPlacement[] = right("lower");
+    const last: IAutoMovieHumanToothPlacement = teeth[teeth.length - 1]!;
+    // The way of the last molar about the jaw's joint, 37 degrees at 54 mm.
+    const way: number = 2 * 54 * Math.sin((37 / 2) * Math.PI / 180);
+    const [x, y, z] = last.neck;
+    const bed: number = y - 6;
+    for (let k: number = 1; k <= 340; ++k) {
+      const distance: number = k / 10;
+      const { share } = bind([x, bed - distance, z]);
+      assert.ok(distance + share * way >= way, `${distance} mm under the gum: ${share}`);
+    }
   });
 
   test("leaves the vestibule before the arches and the cheek behind the last molar free", (): void => {
@@ -144,10 +193,14 @@ describe("prepareHumanMouthLiningBinding", (): void => {
       (upperCentral!.out[0] * upperCentral!.crown.depth) / 2;
     const probes: readonly {
       point: readonly [number, number, number];
-      expected: { share: 0 | 1; bound: boolean };
+      expected: { share: number; bound: boolean };
     }[] = [
       {
-        point: [lingual(lowerCentral!) - 3, below, 0],
+        point: [
+          lowerCentral!.neck[0],
+          lowerCentral!.neck[1] - 1,
+          lowerCentral!.neck[2],
+        ],
         expected: { share: 1, bound: true },
       },
       {
@@ -171,20 +224,20 @@ describe("prepareHumanMouthLiningBinding", (): void => {
         expected: { share: 1, bound: false },
       },
     ];
-    const firstResult: { share: 0 | 1; bound: boolean } = boundQuery(
+    const firstResult: { share: number; bound: boolean } = boundQuery(
       probes[0]!.point,
     );
     for (const probe of probes) {
-      const actual: { share: 0 | 1; bound: boolean } = boundQuery(probe.point);
+      const actual: { share: number; bound: boolean } = boundQuery(probe.point);
       assert.deepEqual(actual, probe.expected);
     }
     // Output non-aliasing and signed-zero lateral parity (-0 vs +0).
-    const posZero: { share: 0 | 1; bound: boolean } = boundQuery([
+    const posZero: { share: number; bound: boolean } = boundQuery([
       lingual(upperCentral!) - 3,
       above,
       0,
     ]);
-    const negZero: { share: 0 | 1; bound: boolean } = boundQuery([
+    const negZero: { share: number; bound: boolean } = boundQuery([
       lingual(upperCentral!) - 3,
       above,
       -0,

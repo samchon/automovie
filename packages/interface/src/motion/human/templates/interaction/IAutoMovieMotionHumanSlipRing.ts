@@ -6,6 +6,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * brings its hole onto the fingertip and slides it along the finger to its
  * base, where it is worn on the finger's proximal bone from then on and the
  * dresser lets go.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSlipRing {
   /**

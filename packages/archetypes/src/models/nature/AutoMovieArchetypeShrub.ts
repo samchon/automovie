@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { SHRUB_BANDS } from "../../internal/plant-geometry/SHRUB_BANDS";
+import { SHRUB_COLORS } from "../../internal/plant-geometry/SHRUB_COLORS";
+import { SHRUB_PROPORTIONS } from "../../internal/plant-geometry/SHRUB_PROPORTIONS";
 import { SHRUB_UNITS } from "../../internal/plant-geometry/SHRUB_UNITS";
 import { createShrub } from "../../internal/plant-geometry/createShrub";
 
@@ -14,11 +16,12 @@ export namespace AutoMovieArchetypeShrub {
   /**
    * A common boxwood (Buxus sempervirens) on the ground at the origin, `+Y`
    * up: a dense, rounded crown, one ellipsoid from near the ground to the
-   * drawn height and as wide as the drawn width. Three stems carry its rigid
-   * sectors, and the visible crown blends their motion as a continuous skin.
+   * drawn height and as wide as the drawn width. Three stems, or its author's
+   * number, carry its rigid sectors, and the visible crown blends their motion as
+   * a continuous skin. Another rounded shrub takes its author's sizes and form.
    *
    * Each main stem bends in the wind on its own hinge at the ground, `stem0`
-   * to `stem2`, siblings on the root: the hinge's `+X` runs up the stem and
+   * onward, siblings on the root: the hinge's `+X` runs up the stem and
    * its `+Y`, about which it turns, lies level across it, square to `Z`, so
    * positive travel leans the stem toward `+Z` and it bends up to 90 degrees
    * either way. Yaw the shrub so that the shot's mean wind runs along its
@@ -44,10 +47,52 @@ export namespace AutoMovieArchetypeShrub {
   /** Metres: the ground to the crown's top and the crown's width; the mass, kilograms. */
   export type Dimension = "height" | "width" | "mass";
 
-  /** Source location, model id and any fixed dimensions. */
+  /**
+   * Where the sizes come from: `published` draws a common boxwood's, `specimen`
+   * takes the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
+
+  /** A rounded shrub's main stems, and its crown and stems as shares of its size. */
+  export interface IForm {
+    /** Main stems round the root, each with an equal sector of the crown. */
+    stems: number;
+
+    /** The crown's lowest point as a share of the height. */
+    crownBase: number;
+
+    /** A stem's foot out from the middle, as a share of the half width. */
+    stemFoot: number;
+
+    /** A stem's upper end out from the middle, as a share of the half width. */
+    stemHeart: number;
+
+    /** A stem's radius as a share of the width. */
+    stemRadius: number;
+  }
+
+  /** A boxwood's form, authored where its sources give no figure. */
+  export const FORM: Readonly<IForm> = SHRUB_PROPORTIONS;
+
+  /** The parts that have a color of their own. */
+  export type Colored = "crown" | "stem";
+
+  /** A boxwood's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = SHRUB_COLORS;
+
+  /** Source location, model id, source, form and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
+
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
+
+    /** What differs from {@link FORM}. */
+    form?: Partial<IForm>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The scene model id, which defaults to shrub. */
     id?: string;

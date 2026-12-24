@@ -11,6 +11,9 @@
  * recorded result), measured as the rules measure it. A throw whose feet stand
  * outside the circle or past the arc (a foul), or whose distance needs more
  * release speed than the event's measured ceiling, is refused.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanFieldThrow {
   /** The throwing events. */

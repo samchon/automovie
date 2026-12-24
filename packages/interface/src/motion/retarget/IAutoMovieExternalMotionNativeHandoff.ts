@@ -6,6 +6,9 @@ import type { IAutoMovieImportedNodeBoneMapping } from "./IAutoMovieImportedNode
  * conversion data, not an executable motion: a later conversion host must admit
  * interpolation and channel coverage. Current adoption tests inspect this
  * handoff; no production conversion reader is wired.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieExternalMotionNativeHandoff {
   /** Mode discriminator. */

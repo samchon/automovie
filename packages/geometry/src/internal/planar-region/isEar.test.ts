@@ -18,6 +18,17 @@ describe("isEar", () => {
     ]);
   });
 
+  test("accepts the corners of an arc drawn as finely as its coordinates allow", () => {
+    for (const size of [1e-3, 1, 1e3]) {
+      const count: number = 100_000;
+      const arc = [0, 1, 2].map((i: number) => ({
+        x: size * Math.cos((2 * Math.PI * i) / count),
+        y: size * Math.sin((2 * Math.PI * i) / count),
+      }));
+      assert.equal(isEar([...arc, { x: 0, y: 0 }], [0, 1, 2, 3], 1), true);
+    }
+  });
+
   test("rejects a reflex corner and a straight subdivision", () => {
     // An L shape; corner 3 at (1, 1) is reflex. Corner 1 is the straight
     // midpoint of the bottom edge.

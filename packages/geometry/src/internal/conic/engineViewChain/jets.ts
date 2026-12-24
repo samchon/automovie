@@ -1,16 +1,13 @@
 import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewChain,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IJetsPiece } from "./IJetsPiece";
 import { compileChainField } from "./compileChainField";
 import { crossJet } from "./crossJet";
 
 import { phaseJet } from "./phaseJet";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 const AD = AutoMovieGeometryConicOperations.AD;
 const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;

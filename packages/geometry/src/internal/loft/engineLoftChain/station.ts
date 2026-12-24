@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+
 
 /** Station of the chain's bottom or top layer. */
 export function station(

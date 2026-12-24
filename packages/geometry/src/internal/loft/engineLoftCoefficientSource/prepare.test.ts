@@ -1,9 +1,10 @@
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { prepare } from "./prepare";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /** Layers whose single coefficient equals c = sqrt(s + 1), closed at s = -1. */
 const chain: IAutoMovieLoftChain = {

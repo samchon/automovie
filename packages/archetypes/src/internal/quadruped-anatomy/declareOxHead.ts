@@ -1,94 +1,118 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
-import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
-import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
 
 /**
  * An ox's horns, its ears and the three places a roper's loop aims at: the poll,
  * the middle between the horns' bases and the middle between the hocks.
  *
- * @param headRadius Radius of the head, metres.
- * @param track How far each limb stands from the midline, metres.
+ * The bases and the roots lie on the head by its own radius, the `headRadius` of
+ * the animal's draw, and the hocks by its `limbTrack`.
+ *
+ * @param horns The horns; undefined for a polled ox, which has no place between
+ *   them either.
+ * @param ears The ears; undefined where the head states its own.
  */
 export function declareOxHead(
-  headRadius: number,
-  track: number,
+  horns: Readonly<AutoMovieArchetypeOx.IHorns> | undefined,
+  ears: Readonly<AutoMovieArchetypeOx.IEars> | undefined,
 ): IQuadrupedFragment<"poll" | "horns" | "hind"> {
-  const { horn, ear } = OX_BODY_MEASURES;
-  const hornRadius: number = horn * OX_CONSTRUCTION.hornRadius;
-  const earRadius: number = ear * OX_CONSTRUCTION.earRadius;
-  const rise: number = 0.5 * headRadius;
+  const headRadius = quantity("headRadius");
+  const track = quantity("limbTrack");
   const poll = {
     part: "head",
     align: { y: "min" },
     axes: "model",
-  } as const satisfies IAutoMovieModelAnchor;
-  return {
-    parts: (
-      [
-        ["left", 1],
-        ["right", -1],
-      ] as const
-    ).flatMap(([side, sign]): IAutoMovieModelElement[] => {
-      const base: IAutoMovieModelAnchor = {
-        ...poll,
-        offset: { x: 0.5 * sign * headRadius, y: rise },
-      };
-      // The ear's root lies its radius inside the side of the skull.
-      const root: IAutoMovieModelAnchor = {
-        ...poll,
-        offset: { x: sign * headRadius },
-        reach: { x: -sign * earRadius },
-      };
-      return [
-        {
-          id: `${side}Horn`,
-          color: "#c0ac7a",
-          shape: {
-            type: "strut",
-            radius: hornRadius,
-            from: base,
-            to: { ...base, turn: { z: -45 * sign }, reach: { y: horn } },
-          },
-        },
-        {
-          id: `${side}Ear`,
-          color: "#8a6a46",
-          shape: {
-            type: "strut",
-            radius: earRadius,
-            from: root,
-            to: {
-              part: "head",
-              cast: {
-                from: root,
-                toward: { x: sign, y: 0, z: 0 },
-                stop: { distance: ear, from: root },
+  } as const satisfies Anchor;
+  const sides = [
+    ["left", 1],
+    ["right", -1],
+  ] as const;
+  const hornParts: readonly Part[] =
+    horns === undefined
+      ? []
+      : sides.map(([side, sign]): Part => {
+          const base: Anchor = {
+            ...poll,
+            offset: {
+              x: scaled(sign * horns.apart, headRadius),
+              y: scaled(horns.rise, headRadius),
+            },
+          };
+          return {
+            id: `${side}Horn`,
+            color: horns.color,
+            shape: {
+              type: "strut",
+              radius: horns.radius,
+              from: base,
+              to: {
+                ...base,
+                turn: { z: -horns.lean * sign },
+                reach: { y: horns.length },
               },
             },
-          },
-        },
-      ];
-    }),
+          };
+        });
+  const earParts: readonly Part[] =
+    ears === undefined
+      ? []
+      : sides.map(([side, sign]): Part => {
+          // The ear's root lies its radius inside the side of the skull.
+          const root: Anchor = {
+            ...poll,
+            offset: { x: scaled(sign, headRadius) },
+            reach: { x: -sign * ears.radius },
+          };
+          return {
+            id: `${side}Ear`,
+            color: ears.color,
+            shape: {
+              type: "strut",
+              radius: ears.radius,
+              from: root,
+              to: {
+                part: "head",
+                cast: {
+                  from: root,
+                  toward: { x: sign, y: 0, z: 0 },
+                  stop: { distance: ears.length, from: root },
+                },
+              },
+            },
+          };
+        });
+  return {
+    parts: [...hornParts, ...earParts],
     sites: [
       {
         id: "poll",
         kind: "surface",
         direction: "normal",
         at: poll,
-        width: 2 * headRadius,
+        width: scaled(2, headRadius),
       },
-      {
-        id: "horns",
-        kind: "surface",
-        direction: "normal",
-        at: { ...poll, offset: { y: rise } },
-        width: headRadius,
-      },
+      ...(horns === undefined
+        ? []
+        : [
+            {
+              id: "horns",
+              kind: "surface",
+              direction: "normal",
+              at: { ...poll, offset: { y: scaled(horns.rise, headRadius) } },
+              width: scaled(2 * horns.apart, headRadius),
+            } as const,
+          ]),
       {
         id: "hind",
         kind: "surface",
@@ -97,12 +121,12 @@ export function declareOxHead(
           part: "leftHindTibia",
           align: { y: "max" },
           axes: "model",
-          offset: { x: -track },
+          offset: { x: scaled(-1, track) },
         },
         rides: null,
-        width: 2 * track,
+        width: scaled(2, track),
       },
     ],
-    carried: { head: ["leftHorn", "rightHorn"] },
+    carried: { head: hornParts.map(({ id }) => id) },
   };
 }

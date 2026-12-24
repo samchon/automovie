@@ -3,9 +3,8 @@ import type { IAutoMovieConstructionChartPoint } from "../chart/IAutoMovieConstr
 import type { IAutoMovieConstructionNode } from "./IAutoMovieConstructionNode";
 
 /**
- * A through-cut in one face of a solid: an opening (an eye fissure, the oral
- * fissure, a nostril, a vent) as a closed trim loop in the face's own chart,
- * the face kept outside it.
+ * A through-cut in one face of a solid: an opening, such as a vent or a window,
+ * as a closed trim loop in the face's own chart, the face kept outside it.
  *
  * Nothing lies behind such a cut for a blend to reach, so it is not a diff. The
  * margin's points are the landmarks' feet on the face, and the loop is the

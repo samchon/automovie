@@ -7,7 +7,6 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { DIRECTION_MINIMUM } from "../internal/direction-admission/DIRECTION_MINIMUM";
 import { directionLength } from "../internal/direction-admission/directionLength";
 import { toValidation } from "../internal/validation-shared/toValidation";
 import { UNIT_QUATERNION_EPSILON } from "../internal/validation-diagnostics/UNIT_QUATERNION_EPSILON";
@@ -96,11 +95,11 @@ export class AutoMovieGeometryViolationCollector
   }
 
   /**
-   * Report one range violation if the direction has no representable norm above
-   * the minimum.
+   * Report one range violation if the direction is zero or its norm lies outside
+   * the normal range of binary64.
    *
    * @param path Violation path of the checked vector.
-   * @param value Direction to check. A representable norm above 1e-12 passes.
+   * @param value Direction to check, of any length.
    * @param label Name of the direction in the messages.
    */
   public direction(
@@ -112,7 +111,7 @@ export class AutoMovieGeometryViolationCollector
       this.push(
         "range",
         path,
-        `${label} must have a normalizable length greater than ${DIRECTION_MINIMUM}`,
+        `${label} must have a length that can be normalized`,
         value,
       );
   }

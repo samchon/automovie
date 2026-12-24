@@ -12,9 +12,9 @@ export namespace IAutoMovieMaterializeCompiledFormation {
    *
    * The record stores what regenerates the members rather than the members: the
    * layout, anchor, heading and seed, one bounds and centroid per chunk of
-   * {@link AutoMovieCoreFormationChunkSize} slots with that chunk's anonymous
+   * {@link AutoMovieGeometryFormationChunkSize} slots with that chunk's anonymous
    * count once heroes are excluded, each hero's promoted base transform, the
-   * anonymous representation tiers the design declares, a measured or fallback
+   * anonymous representation tiers the design declares, the measured or stated
    * member radius, a domain-separated motion phase seed, and a digest of every
    * other field.
    *
@@ -24,10 +24,10 @@ export namespace IAutoMovieMaterializeCompiledFormation {
    * down, never sideways, so that footprint holds on any terrain, and a unit
    * with nothing under it reuses the level pass as its finished summary.
    *
-   * Supplied member radius estimates come from the host as a table. The host
-   * owns model geometry and any enclosure proof; this kernel does not verify
-   * estimates against geometry. Missing tier estimates borrow the base
-   * estimate, then 0.5m. The digest is SHA-256 over canonical JSON v2 computed
+   * A member's radius is measured on the supplied model group in its rest pose,
+   * unless the table states one. A tier whose group has neither takes the base
+   * group's; a formation whose base has neither is refused, because its size is
+   * unknown. The digest is SHA-256 over canonical JSON v2 computed
    * without a Node built-in.
    */
   export interface IProps {
@@ -35,12 +35,14 @@ export namespace IAutoMovieMaterializeCompiledFormation {
     formation: IAutoMovieFormationDesign;
     /**
      * Model groups keyed by the id the formation and its tiers name, hashed
-     * into each tier's digest; empty when none are supplied.
+     * into each tier's digest and measured for its radius; empty when none are
+     * supplied.
      */
     models?: ReadonlyMap<string, IAutoMovieModel>;
     /**
-     * Supplied root-centered radius estimate in metres keyed by model group id;
-     * an id without one borrows the base group's radius and then half a metre.
+     * Stated root-centered radius in metres keyed by model group id, positive
+     * and finite: for a group whose geometry is not supplied, or whose motion
+     * reaches farther than its rest pose.
      */
     projectionRadii?: ReadonlyMap<string, number>;
     /** World terrain in declared order; empty when the world has none. */

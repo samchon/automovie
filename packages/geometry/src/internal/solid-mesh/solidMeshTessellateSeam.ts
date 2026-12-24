@@ -3,8 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -12,6 +10,8 @@ import { solidMeshTessellatePoint } from "./solidMeshTessellatePoint";
 import { solidMeshWriteEmit } from "./solidMeshWriteEmit";
 import { solidMeshWriteOwner } from "./solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidMeshTessellateSeam(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -29,12 +29,7 @@ export function solidMeshTessellateSeam(
       "A closed seam requires an actual periodic blend with an explicit outward orientation.",
       { path: "seam.blend", value: seam.blend.name },
     );
-  const phases: readonly number[] =
-    seam.phases ??
-    Array.from(
-      { length: count },
-      (_: unknown, k: number): number => (2 * Math.PI * k) / count,
-    );
+  const phases: readonly number[] = seam.phases;
   if (
     seam.rows < 1 ||
     seam.length <= 0 ||

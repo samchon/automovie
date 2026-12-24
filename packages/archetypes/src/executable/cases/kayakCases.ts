@@ -1,7 +1,12 @@
 import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { refusalCases } from "./internal/refusalCases";
 
-/** The Pungo 120 sea kayak, whose figures its maker states. */
+const KAYAK: AutoMovieArchetypeKayak.IParams = {
+  location: { file: "src/executable/cases/kayakCases.ts", line: 5, column: 48 },
+};
+
+/** The Pungo 120 kayak, whose figures its maker states, and one of its author's sizes. */
 export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-pungo-120": {
     create: () => AutoMovieArchetypeKayak.create({ location: { file: "src/executable/cases/kayakCases.ts", line: 7, column: 19 }, }, 7),
@@ -30,7 +35,7 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the seat pan sits aft of amidships; how far is a construction estimate no source states",
+        name: "the seat pan sits aft of amidships; how far is authored",
         read: {
           type: "distance",
           from: { at: {} },
@@ -62,6 +67,60 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "extent", parts: ["seat-pan"], along: "z" } },
         within: 1e-9,
       },
+      {
+        name: "the seat pan rests on the hull's bottom, a wall over its underside",
+        read: {
+          type: "distance",
+          from: { parts: ["side"], align: { y: "min" } },
+          to: { parts: ["seat-pan"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "wall" } },
+        within: 1e-9,
+      },
     ],
   },
+  "kayak-footbraces-at-the-ends-of-their-rails": {
+    create: () => AutoMovieArchetypeKayak.create(KAYAK),
+    state: { leftFootSlide: 0.2, rightFootSlide: -0.2 },
+    promises: [
+      {
+        name: "the footbraces stand clear of the hull",
+        read: { type: "gap", from: ["leftFoot-plate", "rightFoot-plate"], to: ["side"] },
+        least: 0.005,
+      },
+      {
+        name: "one foot rests ahead of the other by nearly both ways",
+        read: { type: "distance", from: { site: "rightFoot" }, to: { site: "leftFoot" }, along: "z" },
+        least: 0.39,
+        most: 0.4,
+      },
+    ],
+  },
+  "kayak-of-its-authors-sizes": {
+    create: () => AutoMovieArchetypeKayak.create({ ...KAYAK, length: 4.3, beam: 0.6, depth: 0.31, cockpitLength: 0.95, cockpitWidth: 0.42, seatAstern: 0.12, footAhead: 0.55, plateWidth: 0.09, plateHeight: 0.18, mass: 24 }),
+    promises: [
+      {
+        name: "a narrower hull holds a narrower seat on its bottom",
+        read: { type: "extent", parts: ["seat-pan"], along: "x" },
+        equals: 0.51 * 0.6,
+        within: 1e-9,
+      },
+      {
+        name: "the footbraces stand clear of the hull",
+        read: { type: "gap", from: ["leftFoot-plate", "rightFoot-plate"], to: ["side"] },
+        least: 0.002,
+      },
+    ],
+  },
+  ...refusalCases((change) => AutoMovieArchetypeKayak.create({ ...KAYAK, ...change }), {
+    "kayak-seat-wider-than-its-cockpit": [
+      { cockpitWidth: 0.3 },
+      "The paddler reaches the seat through the cockpit.",
+    ],
+    "kayak-footbraces-sliding-into-the-seat": [
+      { footTravel: 0.5 },
+      "The footbraces stay ahead of the seat.",
+    ],
+  }),
 };

@@ -134,16 +134,22 @@ describe("consolidated projectile impact and swept-bound laws", () => {
     const bounds = Air.prepareDragSweep(launch, flight);
     assert.ok(bounds);
     assert.ok(bounds.max.y > 5.1);
-    const landing = Air.prepareDragLanding(
-      { interval: { start: 0, end: 2 }, at: (t) => flight.at(t) },
-      "ground",
-      0.1,
-      4.9,
-      { x: 0, y: 1, z: 0 },
-    );
+    const arc = { interval: { start: 0, end: 2 }, at: (t: number) => flight.at(t) };
+    const landing = Air.prepareDragLanding(launch, arc, {
+      id: "ground", point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 },
+    });
     assert.ok(landing && typeof landing !== "string");
     assert.ok(landing.time > 0 && landing.time < 2);
     assert.ok(Math.abs(landing.before.position.y - 0.1) < 1e-6);
+
+    // A plane that rises along the course is met earlier, one radius off it.
+    const normal = { x: -Math.SQRT1_2, y: Math.SQRT1_2, z: 0 };
+    const uphill = Air.prepareDragLanding(launch, arc, { id: "bank", point: { x: 0, y: 0, z: 0 }, normal });
+    assert.ok(uphill && typeof uphill !== "string");
+    assert.ok(uphill.time < landing.time);
+    const { x, y } = uphill.before.position;
+    assert.ok(nclose((y - x) * Math.SQRT1_2, launch.radius, 1e-9));
+    assert.ok(nclose(uphill.point.y, uphill.point.x, 1e-9));
   });
 
   test("prepareProjectileDragFlight uses exact 1D closed form for vertical drop, upward toss, and super-terminal fall", () => {

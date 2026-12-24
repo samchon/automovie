@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDiskChart,
   IAutoMovieRecoveryFeatureChartCuts,
@@ -124,10 +125,9 @@ export namespace IAutoMovieRecoveryFeatureChartPreparation {
   export interface IResultUnsupportedItem {
     /** Stable identity of the observed or prepared chart. */
     chart: string;
-    /**
-     * Actual termination or qualification reason; null, where allowed, means no
-     * local failure was recorded.
-     */
+    /** Why the piece was not prepared, for a program to branch on. */
+    code: AutoMovieRecoveryRefusalCode;
+    /** The same cause as a sentence for a person. */
     reason: string;
     /**
      * Original source-face ordinals belonging to this observed chart or

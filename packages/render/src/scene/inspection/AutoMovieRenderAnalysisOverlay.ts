@@ -14,8 +14,8 @@ export namespace AutoMovieRenderAnalysisOverlay {
     /** Metric key whose spatial field is drawn. */
     metric: string;
     /**
-     * Point size in world metres when this call creates the material; defaults
-     * to `0.1`.
+     * Point size in world metres when this call creates the material. Without
+     * it a point has six pixels at every distance.
      */
     size?: number;
     /** Ramp domain; defaults to the selected samples' minimum and maximum. */

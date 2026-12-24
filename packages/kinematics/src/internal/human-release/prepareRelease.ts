@@ -35,7 +35,10 @@ export function prepareRelease(
   const swings = new Map<IHumanAction.Part, IReleaseSwing>();
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const { row, parts } of actions) for (const [index, part] of parts.entries()) {
+    // The errors of a later action may only follow from those of this one.
+    if (errors.length && !index) break;
     if (part.type !== "custodyLaunch" || !part.props.swing || !context.actors.has(row.performer)) continue;
+    context.visit?.(row);
     const path = ["performers", row.performer, "actions", row.action, "parts", index, "props"];
     if (consumed.has(part)) return motionFailure("motion.release", "conflict", row.action,
       "a distinct launch per occurrence", "Two release clocks share the same operand.", path);
@@ -54,6 +57,7 @@ export function prepareRelease(
     fitted(reader) {
       const velocities = new Map<IHumanAction.Part, Vector>();
       for (const [part, swing] of swings) {
+        context.visit?.(actions.find(({ parts }) => parts.includes(part))?.row);
         const result = fittedVelocity(reader, swing);
         if (!result.success) return result;
         velocities.set(part, result.value);

@@ -20,6 +20,9 @@ import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHuman
  * @template P The template's parameters.
  * @param context The occurrence, with the parameters bound.
  * @returns The prepared motion or the motion and findings from its attempt.
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export type IAutoMovieMotionHumanTemplate<P extends object = object> = (
   context: IAutoMovieMotionHumanActionContext<P>,

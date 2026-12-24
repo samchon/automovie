@@ -16,12 +16,10 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitContact } from "./IGaitContact";
 import type { IGaitEvent } from "./IGaitEvent";
-import type { IGaitMotion } from "./IGaitMotion";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
 import type { IGaitStance } from "./IGaitStance";
 import type { IGaitStep } from "./IGaitStep";
-import type { IMassState } from "./IMassState";
 import { LONGEST_STEP } from "./LONGEST_STEP";
 import { assembleGait } from "./assembleGait";
 import { carryCapture } from "./carryCapture";
@@ -104,14 +102,9 @@ export function planRecovery(props: {
   if (escape === 0 && outcome !== "step") {
     const sway: ReturnType<typeof prepareSway> = prepareSway(velocity, frequency);
     const seconds: number = agreed ?? onset + sway.seconds;
-    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    function guide(second: number): IGaitMotion {
-      const last: number = Math.max(onset, seconds);
-      const swayed: IMassState = sway.read(Math3.clamp(second, onset, last) - onset);
-      return {
-        position: V.add(entry.root.position, swayed.position), heading: entry.root.heading,
-        velocity: second >= onset && second <= last ? swayed.velocity : still, turning: 0,
-      };
+    function guide(second: number): IGaitRoot {
+      const time: number = Math3.clamp(second, onset, Math.max(onset, seconds)) - onset;
+      return { position: V.add(entry.root.position, sway.read(time)), heading: entry.root.heading };
     }
     const contacts: IGaitContact[] = (["left", "right"] as const).map((side: AutoMovieHumanSide): IGaitContact =>
       ({ effector: `${side}Foot`, start: 0, end: seconds, place: entry.feet[side], turn: "held" }));
@@ -199,9 +192,7 @@ export function planRecovery(props: {
     seconds: answer.seconds + onset,
     contacts: answer.contacts.map((contact: IGaitContact): IGaitContact => ({
       ...contact, start: contact.start && contact.start + onset, end: contact.end + onset })),
-    // The body rests until it is pushed.
-    guide: (at: number): IGaitMotion => at < onset
-      ? { ...entry.root, velocity: { x: 0, y: 0, z: 0 }, turning: 0 } : answer.guide(at - onset),
+    guide: (at: number): IGaitRoot => answer.guide(at - onset),
     events: events.map((event: IGaitEvent): IGaitEvent => ({ ...event, second: event.second + onset })),
   } } };
 }

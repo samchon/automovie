@@ -1,6 +1,7 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { ARMOUR_INPUTS } from "../cases/internal/ARMOUR_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "../cases/internal/FIREARM_SIEGE_INPUTS";
 import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
@@ -40,8 +41,6 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
         archetypeCaptureKinds(
           "armour",
           AutoMovieArchetypeArmour.KINDS,
-          // Unworn exhibits. The author supplies the missing shirt depth and
-          // specimen gauges independently of the catalogue envelope.
           (kind: AutoMovieArchetypeArmour.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeArmour.create(
               {
@@ -51,11 +50,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
                   column: 13,
                 },
                 id: kind,
-                ...(kind === "mail"
-                  ? { kind, model: "met34324", depth: 0.25 }
-                  : kind === "cuirass"
-                    ? { kind, model: "met23084" }
-                    : { kind, thickness: 0.0015 }),
+                ...ARMOUR_INPUTS[kind],
               },
               4,
             ),

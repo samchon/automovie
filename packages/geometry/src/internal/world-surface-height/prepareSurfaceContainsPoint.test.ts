@@ -23,15 +23,18 @@ describe("prepareSurfaceContainsPoint", () => {
       [{ x: 2.5, z: 2.5 }, false],
       [{ x: 1, z: 1 }, true],
       [{ x: 0, z: 2 }, true],
-      // The notch starts at x = 1 and the edge tolerance is 1e-9 m.
-      [{ x: 1 + 0.5e-9, z: 2 }, true],
-      [{ x: 1 + 2e-9, z: 2 }, false],
+      // The notch starts at x = 1, and a ring of 4 m holds 4e-12 m for one place.
+      [{ x: 1 + 3e-12, z: 2 }, true],
+      [{ x: 1 + 6e-12, z: 2 }, false],
     ];
-    for (const polygon of [footprint, [...footprint].reverse()]) {
-      const contains = prepareSurfaceContainsPoint(polygon);
-      for (const [point, expected] of cases)
-        assert.equal(contains(point), expected, `x=${point.x}, z=${point.z}`);
-    }
+    for (const size of [2 ** -30, 1, 2 ** 30])
+      for (const polygon of [footprint, [...footprint].reverse()]) {
+        const contains = prepareSurfaceContainsPoint(
+          polygon.map(({ x, z }) => ({ x: x * size, z: z * size })),
+        );
+        for (const [{ x, z }, expected] of cases)
+          assert.equal(contains({ x: x * size, z: z * size }), expected, `x=${x}, z=${z}, size=${size}`);
+      }
   });
 
   test("rejects every point in an empty footprint", () => {

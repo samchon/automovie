@@ -19,6 +19,10 @@ import type { IAutoMovieOnHitReaction } from "./IAutoMovieOnHitReaction";
  * and fall for an unbalance reaction; these events do not establish actual
  * geometry contact or falling motion. The launcher gets no reference motion, so
  * a throw or draw needs a separate gesture.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieLaunchAction extends IAutoMovieActionBase {
   /** Selects a projectile launch as the action family. */

@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ICellOfResult } from "./ICellOfResult";
+import { carriesLiquid } from "./carriesLiquid";
 import { cellOf } from "./cellOf";
 import { derivedId } from "./derivedId";
 import { wastePortsOf } from "./wastePortsOf";
@@ -73,7 +74,11 @@ export function lowerWetZoneDrainage(
       const system: IAutoMovieServiceSystem | undefined = systems.get(
         port.system,
       );
-      if (system === undefined || system.discipline !== "plumbing") continue;
+      if (
+        system === undefined ||
+        system.flow === "to-root" ||
+        !carriesLiquid(system, network.media)
+      ) continue;
       const invalidSystemUnit: boolean = system.unit !==
         "cubic-meter-per-second";
       const invalidPortUnit: boolean = port.unit !== "cubic-meter-per-second";
@@ -141,7 +146,7 @@ export function lowerWetZoneDrainage(
     }
     const node: IAutoMovieServiceNode = network.nodes[nodeIndex]!;
     const cell: ICellOfResult | null = readCell(nodeIndex, node);
-    for (const port of wastePortsOf(node, systems)) {
+    for (const port of wastePortsOf(node, systems, network.media)) {
       const drainId: ReturnType<typeof derivedId> = derivedId(
         zone.id,
         port.id,

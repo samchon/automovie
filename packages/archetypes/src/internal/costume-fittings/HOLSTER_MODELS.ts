@@ -2,10 +2,12 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 /**
- * Each kind's rides whole, the default first: mid-ride puts the pistol's butt
- * level with the belt, low and high ride about 1.5 in lower and higher
- * (Safariland, Holster Ride Options,
- * https://inside.safariland.com/education/holster-ride-options/).
+ * A holster's rides: how far above the belt the pistol's butt stands, metres.
+ *
+ * @reference Safariland, Holster Ride Options,
+ *   https://inside.safariland.com/education/holster-ride-options/: mid-ride puts
+ *   the butt even with the belt, and low and high ride about 1.5 in lower and
+ *   higher.
  */
 export const HOLSTER_MODELS: Readonly<
   Partial<

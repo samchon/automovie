@@ -21,7 +21,12 @@ import type {
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 import type { IAutoMovieCompilerReader } from "./IAutoMovieCompilerReader";
 
-/** Physical evidence from already placed geometry, independent of a film edit. */
+/**
+ * Physical evidence from already placed geometry, independent of a film edit.
+ *
+ * @todo Waits for the engine to report its active constraints, their forces and
+ *   remaining errors. Then that report replaces this inspection.
+ */
 export interface IAutoMovieCompilerInspection {
   /** Inspect the same completed solve used for archive publication. */
   simulation(

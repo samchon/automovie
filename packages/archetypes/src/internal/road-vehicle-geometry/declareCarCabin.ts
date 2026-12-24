@@ -29,12 +29,19 @@ const SLEEVE: number = 0.016;
 /** Where the sleeve starts along the parking brake's lever, as a share. */
 const SLEEVE_START: number = 0.5;
 
+/** The parking brake's button, metres. */
+const SWITCH = [0.028, 0.008, 0.024] as const;
+
 /**
- * The console with its gear selector and parking brake, and the rear-view
- * mirror under the roof. Every place is an authored offset from the seats, the
- * floor and the roof.
+ * The console with its gear selector and the parking brake's lever or button,
+ * and the rear-view mirror under the roof. Every place is an authored offset
+ * from the seats, the floor and the roof.
  */
-export function declareCarCabin(l: ICarLayout): ICarGroup {
+export function declareCarCabin(
+  l: ICarLayout,
+  parkingBrake: "lever" | "button",
+): ICarGroup {
+  const lever: boolean = parkingBrake === "lever";
   const roof: Bind<number> = difference(l.top, l.floor);
   const mirrorFoot: Bind<number> = difference(roof, 0.12);
   const onConsole = { part: "console", align: { y: "max" } } as const;
@@ -70,6 +77,18 @@ export function declareCarCabin(l: ICarLayout): ICarGroup {
       by: { z: "max" },
       ...CAR_LOOKS.glass,
     },
+    ...(lever
+      ? []
+      : [
+          {
+            // Its foot stays off the console, so that it can go in.
+            id: "parking-button",
+            size: SWITCH,
+            on: { ...brakeFoot, offset: { ...brakeFoot.offset, y: l.d.buttonPress } },
+            by: { y: "min" as const },
+            ...CAR_LOOKS.metal,
+          },
+        ]),
   ]);
   return {
     parts: [
@@ -89,23 +108,27 @@ export function declareCarCabin(l: ICarLayout): ICarGroup {
           to: { ...onConsole, offset: { y: 0.21, z: 0.15 } },
           ...CAR_LOOKS.dark,
         },
-        {
-          id: "parking-lever",
-          radius: 0.01,
-          from: brakeFoot,
-          to: brakeHead,
-          ...CAR_LOOKS.metal,
-        },
-        {
-          id: "parking-grip",
-          radius: SLEEVE,
-          from: {
-            part: "parking-lever",
-            align: { y: { share: SLEEVE_START } },
-          },
-          to: brakeHead,
-          ...CAR_LOOKS.dark,
-        },
+        ...(lever
+          ? [
+              {
+                id: "parking-lever",
+                radius: 0.01,
+                from: brakeFoot,
+                to: brakeHead,
+                ...CAR_LOOKS.metal,
+              },
+              {
+                id: "parking-grip",
+                radius: SLEEVE,
+                from: {
+                  part: "parking-lever",
+                  align: { y: { share: SLEEVE_START } },
+                },
+                to: brakeHead,
+                ...CAR_LOOKS.dark,
+              },
+            ]
+          : []),
         {
           // Its head goes into the roof's lower half.
           id: "mirror-stem",
@@ -122,19 +145,31 @@ export function declareCarCabin(l: ICarLayout): ICarGroup {
         id: "gearSelector",
         kind: "hinge",
         at: { ...gearFoot, facing: { out: { x: 1, y: 0, z: 0 }, along: UP } },
-        travel: 15,
-        reverse: 15,
+        travel: l.d.gearSwing,
+        reverse: l.d.gearSwing,
         carries: ["gear-lever", "gear-knob"],
         rides: null,
       },
-      {
-        id: "parkingBrake",
-        kind: "hinge",
-        at: { ...brakeFoot, facing: { out: { x: -1, y: 0, z: 0 }, along: UP } },
-        travel: 30,
-        carries: ["parking-lever", "parking-grip"],
-        rides: null,
-      },
+      lever
+        ? {
+            id: "parkingBrake",
+            kind: "hinge",
+            at: {
+              ...brakeFoot,
+              facing: { out: { x: -1, y: 0, z: 0 }, along: UP },
+            },
+            travel: l.d.parkingSwing,
+            carries: ["parking-lever", "parking-grip"],
+            rides: null,
+          }
+        : {
+            id: "parkingBrakeButton",
+            kind: "button",
+            at: { part: "parking-button", align: { y: "max" } },
+            travel: l.d.buttonPress,
+            carries: ["parking-button"],
+            rides: null,
+          },
     ],
     sites: [
       {
@@ -145,19 +180,23 @@ export function declareCarCabin(l: ICarLayout): ICarGroup {
         grip: "power",
         aperture: 0.05,
       },
-      {
-        id: "parkingBrakeGrip",
-        kind: "handle",
-        symmetry: "round",
-        at: {
-          part: "parking-grip",
-          axes: "model",
-          facing: { out: UP, along: "y" },
-        },
-        grip: "power",
-        aperture: 2 * SLEEVE,
-        length: 0.1,
-      },
+      ...(lever
+        ? [
+            {
+              id: "parkingBrakeGrip" as const,
+              kind: "handle" as const,
+              symmetry: "round" as const,
+              at: {
+                part: "parking-grip",
+                axes: "model" as const,
+                facing: { out: UP, along: "y" as const },
+              },
+              grip: "power" as const,
+              aperture: 2 * SLEEVE,
+              length: 0.1,
+            },
+          ]
+        : []),
       {
         id: "rearviewMirror",
         kind: "surface",

@@ -1,7 +1,6 @@
 import { AutoMovieGeometrySweep } from "../../../geometry/sweep/AutoMovieGeometrySweep";
 import { AutoMovieGeometrySubdivisionRefinementOperations } from "../../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
 import type {
-  AutoMovieSurfaceTier,
   IAutoMovieSubdivisionSurface,
   IAutoMovieSurfaceCage,
   IAutoMovieSurfaceLocation,
@@ -23,7 +22,7 @@ import type {
  */
 export function sweepRowPerimeter(
   network: IAutoMovieSurfaceNetwork,
-  tier: AutoMovieSurfaceTier,
+  tier: string,
   rows: readonly number[],
 ): number[] {
   const cage: IAutoMovieSurfaceCage = AutoMovieGeometrySweep.sampleSurfaceNetwork(

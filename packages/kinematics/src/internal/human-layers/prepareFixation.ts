@@ -30,6 +30,19 @@ const DRIFT: { readonly reach: number; readonly turns: number } = { reach: 0.6, 
 /** The angles and the pauses of a look around a place. Authored. */
 const INSPECTION: Pick<gazeSteps.IProps, "reach" | "pause"> = { reach: [0.5, 2.5], pause: [0.4, 1.5] };
 
+/**
+ * How far the layer turns the eyes up or down and to the side from where the
+ * action points them, degrees. Authored. Both eyes turn together and one of them
+ * always turns towards the nose, the side it has the least room on.
+ */
+const REACH: readonly [number, number] = [12, 10];
+
+/** Bring a goal inside the reach along its own direction. The drift takes its share of the way. */
+function reachable(goal: readonly [number, number]): readonly [number, number] {
+  const share: number = Math.max(1, ...goal.map((angle, k) => Math.abs(angle) / (REACH[k]! - DRIFT.reach)));
+  return [goal[0] / share, goal[1] / share];
+}
+
 /** Prepare the small movements of a resting gaze, null for eyes that only blink. */
 export function prepareFixation(
   { performer, seed, span, led, seen, interval }: prepareFixation.IProps,
@@ -49,7 +62,8 @@ export function prepareFixation(
   const random: IAutoMovieRandom = Random.createRandom(key).stream("inspection");
   const jumps: { readonly down: readonly IStep[]; readonly left: readonly IStep[] } =
     scan === "environment" ? gazeSteps({ start, end, ...INSPECTION, random })
-      : scan === "faceTriangle" ? faceSteps({ start, end, led, random, seen: (watched, second) => seen(performer, watched, second) })
+      : scan === "faceTriangle" ? faceSteps({ start, end, led, random,
+          seen: (watched, second) => seen(performer, watched, second)?.map(reachable) ?? null })
         : { down: [], left: [] };
   const down: (second: number) => number = prepareSteps(jumps.down);
   const left: (second: number) => number = prepareSteps(jumps.left);

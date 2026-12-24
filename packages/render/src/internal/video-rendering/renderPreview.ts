@@ -13,9 +13,9 @@ import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRende
 import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
-import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
+import { slowFrameRate } from "./slowFrameRate";
 import { videoBackendFailure } from "./videoBackendFailure";
 
 /**
@@ -50,14 +50,14 @@ export async function renderPreview(
     const end: number = grid.frame(to - from, "ceiling");
     return end > 0 && from + grid.seconds(end - 1) >= to ? end - 1 : end;
   });
-  if (count < 1 || count > MAXIMUM_FRAMES)
+  if (count < 1)
     return refuseVideoEncoding(
       "clock", "$input", { from, to, fps, frameCount: count },
-      `A preview containing 1 to ${MAXIMUM_FRAMES} frames.`,
-      `A preview requires between 1 and ${MAXIMUM_FRAMES} frames`,
+      "A preview containing at least one frame.",
+      "A preview requires at least one frame",
       "Adjust the interval or frame rate.",
     );
-  const playback: number = fps * slowMotion;
+  const playback: number = slowFrameRate(fps, slowMotion);
   const planned = planVideoRawPipeEncoding({
     spec: { ...props.spec, frameFormat: { fps: playback, width, height } },
     durationSeconds: withFrameGrid(playback, (grid) => grid.seconds(count)),
@@ -70,10 +70,9 @@ export async function renderPreview(
   const reading = readInspectionView(props.view);
   if (!reading.success) return reading;
   const view: IAutoMovieInspectionView = reading.value;
-  const times: number[] = withFrameGrid(fps, (grid) => Array.from(
-    { length: plan.frameCount },
-    (_: unknown, index: number): number => from + grid.seconds(index),
-  ));
+  function at(index: number): number {
+    return withFrameGrid(fps, (grid) => from + grid.seconds(index));
+  }
   const steadyFit: boolean = view.type === "named" && !view.follow;
   const clock: string = steadyFit ? `${from}/${fps}/${count}` : "";
   let encoder: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined;
@@ -89,7 +88,8 @@ export async function renderPreview(
       frameRate: plan.frameRate,
       transparent: false,
     });
-    for (const [index, seconds] of times.entries()) {
+    for (let index: number = 0; index < plan.frameCount; ++index) {
+      const seconds: number = at(index);
       kind = "draw";
       path = "$input.session.draw";
       filmTime = seconds;
@@ -100,15 +100,23 @@ export async function renderPreview(
           request: props.request,
           width,
           height,
-          frame: steadyFit ? (index === 0 ? times : []) : [seconds],
+          // One framing for the whole clip needs every instant it holds.
+          frame: !steadyFit
+            ? [seconds]
+            : index === 0
+              ? Array.from(
+                  { length: plan.frameCount },
+                  (_: unknown, frame: number): number => at(frame),
+                )
+              : [],
           ...(steadyFit && {
             framing: { type: index === 0 ? "prepare" : "reuse", clock },
           }),
           scale: 1,
           ...(props.overlay
             ? { drawInspectionDiagnostics: true, witnessWindow: {
-                start: index === 0 ? from : from + (index - 0.5) / fps,
-                end: index === times.length - 1 ? to : from + (index + 0.5) / fps,
+                start: index === 0 ? from : (at(index - 1) + seconds) / 2,
+                end: index === plan.frameCount - 1 ? to : (seconds + at(index + 1)) / 2,
               } }
             : { omitInspectionDiagnostics: true }),
         },

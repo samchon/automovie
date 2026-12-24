@@ -56,6 +56,13 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+test("names each kind's own family in the producer table", (): void => {
+  const { PRODUCERS } = AutoMovieArchetypeMachine;
+  assert.equal(PRODUCERS.vendingMachine, AutoMovieArchetypeVendingMachine.create);
+  assert.equal(PRODUCERS.payStation, AutoMovieArchetypePayStation.create);
+  assert.equal(PRODUCERS.atm, AutoMovieArchetypeAtm.create);
+});
+
 test("refuses every kind's banded dimension at twice its maximum and nonpositive mass", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(

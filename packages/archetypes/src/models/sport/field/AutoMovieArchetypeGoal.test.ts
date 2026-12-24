@@ -51,6 +51,16 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+test("lists each kind's own family as its producer", (): void => {
+  for (const kind of AutoMovieArchetypeGoal.KINDS) {
+    const input = inputs[kind];
+    const listed = AutoMovieArchetypeGoal.PRODUCERS[kind] as (
+      params: AutoMovieArchetypeGoal.IParams, seed: number,
+    ) => IAutoMovieModelDeclaration;
+    assert.deepEqual(listed(input, 3).parts, AutoMovieArchetypeGoal.create(input, 3).parts, kind);
+  }
+});
+
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeGoal.BANDS, (kind, dimensions) =>

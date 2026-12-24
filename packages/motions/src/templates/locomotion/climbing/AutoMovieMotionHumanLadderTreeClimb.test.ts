@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanLadderTreeClimb as Climb } from "./AutoMovieMotionHumanLadderTreeClimb";
 
-const location = {
-  file: "packages/motions/src/templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb.test.ts",
-  line: 10,
-  column: 3,
-} as const;
+const location = here();
 
 test("ladder and tree climbs bind one climb operand over the authored duration", () => {
   const standardHolds = { prefix: "rung", rails: ["leftRail", "rightRail"] } as const;

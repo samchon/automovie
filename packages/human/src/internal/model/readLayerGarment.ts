@@ -26,6 +26,8 @@ export function readLayerGarment(
     figures: member.field("figures")?.value,
     unknowns: member.field("unknowns")?.value,
     solve: member.field("solve")?.value,
+    overlays: member.field("overlays")?.value,
+    folds: member.field("folds")?.value,
     closures: member.field("closures")?.value,
     passages: member.field("passages")?.value,
     holds: member.field("holds")?.value,

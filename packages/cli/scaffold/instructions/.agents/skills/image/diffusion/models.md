@@ -1,8 +1,22 @@
 # Image models
 
-For new references, check input roles and views. For shot frames, compare structural controls against the geometry required. For local edits, compare region controls and preservation.
+Follow [model choice](../../production/model-choice.md) for the role below.
+
+<!-- @reference Every linked page was opened on 2026-12-23 except the Seedream page, whose text needs a browser. -->
+
+The model facts below were checked on 2026-12-23, except those on Seedream.
 
 ## Reference generation and instruction edits
+
+| Need | Look for |
+| --- | --- |
+| A subject kept across images | Subject references, with the count each request admits |
+| A look kept across images | A style reference apart from the subject reference |
+| A change in one place | A mask, box or markup that names the region |
+| A related set | A mode that generates the set in one request |
+| Transparency | An alpha output |
+
+Check whether a mask confines the edit or only guides it.
 
 [OpenAI GPT Image](https://developers.openai.com/api/docs/guides/image-generation) has generation and edit routes. Supported Image API edits apply a mask or markup to the first input. A mask guides generation. Check the [prompting guide](https://developers.openai.com/api/docs/guides/image-prompting) and the model's output support.
 
@@ -12,7 +26,7 @@ For new references, check input roles and views. For shot frames, compare struct
 
 [Seedream](https://docs.byteplus.com/en/docs/modelark/image-generation-api) supports reference generation and instruction edits. Where supported, request a related-image set through its sequential generation mode.
 
-[Midjourney](https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference) uses Omni Reference to bind a subject where the selected version supports it. Use its separate [style references](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) for medium, color or texture.
+[Midjourney](https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference) uses Omni Reference to bind a subject in version 7 and its Edit Model in versions 8 and 9. Use its separate [style references](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) for medium, color or texture.
 
 [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) edits and combines reference subjects with Apache-2.0 weights. [Qwen-Image-2.1](https://huggingface.co/Qwen/Qwen-Image-2.1) adds native RGBA generation and editing under a research license. The family's licenses are not interchangeable.
 
@@ -24,12 +38,14 @@ For new references, check input roles and views. For shot frames, compare struct
 
 ## Structure and identity adapters
 
-[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth. [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) guides appearance or identity. Match each to the base checkpoint. Tune separate scales under [render control](conditioning.md#routes) where supported.
+Use a structural adapter for edges, pose or depth and an image adapter for appearance or identity. Tune separate scales under [render control](conditioning.md#routes) where supported.
+
+[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth. [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) guides appearance or identity. Match each to the base checkpoint.
 
 Check the base, adapters including character LoRAs, face encoder and annotator separately. Verify weight licenses independently of code licenses.
 
 ## Multi-view and finishing
 
-[MV-Adapter](https://github.com/huanngzh/MV-Adapter) generates related views with compatible SDXL or SD2.1 bases, including image- and geometry-conditioned variants. Choose the variant that suits the [turnaround views](../turnaround-views.md).
+For [turnaround views](../turnaround-views.md), look for a multi-view model or adapter that accepts the image or geometry you have. [MV-Adapter](https://github.com/huanngzh/MV-Adapter) generates related views with compatible SDXL or SD2.1 bases, including image- and geometry-conditioned variants.
 
-[Magnific](https://docs.magnific.com/llms.txt) exposes separate precision and creative upscalers. [Finishing](finishing.md#upscaling) sets which one an accepted image takes.
+Choose a precision upscaler or a creative one under [finishing](finishing.md#upscaling). [Magnific](https://docs.magnific.com/llms.txt) exposes separate precision and creative upscalers.

@@ -87,9 +87,8 @@ export interface IAutoMovieHumanPreparedSkin {
   readonly jaw: IAutoMovieHumanPreparedSkinJaw;
 
   /**
-   * Each tongue pose field's motions on the skeleton's tongue helpers, as the
-   * MetaHuman tongue controls move its tongue joints; empty while the skin
-   * has no tongue.
+   * Each tongue pose field's motions on the skeleton's tongue helpers; empty
+   * while the skin has no tongue.
    */
   readonly tongueMotions: readonly IAutoMovieHumanTongueMotion[];
 

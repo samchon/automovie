@@ -1,6 +1,7 @@
 import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import { groundClipDistance } from "./groundClipDistance";
 import { subtractBed } from "./subtractBed";
 
 type IBedVerge = AutoMovieGeometryGradedGroundOperations.IBedVerge;
@@ -61,13 +62,14 @@ export function boundGroundTriangle(
       { x: corners[4]!, z: corners[5]! },
     ],
   ];
+  const clip: number = groundClipDistance(ground.extent);
   for (const bed of beds)
     if (bed.distance(x, z) < radius)
       open = open.flatMap(
         (
           part: readonly IAutoMovieHeightRule.IBedCorner[],
         ): readonly (readonly IAutoMovieHeightRule.IBedCorner[])[] =>
-          subtractBed(part, bed.polygon).outside,
+          subtractBed(part, bed.polygon, clip).outside,
       );
   if (open.length === 0) return 0;
 

@@ -11,21 +11,21 @@ import { Mesh, Object3D } from "three";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
+import type { ICameraInspectionWork } from "./ICameraInspectionWork";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
 import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import type { IRow } from "./IRow";
-import { PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET";
-import { PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET";
-import { PREVIEW_RAY_TRIANGLE_BUDGET } from "./PREVIEW_RAY_TRIANGLE_BUDGET";
+import { NOT_REACHED } from "./NOT_REACHED";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
+import { nearestCameraDepth } from "./nearestCameraDepth";
 import { observeCameraSubject } from "./observeCameraSubject";
 import { prepareCameraRayScene } from "./prepareCameraRayScene";
 import { reportFrameEdge } from "./reportFrameEdge";
@@ -36,32 +36,33 @@ import { reportPixels } from "./reportPixels";
  * Observe active, source-owned requirements on the host's original delivery
  * camera.
  *
- * The interactive Viewer checks each painted frame under fixed triangle budgets
- * and reports a check they stop as `deferred`. Capture and delivery run every
- * camera check without a budget, and they audit authored pixel coverage with
- * the host renderer, so they leave nothing deferred. A check that cannot run on
- * the subject at all is `unsupported` in every host.
+ * With `expired` each check of a surface is asked for first, and one that does
+ * not fit into the time is reported as `deferred` with the code `time-limit`.
+ * Capture and delivery give no such limit, and they audit authored pixel
+ * coverage with the host renderer, so they leave nothing deferred. A check that
+ * cannot run on the subject at all is `unsupported` in every host.
  *
  * A subject whose bounds cross a side of the frame gets an optional
  * `camera-frame-edge` check: a cut by the frame edge is often the intended
  * composition, so it is a `frame-edge-cut` warning that never blocks delivery.
  *
- * A sample with requirements also gets one frame-level `camera-near-surface`
- * check, keyed `frame`: surfaces nearer than a distance that are under no
- * required subject must not cover more than a share of the frame. Without an
- * authored `nearSurface` limit it runs at 1 m and half the frame as an optional
- * `camera-near-surface-dominates` warning; an authored limit makes it required
- * and a breach an error.
+ * A sample with requirements and an authored `nearSurface` limit also gets one
+ * required frame-level `camera-near-surface` check, keyed `frame`: surfaces
+ * nearer than the stated distance that are under no required subject must not
+ * cover more than the stated share of the frame. Without the limit the frame is
+ * not judged, since a close foreground is often the intended composition.
  *
  * @param props The placed sample, the requirements active at its time and the
  *   optional near-surface limit.
  * @param lease The occlusion scratch lease the caller holds, if any.
+ * @param expired Whether the named check would go beyond the caller's time.
  * @returns Findings and one coverage row per check and requirement, and one
- *   near-surface row per frame.
+ *   near-surface row per frame with a limit.
  */
 export function observeRequirements(
   props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
   lease?: ICameraOcclusionLease,
+  expired?: (next: ICameraInspectionWork) => boolean,
 ): AutoMovieRenderInspectionCamera.IObservePlacedResult {
   const { sample, targets } = props;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
@@ -70,15 +71,11 @@ export function observeRequirements(
     distinctCameraRequirements(targets);
   if (distinct.length === 0) return { findings, coverage };
 
-  // Only the interactive preview is budgeted; capture and delivery must finish.
   const preview: boolean = sample.mode === "viewer";
-  function share(budget: number): number {
-    return preview
-      ? Math.floor(budget / distinct.length)
-      : Number.MAX_SAFE_INTEGER;
+  /** Whether a check runs. A refused one still reads what bounds alone settle. */
+  function admits(kind: ICameraInspectionWork["kind"]): boolean {
+    return expired?.({ kind, count: 1 }) !== true;
   }
-  const rayTriangles: number = share(PREVIEW_RAY_TRIANGLE_BUDGET);
-  const clipTriangles: number = share(PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET);
   // Settle matrices and share projection/frustum and lazy blocker traversal
   // once across all requirements in the same placed sample.
   sample.scene.updateMatrixWorld();
@@ -88,6 +85,7 @@ export function observeRequirements(
     sample.camera,
     STOCK_CAMERA_THREE,
   );
+  const subjectBoxes: IAutoMovieSubjectBox[] = [];
   for (const requirement of distinct) {
     const { path, target, targetBounds, maxOcclusionRatio } = requirement;
     const input: AutoMovieRenderInspectionCamera.IObserveProps = {
@@ -108,11 +106,15 @@ export function observeRequirements(
       three: STOCK_CAMERA_THREE,
       retainStock: true,
     };
+    const traced: boolean = raster === undefined && admits("camera-rays");
     const initial: IAutoMovieCameraInspection.IResult = observeCameraSubject(
-      { ...input, triangleBudget: raster === undefined ? rayTriangles : 0 },
+      { ...input, triangleBudget: traced ? Number.MAX_SAFE_INTEGER : 0 },
       prepared,
     );
     const grade: IAutoMovieCameraInspection.Framing = initial.framing;
+    const subjectBox: IAutoMovieSubjectBox | undefined =
+      targetBounds ?? prepared.bounds;
+    if (subjectBox !== undefined) subjectBoxes.push(subjectBox);
     const framing: IRow = {
       check: "camera-framing",
       key: path,
@@ -124,21 +126,14 @@ export function observeRequirements(
       required: maxOcclusionRatio !== undefined,
     };
     if (grade === "unavailable") {
-      const reason: string =
-        "No certified placed subject bounds for the delivery projection.";
-      coverage.push({
-        ...framing,
+      const missing: IAutoMovieInspectionDiagnostics.IUnperformedCoverage = {
         success: false,
         type: "unsupported",
-        reason,
-      });
-      if (occlusion.required)
-        coverage.push({
-          ...occlusion,
-          success: false,
-          type: "unsupported",
-          reason,
-        });
+        code: "subject-bounds-unavailable",
+        reason: "No certified placed subject bounds for the delivery projection.",
+      };
+      coverage.push({ ...framing, ...missing });
+      if (occlusion.required) coverage.push({ ...occlusion, ...missing });
       continue;
     }
     coverage.push({ ...framing, success: true });
@@ -163,6 +158,7 @@ export function observeRequirements(
           ...occlusion,
           success: false,
           type: "excluded",
+          code: "subject-out-of-frame",
           reason: "Framing already excludes the required subject.",
         });
       continue;
@@ -192,6 +188,8 @@ export function observeRequirements(
               seen: new Uint8Array(vertexCount ?? 0),
             })
         : undefined;
+    const planes: boolean = admits("camera-planes");
+    const clipTriangles: number = planes ? Number.MAX_SAFE_INTEGER : 0;
     const clip: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearClipClear | AutoMovieRenderInspectionCamera.INearClipClipped, IAutoMovieNearClipError, null> =
       measureCameraNearClip(
         {
@@ -209,8 +207,9 @@ export function observeRequirements(
       : {
           ...nearClip,
           success: false,
-          type: clipError.cause === "over-budget" ? "deferred" : "unsupported",
-          reason: clipError.reason,
+          ...(planes || clipError.cause !== "over-budget"
+            ? { type: "unsupported", code: clipError.cause, reason: clipError.reason }
+            : NOT_REACHED),
         },
     );
     if (clip.success && clipped?.type === "clipped") {
@@ -241,8 +240,8 @@ export function observeRequirements(
       });
     }
 
-    // A frame side may cut a subject still in frame; the surface work shares
-    // the near clip's triangle allowance, so one budget bounds both checks.
+    // A frame side may cut a subject still in frame. The surface work was
+    // admitted together with the near clip's.
     const edge: IRow = {
       check: "camera-frame-edge",
       key: path,
@@ -282,14 +281,21 @@ export function observeRequirements(
         ...occlusion,
         success: false,
         type: "unsupported",
+        code: "limit-out-of-range",
         reason: "The authored maximum occlusion ratio must be in [0, 1].",
       });
       continue;
     }
 
     // An authored ratio needs exact pixels, which only a host renderer gives.
-    let audit: string =
-      "Matched pixel coverage needs the capture or delivery host's renderer audit.";
+    let audit: Pick<
+      IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
+      "code" | "reason"
+    > = {
+      code: "needs-renderer-audit",
+      reason:
+        "Matched pixel coverage needs the capture or delivery host's renderer audit.",
+    };
     if (
       raster !== undefined &&
       target !== undefined &&
@@ -312,7 +318,10 @@ export function observeRequirements(
         reportPixels(findings, path, attempt.value, maxOcclusionRatio, grade);
         continue;
       }
-      if (!attempt.success) audit = attempt.errors[0]!.reason;
+      if (!attempt.success) {
+        const { cause, reason } = attempt.errors[0]!;
+        audit = { code: cause, reason };
+      }
     }
 
     const observation: IAutoMovieCameraInspection.IOcclusion =
@@ -321,7 +330,7 @@ export function observeRequirements(
         : observeCameraSubject(
             {
               ...input,
-              triangleBudget: rayTriangles,
+              triangleBudget: Number.MAX_SAFE_INTEGER,
             },
             {
               worldCurrent: true,
@@ -362,34 +371,39 @@ export function observeRequirements(
             ...occlusion,
             success: false,
             type: raster === undefined ? "deferred" : "unsupported",
-            reason: audit,
+            ...audit,
           }
         : observation.status === "witnesses"
           ? { ...occlusion, success: true }
           : {
               ...occlusion,
               success: false,
-              type: preview ? "deferred" : "unsupported",
-              reason: "No sparse delivery ray reached the subject's surface.",
+              ...(raster === undefined && !traced
+                ? NOT_REACHED
+                : {
+                    type: "unsupported",
+                    code: "no-ray-reached-subject",
+                    reason: "No sparse delivery ray reached the subject's surface.",
+                  }),
             },
     );
   }
 
   // The frame itself: a near surface that is no required subject may own it.
-  coverage.push(
-    reportNearSurface(findings, {
-      sample,
-      subjects: distinct.flatMap(
-        (
-          requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
-        ): Object3D[] =>
-          requirement.target === undefined ? [] : [requirement.target],
-      ),
-      authored: props.nearSurface,
-      triangleBudget: preview
-        ? PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET
-        : Number.MAX_SAFE_INTEGER,
-    }),
-  );
+  if (props.nearSurface !== undefined)
+    coverage.push(
+      reportNearSurface(findings, {
+        sample,
+        subjects: distinct.flatMap(
+          (
+            requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
+          ): Object3D[] =>
+            requirement.target === undefined ? [] : [requirement.target],
+        ),
+        subjectDepth: nearestCameraDepth(sample.camera, subjectBoxes),
+        limit: props.nearSurface,
+        triangleBudget: admits("camera-surfaces") ? Number.MAX_SAFE_INTEGER : 0,
+      }),
+    );
   return { findings, coverage };
 }

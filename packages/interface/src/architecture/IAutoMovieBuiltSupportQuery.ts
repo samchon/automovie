@@ -9,6 +9,9 @@ import type { IAutoMovieBuiltPlacementSupportLocator } from "./IAutoMovieBuiltPl
  * `suspended` claim is accepted once both sides resolve; no hanging geometry is
  * measured. The answer is a visual placement check, not a structural load
  * analysis.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltSupportQuery {
   /** The element or compact population whose placement is being reviewed. */

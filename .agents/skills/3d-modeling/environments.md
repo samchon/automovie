@@ -1,6 +1,6 @@
 # Environments
 
-Declare a furnished room, terrain or outdoor set through the environment SDK. Declare each furnished room's dimensions, openings, furnishing roles and relations. Read the installed declarations' JSDoc for supported inputs and relations. The compiler resolves seeds, placement, support and clearance.
+Declare every place a production stages through the environment SDK, with its dimensions, openings, contents and their relations. Read the installed declarations' JSDoc for supported inputs and relations. The compiler resolves seeds, placement, support and clearance.
 
 ## Choosing the source
 
@@ -8,19 +8,15 @@ Choose each piece's source by what defines it:
 
 | Defined by | Source |
 | --- | --- |
-| Its numbers | A dimensioned archetype, room kit or terrain recipe |
-| A rule | Seeded terrain `noise`, terrain `woods` or kit count |
+| Its numbers | An installed declaration that takes those dimensions, such as an archetype, room kit or terrain |
+| A rule | An installed declaration that seeds, scatters or counts pieces |
 | Its looks | Commission via [Sources](sources.md), [Diffusion](diffusion/SKILL.md) or [Crafting](crafting/SKILL.md) |
 
 A builder or a seeded rule keeps the set deterministic and lets the environment check its support. A commissioned form placed as one piece by relation keeps both.
 
 ## Placing by relation
 
-Place each piece by the relation that states the intent, from those the builders' JSDoc defines:
-
-- a furnishing relation in a room or kit
-- a named anchor in the item's `at`, such as table `stack` or a terrain amenity
-- a terrain pad or the start or end frame of a terrain path
+Place each piece by the relation that states the intent, such as resting on another piece, standing against a wall or meeting a named anchor. The installed declarations define the relations.
 
 Type a coordinate only when no relation states the intent. A relation keeps its meaning when a reseeded model changes size, and a coordinate does not.
 
@@ -30,48 +26,35 @@ Type a coordinate only when no relation states the intent. A relation keeps its 
 2. Settle each piece's `support` finding under [support](#support).
 3. Settle each `clearance` finding under [clearance](#clearance).
 4. Capture its look under [visual debugging](../visual-debugging/SKILL.md).
-   - First capture each interior from its stations, then the shot camera.
-5. Repeat it through a kit count, woods outline or instance set.
+   - First capture every view its spaces publish, then the shot camera.
+5. Repeat it through an installed declaration that repeats pieces over an area, a row or listed places.
 
-Merge the published station views first and the production's own views after them, so a production view with the same name replaces the station view. Select `station/<space>/<station>` in the capture's `views` for every station the space publishes. A station without a pose has no view, so inspect the part of the room it would show from a fixed view.
+Merge the published views first and the production's own views after them, so a production view with the same name replaces the published one. Select every published view by its name in the capture's `views`. Where a space publishes no pose for a view, inspect that part of the space from a view of your own.
 
 ## Support
 
-The `support` findings refuse nothing, because a piece can be meant to fly. Each piece is measured against the walkable surfaces and its neighbours' faces, such as a seat, a shelf or a ceiling's underside. A `floating` or `sunk` finding is therefore a real gap. Settle each state by its outcome. The check ends when every piece has one:
+The `support` findings refuse nothing, because a piece can be meant to fly. The report measures each piece against the surfaces it knows. Read what each verdict means in the installed declaration. The check ends when every piece is carried as the scene intends:
 
-| State | Outcome |
-| --- | --- |
-| `declared` | None here; prop placement validation judges the piece |
-| `floating`, `sunk` | Add support, a relation or a note on flight |
-| `resting`, `wall-borne` | None; the piece is supported |
-| `hanging` | None; the piece hangs from a measured underside |
-| `unresolved` | Inspect step 4's capture if no rest extent can be measured |
+- Give a piece that nothing carries a support, a relation or a note on flight.
+- When the scene carries a piece in a way the report does not measure, such as by a bracket, a rope or water, name that support and verify its contact under [form inspection](inspection.md#measures).
+- Check that a supported piece rests on what the scene shows as its support.
+- Inspect a piece that the report cannot measure in step 4's capture.
 
 ## Clearance
 
-Each clearance finding names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet. It is in radians for a swinging leaf and metres for a sliding one. A bounds overlap alone leaves the contact undecided. Request the compiler's clearance check over the played travel. A capture alone cannot certify it.
+Check each part that moves in the place, such as a door, a hatch or a crane, against the pieces near its path. The `clearance` findings cover the openings of buildings. Request the compiler's clearance check for every other part, and over the played travel when a finding rests on bounds alone. A capture alone cannot certify clearance.
 
-| Beats play the leaf | Outcome |
+| The part first meets a piece | Outcome |
 | --- | --- |
-| To `blockedAt` or past it | Move the piece or limit the swing |
-| Short of `blockedAt` | Note that the leaf never opens that far |
+| Within the played travel | Move the piece or limit the travel |
+| Only beyond the played travel | Note that the part never travels that far |
 
-To keep furnishing out of a swing, give the room a `keepClear` area over it.
+To keep furnishing out of a path in a room, give the room a `keepClear` area over it.
 
 ## Refusals
 
-Read each compiler finding at the authored field. Use the reported correction and feasible range or alternatives when supplied.
-
-| Refused | Value |
-| --- | --- |
-| A piece in another piece or a `keepClear` area | `fix`: nearest clear origin |
-| A piece outside the room | Use the origin range or turn the piece if it cannot fit at this heading |
-| A count the room cannot hold | Use `feasible.maximum` for a range. If no group fits, enlarge the room or free space |
-| A role the room does not furnish | `feasible`: the furnished roles |
-| A `keepClear` area outside the room | `fix`: the room's bounds |
-
-The nearest clear origin keeps the piece's heading. When the room has no clear origin at that heading, `fix` reports it.
+Read each compiler finding at the authored field. Use the reported correction and feasible range or alternatives when supplied. When no correction keeps the intent, change the choice it depends on, such as the heading, the count or the size of the space.
 
 ## Budgets
 
-The compiler refuses an instance set, a wood or a terrain lattice beyond its budget. Use the stated maximum and correction. Split an instance set only where the budget applies per set.
+When the compiler refuses a declaration beyond its budget, use the stated maximum and correction. Split the declaration only where the budget applies to each part.

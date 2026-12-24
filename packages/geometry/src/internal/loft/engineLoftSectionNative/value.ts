@@ -1,19 +1,16 @@
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewConic } from "../../../geometry/curve/AutoMovieGeometryViewConic";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-  IAutoMovieViewChain,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
 
 import { section } from "./section";
 import { valued } from "./valued";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
@@ -32,13 +29,14 @@ export function value(
       mapped.value,
     );
     if (!chain.success) return chain;
+    const read: ReturnType<typeof AutoMovieGeometryViewChain.read> =
+      AutoMovieGeometryViewChain.read(chain.value);
     return {
       ...chain,
       value(
         phi: number,
       ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-        const at: IAutoMovieViewChain.IRead | null =
-          AutoMovieGeometryViewChain.read(chain.value, phi);
+        const at: IAutoMovieViewChain.IRead | null = read(phi);
         return at === null
           ? refuseGeometry("surface", "The split-quarter chain has no admitted phase reading.", { path: "$input.phase", value: phi })
           : { success: true, value: Math.hypot(...at.point) };

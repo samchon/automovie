@@ -5,7 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
-import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
+import { POUR_VESSEL_BUILDS } from "./POUR_VESSEL_BUILDS";
+import { POUR_VESSEL_MODELS } from "./POUR_VESSEL_MODELS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
 
 type Dimension = AutoMovieArchetypePourVessel.Dimension;
@@ -14,97 +20,22 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-/** One kind's authored walls, loop and spout, metres. */
-interface IPourVesselForm {
-  name: string;
-  color: string;
-  wall: number;
-  floor: number;
-
-  /** Radius of the handle bar, the clear height of its loop and its reach. */
-  bar: number;
-  loop: number;
-  opening: number;
-
-  /** How far the spout's tip stands out of the rim, as a share of its radius. */
-  spout: number;
-}
-
 const FORMS: Readonly<
-  Record<AutoMovieArchetypePourVessel.Kind, IPourVesselForm>
+  Record<AutoMovieArchetypePourVessel.Kind, { name: string; color: string }>
 > = {
-  cup: {
-    name: "serving cup",
-    color: "#ece2c9",
-    wall: 0.0045,
-    floor: 0.005,
-    bar: 0.004,
-    loop: 0.034,
-    opening: 0.026,
-    spout: 0,
-  },
-  pitcher: {
-    name: "pouring pitcher",
-    color: "#7ca396",
-    wall: 0.006,
-    floor: 0.009,
-    bar: 0.006,
-    loop: 0.066,
-    opening: 0.03,
-    spout: 0.32,
-  },
+  cup: { name: "serving cup", color: "#ece2c9" },
+  pitcher: { name: "pouring pitcher", color: "#7ca396" },
 };
-
-/** The base's radius as a share of the rim's. */
-const BASE: number = 0.9;
 
 /** The wall's flat sides. */
 const FACETS: number = 16;
 
-/**
- * The spout at `+Z`, degrees from `+X`: its tip and the two shoulders beside it,
- * as shares of its reach.
- */
-const SPOUT = [
-  { angle: 67.5, share: 0.45 },
-  { angle: 90, share: 1 },
-  { angle: 112.5, share: 0.45 },
-] as const;
 const MOUNTS = [
   { id: "low", side: -1 },
   { id: "high", side: 1 },
 ] as const;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
+const dim = quantity<Dimension>;
 
 /** An open ceramic cup or spouted pitcher with a loop handle at its back. */
 export function createPourVesselArchetype(
@@ -120,18 +51,42 @@ export function createPourVesselArchetype(
   if (params.diameter !== undefined) fixed.diameter = params.diameter;
   if (params.mass !== undefined) fixed.mass = params.mass;
 
-  const form: IPourVesselForm = FORMS[kind];
-  const { color, wall, floor, bar, loop, opening } = form;
+  const form = FORMS[kind];
+  const { color } = form;
+  const build = { ...POUR_VESSEL_BUILDS[kind], ...params.build };
+  const { wall, floor, bar, loop, opening } = build;
+  // The tip at `+Z` and a shoulder on either side of it, degrees from `+X`.
+  const profile = [
+    { angle: 67.5, share: build.spout.shoulder },
+    { angle: 90, share: 1 },
+    { angle: 112.5, share: build.spout.shoulder },
+  ];
   const height: Quantity = dim("height");
-  const rim: Quantity = scaled(dim("diameter"), 0.5);
-  const base: Quantity = scaled(rim, BASE);
-  const spout: Quantity = scaled(rim, form.spout);
-  const back: Quantity = subtracted(scaled(rim, -1), opening + bar);
+  const rim: Quantity = scaled(0.5, dim("diameter"));
+  const base: Quantity = scaled(build.base, rim);
+  const spout: Quantity = scaled(build.spout.reach, rim);
+  const back: Quantity = difference(scaled(-1, rim), opening + bar);
   const rise: number = loop * 0.5 + bar;
-  const middle: Quantity = scaled(height, 0.5);
-  const lipped: Quantity = subtracted(height, floor);
-  const inside: Quantity = subtracted(rim, wall);
+  const middle: Quantity = scaled(0.5, height);
+  const lipped: Quantity = difference(height, floor);
+  const inside: Quantity = difference(rim, wall);
 
+  // A vessel's size and mass belong together, so a seed draws a read vessel
+  // whole, among those that a stated measurement leaves.
+  const sized = (of: AutoMovieArchetypePourVessel.Kind) => ({
+    sizes: specimenChoice<Dimension>(
+      params.sizes,
+      {},
+      POUR_VESSEL_UNITS,
+      undefined,
+      {
+        choices: {
+          model: { value: params.model, options: POUR_VESSEL_MODELS[of] },
+        },
+        fixes: ["height", "diameter", "mass"],
+      },
+    ),
+  });
   const foot = (
     radius: Quantity,
   ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelRoundSection, Dimension> => ({
@@ -145,9 +100,9 @@ export function createPourVesselArchetype(
     y: lipped,
     radius,
     segments: FACETS,
-    at: SPOUT.map(({ angle, share }) => ({
+    at: profile.map(({ angle, share }) => ({
       angle,
-      radius: added(radius, scaled(spout, share)),
+      radius: sum(radius, scaled(share, spout)),
     })),
   });
 
@@ -165,8 +120,8 @@ export function createPourVesselArchetype(
         kind: {
           value: kind,
           options: {
-            cup: { bands: POUR_VESSEL_BANDS.cup },
-            pitcher: { bands: POUR_VESSEL_BANDS.pitcher },
+            cup: { choices: sized("cup") },
+            pitcher: { choices: sized("pitcher") },
           },
         },
       },
@@ -186,7 +141,7 @@ export function createPourVesselArchetype(
           type: "loft",
           closed: true,
           outer: [foot(base), lip(rim)],
-          inner: [foot(subtracted(base, wall)), lip(inside)],
+          inner: [foot(difference(base, wall)), lip(inside)],
         },
         color,
       },
@@ -197,7 +152,7 @@ export function createPourVesselArchetype(
           IAutoMovieModelElement,
           Dimension
         > => {
-          const y: Quantity = added(middle, mount.side * rise);
+          const y: Quantity = sum(middle, mount.side * rise);
           return {
             id: `handle-${mount.id}`,
             shape: {
@@ -207,7 +162,7 @@ export function createPourVesselArchetype(
               from: {
                 part: "wall",
                 cast: {
-                  from: { part: "wall", offset: { y: subtracted(y, floor) } },
+                  from: { part: "wall", offset: { y: difference(y, floor) } },
                   toward: { x: 0, y: 0, z: -1 },
                   stop: "exit",
                 },
@@ -228,9 +183,9 @@ export function createPourVesselArchetype(
           round: true,
           from: {
             part: null,
-            offset: { y: subtracted(middle, rise), z: back },
+            offset: { y: difference(middle, rise), z: back },
           },
-          to: { part: null, offset: { y: added(middle, rise), z: back } },
+          to: { part: null, offset: { y: sum(middle, rise), z: back } },
         },
         color,
       },
@@ -239,6 +194,8 @@ export function createPourVesselArchetype(
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
       { parent: { part: "floor", align: { y: "max" } }, child: { part: "wall" } },
     ],
+    // The loop of a low vessel may not reach the table.
+    relations: [{ type: "above", things: ["handle"] }],
     sites: [
       {
         id: "handle",
@@ -267,7 +224,7 @@ export function createPourVesselArchetype(
           part: null,
           offset: {
             y: height,
-            z: kind === "pitcher" ? added(rim, spout) : inside,
+            z: kind === "pitcher" ? sum(rim, spout) : inside,
           },
         },
       },

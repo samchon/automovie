@@ -3,6 +3,7 @@ import type { IAutoMovieMotionMoved, IAutoMovieVector3 } from "@automovie/interf
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import {
   type IMovementModel,
   movementModel,
@@ -19,7 +20,7 @@ test("archery flight prepare stops the arrow in the first target it strikes", ()
   const arrow: IMovementModel = movementModel(
     // Synthetic grip and circular-reference drag inputs for this trajectory case.
     AutoMovieArchetypeArrow.create({
-      location: { file: "packages/motions/src/templates/archery/AutoMovieMotionArcheryFlight.test.ts", line: 21, column: 5 },
+      location: here(),
       id: "arrow", model: "westminster", length: 0.78, pinch: 0.03, dragCoefficient: 1.5,
     }),
   );
@@ -31,7 +32,7 @@ test("archery flight prepare stops the arrow in the first target it strikes", ()
         origin,
         velocity: { x: 0, y: 0, z: 20 },
         start: 0,
-        duration: 1,
+        end: 1,
         length: 0.78,
         roll: { x: 0, y: 0, z: 0, w: 1 },
         embed: AutoMovieMotionProjectile.EMBED.arrow,

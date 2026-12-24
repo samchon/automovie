@@ -1,4 +1,9 @@
-/** A direction fixed in the performer's floor frame. */
+/**
+ * A direction fixed in the performer's floor frame.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanTrunkHeading {
   /** The variant. */
   type: "heading";

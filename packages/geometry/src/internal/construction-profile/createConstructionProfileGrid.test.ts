@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePreparedConstructionProfile } from "@automovie/interface";
 
 import { createConstructionProfileGrid } from "./createConstructionProfileGrid";
+import type {
+  IAutoMoviePreparedConstructionProfile,
+} from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
 
 describe("createConstructionProfileGrid", () => {
   const prepared = { definition: { loops: [] } } as unknown as IAutoMoviePreparedConstructionProfile.IPrepared;

@@ -8,11 +8,11 @@ import type {
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
+import { WHEELCHAIR_RECIPE_RANGES } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
 import { WHEELCHAIR_RECIPE_RIM } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
 import { createWheelchairArchetype } from "../../../internal/wheeled-carriages/createWheelchairArchetype";
-import { rangesWheelchairRecipe } from "../../../internal/wheeled-carriages/rangesWheelchairRecipe";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {
@@ -24,17 +24,17 @@ export namespace AutoMovieArchetypeWheelchair {
    * The chair stands on its wheels with the middle of its rear axle over the
    * origin's line and its seat's front toward `+Z`: the origin is on the floor
    * under the middle of the seat's rear edge. Its outline reads as a wheelchair
-   * by the parts a diffusion model needs: the two big rear wheels standing at
-   * the overall width, the small front casters, the seat and its reclined back,
-   * the armrests and the push handles rising behind. Each rear wheel spins on a
-   * `knob` about its axle, and a self-propelled chair's handrim, the `wheel` a
-   * hand turns, rides it, so a hand on the rim goes round with the wheel.
-   * `compiler.model.product` gives the running gear that a
-   * vehicle law (`AutoMovieMotionVehicle.drive`) rolls along a trajectory. A
-   * pushing attendant holds the handles with `HumanRide`'s hands or a carry.
+   * by the parts a diffusion model needs: the two big spoked rear wheels, whose
+   * handrims stand at the overall width, the small front casters, the seat and
+   * its reclined back, the armrests and the push handles rising behind. Each rear
+   * wheel spins on a `knob` about its axle, and a self-propelled chair's handrim,
+   * the `wheel` a hand turns, rides it, so a hand on the rim goes round with the
+   * wheel. Each front caster turns about its pin and rolls in its fork.
+   * `compiler.model.product` gives the running gear that rolls the rear wheels
+   * along a trajectory; the casters are posed by their own joints.
    *
-   * @param params The kind, its read model and any dimension the author fixes
-   *   inside its model's ranges.
+   * @param params The kind, its read model or `specimen` for a chair of the
+   *   author's own sizes, and any dimension the author states.
    * @param seed The seed that picks the model and draws the footrest's reach
    *   and any overall length its row gives as a range.
    * @returns The declaration with differential running gear.
@@ -62,10 +62,7 @@ export namespace AutoMovieArchetypeWheelchair {
   /** Every kind. */
   export const KINDS: readonly Kind[] = WHEELCHAIR_RECIPE_KINDS;
 
-  /**
-   * A footplate's fore-and-aft depth as drawn, metres: a construction estimate
-   * no act reads, the plate's `pedal` affordance stating no depth.
-   */
+  /** Depth of a footplate fore and aft where `plateDepth` states none, metres. */
   export const PLATE: number = WHEELCHAIR_RECIPE_PLATE;
 
   /**
@@ -74,7 +71,7 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export const SEAT_PLANE: number = WHEELCHAIR_RECIPE_SEAT_PLANE;
 
-  /** Accessory handrim diameter in metres, independent of the tyre size. */
+  /** Handrim diameter where `rimDiameter` states none, metres. */
   export const RIM: number = WHEELCHAIR_RECIPE_RIM;
 
   /**
@@ -88,6 +85,10 @@ export namespace AutoMovieArchetypeWheelchair {
    *   travel rolling it forward.
    * - `leftRim`, `rightRim`: a self-propelled chair's handrims, riding their
    *   wheels; a transport chair has none.
+   * - `leftCasterSwivel`, `rightCasterSwivel`: each front caster's turn about its
+   *   upright pin, half a turn either way; at rest it trails the chair going
+   *   forward.
+   * - `leftCasterSpin`, `rightCasterSpin`: each caster's roll, riding its swivel.
    * - `leftWheelLock`, `rightWheelLock`, with `wheelLocks`: each lock lever. At
    *   rest the wheel is free; a positive travel pushes the lever's top forward
    *   and ends where its shoe bears on the tyre, the locked state.
@@ -119,7 +120,11 @@ export namespace AutoMovieArchetypeWheelchair {
     | "leftSpin"
     | "rightSpin"
     | "leftRim"
-    | "rightRim";
+    | "rightRim"
+    | "leftCasterSwivel"
+    | "rightCasterSwivel"
+    | "leftCasterSpin"
+    | "rightCasterSpin";
 
   /**
    * The free dimensions, metres unless stated:
@@ -134,6 +139,32 @@ export namespace AutoMovieArchetypeWheelchair {
    * - `length`, `width`, `height`: the overall sizes, the width across the rear
    *   wheels and the height at the push handles.
    * - `mass`: the total mass, kilograms.
+   *
+   * No sheet prints the rest. Each holds an authored size, or the source its
+   * constant cites, until the author states another:
+   *
+   * - `seatTilt`: the seat's fall to the rear, degrees, 0 for a level one.
+   * - `seatThickness`, `backThickness`: the upholstery's.
+   * - `plateDepth`, `plateThickness`: a footplate's.
+   * - `frameTube`, `frameWall`: the frame's tubes and their wall; `hangerTube` the
+   *   thinner ones of the hangers and the folding cross.
+   * - `gripDiameter`, `gripLength`: the push handles'.
+   * - `armThickness`: the armrest pads'.
+   * - `tyreWidth`, `tyreDepth`, `wheelRim`: a rear wheel's tyre along the axle and
+   *   from its tread to the rim, and the rim's depth.
+   * - `hubDiameter`, `hubLength`, `axleDiameter`, `spokeDiameter`: its middle.
+   * - `casterWidth`, `casterTrail`, `casterRise`, `casterLeg`: a caster's tread, how
+   *   far its axle trails its pin, the room over it for the fork's crown, and a fork
+   *   leg's thickness; `casterSetback` how far the pin stands behind the seat's
+   *   front edge.
+   * - `rimDiameter`, `rimTube`, `rimGap`: a self-propelled chair's handrims, the
+   *   hoop, its tube and the clear way from the wheel.
+   * - `lockReach`, `lockThrow`, `lockShoe`, `lockRise`, `lockGrip`,
+   *   `lockGripLength`, with `wheelLocks`: from a lever's pivot to its shoe, the way
+   *   the shoe goes to the tyre, the shoe's diameter, the lever's top above the
+   *   seat's edge, and its sleeve.
+   * - `postDiameter`, `postDepth`, `socketWall`, with `removableArmrests`: a post,
+   *   how deep it stands in its socket, and the socket's wall.
    */
   export type Dimension =
     | "seatWidth"
@@ -148,7 +179,42 @@ export namespace AutoMovieArchetypeWheelchair {
     | "length"
     | "width"
     | "height"
-    | "mass";
+    | "mass"
+    | "seatTilt"
+    | "seatThickness"
+    | "backThickness"
+    | "plateDepth"
+    | "plateThickness"
+    | "frameTube"
+    | "frameWall"
+    | "hangerTube"
+    | "gripDiameter"
+    | "gripLength"
+    | "armThickness"
+    | "tyreWidth"
+    | "tyreDepth"
+    | "wheelRim"
+    | "hubDiameter"
+    | "hubLength"
+    | "axleDiameter"
+    | "spokeDiameter"
+    | "casterWidth"
+    | "casterTrail"
+    | "casterRise"
+    | "casterLeg"
+    | "casterSetback"
+    | "rimDiameter"
+    | "rimTube"
+    | "rimGap"
+    | "lockReach"
+    | "lockThrow"
+    | "lockShoe"
+    | "lockRise"
+    | "lockGrip"
+    | "lockGripLength"
+    | "postDiameter"
+    | "postDepth"
+    | "socketWall";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -160,13 +226,17 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export type IParams = ISelfPropelledParams | ITransportParams;
 
-  /** A self-propelled chair, the default kind, with one of its read models. */
+  /** A self-propelled chair with one of its read models. */
   export interface ISelfPropelledParams extends ISharedParams {
-    /** Which kind; self-propelled when absent. */
-    kind?: "selfPropelled";
+    /** Which kind. */
+    kind: "selfPropelled";
 
-    /** Which read model of the kind (`MODELS`); drawn from the seed when absent. */
-    model?: IKindModels["selfPropelled"];
+    /**
+     * Which read model of the kind (`MODELS`); drawn from the seed when absent.
+     * `specimen` is a chair of the author's own sizes, of which the first
+     * thirteen dimensions are then required.
+     */
+    model?: IKindModels["selfPropelled"] | "specimen";
   }
 
   /** A transport chair with one of its read models. */
@@ -174,8 +244,12 @@ export namespace AutoMovieArchetypeWheelchair {
     /** Which kind. */
     kind: "transport";
 
-    /** Which read model of the kind (`MODELS`); drawn from the seed when absent. */
-    model?: IKindModels["transport"];
+    /**
+     * Which read model of the kind (`MODELS`); drawn from the seed when absent.
+     * `specimen` is a chair of the author's own sizes, of which the first
+     * thirteen dimensions are then required.
+     */
+    model?: IKindModels["transport"] | "specimen";
   }
 
   /**
@@ -243,19 +317,17 @@ export namespace AutoMovieArchetypeWheelchair {
   > = WHEELCHAIR_RECIPE_MODELS;
 
   /**
-   * The ranges one model's row states inside it: the footrest's reach, and the
-   * overall length where a row gives one.
+   * The ranges each read model states, under the names of `MODELS`.
    *
-   * @param kind The kind.
-   * @param model The model's name.
-   * @returns The bands.
+   * Each has the footrest's reach, and the overall length where the sheet gives
+   * two.
    */
-  export function ranges(
-    kind: Kind,
-    model: Model,
-  ): Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> {
-    return rangesWheelchairRecipe(kind, model);
-  }
+  export const RANGES: Readonly<
+    Record<
+      Kind,
+      Readonly<Record<string, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>>
+    >
+  > = WHEELCHAIR_RECIPE_RANGES;
 
   /**
    * The parameters both kinds of chair share: the id and an override for any of
@@ -267,6 +339,15 @@ export namespace AutoMovieArchetypeWheelchair {
     readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `wheelchair` when absent. */
     id?: string;
+
+    /**
+     * How many spokes each rear wheel has.
+     *
+     * @type uint32
+     * @minimum 3
+     * @default 24
+     */
+    wheelSpokes?: number;
 
     /** Adds a wheel-lock lever ahead of each rear wheel. Absent: none. */
     wheelLocks?: boolean;

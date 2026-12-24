@@ -6,6 +6,9 @@ export interface ICorrectedCopies {
   /** The source mesh vertex each copy draws. */
   readonly vertices: Int32Array;
 
+  /** That vertex's place in the list of vertices the correctives reach. */
+  readonly entries: Int32Array;
+
   /** The first copy. */
   readonly low: number;
 

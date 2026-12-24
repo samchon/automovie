@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieBlendColumn } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
+import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
 
 describe("constructionSplitBandMonotone", () => {
   // A unit chord along x with chosen end ribbons.

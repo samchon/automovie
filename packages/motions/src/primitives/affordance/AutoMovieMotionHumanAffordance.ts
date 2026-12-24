@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanInterruptRow,
@@ -19,30 +20,75 @@ import { reachLength } from "../../internal/play/reachLength";
 
 /** Reaches for a placed handle, mechanism or insertion socket. */
 export namespace AutoMovieMotionHumanAffordance {
-  /** Take the named handle and follow its carrier without acquiring the door. */
+  /**
+   * Take a door's handle and go with it while the leaf swings.
+   *
+   * The scene swings the leaf. A hand that turns it itself is `operate` with a
+   * `drive` whose mechanism is a `swing`.
+   *
+   * @param props The door, its handle, the hand and the times.
+   * @returns The act, whose hand is on the handle from `held` on.
+   */
   export function openDoor(
     props: Required<IAutoMovieMotionHumanTravelLeaf.IParams> & {
       /** Seconds or steady pace from entry to the handle. Omit for compiler aimed reach timing. */
       reach?: IAutoMovieMotionHumanReachTiming;
     },
   ): IAutoMovieMotionHumanPlay {
-    const { door, handle, duration, hand: side } = props;
-    const target: IAutoMovieMotionFrameTarget = { type: "site", entity: door, site: handle };
+    const { door, handle, duration, hand: side, reach } = props;
+    return followHandle({
+      name: "openDoor", target: { type: "site", entity: door, site: handle }, side, duration,
+      ...(reach === undefined ? {} : { reach }),
+    });
+  }
+
+  /** A handle that something else moves, and the hand that goes with it. */
+  export interface IFollow {
+    /** What the act is called; `followHandle` when absent. */
+    name?: string;
+
+    /** The handle, read live, such as a door's, a lid's or a passing rail's. */
+    target: IAutoMovieMotionFrameTargetSite;
+
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /**
+     * Seconds from the start of the reach to the end of the hold, longer than the
+     * reach.
+     *
+     * @exclusiveMinimum 0
+     */
+    duration: number;
+
+    /** Seconds or steady pace from entry to the handle. Omit for compiler aimed reach timing. */
+    reach?: IAutoMovieMotionHumanReachTiming;
+  }
+
+  /**
+   * Take a handle and go with it wherever its carrier takes it, without acquiring
+   * the carrier.
+   *
+   * @param props The handle, the hand and the times.
+   * @returns The act, whose hand is on the handle from `held` on.
+   */
+  export function followHandle(props: IFollow): IAutoMovieMotionHumanPlay {
+    const { name = "followHandle", target, side, duration } = props;
     const aimed: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed",
       reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target },
       target: { type: "grip", target, side },
     };
     return {
-      name: "openDoor",
+      name,
       law: {
         type: "human",
         timing: { type: "input" },
         base: { type: "entered", props: {} },
         parts: [{ type: "input", operation: "gripOn", name: "handle" }],
         policy: {
-          family: "openDoor", decisive: "held", yields: ["head"],
-          interrupts: { walk: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+          family: name, decisive: "held", yields: ["head"],
+          interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
         },
       },
       binding: {
@@ -65,6 +111,39 @@ export namespace AutoMovieMotionHumanAffordance {
     };
   }
 
+  /** The held prop comes back out of the socket. */
+  export interface IWithdraw {
+    type: "withdraw";
+
+    /**
+     * How often it goes in and out, as a file or a swab does; once when absent.
+     *
+     * @minimum 1
+     * @type int64
+     */
+    strokes?: number;
+  }
+
+  /** The held prop stays in the socket. */
+  export interface ISeat {
+    type: "seat";
+
+    /**
+     * Metres the hand backs away along the socket's axis after it let go.
+     *
+     * @minimum 0
+     */
+    retreat: number;
+
+    /**
+     * Metres of the last stretch that run straight along the socket's axis. The
+     * stroke from the mouth to the depth when absent.
+     *
+     * @minimum 0
+     */
+    setback?: number;
+  }
+
   export interface IInsertion {
     type: "insert";
     prop: string;
@@ -76,7 +155,7 @@ export namespace AutoMovieMotionHumanAffordance {
      * Whether the held prop comes back out of the socket, or stays seated while
      * the hand lets go and backs away `retreat` metres along the socket axis.
      */
-    outcome: { type: "withdraw" } | { type: "seat"; retreat: number };
+    outcome: IWithdraw | ISeat;
     /** Seconds or steady pace from entry to the socket mouth. Omit for compiler aimed timing. */
     reach?: IAutoMovieMotionHumanReachTiming;
     /**
@@ -143,7 +222,7 @@ export namespace AutoMovieMotionHumanAffordance {
         base: { type: "entered", props: {} },
         parts: [{ type: "inputs", name: "operation" }],
         policy: {
-          family: "operate", decisive: "strokeEnd", interrupts: { stand: cuts, walk: cuts },
+          family: "operate", decisive: "strokeEnd", interrupts: { any: cuts },
         },
       },
       binding: {
@@ -206,6 +285,7 @@ export namespace AutoMovieMotionHumanAffordance {
     const stroke: IAutoMovieMotionHumanRepeatBetween = {
       type: "between", from: mouth, to: { ...mouth, target: home },
     };
+    const count: number = outcome.type === "withdraw" ? outcome.strokes ?? 1 : 1;
     return {
       reach: {
         type: "aimed", reach: { type: "frames", from: { type: "site", entity: prop, site: tip }, to: socket },
@@ -216,7 +296,7 @@ export namespace AutoMovieMotionHumanAffordance {
         operation: {
           type: "of",
           props: {
-            stroke, count: 1, start: "start", end: "end", events: "home",
+            stroke, count, start: "start", end: "end", events: "home",
             ...(speed === undefined ? {} : { speed }),
             ...(cycleSeconds === undefined ? {} : { cycleSeconds }),
           },
@@ -230,7 +310,7 @@ export namespace AutoMovieMotionHumanAffordance {
             side,
             stages: [
               { type: "goal", goal: mouth, start: "ready" },
-              { type: "stroke", stroke, count: 1, start: "strokeStart", end: "strokeEnd" },
+              { type: "stroke", stroke, count, start: "strokeStart", end: "strokeEnd" },
               { type: "goal", goal: mouth, start: "strokeEnd", end: "relax" },
             ],
             back: "end",
@@ -243,7 +323,7 @@ export namespace AutoMovieMotionHumanAffordance {
           prop, side, target: { type: "rest", on: home }, via: tip,
           stages: [{ type: "goal", goal: mouth, start: "ready", end: "strokeStart" }],
           // The stage at the mouth is where the stroke into the socket starts.
-          setback: 0, retreat: outcome.retreat,
+          setback: outcome.setback ?? 0, retreat: outcome.retreat,
           start: "start", time: "strokeEnd", holdEnd: "relax", end: "end",
         },
       }],

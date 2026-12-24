@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCompileSweepGuideOutput } from "@automovie/interface";
 
 import { compileSweepGuide } from "./compileSweepGuide";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
 
 const constant: { at: number; value: number }[] = [
   { at: 0, value: 2 },

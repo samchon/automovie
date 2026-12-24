@@ -1,0 +1,162 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  AutoMovieResolvedNumbers,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingPaceDamped,
+  IAutoMovieStagingPaceEven,
+  IAutoMovieStagingPaceFastest,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { IBaseTrack } from "./IBaseTrack";
+import type { IBaseUse } from "./IBaseUse";
+import type { ICurveKnot } from "./ICurveKnot";
+import type { IPacedWay } from "./IPacedWay";
+import { brakeKnots } from "./brakeKnots";
+import { chainCurves } from "./chainCurves";
+import { fadeRate } from "./fadeRate";
+import { fitCurve } from "./fitCurve";
+import { keyWay } from "./keyWay";
+import { knotCurve } from "./knotCurve";
+import { readKnot } from "./readKnot";
+import { refuseLeastWork } from "./refuseLeastWork";
+
+type IPace = AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStagingPaceFastest | IAutoMovieStagingPaceDamped>;
+
+const SERVICE: string = "AutoMovieKinematicsBaseLaying.lay";
+
+/** Share of a rate that is the rounding of its parts. */
+const ROUNDING: number = 2 ** -40;
+
+/**
+ * Join keys by straight ways on which the time runs by an even, a fastest or a damped pace.
+ *
+ * Each way from one key to the next is a movement of its own. It begins with the speed that
+ * is there and ends with the rate that its key states, or at rest. The time on it is found
+ * where that of a path is found. What the speed at the begin has beside the way runs out:
+ * over the ramp of an even pace, and by the law of a damped one, for which a speed only adds.
+ * A fastest pace cannot carry it beside its limits, so what goes the other way first brakes.
+ *
+ * @param from Rate that is there at the first key. It counts where that key states none.
+ */
+export function timedWay(
+  { kind, limits, tolerance, time }: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">,
+  { name, keys }: IBaseUse,
+  pace: IPace,
+  from: readonly number[],
+): IAutoMovieStagingResult<IPacedWay> {
+  const [first, ...rest]: readonly IBaseUse["keys"][number][] = keys;
+  const strips: IAutoMovieStagedCurve[] = [];
+  const zeros: readonly number[] = first!.value.map((): number => 0);
+  let state: ICurveKnot = { second: first!.second, value: first!.value, rate: first!.rate ?? from };
+  let last: number | null = null;
+  const refuse = (kindOf: "conflict" | "missing" | "missed", value: number, expected: string, reason: string, fix: string): IAutoMovieStagingResult<never> =>
+    refuseLeastWork(SERVICE, { kind: kindOf, value, expected, reason: `${name} ${reason}`, fix });
+
+  for (const key of rest) {
+    let way = keyWay(kind, state.value, key.value);
+    let start: number = alongOf(state.rate, way.read(0).slope);
+    let beside: readonly number[] = state.rate.map((rate: number, c: number): number => rate - Math.max(0, start) * way.read(0).slope[c]!);
+    if (Math.hypot(...beside) <= ROUNDING * Math.hypot(...state.rate)) beside = zeros;
+    if (pace.type === "fastest") {
+      const braking: number = Math.min(limits.acceleration ?? Infinity, pace.braking ?? pace.acceleration ?? Infinity);
+      const gain: number = Math.min(limits.acceleration ?? Infinity, pace.acceleration ?? Infinity);
+      if (gain === Infinity || braking === Infinity)
+        return refuse("missing", state.second, "A greatest acceleration in the pace or in the rig", "goes as fast as the limits allow, and nothing limits its acceleration, so its speed would jump.", "State the acceleration of the pace.");
+      const sideways: number = Math.hypot(...state.rate.map((rate: number, c: number): number => rate - start * way.read(0).slope[c]!));
+      if (way.size > 0 && sideways * (key.second - state.second) > tolerance)
+        return refuse("conflict", state.second, "A speed along the way to the next key, or none", `goes straight to its key at ${key.second} s as fast as it can, and at ${state.second} s it comes with a speed beside that way.`, "Give the base a ramp, bring the movement before it to rest, or state another pace.");
+      if (start < 0 || (way.size === 0 && Math.hypot(...state.rate) > 0)) {
+        const knots: readonly ICurveKnot[] = brakeKnots(state, { speed: lengthOf(kind, state.rate), braking, jerk: pace.jerk ?? Infinity });
+        const stands: ICurveKnot = knots.at(-1)!;
+        if (stands.second >= key.second)
+          return refuse("missed", key.second, `A key later than ${stands.second} s`, `goes the other way at ${state.second} s and rests only at ${stands.second} s, behind its key at ${key.second} s.`, "State a later key, a lower speed before it or greater limits.");
+        strips.push(knotCurve(kind, knots));
+        [state, start, beside] = [stands, 0, zeros];
+        way = keyWay(kind, state.value, key.value);
+      }
+    }
+
+    const seconds: number = key.second - state.second;
+    const ends: readonly number[] = way.read(1).slope;
+    const end: number = key.rate === null ? 0 : alongOf(key.rate, ends);
+    if (end < 0 || (way.size === 0 && key.rate !== null && Math.hypot(...key.rate) > 0))
+      return refuse("conflict", key.rate![0]!, "A rate along the way that leads to its key", `reaches its key at ${key.second} s and states a rate there that leads another way.`, `State a keyed pace, or another rate at ${key.second} s.`);
+    last = seconds;
+    const moving: boolean = Math.hypot(...beside) > 0;
+    if (way.size === 0 && !moving) {
+      strips.push(knotCurve(kind, [{ ...state, rate: zeros }, { second: key.second, value: key.value, rate: zeros }]));
+      state = { second: key.second, value: key.value, rate: zeros };
+      continue;
+    }
+    if (pace.type === "even" && pace.ramp === 0 && moving)
+      return refuse("conflict", 0, "A ramp above 0 seconds", `has one even speed from ${state.second} s on, and another one is there.`, "State the seconds of the ramp.");
+
+    const timed = AutoMovieKinematicsPathTiming.time({
+      along: pace.type !== "fastest" ? [] : [{
+        curve: { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, way.size, 0, 0) },
+        speed: limits.speed, acceleration: limits.acceleration, braking: limits.acceleration, jerk: null, limit: null,
+      }],
+      pace, start: Math.max(0, start), end, duration: seconds, marks: [], rests: [], tolerance: time,
+    });
+    if (!timed.success)
+      return { ...timed, errors: timed.errors.map((error) => ({ ...error, reason: `${name}, from ${state.second} to ${key.second} s: ${error.reason}` })) };
+    const { progress } = timed.value;
+
+    const begin: ICurveKnot = state;
+    const arrives: ICurveKnot = { second: key.second, value: key.value, rate: ends.map((slope: number): number => end * slope) };
+    const fades: number = pace.type === "even" ? pace.ramp : seconds;
+    const fade = (after: number): readonly [way: number, rate: number] => {
+      if (pace.type === "damped") {
+        const turn: number = 2 * Math.PI * pace.frequency * after;
+        const left: number = AutoMovieGeometryMath.exp(-turn);
+        return [after * left, (1 - turn) * left];
+      }
+      const [gone, slows]: readonly [number, number] = fadeRate(after / fades);
+      return [fades * gone, slows];
+    };
+    // What the rate goes beside the way, which the way itself has to take back.
+    const [whole]: readonly [number, number] = fade(seconds);
+    const read = (second: number, side: AutoMovieCompilerSide): ICurveKnot => {
+      if (second >= key.second) return arrives;
+      const after: number = second - begin.second;
+      const { value: [share], rate: [speed] }: ICurveKnot = readKnot(progress, after, side);
+      const { value, slope } = way.read(share!);
+      if (!moving) return { second, value, rate: slope.map((one: number): number => one * speed!) };
+      const [gone, slows]: readonly [number, number] = fade(after);
+      return {
+        second,
+        value: value.map((one: number, c: number): number => one + beside[c]! * (gone - whole * share!)),
+        rate: slope.map((one: number, c: number): number => one * speed! + beside[c]! * (slows - whole * speed!)),
+      };
+    };
+    const inner: number[] = [...progress.times.subarray(1, -1), ...(moving && pace.type === "even" ? [fades / 2, fades] : moving ? [seconds / 2] : [])]
+      .map((after: number): number => begin.second + after)
+      .filter((second: number): boolean => second > begin.second && second < key.second)
+      .sort((a: number, b: number): number => a - b);
+    const knots: readonly number[] = [begin.second, ...inner.filter((second: number, index: number): boolean => second !== inner[index - 1]), key.second];
+    // Along a line the time is the only thing that bends, and it is made of cubics itself.
+    const curve: IAutoMovieStagedCurve | string =
+      kind === "attitude" || (moving && pace.type === "damped")
+        ? fitCurve(kind, read, knots, tolerance, time)
+        : knotCurve(kind, knots.map((second: number): ICurveKnot => read(second, "right")));
+    if (typeof curve === "string") return refuse("conflict", state.second, "A movement that cubics can follow", `cannot be written: ${curve}`, "State a later key or a greater tolerance.");
+    strips.push(curve);
+    state = arrives;
+  }
+  return { success: true, value: { way: strips.length > 0 ? chainCurves(strips) : null, end: state, last } };
+}
+
+/** Tell how fast a rate goes along a way, as a share of it per second. Beside a way of no length there is none. */
+function alongOf(rate: readonly number[], slope: readonly number[]): number {
+  const square: number = slope.reduce((sum: number, one: number): number => sum + one * one, 0);
+  return square === 0 ? 0 : rate.reduce((sum: number, one: number, c: number): number => sum + one * slope[c]!, 0) / square;
+}
+
+/** Metres, degrees or units that a rate goes per second. */
+function lengthOf(kind: IAutoMovieStagedCurve["kind"], rate: readonly number[]): number {
+  const length: number = Math.hypot(...rate);
+  return kind === "attitude" ? AutoMovieGeometryMath.degrees(2 * length) : length;
+}

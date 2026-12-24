@@ -1,11 +1,10 @@
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { requireValue } from "../requireValue";
 
 const rate = { numerator: 24, denominator: 1 };
 
@@ -49,8 +48,8 @@ export namespace everydayVerdicts {
     const { motion, reader } = playback;
     const plants = motion.audit.plantPeaks(reader, { subject, rate });
     const checks: IMotionCaptureCase.IVerdict[] = [];
-    function record(name: string, peak: Motion.IPlantPeak): void {
-      const verdict = within(name, peak.value, 0.005, "mm");
+    function record(name: string, peak: Motion.IPlantPeak, limit: number): void {
+      const verdict = within(name, peak.value, limit, "mm");
       checks.push({
         ...verdict,
         detail: `${verdict.detail}, worst in ${peak.action} ${peak.part} at ${peak.filmSecond.toFixed(2)} s`,
@@ -62,56 +61,15 @@ export namespace everydayVerdicts {
       const slip = `${subject} foot slip`;
       if (plants.value.slip === null)
         checks.push({ name: slip, passed: false, detail: "No foot plant was observed." });
-      else record(slip, plants.value.slip);
+      else record(slip, plants.value.slip, Tolerance.FILM_SLIP);
       if (ground === "ground") {
         const name = `${subject} planted foot off the floor`;
         if (plants.value.grounded === null)
           checks.push({ name, passed: false, detail: "No ground plant was observed." });
-        else record(name, plants.value.grounded);
+        else record(name, plants.value.grounded, Tolerance.FILM_SITE);
       }
     }
     checks.push(overshoot(playback, subject));
     return checks;
-  }
-
-  // Hof, Gazendam and Sinke (2005). The bow case samples the centre of mass
-  // on either side of the stroke midpoint with the same pendulum length.
-  export function stability(
-    { motion, reader }: IPlayback,
-    subject: string,
-    filmSecond: number,
-  ): number {
-    return requireValue(motion.audit.stabilityMargin(reader, {
-      subject, at: { filmSecond }, halfStep: 1 / 240, pendulumHipHeights: 1.34,
-    }));
-  }
-
-  // Each grid starts anew. A comparison never crosses the gesture stroke.
-  export function elbowTravel(
-    { motion, reader }: IPlayback,
-    subject: string,
-    strokeStart: number,
-    retract: number,
-    end: number,
-  ): Record<AutoMovieHumanSide, number> {
-    const worst = { left: 0, right: 0 };
-    let observed = false;
-    for (const side of ["left", "right"] as const) {
-      const joint: Reader.IFrameRequest = {
-        type: "joint", performer: subject, path: [`${side}LowerArm`],
-      };
-      for (const [start, stop] of [[reader.interval.start, strokeStart], [retract, end]] as const)
-        for (let frame = 1; start + frame / rate.numerator <= stop; ++frame) {
-          const peak = requireValue(motion.audit.compareFrames(reader, {
-            first: joint, second: joint, measure: "distance",
-            firstAt: { filmSecond: start + (frame - 1) / rate.numerator },
-            at: { filmSecond: start + frame / rate.numerator },
-          }));
-          worst[side] = Math.max(worst[side], peak.value);
-          observed = true;
-        }
-    }
-    if (!observed) throw new Error("No complete elbow frame pair outside the stroke.");
-    return worst;
   }
 }

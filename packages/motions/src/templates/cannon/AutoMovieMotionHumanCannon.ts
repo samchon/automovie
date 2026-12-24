@@ -16,6 +16,8 @@ import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/Auto
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Five stations share one field gun. The compiler schedules each change of control. */
 export namespace AutoMovieMotionHumanCannon {
@@ -189,8 +191,15 @@ export namespace AutoMovieMotionHumanCannon {
     return insert("sponge", p, p.rammer, p.tip ?? "sponge", "muzzle");
   }
 
-  /** Ram the charge home and withdraw the staff. */
+  /**
+   * Ram the charge home and withdraw the staff.
+   *
+   * The charge is one that {@link load} has left in the muzzle.
+   */
   export function ram(p: IRam): IAutoMovieMotionHumanPlay {
+    // @todo Waits for a loose prop that a moving contact pushes along a guide and leaves where
+    // it stops. The charge then goes down the bore before the rammer's head. Until then it
+    // stays in the muzzle.
     return insert("ram", p, p.rammer, p.tip ?? "rammer", "muzzle");
   }
 
@@ -251,14 +260,28 @@ export namespace AutoMovieMotionHumanCannon {
     }
   }
 
-  /** Turn the elevating screw or hold the trail handspike. */
+  /**
+   * Turn the elevating screw or hold the trail handspike.
+   *
+   * The screw lays the barrel by its own lead. The hand on the handspike goes wherever the
+   * trail goes.
+   */
   export function point(p: IPoint): IAutoMovieMotionHumanPlay {
+    // @todo Waits for a prop on the ground that the hands on it turn about where it rests. The
+    // trail then goes round with the handspike, and `traverse` takes the degrees it is heaved.
     if (p.kind === "traverse") return hold("point", p, "handspike", "grip");
     return drive("point", p, "screw", { type: "turn", angle: p.turn });
   }
 
-  /** Draw the lanyard toggle to fire the piece. */
+  /**
+   * Draw the lanyard toggle to fire the piece.
+   *
+   * The piece fires at `strokeEnd`. Start its recoil and its shot, which are
+   * `AutoMovieMotionCannon`, at that second.
+   */
   export function pullLanyard(p: IPullLanyard): IAutoMovieMotionHumanPlay {
+    // @todo Waits for an object whose own law starts at an instant of a performer. The recoil and
+    // the shot then start at `strokeEnd` by its name.
     return drive("pullLanyard", p, "lanyard", { type: "slide", travel: p.travel ?? "forwardStop" });
   }
 
@@ -300,7 +323,7 @@ export namespace AutoMovieMotionHumanCannon {
     return {
       name,
       law: {
-        type: "human", base: { type: "entered", props: {} }, timing: { type: "input" },
+        type: "human", base: AutoMovieMotionHumanBase.entered(), timing: { type: "input" },
         parts: [{ type: "inputs", name: "contact", over: ["base"] }],
         policy: { decisive: "ready" },
       },
@@ -315,17 +338,14 @@ export namespace AutoMovieMotionHumanCannon {
           ],
           names: { relax: "strokeEnd" },
         },
-        groups: { contact: [{
-          type: "reachArm",
-          props: {
-            side: p.hand, back: "end",
-            ...(surface === "indexTip" ? { shape: "point" as const } : {}),
-            stages: [{
-              type: "goal", start: "ready", end: "relax", touch: true,
-              goal: { effector, target, align: "contact", track: "live" },
-            }],
-          },
-        }] },
+        groups: { contact: [AutoMovieMotionHumanReach.arm({
+          side: p.hand, back: "end",
+          ...(surface === "indexTip" ? { shape: "point" as const } : {}),
+          stages: [{
+            type: "goal", start: "ready", end: "relax", touch: true,
+            goal: { effector, target, align: "contact", track: "live" },
+          }],
+        })] },
       },
     };
   }

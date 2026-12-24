@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
 import { AutoMovieMotionHumanMeeting, AutoMovieMotionHumanProxemics } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { at, to }: typeof SceneBuild = SceneBuild;
 
@@ -13,13 +13,7 @@ const MEETING_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.2,
-    at: {
-      type: "world",
-      transform: {
-        position: { x: 0, y: 1.15, z: 1.815 },
-        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-      },
-    },
+    placement: { height: "waist", facing: "medial" },
     roles: [
       { name: "initiator", subject: "ana", side: "right" },
       { name: "responder", subject: "ben", side: "right" },
@@ -30,14 +24,6 @@ const MEETING_HIGH_FIVE = [
   { performer: "ana", action: "mt-highfive-ana", role: "initiator", side: "right" },
   { performer: "ben", action: "mt-highfive-ben", role: "responder", side: "right" },
 ] as const;
-
-const MEETING_HIGH_FIVE_AT = {
-  type: "world" as const,
-  transform: {
-    position: { x: 0, y: 1.65, z: 1.815 },
-    rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
-  },
-};
 
 const MEETING: SceneBuild.Composition = {
   version: 3,
@@ -74,7 +60,7 @@ const MEETING: SceneBuild.Composition = {
           },
           anchor: "mt-shake",
         },
-        { name: "gesturePalmsUp", params: {} },
+        { name: "palmsUp", params: SCENE_GESTURES.palmsUp },
         {
           name: "highFive",
           params: {
@@ -85,7 +71,6 @@ const MEETING: SceneBuild.Composition = {
             participants: MEETING_HIGH_FIVE,
             role: "initiator",
             width: 0.08,
-            at: MEETING_HIGH_FIVE_AT,
           },
           anchor: "mt-highfive-ana",
         },
@@ -100,9 +85,9 @@ const MEETING: SceneBuild.Composition = {
           },
           anchor: "mt-look",
         },
-        { name: "gestureWave", params: {} },
-        { name: "gestureNod", params: {} },
-        { name: "gesturePalmsUp", params: {} },
+        { name: "wave", params: SCENE_GESTURES.wave },
+        { name: "nod", params: SCENE_GESTURES.nod },
+        { name: "palmsUp", params: SCENE_GESTURES.palmsUp },
         { name: "stand", params: { hold: 0.6 } },
       ],
     },
@@ -123,7 +108,7 @@ const MEETING: SceneBuild.Composition = {
             fall: 0.25,
           },
         },
-        { name: "gestureNod", params: {} },
+        { name: "nod", params: SCENE_GESTURES.nod },
         { name: "stand", params: { hold: 2 } },
         {
           name: "handshake",
@@ -145,7 +130,7 @@ const MEETING: SceneBuild.Composition = {
           anchor: "mt-shake-ben",
           sync: { of: "mt-shake", event: "clasp", align: "clasp" },
         },
-        { name: "gestureNod", params: {} },
+        { name: "nod", params: SCENE_GESTURES.nod },
         {
           name: "highFive",
           params: {
@@ -156,11 +141,10 @@ const MEETING: SceneBuild.Composition = {
             participants: MEETING_HIGH_FIVE,
             role: "responder",
             width: 0.08,
-            at: MEETING_HIGH_FIVE_AT,
           },
           anchor: "mt-highfive-ben",
         },
-        { name: "gesture", params: galleryGestureStroke({ kind: "shrug" }) },
+        { name: "shrug", params: SCENE_GESTURES.shrug },
         {
           name: "look",
           params: {
@@ -171,9 +155,9 @@ const MEETING: SceneBuild.Composition = {
             fall: 0.3,
           },
         },
-        { name: "gesture", params: galleryGestureStroke({ kind: "raiseHand" }) },
-        { name: "gestureNod", params: {} },
-        { name: "gesture", params: galleryGestureStroke({ kind: "shrug" }) },
+        { name: "raiseHand", params: SCENE_GESTURES.raiseHand },
+        { name: "nod", params: SCENE_GESTURES.nod },
+        { name: "shrug", params: SCENE_GESTURES.shrug },
       ],
     },
     {
@@ -212,12 +196,11 @@ const MEETING: SceneBuild.Composition = {
         },
         { name: "stand", params: { hold: 3 } },
         {
-          name: "gestureWave",
-          params: {},
+          name: "wave", params: SCENE_GESTURES.wave,
           sync: {
             of: "mt-look",
             event: "start",
-            align: "strokeStart",
+            align: "stroke",
             offset: -0.2,
           },
         },
@@ -225,8 +208,8 @@ const MEETING: SceneBuild.Composition = {
           name: "rest",
           params: { left: "side", right: "side", hold: 1.4 },
         },
-        { name: "gesturePalmsUp", params: {} },
-        { name: "gestureNod", params: {} },
+        { name: "palmsUp", params: SCENE_GESTURES.palmsUp },
+        { name: "nod", params: SCENE_GESTURES.nod },
       ],
     },
   ],
@@ -300,6 +283,7 @@ const FALL: SceneBuild.Composition = {
             step: 0.5,
             lower: 0.5,
             settle: 0.5,
+            hands: 0.5,
             hold: 1.2,
             rise: true,
             posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },

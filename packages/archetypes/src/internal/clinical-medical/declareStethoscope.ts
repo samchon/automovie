@@ -4,37 +4,49 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
+import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
+const EARS = [
+  { id: "leftEarpiece", arm: "leftArm", tube: "leftEarTube", side: 1 },
+  { id: "rightEarpiece", arm: "rightArm", tube: "rightEarTube", side: -1 },
+] as const;
+
 /**
- * A stethoscope laid flat, its chestpiece at `+Z` and its two ear tubes
- * spreading toward `-Z`.
+ * A stethoscope laid flat, its chestpiece at `+Z` on its diaphragm, the bell
+ * up. The tube runs back to a yoke, from which two arms bow out and return to
+ * the ear tips at `-Z`, held together by a spring.
  */
 export function declareStethoscope(
-  params: AutoMovieArchetypeClinicalMedical.IParams,
+  params: AutoMovieArchetypeClinicalMedical.IStethoscopeParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
-  const chestDiameter = { dimension: "chestDiameter" } as const;
-  const chestThickness = { dimension: "chestThickness" } as const;
-  const tubeDiameter = { dimension: "tubeDiameter" } as const;
-  const stemLength = { dimension: "stemLength" } as const;
-  const armLength = { dimension: "armLength" } as const;
-  const earSpread = { dimension: "earSpread" } as const;
-  const earDiameter = { dimension: "earDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = mul(0.5, tubeDiameter);
-  const earZ = sub(0, armLength);
-  const ears = [
-    { id: "leftEarpiece", arm: "leftArm", x: mul(0.5, earSpread) },
-    { id: "rightEarpiece", arm: "rightArm", x: mul(-0.5, earSpread) },
-  ] as const;
+  const build = { ...CLINICAL_BUILDS.stethoscope, ...params.build };
+  const chestDiameter = quantity<Dimension>("chestDiameter");
+  const chestThickness = quantity<Dimension>("chestThickness");
+  const tubeDiameter = quantity<Dimension>("tubeDiameter");
+  const stemLength = quantity<Dimension>("stemLength");
+  const armLength = quantity<Dimension>("armLength");
+  const earSpread = quantity<Dimension>("earSpread");
+  const earDiameter = quantity<Dimension>("earDiameter");
+  const radius = scaled(0.5, tubeDiameter);
+  // The chestpiece narrows here between the bell and the diaphragm.
+  const neck = scaled(build.chest.neck / 2, chestDiameter);
+  const stemEnd = {
+    y: radius,
+    z: difference(stemLength, chestDiameter),
+  };
   return {
     type: "model",
     location: params.location,
@@ -43,41 +55,114 @@ export function declareStethoscope(
     draw,
     stands: true,
     parts: [
-      roundPart("chest", mul(0.5, chestDiameter), chestThickness, "#b9bcc2"),
+      roundPart(
+        "diaphragm",
+        scaled(0.47, chestDiameter),
+        scaled(0.05, chestThickness),
+        build.diaphragmColor,
+      ),
       {
-        id: "stem",
+        id: "chest",
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: scaled(0.5, chestDiameter) },
+            { y: scaled(0.25, chestThickness), outer: scaled(0.5, chestDiameter) },
+            { y: scaled(0.4, chestThickness), outer: neck },
+            { y: scaled(0.7, chestThickness), outer: neck },
+            {
+              y: scaled(0.95, chestThickness),
+              outer: scaled(build.chest.bell / 2, chestDiameter),
+              inner: scaled(build.chest.cup / 2, chestDiameter),
+            },
+          ],
+        },
+        color: build.metalColor,
+      },
+      rodPart(
+        "chestStem",
+        scaled(0.3, tubeDiameter),
+        stemEnd,
+        {
+          y: scaled(0.6, chestThickness),
+          z: difference(stemLength, scaled(0.25, chestDiameter)),
+        },
+        build.metalColor,
+        false,
+      ),
+      // @todo A rubber tube bends round the nape and hangs. The compiler has no
+      // rod that bends under its weight and its supports; one replaces this
+      // straight, stiff rod.
+      rodPart("stem", radius, { y: radius }, stemEnd, build.tubeColor, true),
+      bevelledBlock(
+        "yoke",
+        {
+          x: scaled(build.yoke.width, tubeDiameter),
+          y: tubeDiameter,
+          z: scaled(build.yoke.length, tubeDiameter),
+        },
+        scaled(0.2, tubeDiameter),
+        build.tubeColor,
+      ),
+      ...EARS.flatMap(({ id, arm, tube, side }) => {
+        const elbow = {
+          x: scaled(build.bow.out * side, earSpread),
+          y: radius,
+          z: scaled(-build.bow.back, armLength),
+        };
+        return [
+          rodPart<Dimension>(
+            arm,
+            radius,
+            { x: scaled(0.6 * side, tubeDiameter), y: radius },
+            elbow,
+            build.tubeColor,
+            true,
+          ),
+          rodPart<Dimension>(
+            tube,
+            scaled(0.35, tubeDiameter),
+            elbow,
+            {
+              x: scaled(0.5 * side, earSpread),
+              y: scaled(0.5, earDiameter),
+              z: scaled(-1, armLength),
+            },
+            build.metalColor,
+            true,
+          ),
+          {
+            id,
+            shape: {
+              type: "sphere" as const,
+              radius: scaled(0.5, earDiameter),
+            },
+            color: build.tipColor,
+          },
+        ];
+      }),
+      {
+        id: "headSpring",
         shape: {
           type: "strut",
-          radius,
-          from: { part: null, offset: { y: radius } },
-          to: { part: null, offset: { y: radius, z: stemLength } },
-          round: true,
+          radius: scaled(0.2, tubeDiameter),
+          from: { part: "rightArm", align: { y: "center" } },
+          to: { part: "leftArm", align: { y: "center" } },
         },
-        color: "#1c1c1f",
+        color: build.metalColor,
       },
-      ...ears.flatMap(({ id, arm, x }) => [
-        {
-          id: arm,
-          shape: {
-            type: "strut" as const,
-            radius,
-            from: { part: null, offset: { y: radius } },
-            to: { part: null, offset: { x, y: radius, z: earZ } },
-            round: true,
-          },
-          color: "#1c1c1f",
-        },
-        {
-          id,
-          shape: { type: "sphere" as const, radius: mul<Dimension>(0.5, earDiameter) },
-          color: "#33363b",
-        },
-      ]),
     ],
     connections: [
-      placeAt("chest", { z: stemLength }, { y: "min" }),
-      ...ears.map(({ id, x }) =>
-        placeAt<Dimension>(id, { x, y: mul(0.5, earDiameter), z: earZ }),
+      placeAt("diaphragm", { z: stemLength }),
+      placeAt("chest", { y: scaled(0.05, chestThickness), z: stemLength }),
+      placeAt("yoke", { y: radius }),
+      ...EARS.map(({ id, side }) =>
+        placeAt<Dimension>(id, {
+          x: scaled(0.5 * side, earSpread),
+          y: scaled(0.5, earDiameter),
+          z: scaled(-1, armLength),
+        }),
       ),
     ],
     sites: [
@@ -86,36 +171,56 @@ export function declareStethoscope(
         kind: "surface",
         direction: "normal",
         at: {
-          part: "chest",
+          part: "diaphragm",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: chestDiameter,
         depth: chestDiameter,
       },
-      ...ears.map(({ id }) => ({
+      {
+        // Fingers close round the neck between the bell and the diaphragm.
+        id: "chestGrip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "chest",
+          align: { y: "min" },
+          offset: { y: scaled(0.55, chestThickness) },
+        },
+        grip: "precision",
+        aperture: scaled(2, neck),
+      },
+      ...EARS.map(({ id }) => ({
         id,
         kind: "socket" as const,
         direction: "along" as const,
         at: {
           part: id,
+          align: { z: "min" as const },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
       })),
       {
+        // The middle of the tube, which goes across the nape.
         id: "neckDrape",
         kind: "bar",
-        symmetry: "none",
+        symmetry: "round",
         at: {
           part: "stem",
-          align: { z: "min" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
         aperture: tubeDiameter,
-        length: earSpread,
+        length: scaled(0.8, stemLength),
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

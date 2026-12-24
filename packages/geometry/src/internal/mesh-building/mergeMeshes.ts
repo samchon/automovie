@@ -6,12 +6,17 @@ import type {
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
+import { allocateIndices } from "./allocateIndices";
+import { allocateStream } from "./allocateStream";
+
 export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
   let totalVertices: number = 0;
   let totalIndices: number = 0;
   let keepPhysical: boolean = false;
   let keepNormals: boolean = true;
   let keepUvs: boolean = true;
+  // A set keeps its number, so the sets end at the first one a member lacks.
+  let moreSets: number = meshes.length === 0 ? 0 : Infinity;
   let keepColors: boolean = false;
   let keepRelief: boolean = false;
   for (let member: number = 0; member < meshes.length; ++member) {
@@ -25,6 +30,9 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       throw new Error(`${label} needs one normal per vertex`);
     if (mesh.uvs !== null && mesh.uvs.length !== count * 2)
       throw new Error(`${label} needs one uv pair per vertex`);
+    if (mesh.moreUvs?.some((set: ArrayLike<number>): boolean => set.length !== count * 2))
+      throw new Error(`${label} needs one uv pair per vertex in every set`);
+    moreSets = Math.min(moreSets, mesh.moreUvs?.length ?? 0);
     if (mesh.colors !== undefined && mesh.colors.length !== count * 3)
       throw new Error(`${label} needs one colour per vertex`);
     if (mesh.reliefWeights !== undefined && mesh.reliefWeights.length !== count)
@@ -43,24 +51,29 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
     vertices: keepPhysical ? new Array<number | null>(totalVertices) : [],
   };
   const sourceTable: Map<string, number> = new Map();
-  const positions: number[] = new Array<number>(totalVertices * 3);
-  const normals: number[] = keepNormals
-    ? new Array<number>(totalVertices * 3)
+  const positions: number[] | Float32Array = allocateStream(
+    meshes.map((mesh: IAutoMovieMesh) => mesh.positions), totalVertices * 3);
+  const normals: number[] | Float32Array = keepNormals
+    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.normals), totalVertices * 3)
     : [];
-  const uvs: number[] = keepUvs ? new Array<number>(totalVertices * 2) : [];
-  const colors: number[] = keepColors
-    ? new Array<number>(totalVertices * 3)
+  const uvs: number[] | Float32Array = keepUvs
+    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.uvs), totalVertices * 2)
     : [];
-  const reliefWeights: number[] = keepRelief
-    ? new Array<number>(totalVertices)
+  const moreUvs: (number[] | Float32Array)[] = Array.from({ length: moreSets }, (_, set: number) =>
+    allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.moreUvs![set]), totalVertices * 2));
+  const colors: number[] | Float32Array = keepColors
+    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.colors), totalVertices * 3)
     : [];
-  const indices: number[] = new Array<number>(totalIndices);
+  const reliefWeights: number[] | Float32Array = keepRelief
+    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.reliefWeights), totalVertices)
+    : [];
+  const indices: number[] | Uint16Array | Uint32Array = allocateIndices(meshes, totalVertices, totalIndices);
 
   let vertexBase: number = 0;
   let indexCursor: number = 0;
   for (let m: number = 0; m < meshes.length; ++m) {
     const mesh: IAutoMovieMesh = meshes[m]!;
-    const srcPositions: number[] = mesh.positions;
+    const srcPositions: ArrayLike<number> = mesh.positions;
     const posLen: number = srcPositions.length;
     const count: number = posLen / 3;
     if (keepPhysical) {
@@ -92,18 +105,23 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
     for (let i: number = 0; i < posLen; ++i)
       positions[posOffset + i] = srcPositions[i]!;
     if (keepNormals) {
-      const srcNormals: number[] = mesh.normals!;
+      const srcNormals: ArrayLike<number> = mesh.normals!;
       for (let i: number = 0; i < posLen; ++i)
         normals[posOffset + i] = srcNormals[i]!;
     }
     if (keepUvs) {
-      const srcUvs: number[] = mesh.uvs!;
+      const srcUvs: ArrayLike<number> = mesh.uvs!;
       const uvOffset: number = vertexBase * 2;
       const uvLen: number = count * 2;
       for (let i: number = 0; i < uvLen; ++i) uvs[uvOffset + i] = srcUvs[i]!;
     }
+    for (let set: number = 0; set < moreSets; ++set) {
+      const source: ArrayLike<number> = mesh.moreUvs![set]!;
+      for (let i: number = 0; i < source.length; ++i)
+        moreUvs[set]![vertexBase * 2 + i] = source[i]!;
+    }
     if (keepColors) {
-      const srcColors: number[] | undefined = mesh.colors;
+      const srcColors: ArrayLike<number> | undefined = mesh.colors;
       if (srcColors === undefined) {
         for (let i: number = 0; i < posLen; ++i) colors[posOffset + i] = 1;
       } else {
@@ -112,7 +130,7 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       }
     }
     if (keepRelief) {
-      const srcRelief: number[] | undefined = mesh.reliefWeights;
+      const srcRelief: ArrayLike<number> | undefined = mesh.reliefWeights;
       if (srcRelief === undefined) {
         for (let i: number = 0; i < count; ++i)
           reliefWeights[vertexBase + i] = 1;
@@ -125,7 +143,7 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       for (let i: number = 0; i < count; ++i)
         indices[indexCursor++] = vertexBase + i;
     } else {
-      const srcIndices: number[] = mesh.indices;
+      const srcIndices: ArrayLike<number> = mesh.indices;
       const srcLen: number = srcIndices.length;
       for (let i: number = 0; i < srcLen; ++i)
         indices[indexCursor++] = srcIndices[i]! + vertexBase;
@@ -136,6 +154,7 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
     positions,
     normals: keepNormals ? normals : null,
     uvs: keepUvs ? uvs : null,
+    ...(moreSets === 0 ? {} : { moreUvs }),
     ...(keepColors ? { colors } : {}),
     ...(keepRelief ? { reliefWeights } : {}),
     indices,

@@ -1,16 +1,6 @@
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidRailPartWidth,
-  IAutoMovieSolidRailSolve,
-  IAutoMovieSolidRailSolveAtlasSection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
@@ -28,6 +18,13 @@ import { solidRailSection } from "./solidRailSection";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";
 import { solidRailSolveProject } from "./solidRailSolveProject";
 import { solidRailSquare } from "./solidRailSquare";
+import type { ISolidRailSolve } from "./ISolidRailSolve";
+import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidRailPartWidth } from "../../geometry/solid/IAutoMovieSolidRailPartWidth";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
@@ -36,7 +33,7 @@ export function solidRailExplain(
   host: IAutoMovieSolidAtlas,
   curve: IAutoMovieSolidIntersection.IPoint,
   keep: IAutoMovieSolidRail.Keep,
-  partWidth: IAutoMovieSolidRail.IAtPartWidth,
+  width: IAutoMovieSolidRailPartWidth,
   hostWidth: number,
   mode: IAutoMovieSolidRail.Mode = "station",
   toward?: IAutoMovieSolidRail.IToward,
@@ -45,12 +42,6 @@ export function solidRailExplain(
   outJets?: ISolidRailExplainJets,
   contactSlot?: { value: ISolidRailContactCache | undefined },
 ): IAutoMovieSolidRail.IExplanation {
-  const width: IAutoMovieSolidRailPartWidth =
-    typeof partWidth === "number"
-      ? { type: "chord", chord: partWidth }
-      : partWidth.type === undefined
-        ? { type: "station", station: partWidth.station }
-        : partWidth;
   const quantities: Record<string, number> = {
     face: curve.face,
     s: curve.s,
@@ -378,7 +369,7 @@ export function solidRailExplain(
   }
   quantities.acrossY = across[0];
   quantities.acrossTheta = across[1];
-  let settled: IAutoMovieSolidRailSolveAtlasSection | null;
+  let settled: ISolidRailSolveAtlasSection | null;
   let cachedHostJet: IAutoMovieSolidSurface.IJet | null = null;
   let freshHostReportNumbers: Record<string, number> | undefined;
   const atlasJet: ISolidRailAtlasJet = { jet: null, warned: false };
@@ -394,7 +385,7 @@ export function solidRailExplain(
       for (const [key, value] of Object.entries(activeContact.hostRailNumbers))
         quantities["atlas." + key] = value;
   } else {
-    const report: IAutoMovieSolidRailSolve.IAtlasReport = {
+    const report: ISolidRailSolve.IAtlasReport = {
       reason: "",
       numbers: {},
     };

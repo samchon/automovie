@@ -41,6 +41,7 @@ test("service validation reports only later duplicate declarations in source ord
     id: "network",
     units: "meter",
     environment: "building",
+    media: [],
     systems: [],
     nodes: ["first", "second", "first", "second"].map(
       (id: string): IAutoMovieServiceNode => ({

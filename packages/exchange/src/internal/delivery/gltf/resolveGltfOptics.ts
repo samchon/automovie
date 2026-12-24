@@ -21,7 +21,9 @@ export function resolveGltfOptics(
   const camera: number | undefined = node.camera;
   if (path === "yfov" && camera !== undefined) {
     return {
-      pointer: `/cameras/${camera}/perspective/yfov`,
+      outputs: [
+        { address: `/cameras/${camera}/perspective/yfov`, type: "SCALAR" },
+      ],
       metric: "angle-rad",
       width: 1,
       apply: (value: number[]): void => {
@@ -33,9 +35,12 @@ export function resolveGltfOptics(
   const index: number | undefined = node.extensions?.KHR_lights_punctual.light;
   if (index === undefined) return undefined;
   const light: IGltfLight = asset.lights[index]!;
-  const prefix: string = `/extensions/KHR_lights_punctual/lights/${index}/`;
+  const prefix: `/${string}/` = `/extensions/KHR_lights_punctual/lights/${index}/`;
   if (path === "coneAngle" && light.spot && penumbra !== undefined) return {
-    pointer: prefix + "spot/outerConeAngle", inner: prefix + "spot/innerConeAngle",
+    outputs: [
+      { address: `${prefix}spot/outerConeAngle`, type: "SCALAR" },
+      { address: `${prefix}spot/innerConeAngle`, type: "SCALAR" },
+    ],
     metric: "angle-rad", width: 2,
     apply: (value: number[]): void => {
       asset.lights[index] = { ...asset.lights[index]!,
@@ -43,7 +48,8 @@ export function resolveGltfOptics(
     },
   };
   if (path === "color") return {
-    pointer: prefix + path, width: 3, metric: "linear-rgb",
+    outputs: [{ address: `${prefix}${path}`, type: "VEC3" }],
+    width: 3, metric: "linear-rgb",
     apply: (value: number[]): void => {
       asset.lights[index] = { ...asset.lights[index]!, color: value };
     },
@@ -52,7 +58,7 @@ export function resolveGltfOptics(
     light.range !== undefined))
     return undefined;
   return {
-    pointer: prefix + path,
+    outputs: [{ address: `${prefix}${path}`, type: "SCALAR" }],
     width: 1,
     metric: path === "range"
       ? "position-m"

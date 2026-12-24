@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IOwnedResource } from "./IOwnedResource";
@@ -55,6 +56,9 @@ export function collectOwnedResources(
     if (mesh.customDistanceMaterial !== undefined)
       materials.add(mesh.customDistanceMaterial);
   });
+  // Every blended caster of the process shares these.
+  materials.delete(BLENDED_PROJECTIONS.depth);
+  materials.delete(BLENDED_PROJECTIONS.distance);
   if (ownTextures)
     for (const material of materials)
       for (const value of Object.values(material))

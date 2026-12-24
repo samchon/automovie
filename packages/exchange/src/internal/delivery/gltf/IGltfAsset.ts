@@ -1,4 +1,7 @@
-import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryCrop,
+  IAutoMovieNodeChannel,
+} from "@automovie/interface";
 
 import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfBuffer } from "./IGltfBuffer";
@@ -10,9 +13,13 @@ import type { IGltfNode } from "./IGltfNode";
 import type { IGltfPrimitive } from "./IGltfPrimitive";
 import type { IGltfSampler } from "./IGltfSampler";
 import type { IGltfSkin } from "./IGltfSkin";
+import type { createGltfNames } from "./createGltfNames";
 
 /** Prepared glTF data in destination order with private, pinned source arrays. */
 export interface IGltfAsset {
+  /** Gives a new entry of a table its name. */
+  readonly name: ReturnType<typeof createGltfNames>;
+
   /** Attribute, index and image ranges. */
   readonly buffer: IGltfBuffer;
 
@@ -22,8 +29,18 @@ export interface IGltfAsset {
   /** Local transforms and mesh references. */
   readonly nodes: IGltfNode[];
 
+  /**
+   * Properties that a clip may move on a joint's node. Any other node moves in all.
+   * A scale on a rigid joint would stretch its descendants, so a stretched joint has
+   * a node of its own that only scales.
+   */
+  readonly movable: Map<number, readonly IAutoMovieNodeChannel["path"][]>;
+
   /** Primitives grouped by mesh. */
   readonly meshes: IGltfPrimitive[][];
+
+  /** Names in mesh order. */
+  readonly meshNames: (string | undefined)[];
 
   /** One skin per bound mesh instance, each referencing its own joint nodes. */
   readonly skins: IGltfSkin[];
@@ -50,6 +67,9 @@ export interface IGltfAsset {
 
   /** Validated nontrivial display crop shared by the active camera and shot. */
   crop?: IAutoMovieDeliveryCrop;
+
+  /** Address of each staged camera's node. */
+  readonly cameraNodes: Map<string, string>;
 
   /** Cameras in source order. */
   readonly cameras: IGltfCamera[];

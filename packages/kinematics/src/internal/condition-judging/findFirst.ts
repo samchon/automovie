@@ -1,0 +1,74 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
+import type { IEnclosed } from "../motion-measuring/IEnclosed";
+import type { IJudgedLeaf } from "./IJudgedLeaf";
+import type { IJudgedWindow } from "./IJudgedWindow";
+import type { ILeafPart } from "./ILeafPart";
+import { answerMiss } from "./answerMiss";
+import { walkMisses } from "./walkMisses";
+
+/**
+ * Find the first second at which a predicate becomes true.
+ *
+ * Time is passed over only where the predicate is proven false, so a touch that comes and
+ * goes between two looks is found. The first true window is true with the tolerance. In it
+ * the first second is sought at which nothing is missing at all, and the last second before
+ * it is returned at which at most a quarter of the tolerance is missing. So it is never late.
+ * Where the predicate only comes near, that quarter is counted from its least miss.
+ *
+ * @param windows The whole time that is asked for.
+ * @returns `null` when it never becomes true, or when time before it is open.
+ */
+export function findFirst(
+  windows: readonly IJudgedWindow[],
+  leaves: readonly IJudgedLeaf[],
+  combine: (parts: readonly (ILeafPart | null)[]) => IEnclosed,
+  shortest: number,
+): number | null {
+  const answers: readonly (boolean | null)[] = windows.map(({ miss }) => answerMiss(miss));
+  const from: number = answers.indexOf(true);
+  if (from < 0 || answers.slice(0, from).includes(null)) return null;
+  if (from === 0) return windows[0]!.interval.start;
+  const behind: number = answers.findIndex((one, index) => index > from && one !== true);
+  // A short window beside it may be called false only because its answer changes in it.
+  let begin: number = from;
+  while (begin > 0 && windows[begin - 1]!.interval.end - windows[begin - 1]!.interval.start <= shortest) --begin;
+  const spans: readonly IAutoMovieMotionInterval[] = windows.slice(begin, behind < 0 ? undefined : behind).map(({ interval }) => interval);
+  const before: readonly (ILeafPart | null)[] | null = windows[begin - 1]?.parts ?? null;
+  const walk = (look: (miss: IEnclosed, interval: IAutoMovieMotionInterval) => "halve" | "go" | "stop"): void =>
+    walkMisses<readonly (ILeafPart | null)[]>(
+      spans, before,
+      (start, end, known) => leaves.map((leaf, index) => leaf.enclose(start, end, known?.[index] ?? null)),
+      (parts, interval) => look(combine(parts), interval),
+    );
+
+  let least: number = Infinity;
+  let found: number | null = null;
+  walk((miss, { start, end }) => {
+    least = Math.min(least, miss.first, miss.last);
+    if (miss.least > 0) return "go";
+    if (miss.first === 0) {
+      found = start;
+      return "stop";
+    }
+    if (end - start > shortest || miss.first > 0.25) return "halve";
+    if (miss.last > 0) return "go";
+    found = start;
+    return "stop";
+  });
+  if (found !== null) return found;
+
+  walk((miss, { start, end }) => {
+    least = Math.min(least, miss.first, miss.last);
+    return miss.least >= least - 0.25 || end - start <= shortest ? "go" : "halve";
+  });
+  const enough: number = Math.min(1, least + 0.25);
+  walk((miss, { start, end }) => {
+    if (miss.least > enough) return "go";
+    if (miss.first > enough && end - start > shortest) return "halve";
+    if (miss.first > enough && miss.last > enough) return "go";
+    found = start;
+    return "stop";
+  });
+  return found;
+}

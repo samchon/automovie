@@ -1,116 +1,155 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
-import { DOUBLE_SCULL_BANDS } from "./DOUBLE_SCULL_BANDS";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
-import { DOUBLE_SCULL_FLOOR } from "./DOUBLE_SCULL_FLOOR";
 import { DOUBLE_SCULL_PAINT } from "./DOUBLE_SCULL_PAINT";
-import { DOUBLE_SCULL_RIM } from "./DOUBLE_SCULL_RIM";
-import { DOUBLE_SCULL_UNITS } from "./DOUBLE_SCULL_UNITS";
 import { DOUBLE_SCULL_VEHICLE } from "./DOUBLE_SCULL_VEHICLE";
-import { DOUBLE_SCULL_WALL } from "./DOUBLE_SCULL_WALL";
 import { declareHullWall } from "./declareHullWall";
 import { declareSculler } from "./declareSculler";
+import { drawDoubleScull } from "./drawDoubleScull";
+
+type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
+type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** One cross-section of the hull. */
+interface ISection {
+  z: Expr;
+
+  /** Half its width at the chine; the gunwale stands a tenth farther out. */
+  half: Expr;
+
+  /** The bottom and the chine over the water. */
+  keel: Expr;
+  chine: Expr;
+}
 
 /** A two-station racing shell with four articulated sculls. */
 export function createDoubleScullArchetype(
   params: AutoMovieArchetypeDoubleScull.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeDoubleScull.Affordance,
-  AutoMovieArchetypeDoubleScull.Dimension
-> {
-  const draw: IAutoMovieModelDraw<AutoMovieArchetypeDoubleScull.Dimension> = {
-    family: "doubleScull",
-    units: DOUBLE_SCULL_UNITS,
-    seed,
-    fixed: params,
-    bands: DOUBLE_SCULL_BANDS,
-  };
-  // The stock shell has exactly one hull and one rig for every seed.
-  const length = DOUBLE_SCULL_BANDS.length.minimum;
-  const beam = DOUBLE_SCULL_BANDS.beam.minimum;
-  const oarLength = DOUBLE_SCULL_BANDS.oarLength.minimum;
-  const mass = { dimension: "mass" } as const;
-  // Station, half-width at the chine, keel and chine height. The chine sweeps up
-  // with the keel at the ends. The footwells lie open between the third and the
-  // fourth.
-  const aft = [
-    [-0.5 * length, 0.004, 0.072, 0.1],
-    [-0.37 * length, 0.19 * beam, -0.055, 0],
-    [-0.22 * length, 0.5 * beam, DOUBLE_SCULL_FLOOR, 0],
-  ] as const;
-  const fore = [
-    [0.22 * length, 0.5 * beam, DOUBLE_SCULL_FLOOR, 0],
-    [0.38 * length, 0.28 * beam, -0.055, 0],
-    [0.5 * length, 0.004, 0.072, 0.1],
-  ] as const;
-  const stations = [
-    declareSculler("bow", 0.83, oarLength),
-    declareSculler("stroke", -0.96, oarLength),
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const own = (name: Dimension): Expr => quantity<Dimension>(name);
+  const length: Expr = own("length");
+  const beam: Expr = own("beam");
+  const rim: Expr = own("rim");
+  const wall: Expr = own("wall");
+  const bottom: Expr = scaled(-1, own("draft"));
+  // The cockpit lies open amidships. Toward either end the bottom rises and the
+  // chine follows it up to a stem as thin as a post.
+  const middle = (z: Expr): ISection => ({
+    z,
+    half: scaled(0.5, beam),
+    keel: bottom,
+    chine: 0,
+  });
+  const quarter = (z: Expr, half: Expr): ISection => ({
+    z,
+    half,
+    keel: scaled(0.4, bottom),
+    chine: 0,
+  });
+  const post = (z: Expr): ISection => ({
+    z,
+    half: 0.004,
+    keel: scaled(0.55, rim),
+    chine: scaled(0.77, rim),
+  });
+  const aft: readonly ISection[] = [
+    post(scaled(-0.5, length)),
+    quarter(scaled(-0.37, length), scaled(0.19, beam)),
+    middle(scaled(-0.22, length)),
   ];
+  const fore: readonly ISection[] = [
+    middle(scaled(0.22, length)),
+    quarter(scaled(0.38, length), scaled(0.28, beam)),
+    post(scaled(0.5, length)),
+  ];
+  const stations = [
+    declareSculler("bow", own("bowAhead")),
+    declareSculler("stroke", scaled(-1, own("strokeAstern"))),
+  ];
+  // Under the flat bottom where it begins to rise aft.
+  const fin = declareBoxes<Dimension>([
+    {
+      id: "fin",
+      size: [0.002, own("finDepth"), own("finLength")],
+      on: { part: null, offset: { y: bottom, z: scaled(-0.22, length) } },
+      by: { y: "max", z: "min" },
+      color: DOUBLE_SCULL_CARBON,
+    },
+  ]);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "doubleScull",
     name: "double scull",
-    draw,
+    draw: drawDoubleScull(params, seed),
     runningGear: DOUBLE_SCULL_VEHICLE,
     parts: [
-      declareHullWall(
+      declareHullWall<Dimension>(
         "shell",
         DOUBLE_SCULL_PAINT,
-        [...aft, ...fore].map(([z, half, keel, chine]) => ({
+        [...aft, ...fore].map(({ z, half, keel, chine }) => ({
           z,
           outer: [
-            [1.1 * half, DOUBLE_SCULL_RIM],
+            [scaled(1.1, half), rim],
             [half, chine],
-            [0.57 * half, keel],
+            [scaled(0.57, half), keel],
           ],
           inner: [
-            [0.92 * 1.1 * half, DOUBLE_SCULL_RIM],
-            [0.92 * half, chine + DOUBLE_SCULL_WALL],
-            [
-              0.92 * 0.57 * half,
-              (keel + DOUBLE_SCULL_WALL),
-            ],
+            [scaled(0.92 * 1.1, half), rim],
+            [scaled(0.92, half), sum(chine, wall)],
+            [scaled(0.92 * 0.57, half), sum(keel, wall)],
           ],
         })),
       ),
+      // Each end's deck lies between the sides, level with the gunwales.
       ...(
         [
           ["aft", aft],
           ["fore", fore],
         ] as const
       ).map(
-        ([end, sections]): IAutoMovieModelElement => ({
+        ([end, sections]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: `deck-${end}`,
           shape: {
             type: "loft",
-            outer: sections.map(([z, half]) => {
-              const x: number = 1.1 * half;
-              const left: number = -x;
-              const under: number = DOUBLE_SCULL_RIM - DOUBLE_SCULL_WALL;
+            outer: sections.map(({ z, half }) => {
+              const under: Expr = difference(rim, wall);
               return [
-                { x: left, y: DOUBLE_SCULL_RIM, z },
-                { x, y: DOUBLE_SCULL_RIM, z },
-                { x, y: under, z },
-                { x: left, y: under, z },
+                { x: scaled(-1, half), y: rim, z },
+                { x: half, y: rim, z },
+                { x: half, y: under, z },
+                { x: scaled(-1, half), y: under, z },
               ];
             }),
           },
           color: DOUBLE_SCULL_DECK,
         }),
       ),
+      ...fin.parts,
       ...stations.flatMap((station) => station.parts),
     ],
-    connections: stations.flatMap((station) => station.connections ?? []),
+    connections: [
+      ...fin.connections,
+      ...stations.flatMap((station) => station.connections ?? []),
+    ],
     joints: stations.flatMap((station) => station.joints ?? []),
+    relations: stations.flatMap((station) => station.relations ?? []),
     sites: stations.flatMap((station) => station.sites ?? []),
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }

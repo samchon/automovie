@@ -36,6 +36,36 @@ test("covers one unit square with four independently cut sides, corners, and a c
   assert.equal(area, 1);
 });
 
+test("takes its lines from the knots of the facing sides and leaves empty regions out", (): void => {
+  const names = (sides: Input["knots"]): [object, string[]] => {
+    const admitted = prepareRecoveryChartCollar({ knots: sides, maxLeaves: 20 });
+    assert.ok(admitted.success);
+    const area: number = admitted.value.leaves.reduce(
+      (sum, { bounds: b }) => sum + (b[1] - b[0]) * (b[3] - b[2]),
+      0,
+    );
+    assert.equal(area, 1);
+    assert.equal(admitted.value.initialLeaves, admitted.value.leaves.length);
+    return [admitted.value.frame, admitted.value.leaves.map((leaf) => leaf.id)];
+  };
+  const corners: string[] = ["corner.bottom-left", "corner.bottom-right", "corner.top-left", "corner.top-right"];
+  // Sides without interior knots change nowhere: one line in the middle.
+  assert.deepEqual(names([[0, 1], [0, 1], [0, 1], [0, 1]]), [
+    { uL: 1 / 2, uR: 1 / 2, vD: 1 / 2, vU: 1 / 2 },
+    corners,
+  ]);
+  // One knot near a side keeps its distance, however small it is.
+  assert.deepEqual(names([[0, 1 / 64, 1], [0, 1], [0, 1], [0, 1]]), [
+    { uL: 1 / 64, uR: 1 / 64, vD: 1 / 2, vU: 1 / 2 },
+    corners,
+  ]);
+  // Facing sides with different knots leave a band between two lines.
+  assert.deepEqual(names([[0, 1 / 8, 1], [0, 1], [0, 3 / 4, 1], [0, 1]]), [
+    { uL: 1 / 8, uR: 3 / 4, vD: 1 / 2, vU: 1 / 2 },
+    [...corners, "bottom.0", "top.0"],
+  ]);
+});
+
 test("splits a retained leaf at a global parameter and preserves its root identity", (): void => {
   const splits: NonNullable<Input["splits"]> = [{ leaf: "center", axis: 0, parameter: 1 / 2 }];
   const admitted = prepareRecoveryChartCollar({ knots, maxLeaves: 14, splits });

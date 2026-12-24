@@ -1,12 +1,17 @@
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
+import { splitHumanOpeningRim } from "../skin-rig/splitHumanOpeningRim";
+import { traceHumanOpeningRim } from "../skin-rig/traceHumanOpeningRim";
 import type { IHumanLidBoundaries } from "./IHumanLidBoundaries";
 
 /**
- * Recover the posterior edges of the tarsal shelf. A triangle joining a
- * pocket edge to the eyelid port identifies the common boundary, independent
- * of the four skin weights kept at either corner. Split that cycle at its
- * canthi, the lateral extrema in the seated head. Both paths run towards +Z.
+ * Recover the posterior edges of the lids.
+ *
+ * On a skin with a tarsal shelf, a triangle joining a pocket edge to the
+ * eyelid port identifies the common boundary, independent of the four skin
+ * weights kept at either corner. Without a shelf the boundary is the rim of
+ * the pocket. Split that cycle at its canthi, the lateral extrema in the
+ * seated head. Both paths run towards +Z.
  *
  * @param mesh Realized skin and owner charts before weight truncation.
  * @param stations Generated lids keep both sides on one chart. Its contact
@@ -41,8 +46,11 @@ export function deriveHumanLidMargins(
       throw new Error("Invalid eyelid margin chart");
     limits.set(owner, station);
   }
-  if (!kind.includes(2) && limits.size === 0) return boundaries;
-  const links: Map<number, number[]> = new Map();
+  const charted: boolean = kind.includes(2) || limits.size !== 0;
+  if (!charted && !kind.includes(1)) return boundaries;
+  const links: Map<number, number[]> = charted
+    ? new Map()
+    : traceHumanOpeningRim(indices, (v) => kind[coordinates[3 * v]!] === 1);
   function connect(a: number, b: number): void {
     const neighbours: number[] = links.get(a) ?? [];
     neighbours.push(b);
@@ -57,7 +65,9 @@ export function deriveHumanLidMargins(
         ? 1
         : 2;
   }
-  for (let i: number = 0; i < indices.length; i += 3) {
+  // The rim of a pocket cut from the skin is the margin itself.
+  if (!charted) for (const v of links.keys()) influence.set(v, 1);
+  else for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
@@ -92,39 +102,12 @@ export function deriveHumanLidMargins(
       influence.set(v, edge === undefined ? 0 : Math.min(1, coordinates[3 * v + 1]! / edge));
     }
   }
-  function z(v: number): number {
-    return positions[3 * v + 2]!;
-  }
   for (const sign of [-1, 1]) {
     const cycle: number[] = [...links.keys()].filter((v: number): boolean =>
-      Math.sign(z(v)) === sign,
+      Math.sign(positions[3 * v + 2]!) === sign,
     );
     if (cycle.length === 0) continue;
-    const start: number = cycle.reduce((a: number, b: number): number =>
-      z(a) < z(b) ? a : b,
-    );
-    const end: number = cycle.reduce((a: number, b: number): number =>
-      z(a) > z(b) ? a : b,
-    );
-    function path(next: number): number[] {
-      const arc: number[] = [start, next];
-      while (next !== end) {
-        const pair: number[] = links.get(next)!;
-        if (pair.length !== 2 || arc.length >= cycle.length)
-          throw new Error("The eyelid port has no simple posterior edge");
-        next = pair[0] === arc.at(-2) ? pair[1]! : pair[0]!;
-        arc.push(next);
-      }
-      return arc;
-    }
-    const edges: number[] = links.get(start)!;
-    if (edges.length !== 2)
-      throw new Error("The eyelid port has no canthal pair");
-    const a: number[] = path(edges[0]!);
-    const b: number[] = path(edges[1]!);
-    if (a.length + b.length !== cycle.length + 2)
-      throw new Error("The eyelid port has disconnected posterior edges");
-    paths.set(sign, [a, b]);
+    paths.set(sign, splitHumanOpeningRim(positions, links, cycle));
   }
   if (paths.size < limits.size)
     throw new Error("Missing posterior eyelid boundary");

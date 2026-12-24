@@ -7,8 +7,9 @@ import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_BOX_SOURCE } from "./HOLSTER_BOX_SOURCE";
 
 /**
- * Cited non-provisional bands for carriers by kind. Unmeasured dimensions must
- * be supplied explicitly.
+ * Published ranges of a carrier's dimensions by kind.
+ *
+ * The author must state a dimension without a range.
  */
 export const HOLSTER_BANDS: Readonly<
   Record<

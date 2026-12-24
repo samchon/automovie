@@ -5,6 +5,10 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * Sitting volleyball, a rally played from the floor.
  */
 
+/**
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanSittingVolley {
   /**
    * One seated floor shift and forearm receive for sitting volleyball, entered

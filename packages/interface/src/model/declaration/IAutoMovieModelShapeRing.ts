@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
@@ -16,15 +16,17 @@ export interface IAutoMovieModelShapeRing {
    *
    * @minItems 3
    */
-  profile: readonly IAutoMovieProfilePoint[];
+  profile: readonly IAutoMovieVector2[];
 
   /**
-   * Flat sectors around the axis, over `arc`.
+   * Flat sectors around the axis, over `arc`. Absent, the fewest that stay within a
+   * millimetre of the widest circle and turn at most 20 degrees from one to the
+   * next.
    *
    * @type uint32
    * @minimum 3
    */
-  segments: number;
+  segments?: number;
 
   /** Part of the circle the ring covers; the whole circle from `+X` when absent. */
   arc?: IAutoMovieModelShapeTube.IArc;

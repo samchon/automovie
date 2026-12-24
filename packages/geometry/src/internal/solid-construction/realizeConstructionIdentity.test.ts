@@ -8,9 +8,6 @@ import type {
   IAutoMovieConstructionFill,
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstruction } from "../../geometry/construction/AutoMovieGeometryConstruction";
@@ -19,6 +16,11 @@ import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometry
 
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { ConstructionSplitCompose } from "../test/engine/construction/ConstructionSplitCompose";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 /**
  * Characterization harness for the construction-realization hot loops: it pins
@@ -41,7 +43,7 @@ describe("realizeConstruction identity", (): void => {
 
   /** The pinned shape of one realization. */
   function identity(
-    real: IAutoMovieConstructionRealization.IRealization,
+    real: IAutoMovieGeometryRealization.IRealization,
   ): {
     positions: [number, string];
     indices: [number, string];
@@ -112,7 +114,7 @@ describe("realizeConstruction identity", (): void => {
 
   /** The middle vertex of a skin, as the datum point of a fill. */
   function middle(
-    real: IAutoMovieConstructionRealization.IRealization,
+    real: IAutoMovieGeometryRealization.IRealization,
   ): AutoMovieVector3Tuple {
     const at: number = Math.floor(real.mesh.positions.length / 6) * 3;
     return [
@@ -123,7 +125,7 @@ describe("realizeConstruction identity", (): void => {
   }
 
   test("merge with fair and fills", (): void => {
-    const probe: IAutoMovieConstructionRealization.IRealization =
+    const probe: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: mergeRoot() },
         { chord: 1e-3 },
@@ -135,7 +137,7 @@ describe("realizeConstruction identity", (): void => {
       },
       { point: middle(probe), radius: 0.008 },
     ];
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: mergeRoot(), fills },
         { chord: 1e-3 },
@@ -160,7 +162,7 @@ describe("realizeConstruction identity", (): void => {
   });
 
   test("four-part assembly", (): void => {
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: ConstructionShapes.assembly(1, "left") },
         { chord: 1e-3 },
@@ -215,7 +217,7 @@ describe("realizeConstruction identity", (): void => {
       partFace: "neck",
       partEnd: "bottom",
     };
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: tree },
         { chord: 1e-3 },
@@ -240,7 +242,7 @@ describe("realizeConstruction identity", (): void => {
   });
 
   test("split fan with composed rounding and a fill", (): void => {
-    const probe: IAutoMovieConstructionRealization.IRealization =
+    const probe: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         {
           name: "made",
@@ -250,7 +252,7 @@ describe("realizeConstruction identity", (): void => {
         },
         { chord: 1e-3 },
       );
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         {
           name: "made",
@@ -335,7 +337,7 @@ describe("realizeConstruction identity", (): void => {
       partEnd: "bottom",
       band: { rail: 0.015, count: 24, rows: 4, correspondence: "length" },
     };
-    const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> = new Map([
+    const grid: Map<string, IAutoMovieGeometryRealization.IFaceGrid> = new Map([
       [
         "host",
         {

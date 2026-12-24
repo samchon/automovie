@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanTetherFree } from "./IAutoMovieMotionHumanTet
  * than the distance between its ends pulls the far prop toward the near one
  * along the line while no hand holds the far prop; a slack line hangs as a
  * catenary.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanTether {
   /** The line's id on its prop. */

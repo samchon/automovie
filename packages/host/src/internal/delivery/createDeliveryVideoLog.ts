@@ -5,7 +5,10 @@ import type {
   IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
+import { readFfmpegText } from "../ffmpeg/readFfmpegText";
+import { DELIVERY_VIDEO_DETECTORS } from "./DELIVERY_VIDEO_DETECTORS";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
+import type { IDeliveryVideoDetector } from "./IDeliveryVideoDetector";
 import type { IDeliveryVideoFrame } from "./IDeliveryVideoFrame";
 import type { IDeliveryVideoLog } from "./IDeliveryVideoLog";
 import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
@@ -20,16 +23,26 @@ const SHOWINFO_ROW_RE: RegExp =
   /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:(\S+)\s+duration:\s*(\d+)\s/u;
 const METADATA_PREFIX_RE: RegExp = /^\[Parsed_metadata_\d+ @ [^\]]+\]\s+(.*)$/u;
 const METADATA_FRAME_RE: RegExp = /^frame:\s*\d+\s+pts:\s*(-?\d+)\s+pts_time:/u;
-const METADATA_MARKER_RE: RegExp =
-  /^lavfi\.(black_|freezedetect\.freeze_)(start|end)=(\S+)$/u;
+const METADATA_ENTRY_RE: RegExp = /^([^=\s]+)=(\S+)$/u;
 
 /**
  * Parse native decode records as they arrive. Retain the frame clocks
  * needed to resolve later detector events and skip unrelated diagnostic text.
+ *
+ * @param detectors The detectors whose transitions the decode prints.
  */
 export function createDeliveryVideoLog(
   sharedClock?: IAutoMovieFilmFrameClock,
+  detectors: readonly IDeliveryVideoDetector[] = DELIVERY_VIDEO_DETECTORS,
 ): IDeliveryVideoLog {
+  const transitions: Map<
+    string,
+    Pick<IDeliveryVideoMarker, "detector" | "edge">
+  > = new Map();
+  for (const detector of detectors) {
+    transitions.set(detector.start, { detector, edge: "start" });
+    transitions.set(detector.end, { detector, edge: "end" });
+  }
   let videoIndex: number | undefined;
   let audioIndex: number | undefined;
   let listingInput: boolean = false;
@@ -46,7 +59,8 @@ export function createDeliveryVideoLog(
     return Buffer.from(text, "utf8").toString("utf8");
   }
 
-  function push(line: string): void {
+  function push(text: string): void {
+    const line: string = readFfmpegText(text);
     if (line.startsWith("Input #0,")) listingInput = true;
     if (listingInput) {
       if (line === "Stream mapping:") {
@@ -100,16 +114,13 @@ export function createDeliveryVideoLog(
         malformed = true;
       return;
     }
-    const marker: RegExpExecArray | null = METADATA_MARKER_RE.exec(metadata);
-    if (marker === null) return;
-    if (carrier === undefined || marker[3] === undefined) malformed = true;
+    const entry: RegExpExecArray | null = METADATA_ENTRY_RE.exec(metadata);
+    const transition: Pick<IDeliveryVideoMarker, "detector" | "edge"> | undefined =
+      transitions.get(entry?.[1] ?? "");
+    if (transition === undefined) return;
+    if (carrier === undefined || entry?.[2] === undefined) malformed = true;
     else
-      markers.push({
-        detector: marker[1] === "black_" ? "black" : "frozen",
-        edge: marker[2] === "start" ? "start" : "end",
-        carrier,
-        ptsTime: retainTime(marker[3]),
-      });
+      markers.push({ ...transition, carrier, ptsTime: retainTime(entry[2]) });
   }
 
   async function finish(
@@ -167,7 +178,7 @@ export function createDeliveryVideoLog(
     const observations:
       | IAutoMovieDeliveryContentAudit.IObservation[]
       | undefined = continuous
-        ? readDeliveryVideoMarkers(markers, frames, timeBase)
+        ? readDeliveryVideoMarkers(markers, frames, timeBase, detectors)
         : [];
     if (observations === undefined)
       return {

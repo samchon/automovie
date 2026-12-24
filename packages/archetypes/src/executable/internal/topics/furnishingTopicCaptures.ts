@@ -97,6 +97,11 @@ export const furnishingTopicCaptures: Readonly<
         declaration: curtain(),
         state: { track: [CURTAIN.drawTravel] },
       },
+      curtainPanel: AutoMovieArchetypeWindowCovering.create({
+        location: { file: FILE, line: 100, column: 21 },
+        kind: "curtainPanel",
+        ...AutoMovieArchetypeWindowCovering.REFERENCE.curtainPanel,
+      }),
       blinds: blinds(),
       blindsClosed: {
         declaration: blinds(),

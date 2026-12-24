@@ -24,7 +24,7 @@ import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFil
  *    through the beauty camera at the beauty raster, background and display
  *    overlays (`toneMapped: false`, which the response stage draws last) off,
  *    using a double-sided normal material (cached vertex-matched variants for
- *    meshes with formation cycles, dual-quaternion or eight-slot skinning, or
+ *    meshes with formation cycles, dual-quaternion skinning, influences beyond four in a vertex, or
  *    CSR sparse morph targets);
  * 4. Runs the horizon search of `AutoMovieRenderFilmOcclusionShaders` and its 4 ×
  *    4 blur into a visibility target;

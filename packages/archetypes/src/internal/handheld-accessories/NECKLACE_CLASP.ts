@@ -1,2 +1,2 @@
-/** Chain grip angle from the back centre, 35 degrees expressed in radians. */
-export const NECKLACE_CLASP: number = (35 * Math.PI) / 180;
+/** Degrees from the back centre to each grip beside a chain's clasp. */
+export const NECKLACE_CLASP: number = 35;

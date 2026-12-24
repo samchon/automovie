@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 import * as THREE from "three";
 
+import { FLOOR_ORDER } from "./FLOOR_ORDER";
 import type { IInspectionUnderlay } from "./IInspectionUnderlay";
 import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
 
@@ -43,6 +44,7 @@ export function createInspectionUnderlay(
   });
   const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
   mesh.name = "underlay";
+  mesh.renderOrder = FLOOR_ORDER.underlay;
   mesh.position.set(placement.centre.x, underlay.y, placement.centre.z);
   mesh.rotation.y = -placement.turn;
   mesh.updateMatrixWorld();

@@ -6,6 +6,9 @@
  * guard driven in) the limb rides it outward, never through it, until its
  * own recoil withdraws past it. A weapon that meets nothing follows its path
  * through `at`. Only a limb effector can be offered.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanWeaponStop {
   /** The variant's tag. */

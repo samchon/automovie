@@ -2,6 +2,7 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { editShader } from "../shader-program/editShader";
 
 /**
  * The shader patch that decodes a feed's sampled picture from sRGB while
@@ -16,21 +17,13 @@ export function decodeSurfaceFeedPatch(
     key: "automovie-surface-feed-decode",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       shader.uniforms.automovieFeedEncoded = encoded;
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          "#include <common>\nuniform float automovieFeedEncoded;",
-        )
-        .replace(
-          "#include <map_fragment>",
-          [
-            "#ifdef USE_MAP",
-            "  vec4 sampledDiffuseColor = texture2D( map, vMapUv );",
-            "  if ( automovieFeedEncoded > 0.5 ) sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );",
-            "  diffuseColor *= sampledDiffuseColor;",
-            "#endif",
-          ].join("\n"),
-        );
+      shader.fragmentShader = editShader(shader.fragmentShader, [
+        { place: "common", after: "uniform float automovieFeedEncoded;" },
+        {
+          place: "mapSample",
+          before: "if ( automovieFeedEncoded > 0.5 ) sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );",
+        },
+      ]);
     },
   };
 }

@@ -28,6 +28,8 @@ Trace each option to a supported use. Represent valid states explicitly and esta
 
 Compute each quantity at one owner and read it from there. Derive each value from its inputs by the owning law. Never hardcode a result or special-case a particular scene, asset or input.
 
+Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body. Never try one value after another in place of a method.
+
 Never replace or wrap a global, a prototype or a method another module owns at run time. Change it at its owner.
 
 Identify who releases resources after completion, failure, cancellation or transfer.
@@ -72,7 +74,7 @@ Follow [compiler ownership](../project/SKILL.md#compiler-ownership). Search for 
 
 Use the owning compiler service's documented tolerance and iteration budget. Preserve units and error bounds when moving a numerical operation.
 
-Copy source only under a license that permits it. Keep its citation and required notice beside the port.
+Copy source only under a license that permits it. Keep its [reference](#references) and required notice beside the port.
 
 ## Public SDK
 
@@ -104,6 +106,16 @@ Open with one short line. After a blank line, detail only what the name, type an
 Explain the derivation and limits of non-obvious calculations, including units, frames, clocks, constants and tolerances. Distinguish measurements, fitted values and conventions. Document effects, defaults and failures that change how callers use the operation.
 
 Private declarations take the same form.
+
+### References
+
+Write every citation of an outside source, such as an open-source implementation, paper, standard or measured dataset, as a `@reference` tag with one source per tag. Never cite a source in a comment's prose or with `@see`.
+
+Put the tag on the declaration in `src/internal/` that implements the cited method or holds the cited value, so both change together. Write it there even when the declaration needs no other comment. In a test or an executable, put it on the declaration that holds the cited value.
+
+Never put the tag on a declaration that `src/index.ts` exports, on a member of one or on a caller. When an exported declaration holds the cited logic or value itself, move that code to `src/internal/` with its tag. When another package implements the cited behavior, put the tag there. Document on the exported declaration only the behavior its caller relies on.
+
+Identify the source as [evidence](../project/SKILL.md#evidence) requires, then state what the declaration takes from it and where it departs from it. Open the source before writing or moving its tag. Delete a citation that no code follows.
 
 ### Numeric bounds in JSDoc
 

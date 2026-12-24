@@ -25,4 +25,6 @@ export const fixtureDrawObstacle: Readonly<
   bottomRail: "m",
   picket: "m",
   plate: "m",
+  edge: "m",
+  sag: "m",
 };

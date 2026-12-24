@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IDrawLegendCorner } from "./IDrawLegendCorner";
-import { RASTER_LABEL_ROWS } from "./RASTER_LABEL_ROWS";
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
+import { measureRasterLabel } from "./measureRasterLabel";
+import { spellRasterLabel } from "./spellRasterLabel";
 
 /**
  * Put a picture's legend on the picture itself, in the corner where it hides
@@ -19,10 +21,10 @@ import { RASTER_LABEL_ROWS } from "./RASTER_LABEL_ROWS";
  * goes where the fewest of its pixels differ from the colour of the picture's
  * pixel in that very corner, the background the corner shows, so it covers
  * empty space where the picture has any, and the earlier corner wins a tie.
- * Each swatch is painted now, `RASTER_LABEL_ROWS × scale` pixels on a side, the height of a
- * stamped label box; the returned labels are the rows' texts, anchored right of
- * their swatches, for the capture run to stamp at the same `scale`. An empty
- * legend paints nothing and returns nothing.
+ * Each swatch is painted now, a square as high as a stamped label box; the
+ * returned labels are the rows' texts, anchored right of their swatches, for
+ * the capture run to stamp at the same `scale`. An empty legend paints nothing
+ * and returns nothing.
  */
 export function stampDrawLegend(
   picture: IAutoMovieRasterImage,
@@ -31,19 +33,21 @@ export function stampDrawLegend(
 ): IAutoMovieRasterLabel[] {
   if (legend.length === 0) return [];
   const { width, height, pixels } = picture;
-  const side: number = RASTER_LABEL_ROWS * scale;
+  const side: number = measureRasterLabel(0).rows * scale;
   const texts: string[] = legend.map(
     (entry: IAutoMovieInspectionLegendEntry): string =>
       `${entry.label} ${entry.count}`,
   );
 
-  // The block: swatches, then the widest stamped text box (two pads, four font pixels a character less one).
+  // The block: swatches, then the widest stamped text box.
   const blockWidth: number = Math.min(
     width,
     side +
       Math.max(
         ...texts.map(
-          (text: string): number => 4 * scale + text.length * 4 * scale - scale,
+          (text: string): number =>
+            measureRasterLabel(spellRasterLabel(text, RASTER_LABEL_FONT).length)
+              .columns * scale,
         ),
       ),
   );

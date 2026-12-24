@@ -8,6 +8,9 @@ import type { IAutoMovieDrawingScheduleBox } from "./IAutoMovieDrawingScheduleBo
  * folds descendant content proxies. Their tolerances and static-geometry
  * premises differ, so neither box independently proves actual visible occupancy
  * or a suitable camera view.
+ *
+ * @todo Waits for the engine's one root of a scene. Then one place, a node
+ *   and the nodes above and beside it, replaces the three.
  */
 export interface IAutoMovieDrawingSpacePlace {
   /** Discriminant naming the subject this place describes. */
@@ -49,8 +52,8 @@ export interface IAutoMovieDrawingSpacePlace {
   fidelity: "exact" | "faceted" | "unstated";
 
   /**
-   * Staged node ids in the space and its descendants, ascending, at most the
-   * engine's `AutoMovieCoreDrawingScheduleMaxMembers`.
+   * Staged node ids in the space and its descendants, ascending.
+   * {@link omittedContents} counts those left out.
    *
    * An element with a model appears as `<environment>/<element>`. A population
    * contributes its one owner id, `instance-set:<set>`, rather than its
@@ -59,7 +62,7 @@ export interface IAutoMovieDrawingSpacePlace {
   contents: string[];
 
   /**
-   * Staged nodes the bound left out; `contents.length` plus this is the full
+   * Staged nodes not named in {@link contents}; `contents.length` plus this is the full
    * staged population of the space.
    */
   omittedContents: number;

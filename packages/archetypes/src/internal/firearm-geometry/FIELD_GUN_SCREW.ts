@@ -10,10 +10,7 @@ import type { IFieldGunScrew } from "./IFieldGunScrew";
  * base ring rests upon the head of the elevating screw" (Benton). `bar` is
  * that bar's diameter. `pitch` is ten threads to the inch, the mountain
  * howitzer's screw, which Mordecai says is "finished in the same manner as
- * the screw for a field carriage": borrowed, provisional, since no thread is
- * given for the field screw itself (searched: the 1850, 1861 and 1862
- * Ordnance Manuals, Gibbon 1860, Benton 1862, the 1845 and 1863 Instruction
- * for Field Artillery, Roberts 1861; records/elevating-screw.md).
+ * the screw for a field carriage".
  */
 export const FIELD_GUN_SCREW: Readonly<IFieldGunScrew> = {
   bar: 2 * AutoMovieArchetypeUnits.INCH,

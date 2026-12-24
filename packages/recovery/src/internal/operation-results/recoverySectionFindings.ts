@@ -3,6 +3,8 @@ import type {
   IAutoMovieRecoverySectionReport,
 } from "@automovie/interface";
 
+import { relocateRecoveryPath } from "./relocateRecoveryPath";
+
 /** Address each finding at the section or saved report that supplied it. */
 export function recoverySectionFindings(
   reports: readonly IAutoMovieRecoverySectionReport[],
@@ -16,7 +18,7 @@ export function recoverySectionFindings(
       (report.findings ?? []).map(
         (finding: IAutoMovieRecoveryError): IAutoMovieRecoveryError => ({
           ...finding,
-          path: finding.path.replace(/^\$input/, `$input.${field}[${index}]`),
+          path: relocateRecoveryPath(finding.path, { $input: `$input.${field}[${index}]` }),
         }),
       ),
   );

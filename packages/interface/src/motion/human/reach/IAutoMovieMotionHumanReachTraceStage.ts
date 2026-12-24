@@ -5,7 +5,12 @@ import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction
 import type { IAutoMovieMotionHumanTrace } from "../templates/interaction/IAutoMovieMotionHumanTrace";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 
-/** A path traced between two instants, joined to the stages around it. */
+/**
+ * A path traced between two instants, joined to the stages around it.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanReachTraceStage<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,
 > {

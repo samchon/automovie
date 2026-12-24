@@ -10,4 +10,13 @@ export const SCARF_UNITS: Readonly<
   width: "m",
   thickness: "m",
   arealMass: "kg/m2",
+  neckRadius: "m",
+  gatherDiameter: "m",
+  tailWidth: "m",
+  leftTailLength: "m",
+  rightTailLength: "m",
+  knotSize: "m",
+  knotCut: "m",
+  wrapRadius: "m",
+  wound: "m",
 };

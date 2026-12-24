@@ -1,10 +1,14 @@
 import type {
   IAutoMovieCompilerRegistry,
+  IAutoMovieGarmentClosure,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFinish,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentPanel,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentSpan,
+  IAutoMovieGarmentTopology,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -15,7 +19,11 @@ import type { ICutChart } from "./ICutChart";
 import type { ICutInput } from "./ICutInput";
 import { cutAmount } from "./cutAmount";
 import { cutCoordinates } from "./cutCoordinates";
+import { cutFold } from "./cutFold";
+import { cutNear } from "./cutNear";
 import { cutOutline } from "./cutOutline";
+import { cutOverlay } from "./cutOverlay";
+import { cutPlace } from "./cutPlace";
 import { cutPresent } from "./cutPresent";
 import { cutSite } from "./cutSite";
 import { cutWidth } from "./cutWidth";
@@ -75,6 +83,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         errors.push(familyFinding("garment.cut", "range", [field], value,
           "Invalid material " + field + ".", "Choose a positive " + field + "."));
     }
+    for (const [i, { spacing, plies }] of garment.pieces.entries()) {
+      if (spacing !== undefined && spacing <= 0)
+        errors.push(familyFinding("garment.cut", "range", ["pieces", i, "spacing"], spacing,
+          "Invalid spacing of a piece.", "Choose a positive spacing, or leave it to the garment."));
+      if (plies !== undefined && plies < 1)
+        errors.push(familyFinding("garment.cut", "range", ["pieces", i, "plies"], plies,
+          "A piece has at least its own cloth.", "Count the cloths that the piece is made of."));
+    }
     if (errors.length) return { success: false, value: null, errors };
     path = ["pieces"];
     const charts: Map<string, ICutChart> = fitPanels(garment, values);
@@ -112,43 +128,98 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           openings.set(edge.opening, length);
         }
     }
-    for (const [i, hold] of (garment.holds ?? []).entries())
+    const near: number = cutNear(panels);
+    const holds: IAutoMovieGarmentCut.IHold[] = [];
+    for (const [i, { level, ...hold }] of (garment.holds ?? []).entries()) {
+      path = ["holds", i, "level"];
+      holds.push(level === undefined ? hold : { ...hold, level: read(level) });
       if (!openings.has(hold.opening) || (hold.depth ?? 0) < 0)
         errors.push(familyFinding("garment.cut", "reference", ["holds", i], hold.opening,
           "The support has no matching rim or has negative depth.", "Select a cut opening and a nonnegative depth."));
-    for (const [i, passage] of (garment.passages ?? []).entries())
-      if (passage.girth <= 0 || (openings.get(passage.opening) ?? 0) < passage.girth)
-        errors.push(familyFinding("garment.cut", "range", ["passages", i], openings.get(passage.opening) ?? null,
-          "The finished rim does not admit the specified girth.", "Provide a positive girth and sufficient opening length."));
-    const sites: Map<string, IAutoMovieGarmentCut.ISite> = new Map();
+    }
+    for (const [i, { opening, girth, stretch }] of (garment.passages ?? []).entries())
+      if (stretch && stretch.share <= 0)
+        errors.push(familyFinding("garment.cut", "range", ["passages", i, "stretch", "share"], stretch.share,
+          "An edge that stretches has a positive extension.", "State the measured extension, or leave out the stretch."));
+      else if (girth <= 0 || (openings.get(opening) ?? 0) * (1 + (stretch?.share ?? 0)) < girth)
+        errors.push(familyFinding("garment.cut", "range", ["passages", i], openings.get(opening) ?? null,
+          "The finished rim does not admit the specified girth.",
+          "Provide a positive girth and an opening that reaches it, at its measured stretch if it has one."));
     const mirrored: Set<string> = new Set(garment.pieces.filter((piece) => piece.mirror).map((piece) => piece.id));
+    const reversed = (piece: string): boolean => mirrored.has(piece);
+    const folds: Map<string, IAutoMovieGarmentCut.IFold> = new Map();
+    for (const [i, fold] of (garment.folds ?? []).entries()) {
+      path = ["folds", i];
+      if (!cutPresent(values, fold.when)) continue;
+      if (!fold.id || folds.has(fold.id))
+        errors.push(familyFinding("garment.cut", "reference", [...path, "id"], fold.id,
+          "The fold has a repeated or empty name.", "Name each fold of the garment once."));
+      else folds.set(fold.id, cutFold(fold, reversed, charts, values, near));
+    }
+    const overlays: Map<string, IAutoMovieGarmentCut.IOverlay> = new Map();
+    for (const [i, overlay] of (garment.overlays ?? []).entries()) {
+      path = ["overlays", i];
+      if (!cutPresent(values, overlay.when)) continue;
+      if (!overlay.id || overlays.has(overlay.id))
+        errors.push(familyFinding("garment.cut", "reference", [...path, "id"], overlay.id,
+          "The overlay has a repeated or empty name.", "Name each overlay of the garment once."));
+      else overlays.set(overlay.id, cutOverlay(overlay, reversed, charts, values, near));
+    }
+    const sites: Map<string, IAutoMovieGarmentCut.ISite> = new Map();
     for (const [i, site] of (garment.sites ?? []).entries()) {
       path = ["sites", i];
       if (!cutPresent(values, site.when)) continue;
       if (!site.id || sites.has(site.id))
         errors.push(familyFinding("garment.cut", "reference", [...path, "id"], site.id,
           "The site has a repeated or empty name.", "Name each site of the garment once."));
-      else sites.set(site.id, cutSite(site, (piece) => mirrored.has(piece), charts, new Set(openings.keys()), values));
+      else sites.set(site.id, cutSite(site, reversed, charts, new Set(openings.keys()), values, near));
+    }
+    const finishes: readonly IAutoMovieGarmentFinish[] = garment.finishes ?? [];
+    for (const [i, { opening, plies }] of finishes.entries()) {
+      if ((!openings.has(opening) && !overlays.has(opening)) || finishes.findIndex((one) => one.opening === opening) !== i)
+        errors.push(familyFinding("garment.cut", "reference", ["finishes", i, "opening"], opening,
+          "The finish names no edge of this cut, or one that is finished already.", "Name each finished opening or overlay once."));
+      if (plies < 1)
+        errors.push(familyFinding("garment.cut", "range", ["finishes", i, "plies"], plies,
+          "An edge has at least its own cloth.", "Count the cloths that lie on each other at the edge."));
     }
     if (errors.length) return { success: false, value: null, errors };
-    path = ["seams"];
     const seams: IAutoMovieGarmentSeam[] = garment.seams.map(
       (seam: IAutoMovieGarmentSeam): IAutoMovieGarmentSeam => ({
         ...seam, a: seam.a.filter(active), b: seam.b.filter(active),
       }),
     );
-    const closures = garment.closures ?? [];
-    const sewn: ReturnType<typeof sewPanels> = sewPanels(panels, seams, closures, garment.density, garment.spacing);
+    path = ["closures"];
+    const site = ({ panel, point }: IAutoMovieGarmentDeclaration.IClosureSite): IAutoMovieGarmentClosure.ISite => {
+      const { x, y } = cutCoordinates(values, charts.get(panel)?.landmarks ?? new Map()).point(point);
+      return { panel, point: { x: reversed(panel) ? -x : x, y } };
+    };
+    const closures: IAutoMovieGarmentClosure[] = (garment.closures ?? []).map(
+      ({ id, left, right }) => ({ id, left: site(left), right: site(right) }),
+    );
+    path = ["seams"];
+    const sewn: ReturnType<typeof sewPanels> = sewPanels(
+      panels, seams, [...overlays.values()], [...folds.values()], closures, finishes, garment.density, garment.spacing,
+    );
+    const places: IAutoMovieGarmentTopology.ISite[] = [];
+    if (sewn.topology) for (const [id, site] of sites) {
+      path = ["sites", garment.sites!.findIndex((row) => row.id === id && cutPresent(values, row.when))];
+      places.push(cutPlace(site, sewn.topology, panels, near));
+    }
     return { success: true, value: {
       name: garment.name, pattern: { panels: sewn.panels }, outlines, solution: Object.fromEntries(values),
-      seams, closures, density: garment.density, topology: sewn.topology,
-      holds: garment.holds ?? [], sites: [...sites.values()], placements: Object.fromEntries(placements),
+      seams, overlays: [...overlays.values()], folds: [...folds.values()], closures,
+      density: garment.density,
+      topology: sewn.topology && { ...sewn.topology, ...(places.length && { sites: places }) },
+      holds, sites: [...sites.values()], placements: Object.fromEntries(placements),
     } };
   } catch (error) {
     if (!(error instanceof RangeError) && !(error instanceof Error &&
       error.message === "polygon triangulation could not find a valid ear")) throw error;
     errors.push(familyFinding("garment.cut", "range", path, null, error.message,
-      path[0] === "sites" ? "Place the site on a cut piece, by a run, a line on the cloth or an opening."
+      path[0] === "sites" ? "Place the site on a cut piece, by a run, a line with its cloth to the left or an opening in one part."
+        : path[0] === "folds" ? "Draw the fold on a cut piece and state the angle that it rests at."
+        : path[0] === "overlays" ? "Draw the line on a cut piece other than the one sewn onto it."
         : "Adjust the named dimensions or runs to make the stitch lines and seam correspondences consistent."));
     return { success: false, value: null, errors };
   }

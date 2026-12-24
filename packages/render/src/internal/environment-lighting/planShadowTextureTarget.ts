@@ -1,4 +1,7 @@
-import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
+import type {
+  IAutoMovieRenderTextureTarget,
+  IAutoMovieSceneShadows,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 /**
@@ -8,7 +11,7 @@ import type * as THREE from "three";
  * one included, keeps LightShadow's (1, 1) extents, so a point light draws a
  * WebGLCubeRenderTarget whose edge is the resulting x-edge, used for both
  * dimensions and six faces, regardless of mapSize.y. Its PCF
- * map constructor retains default RGBA8 color plus unsigned-int depth; VSM
+ * and plain map constructors retain default RGBA8 color plus unsigned-int depth; VSM
  * requests RG half-float color plus float depth. The VSM blur target uses RG
  * half-float color and the default D24 renderbuffer. These are constructor
  * representation facts, not a second texture byte or allocation-count formula.
@@ -20,7 +23,7 @@ export function planShadowTextureTarget(
   light: string,
   shadow: THREE.LightShadow,
   point: boolean,
-  filter: "pcf" | "vsm",
+  filter: IAutoMovieSceneShadows["type"],
   role: "map" | "blur",
   maxTextureSize: number,
 ): IAutoMovieRenderTextureTarget {
@@ -38,6 +41,7 @@ export function planShadowTextureTarget(
   return {
     owner: `shadow-target:${JSON.stringify([scope, light, role, "planned"])}`,
     shadow: { scope, light, role },
+    predicted: true,
     width,
     height,
     faces: point ? 6 : 1,

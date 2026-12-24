@@ -2,7 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
+import type { IAutoMovieEvidenceNarrativeProps } from "../../../narrative/IAutoMovieEvidenceNarrativeProps";
+import type { IStory } from "../../manuscript/IStory";
+import { createRouteStory } from "../../manuscript/createRouteStory";
 
 /** Temporary authored documents for portable production graph tests. */
 export class ProductionWorkflowFixture {
@@ -45,22 +47,15 @@ export class ProductionWorkflowFixture {
     }
   }
 
-  /** Returns disabled narrative options; tests explicitly open their own stages. */
-  public static props(
+  /** Resolves a named route whose stages are disabled unless given. */
+  public static story(
     root: string,
-    mode: "long" | "short" | "asset" = "long",
-  ): IProductionConfigProps {
-    return {
-      mode,
-      location: root,
-      narrativeScope: { mode: "complete-work" },
-      construction: {
-        settings: "disabled",
-        treatments: "disabled",
-        scripts: "disabled",
-        screenplay: "disabled",
-      },
-      claims: [],
-    };
+    mode: "long" | "short",
+    construction: IAutoMovieEvidenceNarrativeProps["construction"] = {},
+    scope?: IAutoMovieEvidenceNarrativeProps.ILong["scope"],
+  ): IStory {
+    return createRouteStory({ location: root }, mode === "long"
+      ? { mode, construction, scope }
+      : { mode, construction });
   }
 }

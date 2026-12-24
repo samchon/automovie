@@ -1,10 +1,8 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding, IAutoMovieJointPose, IAutoMovieResult, IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding, IAutoMovieJointPose, IAutoMovieMotionHumanPartSwim, IAutoMovieResult, IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -15,19 +13,18 @@ import { prepareWaterPose } from "./prepareWaterPose";
 import { surfaceStroke } from "./surfaceStroke";
 
 /**
- * Veloren e9bd5eb voxygen/anim/src/character/swim.rs:50-71,161-189.
- * Transfer the shoulder oscillation and opposed ankle travel onto the
- * measured chains. Project fore-aft ankle excursion onto the hip circle.
+ * Hold the swimmer at the water and move the joints through each cycle, from the
+ * declared rhythm or the named stroke.
  */
 export function prepareSwimTrack(
   { row }: IHumanAction, { props }: Extract<IHumanAction.Part, { type: "swim" }>,
   rig: IRig, entry: Frame, times: ReadonlyMap<string, number>, entered?: readonly IAutoMovieJointPose[],
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
-  const { rhythm, cycles } = props;
+  const { cycles, rhythm } = props;
   const named = rhythm === undefined ? surfaceStroke(props.stroke) : undefined;
   const fail = (reason: string) => motionFailure("motion.swim", "reference", row.action,
     "a measured swimmer and ordered stroke events", reason);
-  if ((!rhythm && !named) || !cycles || !rig.resolve || !rig.skeleton || (rhythm && !rig.stature))
+  if ((!rhythm && !named) || !cycles || !rig.resolve || !rig.skeleton)
     return fail("The swimmer has no articulated reference pose.");
   const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
   const chest = bones[Index.chest]?.worldPosition;
@@ -62,30 +59,19 @@ export function prepareSwimTrack(
       airborne: [{ start: knots[0]!, end: knots.at(-1)! }], knots, at } };
   }
   if (named) return track(named.pitchDeg, named.pitchDeg === 0 ? water - chest.y : water, named.joints);
-  const activeRhythm = rhythm!;
-  const { sweep, alternate, kick } = activeRhythm;
-  const reach: number = rig.stature! * kick.excursion;
-  const legs: number[] = [];
-  for (const side of ["left", "right"] as const) {
-    const hip = bones[Index[`${side}UpperLeg`]]?.worldPosition;
-    const ankle = bones[Index[`${side}Foot`]]?.worldPosition;
-    if (!hip || !ankle || !bones[Index[`${side}UpperArm`]]) return fail("Missing shoulder, hip or ankle.");
-    const length: number = V.distance(hip, ankle);
-    if (length <= reach) return fail("The kick exceeds the measured leg length.");
-    legs.push(reach / length);
+  const moved: Set<string> = new Set();
+  for (const { bone } of rhythm!.joints) {
+    if (!bones[Index[bone]]) return fail(`The swimmer has no ${bone} joint.`);
+    if (moved.has(bone)) return fail(`The rhythm names ${bone} twice.`);
+    moved.add(bone);
   }
-  return track(0, water - chest.y, (cycle) => {
-    const wave = (signal: typeof kick | typeof sweep | typeof alternate) =>
-      Math.sin(cycle * signal.beats + signal.phase);
-    const arm: number = sweep.bias + sweep.amplitude * wave(sweep);
-    const split: number = alternate.amplitude * wave(alternate);
-    const beat: number = wave(kick);
-    return (["left", "right"] as const).flatMap((side, i) => {
-      const sign: number = i === 0 ? 1 : -1;
-      return [
-        { bone: `${side}UpperArm` as const, flexion: (arm + sign * split) / Q.DEG2RAD, abduction: 15, twist: 0 },
-        { bone: `${side}UpperLeg` as const, flexion: Math.asin(sign * beat * legs[i]!) / Q.DEG2RAD, abduction: 6, twist: 0 },
-      ];
-    });
-  });
+  return track(0, water - chest.y, (cycle) => rhythm!.joints.map(({ bone, flexion, abduction, twist }) => ({
+    bone, flexion: angle(flexion, cycle), abduction: angle(abduction, cycle), twist: angle(twist, cycle),
+  })));
+}
+
+function angle(signal: IAutoMovieMotionHumanPartSwim.ISignal | undefined, cycle: number): number | null {
+  if (!signal) return null;
+  return (signal.waves ?? []).reduce((sum, { beats, phase, amplitude }) =>
+    sum + amplitude * Math.sin(cycle * beats + phase), signal.mean);
 }

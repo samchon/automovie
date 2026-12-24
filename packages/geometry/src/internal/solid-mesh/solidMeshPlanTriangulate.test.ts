@@ -2,9 +2,11 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan } from "@automovie/interface";
 
+import { fitGrowth } from "../test/engine/fitGrowth";
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
@@ -135,12 +137,22 @@ function strip(holeCount: number): {
 }
 
 /* Plan a strip of `holeCount` holes through a counting vertex map. */
-function plannedReads(holeCount: number): IReads & { readonly triangles: number } {
+function plannedReads(holeCount: number): IReads {
   const reads: IReads = { gets: 0, passes: 0 };
   const { points, constraints, keeps } = strip(holeCount);
   const planned: IAutoMovieSolidMeshPlan.IResult = solidMeshPlanTriangulate(counting(points, reads), constraints, keeps);
   assert(planned.success, planned.success ? undefined : readGeometryFailureReason(planned));
-  return { ...reads, triangles: planned.value.triangles.length };
+  // Euler: V vertices around H holes hold V + 2 H - 2 triangles, here 6 H + 2, over the plate less its holes.
+  assert.equal(planned.value.triangles.length, 6 * holeCount + 2);
+  let total: number = 0;
+  for (const { vertices } of planned.value.triangles) {
+    const [a, b, c] = vertices.map((id: number): readonly [number, number] => points.get(id)!);
+    const area: number = ((b![0] - a![0]) * (c![1] - a![1]) - (b![1] - a![1]) * (c![0] - a![0])) / 2;
+    assert.ok(area > 0, `area ${vertices.join("/")}`);
+    total += area;
+  }
+  assert.ok(nclose(total, 4 * (4 * holeCount + 2) - holeCount, 1e-12 * total), "the triangles tile the plate");
+  return reads;
 }
 
 describe("solidMeshPlanTriangulate", () => {
@@ -204,16 +216,12 @@ describe("solidMeshPlanTriangulate", () => {
   });
 
   test("bridges holes with indexed lookups and a fixed number of whole vertex map passes", (): void => {
-    const small: IReads & { readonly triangles: number } = plannedReads(4);
-    const large: IReads & { readonly triangles: number } = plannedReads(12);
-    assert.ok(small.triangles > 0 && large.triangles > small.triangles);
-    // Without indexed solidMeshPlanBridge/solidMeshPlanClear, bridging H holes
-    // scans O(H^3) map lookups (27x from H=4 to H=12). Indexed bridge stays far below.
-    assert.ok(
-      large.gets / small.gets < 12,
-      `expected sub-cubic bridge lookup ratio < 12, got ${large.gets / small.gets}`,
-    );
+    const runs: [number, IReads][] = [6, 12, 24].map((holes: number): [number, IReads] => [holes, plannedReads(holes)]);
+    // Each of the H bridges may look at every vertex once, and there are 4 H + 4 of them.
+    const growth: number = fitGrowth(runs.map(([holes, { gets }]): [number, number] => [holes, gets]));
+    assert.ok(growth <= 2, `lookups grow as the power ${growth} of the holes`);
     // A bridge adds one edge and joins two walks, so no bridge rereads the whole map.
-    assert.equal(large.passes, small.passes, "whole vertex map passes");
+    for (const [holes, { passes }] of runs)
+      assert.equal(passes, runs[0]![1].passes, `whole vertex map passes for ${holes} holes`);
   });
 });

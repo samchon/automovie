@@ -1,13 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-import { CAMEL_BODY_CONSTRUCTION } from "./CAMEL_BODY_CONSTRUCTION";
 import { CAMEL_COHORTS_DRAW } from "./CAMEL_COHORTS_DRAW";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
 import { CAMEL_COHORTS_NAMES } from "./CAMEL_COHORTS_NAMES";
-import { CAMEL_CONSTRUCTION } from "./CAMEL_CONSTRUCTION";
+import { CAMEL_HUMPS } from "./CAMEL_HUMPS";
 import { buildCamelBody } from "./buildCamelBody";
+import { CAMELID_JOINT_ANGLES } from "./CAMELID_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
 /** The pooled survey is selectable explicitly but is not a sixth morphotype. */
@@ -16,28 +18,33 @@ export function createCamel(
   seed?: number,
 ): IAutoMovieModelDeclaration<CreateCohortQuadrupedAffordance> {
   const cohorts = params.cohort === undefined ? CAMEL_COHORTS_DRAW : CAMEL_COHORTS_NAMES;
-  return declareQuadrupedAnimal<CreateCohortQuadrupedAffordance>({
-    ...params, seed, family: "camel", name: "Mauritanian dromedary",
+  const humps = (params.humps ?? CAMEL_HUMPS).map((hump, k) => ({
+    ...hump, id: k === 0 ? "hump" : `hump${k + 1}`,
+  }));
+  return declareQuadrupedAnimal<never>({
+    ...params, seed, family: "camel", angles: CAMELID_JOINT_ANGLES, name: "Mauritanian dromedary",
     rows: cohorts.map((key) => {
-      const { withers, girth, neck } = CAMEL_COHORTS_MEASURES[key];
-      const body = buildCamelBody(key);
+      const { withers, girth, neckGirth } = CAMEL_COHORTS_MEASURES[key];
       return {
-        key, body, withers, girth, foot: "paw", neckLength: neck,
-        neckPitch: CAMEL_BODY_CONSTRUCTION.neckPitch, hump: "hump",
-        fragments: [{
-          parts: [{
-            id: "hump", color: "#ae8b59",
-            shape: { type: "sphere", radius: CAMEL_CONSTRUCTION.humpRadius * withers },
-          }],
-          connections: [{
+        key, body: buildCamelBody(key), withers, girth, girths: { neck: neckGirth }, foot: "paw",
+        humps: humps.map(({ id }) => id),
+        fragments: ({ body, withers: height }) => [{
+          parts: humps.map(({ id, radius, color }) => ({
+            id, color: color ?? HAIR,
+            shape: { type: "sphere" as const, radius: radius * height },
+          })),
+          connections: humps.map(({ id, behind, rise = 0 }) => ({
             parent: { part: null, offset: {
-              y: body.back * withers,
-              z: -CAMEL_CONSTRUCTION.humpBehind * body.lengths.trunk * withers,
+              y: (body.back + rise) * height,
+              z: scaled(-behind, quantity("trunkLength")),
             } },
-            child: { part: "hump" },
-          }],
+            child: { part: id },
+          })),
         }],
       };
     }),
   });
 }
+
+/** The colour of a hump that states none. */
+const HAIR: string = "#ae8b59";

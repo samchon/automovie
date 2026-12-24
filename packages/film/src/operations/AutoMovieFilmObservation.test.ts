@@ -1,4 +1,3 @@
-import { AutoMovieGeometryObservationOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieFilmObservation } from "./AutoMovieFilmObservation";
-import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
+import { TEST_PERSON } from "../internal/test/bodies/TEST_PERSON";
 import {
   cameraGeometryQueryFixture,
 } from "../internal/test/engine/cameraGeometryQueryFixture";
@@ -59,7 +58,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    * the compiled records they are handed, and refuse by name what those records
    * cannot answer.
    *
-   * Every expected number is hand geometry. The shared humanoid's left hand rests
+   * Every expected number is hand geometry. The test person's left hand rests
    * 0.75 m out and 1.4 m up in model space, which doubled in scale and turned a
    * quarter about +Y becomes 1.5 m toward -z and 2.8 m up; its head rests 1.7 m
    * up. The slope rises from one metre at z = 0 to five at z = 10.
@@ -258,10 +257,10 @@ describe("AutoMovieFilmObservation.measure", (): void => {
               ask({
                 query: "distance",
                 shot: "a",
-                from: actor("hero", { bone: "rightHand" }),
+                from: actor("hero", { bone: "jaw" }),
                 to: point(0, 0, 0),
               }),
-              'Actor "hero" has no resolved bone "rightHand"',
+              'Actor "hero" has no resolved bone "jaw"',
             ),
         ],
         [
@@ -513,8 +512,10 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    *
    * 1. Five subjects, one of them absent, resolve four roots: two inside the depth
    *    range, one of those inside the frame, and a least margin of -0.5 from the
-   *    wide root; occlusion is reported as not measured.
-   * 2. Only absent subjects resolve no roots and report a margin of -1.
+   *    wide root; occlusion is reported as not measured. Of the bodies, boxes
+   *    0.4 m wide and 0.2 m deep, one is wholly in the picture and three are
+   *    wholly outside, the wide one's near edge 15.2 m across at 4.9 m.
+   * 2. Only absent subjects resolve no roots, report a margin of -1 and no body.
    * 3. A camera query refuses an absent shot, an absent contract, a time outside the
    *    shot, an empty or repeated subject list, an absent camera, and a
    *    production without a frame format.
@@ -550,6 +551,14 @@ describe("AutoMovieFilmObservation.measure", (): void => {
             nclose(framed.minimumRootPointMargin as number, -0.5, 1e-12),
         ],
         [
+          "bodies",
+          (): boolean =>
+            framed.fullyInFrameSubjects === 1 &&
+            framed.partlyInFrameSubjects === 0 &&
+            framed.outsideFrameSubjects === 3 &&
+            nclose(framed.minimumBodyMargin as number, 1 - 15.2 / 9.8, 1e-12),
+        ],
+        [
           "occlusion",
           (): boolean =>
             nclose(framed.maxAllowedOcclusionRatio as number, 0.25, 0) &&
@@ -560,7 +569,9 @@ describe("AutoMovieFilmObservation.measure", (): void => {
           "noRoots",
           (): boolean =>
             nothing.resolvedSubjectRootPoints === 0 &&
-            nclose(nothing.minimumRootPointMargin as number, -1, 0),
+            nclose(nothing.minimumRootPointMargin as number, -1, 0) &&
+            nothing.outsideFrameSubjects === 0 &&
+            "minimumBodyMargin" in nothing === false,
         ],
       ]), {
         requested: true,
@@ -568,6 +579,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
         inDepth: true,
         inFrame: true,
         margin: true,
+        bodies: true,
         occlusion: true,
         time: true,
         noRoots: true,
@@ -658,18 +670,18 @@ describe("AutoMovieFilmObservation.measure", (): void => {
   const { camera, root, shot: look, measure } = cameraGeometryQueryFixture;
 
   /**
-   * Camera root queries sample the shot placement and the clip root only.
+   * Camera root answers follow the shot placement and the clip root.
    *
    * Scenarios:
    * 1. Seek across an offset repeat seam, its opening hold and both moving
    *    segments. Shot-local translation, node scale and clip-local root travel
-   *    set the exact projected margins without reading authored joint lists.
+   *    set the exact projected margins.
    * 2. A pose query uses the same motion and world root while reading its joints.
    * 3. Missing motion and empty keyframes still give their located corrections.
    */
-  test("camera root queries sample the shot placement and the clip root only", (): void => {
+  test("camera root answers follow the shot placement and the clip root", (): void => {
     const compiled: IAutoMovieCompiledShotSource = look();
-    const rig = createSkeleton();
+    const rig = TEST_PERSON.skeleton();
     let jointReads: number = 0;
     const joints: IAutoMoviePose["joints"] = [
       { bone: "spine", flexion: 15, abduction: null, twist: null },
@@ -734,7 +746,6 @@ describe("AutoMovieFilmObservation.measure", (): void => {
       assert.equal(result.inFrameRootPoints, 1, "one in-frame root");
       assert.ok(nclose(result.minimumRootPointMargin as number, margin, 1e-12), `projection margin at ${time} seconds`);
     }
-    assert.equal(jointReads, 0, "camera root query skips joint preparation");
     const pose = measure({
       request: { query: "pose", shot: "look", actor: "front", time: 1.25 },
       compiled: shots,
@@ -772,9 +783,9 @@ describe("AutoMovieFilmObservation.measure", (): void => {
     w: Math.SQRT1_2,
   };
 
-  /** The shared humanoid with its left lower arm collapsed onto the upper arm. */
+  /** The test person with the left lower arm collapsed onto the upper arm. */
   function collapsedLeftSkeleton(): IAutoMovieSkeleton {
-    const skeleton: IAutoMovieSkeleton = createSkeleton();
+    const skeleton: IAutoMovieSkeleton = TEST_PERSON.skeleton();
     return {
       id: "collapsed-left",
       bones: [
@@ -784,25 +795,27 @@ describe("AutoMovieFilmObservation.measure", (): void => {
               ? { ...bone, rest: place({ x: 0, y: 0, z: 0 }) }
               : bone,
         ),
-        {
-          bone: "rightHand",
-          parent: "rightLowerArm",
-          rest: place({ x: -0.25, y: 0, z: 0 }),
-          constraint: null,
-        },
       ],
     };
   }
 
-  /** A spine and head with no arms at all. */
+  /** A trunk, a neck and two legs, with no arm at all. */
   function armlessSkeleton(): IAutoMovieSkeleton {
     return {
       id: "armless",
-      bones: createSkeleton().bones.filter(
+      bones: TEST_PERSON.skeleton().bones.filter(
         (bone: IAutoMovieBone): boolean =>
           bone.bone.includes("Arm") === false &&
           bone.bone.includes("Hand") === false,
       ),
+    };
+  }
+
+  /** One joint alone, which carries nothing it could move. */
+  function lengthlessSkeleton(): IAutoMovieSkeleton {
+    return {
+      id: "lengthless",
+      bones: TEST_PERSON.skeleton().bones.slice(0, 1),
     };
   }
 
@@ -864,6 +877,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
         ),
         node("collapsed", "collapsed-left"),
         node("armless", "armless"),
+        node("lengthless", "lengthless"),
         node("crate", "crate"),
       ],
       cameras: [camera],
@@ -882,9 +896,10 @@ describe("AutoMovieFilmObservation.measure", (): void => {
       duration: 4,
     },
     models: [
-      model("rigged", createSkeleton()),
+      model("rigged", TEST_PERSON.skeleton()),
       model("collapsed-left", collapsedLeftSkeleton()),
       model("armless", armlessSkeleton()),
+      model("lengthless", lengthlessSkeleton()),
       model("crate", null),
     ],
     formations: [],
@@ -925,44 +940,37 @@ describe("AutoMovieFilmObservation.measure", (): void => {
   }
 
   /**
-   * A reach query answers each arm's gap from its own rest chain, in the actor's
-   * model space, and refuses an actor that has no arm to measure.
+   * A reach query answers, for every limb the rig's joint tree has, how near its
+   * last joint comes to a point in the actor's model space, and refuses an actor
+   * without any limb that has length.
    *
-   * The shared humanoid's left arm starts at the chest's side, 0.2 m out and 1.4
-   * m up, with a 0.3 m upper arm and a 0.25 m forearm, so its chain reaches 0.55
-   * m. Its right arm has no hand, so it is not a measurable chain. Every gap
-   * below is that hand arithmetic; whether a solved reach stays inside the rig's
-   * range is the engine's reach solver and pose validator, which this query
-   * reports rather than decides.
+   * The test person's left arm starts at the chest's side, 0.2 m out and 1.4
+   * m up, with links of 0.3 m and 0.25 m, so its lengths span 0.55 m. Every
+   * length gap below is that hand arithmetic. The gap itself also respects the
+   * ranges of the joints, so it is never below the length gap.
    *
    * Scenarios:
    *
-   * 1. A target 0.3 m from the left shoulder is reachable with no gap at the default
-   *    time zero; the handless right arm is reported unmeasurable with no gap and
-   *    no pose.
-   * 2. A target 2 m from the shoulder leaves a 1.45 m gap and is unreachable at the
-   *    asked time.
-   * 3. The same reachable target expressed in the world for an actor turned a
-   *    quarter about +Y and moved 10 m along x is still reachable, because the
+   * 1. A target 0.3 m from the left shoulder lies within the lengths of the left
+   *    arm at the default time zero. The right arm starts 0.7 m away from it and
+   *    misses it by 0.15 m of length, and the trunk and the legs are answered
+   *    beside the arms.
+   * 2. A target 2 m from the shoulder, straight ahead of the resting arm, leaves
+   *    exactly 1.45 m at the asked time and nothing reaches it.
+   * 3. The target of the first scenario expressed in the world for an actor turned
+   *    a quarter about +Y and moved 10 m along x leaves the same gap, because the
    *    target is taken into model space before it is measured.
-   * 4. An actor whose left forearm has zero length and whose right arm is whole
-   *    reports the left arm unmeasurable and the right arm's own gap.
-   * 5. A collapsed scale on any one axis, an actor with no skeleton, and a skeleton
-   *    with no arm chain at all each refuse by name.
-   * 6. A root quarter turn under nonuniform node scale preserves the two affine
+   * 4. An arm whose first link has no length is measured by the link it has.
+   * 5. An actor without arms is answered for its other limbs.
+   * 6. A scale of zero on any one axis, an actor with no skeleton, and a rig of a
+   *    single joint each refuse by name.
+   * 7. A root quarter turn under nonuniform node scale preserves the two affine
    *    stages: a model target at x=2.2 maps to world z=-2.2, and the rest hand
    *    maps to z=-0.75. Flattening these stages doubles the wrong axis.
    */
-  test("a reach query answers each arm's gap from its own rest chain, in the actor's model space, and refuses an actor that has no arm to measure", (): void => {
-    const skeleton: IAutoMovieSkeleton = createSkeleton();
+  test("a reach query answers how near every limb of a rig comes to a point, in the actor's model space, and refuses an actor without a limb", (): void => {
+    const skeleton: IAutoMovieSkeleton = TEST_PERSON.skeleton();
     const near: IAutoMovieVector3 = { x: 0.5, y: 1.4, z: 0 };
-    const reach = AutoMovieGeometryObservationOperations.prepareReachPose(skeleton, "left");
-    function expectedLeftRom(target: IAutoMovieVector3): boolean {
-      const pose = reach(target);
-      if (pose === null) return false;
-      const validation = AutoMovieGeometryObservationOperations.prepareValidatePose(skeleton)({ pose }).toValidation();
-      return validation.success && (validation.warnings?.length ?? 0) === 0;
-    }
 
     const reachable: ReturnType<typeof measure> = measure("hero", near);
     const far: ReturnType<typeof measure> = measure(
@@ -1027,70 +1035,108 @@ describe("AutoMovieFilmObservation.measure", (): void => {
       to: { kind: "point", position: { x: 0, y: 1.4, z: -0.75 } },
     });
     assert.ok(affineReach.success && affineReach.value.kind === "measurement" &&
-        nclose(affineReach.value.values.leftGap as number, 1.45, 1e-9), "root turn is applied before nonuniform node scale for reach");
+        nclose(affineReach.value.values.leftHandGap as number, 1.45, 2e-6), "root turn is applied before nonuniform node scale for reach");
     assert.ok(affineHand.success && affineHand.value.kind === "distance" && nclose(affineHand.value.meters, 0, 1e-9), "bone selector preserves both affine stages");
 
+    const armless: ReturnType<typeof measure> = measure("armless", near);
     assert.deepEqual(namedFacts([
         [
-          "reachable",
-          (): boolean =>
-            reachable.reachable === true &&
-            nclose(reachable.sampledTime as number, 0, 0),
+          "defaultTime",
+          (): boolean => nclose(reachable.sampledTime as number, 0, 0),
         ],
         [
-          "leftChain",
-          (): boolean =>
-            reachable.leftMeasurable === true &&
-            nclose(reachable.leftGap as number, 0, 1e-12),
+          "leftArmLengths",
+          (): boolean => nclose(reachable.leftHandLengthGap as number, 0, 1e-12),
         ],
         [
-          "leftRomReported",
-          (): boolean => reachable.leftPoseWithinRom === expectedLeftRom(near),
+          "gapRespectsLengths",
+          (): boolean =>
+            [reachable, far, turned, collapsed, armless].every((values) =>
+              Object.keys(values)
+                .filter((key) => key.endsWith("LengthGap"))
+                .every(
+                  (key) =>
+                    (values[key.replace("LengthGap", "Gap")] as number) >=
+                    (values[key] as number) - 1e-9,
+                ),
+            ),
         ],
         [
-          "rightHandless",
+          "reachableAgrees",
           (): boolean =>
-            reachable.rightMeasurable === false &&
-            nclose(reachable.rightGap as number, 0, 0) &&
-            reachable.rightPoseWithinRom === false,
+            (reachable.leftHandReach === "reached") ===
+              (reachable.leftHandGap as number) <= 1e-6 &&
+            "reachable" in reachable === false,
+        ],
+        [
+          "rightArmLengths",
+          (): boolean =>
+            nclose(reachable.rightHandLengthGap as number, 0.15, 1e-12) &&
+            reachable.rightHandReach === "impossible",
+        ],
+        [
+          "otherLimbs",
+          (): boolean =>
+            ["chest", "head", "leftFoot", "rightFoot"].every(
+              (joint) => `${joint}Gap` in reachable,
+            ),
         ],
         [
           "farGap",
           (): boolean =>
-            nclose(far.leftGap as number, 1.45, 1e-12) && far.reachable === false,
+            nclose(far.leftHandGap as number, 1.45, 2e-6) &&
+            nclose(far.leftHandLengthGap as number, 1.45, 1e-9) &&
+            far.nearestGap === far[`${far.nearestJoint as string}Gap`] &&
+            Object.keys(far)
+              .filter((key) => key.endsWith("Gap") && !key.endsWith("LengthGap"))
+              .every((key) => (far[key] as number) >= (far.nearestGap as number)) &&
+            far.leftHandReach === "impossible",
         ],
         ["askedTime", (): boolean => nclose(far.sampledTime as number, 2, 0)],
         [
           "modelSpace",
           (): boolean =>
-            turned.reachable === true &&
-            nclose(turned.leftGap as number, 0, 1e-9),
+            nclose(
+              turned.leftHandLengthGap as number,
+              reachable.leftHandLengthGap as number,
+              1e-9,
+            ) &&
+            nclose(
+              turned.leftHandGap as number,
+              reachable.leftHandGap as number,
+              2e-6,
+            ),
         ],
         [
           "collapsedLeft",
           (): boolean =>
-            collapsed.leftMeasurable === false &&
-            nclose(collapsed.leftGap as number, 0, 0) &&
-            collapsed.leftPoseWithinRom === false,
+            nclose(collapsed.leftHandLengthGap as number, 0.7 - 0.25, 1e-12),
         ],
         [
           "wholeRight",
+          (): boolean => nclose(collapsed.rightHandLengthGap as number, 0, 1e-12),
+        ],
+        [
+          "withoutArms",
           (): boolean =>
-            collapsed.rightMeasurable === true &&
-            nclose(collapsed.rightGap as number, 0, 1e-12) &&
-            collapsed.reachable === true,
+            "headGap" in armless &&
+            "leftFootGap" in armless &&
+            !Object.keys(armless).some((key) => /Arm|Hand/.test(key)),
         ],
       ]), {
-        reachable: true,
-        leftChain: true,
-        leftRomReported: true,
-        rightHandless: true,
+        defaultTime: true,
+        leftArmLengths: true,
+        gapRespectsLengths: true,
+        reachableAgrees: true,
+        rightArmLengths: true,
+        otherLimbs: true,
         farGap: true,
         askedTime: true,
         modelSpace: true,
         collapsedLeft: true,
         wholeRight: true,
-      }, "a reach query measures each arm's own chain in model space");
+        withoutArms: true,
+      }, "a reach query measures each limb of the rig in model space");
 
     assert.deepEqual(namedFacts([
         [
@@ -1126,13 +1172,13 @@ describe("AutoMovieFilmObservation.measure", (): void => {
             ),
         ],
         [
-          "noArms",
+          "noLength",
           (): boolean =>
             isGeometryRefusal(
-              queryReach("armless", near),
-              'Actor "armless" has no measurable upper-arm, lower-arm and hand chain',
+              queryReach("lengthless", near),
+              'Actor "lengthless" has no chain of joints with a length',
             ),
         ],
-      ]), { flatX: true, flatY: true, flatZ: true, noSkeleton: true, noArms: true }, "a reach query refuses an actor with nothing to measure");
+      ]), { flatX: true, flatY: true, flatZ: true, noSkeleton: true, noLength: true }, "a reach query refuses an actor with nothing to measure");
   });
 });

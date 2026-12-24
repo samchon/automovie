@@ -11,7 +11,8 @@ const CUBE_INDICES: number[] = [
   2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5,
 ];
 const CUBE: number[] = Array.from({ length: 24 }, (_: unknown, at: number): number => (Math.floor(at / 3) >> at % 3) & 1);
-const mesh = (positions: number[], indices: number[] | null): IAutoMovieMesh => ({ positions, normals: null, uvs: null, indices, skin: null });
+type Plain<Indices> = Omit<IAutoMovieMesh, "positions" | "indices"> & { positions: number[]; indices: Indices };
+const mesh = <Indices extends number[] | null>(positions: number[], indices: Indices): Plain<Indices> => ({ positions, normals: null, uvs: null, indices, skin: null });
 const near = (actual: readonly number[], expected: readonly number[]): void =>
   assert.ok(actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]!) <= 1e-15), actual + " vs " + expected);
 
@@ -121,6 +122,29 @@ describe("createSignedMeshQuery", () => {
     assert.throws(() => createSignedMeshQuery(mesh(positions, indices)), /disconnected surface fans/);
   });
 
+  test("closes the faces around triangles without area", () => {
+    // A sharp ridge along y. Its upper face ends in
+    // one edge from 0 to 4 and its lower one in two, joined by a flat triangle.
+    const s: number = 0.5;
+    const positions: number[] = [0, 0, 0, 0, 4, 0, 0, 1.5, 0, 4, 2, s, 4, 2, -s];
+    const tip = createSignedMeshQuery(mesh(positions, [0, 3, 1, 0, 2, 4, 2, 1, 4, 0, 1, 2]), { boundary: "open" });
+    assert.deepEqual(tip.flat, [3]);
+    const whole = createSignedMeshQuery(mesh(positions.slice(), [0, 3, 1, 0, 1, 4]), { boundary: "open" });
+    assert.deepEqual(whole.flat, []);
+    for (const y of [0.5, 1, 1.5, 2, 3])
+      for (const z of [-0.2, 0.2]) {
+        const hit = tip([-0.1, y, z]);
+        const plain = whole([-0.1, y, z]);
+        near([hit.distance, hit.signedDistance, ...hit.normal], [plain.distance, plain.signedDistance, ...plain.normal]);
+        assert.equal(hit.boundary, false);
+      }
+    // A corner given twice leaves its neighbours joined, and a sliver ten times
+    // the weld distance high still has a side.
+    assert.deepEqual(createSignedMeshQuery(mesh(CUBE, [...CUBE_INDICES, 0, 1, 1])).flat, [12]);
+    const sliver = createSignedMeshQuery(mesh([0, 0, 0, 1, 0, 0, 0.5, 1e-11, 0], [0, 1, 2]), { boundary: "open" });
+    assert.deepEqual([sliver.flat, sliver([0.5, 0.5e-11, 1]).feature, sliver([0.5, 1, 0]).feature], [[], "face", "vertex"]);
+  });
+
   test("refuses an empty surface, a point without three coordinates and an overflowing extent", () => {
     assert.throws(() => createSignedMeshQuery(mesh(CUBE, [])), /nonempty surface/);
     const query = createSignedMeshQuery(mesh(CUBE, CUBE_INDICES));
@@ -178,8 +202,8 @@ describe("createSignedMeshQuery witnesses", () => {
     assert.equal(inside.feature, "edge");
     close(inside.signedDistance, -Math.sqrt(0.02));
     close(read([1.1, 1.1, 0.5]).signedDistance, 0.1);
-    const reversed: IAutoMovieMesh = octahedron();
-    const indices: number[] = reversed.indices!;
+    const reversed: Plain<number[]> = octahedron();
+    const indices: number[] = reversed.indices;
     for (let i: number = 0; i < indices.length; i += 3) [indices[i], indices[i + 1]] = [indices[i + 1]!, indices[i]!];
     close(createSignedMeshQuery(reversed)([2, 0, 0]).signedDistance, -1);
   });
@@ -204,7 +228,8 @@ describe("createSignedMeshQuery witnesses", () => {
         for (let z: number = 0; z < 2; ++z) cells.push([x, y, z]);
     const union: IAutoMovieMesh = createSignedVoxelUnion(cells);
     const read = createSignedMeshQuery(union);
-    const corners: number[][] = union.indices!.map((vertex: number) => union.positions.slice(3 * vertex, 3 * vertex + 3));
+    const corners: number[][] = Array.from(union.indices!, (vertex: number): number[] =>
+      Array.from(union.positions.slice(3 * vertex, 3 * vertex + 3)));
     for (const point of [
       [-1, 1.3, 2.6], [0.2, 1.35, 2.1], [0.4, 1.4, 1.9],
       [1.1, 1.5, 1], [2, 2, 1], [3.8, 1.65, 0.2],
@@ -251,18 +276,18 @@ describe("createSignedMeshQuery admission", () => {
   });
 
   test("welds unindexed corners and ignores unused positions but rejects disconnected fans", () => {
-    const solid: IAutoMovieMesh = octahedron();
-    const unindexed: number[] = solid.indices!.flatMap((index: number) => solid.positions.slice(3 * index, 3 * index + 3));
+    const solid: Plain<number[]> = octahedron();
+    const unindexed: number[] = solid.indices.flatMap((index: number) => solid.positions.slice(3 * index, 3 * index + 3));
     close(createSignedMeshQuery(mesh(unindexed, null))([2, 0, 0]).signedDistance, 1);
     close(createSignedMeshQuery({ ...solid, positions: [...solid.positions, 20, 20, 20] })([2, 0, 0]).signedDistance, 1);
     assert.throws(() => createSignedMeshQuery(pairOfOctahedra(2, false)), /disconnected surface fans/);
-    const faces: number[] = solid.indices!;
+    const faces: number[] = solid.indices;
     for (const indices of [faces.slice(3), [faces[1]!, faces[0]!, ...faces.slice(2)], [...faces, ...faces.slice(0, 3)]])
       assert.throws(() => createSignedMeshQuery({ ...solid, indices }), /paired oppositely wound/);
   });
 
   test("refuses malformed topology, coordinates and query extents", () => {
-    const source: IAutoMovieMesh = octahedron();
+    const source: Plain<number[]> = octahedron();
     for (const bad of [
       mesh([], []),
       { ...source, positions: [0] },
@@ -328,7 +353,7 @@ describe("createSignedMeshQuery admission", () => {
   });
 });
 
-function octahedron(x: number = 0): IAutoMovieMesh {
+function octahedron(x: number = 0): Plain<number[]> {
   return mesh(
     [x + 1, 0, 0, x - 1, 0, 0, x, 1, 0, x, -1, 0, x, 0, 1, x, 0, -1],
     [2, 4, 0, 2, 1, 4, 2, 5, 1, 2, 0, 5, 3, 0, 4, 3, 4, 1, 3, 1, 5, 3, 5, 0],
@@ -336,10 +361,10 @@ function octahedron(x: number = 0): IAutoMovieMesh {
 }
 
 function pairOfOctahedra(separation: number, rightFirst: boolean): IAutoMovieMesh {
-  const left: IAutoMovieMesh = octahedron();
-  const right: IAutoMovieMesh = octahedron(separation);
-  const faces: number[] = right.indices!.map((index: number) => index + 6);
-  return mesh([...left.positions, ...right.positions], rightFirst ? [...faces, ...left.indices!] : [...left.indices!, ...faces]);
+  const left: Plain<number[]> = octahedron();
+  const right: Plain<number[]> = octahedron(separation);
+  const faces: number[] = right.indices.map((index: number) => index + 6);
+  return mesh([...left.positions, ...right.positions], rightFirst ? [...faces, ...left.indices] : [...left.indices, ...faces]);
 }
 
 function notchedPrism(): IAutoMovieMesh {

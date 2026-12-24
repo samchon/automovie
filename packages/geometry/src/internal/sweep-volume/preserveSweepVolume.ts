@@ -1,7 +1,4 @@
-import type {
-  IAutoMoviePreserveSweepVolume,
-  IAutoMovieSweep,
-} from "@automovie/interface";
+import type { IAutoMovieSweep } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { evaluateTensionSpline } from "../tension-spline/evaluateTensionSpline";
@@ -13,6 +10,7 @@ import { readSweepVolumeScales } from "./readSweepVolumeScales";
 import { settleVolumeFromUnitTrial } from "./settleVolumeFromUnitTrial";
 import { sumSweepVolume } from "./sumSweepVolume";
 import { writeSweepVolumeChanges } from "./writeSweepVolumeChanges";
+import type { IAutoMoviePreserveSweepVolume } from "../../geometry/sweep/IAutoMoviePreserveSweepVolume";
 
 /** Bind an in-place scale writer to a sealed sweep rig. */
 export function preserveSweepVolume(

@@ -8,6 +8,10 @@ import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWal
  *
  * A block on a straight way keeps together at its slowest member's pace. On a
  * wheel each step grows with the distance from the pivot.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionSpacingReforming {
   /** A change of formation. */

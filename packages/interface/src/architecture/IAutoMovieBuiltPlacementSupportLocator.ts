@@ -11,6 +11,9 @@ import type { IAutoMovieBuiltPlacementSupportLocatorSurface } from "./IAutoMovie
  * degenerate or edge-contact cases. A surface resolves by
  * `surfaces[].surface.id` to footprint and height rule, or is unresolved when
  * missing or lacking a convex footprint piece.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export type IAutoMovieBuiltPlacementSupportLocator =
   | IAutoMovieBuiltPlacementBodyLocator

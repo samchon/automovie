@@ -9,7 +9,13 @@ import type { IAutoMovieMotionHumanPartOf } from "./IAutoMovieMotionHumanPartOf"
 import type { IAutoMovieMotionHumanPartPrepared } from "./IAutoMovieMotionHumanPartPrepared";
 import type { IAutoMovieMotionHumanPartSlot } from "./IAutoMovieMotionHumanPartSlot";
 
-/** One command or reference supplying a whole part outcome. */
+/**
+ * One command or reference supplying a whole part outcome.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export type IAutoMovieMotionHumanPart<Instant extends string = string> =
   | IAutoMovieMotionHumanPartLie
   | IAutoMovieMotionHumanPartAdd<Instant>

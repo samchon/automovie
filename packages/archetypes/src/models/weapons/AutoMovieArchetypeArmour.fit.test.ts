@@ -100,11 +100,12 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
   });
 
   test("fits a vambrace and a greave round their limb by the plate and along the covered length", (): void => {
-    for (const [kind, radius, length] of [
-      ["vambrace", 0.04, 0.27],
-      ["greave", 0.05, 0.42],
+    for (const [guard, radius, length] of [
+      [{ kind: "vambrace" }, 0.04, 0.27],
+      [{ kind: "greave" }, 0.05, 0.42],
     ] as const) {
-      const piece = compile(AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 107, column: 29 },  kind, thickness: 0.0015, measure: BODY }, 4));
+      const { kind } = guard;
+      const piece = compile(AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 107, column: 29 }, ...guard, thickness: 0.0015, measure: BODY }, 4));
       assert.ok(Math.abs(inscribed(piece) - (radius + 0.0015)) <= 1e-5, `${kind} round the limb: ${inscribed(piece)}`);
       near(size(piece).y, length, `${kind} length`);
     }
@@ -160,7 +161,7 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
     try {
       const guards = (["gauntlet", "vambrace"] as const).map((kind) =>
         AutoMovieArchetypeArmour.create({
-          id: kind, location, kind, thickness: 0.0015,
+          id: kind, location, kind, thickness: 0.0015, side: "left",
           wearer: { ...source, type: "reference", location },
         }, 4),
       );

@@ -6,7 +6,14 @@ import type {
 
 import { projectPlanarSupport } from "../../internal/planar-support/projectPlanarSupport";
 
-/** Place a four-link rigid chain on a horizontal support in its world YZ plane. */
+/**
+ * Place a four-link rigid chain on a horizontal support in its world YZ plane.
+ *
+ * @todo The engine has no pose solver that takes contact as a goal: any points
+ *   of any links of a joint tree held on any surface, with every other link
+ *   kept outside it. When it exists, both functions state this chain, its joint
+ *   intervals and its floor to that solver, and the search in one plane goes.
+ */
 export namespace AutoMovieGeometryPlanarSupport {
   /** A closed interval. */
   export interface IBounds {

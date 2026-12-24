@@ -7,7 +7,6 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_PACK_BREECHING } from "./EQUINE_PACK_BREECHING";
 import { EQUINE_PACK_CANVAS } from "./EQUINE_PACK_CANVAS";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
@@ -111,7 +110,7 @@ export function declareEquinePackSaddle(
           from: placeEquineBeside(placeEquineRump(), 1),
           to: placeEquineBeside(placeEquineRump(), -1),
           radius,
-          gap: EQUINE_PACK_BREECHING,
+          gap: d.fit.pack.breeching,
           segments,
         },
       },
@@ -160,8 +159,9 @@ export function declareEquinePackSaddle(
             kind: "surface",
             // The middle of the pad's outer face, `+X` forward along the back.
             at: {
-              part: { path: [`pad-${side}`], feature: segments / 2 },
-              align: { x: "min", y: "max" },
+              // An even count has an edge in the middle, an odd one a facet.
+              part: { path: [`pad-${side}`], feature: Math.floor(segments / 2) },
+              align: { x: segments % 2 === 0 ? "min" : "center", y: "max" },
               facing: {
                 out: { x: 0, y: 1, z: 0 },
                 along: { x: 0, y: 0, z: sign },

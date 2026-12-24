@@ -7,6 +7,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
+import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
 import { createFilmResponseStage } from "./createFilmResponseStage";
 import { disposeFilmResponseStage } from "./disposeFilmResponseStage";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";
@@ -28,6 +29,27 @@ describe("drawFilmResponseStage", (): void => {
           curve: null,
         },
       ]);
+    } finally {
+      disposeFilmResponseStage(stage);
+    }
+  });
+
+  test("marches haze without optics on the renderer's own curve, into a target as light", (): void => {
+    const host: IResponseHost = createHost(THREE.AgXToneMapping, 2);
+    const stage: IFilmResponseStage = createFilmResponseStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    applySceneMedium(scene, { scattering: 0.1, absorption: 0, anisotropy: 0 });
+    try {
+      drawFilmResponseStage(stage, props(host, scene, undefined));
+      // The scene, the march, its copy back and the response.
+      assert.deepEqual(
+        host.drawn.map(({ target }: IResponseHost["drawn"][number]): unknown => target),
+        [stage.targets?.linear, stage.medium.target, stage.targets?.linear, host.own],
+      );
+      const uniforms: Record<string, THREE.IUniform> = stage.final.uniforms;
+      assert.deepEqual([uniforms.uCurve?.value, uniforms.uAlpha?.value, uniforms.uLinear?.value], [2, 1, 1]);
+      assert.ok(Math.abs(stage.response.elements[0]! - 2) < 1e-12);
+      assert.deepEqual([host.renderer.toneMapping, host.renderer.toneMappingExposure], [THREE.AgXToneMapping, 2]);
     } finally {
       disposeFilmResponseStage(stage);
     }
@@ -69,6 +91,22 @@ describe("drawFilmResponseStage", (): void => {
           [host.own, THREE.NoToneMapping, 2],
           curve,
         );
+      }
+    } finally {
+      disposeFilmResponseStage(stage);
+    }
+  });
+
+  test("averages the samples of an output pixel in the response", (): void => {
+    const stage: IFilmResponseStage = createFilmResponseStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    try {
+      for (const supersample of [undefined, 1, 5]) {
+        drawFilmResponseStage(stage, {
+          ...props(createHost(THREE.NoToneMapping, 1), scene, { ev100: 0, toneMapping: "agx" }),
+          ...(supersample === undefined ? {} : { supersample }),
+        });
+        assert.equal(stage.final.uniforms.uBlock?.value, supersample ?? 1);
       }
     } finally {
       disposeFilmResponseStage(stage);

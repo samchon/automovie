@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionFrameRate } from "../timeline/IAutoMovieProductionFrameRate";
 
 /**
- * Parser-observed constant-duration H.264 MP4 track, clock and picture facts;
+ * Parser-observed MP4 video track, clock and picture facts of any codec;
  * delivery-profile acceptance is separate.
  */
 export interface IAutoMovieProductionVideoProbe {
@@ -11,8 +11,11 @@ export interface IAutoMovieProductionVideoProbe {
   /** Parsed container family. */
   container: "mp4";
 
-  /** Parsed coded-stream family. */
-  codec: "h264";
+  /**
+   * Parsed coded-stream family: `h264`, or for another codec the four-character
+   * type of its sample entry, such as `hvc1` or `av01`.
+   */
+  codec: string;
 
   /**
    * Encoded media duration divided by media timescale, in seconds; raw

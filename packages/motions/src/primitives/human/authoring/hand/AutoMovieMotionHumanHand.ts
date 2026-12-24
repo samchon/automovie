@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetAimed,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanHandSequenceContact,
   IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanHandShape,
   IAutoMovieMotionHumanPartHandClose,
@@ -16,6 +15,9 @@ import type {
   IAutoMovieMotionHumanPartVoice,
 } from "@automovie/interface";
 
+import { EMBLEM_DIGIT_CONTACTS } from "../../../../internal/hand/EMBLEM_DIGIT_CONTACTS";
+import { EMBLEM_DIGIT_POSES } from "../../../../internal/hand/EMBLEM_DIGIT_POSES";
+import { emblemSequence } from "../../../../internal/hand/emblemSequence";
 
 /**
  * Declares what the fingers do: a shape, a closure, a press or a row of
@@ -42,23 +44,6 @@ import type {
  *   });
  */
 export namespace AutoMovieMotionHumanHand {
-  /** Clinical flexion of a folded finger from the knuckle to the tip, degrees. */
-  const CURLED: readonly [number, number, number] = [85, 95, 90];
-
-  /** Clinical flexion of a straight digit, degrees. */
-  const OPEN: readonly [number, number, number] = [0, 0, 0];
-
-  /** Clinical flexion of a thumb folded over the palm, degrees. */
-  const THUMB_FOLDED: readonly [number, number, number] = [0, 40, 50];
-
-  /** One digit's authored angles. */
-  const posed = (
-    digit: IAutoMovieMotionHumanHandSequencePose["digit"],
-    flexion: readonly [number, number, number],
-    spread?: number,
-  ): IAutoMovieMotionHumanHandSequencePose =>
-    spread === undefined ? { type: "pose", digit, flexion } : { type: "pose", digit, flexion, spread };
-
   /**
    * The authored digit angles of every emblem: the clinical flexion of each
    * posed digit from the knuckle to the tip and, where the fingers part, its
@@ -67,29 +52,7 @@ export namespace AutoMovieMotionHumanHand {
    */
   export const EMBLEM_POSES: Readonly<
     Record<IAutoMovieMotionHumanHandShape.Emblem, readonly IAutoMovieMotionHumanHandSequencePose[]>
-  > = {
-    thumbUp: [posed("thumb", OPEN), posed("index", CURLED), posed("middle", CURLED), posed("ring", CURLED), posed("little", CURLED)],
-    ok: [posed("thumb", [25, 45, 45]), posed("index", [50, 65, 45]), posed("middle", OPEN), posed("ring", OPEN), posed("little", OPEN)],
-    victory: [posed("thumb", THUMB_FOLDED), posed("index", OPEN, 10), posed("middle", OPEN, -10), posed("ring", CURLED), posed("little", CURLED)],
-    crossed: [posed("thumb", THUMB_FOLDED), posed("index", OPEN, -6), posed("ring", CURLED), posed("little", CURLED)],
-    count1: [posed("thumb", THUMB_FOLDED), posed("index", OPEN), posed("middle", CURLED), posed("ring", CURLED), posed("little", CURLED)],
-    count2: [posed("thumb", THUMB_FOLDED), posed("index", OPEN, 6), posed("middle", OPEN, -6), posed("ring", CURLED), posed("little", CURLED)],
-    count3: [posed("thumb", THUMB_FOLDED), posed("index", OPEN, 6), posed("middle", OPEN), posed("ring", OPEN, -6), posed("little", CURLED)],
-    count4: [posed("thumb", THUMB_FOLDED), posed("index", OPEN, 6), posed("middle", OPEN), posed("ring", OPEN), posed("little", OPEN, -6)],
-    count5: [posed("thumb", OPEN), posed("index", OPEN, 8), posed("middle", OPEN), posed("ring", OPEN), posed("little", OPEN, -8)],
-    snap: [posed("thumb", [25, 35, 35]), posed("index", CURLED), posed("middle", [55, 65, 35]), posed("ring", CURLED), posed("little", CURLED)],
-    quotes: [posed("thumb", THUMB_FOLDED), posed("index", [30, 70, 50]), posed("middle", [30, 70, 50]), posed("ring", CURLED), posed("little", CURLED)],
-    claw: [posed("thumb", [20, 40, 40]), posed("index", [30, 80, 60], 10), posed("middle", [30, 80, 60]), posed("ring", [30, 80, 60], -5), posed("little", [30, 80, 60], -10)],
-    horns: [posed("thumb", THUMB_FOLDED), posed("index", OPEN), posed("middle", CURLED), posed("ring", CURLED), posed("little", OPEN)],
-    fingerGun: [posed("thumb", OPEN), posed("index", OPEN), posed("middle", CURLED), posed("ring", CURLED), posed("little", CURLED)],
-    fingerHeart: [posed("index", [30, 45, 30]), posed("middle", CURLED), posed("ring", CURLED), posed("little", CURLED)],
-    shaka: [posed("thumb", OPEN), posed("index", CURLED), posed("middle", CURLED), posed("ring", CURLED), posed("little", OPEN, -10)],
-    pinkyExtended: [posed("thumb", THUMB_FOLDED), posed("index", CURLED), posed("middle", CURLED), posed("ring", CURLED), posed("little", OPEN)],
-    vulcan: [posed("thumb", OPEN), posed("index", OPEN), posed("middle", OPEN, 8), posed("ring", OPEN, -8), posed("little", OPEN)],
-    moneyRub: [posed("index", [45, 50, 30]), posed("ring", CURLED), posed("little", CURLED)],
-    saluteFlat: [posed("thumb", [0, 10, 0]), posed("index", OPEN), posed("middle", OPEN), posed("ring", OPEN), posed("little", OPEN)],
-    chefKiss: [posed("thumb", [25, 35, 20])],
-  };
+  > = EMBLEM_DIGIT_POSES;
 
   /**
    * The emblems in which one digit rests on another of the same hand: which
@@ -105,20 +68,7 @@ export namespace AutoMovieMotionHumanHand {
         }[]
       >
     >
-  > = {
-    crossed: [{ digit: "middlePad", on: "indexPad" }],
-    fingerHeart: [{ digit: "thumbPad", on: "indexPad" }],
-    moneyRub: [
-      { digit: "thumbPad", on: "indexPad" },
-      { digit: "middlePad", on: "thumbPad" },
-    ],
-    chefKiss: [
-      { digit: "indexTip", on: "thumbTip" },
-      { digit: "middleTip", on: "thumbTip" },
-      { digit: "ringTip", on: "thumbTip" },
-      { digit: "littleTip", on: "thumbTip" },
-    ],
-  };
+  > = EMBLEM_DIGIT_CONTACTS;
 
   /**
    * Take a hand shape that carries a meaning of its own, keep it, and open it
@@ -128,6 +78,9 @@ export namespace AutoMovieMotionHumanHand {
    * @param props The hand, the emblem, the instants the shape is formed and
    *   released at, and the instants the fingers leave and return to rest.
    * @returns One hand sequence.
+   * @todo Waits for digits that close until they touch what the declaration
+   *   names. A folded finger then names the palm, and the folded angles of
+   *   `EMBLEM_POSES` go. A straight or a parted finger stays an angle.
    */
   export function emblem<Instant extends string>(props: {
     side: AutoMovieHumanSide;
@@ -137,26 +90,7 @@ export namespace AutoMovieMotionHumanHand {
     start?: Instant;
     back?: Instant;
   }): IAutoMovieMotionHumanPartHandSequence<Instant> {
-    const suffix = props.side === "left" ? "Left" : "Right";
-    const digits = [
-      ...EMBLEM_POSES[props.emblem],
-      ...(EMBLEM_CONTACTS[props.emblem] ?? []).map(
-        ({ digit, on }): IAutoMovieMotionHumanHandSequenceContact => ({
-          type: "contact",
-          digit,
-          target: { type: "site", site: `${on}${suffix}` },
-        }),
-      ),
-    ];
-    return sequence<Instant>({
-      side: props.side,
-      ...(props.start === undefined ? {} : { start: props.start }),
-      ...(props.back === undefined ? {} : { back: props.back }),
-      keys: [
-        { time: props.form, digits, stop: true },
-        { time: props.release, digits, stop: true },
-      ],
-    });
+    return emblemSequence(props);
   }
 
   /**
@@ -277,6 +211,8 @@ export namespace AutoMovieMotionHumanHand {
    * back at `end`.
    *
    * @param props The prop, the hand, the digit on its site and the instants.
+   * @todo Waits for digits that keep clear of one another while one of them works.
+   *   The thumb can pass through the index finger of the holding hand today.
    */
   export function driveHeld<Instant extends string>(
     props: IAutoMovieMotionHumanPartHandDriveHeld<Instant>["props"],
@@ -293,6 +229,9 @@ export namespace AutoMovieMotionHumanHand {
    * and `fastened`.
    *
    * @param props The hand, the fastener, its direction and the instants.
+   * @todo Waits for an arm solve that finds the elbow within the joints' ranges
+   *   and clear of the own body whenever one exists. The forearm can pass through
+   *   the hips while the hand keeps the pull.
    */
   export function fasten<Instant extends string>(
     props: IAutoMovieMotionHumanPartHandFasten<Instant>["props"],
@@ -307,6 +246,7 @@ export namespace AutoMovieMotionHumanHand {
    * pin leaves.
    *
    * @param props The two sliders, the retainer's sites and the instants.
+   * @todo Waits for the same arm solve as `fasten`, for both arms at once.
    */
   export function separatingZip<Instant extends string>(
     props: IAutoMovieMotionHumanPartHandSeparatingZip<Instant>["props"],

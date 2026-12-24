@@ -15,6 +15,9 @@
  *
  * `keep` names what the transition must carry unchanged: the stance foot's
  * plant, the guard, or a grip.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanInterruptRow {
   /** The earliest and latest cut, a share or a source event name each. */
@@ -26,12 +29,20 @@ export interface IAutoMovieMotionHumanInterruptRow {
   /** Where the target is entered, a share or a target event name. */
   entry: number | string;
 
-  /** What the transition carries unchanged. */
+  /**
+   * What the transition carries unchanged, by the rule of either action. Neither
+   * a decay nor the rest of a redirected movement moves the arms of a `guard` or
+   * the fingers of a `grip`. A limb in contact never moves with them, so a
+   * `stanceFoot` stays whether named or not. The target can still move any of
+   * them by its own parts.
+   */
   keep?: readonly ("stanceFoot" | "guard" | "grip")[];
 
   /**
-   * Offset decay time of an inertialized transition, seconds. When absent, the
-   * row meets a rule of the other action that states any.
+   * Offset decay time of an inertialized or phase transition, seconds. Zero
+   * stops the movement of the source dead. When absent, the row meets a rule of
+   * the other action that states any. When neither states any, a cut before the
+   * end of the source is refused.
    */
   blend?: number;
 

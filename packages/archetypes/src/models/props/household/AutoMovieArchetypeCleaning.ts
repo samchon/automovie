@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { CLEANING_BANDS } from "../../../internal/handheld-accessories/CLEANING_BANDS";
@@ -66,18 +68,36 @@ export namespace AutoMovieArchetypeCleaning {
   > = CLEANING_UNITS;
 
   /**
-   * The parameters: source location, kind, and any free dimension fixed to a
-   * value inside its band or required by a sponge's mass.
+   * The parameters: source location, kind, and any size the author states in
+   * place of the cited one. A sponge's mass must be weighed.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type IParams = ICloth | ISponge;
+
+  /** What both kinds take. */
+  export interface IBase extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
 
-    /** Which thing. */
-    kind: Kind;
-
     /** The model's id, unique in a scene; `cleaning` when absent. */
     id?: string;
+  }
+
+  /** A folded cloth. */
+  export interface ICloth extends IBase {
+    /** Which thing. */
+    kind: "cloth";
+
+    /** What was measured of the folded cloth; absent, it lies stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+  }
+
+  /** A sponge. */
+  export interface ISponge extends IBase {
+    /** Which thing. */
+    kind: "sponge";
+
+    /** How deep the sponge gives under measured loads; absent, it is firm. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /** The band of each free dimension, by kind. */

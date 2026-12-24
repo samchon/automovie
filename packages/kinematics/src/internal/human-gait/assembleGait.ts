@@ -9,7 +9,6 @@ import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } 
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitContact } from "./IGaitContact";
 import type { IGaitEvent } from "./IGaitEvent";
-import type { IGaitMotion } from "./IGaitMotion";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
 import type { IGaitStance } from "./IGaitStance";
@@ -54,29 +53,24 @@ export function assembleGait(props: {
   const contacts: IGaitContact[] = [];
   const feet: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = { left: entry.feet.left, right: entry.feet.right };
   const starts: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-  const slides: Partial<Record<AutoMovieHumanSide, number>> = {};
-  function bear(side: AutoMovieHumanSide, end: number, leaves: boolean): void {
-    const slide: number | undefined = slides[side];
-    // Only a foot that leaves on entry has not borne. One that leaves as it lands
-    // touches there, and one that lands at the end bears there for the next action.
-    if (end > 0 || !leaves)
-      contacts.push({ effector: `${side}Foot`, start: starts[side], end, place: feet[side], turn: "held",
-        ...(slide !== undefined && { slide }) });
+  function bear(side: AutoMovieHumanSide, end: number): void {
+    // A foot that lands at the end bears there for the next action.
+    if (starts[side] < end || end === seconds)
+      contacts.push({ effector: `${side}Foot`, start: starts[side], end, place: feet[side], turn: "held" });
   }
   const turns: ITurn[] = [];
   let turned: number = entry.root.heading;
   for (const step of steps) {
-    bear(step.side, step.leave, !step.slide);
+    bear(step.side, step.leave);
     // The root stands between both soles, so each carries half of its turn.
     const degrees: number = Math3.shortestDegrees(soleHeading(step.place) - soleHeading(feet[step.side])) / 2;
     turns.push({ leave: step.leave, land: step.land, degrees });
     turned += degrees;
     feet[step.side] = step.place;
-    starts[step.side] = step.slide ? step.leave : step.land;
-    slides[step.side] = step.slide ? step.land - step.leave : undefined;
+    starts[step.side] = step.land;
   }
-  bear("left", seconds, false);
-  bear("right", seconds, false);
+  bear("left", seconds);
+  bear("right", seconds);
   contacts.sort((a: IGaitContact, b: IGaitContact): number => a.start - b.start || a.end - b.end);
 
   // An entry that faces off its soles gives that difference up over the steps.
@@ -96,15 +90,11 @@ export function assembleGait(props: {
       first: { position: entry.root.position, velocity: props.velocity ?? still },
       last: { position: end.position, velocity: still },
     }).read;
-  function guide(second: number): IGaitMotion {
+  function guide(second: number): IGaitRoot {
     let faced: number = entry.root.heading;
-    let turning: number = 0;
-    for (const { leave, land, degrees } of turns) {
-      const share: number = Math3.clamp((second - leave) / (land - leave), 0, 1);
-      faced += (degrees + spare) * Ease.smootherstep(share);
-      turning += (degrees + spare) * Ease.smootherstepRate(share) / (land - leave);
-    }
-    return { ...path(second), heading: faced, turning };
+    for (const { leave, land, degrees } of turns)
+      faced += (degrees + spare) * Ease.smootherstep(Math3.clamp((second - leave) / (land - leave), 0, 1));
+    return { position: path(second).position, heading: faced };
   }
   return { seconds, contacts, guide, end, events, ...(on !== undefined && { on }) };
 }

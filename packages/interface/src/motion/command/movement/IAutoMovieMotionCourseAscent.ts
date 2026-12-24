@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** A staged launch and gravity turn from a level pad, +Y along thrust. */
+/**
+ * A staged launch and gravity turn from a level pad, +Y along thrust.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionCourseAscent {
   /** The powered ascent. */
   readonly type: "ascent";

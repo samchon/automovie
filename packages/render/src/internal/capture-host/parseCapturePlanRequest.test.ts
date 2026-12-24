@@ -36,7 +36,7 @@ describe("parseCapturePlanRequest", (): void => {
         sampling: { kind: "even", from: 0, to: null, rate: 5 },
         events: [],
         cue: undefined,
-        window: 3,
+        window: { seconds: 0.25 },
         threshold: 10,
         views: ["film"],
         passes: ["beauty"],
@@ -104,6 +104,27 @@ describe("parseCapturePlanRequest", (): void => {
     assert.deepEqual([shaded.passes, shaded.inspection.shade], [["normal"], "normal"]);
   });
 
+  test("takes the limits of a named reader, and stated ones over them", (): void => {
+    const model: IAutoMovieCapturePlanRequest = parse("reader=model");
+    assert.deepEqual(model.budget, parse("").budget);
+    const high: IAutoMovieCapturePlanRequest = parse("reader=model-high");
+    assert.ok(high.budget.longest > model.budget.longest);
+    assert.ok(high.budget.pixels > model.budget.pixels);
+    assert.deepEqual(parse("reader=model-high&longest=900").budget, {
+      ...high.budget,
+      longest: 900,
+    });
+    assert.throws((): unknown => parse("reader=eagle"), /reader.*eagle.*model, model-high, screen/);
+  });
+
+  test("reads a window as a time or as frames", (): void => {
+    assert.deepEqual(parse("window=0.1s").window, { seconds: 0.1 });
+    assert.deepEqual(parse("window= 0s ").window, { seconds: 0 });
+    assert.equal(parse("window=4").window, 4);
+    for (const text of ["s", "-1s", "1ms", "1.5"])
+      assert.throws((): unknown => parse(`window=${text}`), /window/);
+  });
+
   test("reads every value at its accepted limit", (): void => {
     const limits: IAutoMovieCapturePlanRequest = parse(
       "from=0&window=0&compare=b&tolerance=255&longest=300&pixels=90000&smallest=300&sweep=a&margin=0",
@@ -160,7 +181,7 @@ describe("parseCapturePlanRequest", (): void => {
       ["pixels=0", 'Capture pixels "0" is not a whole number of at least 1'],
       ["smallest=200&pixels=39999", 'Capture pixels "39999" is not at least smallest squared (40000)'],
       ["reduction=cubic", 'Capture reduction "cubic" is not area or nearest'],
-      ["round=-a", 'Capture round "-a" is not a name of letters, digits, dots, underscores and hyphens'],
+      ["round=-a", 'Capture round "-a" is not a name that every file system can give one folder'],
       ["compare=a&tolerance=256", 'Capture tolerance "256" is not a number from 0 to 255'],
       ["threshold=101", 'Capture threshold "101" is not a number from 0 to 100'],
       ["window=-1", 'Capture window "-1" is not a whole number of at least 0'],
@@ -170,8 +191,17 @@ describe("parseCapturePlanRequest", (): void => {
       assert.throws((): unknown => parse(query), { message });
   });
 
-  test("names a pass or a view the inspection readers refuse, keeping their reason", (): void => {
-    assert.throws((): unknown => parse("passes=sepia"), /^Error: Capture passes "sepia" is not a shade: Inspection shade "sepia" is not one of /);
+  test("reads the settings of every pass it draws, a subject's own among them", (): void => {
+    const request: IAutoMovieCapturePlanRequest = parse("passes=speed,depth&speed=12&depth=relative");
+    assert.deepEqual(request.passes, ["speed", "depth"]);
+    assert.deepEqual(request.inspection.settings, { speed: "12", depth: "relative" });
+    // Without the pass its key is no key at all.
+    assert.throws((): unknown => parse("passes=depth&speed=12"), /^Error: Capture key "speed" is not one of /);
+  });
+
+  test("refuses a pass that no subject can have and a view the inspection reader refuses, keeping its reason", (): void => {
+    assert.throws((): unknown => parse("passes=a b"), /^Error: Inspection shade "a b" is not the name of a pass$/);
+    assert.throws((): unknown => parse("passes=round"), /"round" has the name of a request key/);
     assert.throws((): unknown => parse("views=film@ortho"), /^Error: Capture views "film@ortho" is not a view: /);
   });
 });

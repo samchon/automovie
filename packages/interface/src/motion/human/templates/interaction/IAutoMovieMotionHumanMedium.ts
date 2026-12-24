@@ -4,6 +4,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  * Authoring inputs for walking through a yielding or resisting medium: wading
  * in water, trudging through snow, sand or mud, and leaning into a steady
  * wind.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanMedium {
   /** The medium walked through. */

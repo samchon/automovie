@@ -1,4 +1,5 @@
 import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnvironment";
+import type { IAutoMovieFilmLook } from "./IAutoMovieFilmLook";
 
 /**
  * The camera response of a directly rendered film at one second: how the linear
@@ -7,8 +8,9 @@ import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnviron
  * A draw scene returns it from `optics` for every second it draws. The draw
  * host renders the beauty pass into a linear half-float target and one final
  * pass then applies, in order, the exposure, the white balance, the glare, the
- * tone curve, the sRGB output encoding and the grade, before the picture is
- * quantized into the 8-bit canvas. Structural passes (depth, normal, mask,
+ * tone curve, the sRGB output encoding, the look and the grade, before the
+ * picture is quantized into the 8-bit canvas. A look indexed by light takes the
+ * place of the curve and the encoding. Structural passes (depth, normal, mask,
  * outline) ignore it.
  *
  * On the draw path this is the only response: the renderer's own curve and
@@ -55,12 +57,29 @@ export interface IAutoMovieFilmOptics {
   glare?: IAutoMovieFilmOptics.IGlare;
 
   /**
+   * A colourist's look, applied to the encoded picture before the grade, or to
+   * the light in place of the tone curve. Absent applies none.
+   *
+   * Return the same object for as long as the look stays: a new one is sent to
+   * the graphics card again.
+   */
+  look?: IAutoMovieFilmLook;
+
+  /**
    * The adopted grade, as American Society of Cinematographers Color Decision
    * List v1.2 values applied to the encoded picture. Absent applies none; the
    * identity grade (slopes one, offsets zero, powers one, saturation one)
    * changes nothing.
    */
   grade?: IAutoMovieFilmOptics.IGrade;
+
+  /**
+   * Whether the picture is dithered within one step of its 8-bit output, which
+   * hides the bands of a slow gradient. The pattern stays the same in every
+   * frame, and a value that is a whole step stays as it is. Absent rounds each
+   * value to the nearest step.
+   */
+  dither?: boolean;
 
   /**
    * The number of sub-frame samples the beauty pass averages with equal weight,
@@ -131,20 +150,45 @@ export namespace IAutoMovieFilmOptics {
   /**
    * How much of each pixel's light the lens spreads around it.
    *
-   * The spread is a fixed sum of three Gaussian kernels whose standard
-   * deviations are 0.002, 0.01 and 0.05 of the frame height, weighted 0.6, 0.3
-   * and 0.1, a fixed approximation of a lens point-spread function. The output
-   * is `(1 − strength) × input + strength × kernel ∗ input` in linear light,
-   * which keeps the frame's total energy.
+   * The spread is the lens's point-spread function, stated as a sum of
+   * Gaussian kernels. The output is `(1 − strength) × input + strength × kernel ∗
+   * input` in linear light, which keeps the frame's total energy.
    */
   export interface IGlare {
     /**
-     * Fraction of each pixel's energy spread into glare, within [0, 0.2].
+     * Fraction of each pixel's energy spread into glare, within [0, 1]. One is
+     * a filter that passes no light straight.
      *
      * @minimum 0
-     * @maximum 0.2
+     * @maximum 1
      */
     strength: number;
+
+    /**
+     * The kernels the spread energy is divided over, narrow ones for the
+     * softened edge of a highlight and wide ones for the veil. Fit them to a
+     * measured point-spread function, or choose them for the look. An empty
+     * list spreads nothing.
+     */
+    kernels: readonly IAutoMovieFilmOptics.IGlareKernel[];
+  }
+
+  /** One Gaussian of a lens's point-spread function. */
+  export interface IGlareKernel {
+    /**
+     * Standard deviation as a fraction of the frame height, so the spread
+     * covers the same part of the picture at every raster.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly deviation: number;
+
+    /**
+     * Share of the spread energy, relative to the sum of every kernel's weight.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly weight: number;
   }
 
   /**

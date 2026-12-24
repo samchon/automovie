@@ -11,6 +11,14 @@ export interface IAutoMoviePracticalSurfaceTrack {
   part: string;
 
   /**
+   * Zero-based place of the changed material in the part's list, for a part
+   * that draws several, such as a loaded screen with frame and glass in one
+   * mesh. Omit it for a part with one material. Tracks on different slots of
+   * one part run side by side.
+   */
+  slot?: number;
+
+  /**
    * Nonempty list of keys in strictly increasing order. The first is at zero. A
    * following shot authors its own opening key, including when it continues the
    * last material from this shot.

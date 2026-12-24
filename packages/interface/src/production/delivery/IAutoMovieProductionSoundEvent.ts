@@ -1,7 +1,9 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieAcousticMaterial } from "../../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieProductionAcousticResponse } from "../scene/IAutoMovieProductionAcousticResponse";
 import type { IAutoMovieShotEventContract } from "../shot/IAutoMovieShotEventContract";
+import type { IAutoMovieEventSound } from "./IAutoMovieEventSound";
 
 /** One semantic event lowered from the compiled film edit into audible space. */
 export interface IAutoMovieProductionSoundEvent {
@@ -23,6 +25,13 @@ export interface IAutoMovieProductionSoundEvent {
    */
   kind: IAutoMovieShotEventContract["kind"];
 
+  /**
+   * The sound the event declares for itself. Omitted for a footstep and for an
+   * event that declares none, which then has the sound of its `kind`. Its
+   * `strike` is in `contact`.
+   */
+  sound?: IAutoMovieEventSound;
+
   /** Exact film-global event frame. */
   frame: number;
 
@@ -34,6 +43,13 @@ export interface IAutoMovieProductionSoundEvent {
 
   /** Sampled world-space camera point. */
   listener: IAutoMovieVector3;
+
+  /**
+   * Rotation of that camera in the world, by which the echoes of a room come
+   * from their sides. Omitted, as in a plan stored before this field existed:
+   * the echoes surround the listener.
+   */
+  listenerRotation?: IAutoMovieQuaternion;
 
   /** Euclidean distance in meters from the listener to `emitter`. */
   distanceMeters: number;
@@ -85,11 +101,23 @@ export interface IAutoMovieProductionSoundEvent {
   pan: number;
 
   /**
+   * Where the source lies around the listener, in the camera's frame: x to the
+   * right, y up and z behind. It is the vector to the centre of the source over
+   * `hypot(distanceMeters, spreadRadiusMeters)`, so its length, from zero to
+   * one, is the share of the source that lies there, and the rest surrounds
+   * the listener. It has priority over `pan`, which is its x.
+   *
+   * Omitted, as in a plan stored before this field existed: a point in front of
+   * the listener with that x.
+   */
+  direction?: IAutoMovieVector3;
+
+  /**
    * Distance-derived dry gain from zero through one, taken at the
    * root-mean-square source/listener distance `hypot(distanceMeters,
    * spreadRadiusMeters)` rather than at the centroid alone.
    *
-   * The declared dry gain law is evaluated at the modeled RMS distance.
+   * The law is the event's `sound.referenceMeters`, or 1 m, over that distance.
    * Population variance comes from uniform-box approximations of compiled
    * position bounds, so this calculation does not measure individual member
    * distances or their combined physical attenuation.
@@ -130,20 +158,41 @@ export namespace IAutoMovieProductionSoundEvent {
     /** Selected production propagation profile id. */
     profile: string;
 
-    /** Exact film-global listener-arrival frame. */
+    /** Film frame nearest to `arrivalTimeSeconds`, which addresses the edit. */
     arrivalFrame: number;
 
-    /** Exact frame-derived listener-arrival time. */
+    /**
+     * Exact film time at which the sound reaches the listener: the time of the
+     * emission plus distance over speed. The mix starts here.
+     */
     arrivalTimeSeconds: number;
 
     /** Distance gain derived by the declared law. */
     distanceGain: number;
 
-    /** High-frequency linear gain, or null when no spectral model was claimed. */
+    /**
+     * Linear gain at 8 kHz, with lower tones losing less, under the law
+     * `broadband-high-frequency-v1`, or null under every other.
+     */
     highFrequencyGain: number | null;
+
+    /**
+     * Linear gain of each band under the law `octave-bands-v1`, by rising
+     * frequency. Omitted under every other law.
+     */
+    bandGains?: IPropagationBandGain[];
 
     /** Applied shot-boundary decision. */
     boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
+  }
+
+  /** What the medium leaves of one band over the whole path. */
+  export interface IPropagationBandGain {
+    /** Centre frequency in hertz. */
+    hz: number;
+
+    /** Linear gain, from zero to one. */
+    gain: number;
   }
 
   /** The `contact` of `IAutoMovieProductionSoundEvent`. */
@@ -166,12 +215,20 @@ export namespace IAutoMovieProductionSoundEvent {
      * landing, a grab or a release). Otherwise it is the backward difference
      * over the millisecond before the event of the subject's sampled
      * translation or formation motion. When no participant has a recorded or
-     * sampled velocity, 1 m/s. A footstep's speed is the foot's touchdown speed
+     * sampled velocity, 1 m/s, with a warning. A footstep's speed is the foot's touchdown speed
      * against the still surface.
      *
-     * Mixed amplitude is proportional to it, with 1 m/s as unit level.
+     * Mixed amplitude is proportional to it, with 1 m/s as unit level, unless
+     * `strike` is present.
      */
     impactSpeed: number;
+
+    /**
+     * The impulse and the time of the contact, as the event declares them in
+     * `sound.strike`. Omitted, as in a plan stored before this field existed: a
+     * strike of one sample at the level of `impactSpeed`.
+     */
+    strike?: IAutoMovieEventSound.IStrike;
   }
 
   /** One `participants` entry of `IAutoMovieProductionSoundEvent.IContact`. */
@@ -184,9 +241,9 @@ export namespace IAutoMovieProductionSoundEvent {
     subject: string;
 
     /**
-     * The subject model's `acoustic` class, or `"soft"` when the model omits it
+     * The subject model's `acoustic` material, or `"soft"` when the model omits it
      * or is not among the compiled models. In a footstep, the performer model's
-     * `footwear` class for the foot and the surface's `acoustic` class for the
+     * `footwear` for the foot and the surface's `acoustic` material for the
      * surface, each `"soft"` when omitted.
      */
     material: AutoMovieAcousticMaterial;
@@ -194,10 +251,14 @@ export namespace IAutoMovieProductionSoundEvent {
     /**
      * Largest edge in metres of the model's rest-pose box, times the largest
      * absolute scale component a scene node has at the event; 0.3 m when the
-     * model is absent or has no vertex. Rigid materials ring at a pitch
+     * model is absent or has no vertex, with a warning. Rigid materials ring at a pitch
      * inversely proportional to it. Both footstep participants are 0.3 m: a
      * shoe is about that long, and a floor rings only over the patch a foot
      * excites, never as one body of its whole footprint.
+     *
+     * @todo Waits for the engine to publish one stream of contacts for all
+     * bodies, with the patch of each. The size of a footstep is then the
+     * size of that patch, and 0.3 m goes.
      */
     sizeMeters: number;
   }

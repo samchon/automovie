@@ -3,7 +3,12 @@ import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundS
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionMovementSurface } from "./IAutoMovieMotionMovementSurface";
 
-/** An authored trajectory with its surface and the driver's acts on it. */
+/**
+ * An authored trajectory with its surface and the driver's acts on it.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
+ */
 export interface IAutoMovieMotionGuideTrajectory
   extends Omit<
     IAutoMovieMotionVehicleDrive.IProps<string>,

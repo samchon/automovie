@@ -13,6 +13,7 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IInstanceInspection } from "./IInstanceInspection";
 
@@ -64,9 +65,9 @@ export interface IReadDrawResultProps extends IInstanceInspection {
   resolved: AutoMovieRenderInspectionCamera.IResolveViewResult;
 
   /**
-   * The call's shade.
+   * The pass of the picture.
    */
-  shade: IAutoMovieDrawCall["request"]["shade"];
+  pass: IAutoMovieRenderPass;
 
   /**
    * The diagnostics observed at the placement, if any.
@@ -112,7 +113,7 @@ export interface IReadDrawResultProps extends IInstanceInspection {
   packedBuffer?: Uint8Array;
 
   /**
-   * Optional lazy WebGL2 GPU 2x2 area-filter downsampler.
+   * Optional lazy WebGL2 GPU area-filter downsampler.
    */
   downsampler?: IDrawDownsampler;
 }

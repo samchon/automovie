@@ -38,6 +38,9 @@ import type { IAutoMovieMotionHumanHandToFaceTask } from "./IAutoMovieMotionHuma
  * `screen`, replaces the implied tool, the fingers keep their
  * grip, and the hand holds the prop through the task and after it. A prop that
  * is not in the hand is refused.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanHandToFace {
   /** A table name or a tagged task. */

@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoverySceneAttempt,
   IAutoMovieRecoverySceneLandmark,
   IAutoMovieRecoverySceneRegistration,
+  IAutoMovieRecoverySceneTrackRefusal,
   IAutoMovieRecoverySceneWork,
 } from "../..";
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
@@ -14,8 +15,8 @@ import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryErr
 /**
  * Completed sparse-scene evidence with the last qualified checkpoint and the
  * attempt/work records that led to it. Read `status` for component
- * qualification and `stopReason` for completeness. Coordinates use the
- * first-camera unit-seed-baseline gauge.
+ * qualification and `stopReason` for completeness. Views that share no
+ * qualified map with this component can form `others`, each in its own frame.
  */
 export interface IAutoMovieRecoveryCameraSceneEstimate {
   /** Schema of the completed scene estimate. */
@@ -24,20 +25,22 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   /** Input identity of the asserted rigid scene. */
   objectId: string;
 
-  /** Input acquisition cohort carried into the scene evidence. */
-  cohort: IAutoMovieRecoveryCameraSceneInput["cohort"];
-
   /**
    * Qualification of the accepted component. `seed-only` has exactly the seed
    * views. `accepted-sparse-component` has additional registered views.
    */
   status: "accepted-sparse-component" | "seed-only" | "refused";
 
-  /** Reason the seed or incremental registration ended. */
+  /**
+   * Reason the seed or incremental registration ended. After `cancelled` and
+   * `budget-exhausted` the views registered so far are kept and `registration`
+   * names the others.
+   */
   stopReason:
     | "all-registered"
     | "no-qualified-growth"
     | "budget-exhausted"
+    | "cancelled"
     | "seed-refused";
 
   /** Available global termination reasons for the seed or extension process. */
@@ -49,6 +52,12 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   sources: IAutoMovieRecoveryCameraSource[];
 
   /**
+   * Source indices of the pair that the component started from, the reference
+   * camera first.
+   */
+  seedViews: [number, number];
+
+  /**
    * Two-view qualification using direct reciprocal seed matches retained after
    * global conflict filtering.
    */
@@ -57,15 +66,12 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   /** Admitted scene thresholds for point geometry, resection and joint fitting. */
   policy: IAutoMovieRecoveryCameraSceneInput["policy"];
 
-  /**
-   * Original admitted limits for the scene, including per-fit and cumulative
-   * work.
-   */
+  /** Original admitted limits for the whole run and for each fit. */
   budget: IAutoMovieRecoveryCameraSceneInput["budget"];
 
   /**
-   * First camera fixed at identity rotation and zero translation. The seed
-   * translation norm is fixed at one.
+   * The first of `seedViews` has identity rotation and zero translation. The
+   * translation of the second has norm one.
    */
   gauge: "first-camera-unit-seed-baseline";
 
@@ -111,6 +117,9 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   /** Count of reciprocal appearance links before transitive grouping. */
   intersectionMatches: number;
 
+  /** Linked view-feature nodes, excluding isolated features. */
+  linkedObservations: number;
+
   /**
    * Number of globally linked components before conflicting tracks are
    * withheld.
@@ -130,6 +139,13 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   untriangulatedTracks: number;
 
   /**
+   * Tracks that at least two registered views observe but that give no
+   * qualified point at the final revision. When the first pair was refused by
+   * its joint fit, those that gave no point for this fit.
+   */
+  refusedTracks: IAutoMovieRecoverySceneTrackRefusal[];
+
+  /**
    * Recorded candidate transactions, including work that did not produce an
    * accepted camera.
    */
@@ -137,7 +153,7 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
 
   /**
    * Cumulative scene work across seed-component construction and subsequent
-   * camera transactions.
+   * camera transactions. All components of one run share these totals.
    */
   work: IAutoMovieRecoverySceneWork;
 
@@ -163,7 +179,14 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
 
   /**
    * Minimum across accepted points of their strongest observed acute
-   * supporting-ray angle in degrees, or null without a checkpoint.
+   * supporting-ray angle in radians, or null without a checkpoint.
    */
-  minimumPointParallaxDegrees: number | null;
+  minimumPointParallaxRadians: number | null;
+
+  /**
+   * Components of the remaining views, the one with most cameras first. No
+   * common observation relates their frames or scales to this one. Theirs is
+   * empty.
+   */
+  others: IAutoMovieRecoveryCameraSceneEstimate[];
 }

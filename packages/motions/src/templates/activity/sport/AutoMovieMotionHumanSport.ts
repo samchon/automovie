@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanFitGoals,
@@ -28,14 +29,21 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRelayPass,
+  IAutoMovieMotionManner,
   IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { fightPlaces } from "../../../internal/fight/fightPlaces";
+import { hammerTurns } from "../../../internal/sport/hammerTurns";
+import { racketStroke as courtStroke } from "../../../internal/sport/racketStroke";
+import { teamStroke } from "../../../internal/sport/teamStroke";
+import type { ITeamSeconds } from "../../../internal/sport/ITeamSeconds";
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCourt as Court } from "./AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanBend as Bend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanTrunk as Trunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanClearance as Clearance } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanGrip as Grip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -57,8 +65,42 @@ export namespace AutoMovieMotionHumanSport {
     implement?: Required<IAutoMovieMotionHumanHammerTurn.IImplement>;
   }
 
-  /** Pivot on each stated heel and ball mark before the free sole returns. */
-  export function hammerTurn({ pivot, windup, turns, recovery, implement, release }: IHammer): IAutoMovieMotionHumanPlay {
+  /** The turns of a hammer throw by their number, for any body and either foot. */
+  export interface IHammerTurns extends Pick<IHammer, "pivot" | "implement" | "release"> {
+    /**
+     * Whole turns toward the side of the pivot foot. Throwers take three or four.
+     *
+     * @type uint
+     * @minimum 1
+     */
+    turns: number;
+
+    /** The pace of the first turn, each part alone; every later turn is quicker. The form's own when absent. */
+    seconds?: Partial<hammerTurns.ISeconds>;
+
+    windup?: undefined;
+  }
+
+  /**
+   * Turn across the throwing circle on the heel and then the ball of one foot, while the
+   * other foot comes round to it, and let the hammer go at the end of the last turn.
+   *
+   * By a number of turns the thrower turns toward the pivot foot, to the left on the
+   * left one, and each turn is quicker than the one before. With `turns` laid out part by
+   * part every mark, posture and duration is the author's. Without an implement the
+   * hands mime the handle.
+   *
+   * Events: `windup`, `heel`, `ball1`, `plant1`, `turn1`, `ball2` and so on; the last
+   * turn ends at `release` when the hammer is let go.
+   *
+   * @param props The pivot foot, the turns, the hammer and whether it is thrown.
+   * @returns The turns, decisive at the end of the last one.
+   */
+  export function hammerTurn(props: IHammer | IHammerTurns): IAutoMovieMotionHumanPlay {
+    const { pivot, implement, release } = props;
+    const { windup, turns, recovery, hands }: hammerTurns.ITurning = props.windup === undefined
+      ? hammerTurns({ ...props, ...(implement === undefined ? {} : { hand: implement.hand }) })
+      : { windup: props.windup, turns: props.turns, recovery: props.recovery, hands: [] };
     const free = pivot === "left" ? "right" : "left";
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
       { name: "windup", length: windup.seconds, fixed: true },
@@ -102,7 +144,7 @@ export namespace AutoMovieMotionHumanSport {
     phases.push({ name: finish, length: recovery.seconds, fixed: true });
     keys.push({ time: "end", posture: recovery.posture });
     if (release) names[finish] = "release";
-    const arms: IAutoMovieMotionHumanOperand<string>[] = [];
+    const arms: IAutoMovieMotionHumanOperand<string>[] = [...hands];
     if (implement !== undefined) {
       const { hand, prop, support, freedom } = implement;
       const side = hand === "left" ? "right" : "left";
@@ -314,13 +356,14 @@ export namespace AutoMovieMotionHumanSport {
         rise: { start: "start", end: "ready" }, fall: { start: "impact", end: "end" },
       }));
     phases.push({ name: "impact", length: props.followSeconds, fixed: true });
+    const after = { type: "split", take: "rest", exact: true } as const;
     if (props.kind === "golfPutt")
-      phases.push({ name: "through", length: props.recovery - props.followSeconds, fixed: true });
+      phases.push({ name: "through", length: { ...after, of: props.recovery, lead: props.followSeconds }, fixed: true });
     else {
       const { backswing, finish, finishAfter } = props.turn;
       phases.push(
-        { name: "through", length: finishAfter - props.followSeconds, fixed: true },
-        { name: "finish", length: props.recovery - finishAfter, fixed: true },
+        { name: "through", length: { ...after, of: finishAfter, lead: props.followSeconds }, fixed: true },
+        { name: "finish", length: { ...after, of: props.recovery, lead: finishAfter }, fixed: true },
       );
       swing.push(
         Trunk.turn({
@@ -357,7 +400,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name: "implementHit",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "swing", over: ["base"], chained: true }],
         policy: { decisive: "impact" },
       },
@@ -390,6 +433,35 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
+  /** Where the feet stand behind the start line and how the legs are bent in the set. */
+  export interface IBlockSetting {
+    /** From the line to the front foot and to the rear one, each a share of the leg from hip to ankle. */
+    front: number;
+    rear: number;
+
+    /** Included degrees in the set, a straight joint being 180. */
+    frontKnee: SetAngle;
+    rearKnee: SetAngle;
+
+    /** Included degrees between the trunk and the front thigh. */
+    frontHip: SetAngle;
+  }
+
+  type SetAngle = NonNullable<IAutoMovieMotionHumanBase.ISupportKey<string>["angles"]>[number]["degrees"];
+
+  /**
+   * The setting that follows the runner's own leg: Cavedon et al. (2019), PLOS ONE
+   * 14:e0213979, Methods and Table 2, with one standard deviation about the angles
+   * they measured in it.
+   */
+  export const BLOCK_SETTING = {
+    front: 0.6,
+    rear: 1.05,
+    frontKnee: { type: "exact", value: 90 },
+    rearKnee: { type: "range", minimum: 106, maximum: 128 },
+    frontHip: { type: "range", minimum: 37, maximum: 49 },
+  } as const satisfies IBlockSetting;
+
   /** Track marks and measured body landmarks for the sprint set. */
   export type ISprintStart = Pick<IAutoMovieMotionHumanAthletics.IParams, "manner"> & {
     front: AutoMovieHumanSide;
@@ -405,8 +477,10 @@ export namespace AutoMovieMotionHumanSport {
       "frontHip" | "frontKnee" | "frontAnkle" | "frontShoulder" | "rearHip" | "rearKnee" | "rearAnkle",
       IAutoMovieMotionHumanFitGoals.Landmark
     >>;
-    /** Optional starting-block prop id carrying `front` and `rear` pedal sites. */
+    /** Optional starting-block prop id carrying `front` and `rear` pedal sites, which then place the feet. */
     on?: string;
+    /** The places of the feet and the angles of the set. {@link BLOCK_SETTING} when absent. */
+    setting?: IBlockSetting;
   } & (
     | { drive?: never }
     | {
@@ -420,18 +494,15 @@ export namespace AutoMovieMotionHumanSport {
 
   /** Fit the set over both blocks and the start line, then leave in hand, rear, front order. */
   export function athletics(props: ISprintStart): IAutoMovieMotionHumanPlay {
-    const { front, landmarks: marks, line, drive, manner } = props;
+    const { front, landmarks: marks, line, drive, manner, setting = BLOCK_SETTING } = props;
     const rear = front === "left" ? "right" : "left";
     const plate = (which: "front" | "rear"): IAutoMovieMotionFrameTarget => {
       if (props.on !== undefined) return { type: "site", entity: props.on, site: which };
       const side = which === "front" ? front : rear;
-      // Cavedon et al., PLOS ONE 14:e0213979, Methods, anthropometry-driven setting
-      // measured from the bound performer's hip-to-ankle leg length (thigh + shank).
-      const behind = which === "front" ? 0.6 : 0.6 + 0.45;
       return {
         type: "proportional", of: line,
         x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
-        z: { shares: { thigh: -behind, shank: -behind } },
+        z: { shares: { thigh: -setting[which], shank: -setting[which] } },
       };
     };
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
@@ -453,27 +524,18 @@ export namespace AutoMovieMotionHumanSport {
         target: { type: "proportional", of: line, x: { shares: { shoulderHalfWidth: side === "left" ? 1 : -1 } } },
         ...(drive === undefined ? {} : { end: "release" }),
       });
-    // Cavedon et al. (2019), Table 2. Use the displayed landmarks for included angles.
+    // @todo A posture key of a support takes no distance of the centre of mass that holds for any
+    // performer: `prepareStanceTrack` refuses one range and leaves a pair by sex free. Then `setting`
+    // gains the distance behind the line, 0.229 m in the men of Slawinski et al. (2010) and 0.162 m
+    // in the women of Ciacci et al. (2017), and `centre` states it here. Until then the author's
+    // posture of the set decides how far the weight comes forward.
     const set: IAutoMovieMotionHumanBase.ISupportKey<string> = {
       time: "set", posture: props.set,
       angles: [
-        { points: [marks.frontHip, marks.frontKnee, marks.frontAnkle], degrees: { type: "exact", value: 90 } },
-        { points: [marks.rearHip, marks.rearKnee, marks.rearAnkle], degrees: { type: "range", minimum: 106, maximum: 128 } },
-        { points: [marks.frontShoulder, marks.frontHip, marks.frontKnee], degrees: { type: "range", minimum: 37, maximum: 49 } },
+        { points: [marks.frontHip, marks.frontKnee, marks.frontAnkle], degrees: setting.frontKnee },
+        { points: [marks.rearHip, marks.rearKnee, marks.rearAnkle], degrees: setting.rearKnee },
+        { points: [marks.frontShoulder, marks.frontHip, marks.frontKnee], degrees: setting.frontHip },
       ],
-      centre: {
-        of: line,
-        behind: {
-          male: {
-            key: "sprint.set.male", novice: 0.229, elite: 0.229, unit: "m",
-            source: { type: "cited", citation: "Slawinski et al. (2010), set position centre behind start line, IAutoMovieMotionHumanAthletics." },
-          },
-          female: {
-            key: "sprint.set.female", novice: 0.162, elite: 0.162, unit: "m",
-            source: { type: "cited", citation: "Ciacci et al. (2017), set position centre behind start line, IAutoMovieMotionHumanAthletics." },
-          },
-        },
-      },
     };
     const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [
       { time: "onYourMarks", posture: props.marks }, set,
@@ -481,8 +543,8 @@ export namespace AutoMovieMotionHumanSport {
     if (props.drive !== undefined) {
       phases.push(
         { name: "gun", length: props.reaction, fixed: true },
-        { name: "release", length: props.rearOff - props.reaction },
-        { name: "rearBlockOff", length: props.drive - props.rearOff },
+        { name: "release", length: { type: "split", of: props.rearOff, lead: props.reaction, exact: true, take: "rest" } },
+        { name: "rearBlockOff", length: { type: "split", of: props.drive, lead: props.rearOff, exact: true, take: "rest" } },
       );
       keys.push({ ...set, time: "release" }, { time: "end", posture: props.exit });
     }
@@ -514,14 +576,52 @@ export namespace AutoMovieMotionHumanSport {
     arms: readonly IAutoMovieMotionHumanPartReachArm<string>["props"][];
   }
 
+  /** A thrown-in ball by the seconds it flies or by the degrees at which it leaves. */
+  export type IThrowInFlight =
+    | { flightDuration: number; elevation?: never }
+    | {
+        flightDuration?: undefined;
+
+        /** Degrees above level at which the ball leaves the hands. {@link THROW_IN_ELEVATION} when absent. */
+        elevation?: number;
+      };
+
+  /** The release that carries a throw-in farthest, about 30 degrees: Linthorne and Everett (2006), Sports Biomech 5:243. */
+  export const THROW_IN_ELEVATION = 30;
+
+  /** A skill by its name, which brings its own beats, arms and pace. */
+  export type INamedTeamStroke = {
+    beats?: never;
+
+    /** The pace, in place of the skill's own; each part alone. */
+    seconds?: Partial<ITeamSeconds>;
+
+    /** The quality of the skill; none when absent. */
+    manner?: IAutoMovieMotionManner;
+  } & (
+    | {
+        kind: "volleyballServe" | "volleyballSpike"; hand: AutoMovieHumanSide;
+
+        /** The ball in the way of the palm, sent off in world metres per second. */
+        ball?: { prop: string; velocity: IAutoMovieVector3 };
+      }
+    | { kind: "dig" | "set" | "volleyballBlock" | "volleyballReceive" | "volleyballSet" }
+    | { kind: "dribble"; hand: AutoMovieHumanSide; count: number }
+    | { kind: "throwIn"; prop?: never }
+    | ({ kind: "throwIn"; prop: string; at: IAutoMovieVector3 } & IThrowInFlight)
+    | { kind: "bouncePass" | "setShot"; prop: string; at: IAutoMovieVector3; flightDuration: number }
+    | { kind: "handballThrow"; prop: string; at: IAutoMovieVector3; flightDuration: number; hand: AutoMovieHumanSide }
+  );
+
   export type ITeam =
+    | INamedTeamStroke
     | ({ kind: "chestPass" } & Court.IChestPass)
     | ({ kind: "highHandContest" } & Court.IContest)
     | ({ kind: "ready" } & Court.IReady)
     | ({ kind: "dribbleRelease" } & Court.IDribble)
     | (ITeamStroke & (
         | { kind: "throwIn"; prop?: never }
-        | { kind: "throwIn"; prop: string; at: IAutoMovieVector3; flightDuration?: number }
+        | ({ kind: "throwIn"; prop: string; at: IAutoMovieVector3 } & IThrowInFlight)
         | { kind: "bouncePass" | "setShot"; prop: string; at: IAutoMovieVector3; flightDuration: number }
         | { kind: "handballThrow"; prop: string; at: IAutoMovieVector3; flightDuration: number; hand: AutoMovieHumanSide }
         | { kind: "dribble"; count: number }
@@ -530,14 +630,26 @@ export namespace AutoMovieMotionHumanSport {
             "bouncePass" | "setShot" | "handballThrow" | "dribble"> }
       ));
 
-  /** Bind the planted beats, marked arm work and any outgoing ball to one clock. */
+  /**
+   * Play a team ball skill on planted feet, or one of the court's own actions.
+   *
+   * The body is set at `ready`, goes from `strokeStart` to the ball at `stroke`, ends its
+   * follow-through at `strokeEnd` and leaves it at `relax`. A held ball leaves the hands at
+   * `release`, the same instant as `stroke`. The kind brings the whole skill: where the
+   * hands are, the way the palms face, the bend of the knees and the lean. Beats and arms
+   * of the author's own replace all of it.
+   *
+   * @param props The skill, with its hand, ball and mark.
+   * @returns The action, decided at `stroke`. It ends standing.
+   */
   export function ballSport(props: ITeam): IAutoMovieMotionHumanPlay {
     if (props.kind === "chestPass") return { ...Court.chestPass(props), name: "ballSport" };
     if (props.kind === "highHandContest") return { ...Court.highHandContest(props), name: "ballSport" };
     if (props.kind === "ready") return { ...Court.ready(props), name: "ballSport" };
     if (props.kind === "dribbleRelease") return { ...Court.dribble(props), name: "ballSport" };
-    const { beats, recovery } = props;
-    const stroke: IAutoMovieMotionHumanOperand<string>[] = props.arms.map((arm) => Reach.arm(arm));
+    const { beats, recovery, operands } = props.beats === undefined ? teamStroke(props)
+      : { ...props, operands: props.arms.map((arm) => Reach.arm(arm)) };
+    const stroke: IAutoMovieMotionHumanOperand<string>[] = [...operands];
     const releases = "prop" in props && props.prop !== undefined;
     if (releases) {
       const at: IAutoMovieMotionFrameTarget = {
@@ -548,9 +660,8 @@ export namespace AutoMovieMotionHumanSport {
       stroke.push(Custody.prepareLaunch({
         prop: props.prop, sides: props.kind === "handballThrow" ? [props.hand] : ["left", "right"],
         holding: true, time: "stroke",
-        // Linthorne and Everett (2006), soccer throw-in release angle.
         aim: props.flightDuration === undefined
-          ? { type: "angle", target, elevation: 30 }
+          ? { type: "angle", target, elevation: ("elevation" in props ? props.elevation : undefined) ?? THROW_IN_ELEVATION }
           : { type: "target", target, duration: props.flightDuration, tolerance: 0 },
       }));
     }
@@ -574,6 +685,7 @@ export namespace AutoMovieMotionHumanSport {
             { name: "relax", length: recovery },
           ],
           ...(releases ? { names: { stroke: "release" } } : {}),
+          ...("manner" in props && props.manner !== undefined ? { manner: props.manner } : {}),
         },
         ...(props.kind === "dribble" ? {
           cycle: { first: "strokeStart", last: "stroke", count: props.count, boundary: "next" },
@@ -610,18 +722,53 @@ export namespace AutoMovieMotionHumanSport {
     follow: number;
   }
 
+  /** How the leg goes through a kicked ball. */
+  export interface IKickSwing {
+    /**
+     * Where the instep is at the end of the backswing: ahead of the hip joint of its leg,
+     * behind it where negative, and up from it, in shares of the performer's own lengths.
+     */
+    back: Readonly<Record<"ahead" | "up", IAutoMovieMotionFrameTargetProportional.IDistance["shares"]>>;
+
+    /**
+     * Seconds from the end of the backswing to the ball. The foot covers about a leg's length
+     * in them, so a slow kick needs more of them than a hard one.
+     */
+    seconds: number;
+    /** The unit direction the instep drives on in, in the frame that `facing` states. */
+    through: IAutoMovieVector3;
+    /** Where the struck place's +Y and +Z point in the axes of the ball's way out. */
+    facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 };
+  }
+
+  /**
+   * A hard instep kick that rises halfway up after a level instep. The leg is drawn
+   * back until its hip is extended by 29 degrees, as Kellis and Katis (2007), J Sports
+   * Sci Med 6:154, review it, over a knee folded by 80, which the author chose. The
+   * downswing's seconds are Wesson's (2002), cited in Kapidžić et al. (2014), J Hum
+   * Kinet 42:81. The directions are values the author chose.
+   */
+  export const INSTEP_KICK = {
+    // The thigh 29 degrees behind the vertical and the shank 109 degrees.
+    back: { ahead: { thigh: -0.48, shank: -0.95 }, up: { thigh: -0.87, shank: 0.33 } },
+    seconds: 0.1,
+    through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
+    facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+  } as const satisfies IKickSwing;
+
   /** Strike with the instep at the authored contact speed. */
   export function kickBall(
-    props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
+    props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & {
+      foot: AutoMovieHumanSide;
+      /** The downswing and the way through the ball. {@link INSTEP_KICK} when absent. */
+      swing?: IKickSwing;
+    },
   ): IAutoMovieMotionHumanPlay {
-    const instep = props.foot === "left" ? "instepLeft" : "instepRight";
-    // Keep the instep level (+Y dorsum up, +Z toes forward) with a forward
-    // knee pole and a 45-degree upward-forward swing follow-through.
+    const { foot, swing = INSTEP_KICK } = props;
     return ballContact("kickBall", props, {
       phases: [
         { name: "ready", length: props.backswing },
-        // Wesson (2002), cited in Kapidžić et al. (2014), J Hum Kinet 42:81.
-        { name: "strokeStart", length: 0.1 },
+        { name: "strokeStart", length: swing.seconds },
         { name: "stroke", length: props.followThrough },
         { name: "strokeEnd", length: props.recovery },
       ],
@@ -630,34 +777,16 @@ export namespace AutoMovieMotionHumanSport {
     }, {
       start: "start",
       windupTime: "strokeStart",
-      windup: {
-        target: {
-          type: "proportional",
-          of: { type: "site", site: instep },
-          axes: "heading",
-          y: { shares: { footLength: 0.5 } },
-          z: { shares: { footLength: 0.5 } },
-        },
-      },
-      bend: {
-        type: "pole",
-        target: {
-          type: "proportional",
-          of: { type: "site", site: instep },
-          axes: "heading",
-          y: { shares: { hipHeight: 0.5 } },
-          z: { shares: { stature: 1 } },
-        },
-      },
-      limb: props.foot === "left" ? "leftLeg" : "rightLeg",
-      effector: { type: "foot", side: props.foot, point: "instep" },
+      windup: { target: fightPlaces.byHip(foot, swing.back) },
+      // The knee folds ahead of the leg.
+      bend: Bend.toward(fightPlaces.byHip(foot, { ahead: { thigh: 1 } })),
+      limb: foot === "left" ? "leftLeg" : "rightLeg",
+      effector: { type: "foot", side: foot, point: "instep" },
       speed: props.contactSpeed,
       follow: props.follow,
-      through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
-    }, undefined, {
-      y: { x: 0, y: -1, z: 0 },
-      z: { x: 0, y: 0, z: 1 },
-    });
+      through: swing.through,
+      throughTime: "strokeEnd",
+    }, undefined, swing.facing);
   }
 
   /** Drive the forehead to the back of the sphere while the feet stay planted. */
@@ -672,24 +801,39 @@ export namespace AutoMovieMotionHumanSport {
     }, { start: "ready", effector: { type: "head", point: "forehead" } });
   }
 
+  /** Seconds of a racket's swing on the two sides of the ball. */
+  export interface IRacketSwing {
+    /** The forward swing up to the ball. */
+    forward: number;
+    /** From the ball to the end of the follow-through. */
+    through: number;
+  }
+
+  /** The forehand of Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2. */
+  export const FOREHAND_SWING = { forward: 0.26, through: 0.065 } as const satisfies IRacketSwing;
+
   /** Meet the ball at the authored impact second with the held racket face. */
   export function forehand(
-    props: Aimed<IAutoMovieMotionHumanForehand.IParams> & IDelivery & { hand: AutoMovieHumanSide },
+    props: Aimed<IAutoMovieMotionHumanForehand.IParams> & IDelivery & {
+      hand: AutoMovieHumanSide;
+      /** The seconds of the swing around the ball. {@link FOREHAND_SWING} when absent. */
+      swing?: IRacketSwing;
+    },
   ): IAutoMovieMotionHumanPlay {
-    // Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2.
-    const swing = 0.26;
+    const { forward, through } = props.swing ?? FOREHAND_SWING;
+    const swing = { type: "split", of: props.impact, lead: forward, exact: true } as const;
     return ballContact("forehand", props, {
       phases: [
-        { name: "ready", length: props.impact - swing, fixed: true },
-        { name: "strokeStart", length: swing, fixed: true },
-        { name: "stroke", length: 0.065, fixed: true },
+        { name: "ready", length: { ...swing, take: "rest" }, fixed: true },
+        { name: "strokeStart", length: { ...swing, take: "lead" }, fixed: true },
+        { name: "stroke", length: through, fixed: true },
         { name: "strokeEnd", length: props.recovery, fixed: true },
       ],
       names: { stroke: "contact", strokeEnd: "relax" },
     }, {
       start: "strokeStart", limb: props.hand === "left" ? "leftArm" : "rightArm",
       effector: { type: "held", prop: props.tool, site: "face" },
-      speed: props.contactSpeed, follow: props.follow,
+      speed: props.contactSpeed, follow: props.follow, throughTime: "strokeEnd",
     }, props.hand);
   }
 
@@ -699,7 +843,7 @@ export namespace AutoMovieMotionHumanSport {
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     delivery: Pick<
       IAutoMovieMotionHumanWeapon.IStrike<string>,
-      "start" | "limb" | "speed" | "follow" | "through" | "bend" | "windup" | "windupTime"
+      "start" | "limb" | "speed" | "follow" | "through" | "throughTime" | "bend" | "windup" | "windupTime"
     > & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
     facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 } = {
@@ -717,7 +861,6 @@ export namespace AutoMovieMotionHumanSport {
     const hit: IAutoMovieMotionHumanOperand<string>[] = [
       Weapon.strike({
         ...delivery, time: "stroke", end: "end",
-        ...(name === "header" ? {} : { throughTime: "strokeEnd" }),
         tracking: "live", outcome: { type: "land" },
         target: {
           type: "proportional", of: line, z: { radii: { [ball]: -1 } },
@@ -734,7 +877,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "hit", over: ["base"], chained: true }],
         policy: { decisive: "stroke" },
       },
@@ -751,7 +894,7 @@ export namespace AutoMovieMotionHumanSport {
       name: "chestTrap",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "enteredStanding", props: {} },
+        base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "trap", over: ["base"], chained: true }],
         policy: { decisive: "trap" },
       },
@@ -900,14 +1043,30 @@ export namespace AutoMovieMotionHumanSport {
   export type IRacket =
     | (IAutoMovieMotionHumanRacket.IPosition & IAddressLead)
     | (IAutoMovieMotionHumanRacket.ISplit & { hand: AutoMovieHumanSide })
+    | ICourtStroke
     | IRacketStroke;
 
-  /** Address the tool, split onto both feet or play a named racket stroke. */
+  /** A named stroke that brings its own footwork, swing and pace. */
+  export interface ICourtStroke extends courtStroke.IProps {
+    marks?: never;
+  }
+
+  /**
+   * Address the tool, split onto both feet or play a named racket stroke.
+   *
+   * A stroke is set at `ready`, goes forward from `strokeStart`, meets the ball at `stroke`,
+   * ends its follow-through at `strokeEnd` and leaves it at `relax`. The kind brings the
+   * whole stroke: where the ball is met, the way of the racket, the turn of the shoulders,
+   * the bend of the knees and the step. Marks of the author's own replace all of it.
+   *
+   * @param props The position, the split or the stroke, with the hand and the racket.
+   * @returns The action. A stroke is decided at `stroke`.
+   */
   export function racket(props: IRacket): IAutoMovieMotionHumanPlay {
     if ("address" in props)
       return address("racket", props, props.implement);
     if (props.kind === "splitStep") return splitStep(props);
-    return racketStroke(props);
+    return props.marks === undefined ? courtStroke(props) : racketStroke(props);
   }
 
   function address(
@@ -1029,7 +1188,7 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
-  /** Footwork and exact contact marks for a court stroke with or without a racket. */
+  /** Footwork and exact contact marks of the author's own for a court stroke. */
   export interface IRacketStroke extends Omit<IAutoMovieMotionHumanRacket.IStroke, "contactAt"> {
     hand: AutoMovieHumanSide;
     stance: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases">;
@@ -1090,7 +1249,7 @@ export namespace AutoMovieMotionHumanSport {
   export function relayPass(props: IRelay): IAutoMovieMotionHumanPlay {
     const { hand: side, partner, time, zone } = props;
     const receiving = props.role === "outgoing";
-    const other = receiving ? side : props.partnerHand ?? side;
+    const other = props.role === "outgoing" ? side : props.partnerHand;
     const palm = other === "left" ? "palmLeft" : "palmRight";
     const target: IAutoMovieMotionFrameTarget = receiving ? {
       type: "proportional", of: { type: "root" },
@@ -1129,13 +1288,10 @@ export namespace AutoMovieMotionHumanSport {
       const world = (position: IAutoMovieVector3): IAutoMovieMotionFrameTarget => ({
         type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       });
-      pass.push({
-        type: "stayBetween",
-        props: {
-          target: !receiving && props.baton !== undefined ? { type: "root", entity: props.baton } : target,
-          from: world(zone.from), to: world(zone.to), time: "pass",
-        },
-      });
+      pass.push(Clearance.stayBetween({
+        target: !receiving && props.baton !== undefined ? { type: "root", entity: props.baton } : target,
+        from: world(zone.from), to: world(zone.to), time: "pass",
+      }));
     }
     if (!receiving && props.baton !== undefined)
       pass.push(Custody.transfer({
@@ -1144,7 +1300,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name: "relayPass",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.entered(),
         parts: [{ type: "inputs", name: "pass", over: ["base"], chained: true }],
         policy: { decisive: "pass" },
       },
@@ -1162,6 +1318,22 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
+  /** How low a fielder squats: the bend of both knees and the lean of the trunk, in degrees. */
+  export interface IFieldingCrouch {
+    knee: number;
+    pitch: number;
+  }
+
+  /**
+   * The two squats of the field: a catcher's full one on raised heels and an infielder's
+   * parallel one on flat heels. The knees are Escamilla's (2001), and the trunks those of
+   * Endo, Miura and Sakamoto (2020) and of Kasahara et al. (2024).
+   */
+  export const FIELDING_CROUCHES = {
+    catcherCrouch: { knee: 150, pitch: 32.9 },
+    groundBall: { knee: 100, pitch: 34.7 },
+  } as const satisfies Record<"catcherCrouch" | "groundBall", IFieldingCrouch>;
+
   /** A supplied address, or the descent into a fielding position. */
   export type IBaseball =
     | (IAutoMovieMotionHumanBaseball.IBattingStance & IAddressLead)
@@ -1171,17 +1343,21 @@ export namespace AutoMovieMotionHumanSport {
           | { grounder: Throwing.IGrounder["grounder"] }
           | { grounder?: never; diameter: number }
         ))
-    ) & { throwing: AutoMovieHumanSide; set: number });
+    ) & {
+      throwing: AutoMovieHumanSide;
+      /** Seconds down into the position. */
+      set: number;
+      /** The squat; that of the position in {@link FIELDING_CROUCHES} when absent. */
+      crouch?: IFieldingCrouch;
+    });
 
   /** Keep the glove opposite the throwing hand and the stance down until relax. */
   export function baseball(props: IBaseball): IAutoMovieMotionHumanPlay {
     if (props.kind === "battingStance") return address("baseball", props, props.bat);
     const { throwing, set, hold, relax = set, manner } = props;
     const side = throwing === "left" ? "right" : "left";
-    // IAutoMovieMotionHumanBaseball cites Escamilla (2001), Endo et al. (2020) and Kasahara et al. (2024).
     const catcher = props.kind === "catcherCrouch";
-    const knee = catcher ? 150 : 100;
-    const pitch = catcher ? 32.9 : 34.7;
+    const { knee, pitch } = props.crouch ?? FIELDING_CROUCHES[props.kind];
     if (!catcher && props.grounder !== undefined)
       return {
         ...Throwing.fieldGrounder({ side, set, hold, relax, knee, pitch, grounder: props.grounder }),
@@ -1204,7 +1380,7 @@ export namespace AutoMovieMotionHumanSport {
     return {
       name: "baseball",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        type: "human", timing: { type: "input" }, base: Base.enteredStanding(),
         parts: [{ type: "inputs", name: "field", over: ["base"], chained: true }],
         policy: { decisive: "ready" },
       },

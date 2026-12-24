@@ -31,7 +31,6 @@ export type * from "./IAutoMoviePlacedContinuityStepProps";
 export type * from "./IAutoMoviePlacedContinuityTransformObservationMissing";
 export type * from "./IAutoMoviePlacedContinuityTransformObservationPresent";
 export type * from "./IAutoMoviePlacedContinuityTransformProps";
-export type * from "./IAutoMovieRouteAttempt";
 export type * from "./IAutoMovieSceneCollision";
 export type * from "./IAutoMovieSceneEnvironmentUse";
 export type * from "./IAutoMovieSurfaceGraphicImageUse";

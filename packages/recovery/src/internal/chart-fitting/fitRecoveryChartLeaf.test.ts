@@ -33,12 +33,12 @@ describe("fitRecoveryChartLeaf", (): void => {
     maxRefinements: 0,
   };
 
-  test("reproduces the plane with a qualified collar of nine patches and its exact area", (): void => {
+  test("reproduces the plane with a qualified collar of four patches and its exact area", (): void => {
     const result = fitRecoveryChartLeaf(input);
     assert.ok(result.success);
     const fitted = result.value;
     assert.ok(fitted.qualified, fitted.joint.diagnostics.join("\n"));
-    assert.equal(fitted.patches.length, 9);
+    assert.equal(fitted.patches.length, 4);
     // A bicubic surface reproduces an affine map exactly: every control stays on z = 0.
     for (const control of fitted.controlsMm) assert.ok(Math.abs(control[2]) <= 1e-9);
     assert.equal(fitted.areaObservation.sourceAreaMm2, 10_000);
@@ -47,11 +47,45 @@ describe("fitRecoveryChartLeaf", (): void => {
   });
 
   test("refuses a collar larger than the patch budget", (): void => {
-    const result = fitRecoveryChartLeaf({ ...input, maxPatches: 8 });
+    const result = fitRecoveryChartLeaf({ ...input, maxPatches: 3 });
     assert.ok(!result.success);
     assert.equal(result.value, null);
     assert.equal(result.errors[0]?.path, "$input.maxPatches");
     assert.match(result.errors[0]!.reason, /exceeds maxLeaves/u);
+  });
+
+  test("rests the cells whose data determine no more controls and names them", (): void => {
+    // The data reach 60 mm of the 100 mm square and fold at 55 mm. Halved cells
+    // beyond 75 mm would hold no observation at all.
+    const count: number = 12;
+    const line: number[] = Array.from({ length: count + 1 }, (_, i) => i);
+    const id = (i: number, j: number): number => j * (count + 1) + i;
+    const place = (i: number, j: number): [number, number] => [(60 * i) / count, (100 * j) / count];
+    const result = fitRecoveryChartLeaf({
+      ...input,
+      verticesMm: line.flatMap((j) => line.map((i): AutoMovieVector3Tuple => {
+        const [x, y] = place(i, j);
+        return [x, y, Math.max(0, x - 55) * Math.sin((Math.PI * y) / 100)];
+      })),
+      parameters: line.flatMap((j) => line.map((i) => place(i, j).map((x) => x / 100))),
+      triangles: line.slice(1).flatMap((j) => line.slice(1).flatMap((i): [number, number, number][] => [
+        [id(i - 1, j - 1), id(i, j - 1), id(i, j)],
+        [id(i - 1, j - 1), id(i, j), id(i - 1, j)],
+      ])),
+      toleranceMm: 0.2,
+      maxPatches: 200,
+      maxIterations: 20_000,
+      maxObservationRows: undefined,
+      maxRefinements: undefined,
+    });
+    assert.ok(result.success);
+    const { joint, refinement, qualified } = result.value;
+    assert.equal(qualified, false);
+    assert.equal(joint.observationRank, joint.unknownControls);
+    assert.deepEqual(
+      refinement.unresolved.map(({ leaf, reason }) => [leaf, reason]).sort(),
+      [["corner.bottom-right", "observations"], ["corner.top-right", "observations"]],
+    );
   });
 
   test("retains a point fit and the observed area when the quadrature budget refuses", (): void => {

@@ -1,38 +1,57 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieMotionFlightImpact as Impact,
+  IAutoMovieMotionFlightLaunch as Launch,
+  IAutoMovieMotionFlightPlane as Plane,
   IAutoMovieMotionFlightReader as Flight,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieProjectileState as State,
 } from "@automovie/interface";
 
-/** Isolate the unique descending level crossing on a leg certified by prepareDragSweep. */
+/**
+ * Isolate the one approaching contact of a dragged sphere with a still plane.
+ *
+ * The speed along the unit normal obeys `s' = g.n - k |v| s`. Where the plane
+ * bears against gravity `g.n < 0`, so `s` never turns positive once it is
+ * negative and the sphere meets the plane from above at most once.
+ *
+ * @param gap The clearance at the start when the caller knows it exactly, such
+ *   as zero after a contact.
+ */
 export function prepareDragLanding(
+  { radius }: Pick<Launch, "radius">,
   arc: Flight,
-  id: string,
-  centre: number,
-  gap: number,
-  normal: Vector,
+  plane: Pick<Plane, "id" | "point" | "normal">,
+  gap?: number,
 ): Impact | null | string {
-  if (gap < 0) return "The sphere already penetrates the plane at launch.";
+  const { id, point, normal } = plane;
+  function clearance(state: State): number {
+    return V.dot(V.subtract(state.position, point), normal) - radius;
+  }
+  function meet(time: number, before: State): Impact {
+    return { id, normal, time, before, point: V.addScaled(before.position, normal, -radius) };
+  }
   const { start, end } = arc.interval;
-  const initial = arc.at(start);
-  if (gap === 0 && initial.velocity.y < 0)
-    return { id, normal, time: start, before: initial, point: initial.position };
-  const last = arc.at(end);
-  if (last.position.y > centre || last.velocity.y >= 0) return null;
+  const initial: State = arc.at(start);
+  const entered: number = gap ?? clearance(initial);
+  if (entered < 0) return "The sphere already penetrates the plane at launch.";
+  if (entered === 0 && V.dot(initial.velocity, normal) < 0) return meet(start, initial);
+  const last: State = arc.at(end);
+  const left: number = clearance(last);
+  if (left > 0 || V.dot(last.velocity, normal) >= 0) return null;
   let low: number = start;
   let high: number = end;
-  let clear: boolean = gap > 0;
+  let clear: boolean = entered > 0;
   for (;;) {
     const middle: number = low + (high - low) / 2;
     if (middle <= low || middle >= high) break;
-    const { position, velocity } = arc.at(middle);
-    if (position.y > centre || velocity.y > 0) {
-      clear ||= position.y > centre;
+    const state: State = arc.at(middle);
+    const above: boolean = clearance(state) > 0;
+    if (above || V.dot(state.velocity, normal) > 0) {
+      clear ||= above;
       low = middle;
     } else high = middle;
   }
-  if (!clear || (high === end && last.position.y < centre))
+  if (!clear || (high === end && left < 0))
     return "The film clock cannot separate departure, impact and the endpoint.";
-  const before = arc.at(high);
-  return { id, normal, time: high, before, point: before.position };
+  return meet(high, arc.at(high));
 }

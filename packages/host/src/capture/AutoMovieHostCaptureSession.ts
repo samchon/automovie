@@ -156,7 +156,8 @@ export namespace AutoMovieHostCaptureSession {
     env: Readonly<Record<string, string | undefined>>;
 
     /**
-     * The time each page or draw operation may take, in milliseconds.
+     * How long the page may be silent in one page or draw operation, in
+     * milliseconds. Each progress report of the page starts it again.
      *
      * Defaults to 120,000.
      */
@@ -175,8 +176,8 @@ export namespace AutoMovieHostCaptureSession {
     /** Read the resolved SDK fingerprint for this capture. */
     sdkIdentity?: () => Promise<string>;
 
-    /** Native beauty samples per side, defaulting to two. */
-    supersample?: 1 | 2;
+    /** Beauty samples per side of a pixel, a whole number; two when absent. */
+    supersample?: number;
 
     /** Receive capture activity. The observer must return normally. */
     observe?: Observer;

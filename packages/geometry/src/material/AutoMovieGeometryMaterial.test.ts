@@ -1,8 +1,23 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieColor, IAutoMovieProceduralSurface, IAutoMovieSampleProceduralSurface, IAutoMovieSampleProceduralSurfaceObject } from "@automovie/interface";
+import type { IAutoMovieColor, IAutoMovieProceduralPattern, IAutoMovieSampleProceduralSurface, IAutoMovieSampleProceduralSurfaceObject, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryMaterial } from "./AutoMovieGeometryMaterial";
+import { AutoMovieGeometryProceduralPattern } from "./AutoMovieGeometryProceduralPattern";
+
+const AXIS: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const FRACTAL: IAutoMovieProceduralPattern.IFractal = { layer: 1, octaves: 4, lacunarity: 2, gain: 0.5 };
+
+/** The patterns the builders give, by the material they were made for. */
+const PATTERNS = {
+  wood: AutoMovieGeometryProceduralPattern.rings({ ...FRACTAL, axis: AXIS, amplitude: 0.3, wander: 4 }),
+  stone: AutoMovieGeometryProceduralPattern.joints({ ...FRACTAL, layer: 16, share: 0.25 }),
+  plaster: AutoMovieGeometryProceduralPattern.fractal(FRACTAL),
+  fabric: AutoMovieGeometryProceduralPattern.weave({ axis: AXIS, jitter: 0.2, layer: 32 }),
+  brushedMetal: AutoMovieGeometryProceduralPattern.fractal({ ...FRACTAL, stretch: { axis: AXIS, ratio: 100 } }),
+} satisfies Record<string, IAutoMovieProceduralPattern>;
+type Kind = keyof typeof PATTERNS;
+const KINDS = Object.keys(PATTERNS) as Kind[];
 
 test("matches the authored PCG3D reference words and normalized sample", (): void => {
   const words: [number, number, number] = AutoMovieGeometryMaterial.pcg3d(
@@ -39,19 +54,9 @@ test("matches the authored PCG3D reference words and normalized sample", (): voi
 });
 
 describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
-  /** Every procedural kind. */
-  const KINDS: readonly IAutoMovieProceduralSurface["kind"][] = [
-    "wood",
-    "stone",
-    "plaster",
-    "clay",
-    "fabric",
-    "brushedMetal",
-  ];
-
   /** A surface of a kind with fixed colours, roughness and relief. */
   function make(
-    kind: IAutoMovieProceduralSurface["kind"],
+    kind: Kind,
     scale: number,
     seed: number,
   ): IAutoMovieSampleProceduralSurface.IObjectSurface {
@@ -65,15 +70,12 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
       };
     }
     return {
-      kind,
+      pattern: PATTERNS[kind],
       seed,
       scale,
       colors: [color(0.1, 0.05, 0.02), color(0.6, 0.4, 0.25)],
       roughness: { atZero: 0.4, atOne: 0.8 },
       relief: 0.002,
-      ...(kind === "wood" || kind === "fabric" || kind === "brushedMetal"
-        ? { axis: { x: 0, y: 1, z: 0 } }
-        : {}),
     };
   }
 
@@ -198,7 +200,7 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
       for (let j: number = -3; j <= 3; ++j) {
         const p: [number, number, number] = feature(i, j, 0);
         zeroAtFeatures &&=
-          AutoMovieGeometryMaterial.proceduralCells(seed, ...p)[0] < 1e-12;
+          AutoMovieGeometryMaterial.proceduralCells(seed, 16, ...p)[0] < 1e-12;
         const q: [number, number, number] = feature(i + 1, j, 0);
         const m: [number, number, number] = [
           (p[0] + q[0]) / 2,
@@ -225,7 +227,7 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
         ++midpoints;
         pair ??= [p, q];
         const [f1, f2]: [number, number] =
-          AutoMovieGeometryMaterial.proceduralCells(seed, ...m);
+          AutoMovieGeometryMaterial.proceduralCells(seed, 16, ...m);
         zeroAtMidpoints &&= nclose(f2 - f1, 0, 1e-9);
       }
     assert.ok(zeroAtFeatures, "F1 is zero at every feature point");
@@ -251,7 +253,7 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
 
     // 5. Interpolation by the reported value.
     const clay: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
-      "clay",
+      "plaster",
       0.2,
       9,
     );
@@ -269,20 +271,43 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
   });
 });
 
-describe("AutoMovieGeometryMaterial procedural statistics", (): void => {
-  /** Every procedural kind. */
-  const KINDS: readonly IAutoMovieProceduralSurface["kind"][] = [
-    "wood",
-    "stone",
-    "plaster",
-    "clay",
-    "fabric",
-    "brushedMetal",
-  ];
+describe("AutoMovieGeometryMaterial procedural nodes", (): void => {
+  test("each node gives its value at the scaled point and the surface clamps the whole", (): void => {
+    const read = (pattern: IAutoMovieProceduralPattern, point: [number, number, number] = [3, 4, 0]): number =>
+      AutoMovieGeometryMaterial.proceduralPattern({ pattern, seed: 1, scale: 10 }, point);
+    const x: IAutoMovieProceduralPattern = { type: "coordinate", direction: { x: 1, y: 0, z: 0 } };
+    const y: IAutoMovieProceduralPattern = { type: "coordinate", direction: { x: 0, y: 1, z: 0 } };
+    assert.ok(nclose(read({ type: "sum", of: [x, y] }), 0.7, 1e-12));
+    assert.ok(nclose(read({ type: "product", of: [x, y] }), 0.12, 1e-12));
+    assert.ok(nclose(read({ type: "length", of: [x, y] }), 0.5, 1e-12));
+    assert.deepEqual([read({ type: "minimum", of: [x, y] }), read({ type: "maximum", of: [x, y] })], [0.3, 0.4]);
+    assert.ok(nclose(read({ type: "sine", of: x }), Math.sin(0.3), 1e-12));
+    assert.deepEqual([read({ type: "floor", of: x }, [19, 0, 0]), read({ type: "floor", of: x }, [9, 0, 0])], [1, 0]);
+    assert.deepEqual([read({ type: "constant", value: -2 }), read({ type: "constant", value: 5 })], [0, 1]);
+    const ramp: IAutoMovieProceduralPattern = { type: "ramp", of: x, keys: [{ at: 0.2, value: 1 }, { at: 0.4, value: 0 }, { at: 0.8, value: 0.5 }] };
+    assert.deepEqual([[0, 0, 0], [3, 0, 0], [6, 0, 0], [90, 0, 0]].map((point): number => Math.round(read(ramp, point as [number, number, number]) * 1e9) / 1e9), [1, 0.5, 0.25, 0.5]);
+  });
 
+  test("a random node holds one number in a lattice cube and another in the next", (): void => {
+    const pattern: IAutoMovieProceduralPattern = {
+      type: "random",
+      layer: 3,
+      at: {
+        x: { type: "coordinate", direction: { x: 1, y: 0, z: 0 } },
+        y: { type: "constant", value: 0 },
+        z: { type: "constant", value: 0 },
+      },
+    };
+    const read = (x: number): number => AutoMovieGeometryMaterial.proceduralPattern({ pattern, seed: 1, scale: 1 }, [x, 0, 0]);
+    assert.equal(read(0.1), read(0.9));
+    assert.notEqual(read(0.1), read(1.1));
+  });
+});
+
+describe("AutoMovieGeometryMaterial procedural statistics", (): void => {
   /** A surface of a kind with fixed colours, roughness and relief. */
   function make(
-    kind: IAutoMovieProceduralSurface["kind"],
+    kind: Kind,
     scale: number,
   ): IAutoMovieSampleProceduralSurface.IObjectSurface {
     function color(value: number): IAutoMovieColor {
@@ -295,15 +320,12 @@ describe("AutoMovieGeometryMaterial procedural statistics", (): void => {
       };
     }
     return {
-      kind,
+      pattern: PATTERNS[kind],
       seed: 21,
       scale,
       colors: [color(0.1), color(0.7)],
       roughness: { atZero: 0.3, atOne: 0.9 },
       relief: 0.001,
-      ...(kind === "wood" || kind === "fabric" || kind === "brushedMetal"
-        ? { axis: { x: 0, y: 1, z: 0 } }
-        : {}),
     };
   }
 
@@ -385,6 +407,7 @@ describe("AutoMovieGeometryMaterial procedural statistics", (): void => {
     for (let index: number = 0; index < 2000; ++index) {
       const value: number = AutoMovieGeometryMaterial.proceduralFractal(
         8,
+        FRACTAL,
         index * 0.173,
         index * 0.031,
         -index * 0.057,

@@ -94,8 +94,9 @@ export namespace AutoMovieArchetypeObstacle {
    * - `top`, `curb`, `lowerFace`: a concrete barrier's top width, its vertical
    *   curb and the height of its lower sloped face.
    * - `tube`, `spacing`: a crowd barrier's tube and its pickets' spacing.
-   * - `post`, `base`, `ropeDiameter`: a stanchion's post and base diameters and
-   *   the rope's.
+   * - `edge`: what a sandbag's long edges are cut back by.
+   * - `post`, `base`, `ropeDiameter`, `sag`: a stanchion's post and base
+   *   diameters, the rope's diameter and how far its middle hangs down.
    * - `mass`: kilograms; `massPerMetre`: a concrete barrier's, kilograms per
    *   metre of length.
    */
@@ -115,6 +116,8 @@ export namespace AutoMovieArchetypeObstacle {
     | "post"
     | "base"
     | "ropeDiameter"
+    | "edge"
+    | "sag"
     | "mass"
     | "massPerMetre";
   /** Each dimension's unit, which its band and any model's figure for it share. */

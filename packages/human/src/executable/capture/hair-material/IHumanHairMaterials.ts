@@ -1,15 +1,24 @@
 import type { AutoMovieHumanHairColor } from "@automovie/interface";
 import type * as THREE from "three";
 
-/** One capture's immutable borrowed surfaces and resident base-level pixel storage. */
+import type { IHumanHairAtlas } from "../../../internal/scalp-hair";
+
+/** One capture's immutable borrowed hair surfaces. */
 export interface IHumanHairMaterials {
   /**
-   * Borrow the cutout surface of hair cards. Omit the call for shaved or absent
-   * hair.
-   *
-   * @param seed Appearance seed that draws gray's white share, zero by default.
+   * Borrow the surface of a head of strands, which reads their vertex colours.
+   * Omit the call for shaved or absent hair.
    */
-  card(color: AutoMovieHumanHairColor, seed?: number): THREE.MeshPhysicalMaterial;
+  strands(color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial;
+
+  /**
+   * Make the surface of one atlas of cards, which the caller releases together
+   * with its two pictures by `dispose`.
+   */
+  cards(color: AutoMovieHumanHairColor, atlas: IHumanHairAtlas): {
+    readonly material: THREE.MeshPhysicalMaterial;
+    dispose(): void;
+  };
 
   /**
    * Borrow the opaque surface of one modelled strand, such as a lash. A mixture,
@@ -18,31 +27,13 @@ export interface IHumanHairMaterials {
   shaft(color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial;
 
   /**
-   * Retained raw RGBA bytes, excluding mip levels and any driver overhead.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly textureBytes: number;
-
-  /**
-   * Resident material variants, at most two per single colour, a gray shaft and
-   * one gray card per seed.
+   * Resident material variants, at most two per colour.
    *
    * @minimum 0
    * @multipleOf 1
    */
   readonly materialCount: number;
 
-  /**
-   * Lifetime card bakes including retired ones: the white strands and one gray
-   * mixture per seed.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly coverageBuilds: number;
-
-  /** Retire all borrowed surfaces and their shared textures. Repeat calls do nothing. */
+  /** Retire all borrowed surfaces. Repeat calls do nothing. */
   dispose(): void;
 }

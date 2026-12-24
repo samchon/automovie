@@ -129,7 +129,6 @@ describe("publishRecoveryAtlasObservation", (): void => {
       sourceFaces: [10, 11, 12, 13],
       sourceChart: "four-natural-side-disk",
       diskConstruction: { seam: null },
-      externalBoundaryAuthorityQualified: true,
       outcomes,
     };
     const records: object[] = [];
@@ -154,5 +153,51 @@ describe("publishRecoveryAtlasObservation", (): void => {
       representedSourceFaces: 4,
     });
     assert.equal(fitting.unsupported(), 0);
+  });
+
+  test("accepts a cut disk by the same rule as a natural rectangle", (): void => {
+    for (const sourceChart of ["four-natural-side-disk", "physical-arclength-four-arc-disk"]) {
+      const result = publishRecoveryAtlasObservation(context([
+        {
+          chart: {
+            name: "strip",
+            verticesMm: [...input.verticesMm],
+            triangles: input.triangles.map((t): [number, number, number] => [t[0], t[1], t[2]]),
+            physicalKeys: ["p0", "p1", "p2", "p3", "p4", "p5"],
+            sides: [[0, 1, 2], [2, 5], [3, 4, 5], [0, 3]],
+            insertions: [],
+          },
+          interval: 0,
+          beforeMm: 0,
+          afterMm: 1,
+          component: 3,
+          sourceFaces: [0, 1, 2, 3],
+          sourceChart,
+          diskConstruction: null,
+          outcomes: [],
+        },
+      ]));
+      // A flat strip is reproduced exactly by one bicubic chart.
+      assert.equal(result.geometry.sourceFit?.qualified, true);
+      assert.deepEqual(result.geometry.sourceFit?.unqualifiedPatches, []);
+      assert.deepEqual(result.charts.map((chart: object) => pick(chart, ["externalBoundaryAuthorityQualified"])), [{ externalBoundaryAuthorityQualified: true }]);
+    }
+  });
+
+  test("calls the coverage complete only when nothing was left out", (): void => {
+    const covered = {
+      ...context([]),
+      input: { ...input, levelsMm: [0, 1] },
+      representedFaces: new Set([0, 1, 2, 3]),
+      selection: { intervals: [0], windowMm: null, wholeSlabBoundsMm: null, excludedIntervals: 0 },
+    };
+    assert.deepEqual(pick(publishRecoveryAtlasObservation(covered).coverage, ["complete"]), { complete: true });
+    for (const lacking of [
+      { representedFaces: new Set([0, 1, 2]) },
+      { visitedIntervals: 0 },
+      { unsupportedCount: (): number => 1 },
+      { input: { ...covered.input, levelsMm: [0, 0.5] } },
+    ])
+      assert.deepEqual(pick(publishRecoveryAtlasObservation({ ...covered, ...lacking }).coverage, ["complete"]), { complete: false });
   });
 });

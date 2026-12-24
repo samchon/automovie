@@ -82,13 +82,15 @@ describe("DynamicAabbTree (btDbvt)", (): void => {
       const newLeaf: IDynamicAabbNode = updateDynamicAabbLeaf(
         tree,
         oldLeaf,
-        b.minX,
-        b.minY,
-        b.minZ,
-        b.maxX,
-        b.maxY,
-        b.maxZ,
-        0.05,
+        b,
+        {
+          minX: b.minX - 0.05,
+          minY: b.minY - 0.05,
+          minZ: b.minZ - 0.05,
+          maxX: b.maxX + 0.05,
+          maxY: b.maxY + 0.05,
+          maxZ: b.maxZ + 0.05,
+        },
       );
       if (i < 20) assert.strictEqual(newLeaf, oldLeaf);
       leaves[i] = newLeaf;

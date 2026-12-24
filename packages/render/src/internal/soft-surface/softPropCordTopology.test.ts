@@ -1,25 +1,32 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { CORD_RADIAL_SEGMENTS } from "./CORD_RADIAL_SEGMENTS";
-import { CORD_RING_SIZE } from "./CORD_RING_SIZE";
 import { softPropCordTopology } from "./softPropCordTopology";
 
 describe("softPropCordTopology", (): void => {
-  test("emits seam UVs and two triangles per radial quad across adjacent rings", (): void => {
-    const rings: number = 4;
-    const topology = softPropCordTopology(rings);
-    assert.equal(topology.ringCount, rings);
-    assert.equal(topology.uvs.length, rings * CORD_RING_SIZE * 2);
-    assert.equal(topology.indices.length, (rings - 1) * CORD_RADIAL_SEGMENTS * 6);
-    // First ring has u = 0, last ring has u = 1, and radial seam closes v from 0 to 1.
-    assert.equal(topology.uvs[0], 0);
-    assert.equal(topology.uvs[1], 0);
-    assert.equal(topology.uvs[(CORD_RING_SIZE - 1) * 2 + 1], 1);
-    assert.equal(topology.uvs[(rings - 1) * CORD_RING_SIZE * 2], 1);
-    // First quad connects ring 0 side 0 -> ring 1 side 0 -> ring 0 side 1.
-    assert.deepEqual(topology.indices.slice(0, 6), [
-      0, CORD_RING_SIZE, 1,
-      CORD_RING_SIZE, CORD_RING_SIZE + 1, 1,
-    ]);
+  test("joins the rings and closes the ends of an open cord with every edge used twice", (): void => {
+    const [rings, sides]: [number, number] = [4, 5];
+    const { indices } = softPropCordTopology(rings, sides, false);
+    assert.equal(indices.length, 3 * (2 * (rings - 1) * sides + 2 * (sides - 2)));
+    // The seam and the ends repeat vertices of the rings; weld them and count edges.
+    const weld = (vertex: number): number => {
+      const body: number = rings * (sides + 1);
+      if (vertex >= body + sides) return (rings - 1) * sides + (vertex - body - sides);
+      if (vertex >= body) return vertex - body;
+      return Math.floor(vertex / (sides + 1)) * sides + ((vertex % (sides + 1)) % sides);
+    };
+    const edges: Map<string, number> = new Map();
+    for (let i: number = 0; i < indices.length; i += 3)
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: string = `${weld(indices[i + k]!)}>${weld(indices[i + ((k + 1) % 3)]!)}`;
+        edges.set(edge, (edges.get(edge) ?? 0) + 1);
+      }
+    for (const [edge, count] of edges) {
+      assert.equal(count, 1);
+      assert.ok(edges.has(edge.split(">").reverse().join(">")), edge);
+    }
+  });
+
+  test("leaves a ring without ends", (): void => {
+    assert.equal(softPropCordTopology(4, 5, true).indices.length, 3 * 2 * 3 * 5);
   });
 });

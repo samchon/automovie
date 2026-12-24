@@ -1,84 +1,81 @@
+import type { IPhotoControlErrors } from "../IPhotoControlErrors";
+import type { IPhotoFit } from "../IPhotoFit";
+import { selectPhotoErrors } from "../selectPhotoErrors";
 import type { IPhotoModel } from "./IPhotoModel";
-import { CONTROLS, FEATURES, LEVELS } from "./dimensions";
 import { solveWeights } from "./solveWeights";
 
-/** Retain only the two complete view projections, never a photo or its partial mask. */
+type Weights = number[][] | null;
+
+/** Retain only the projections of complete tested view sets, never a photo or its partial mask. */
 export function preparePhotoPredictor(
-  model: IPhotoModel,
+  fit: IPhotoFit,
 ): (inputs: (number | null)[][]) => Promise<(number[] | null)[]> {
-  let front: Weights | undefined;
-  let paired: Weights | undefined;
-  const bias = model.intercept.map(Math.fround);
+  const { model, levels, views, penalty } = fit;
+  const complete: Map<string, number[]> = new Map(
+    fit.errors.map((row: IPhotoControlErrors): [string, number[]] => {
+      const columns: number[] = model.mean.flatMap((_: number, j: number): number[] =>
+        row.views.includes(views[Math.floor(j / levels.length)]!) ? [j] : []);
+      return [columns.join(), columns];
+    }),
+  );
+  const kept: Map<string, Weights> = new Map();
   return (inputs: (number | null)[][]): Promise<(number[] | null)[]> =>
     Promise.resolve(
-      project(model, inputs, bias, (columns: number[]): Weights => {
-        if (columns.length === FEATURES) {
-          if (paired === undefined) paired = projection(model, columns);
-          return paired;
+      project(fit, inputs, (key: string, columns: number[]): Weights => {
+        if (!complete.has(key)) return projection(model, columns, penalty);
+        let weights: Weights | undefined = kept.get(key);
+        if (weights === undefined) {
+          weights = projection(model, columns, penalty);
+          kept.set(key, weights);
         }
-        if (columns.length === LEVELS && columns[LEVELS - 1] === LEVELS - 1) {
-          if (front === undefined) front = projection(model, columns);
-          return front;
-        }
-        return projection(model, columns);
+        return weights;
       }),
     );
 }
 
-type Weights = number[][] | null;
-
-function projection(model: IPhotoModel, columns: number[]): Weights {
-  return solveWeights(model, columns)?.map((axis) => axis.map(Math.fround)) ??
+function projection(model: IPhotoModel, columns: number[], penalty: number): Weights {
+  return solveWeights(model, columns, penalty)?.map((axis: number[]): number[] => axis.map(Math.fround)) ??
     null;
 }
 
 function project(
-  model: IPhotoModel,
+  fit: IPhotoFit,
   inputs: (number | null)[][],
-  bias: number[],
-  select: (columns: number[]) => Weights,
+  select: (key: string, columns: number[]) => Weights,
 ): (number[] | null)[] {
-  const result: (number[] | null)[] = new Array(inputs.length).fill(null);
-  const projections = new Map<number, Weights>();
-  for (let i = 0; i < inputs.length; ++i) {
-    const row: (number | null)[] = inputs[i];
-    if (row.length !== FEATURES) continue;
-    let mask: number = 0;
-    let front: number = 0;
+  const { model, controls } = fit;
+  const bias: number[] = model.intercept.map(Math.fround);
+  const projections: Map<string, Weights> = new Map();
+  return inputs.map((row: (number | null)[]): number[] | null => {
+    if (row.length !== model.mean.length || selectPhotoErrors(fit, row) === null) return null;
+    const columns: number[] = [];
     const values: number[] = [];
-    for (let j = 0; j < FEATURES; ++j) {
-      const x: number | null = row[j];
+    for (const [j, x] of row.entries()) {
       if (x === null) continue;
       const width: number = Math.fround(x);
-      const z: number = Math.fround((x - model.mean[j]) / model.scale[j]);
+      const z: number = Math.fround((x - model.mean[j]!) / model.scale[j]!);
       // Detects float32 conversion or standardization overflow.
-      if (width <= 0 || width === Infinity || Math.abs(z) === Infinity) {
-        mask = 0;
-        break;
-      }
-      if (j < LEVELS) ++front;
-      mask |= 1 << j;
+      if (width <= 0 || width === Infinity || Math.abs(z) === Infinity) return null;
+      columns.push(j);
       values.push(z);
     }
-    if (mask === 0 || front < CONTROLS) continue;
-    let weights = projections.get(mask);
+    const key: string = columns.join();
+    let weights: Weights | undefined = projections.get(key);
     if (weights === undefined) {
-      const columns: number[] = [];
-      for (let j = 0; j < FEATURES; ++j) if (mask & (1 << j)) columns.push(j);
-      weights = select(columns);
-      projections.set(mask, weights);
+      weights = select(key, columns);
+      projections.set(key, weights);
     }
-    if (!weights) continue;
-    // All 28 inputs fit in one TFJS CPU matMul block. Accumulate in double
+    if (!weights) return null;
+    // The inputs fit in one TFJS CPU matMul block. Accumulate in double
     // precision and round at the matMul and add tensor boundaries.
-    const fitted = weights.map((axis, j) => {
-      let sum = 0;
-      for (let k = 0; k < values.length; ++k) sum += axis[k] * values[k];
-      return Math.fround(Math.fround(sum) + bias[j]);
+    const fitted: number[] = weights.map((axis: number[], i: number): number => {
+      let sum: number = 0;
+      for (let k: number = 0; k < values.length; ++k) sum += axis[k]! * values[k]!;
+      return Math.fround(Math.fround(sum) + bias[i]!);
     });
     // Detects float32 matMul accumulation overflow.
-    if (fitted.every((value: number): boolean => Math.abs(value) !== Infinity))
-      result[i] = fitted.map((value) => Math.max(0, Math.min(1, value)));
-  }
-  return result;
+    if (!fitted.every((value: number): boolean => Math.abs(value) !== Infinity)) return null;
+    return fitted.map((value: number, i: number): number =>
+      Math.max(controls[i]!.minimum, Math.min(controls[i]!.maximum, value)));
+  });
 }

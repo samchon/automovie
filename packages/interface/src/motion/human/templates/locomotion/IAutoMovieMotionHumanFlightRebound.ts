@@ -4,6 +4,9 @@
  * Bind the same launch to every push and flight of a bout. Each flight rises by
  * `push` above the share of the height it fell from, and no higher than `apex`.
  * A body that starts standing on the support rises by `push` alone.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFlightRebound {
   /** The variant's tag. */

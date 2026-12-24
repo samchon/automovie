@@ -8,6 +8,10 @@
  * Motor Control of Human Movement, 4th ed., ch. 4. Every field is a finite
  * positive number; producers validate it. The record holds no pose, identity or
  * skeleton reference.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieBodyMeasure {
   /** Floor to vertex, metres. */

@@ -18,6 +18,7 @@ import type {
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../operations/AutoMovieGeometryKinematicsOperations";
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
+import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
@@ -115,9 +116,12 @@ function miss(
   };
 }
 
-/** An admitted swivel stands within the joints' 0.01 degree tolerance. */
+/**
+ * An admitted swivel stands within the joints' allowance. Each of the root's three
+ * angles swings the end, 1.55 m away at most, by that much, and each hinge turns it.
+ */
 function meets(of: { distance: number; rotation: number }): boolean {
-  return of.distance < 1e-3 && of.rotation < 0.05;
+  return of.distance < 3 * 1.55 * ROM_TOLERANCE * Math.PI / 180 && of.rotation < 5 * ROM_TOLERANCE;
 }
 
 /** A swept swivel counts only where no joint leaves its range at all. */

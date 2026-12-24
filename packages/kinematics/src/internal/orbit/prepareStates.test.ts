@@ -17,7 +17,7 @@ test("the staged launch prepares its burns once and reads arbitrary times withou
   const clock = prepareEntityClock({ type: "entity", course });
   assert.ok(clock);
   const setup = reads;
-  const body = bindEntity(clock, null)!;
+  const body = bindEntity({ ...clock, ascent: structuredClone(clock.ascent) }, null)!;
   assert.equal(body.root!(1).position.x, 0);
   assert.ok(body.root!(4).position.x > 0);
   assert.ok(Math.abs(clock.end - 0.25 - 100 * 100 * 9.80665 / 20000) < 1e-12);

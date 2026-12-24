@@ -6,6 +6,9 @@ import type { AutoMovieHumanoidRegion } from "../../../../skeleton/AutoMovieHuma
  * chest or neck, the other hand presents a held weapon at the hostage's head or
  * throat, and the pair walks backward together. The hostage performs
  * `held`, which reads the hold by its anchor and steps with the holder.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHostageHold {
   /** Where the holding arm lies across the hostage. */

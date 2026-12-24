@@ -3,6 +3,7 @@ import type {
   IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieResult,
 } from "../..";
+import type { IAutoMovieRecoveryRefusal } from "../chart/IAutoMovieRecoveryRefusal";
 
 /**
  * Independent ownership, observation and realization status for one analytic
@@ -30,6 +31,12 @@ export interface IAutoMovieRecoveryAnalyticReport {
 
   /** Admission or engine causes retained for this domain. */
   diagnostics: string[];
+
+  /**
+   * Why the domain was refused, each cause with a code for a program to branch
+   * on. Empty for an admitted domain.
+   */
+  refusals: IAutoMovieRecoveryRefusal[];
 
   /** Retained triangle intervals and generating patch bounds. */
   primitiveRanges: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange[];

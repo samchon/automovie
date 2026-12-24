@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { statelessFilm } from "../compiler-services/statelessFilm";
+import { SHADOW_FILTERS } from "../environment-lighting/SHADOW_FILTERS";
 
 /**
  * Measure one caller-supplied compiled shot against an explicitly supplied
@@ -85,7 +86,12 @@ export function assessRenderBudget(
       };
     const mask: IAutoMovieSemanticMask = derived.value;
     const measured: ReturnType<IAutoMovieCompilerFilm["inventory"]> =
-      statelessFilm().inventory({ subject, mask, settings: props.settings });
+      statelessFilm().inventory({
+          subject,
+          mask,
+          settings: props.settings,
+          capabilities: { shadowFilters: SHADOW_FILTERS },
+        });
     const warnings = [
       ...(derived.warnings ?? []),
       ...(measured.warnings ?? []),

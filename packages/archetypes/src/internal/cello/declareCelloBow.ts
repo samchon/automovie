@@ -4,27 +4,45 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { CELLO_BOW_BUILD } from "./CELLO_BOW_BUILD";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
 
-/** A cello bow lying along `X`, hair down and the frog at `-X`. */
+const WOOD = "#4a1f0c";
+
+/** Turns a round part's own `+Y` to the model's `+X`. */
+const ALONG = { z: -90 } as const;
+
+/**
+ * A cello bow lying along `X`, hair down and the frog at `-X`, its end screw
+ * behind the frog. The hair runs from the frog to the tip's head.
+ */
 export function declareCelloBow(
-  params: AutoMovieArchetypeCello.IParams,
+  params: AutoMovieArchetypeCello.IBowParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
-  const length = { dimension: "length" } as const;
-  const stickDiameter = { dimension: "stickDiameter" } as const;
-  const hairDrop = { dimension: "hairDrop" } as const;
-  const frogLength = { dimension: "frogLength" } as const;
-  const mass = { dimension: "mass" } as const;
-  const front = mul(0.5, length);
-  const back = mul(-0.5, length);
-  const thin = mul(0.2, stickDiameter);
-  const hairLength = sub(length, frogLength);
+  const build = { ...CELLO_BOW_BUILD, ...params.build };
+  const length = quantity<Dimension>("length");
+  const stickDiameter = quantity<Dimension>("stickDiameter");
+  const hairDrop = quantity<Dimension>("hairDrop");
+  const frogLength = quantity<Dimension>("frogLength");
+  const front = scaled(0.5, length);
+  const back = scaled(-0.5, length);
+  const screw = scaled(build.screw.length, frogLength);
+  const frogX = sum(back, screw);
+  const hairX = sum(frogX, frogLength);
+  const headWidth = scaled(build.head, stickDiameter);
+  const hairLength = difference(difference(front, headWidth), hairX);
+  const thin = scaled(build.hair.thick, stickDiameter);
+  const axisY = sum(hairDrop, scaled(0.5, stickDiameter));
   return {
     type: "model",
     location: params.location,
@@ -33,16 +51,77 @@ export function declareCelloBow(
     draw,
     stands: true,
     parts: [
-      roundPart("stick", mul(0.5, stickDiameter), length, "#4a1f0c"),
-      boxPart("hair", hairLength, thin, stickDiameter, "#e8e4d6"),
-      boxPart("frog", frogLength, hairDrop, stickDiameter, "#17110d"),
-      boxPart("tipHead", stickDiameter, hairDrop, stickDiameter, "#e9e9ec"),
+      {
+        id: "stick",
+        shape: {
+          type: "tube",
+          segments: 16,
+          stations: [
+            { y: 0, outer: scaled(0.5, stickDiameter) },
+            {
+              y: difference(length, screw),
+              outer: scaled(build.taper / 2, stickDiameter),
+            },
+          ],
+        },
+        color: WOOD,
+      },
+      roundPart("screw", scaled(0.45, stickDiameter), screw, "#b9bcc2"),
+      roundPart(
+        "winding",
+        scaled(build.winding.thick / 2, stickDiameter),
+        scaled(build.winding.length, frogLength),
+        "#2b2b2e",
+        scaled(0.48, stickDiameter),
+      ),
+      boxPart(
+        "hair",
+        hairLength,
+        thin,
+        scaled(build.hair.wide, stickDiameter),
+        "#e8e4d6",
+      ),
+      bevelledBlock(
+        "frog",
+        { x: frogLength, y: hairDrop, z: scaled(1.2, stickDiameter) },
+        scaled(0.12, stickDiameter),
+        "#17110d",
+      ),
+      bevelledBlock(
+        "tipHead",
+        {
+          x: headWidth,
+          y: sum(hairDrop, scaled(0.3, stickDiameter)),
+          z: stickDiameter,
+        },
+        scaled(0.12, stickDiameter),
+        "#e9e9ec",
+      ),
     ],
     connections: [
-      placeAt("stick", { x: back, y: add(hairDrop, mul(0.5, stickDiameter)) }, undefined, { z: -90 }),
-      placeAt("hair", { x: add(back, frogLength) }, { x: "min", y: "min" }),
-      placeAt("frog", { x: back }, { x: "min", y: "min" }),
+      placeAt("stick", { x: frogX, y: axisY }, undefined, ALONG),
+      placeAt("screw", { x: back, y: axisY }, undefined, ALONG),
+      placeAt("winding", { x: hairX, y: axisY }, undefined, ALONG),
+      placeAt("hair", { x: hairX }, { x: "min", y: "min" }),
+      placeAt("frog", { x: frogX }, { x: "min", y: "min" }),
       placeAt("tipHead", { x: front }, { x: "max", y: "min" }),
+    ],
+    joints: [
+      {
+        // @todo No engine function tightens hair. Once one can, the screw draws the
+        // frog back and the hair straight.
+        id: "screwTurn",
+        kind: "knob",
+        at: {
+          part: "screw",
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: build.screw.turn,
+        reverse: build.screw.turn,
+        carries: ["screw"],
+        rides: null,
+      },
     ],
     sites: [
       {
@@ -54,7 +133,7 @@ export function declareCelloBow(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
-        aperture: add(hairDrop, stickDiameter),
+        aperture: sum(hairDrop, stickDiameter),
         length: frogLength,
       },
       {
@@ -63,12 +142,31 @@ export function declareCelloBow(
         symmetry: "none",
         at: {
           part: "hair",
+          align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
         aperture: thin,
         length: hairLength,
       },
+      ...(
+        [
+          ["hairFrog", "min"],
+          ["hairTip", "max"],
+        ] as const
+      ).map(
+        ([id, x]) =>
+          ({
+            id,
+            kind: "surface",
+            symmetry: "round",
+            at: {
+              part: "hair",
+              align: { x, y: "min" },
+              facing: { out: { x: 0, y: -1, z: 0 }, along: "x" },
+            },
+          }) as const,
+      ),
       {
         id: "tip",
         kind: "socket",
@@ -80,6 +178,6 @@ export function declareCelloBow(
         },
       },
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

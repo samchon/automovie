@@ -7,6 +7,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * The walk underneath owns the steps, the root and the other arm. The
  * independently planned animal prop owns its articulated lead frame. Stage
  * the two paths on the same clock within reach of the site.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLeadAnimal {
   /** The animal prop's subject id in the performance. */

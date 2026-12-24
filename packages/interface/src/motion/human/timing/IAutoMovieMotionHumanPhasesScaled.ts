@@ -2,6 +2,10 @@
  * A phase whose length scales with the performer's size by dynamic
  * similarity: `seconds × sqrt(measure / reference)`, so a larger body moves
  * slower in the same proportion (Froude scaling, Alexander 1984).
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPhasesScaled {
   /** The variant's tag. */

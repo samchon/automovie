@@ -24,13 +24,13 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  *
  * A channel turns the jaw joint (`IAutoMovieModel.expressionJoints`), and the
  * skin blends that turn by each vertex's jaw weight `w`. The face should move
- * instead as MetaHuman's jaw moves, the turn and its slide blended the same
- * way, plus the soft tissue `S`, what MakeHuman's target of the channel moves
+ * instead as the mandible moves, its turn and its slide blended the same way,
+ * plus the soft tissue `S`, what MakeHuman's target of the channel moves
  * beyond its own jaw's motion:
  *
  * `P(v) = B(M, w)(v) + S(v)`, `S(v) = T(v) - (B(H, w)(v) - v)`
  *
- * for MetaHuman's motion `M`, MakeHuman's jaw motion `H` fitted on HM08's
+ * for the jaw rig's motion `M`, MakeHuman's jaw motion `H` fitted on HM08's
  * lower teeth (`fitHumanFaceUnitJaw`), the shift `T` carried from HM08
  * (`faceunits01`, `carryHumanFaceUnits`) and the skin's blend `B` of a motion
  * with the identity: the dual quaternion blend, or the linear one.
@@ -538,7 +538,7 @@ export function prepareHumanJawTargets(
   let oralTransferApplies: number = 0;
   let shapeCalls: number = 0;
   const rest: ArrayLike<number> = input.restPositions ?? positions;
-  const { liningField, rimSides, mouth, lipContact }: typeof input = input;
+  const { liningField, rimSides, lipSides, mouth, lipContact }: typeof input = input;
   const { redistributeJaw }: typeof input = input;
   let bound: Float64Array = jawWeights;
   const jawWeightSlots: { slotOf: Int32Array; count: number } =
@@ -840,7 +840,7 @@ export function prepareHumanJawTargets(
     const active: boolean = channel === open || speech;
     if (active && paths === undefined)
       paths = mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
-        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot)
+        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot, lipSides)
         : null;
     const whole: boolean = active || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);
@@ -1065,12 +1065,12 @@ export function prepareHumanJawTargets(
       : Math.max(0, Math.min(channel.flexion, Math.max(open.flexion, jaw.flexionLimit))) /
         open.flexion;
     if (movedCount === 0 && weight === 0) return;
-    const moved: Int32Array = movedBuf.subarray(0, movedCount);
-    if (movedCount > 1) moved.sort();
+    // The buffer serves the next channel too, so the target keeps a list of its own.
+    const moved: number[] = Array.from(movedBuf.subarray(0, movedCount).sort());
     // The target's surface is the posed one, and its normals turn back by the
     // skinning's inverse (`prepareHumanSkinTargetShape`).
     if (onSubStage !== undefined) ++shapeCalls;
-    const stored: IHumanJawTargetShape = input.shape(shift, moved as unknown as readonly number[], {
+    const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {
         const vOff: number = 3 * v;
         const w: number = bound[v]!;
@@ -1122,21 +1122,26 @@ export function prepareHumanJawTargets(
       name: "jaw_open_corrective",
       ...stored,
       driver: {
-        bone: "jaw",
-        axis: "flexion",
-        curve: {
-          points:
-            jaw.flexionLimit > full
-              ? [
-                  { source: 0, output: 0 },
-                  { source: full, output: 1 },
-                  { source: jaw.flexionLimit, output: jaw.flexionLimit / full },
-                ]
-              : [
-                  { source: 0, output: 0 },
-                  { source: full, output: 1 },
-                ],
-        },
+        factors: [
+          {
+            type: "joint",
+            bone: "jaw",
+            axis: "flexion",
+            curve: {
+              points:
+                jaw.flexionLimit > full
+                  ? [
+                      { source: 0, output: 0 },
+                      { source: full, output: 1 },
+                      { source: jaw.flexionLimit, output: jaw.flexionLimit / full },
+                    ]
+                  : [
+                      { source: 0, output: 0 },
+                      { source: full, output: 1 },
+                    ],
+            },
+          },
+        ],
       },
     });
   }

@@ -1,16 +1,16 @@
 /**
- * Positive safe integer limits for the resident three-view camera map. The map
- * owns aggregate image and matching limits, linked populations, resection
- * proposals, and limits for its numerical designs. Seed-pair work has an
- * independent budget.
+ * Positive safe integer limits of a camera map: all images and matches, linked
+ * populations, resection proposals and iterations. The relative pose of each
+ * view pair has its own budget. The time of a whole run is the caller's to
+ * end by cancellation. The optional limits hold only where they are given.
  */
 export interface IAutoMovieRecoveryCameraMapBudget {
-  /** Maximum total resident pixels across the three supplied views. */
+  /** Maximum total resident pixels across all supplied views. */
   maxPixels: number;
 
   /**
-   * Maximum total directed descriptor comparisons across all three unordered
-   * view pairs, including both matching directions.
+   * Maximum total directed descriptor comparisons across all unordered view
+   * pairs, including both matching directions.
    */
   maxDescriptorPairs: number;
 
@@ -27,8 +27,8 @@ export interface IAutoMovieRecoveryCameraMapBudget {
   maxObservations: number;
 
   /**
-   * Maximum six-point resection proposals, including numerically degenerate
-   * proposals.
+   * Maximum three-point resection proposals, including draws that no pose
+   * explains.
    */
   maxResectionTrials: number;
 
@@ -38,7 +38,7 @@ export interface IAutoMovieRecoveryCameraMapBudget {
    */
   minimumResectionTrials: number;
 
-  /** Maximum eligible resection proposals locally refined in draw order. */
+  /** Maximum resection proposals refined because they beat the best so far. */
   maxLocalRefinements: number;
 
   /**
@@ -47,12 +47,25 @@ export interface IAutoMovieRecoveryCameraMapBudget {
    */
   maxRefinementIterations: number;
 
-  /**
-   * Maximum scalar entries for any original or augmented linear design and its
-   * right basis.
-   */
-  maxLinearEntries: number;
-
   /** Maximum cyclic Jacobi sweeps per original-design decomposition. */
   maxSingularSweeps: number;
+
+  /**
+   * Maximum numbers in the largest single set of matrices of a joint fit: its
+   * design, its elimination or its factors. A larger fit is refused before it
+   * allocates. Without it, any size.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxLinearEntries?: number | undefined;
+
+  /**
+   * Maximum numbers in all matrices of one joint fit together. A larger fit is
+   * refused before it allocates. Without it, any size.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxResidentLinearEntries?: number | undefined;
 }

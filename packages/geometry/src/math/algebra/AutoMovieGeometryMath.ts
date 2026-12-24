@@ -6,23 +6,13 @@ import {
   type IAutoMovieClosestSegmentPoints,
   type IAutoMovieColor,
   type IAutoMovieCreateQuadraticFactor,
-  type IAutoMovieCreateQuadraticMemory,
   type IAutoMovieError,
   type IAutoMovieFitRigidMeshTransform,
   type IAutoMovieHullEdge,
   type IAutoMovieJacobianCofactor,
-  type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQrDesignBudget,
   type IAutoMovieQrDesignReduction,
-  type IAutoMovieQuadraticConicProgram,
-  type IAutoMovieQuadraticConstraintBasis,
-  type IAutoMovieQuadraticPolishingResult,
-  type IAutoMovieQuadraticRefinementInterval,
-  type IAutoMovieQuadraticRefinementOptions,
-  type IAutoMovieQuadraticRefinementResult,
   type IAutoMovieQuadraticRow,
-  type IAutoMovieQuadraticState,
-  type IAutoMovieQuadraticWorkingSetStep,
   type IAutoMovieQuaternion,
   type IAutoMovieResolvedPhysicalVertices,
   type IAutoMovieResult,
@@ -34,8 +24,6 @@ import {
   type IAutoMovieSingularDecomposition,
   type IAutoMovieSingularMatrixBudget,
   type IAutoMovieSolveBoundedDisplacement,
-  type IAutoMovieSolveQuadraticKernel,
-  type IAutoMovieSolveQuadraticProgram,
   type IAutoMovieSubjectBox,
   type IAutoMovieSwingTwistResult,
   type IAutoMovieTetrahedralizedMesh,
@@ -45,9 +33,13 @@ import {
 
 import {
   adjacentFloat64 as adjacentFloat64Implementation,
+  atan2Binary64 as atan2Binary64Implementation,
+  cosBinary64 as cosBinary64Implementation,
   decomposeFiniteBinary64 as decomposeFiniteBinary64Implementation,
+  expBinary64 as expBinary64Implementation,
   fitsBinary64Product as fitsBinary64ProductImplementation,
   powBinary64 as powBinary64Implementation,
+  sinBinary64 as sinBinary64Implementation,
 } from "../../internal/binary64/binary64Operations";
 import { overflowsBinary64 as isBinary64Overflow } from "../../internal/binary64/overflowsBinary64";
 import {
@@ -162,6 +154,18 @@ import {
   segmentSegmentDistance as segmentSegmentDistanceImplementation,
 } from "../../internal/segment-geometry/segmentDistanceOperations";
 import { kaiserBesselI0 as kaiserBesselI0Implementation } from "../../internal/special-functions/bessel";
+import type { IAutoMovieCreateQuadraticMemory } from "./IAutoMovieCreateQuadraticMemory";
+import type { IAutoMovieMeasureQuadraticState } from "./IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticConicProgram } from "./IAutoMovieQuadraticConicProgram";
+import type { IAutoMovieQuadraticConstraintBasis } from "./IAutoMovieQuadraticConstraintBasis";
+import type { IAutoMovieQuadraticPolishingResult } from "./IAutoMovieQuadraticPolishingResult";
+import type { IAutoMovieQuadraticRefinementInterval } from "./IAutoMovieQuadraticRefinementInterval";
+import type { IAutoMovieQuadraticRefinementOptions } from "./IAutoMovieQuadraticRefinementOptions";
+import type { IAutoMovieQuadraticRefinementResult } from "./IAutoMovieQuadraticRefinementResult";
+import type { IAutoMovieQuadraticState } from "./IAutoMovieQuadraticState";
+import type { IAutoMovieQuadraticWorkingSetStep } from "./IAutoMovieQuadraticWorkingSetStep";
+import type { IAutoMovieSolveQuadraticKernel } from "./IAutoMovieSolveQuadraticKernel";
+import type { IAutoMovieSolveQuadraticProgram } from "./IAutoMovieSolveQuadraticProgram";
 
 /** Public operations for Auto Movie Engine Math. */
 export namespace AutoMovieGeometryMath {
@@ -1300,11 +1304,11 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Resolve actual source-point aliases and current-position legacy vertices.
+   * Resolve actual source-point aliases, and the other vertices by position.
    * Source pairs are interned in first render occurrence order, independently
-   * of ID magnitude or table order. Legacy labels use the existing nanometre
-   * grid and never share an identity with an explicit source point. Each source
-   * alias must agree on that same grid in the mesh's local metre frame.
+   * of ID magnitude or table order. A vertex known by position never shares an
+   * identity with an explicit source point. The aliases of one source must stand
+   * at one point, within the distance `weldMeshVertices` holds for one point.
    *
    * Omitted correspondence delegates exactly to position welding. Explicit
    * correspondence needs dense aligned arrays, finite XYZ, nonblank domains,
@@ -1707,18 +1711,17 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Intern finite XYZ tuples in first-occurrence order using nanometre
-   * topology-grid identity. Invalid tuple cardinality and holes throw. Safe
-   * rounded grid indexes keep their integer labels and signed-zero convention.
-   * Larger coordinates use an axis-local exact-coordinate label: adjacent
-   * binary64 values there are farther apart than one grid cell, so distinct
-   * coordinates cannot weld.
+   * Number the distinct points of finite XYZ tuples in first-occurrence order.
+   * A vertex as close to an earlier point along each axis as 1e-12 of the
+   * largest coordinate, the rounding positions of that size bring, stands at
+   * that point. An incomplete tuple throws. A label is the exact position of
+   * the first vertex at its point, and both signs of zero read `0`.
    *
    * @param positions Flat XYZ triples in metres.
    * @returns Owned identity labels and one identity index per source vertex.
    */
   export function weldMeshVertices(
-    positions: readonly number[],
+    positions: ArrayLike<number>,
   ): IAutoMovieWeldMeshVertices.IResult {
     return weldMeshVerticesImplementation(positions);
   }
@@ -1925,10 +1928,10 @@ export namespace AutoMovieGeometryMath {
   }
   /**
    * Factor an unchanged square matrix for repeated right-hand sides using
-   * partial-pivot Gaussian elimination. Inputs must be finite, square and
-   * consistently scaled with representable intermediate arithmetic. A pivot no
-   * greater than 1e-14 times the largest original entry returns null, the
-   * existing dense solver's rejection rule rather than a rank certificate.
+   * partial-pivot Gaussian elimination. Inputs must be finite and square, with
+   * representable intermediate arithmetic. A pivot no greater than the rounding
+   * of what elimination took from it returns null. The rule does not depend on
+   * the units of the rows and columns, and it is no rank certificate.
    *
    * The returned solver replays the same row swaps and elimination factors on
    * each copied right-hand side, then performs back substitution in descending
@@ -1943,7 +1946,7 @@ export namespace AutoMovieGeometryMath {
 
   /**
    * Solve one square system without allocating retained factors or a solver
-   * closure. The same scaled premises and strict pivot refusal apply. The
+   * closure. The same premises and strict pivot refusal apply. The
    * right-hand side participates in each original row update before descending
    * substitution. Pivot ties, rejection and subtraction order match repeated
    * preparation's common numerical owner.
@@ -2001,6 +2004,51 @@ export namespace AutoMovieGeometryMath {
    */
   export function pow(base: number, exponent: number): number {
     return powBinary64Implementation(base, exponent);
+  }
+
+  /**
+   * Evaluate the sine of an angle identically on every IEEE 754 binary64 host.
+   *
+   * `Math.sin` can differ in its last bit between hosts. The error is below one unit in
+   * the last place for every finite angle, however great.
+   *
+   * @param angle Angle in radians.
+   * @returns The sine, or NaN for an infinite angle.
+   */
+  export function sin(angle: number): number {
+    return sinBinary64Implementation(angle);
+  }
+
+  /**
+   * Evaluate the cosine of an angle identically on every IEEE 754 binary64 host, as
+   * {@link sin} does the sine.
+   *
+   * @param angle Angle in radians.
+   * @returns The cosine, or NaN for an infinite angle.
+   */
+  export function cos(angle: number): number {
+    return cosBinary64Implementation(angle);
+  }
+
+  /**
+   * Evaluate the angle of a direction identically on every IEEE 754 binary64 host, with
+   * the special cases of `Math.atan2`. The error is below two units in the last place.
+   *
+   * @returns The angle in radians from the positive `x` toward the positive `y`, from
+   *   minus to plus pi.
+   */
+  export function atan2(y: number, x: number): number {
+    return atan2Binary64Implementation(y, x);
+  }
+
+  /**
+   * Evaluate the exponential of a number identically on every IEEE 754 binary64 host.
+   *
+   * `Math.exp` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   */
+  export function exp(exponent: number): number {
+    return expBinary64Implementation(exponent);
   }
 
   /**

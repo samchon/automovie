@@ -6,8 +6,9 @@ import { createMopArchetype } from "../../../internal/hand-tool-geometry/createM
 /** Public operations for Auto Movie Archetype Mop. */
 export namespace AutoMovieArchetypeMop {
   /**
-   * Mop with a wide pad and a two-hand shaft. Fixed `upperGrip` and `lowerGrip`
-   * handles on the clear shaft take the two hands of a floor stroke.
+   * Flat mop with a wide pad on a two-hand shaft. The pad turns on a cross, so it
+   * stays flat while the shaft leans. The `upperGrip` and `lowerGrip` handles on
+   * the clear shaft take the two hands of a floor stroke.
    *
    * @param params Location and measured inputs for the selected implement.
    * @param seed Select any omitted catalogue values.
@@ -29,23 +30,40 @@ export namespace AutoMovieArchetypeMop {
    * - `face`: the pad's underside at the model's origin, the working face that
    *   wipes the floor. Its `+Y` points down and its `+X` along the measured
    *   pad.
-   * - `shaft`: the whole shaft above the 3 cm pad, a bar both hands hold in a
+   * - `tilt`, `roll`: the hinges of the pad's cross, about `X` and about `Z`,
+   *   each up to `swivel` degrees either way. `face` rides both.
+   * - `shaft`: the whole shaft above the pad's cross, a bar both hands hold in a
    *   two-hand grip round the `shaftDiameter`, framed at its middle with `+X`
    *   up the shaft and `+Y` toward `-Z`.
    * - `upperGrip`, `lowerGrip`: the two hands' places on the shaft for a floor
-   *   stroke, at 0.73 and 0.53 of the shaft's height above the pad. Each is a
-   *   handle a hand holds in a power grip, with `+X` up the shaft and `+Y`
+   *   stroke, at `upperGripHeight` and `lowerGripHeight` above the floor. Each
+   *   is a handle a hand holds in a power grip, with `+X` up the shaft and `+Y`
    *   toward `-Z`.
    *
    * Any turn about the shaft is the same grasp.
    */
-  export type Affordance = "face" | "shaft" | "upperGrip" | "lowerGrip";
+  export type Affordance =
+    | "face"
+    | "tilt"
+    | "roll"
+    | "shaft"
+    | "upperGrip"
+    | "lowerGrip";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The author's measurements, `mass` in kilograms, `swivel` in degrees and the
+   * rest in metres.
    */
-  export type Dimension = "width" |  "length" | "mass" | "shaftDiameter";
+  export type Dimension =
+    | "width"
+    | "length"
+    | "mass"
+    | "shaftDiameter"
+    | "upperGripHeight"
+    | "lowerGripHeight"
+    | "headHeight"
+    | "headDepth"
+    | "swivel";
 
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "mop" }>, "kind">;
 }

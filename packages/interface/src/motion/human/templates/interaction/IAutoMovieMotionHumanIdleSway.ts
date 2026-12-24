@@ -1,4 +1,9 @@
-/** The slow drift of a body over its support. */
+/**
+ * The slow drift of a body over its support.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanIdleSway {
   /**
    * How many drifts to and fro come in a minute, on average.

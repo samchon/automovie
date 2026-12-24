@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 
 /**
  * Write an executable subject page and its cleanup handle.
@@ -12,21 +13,19 @@ import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHost
  * settings (`getConfigHash` in vite 7.3), so a folder per run would pre-bundle
  * the SDK again each time. Each run gets its own HTML and script names under
  * that shared root, including simultaneous runs in one process.
+ *
+ * @param configFile The configuration file the production's Vite loads, or
+ *   `false`.
  */
 export function writeProductionModulePage(
   props: AutoMovieHostProductionPage.IWriteProps,
+  configFile: string | false,
 ): AutoMovieHostProductionPage.IWrittenPage {
   const module: string = path.resolve(props.root, props.module);
   if (!fs.existsSync(module))
     throw new Error(`The subject module ${module} does not exist`);
 
-  const folder: string = path.join(
-    props.root,
-    "node_modules",
-    ".cache",
-    "automovie",
-    props.kind,
-  );
+  const folder: string = readProductionLayout(props.root).cache(props.kind);
   const name: string = `${props.kind}-${process.pid}-${randomUUID()}`;
   const entry: string = `${name}.html`;
   const entryScript: string = `${name}.js`;
@@ -62,30 +61,13 @@ export function writeProductionModulePage(
     throw cause;
   }
 
-  const config: string | undefined = VITE_CONFIG_FILES.map(
-    (file: string): string => path.join(props.root, file),
-  ).find((file: string): boolean => fs.existsSync(file));
   const publicDir: string = path.join(props.root, "public");
   return {
     folder,
     entry,
     entryScript,
-    configFile: config ?? false,
+    configFile,
     publicDir: fs.existsSync(publicDir) ? publicDir : false,
     remove,
   };
 }
-
-/**
- * The config file names Vite looks for in a root, in Vite's order
- * (`DEFAULT_CONFIG_FILES` in vite 7.3.8 `src/node/constants.ts`), so a
- * production that renames its config keeps it in every CLI page.
- */
-const VITE_CONFIG_FILES: readonly string[] = [
-  "vite.config.js",
-  "vite.config.mjs",
-  "vite.config.ts",
-  "vite.config.cjs",
-  "vite.config.mts",
-  "vite.config.cts",
-];

@@ -5,12 +5,13 @@ import { test } from "vitest";
 
 import { observeDoctorPreparation } from "./observeDoctorPreparation";
 
-test("attributes nested work once, flags actions above 200 ms and groups cascades after their source", (): void => {
+test("attributes nested work once, marks only own time over the given budget and groups cascades after their source", (): void => {
   const lines: string[] = [];
   const report: IPreparationReport = observeDoctorPreparation(
     (line: string): void => {
       lines.push(line);
     },
+    150,
   );
   const outer: string = "actor";
   report.observe({ type: "action", performer: outer, act: "reach" });
@@ -47,18 +48,51 @@ test("attributes nested work once, flags actions above 200 ms and groups cascade
     errors: [{ ...root, act: "hold", instance: 2, causedBy: root }, root],
   });
   assert.equal(report.finish(), false);
-  assert.deepEqual(lines.slice(0, 4), [
-    "action partner give 200.0 ms",
-    "action actor reach 205.0 ms SLOW",
-    "performer partner 200.0 ms exclusive placement",
-    "performer actor 5.0 ms exclusive placement",
+  assert.deepEqual(lines.slice(0, 5), [
+    "prepared partner give 200.0 ms",
+    "prepared actor reach 205.0 ms",
+    "own time of each preparation, 205.0 ms in all, budget 150 ms",
+    "  200.0 ms 97.6% partner give OVER BUDGET",
+    "  5.0 ms 2.4% actor reach",
   ]);
   assert.equal(
     lines.filter((line: string): boolean => line.startsWith("motion ")).length,
     1,
   );
-  assert.match(lines[5]!, /root error actor reach/u);
-  assert.match(lines[6]!, /cascade error actor hold/u);
+  assert.match(lines[6]!, /root error actor reach/u);
+  assert.match(lines[7]!, /cascade error actor hold/u);
+});
+
+test("marks nothing without a budget and refuses an end without its beginning", (): void => {
+  const lines: string[] = [];
+  const report: IPreparationReport = observeDoctorPreparation(
+    (line: string): void => {
+      lines.push(line);
+    },
+  );
+  report.observe({ type: "action", performer: "crane", act: "swing" });
+  report.observe({
+    type: "action",
+    performer: "crane",
+    act: "swing",
+    milliseconds: 9000,
+  });
+  assert.equal(report.finish(), true);
+  assert.deepEqual(lines, [
+    "prepared crane swing 9000.0 ms",
+    "own time of each preparation, 9000.0 ms in all",
+    "  9000.0 ms 100.0% crane swing",
+  ]);
+  assert.throws(
+    (): void =>
+      report.observe({
+        type: "action",
+        performer: "crane",
+        act: "swing",
+        milliseconds: 1,
+      }),
+    /ended while none was open/u,
+  );
 });
 
 test("independent preparations retain separate roots even when their action ids repeat", (): void => {

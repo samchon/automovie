@@ -6,17 +6,8 @@ export interface IHumanLashMeasurement {
   /** Lashes measured. */
   lashes: number;
 
-  /** Greatest distance from a root to its posed ciliary edge, metres. */
+  /** Greatest distance from a shaft's start to its follicle on the posed skin, metres. */
   attachment: number;
-
-  /** Greatest angle between a root's tangent and its posed ciliary edge, radians. */
-  tangent: number;
-
-  /**
-   * Greatest angle between a root's tangent and the plane of its posed strip
-   * triangle, radians.
-   */
-  plane: number;
 
   /** Shaft pieces crossing a posed lid triangle beyond the root. */
   lidCrossings: number;

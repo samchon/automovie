@@ -31,15 +31,27 @@ export namespace AutoMovieArchetypeKerb {
    * The free dimensions, metres unless stated:
    *
    * - `height`: the top above the ground, a kerb's upstand or a step's riser.
-   * - `depth`: the top front to back, a kerb's width or a step's tread.
+   * - `unitHeight`: a kerb's whole height, its bedded part included.
+   * - `depth`: the block front to back, a kerb's width or a step's tread.
    * - `length`: along `X`.
+   * - `batterWidth`, `batterHeight`: how far a battered front leans back at the
+   *   top, and how far below the top it begins.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "depth" | "length" | "mass";
+  export type Dimension =
+    | "height"
+    | "unitHeight"
+    | "depth"
+    | "length"
+    | "batterWidth"
+    | "batterHeight"
+    | "mass";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any dimension the author states in place of
+   * its published figure. The two batter dimensions go together. Without them
+   * the front is upright: the read kerb is a half battered one, but its sheet
+   * gives only the outside sizes. A step states no `unitHeight`.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -54,7 +66,8 @@ export namespace AutoMovieArchetypeKerb {
    * A single raised step a foot goes up or over: a road kerb or a free-standing
    * step.
    *
-   * The kerb extends below the road to its full 255 mm depth. The block is centred on `X` with its back face at the origin's
+   * The kerb extends below the road by what its whole height leaves over its
+   * upstand. The block is centred on `X` with its back face at the origin's
    * `Z` and its front face toward `+Z`, the side it is approached from, its top
    * at the drawn height. `top` is the top face, facing up, where a foot lands;
    * `edge` the top's front edge, along `+X` with `+Y` up and `+Z` out of the
@@ -83,7 +96,7 @@ export namespace AutoMovieArchetypeKerb {
     Record<Dimension, AutoMovieModelUnit>
   > = KERB_UNITS;
 
-  /** The band of each free dimension, by kind. */
+  /** The published range of each dimension the author leaves out, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = KERB_BANDS;

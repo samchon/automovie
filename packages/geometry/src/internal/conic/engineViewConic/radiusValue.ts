@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieConicArc,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
 
 import { half } from "../engineConicArc/half";
 import { locate as hermiteLocate } from "../engineConicHermite/locate";
+import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const TURN: number = 2 * Math.PI;
 const QUARTER: number = Math.PI / 2;

@@ -22,6 +22,9 @@
  * run-up, no lunge into the first hand and no push off the second are shown. A
  * round-off, a handspring and a vault are not this law: they bend the body
  * between their supports or fly between them.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCartwheel {
   /** Parameters. */

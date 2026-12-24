@@ -1,6 +1,7 @@
+import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSequenceTiming,
   IAutoMovieMotionPerformance,
@@ -9,16 +10,21 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { actingEvent } from "../../../../executable/cases/feature/actingCase";
+import { supportedPlay } from "../../../../internal/play/supportedPlay";
+import { here } from "../../../../internal/test/here";
 import { movementModel } from "../../../../internal/test/motions/entity/playMovement";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { movementRig } from "../../../../internal/test/motions/movementRig";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanStep } from "../foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 
 const pauses = { none: 0, brief: 0.1, beat: 0.4, long: 1 };
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts", line: 30, column: 19,
-};
+const location = here();
 
 /** This clock reads no anatomy. A rigid frame carries the entered base. */
 function prepareTiming(
@@ -146,6 +152,48 @@ describe("AutoMovieMotionHumanPhases", () => {
       phases: [{ name: "hold", length: 0 }],
     })));
     assert.ok(empty.segments.includes("phases"));
+  });
+
+  test("lengthOf gives a phase the seconds an operation takes between two of its events, on any body", () => {
+    const kerb = () => AutoMovieMotionHumanObject.prop({
+      id: "kerb", location, fixed: true,
+      subject: AutoMovieArchetypeKerb.create({ location, kind: "kerb", height: 0.1 }),
+      frame: { position: { x: 0, y: 0, z: 0.405 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180) },
+    });
+    const crossed = (body: string, leadSwing: number, trailSwing: number, end: string = "leadContact"): string[] => {
+      const over = AutoMovieMotionHumanStep.over<string>({
+        obstacle: "kerb", lead: "left", advance: 0.7,
+        timing: { prepare: 0.1, leadSwing, transfer: 0.2, trailSwing, settle: 0.2 },
+        times: { leadToeOff: "leadToeOff", leadContact: "leadContact", trailToeOff: "trailToeOff", trailContact: "trailContact" },
+      });
+      return playHumanOperand.feature({
+        name: `length-${body}-${leadSwing}-${end}`, location, props: [kerb()],
+        performers: [{ subject: "a", body }],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          ...supportedPlay({
+            name: "cross", base: over, work: [], decisive: "end",
+            phases: [
+              { name: "leadToeOff", length: AutoMovieMotionHumanPhases.lengthOf(over, { start: "leadToeOff", end }), fixed: true, event: false },
+              { name: "leadContact", length: 0.2, fixed: true },
+              { name: "trailToeOff", length: AutoMovieMotionHumanPhases.lengthOf(over, { start: "trailToeOff", end: "trailContact" }), fixed: true },
+              { name: "trailContact", length: 0.2, fixed: true },
+            ],
+          }), id: "act", location,
+        }),
+        promises: [
+          lasts(actingEvent("start"), actingEvent("leadContact"), leadSwing),
+          lasts(actingEvent("trailToeOff"), actingEvent("trailContact"), trailSwing),
+        ],
+      });
+    };
+    for (const body of ["m-average", "f-small"])
+      for (const [lead, trail] of [[0.4, 0.4], [0.5, 0.45]] as const)
+        assert.deepEqual(crossed(body, lead, trail), [], `${body} ${lead}`);
+    assert.notDeepEqual(crossed("m-average", 0.4, 0.4, "nowhere"), [], "an event the operation does not have");
+  });
+
+  test("pause reads any word of the production's own table", () => {
+    assert.equal(AutoMovieMotionHumanPhases.pause("stare", { blink: 0.2, stare: 2.5 }), 2.5);
   });
 
   test("pause names increasing seconds", () => {

@@ -22,11 +22,18 @@ export interface IAutoMovieRunCaptureProps {
    * The returned picture must be writable because capture stamps labels into
    * its pixels; the host owns drawing-resource cleanup. The capture host
    * implements drawing. `AutoMovieRenderCapture.run` calls it in plan order,
-   * up to two cells ahead of the one it writes, so a call can start before
-   * the previous one settles. It records a rejected draw or wrong raster as a
+   * for cells ahead of the one it writes too, so a call can start before the
+   * previous one settles. It records a rejected draw or wrong raster as a
    * failed cell.
    */
   draw: (cell: IAutoMovieCaptureCell) => Promise<IAutoMovieCaptureDrawing>;
+
+  /**
+   * Memory for stills drawn ahead of the one being written, in bytes; 2^28 when
+   * absent. More are asked for only while they shorten the time of a still, and
+   * the written folder does not depend on it.
+   */
+  aheadBytes?: number;
 
   /** The capture's folder, opened for the plan's round and compared round. */
   folder: IAutoMovieCaptureFolder;

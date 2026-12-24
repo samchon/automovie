@@ -1,57 +1,133 @@
-import type {
-  AutoMovieInspectionShade,
-  IAutoMovieCapturePlanRequest,
-} from "@automovie/interface";
-import type { ChangeEvent, JSX } from "react";
+import type { IAutoMovieInspectionPass } from "@automovie/interface";
+import { AutoMovieRenderPass } from "@automovie/render";
+import { useState, type ChangeEvent, type JSX } from "react";
 
-import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
+import { messageOfInspectorError } from "../../inspection/messageOfInspectorError";
+import { InspectorEntryList } from "../InspectorEntryList";
+import { InspectorPassSetting } from "./InspectorPassSetting";
 
 /**
- * Shade and surface: how surfaces are coloured and whether they are drawn.
+ * Shade and surface: the passes every view is drawn in, their settings, whether
+ * surfaces are drawn, and whether a paused picture has the delivery's samples.
  *
- * The page draws the request's first pass, so the shade shown is `passes[0]`;
- * choosing one replaces every pass with it.
+ * The passes and their settings are the subject's own descriptions, or the
+ * built-in ones until a subject is ready. The page draws every pass of the
+ * request, and the panel edits one of them, the first until another is chosen;
+ * passes are added and removed here too. A pass the subject lacks stays listed
+ * while the request names it.
  */
-export function InspectorShadePanel(
-  props: IProps,
-): JSX.Element {
+export function InspectorShadePanel(props: IProps): JSX.Element {
+  const {
+    request,
+    facts,
+    dispatch,
+    refines,
+    refine,
+  }: typeof props.context = props.context;
+  const passes: readonly IAutoMovieInspectionPass[] =
+    facts?.passes ?? AutoMovieRenderPass.describe();
+  const [chosen, choose] = useState<number>(0);
+  const index: number = Math.min(chosen, request.passes.length - 1);
+  const id: string = request.passes[index]!;
+  const added: IAutoMovieInspectionPass | undefined = passes.find(
+    (offered: IAutoMovieInspectionPass): boolean =>
+      !request.passes.includes(offered.id),
+  );
+  function list(value: string[]): void {
+    dispatch({ type: "edit", edits: [{ type: "set", field: "passes", value }] });
+  }
+  const pass: IAutoMovieInspectionPass | undefined = passes.find(
+    (offered: IAutoMovieInspectionPass): boolean => offered.id === id,
+  );
+  const settings: Readonly<Record<string, string>> =
+    request.inspection.settings;
+  const read: IRead =
+    pass === undefined
+      ? { values: {}, error: null }
+      : readSettings(pass, settings[id]);
+  function change(values: IAutoMovieInspectionPass.IValues): void {
+    if (pass === undefined) return;
+    const written: string | null = AutoMovieRenderPass.write(pass, values);
+    dispatch({
+      type: "edit",
+      edits: [
+        {
+          type: "set",
+          field: "inspection.settings",
+          value: Object.fromEntries([
+            ...Object.entries(settings).filter(
+              ([key]: [string, string]): boolean => key !== id,
+            ),
+            ...(written === null ? [] : [[id, written]]),
+          ]) as Record<string, string>,
+        },
+      ],
+    });
+  }
   return (
-    <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-      <legend
-        style={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          overflow: "hidden",
-          clipPath: "inset(50%)",
-          whiteSpace: "nowrap",
-        }}
-      >
-        Shade
-      </legend>
+    <fieldset>
+      <legend>Shade</legend>
+      <InspectorEntryList
+        name="shade"
+        entries={request.passes.map(
+          (entry: string): string =>
+            passes.find(({ id: other }): boolean => other === entry)?.label ??
+            entry,
+        )}
+        chosen={index}
+        choose={choose}
+        add={
+          added === undefined
+            ? null
+            : (): void => {
+                list([...request.passes, added.id]);
+                choose(request.passes.length);
+              }
+        }
+        remove={(gone: number): void =>
+          list(
+            request.passes.filter(
+              (_: string, order: number): boolean => order !== gone,
+            ),
+          )
+        }
+      />
       <select
         aria-label="Shade"
-        value={props.request.passes[0]}
-        onChange={(event: ChangeEvent<HTMLSelectElement>): void => {
-          const shade: AutoMovieInspectionShade | undefined =
-            OPTIONS[event.target.selectedIndex];
-          if (shade !== undefined) props.dispatch({ type: "shade", shade });
-        }}
+        title={pass?.description}
+        value={id}
+        onChange={(event: ChangeEvent<HTMLSelectElement>): void =>
+          list(
+            request.passes.map((other: string, order: number): string =>
+              order === index ? event.target.value : other,
+            ),
+          )
+        }
       >
-        {OPTIONS.map(
-          (shade: AutoMovieInspectionShade): JSX.Element => (
-            <option key={shade} value={shade}>
-              {shade}
+        {passes.map(
+          (offered: IAutoMovieInspectionPass): JSX.Element => (
+            <option
+              key={offered.id}
+              value={offered.id}
+              disabled={
+                offered.id !== id && request.passes.includes(offered.id)
+              }
+            >
+              {offered.label}
             </option>
           ),
         )}
+        {pass === undefined ? (
+          <option value={id}>{id} (not of this subject)</option>
+        ) : null}
       </select>{" "}
       <label>
         <input
           type="checkbox"
-          checked={props.request.inspection.surface}
+          checked={request.inspection.surface}
           onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            props.dispatch({
+            dispatch({
               type: "switch",
               key: "surface",
               on: event.target.checked,
@@ -60,44 +136,69 @@ export function InspectorShadePanel(
         />{" "}
         surface
       </label>
+      <label
+        className="am-line"
+        title="Average the pixels, the moments of the shutter and the points of the lens the delivery averages. Playback shows one of each."
+      >
+        <input
+          type="checkbox"
+          checked={refines}
+          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+            refine(event.target.checked)
+          }
+        />{" "}
+        draw a paused picture as delivered
+      </label>
+      {pass?.parameters
+        .filter((parameter: IAutoMovieInspectionPass.IParameter): boolean =>
+          AutoMovieRenderPass.applies(parameter, read.values),
+        )
+        .map(
+          (parameter: IAutoMovieInspectionPass.IParameter): JSX.Element => (
+            <div key={`${id}:${parameter.id}`}>
+              <InspectorPassSetting
+                parameter={parameter}
+                value={read.values[parameter.id]!}
+                change={(value: number | string | boolean): void =>
+                  change({ ...read.values, [parameter.id]: value })
+                }
+              />
+            </div>
+          ),
+        )}
+      {read.error === null ? null : (
+        <p role="alert" className="am-error">
+          {read.error}
+        </p>
+      )}
     </fieldset>
   );
 }
 
-interface IProps {
-  /**
-   * The request shown.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /**
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+/** The settings in force, or the defaults with why the text could not be read. */
+function readSettings(
+  pass: IAutoMovieInspectionPass,
+  text: string | undefined,
+): IRead {
+  try {
+    return { values: AutoMovieRenderPass.read(pass, text), error: null };
+  } catch (error: unknown) {
+    return {
+      values: AutoMovieRenderPass.read(pass),
+      error: messageOfInspectorError(error),
+    };
+  }
 }
 
-/**
- * Every shade offered.
- */
-const SHADES: IShadeIndex = {
-  beauty: "beauty",
-  depth: "depth",
-  mask: "mask",
-  normal: "normal",
-  outline: "outline",
-  pose: "pose",
-  albedo: "albedo",
-  graphics: "graphics",
-  clay: "clay",
-  faces: "faces",
-};
+interface IRead {
+  /** A value for each setting. */
+  readonly values: IAutoMovieInspectionPass.IValues;
 
-/**
- * The shades in option order.
- */
-const OPTIONS: AutoMovieInspectionShade[] = Object.values(SHADES);
+  /** Why the request's text could not be read, or null. */
+  readonly error: string | null;
+}
 
-/**
- * Each shade keyed by itself, so the compiler refuses a list that misses one.
- */
-type IShadeIndex = { [Shade in AutoMovieInspectionShade]: Shade };
+interface IProps {
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
+}

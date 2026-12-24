@@ -1,12 +1,18 @@
 import { LONG_TOOL_INPUTS } from "../../../executable/cases/internal/LONG_TOOL_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import {
+  prepareStationery,
+  stationerySite,
+} from "../../../internal/test/archetypes/prepareStationery";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
 
@@ -46,16 +52,56 @@ describe("AutoMovieArchetypeMop", (): void => {
       const shaft = mop.affordances.find((site) => site.id === "shaft")!;
       assert.equal(shaft.grip, "two-hand");
       assert.ok(shaft.aperture !== undefined && Math.abs(shaft.aperture - diameter) <= 1e-12, `${seed} shaft aperture`);
-      const heights: number[] = (["lowerGrip", "upperGrip"] as const).map((id): number => {
+      for (const id of ["lowerGrip", "upperGrip"] as const) {
         const grip = mop.affordances.find((site) => site.id === id)!;
         assert.equal(grip.grip, "power", id);
         assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - diameter) <= 1e-12, `${seed} ${id} aperture`);
-        assert.ok(Math.hypot(grip.frame.translation.x, grip.frame.translation.z) <= 1e-12, `${seed} ${id} on the axis`);
+        near(grip.frame.translation, { x: 0, y: LONG_TOOL_INPUTS.mop[`${id}Height`], z: 0 }, `${seed} ${id} on the axis at its authored height`);
         assert.ok(grip.frame.translation.y > pad, `${seed} ${id} above the pad`);
         near(requireArchetypeFixture(reader.read({ type: "direction", state: {}, from: { site: grip.id, axis: "y" } })).unit, { x: 0, y: 0, z: -1 }, `${seed} ${id} toward -Z`);
-        return grip.frame.translation.y;
-      });
-      assert.ok(heights[1]! > heights[0]!, `${seed} the upper hand above the lower`);
+      }
     }
+  });
+
+  test("turns the pad under a still shaft about its depth and its width, clear of the shaft to either end", (): void => {
+    for (const params of [LONG_TOOL_INPUTS.mop, OWN_LONG_TOOL_INPUTS.mop]) {
+      const { model, reader } = prepareStationery(AutoMovieArchetypeMop.create(params), true);
+      const { width, headHeight, headDepth, swivel } = model.dimensions;
+      const still = archetypeExtent(reader, "y", ["shaft"]);
+      for (const [joint, across] of [["tilt", headDepth!], ["roll", width!]] as const) {
+        const hinge = stationerySite(model, joint);
+        assert.ok(Math.abs(hinge.travel! - swivel!) <= 1e-9, joint);
+        assert.ok(Math.abs(hinge.reverse! - swivel!) <= 1e-9, joint);
+        for (const degrees of [-swivel!, 30, swivel!]) {
+          const state = { [joint]: [degrees] };
+          const turned: number = (Math.abs(degrees) * Math.PI) / 180;
+          assert.ok(
+            Math.abs(
+              archetypeExtent(reader, "y", ["head"], state).size -
+                (across * Math.sin(turned) + headHeight! * Math.cos(turned)),
+            ) <= 1e-9,
+            `${joint} at ${degrees}`,
+          );
+          const shaft = archetypeExtent(reader, "y", ["shaft"], state);
+          assert.ok(
+            Math.abs(shaft.low - still.low) + Math.abs(shaft.high - still.high) <= 1e-9,
+            `the shaft stands still under ${joint}`,
+          );
+          const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
+          const down = AutoMovieGeometryQuaternion.rotateVector(
+            stationerySite(pose, "face").frame.rotation,
+            { x: 0, y: 1, z: 0 },
+          );
+          assert.ok(Math.abs(down.y + Math.cos(turned)) <= 1e-9, `the face rides ${joint}`);
+        }
+      }
+    }
+  });
+
+  test("refuses a lower hand on the pad's joint", (): void => {
+    refusedReason(
+      AutoMovieArchetypeMop.create({ ...OWN_LONG_TOOL_INPUTS.mop, lowerGripHeight: 0.07 }),
+      "The lower hand holds the shaft above the pad's joint.",
+    );
   });
 });

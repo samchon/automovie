@@ -8,6 +8,7 @@ import { axialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
 import { picturePoint } from "../camera/picturePoint";
 import { regionPoints } from "../camera/regionPoints";
+import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
 import { candidates } from "../reader/candidates";
 
@@ -24,7 +25,7 @@ export function inspectSample(
   if (!result.success) return sample;
   const view: IAutoMovieFilmView = result.value;
   const { shot } = reader.binding;
-  if (check.check === "exposure") return sample;
+  if (check.check === "exposure") return { ...sample, ...judgeExposure(check, productionSecond ?? filmSecond) };
   const region: typeof shot.subjects[number] | undefined = shot.subjects.find((item): boolean => item.id === check.target);
   const points: IAutoMovieVector3[] | null = check.check === "clearance" ? [view.camera.position] :
     region ? regionPoints(reader.inputs, view.performance, region.id) : null;
@@ -47,6 +48,8 @@ export function inspectSample(
     }
     return { ...sample, result: "passed" };
   }
+  // @todo The physics package measures the distance to simplified shapes only.
+  // Once it measures real surfaces, the loop below runs on them as well.
   if (check.representation !== "proxy") return sample;
   const from: IAutoMovieVector3 = view.camera.position;
   const radius: number = check.check === "visibility" ? 0 : shot.clearance.radius;

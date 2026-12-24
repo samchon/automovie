@@ -5,8 +5,8 @@ import type { IAutoMovieSubdivisionLevel } from "./IAutoMovieSubdivisionLevel";
  * Disjoint source-face fits composed on the joined subdivision domain.
  *
  * Source face and vertex identities survive local crop solves; positions retain
- * cage-local metres and indexed UVs refine globally. The fitter admits whole
- * levels from 2 through 6 and checks each supplied region and its constraints.
+ * cage-local metres and indexed UVs refine globally. The fitter checks each
+ * supplied region and its constraints.
  * The caller still checks measurements, intersections and poses.
  */
 export namespace IAutoMovieFitSubdivisionRegions {
@@ -15,7 +15,8 @@ export namespace IAutoMovieFitSubdivisionRegions {
    * domain.
    *
    * Every region receives four edge-adjacent face rings of support: two are the
-   * two-step refinement support and two retain the limit one-ring. The collar's
+   * reach of a control, which refinement does not widen, and two retain the
+   * limit one-ring. The collar's
    * controls and the exterior refined surface are anchored. Local-to-global
    * vertex identity is followed through exact edge/face subdivision identities,
    * never spatial welding. Only solved control deltas are composed into the
@@ -39,13 +40,22 @@ export namespace IAutoMovieFitSubdivisionRegions {
     cage: IAutoMovieSubdivisionCage;
 
     /**
-     * Whole refinement levels from 2 through 6, inclusive. Defaults to 2.
+     * Whole number of levels whose new controls take part in the fit, at least
+     * 1.
      *
-     * @minimum 2
-     * @maximum 6
+     * @minimum 1
      * @multipleOf 1
      */
-    levels?: number;
+    fitLevels: number;
+
+    /**
+     * Whole number of levels of the result, at least `fitLevels`. The levels
+     * past the fitted ones refine its result.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    levels: number;
 
     /**
      * Borrowed source-face regions. Each region is nonempty and disjoint. An

@@ -1,16 +1,12 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidFoot,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import type { ISolidFootJet } from "./ISolidFootJet";
 import { SOLID_FOOT_STEPS } from "./SOLID_FOOT_STEPS";
+import type { IAutoMovieSolidFoot } from "../../geometry/solid/IAutoMovieSolidFoot";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidFootOf(
   surface: IAutoMovieSolidSurface,

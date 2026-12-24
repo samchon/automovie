@@ -4,19 +4,15 @@ import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operation
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { phase as capPhase } from "./phase";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;

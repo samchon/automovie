@@ -1,4 +1,7 @@
-import { AutoMovieCliScaffold } from "automovie";
+import {
+  AutoMovieCliScaffold,
+  type IAutoMovieCliScaffoldProps,
+} from "automovie";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -111,18 +114,20 @@ function citedNames(packages: string): Map<string, string> {
     for (const match of text.matchAll(CITATION))
       if (!cited.has(match[0])) cited.set(match[0], file);
   }
-  for (const kind of [
-    "production",
-    "workspace",
-    "workspace-production",
-  ] as const) {
-    const files: Record<string, string> = AutoMovieCliScaffold.create({
-      kind,
-      name: "instructions",
-    });
+  const names: { name: string; title: string } = {
+    name: "instructions",
+    title: "instructions",
+  };
+  const installations: IAutoMovieCliScaffoldProps[] = [
+    { kind: "production", ...names },
+    { kind: "workspace", ...names },
+    { kind: "workspace-production", ...names, member: "movies/member" },
+  ];
+  for (const props of installations) {
+    const files: Record<string, string> = AutoMovieCliScaffold.create(props);
     for (const [file, text] of Object.entries(files)) {
       if (!AutoMovieCliScaffold.isInstruction(file)) continue;
-      collect(text, `${kind}:${file}`);
+      collect(text, `${props.kind}:${file}`);
     }
   }
   assert.ok(cited.size !== 0, "the instructions cite no SDK name");

@@ -69,7 +69,7 @@ export function test_sdk_camera_precheck(): void {
   assert.equal(item.state, "failed");
   assert.match(
     item.message,
-    /actor\.hero.*hoop\.post.*from 0 to 0\.5 s.*projected bounds/u,
+    /actor\.hero.*hoop\.post.*from 0 to 0\.958\d* s.*projected bounds/u,
   );
   assert.ok(item.validation?.success === false);
   assert.equal(item.validation.errors.length, 1);
@@ -80,7 +80,8 @@ export function test_sdk_camera_precheck(): void {
   assert.equal(error.shot, "wide");
   assert.equal(error.blocker, "hoop.post");
   assert.equal(error.occludedShare, 1);
-  assert.deepEqual(error.span, { start: 0, end: 0.5 });
+  // The post hides the player to the last frame before second 1 at 24 fps.
+  assert.deepEqual(error.span, { start: 0, end: 23 / 24 });
   assert.ok(error.screenBox !== undefined);
   assert.ok(Math.abs(error.screenBox.minX + 1 / 9) < 1e-12);
   assert.ok(Math.abs(error.screenBox.minY + 1 / 9) < 1e-12);

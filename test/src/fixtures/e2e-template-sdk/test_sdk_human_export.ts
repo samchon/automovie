@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import {
   AutoMovieExport,
   AutoMovieIngestExternalModel,
@@ -33,6 +34,7 @@ import {
 import assert from "node:assert/strict";
 
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
+import { exportSource } from "./internal/exportSource";
 import { sdkBody } from "./internal/sdkBody";
 
 /**
@@ -161,7 +163,9 @@ export async function test_sdk_human_export(): Promise<void> {
     values.push(position.x, position.y, position.z);
   }
   assert.ok(
-    Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) < 0.2,
+    Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) <=
+      AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    "The walk ends away from its goal",
   );
   const path: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip(
     {
@@ -257,42 +261,33 @@ export async function test_sdk_human_export(): Promise<void> {
   };
   let releases: number = 0;
   let samples: number = 0;
-  const source: IAutoMovieExportSource = {
-    acquire: (): IAutoMovieExportSource.IGeneration => ({
-      revision: request.revision,
-      basis: "right-handed-y-up",
-      metersPerUnit: 1,
-      captureBytes: 0,
-      models: [model],
-      scenes: [],
-      production: null,
-      clips: [
-        {
-          id: "walk",
-          duration,
-          channels: [
-            {
-              source: ["model", subject],
-              path: "translation",
-              interpolation: "LINEAR",
-              times,
-            },
-          ],
-          sample(seconds: number): readonly number[][] {
-            ++samples;
-            const row: ReturnType<typeof path.value.read> = path.value.read(seconds);
-            if (!row.success) assert.fail(JSON.stringify(row.errors));
-            return [row.value[0]!.value];
+  const source: IAutoMovieExportSource = exportSource({
+    revision: request.revision,
+    models: [model],
+    clips: [
+      {
+        id: "walk",
+        duration,
+        channels: [
+          {
+            source: ["model", subject],
+            path: "translation",
+            interpolation: "LINEAR",
+            times,
           },
+        ],
+        sample(seconds: number): readonly number[][] {
+          ++samples;
+          const row: ReturnType<typeof path.value.read> = path.value.read(seconds);
+          if (!row.success) assert.fail(JSON.stringify(row.errors));
+          return [row.value[0]!.value];
         },
-      ],
-      resources: [],
-      outcomes: [],
-      release: (): void => {
-        ++releases;
       },
-    }),
-  };
+    ],
+    release: (): void => {
+      ++releases;
+    },
+  });
   const missing: ReturnType<typeof AutoMovieExport.admit> =
     AutoMovieExport.admit({
       request: {

@@ -1,27 +1,184 @@
 import { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
-import { travelEndPromise as travelPromise } from "./internal/travelEndPromise";
 
-const create = AutoMovieArchetypeWallet.create;
-const wallet = AutoMovieArchetypeWallet.REFERENCE;
-const file = "src/executable/cases/walletCases.ts";
+const W = AutoMovieArchetypeWallet.REFERENCE;
+
+type Changes = Partial<
+  Omit<AutoMovieArchetypeWallet.IParams, "location" | "id">
+>;
+
+const wallet = (changes: Changes = {}) =>
+  AutoMovieArchetypeWallet.create({
+    location: { file: "src/executable/cases/walletCases.ts", line: 17, column: 3 },
+    ...W,
+    ...changes,
+  });
+
+/** A thicker wallet of an author's sizes that opens flat; not measured. */
+const OWN = {
+  width: 0.125,
+  height: 0.095,
+  thickness: 0.02,
+  foldTravel: 180,
+  mass: 0.11,
+  leather: 0.0012,
+  cardGap: 0.0015,
+  seam: 0.003,
+  corner: 0.004,
+  pocketWidth: 0.1,
+  pocketHeight: 0.05,
+  pocketDrop: 0.02,
+  bevel: 0.0003,
+} as const satisfies Changes;
+
+/** Thickness of the leather of the reference and its room for a card. */
+const LEATHER = 0.08 * W.thickness;
+const CARD_GAP = 0.05 * W.thickness;
+
+/**
+ * The upper leaf's edge once the leaves stand this many degrees apart: the spine
+ * has turned by half of it about its lower inner edge, and the leaf by all of it
+ * about the spine's upper one.
+ */
+const openedTo = (degrees: number): IArchetypePromise[] => {
+  const angle = (degrees * Math.PI) / 180;
+  const spine = W.thickness - 2 * LEATHER;
+  const reach = W.width - LEATHER;
+  const edge = W.thickness / 2 - LEATHER - CARD_GAP;
+  const above = LEATHER - edge / 2;
+  return placedAt("flapRight", {
+    x:
+      LEATHER -
+      W.width / 2 -
+      spine * Math.sin(angle / 2) +
+      reach * Math.cos(angle) -
+      above * Math.sin(angle),
+    y:
+      LEATHER +
+      spine * Math.cos(angle / 2) +
+      reach * Math.sin(angle) +
+      above * Math.cos(angle),
+  });
+};
+
+/** What a bank card and a banknote need of both leaves. */
+const holds = (card: number, note: number): readonly IArchetypePromise[] => [
+  ...(
+    [
+      ["liner", "cardPocket"],
+      ["upperLiner", "upperCardPocket"],
+    ] as const
+  ).map(([liner, pocket]): IArchetypePromise => ({
+    name: `a bank card slides between ${liner} and ${pocket}`,
+    read: { type: "gap", from: [liner], to: [pocket] },
+    least: card,
+  })),
+  ...(
+    [
+      ["lowerLeaf", "liner"],
+      ["upperLeaf", "upperLiner"],
+    ] as const
+  ).map(([hide, liner]): IArchetypePromise => ({
+    name: `a banknote lies between ${hide} and ${liner}`,
+    read: { type: "gap", from: [hide], to: [liner] },
+    least: note,
+  })),
+];
 
 /** What two hands and a pocket need of the wallet. */
 export const walletCases: Readonly<Record<string, IArchetypeCase>> = {
   "wallet-closed": {
-    create: () => create({ location: { file, line: 15, column: 19 }, ...wallet }, 1),
-    promises: [RESTING_PROMISE, facingPromise("billSlot", "y", 0), facingPromise("spine", "x", 180)],
+    create: () => wallet(),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("billSlot", "z", 0),
+      facingPromise("cardSlot", "z", 0),
+      facingPromise("upperBillSlot", "z", 0),
+      facingPromise("upperCardSlot", "z", 0),
+      facingPromise("spine", "x", 180),
+      facingPromise("flapRight", "x", 0),
+      partReaches("spineHide", "x", "min", -W.width / 2),
+      partReaches("lowerLeaf", "x", "max", W.width / 2),
+      partReaches("upperLeaf", "y", "max", W.thickness),
+      ...openedTo(0),
+      ...holds(0.00076, 0.001),
+    ],
   },
   "wallet-open": {
-    create: () => create({ location: { file, line: 19, column: 19 }, ...wallet }, 1),
+    create: () => wallet(),
     state: travelEndState("foldHinge"),
-    promises: [travelPromise("foldHinge")],
+    promises: [
+      ...openedTo(W.foldTravel),
+      {
+        name: "the open wallet uncovers the card pocket",
+        read: {
+          type: "distance",
+          from: { parts: ["upperLeaf"], align: { x: "max" } },
+          to: { parts: ["cardPocket"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0,
+      },
+    ],
   },
-  "wallet-no-thickness": {
-    create: () => create({ location: { file, line: 24, column: 19 }, ...wallet, thickness: 0 }, 1),
-    refused: true,
+  "wallet-laid-open": {
+    create: () => wallet({ openAngle: 90 }),
+    promises: openedTo(90),
   },
+  "wallet-laid-open-shut-again": {
+    create: () => wallet({ openAngle: 90 }),
+    state: travelEndState("foldHinge", "reverse"),
+    promises: openedTo(0),
+  },
+  "wallet-of-an-own-size": {
+    create: () => wallet(OWN),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("upperLeaf", "y", "max", OWN.thickness),
+      partReaches("lowerLeaf", "y", "max", OWN.leather),
+      partReaches("cardPocket", "x", "max", OWN.leather / 2 + OWN.pocketWidth / 2),
+      partReaches("cardPocket", "z", "max", OWN.pocketHeight / 2 - OWN.pocketDrop),
+      ...holds(OWN.cardGap - 1e-9, OWN.thickness / 2 - 3 * OWN.leather - OWN.cardGap - 1e-9),
+    ],
+  },
+  "wallet-of-an-own-size-opened-flat": {
+    create: () => wallet(OWN),
+    state: travelEndState("foldHinge"),
+    promises: (["upperLeaf", "spineHide", "lowerLeaf"] as const).flatMap((part) => [
+      partReaches(part, "y", "min", 0),
+      partReaches(part, "y", "max", OWN.leather),
+    ]),
+  },
+  ...refusalCases<Changes>(wallet, {
+    "wallet-narrower-than-a-card": [{ width: 0.1 }, "A bank card lies across the card pocket."],
+    "wallet-pocket-too-tight": [{ thickness: 0.012 }, "A bank card slides into the card pocket."],
+    "wallet-of-too-thick-a-leather": [
+      { leather: 0.0028 },
+      "A banknote lies between the hide and the liner.",
+    ],
+    "wallet-pocket-wider-than-its-leaf": [
+      { pocketWidth: 0.12 },
+      "The card pocket lies on the liner.",
+    ],
+    "wallet-pocket-over-the-leaf's-end": [
+      { pocketDrop: 0.03 },
+      "The card pocket ends on the liner.",
+    ],
+    "wallet-round": [{ corner: 0.05 }, "The leaf keeps a straight edge between its corners."],
+    "wallet-open-past-its-fold": [
+      { openAngle: 178 },
+      "The wallet lies open no wider than its fold allows.",
+    ],
+    "wallet-folding-over-backwards": [
+      { foldTravel: 200 },
+      "The wallet opens flat and no further.",
+    ],
+  }),
 };

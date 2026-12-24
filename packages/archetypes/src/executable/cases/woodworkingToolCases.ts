@@ -5,8 +5,9 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
+import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelPromise } from "./internal/travelPromise";
 
 const { sandingBlock, measuringTape, chisel } =
   AutoMovieArchetypeWoodworkingTool.REFERENCE;
@@ -28,7 +29,7 @@ type Changes = Partial<
 
 const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 30, column: 3 },
+    location: { file: FILE, line: 31, column: 3 },
     kind: "sandingBlock",
     ...sandingBlock,
     ...changes,
@@ -36,7 +37,7 @@ const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 38, column: 3 },
+    location: { file: FILE, line: 39, column: 3 },
     kind: "measuringTape",
     ...measuringTape,
     ...changes,
@@ -44,7 +45,7 @@ const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 46, column: 3 },
+    location: { file: FILE, line: 47, column: 3 },
     kind: "chisel",
     ...chisel,
     ...changes,
@@ -92,6 +93,12 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "woodworking-tools-sanding-block-flat": refuse(() =>
     block({ blockHeight: 0 }),
   ),
+  "woodworking-tools-sanding-block-pointed": refuse(() =>
+    block({ topInset: 0.5 * sandingBlock.blockWidth }),
+  ),
+  "woodworking-tools-sanding-block-high-sheet": refuse(() =>
+    block({ sheetRise: sandingBlock.blockHeight + 0.001 }),
+  ),
   "woodworking-tools-sanding-block-short": refuse(() =>
     block({ blockLength: 0.01 }),
   ),
@@ -135,7 +142,7 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => tape(),
     state: { bladeExtension: measuringTape.travel },
     promises: [
-      travelEndPromise("bladeExtension"),
+      travelPromise("bladeExtension"),
       {
         name: "the hook advances by the draw",
         read: {
@@ -179,7 +186,8 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => tape(),
     state: { bladeLock: measuringTape.lockTravel },
     promises: [
-      travelEndPromise("bladeLock"),
+      travelPromise("bladeLock"),
+      ...padPromises("bladeLockPad", "lockButton", "y", "max"),
       {
         name: "the pressed lock button sinks by its travel",
         read: {
@@ -206,6 +214,12 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "woodworking-tools-measuring-tape-overdrawn": refuse(() =>
     tape({ travel: 0.7 }),
   ),
+  "woodworking-tools-measuring-tape-long-leaf": refuse(() =>
+    tape({ leafLength: measuringTape.caseLength }),
+  ),
+  "woodworking-tools-measuring-tape-lock-behind": refuse(() =>
+    tape({ lockPlace: 0.02 }),
+  ),
   "woodworking-tools-measuring-tape-deep-press": refuse(() =>
     tape({ lockTravel: 0.008 }),
   ),
@@ -226,6 +240,7 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "handleDiameter", ["handle"]),
+      spanPromise("x", "neckDiameter", ["neck"]),
       spanPromise("x", "bladeWidth", ["blade"]),
       liesOn("neck", "handle"),
       liesOn("shoulder", "neck"),
@@ -275,6 +290,21 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     cutter({ bevelLength: 0.2 }),
   ),
   "woodworking-tools-chisel-thick-blade": refuse(() =>
-    cutter({ bladeThickness: 0.04 }),
+    cutter({ bladeThickness: chisel.neckDiameter + 0.001 }),
+  ),
+  "woodworking-tools-chisel-wide-neck": refuse(() =>
+    cutter({ neckDiameter: chisel.handleDiameter + 0.001 }),
+  ),
+  "woodworking-tools-chisel-wide-butt": refuse(() =>
+    cutter({ buttDiameter: chisel.handleDiameter + 0.001 }),
+  ),
+  "woodworking-tools-chisel-wide-waist": refuse(() =>
+    cutter({ waistDiameter: chisel.handleDiameter + 0.001 }),
+  ),
+  "woodworking-tools-chisel-long-shoulder": refuse(() =>
+    cutter({ shoulderLength: chisel.neckLength + 0.001 }),
+  ),
+  "woodworking-tools-chisel-narrow-blade": refuse(() =>
+    cutter({ bladeWidth: chisel.bladeThickness - 0.001 }),
   ),
 };

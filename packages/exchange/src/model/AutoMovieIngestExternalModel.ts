@@ -1,7 +1,6 @@
 import type {
   AutoMovieExternalModelIngestProfile,
   AutoMovieGltfMotionInterpretationProfile,
-  AutoMovieHumanoidBone,
   IAutoMovieExternalModelInspection,
   IAutoMovieExternalMotionAdoptionReceipt,
 } from "@automovie/interface";
@@ -11,33 +10,26 @@ import { MOTION_INTERPRETATION_PROFILE } from "../internal/gltf/MOTION_INTERPRET
 import { inspectExternalModelBytes } from "../internal/gltf/inspectExternalModelBytes";
 import { isExternalModelProfile } from "../internal/gltf/isExternalModelProfile";
 import { adoptExternalModelMotion } from "../internal/gltf/rig/adoptExternalModelMotion";
-import { HUMANOID_ALIASES } from "../internal/gltf/rig/HUMANOID_ALIASES";
-import { normalizeImportedBoneName } from "../internal/gltf/rig/normalizeImportedBoneName";
+import { humanoidBoneOfName } from "../internal/gltf/rig/humanoidBoneOfName";
+import { resolveJointName } from "../internal/joint-names/resolveJointName";
 
 /** Admits external glTF, GLB and VRM bytes and validates authored motion use. */
 export namespace AutoMovieIngestExternalModel {
   /**
    * Matches loaded node names when the source has no inspected joint indices.
-   * Exact requested slots take precedence over the ingest profile's aliases.
    *
-   * @param slots Humanoid slots requested by the target rig, in priority order.
-   * @returns A resolver restricted to the requested slots.
+   * A requested joint's own name comes first, then what `jointOf` reads.
+   *
+   * @param joints Joints of the target rig, of any body, in priority order.
+   * @param jointOf Reads other names of the joints. Common names of human bones by
+   *   default, which another body replaces with its own.
+   * @returns A resolver restricted to the requested joints.
    */
-  export function boneResolver(
-    slots: readonly AutoMovieHumanoidBone[],
-  ): (name: string) => AutoMovieHumanoidBone | undefined {
-    const direct: Map<string, AutoMovieHumanoidBone> = new Map();
-    const requested: Set<AutoMovieHumanoidBone> = new Set(slots);
-    for (const slot of slots) {
-      const key: string = normalizeImportedBoneName(slot);
-      if (!direct.has(key)) direct.set(key, slot);
-    }
-    return (name: string): AutoMovieHumanoidBone | undefined => {
-      const key: string = normalizeImportedBoneName(name);
-      const slot: AutoMovieHumanoidBone | undefined =
-        direct.get(key) ?? HUMANOID_ALIASES.get(key);
-      return slot !== undefined && requested.has(slot) ? slot : undefined;
-    };
+  export function boneResolver<Joint extends string>(
+    joints: readonly Joint[],
+    jointOf: (name: string) => string | undefined = humanoidBoneOfName,
+  ): (name: string) => Joint | undefined {
+    return resolveJointName(joints, jointOf);
   }
 
   /** Frozen list of the four supported external-model profile literals. */
@@ -65,10 +57,10 @@ export namespace AutoMovieIngestExternalModel {
   /**
    * Checks resident model bytes against a caller-selected ingest profile.
    *
-   * The case-insensitive path suffix selects glTF JSON, GLB or VRM. Supply a
-   * resolver when external buffers or images are referenced. This validates the
-   * structure and byte ranges consumed by the selected profile. A host still
-   * owns full material, texture and image decoding.
+   * The bytes tell glTF JSON from GLB, whatever the path ends in. Supply a resolver
+   * when external buffers or images are referenced. This validates the structure and
+   * byte ranges consumed by the selected profile. A host still owns full material,
+   * texture and image decoding.
    *
    * @param props Inspection options and resident bytes.
    * @returns Detached structural, resource and applicable motion facts.
@@ -87,7 +79,9 @@ export namespace AutoMovieIngestExternalModel {
    * same bytes. The caller binds the SHA-256 digest to the bytes. Adoption
    * checks its spelling, path and byte length. Supply the source rig and
    * explicit mapping for each animated node. Mapped parents and rests must
-   * match the inspected hierarchy by exact comparison.
+   * match the inspected hierarchy by exact comparison. The rig may be of any body
+   * and have several roots. The take keeps every translation, rotation, scale and
+   * weight channel of a mapped node.
    *
    * Native use omits target identity and translation scale. Retarget use
    * supplies a non-blank target and finite positive dimensionless scale.

@@ -66,7 +66,7 @@ export function measureCameraOcclusionPixels(
     );
   }
   if (
-    (factor !== 1 && factor !== 2) ||
+    factor < 1 ||
     width <= 0 ||
     height <= 0 ||
     sampleWidth * sampleHeight * 4 <= 0
@@ -123,11 +123,10 @@ export function measureCameraOcclusionPixels(
   const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(
     scene,
   );
-  if (binding === null || scene.children.length < binding.design.nodes.length)
+  if (binding === null)
     return unsupported("no admitted source semantic binding");
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
     scene,
-    design: binding.design,
     mask: binding.mask,
   });
   const required: IAutoMovieSemanticMaskEntry | undefined = roots.get(target);
@@ -143,7 +142,10 @@ export function measureCameraOcclusionPixels(
   if (
     required === undefined ||
     required.slot !== null ||
-    required.kind === "instance-set" ||
+    binding.mask.entries.some(
+      (entry: IAutoMovieSemanticMaskEntry): boolean =>
+        entry.slot !== null && entry.owner === required.id,
+    ) ||
     duplicateTargetRoot
   )
     return unsupported("ambiguous required subject mask root");

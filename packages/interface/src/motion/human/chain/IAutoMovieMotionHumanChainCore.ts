@@ -7,6 +7,10 @@ import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAu
  * The authoring inputs of a person's chain, `AutoMovieMotionHumanChainCore` in
  * `@automovie/motions`: what follows an action's name in `act`, and the instant
  * `sync` times the last action to.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanChainCore {
   /**

@@ -8,12 +8,25 @@ import type {
 } from "@automovie/interface";
 
 describe("phonemesToVisemes", (): void => {
-  test("splits each chunk evenly among its phonemes and ends the last on the chunk's end", (): void => {
+  test("splits a chunk of several phonemes evenly, marks the parts estimated and ends the last on the chunk's end", (): void => {
     assert.deepEqual(phonemesToVisemes({ chunks: [{ phonemes: "map", startSample: 0, endSample: 10 }] }), [
-      { phoneme: "m", viseme: "PP", startSample: 0, endSample: 10 / 3 },
-      { phoneme: "a", viseme: "aa", startSample: 10 / 3, endSample: 20 / 3 },
-      { phoneme: "p", viseme: "PP", startSample: 20 / 3, endSample: 10 },
+      { phoneme: "m", viseme: "PP", startSample: 0, endSample: 10 / 3, estimated: true },
+      { phoneme: "a", viseme: "aa", startSample: 10 / 3, endSample: 20 / 3, estimated: true },
+      { phoneme: "p", viseme: "PP", startSample: 20 / 3, endSample: 10, estimated: true },
     ]);
+  });
+
+  test("takes the time of a phoneme from its own chunk, with its marks and a tie", (): void => {
+    assert.deepEqual(
+      phonemesToVisemes({
+        chunks: [
+          { phonemes: "ˈm", startSample: 0, endSample: 700 },
+          { phonemes: "aː", startSample: 700, endSample: 3_100 },
+          { phonemes: "t͡ʃ", startSample: 3_250, endSample: 4_000 },
+        ],
+      }).map(({ viseme, startSample, endSample, estimated }): unknown[] => [viseme, startSample, endSample, estimated]),
+      [["PP", 0, 700, undefined], ["aa", 700, 3_100, undefined], ["CH", 3_250, 4_000, undefined]],
+    );
   });
 
   test("keeps chunk order and emits nothing for a chunk of marks only", (): void => {
@@ -33,7 +46,7 @@ describe("phonemesToVisemes", (): void => {
     );
   });
 
-  test("IPA phoneme symbols map to the MPEG-4 viseme set by place of articulation, and symbols outside the table are refused", (): void => {
+  test("IPA phoneme symbols map to the MPEG-4 viseme set by place of articulation, and letters outside the alphabet are refused", (): void => {
     const rows: [string, AutoMovieViseme][] = [
       ["p", "PP"],
       ["b", "PP"],
@@ -90,7 +103,7 @@ describe("phonemesToVisemes", (): void => {
         ["m", "PP", 600],
       ], "stress, length and whitespace take no share");
 
-    assert.ok(throwsError(() => map("hAlo"), ['"A"', "chunk 0"]), "a symbol outside the table is refused by name");
+    assert.ok(throwsError(() => map("hAlo"), ['"A"', "chunk 0"]), "a letter outside the alphabet is refused by name");
   });
 
   test("shares chunk samples equally across timed phonemes", (): void => {

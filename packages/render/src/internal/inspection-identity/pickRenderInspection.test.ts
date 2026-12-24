@@ -79,8 +79,8 @@ describe("sparse draw ranges", (): void => {
       point: { u: 0.4, v: 0.6 },
     });
     assert.deepEqual(pick.hits.map(
-        (hit: IAutoMovieInspectionPickHit): [string | null, boolean] => [
-          hit.material,
+        (hit: IAutoMovieInspectionPickHit): [string | number | undefined, boolean] => [
+          hit.attributes.find(({ id }): boolean => id === "material")?.value,
           hit.opaque,
         ],
       ),

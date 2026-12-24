@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderPass } from "../viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionRenderer";
 
 /**
@@ -38,6 +39,12 @@ export interface IAutoMovieRenderApplyInspectionProps {
    * borrows them and never disposes them. Absent supplies none.
    */
   references?: Readonly<Record<string, THREE.Texture>>;
+
+  /**
+   * Passes the subject adds to the built-in ones, which the request's `shade`
+   * can name. Absent adds none.
+   */
+  passes?: readonly IAutoMovieRenderPass[];
 
   /**
    * The WebGL renderer drawing the scene, whose local clipping a section needs

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { WEAPON_RACK_MODELS } from "./WEAPON_RACK_MODELS";
 import { WEAPON_RACK_UNITS } from "./WEAPON_RACK_UNITS";
 import { declareWeaponRack } from "./declareWeaponRack";
@@ -38,7 +39,7 @@ const POST_SECTION: IAutoMovieModelLimit<Dimension> = {
   source: "Measured post diameter and top-rail section in metres.",
 };
 
-/** Declare one of the two catalogued weapon racks. */
+/** Declare a catalogued weapon rack or one of the author's sizes. */
 export function createWeaponRackArchetype(
   params: AutoMovieArchetypeWeaponRack.IParams,
   seed?: number,
@@ -56,29 +57,28 @@ export function createWeaponRackArchetype(
       post: POST_SECTION,
       mass: POSITIVE_MASS,
     },
-    constraints: [
-      {
-        terms: { post: 2, width: -1 },
-        maximum: 0,
-        reason: "Weapon rack posts must fit inside the rack width.",
-      },
-      {
-        terms: { base: 1, post: 1, height: -1 },
-        maximum: 0,
-        reason: "Weapon rack base and top rail must fit inside rack height.",
-      },
-    ],
     choices: {
-      model: {
-        value: params.model,
-        options: {
-          medievalExtreme: { figures: WEAPON_RACK_MODELS.medievalExtreme },
-          gladney: {
-            figures: WEAPON_RACK_MODELS.gladney,
-            limits: { base: BASE_HEIGHT },
+      sizes: specimenChoice(
+        params.sizes,
+        {},
+        WEAPON_RACK_UNITS,
+        { base: BASE_HEIGHT },
+        {
+          choices: {
+            model: {
+              value: params.model,
+              options: {
+                medievalExtreme: { figures: WEAPON_RACK_MODELS.medievalExtreme },
+                gladney: {
+                  figures: WEAPON_RACK_MODELS.gladney,
+                  limits: { base: BASE_HEIGHT },
+                },
+              },
+            },
           },
+          fixes: ["width", "depth", "height", "base"],
         },
-      },
+      ),
     },
   };
   return declareWeaponRack(draw, params);

@@ -1,19 +1,18 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /**
- * Constructs an upright smartphone case with front screen and rear lens
- * contacts.
+ * Constructs an upright smartphone of a metal frame between two glass plates,
+ * with a wake key that presses into its edge.
  */
 export namespace AutoMovieArchetypePhone {
   /**
    * Build the phone upright on its bottom edge, facing model `+Z`.
    *
-   * The front `screen` frame covers 94 percent of each case-face dimension. The
-   * rear `lens` frame lies at 90 percent of the model height.
-   *
-   * @param params Source, optional scene id and catalogue selection.
+   * @param params Source, optional scene id, a catalogue selection or the
+   *   author's own sizes, and the build.
    * @param seed Draw a complete row when the selection is open.
    * @returns An upright device declaration.
    */
@@ -32,17 +31,18 @@ export namespace AutoMovieArchetypePhone {
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
   /**
-   * The affordance ids of the upright case:
+   * The affordance ids of the upright case, their places and sizes set by
+   * {@link IBuild}:
    *
-   * - `grip`: the power grip on the back over the lower 60 percent.
+   * - `grip`: the power grip on the back over the lower part.
    * - `pinch`: the lateral pinch across the case near the bottom.
    * - `screen`: the centred front display.
    * - `lens`: the rear lens high on the back.
-   * - `earpiece`: the front receiver at 92 percent of the height.
+   * - `earpiece`: the front receiver near the top.
    * - `microphone`: the bottom edge microphone facing down and forward.
-   * - `sideButton`: the right lateral wake button at 68 percent of the height,
-   *   flush with the case, with a travel and no part of its own, pressed
-   *   inward along `-X`.
+   * - `sideButton`: the wake key in the right edge, flush with the case and
+   *   pressed inward along `-X`.
+   * - `sideButtonPad`: that key's face, facing `+X` and moving with it.
    * - `topEdge`: the top edge, pinched across the case thickness.
    * - `selfiePinch`: the extended lower right-hand grip across the case.
    */
@@ -55,14 +55,67 @@ export namespace AutoMovieArchetypePhone {
     | "screen"
     | "selfiePinch"
     | "sideButton"
+    | "sideButtonPad"
     | "topEdge";
 
+  /** A maker's phone or one of the author's own sizes. */
+  export type IParams = IPublishedParams | ISpecimenParams;
+
   /** Select a measured row and optionally constrain its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IPublishedParams
+    extends ICommonParams,
+      Partial<Record<Dimension, number>> {
+    sizes?: "published";
+    model?: "iphone16" | "iphone16Plus";
+  }
+
+  /** A phone of the author's own sizes. */
+  export interface ISpecimenParams
+    extends ICommonParams,
+      Record<Dimension, number> {
+    sizes: "specimen";
+  }
+
+  /** What every phone takes. */
+  export interface ICommonParams {
     location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
-    model?: "iphone16" | "iphone16Plus";
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a phone is made. Heights are measured up from its bottom edge. */
+  export interface IBuild {
+    /** Each glass plate, of the thickness. */
+    glass: number;
+
+    /** Radius of the case's corners, of the width. */
+    corner: number;
+
+    /** The lit part of the front, of the width and the height. */
+    display: { width: number; height: number };
+
+    /** The rear lens: its height, and its diameter of the width. */
+    lens: { y: number; diameter: number };
+
+    /** The receiver: its middle's height, and its width and height of the case's. */
+    earpiece: { y: number; width: number; height: number };
+
+    /** The microphone's opening, of the width and of the thickness. */
+    microphone: { width: number; depth: number };
+
+    /** The wake key. */
+    sideButton: AutoMovieArchetypeDevice.IEdgeKey;
+
+    /** The selfie grip: its middle from the case's, of the width, its height and its length. */
+    selfie: { x: number; y: number; length: number };
+
+    /** How a hand holds it. */
+    hold: AutoMovieArchetypeDevice.IHold;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = PHONE_BUILD;
 }

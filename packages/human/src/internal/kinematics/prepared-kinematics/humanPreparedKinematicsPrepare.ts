@@ -1,4 +1,8 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryPoseResolutionOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -10,6 +14,7 @@ import type {
   IAutoMovieHumanPoseProjection,
   IAutoMovieHumanPreparedKinematics,
   IAutoMovieHumanSkeletonMath,
+  IAutoMovieJointFollow,
 } from "@automovie/interface";
 
 import { humanPelvicShareTilt } from "../../anatomical-support/pelvic-share/humanPelvicShareTilt";
@@ -171,8 +176,8 @@ export function humanPreparedKinematicsPrepare(
 
       // Arm elevation drives its ancestor girdle even when only the hand is requested.
       const lifts: Map<string, number> = new Map();
-      for (const side of ["left", "right"]) {
-        const arm: string = `${side}UpperArm`;
+      for (const follow of AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_FOLLOWS) {
+        const arm: string = follow.of;
         const r: Record<string, number> | undefined = rig.get(arm);
         if (r === undefined) continue;
         const a: IAutoMovieHumanSkeletonMath.IAxes =
@@ -188,13 +193,14 @@ export function humanPreparedKinematicsPrepare(
           ),
           direction,
         );
-        const over: number =
-          fromVertical(raised) - Math.max(SETTING, fromVertical(direction));
-        if (over > 0)
-          lifts.set(
-            `${side}Shoulder`,
-            (RHYTHM * over * over) / (over + EASE),
-          );
+        // The neutral body already holds the girdle where its resting arm has it.
+        const settled: IAutoMovieJointFollow = {
+          ...follow,
+          after: Math.max(follow.after, fromVertical(direction)),
+        };
+        const lift: number =
+          AutoMovieGeometryPoseResolutionOperations.jointFollowTurn(settled, fromVertical(raised));
+        if (lift > 0) lifts.set(follow.bone, lift);
       }
 
       // Both clinical hips drive the root even in a fixed-branch projection.
@@ -528,21 +534,6 @@ interface IWorld {
    */
   bound: AutoMovieQuaternionTuple;
 }
-
-/**
- * Clavicle share of Inman's scapulohumeral rhythm, degrees per elevated arm degree.
- */
-const RHYTHM: number = 0.2;
-
-/**
- * Arm elevation below which the girdle stays still, degrees from downward vertical.
- */
-const SETTING: number = 30;
-
-/**
- * Elevation interval over which the preserved rhythm takes up smoothly, degrees.
- */
-const EASE: number = 10;
 
 /**
  * Match the old scalar key's zero equivalence without allocating a joined string.

@@ -19,8 +19,8 @@ export interface IAutoMovieRenderPlantingObject {
   levels: readonly IAutoMovieRenderPlantingObject.ILevel[];
 
   /**
-   * Show the level for the whole bed's distance and one plant's projected size,
-   * as instance sets choose theirs.
+   * Show the level for one plant's projected size at the middle of the bed, as
+   * instance sets choose theirs.
    *
    * @param camera The camera about to draw.
    * @param viewportHeight Height of its picture, pixels.
@@ -54,7 +54,7 @@ export namespace IAutoMovieRenderPlantingObject {
   export interface ILevel
     extends Pick<
       IAutoMovieRenderBuildPlantingObjectProps.ILevel,
-      "tier" | "maxDistance"
+      "tier" | "minimumPixels" | "deadband"
     > {
     /** What one member of this level draws. */
     plan: IAutoMoviePlantingMeshPlan;

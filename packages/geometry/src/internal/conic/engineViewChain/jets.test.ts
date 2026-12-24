@@ -1,9 +1,10 @@
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicFieldJet, IAutoMovieViewChain } from "@automovie/interface";
 
 import { jets } from "./jets";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

@@ -1,11 +1,9 @@
-import {
-  type IAutoMovieQuadraticRow,
-  type IAutoMovieSolveQuadraticProgram,
-} from "@automovie/interface";
+import { type IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import type { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { admitQuadraticProgram } from "./admitQuadraticProgram";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Admit a sparse-row program and lay its rows out in sparse columns.

@@ -1,7 +1,12 @@
 import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanTarget } from "../human/templates/interaction/IAutoMovieMotionHumanTarget";
 
-/** A default place in the acting performer's proportions. */
+/**
+ * A default place in the acting performer's proportions.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
+ */
 export interface IAutoMovieMotionFrameTargetPlace {
   /** The variant. */
   type: "place";

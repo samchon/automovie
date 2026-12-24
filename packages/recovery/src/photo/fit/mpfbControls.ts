@@ -1,18 +1,22 @@
 import { PHOTO_MPFB_MODIFIERS } from "../../internal/human-photo/PHOTO_MPFB_MODIFIERS";
 import type { IControl } from "./IControl";
 
-/** Keep the model's fixed order and reject unusable slider or validation data. */
+/**
+ * Pair estimated controls with the sliders that take them, and reject unusable
+ * slider or validation data.
+ *
+ * @param modifiers The sliders in control order, such as the `names` of an
+ * estimate. The packaged body document's sliders are taken unless given.
+ */
 export function mpfbControls(
   controls: readonly number[],
   errors: readonly number[],
+  modifiers: readonly string[] = PHOTO_MPFB_MODIFIERS,
 ): IControl[] | null {
-  if (
-    controls.length !== PHOTO_MPFB_MODIFIERS.length ||
-    errors.length !== PHOTO_MPFB_MODIFIERS.length
-  )
+  if (controls.length !== modifiers.length || errors.length !== modifiers.length)
     return null;
   const rows: IControl[] = [];
-  for (const [i, modifier] of PHOTO_MPFB_MODIFIERS.entries()) {
+  for (const [i, modifier] of modifiers.entries()) {
     const value: number = controls[i]!;
     const error: number = errors[i]!;
     if (value < 0 || value > 1 || error < 0)

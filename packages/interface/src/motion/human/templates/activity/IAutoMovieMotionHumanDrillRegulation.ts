@@ -2,6 +2,9 @@
  * One drill regulation's marching times and pace: the
  * steps a minute of each named time and the length of the step, so the era of a
  * film's drill is a row a march names, not a law.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanDrillRegulation {
   /** Steps a minute, by the regulation's name of each time. */

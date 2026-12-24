@@ -7,7 +7,7 @@ import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
 import { spanDerivative } from "../spatial-path/spanDerivative";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import * as V from "../vectors/vector3";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 
 /** Prepare one envelope per Hermite span, independently of its arc table resolution. */
 export function platformClearance(table: ISpatialPathTable, cars: readonly IAutoMovieWorldBounds[]) {
@@ -23,11 +23,12 @@ export function platformClearance(table: ISpatialPathTable, cars: readonly IAuto
   });
   const radius = cars.reduce((largest, { min, max }) => Math.max(largest, Math.hypot(
     Math.max(-min.x, max.x), Math.max(-min.y, max.y), Math.max(-min.z, max.z))), 0);
-  const eps = SURFACE_EDGE_TOLERANCE;
+  const track = placeWeldDistance(spans.flatMap(({ controls }) => controls));
   return (station: IAutoMovieRigidTransform, platform: IAutoMovieWorldBounds) => {
     const transform = inverse(station);
     const local = preparePoint(transform);
     const relative = prepareCompose(transform);
+    const eps = Math.max(track, placeWeldDistance([station.position, platform.min, platform.max]));
     function separate(points: readonly IAutoMovieVector3[], padding: number): boolean {
       return (["z", "x", "y"] as const).some((axis) =>
         points.every((p) => p[axis] - padding >= platform.max[axis] - eps) ||

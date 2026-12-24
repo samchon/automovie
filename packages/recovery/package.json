@@ -7,8 +7,8 @@
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts && pnpm run models --package",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "check:face": "ttsx --no-plugins -P build/tsconfig.json build/checkFaceAsset.ts",
-    "models": "ttsx --no-plugins -P build/tsconfig.json build/preparePhotoAssets.ts"
+    "check:face": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts scripts/checkFaceAsset.ts",
+    "models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts scripts/preparePhotoAssets.ts"
   },
   "keywords": [],
   "author": "Samchon",

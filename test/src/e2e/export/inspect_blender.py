@@ -12,10 +12,10 @@ scene = bpy.context.scene
 scene.render.fps = 24
 args = sys.argv[sys.argv.index("--") + 1:]
 timeline = len(args) > 1 and args[1] == "timeline"
-vehicle = len(args) > 1 and args[1] == "vehicle"
+parts = len(args) > 1 and args[1] == "parts"
 rest = len(args) > 1 and args[1] == "rest"
 optical = len(args) > 1 and args[1] == "optics"
-scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or vehicle or rest or optical) else 1.0
+scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or parts or rest or optical) else 1.0
 actions = set(bpy.data.actions)
 # Blender otherwise adds a hidden display icosphere for bones. Keep every file mesh in the probe.
 bpy.ops.import_scene.gltf(filepath=args[0], disable_bone_shape=True)
@@ -46,17 +46,19 @@ if optical:
             "sun": sun.energy,
             "bulb": {"energy": bulb.energy, "range": bulb.cutoff_distance if bulb.use_custom_distance else None},
         })
-if vehicle:
-    readings = [[] for obj in objects]
-    for frame in (0, 12, 24):
-        scene.frame_set(frame)
+if parts:
+    # The importer turns +Y up into +Z up, so its third axis is the second of the file.
+    readings = [{"name": obj.name, "samples": []} for obj in objects]
+    for seconds in args[2:]:
+        instant = float(seconds) * scene.render.fps
+        scene.frame_set(int(instant), subframe=instant % 1)
         graph = bpy.context.evaluated_depsgraph_get()
-        for obj, samples in zip(objects, readings):
+        for obj, reading in zip(objects, readings):
             world = obj.evaluated_get(graph).matrix_world
             basis = world.to_3x3()
-            samples.append(list(world.translation) + list(basis.col[0]) + list(basis.col[2]))
+            reading["samples"].append(list(world.translation) + list(basis.col[0]) + list(basis.col[2]))
 for obj in objects:
-    if vehicle:
+    if parts:
         continue
     if rest:
         posed = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -130,7 +132,6 @@ for obj in objects:
         ],
     })
 print("AUTOMOVIE_OBSERVATION " + json.dumps({
-    "version": list(bpy.app.version),
     "fps": scene.render.fps,
     "base": scene.render.fps_base,
     "actionRanges": [list(action.frame_range) for action in bpy.data.actions if action not in actions],

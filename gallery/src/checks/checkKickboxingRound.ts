@@ -3,8 +3,12 @@ import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanFoot } from "@automovie/motions";
+import type {
+  AutoMovieHumanSide,
+  IAutoMoviePerformanceReader,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { readPerformance } from "../takes/package/readPerformance";
@@ -16,7 +20,7 @@ import { prepareContactTrack } from "./prepareContactTrack";
 export const checkKickboxingRound: checkSceneTakes.IReader = {
   scene: "kickboxing-round",
   takes: [0, 1, 2, 3],
-  read: ({ composition, performance, baked }) => {
+  read: ({ composition, performance, baked, compiler }) => {
     const decoded = prepareContactTrack(baked);
     const red = readPerformance.bones(performance, "red");
     const blue = readPerformance.bones(performance, "blu");
@@ -35,12 +39,12 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
       const actions = readPerformance.actions(performance, subject, false);
       const bones = subject === "red" ? red : blue;
       const bodyId = composition.performers.find((person) => person.subject === subject)!.body;
-      const skeleton = readPerformance.skeleton(bodyId, subject);
+      const skeleton = readPerformance.skeleton(compiler, bodyId, subject);
       const displayed = decoded.bones(subject, skeleton.bones, new Set([
         "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes",
       ]));
-      const left = readPerformance.prepareBoneFootSockets(bodyId, "left", subject);
-      const right = readPerformance.prepareBoneFootSockets(bodyId, "right", subject);
+      const left = readPerformance.prepareBoneFootSockets(compiler, bodyId, "left", subject);
+      const right = readPerformance.prepareBoneFootSockets(compiler, bodyId, "right", subject);
       const kicks = actions.filter(({ program }) =>
         program === "roundKick" || program === "switchKick" || program === "teep");
       assert.deepEqual(kicks.map(({ program }) => program),
@@ -48,8 +52,7 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
       for (const kick of kicks) {
         const cue = (name: string): number => readPerformance.eventTime(kick, name);
         const next = actions[actions.indexOf(kick) + 1];
-        const landed = bones(cue("impact"));
-        const support = left(landed)[1]!.point.y < right(landed)[1]!.point.y ? "left" : "right";
+        const support = supportOf(performance, subject, cue("impact"));
         const side = support === "left" ? "right" : "left";
         const hits = performance.interactions.filter(
           (item) =>
@@ -79,16 +82,35 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
         }
         if (kick.program !== "teep") {
           const hit = hits[0];
-          if (hit?.point) {
-            const time = hit.filmSecond;
-            checkShin(`performance ${window.id} at ${time} s`, side, bones(time), hit.point);
-            checkShin(`decoded ${window.id} at ${time} s`, side, displayed(time), hit.point);
-          }
+          assert(hit?.point, `${window.id} meets nothing between ${kick.interval.start} and ${kick.interval.end} s`);
+          const time = hit.filmSecond;
+          checkShin(`performance ${window.id} at ${time} s`, side, bones(time), hit.point);
+          checkShin(`decoded ${window.id} at ${time} s`, side, displayed(time), hit.point);
         }
       }
     }
   },
 };
+
+/**
+ * The foot a performer declares to bear at an instant of a kick.
+ *
+ * @throws AssertionError Unless exactly one foot bears.
+ */
+export function supportOf(
+  performance: Pick<IAutoMoviePerformanceReader, "contacts">,
+  performer: string,
+  time: number,
+): AutoMovieHumanSide {
+  const feet: ReadonlySet<string> = new Set(performance.contacts
+    .filter((contact: IAutoMoviePerformanceReader.IContact): boolean =>
+      contact.performer === performer && (contact.kind === "plant" || contact.kind === "pivot") &&
+      (contact.part === "leftFoot" || contact.part === "rightFoot") &&
+      contact.start <= time && time <= contact.end)
+    .map(({ part }: IAutoMoviePerformanceReader.IContact): string => part));
+  assert.equal(feet.size, 1, `${performer} bears on ${[...feet].join(" and ") || "no foot"} at ${time} s`);
+  return feet.has("leftFoot") ? "left" : "right";
+}
 
 /** The round kick specifies the lower shin, 70% from knee to ankle. */
 function shinPoint(knee: IAutoMovieVector3, ankle: IAutoMovieVector3): IAutoMovieVector3 {
@@ -136,14 +158,14 @@ export function checkReplant(kick: IKick, feet: (time: number) => Feet): void {
       assert(sole.every(({ y }) => y >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID), `${label} below floor`);
       const ball = sole[1]!;
       if (time === impact && side !== support)
-        assert(ball.y > AutoMovieMotionHumanFoot.BEARING, `${label} never leaves the floor`);
+        assert(ball.y > AutoMovieGeometryFilmToleranceOperations.FILM_BEARING, `${label} never leaves the floor`);
       if (side !== support && time > launch && time < recovered) continue;
       const lowest = Math.min(sole[0]!.y, ball.y, sole[2]!.y);
-      assert(ball.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE && ball.y - lowest <= AutoMovieMotionHumanFoot.BEARING,
+      assert(ball.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE && ball.y - lowest <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
         `${label} off support at ${ball.y} m above the floor`);
       const heel = sole[0]!;
       const initial = entry[side][0]!;
-      if (initial.y <= AutoMovieMotionHumanFoot.BEARING) {
+      if (initial.y <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING) {
         if (time === launch || time >= recovered)
           assert(heel.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${label} heel stays raised`);
         if (heel.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE) {

@@ -10,4 +10,11 @@ export const BENCH_UNITS: Readonly<
   width: "m", leg: "m", pad: "m", inset: "m", seat: "m",
   height: "m",
   mass: "kg",
+  back: "m", gap: "m", axle: "m", tube: "m", backInset: "m", seatInset: "m",
+  frontFoot: "m", rearFoot: "m", front: "m", rear: "m", prop: "m", propFoot: "m",
+  incline: "degrees", decline: "degrees", tilt: "degrees",
+  padMass: "kg",
+  rollerLength: "m", rollerDiameter: "m", rollerHeight: "m", rollerReach: "m",
+  drop: "m", backNose: "m", seatNose: "m", behindAxle: "m", fall: "m",
+  dip: "degrees",
 };

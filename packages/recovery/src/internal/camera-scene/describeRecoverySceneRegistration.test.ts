@@ -16,6 +16,7 @@ import { requireRecoveryValue } from "../test/requireRecoveryValue";
 describe("describeRecoverySceneRegistration", (): void => {
   // One completed five-view scene, whose fields each case varies.
   const fixture = createRecoverySceneNumericalFixture();
+  fixture.input.seedViews = [0, 1];
   const scene: IAutoMovieRecoveryCameraSceneEstimate = requireRecoveryValue(createRecoveryCameraScene(
     fixture.input,
     fixture.features,
@@ -69,11 +70,18 @@ describe("describeRecoverySceneRegistration", (): void => {
         ["insufficient-support", null, ["insufficient-distinct-existing-map-support"]],
       ],
     );
-    const exhausted: IAutoMovieRecoverySceneRegistration[] = describeRecoverySceneRegistration(
-      { ...varied, stopReason: "budget-exhausted" },
-      support(0, 0, minimum, minimum, minimum),
-    );
-    assert.deepEqual(exhausted[4].reasons, ["scene-work-budget-exhausted-before-attempt"]);
+    // An end from outside leaves the views that wait and the one in work untried.
+    for (const cause of ["cancelled", "budget-exhausted"] as const) {
+      const ended: IAutoMovieRecoverySceneRegistration[] = describeRecoverySceneRegistration(
+        { ...varied, stopReason: cause, attempts: [{ ...attempt(2, 4, [cause]), outcome: cause }] },
+        support(0, 0, minimum, minimum, minimum - 1),
+      );
+      assert.deepEqual(
+        ended.slice(2).map((row: IAutoMovieRecoverySceneRegistration) => [row.status, row.reasons]),
+        [["not-attempted", ["not-tried"]], ["not-attempted", ["not-tried"]], ["insufficient-support", ["insufficient-distinct-existing-map-support"]]],
+        cause,
+      );
+    }
   });
 
   test("reports every view as not attempted without a seed component", (): void => {

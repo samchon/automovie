@@ -57,6 +57,29 @@ it.each(["glb","gltf"] as const)("decodes the midpoint and both seam charts in %
   assert.ok(nclose(primitive.getAttribute("TEXCOORD_0")!.getElement(3,[0,0])[0]!,2,1e-6));
 });
 
+it("takes the recorded seconds of a layer unless the caller gives others", () => {
+  const coat: IAutoMovieGarmentLayer = layer("coat");
+  assert.throws(() => AutoMovieExport.garmentSurfaces([coat]), /"coat" states no recorded seconds/u);
+  const recorded: IAutoMovieGarmentLayer = {
+    ...coat, history: { ...coat.history, times: [0, 0.5, 1] },
+  };
+  assert.deepEqual(AutoMovieExport.garmentSurfaces([recorded])[0]!.times, [0, 0.5, 1]);
+  assert.deepEqual(AutoMovieExport.garmentSurfaces([recorded], [1])[0]!.times, [1]);
+});
+
+it("states the whole material of a finish, and the alpha of its color without an opacity", () => {
+  const coat: IAutoMovieGarmentLayer = layer("coat");
+  const plain = AutoMovieExport.garmentSurfaces([coat], [0])[0]!.material;
+  assert.equal(plain.opacity, 1);
+  assert.equal(plain.name, null);
+  const veil = AutoMovieExport.garmentSurfaces([{
+    ...coat, finish: { ...coat.finish, name: "voile", opacity: 0.25 },
+  }], [0])[0]!.material;
+  assert.equal(veil.opacity, 0.25);
+  assert.equal(veil.name, "voile");
+  assert.equal(veil.roughness, coat.finish.roughness);
+});
+
 it("refuses an incomplete layer set or an unacknowledged loss", () => {
   assert.ok(!AutoMovieExport.garment(request,[layer("a")],2).success);
   assert.ok(!AutoMovieExport.garment(request,[layer("a"),layer("a")],0).success);

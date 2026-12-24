@@ -1,4 +1,9 @@
-/** A point along a link (`segment`). */
+/**
+ * A point along a link (`segment`).
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
+ */
 export interface IAutoMovieMotionEntityReaderSegmentTarget {
   /** The variant. */
   type: "segment";

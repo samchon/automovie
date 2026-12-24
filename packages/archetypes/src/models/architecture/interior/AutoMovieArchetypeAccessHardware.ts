@@ -80,6 +80,69 @@ export namespace AutoMovieArchetypeAccessHardware {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** Proportions of the kind's parts; authored ones where absent. */
+    build?: Partial<IBuild>;
+  }
+
+  /** Proportions of the parts, each a share of a size of its kind. */
+  export interface IBuild {
+    /** Radius of a key's rounded bow corners, a share of the bow. */
+    bowCorner: number;
+
+    /** Radius of the hole in the bow, a share of the bow. */
+    bowHole: number;
+
+    /** Distance of that hole from the bow's middle, away from the blade. */
+    bowHolePlace: number;
+
+    /**
+     * The blade's corners counterclockwise from the shoulder's lower one:
+     * `along` a share of its length, `across` of its width from its middle.
+     */
+    blade: readonly { readonly along: number; readonly across: number }[];
+
+    /** Height of a keypad's keys over the plate, a share of the key. */
+    keyHeight: number;
+
+    /** Outer diameter of a doorbell's collar, a multiple of the button's. */
+    collarOuter: number;
+
+    /** Inner diameter of the collar, a multiple of the button's. */
+    collarInner: number;
+
+    /** Height of the collar, a share of the button's. */
+    collarHeight: number;
+
+    /** Colour of a key's bow, as `#rrggbb`. */
+    bowColor: string;
+
+    /** Colour of a key's blade, as `#rrggbb`. */
+    bladeColor: string;
+
+    /** Colour of a keycard, as `#rrggbb`. */
+    cardColor: string;
+
+    /** Colour of a keypad's housing, as `#rrggbb`. */
+    housingColor: string;
+
+    /** Colour of a keypad's card reader, as `#rrggbb`. */
+    readerColor: string;
+
+    /** Colour of a keypad's keys, as `#rrggbb`. */
+    keyColor: string;
+
+    /** Colour of its enter key, as `#rrggbb`. */
+    enterColor: string;
+
+    /** Colour of a doorbell's plate, as `#rrggbb`. */
+    plateColor: string;
+
+    /** Colour of the collar round its button, as `#rrggbb`. */
+    collarColor: string;
+
+    /** Colour of its button, as `#rrggbb`. */
+    buttonColor: string;
   }
 
   /** Units of every dimension. */
@@ -91,10 +154,12 @@ export namespace AutoMovieArchetypeAccessHardware {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { key: {}, keycard: {}, accessKeypad: {}, doorbell: {} };
 
-  /** One authored layout of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /**
+   * One layout of each kind, in metres and kilograms. The keycard has the size
+   * ISO/IEC 7810 gives an ID-1 card (https://www.iso.org/standard/31432.html);
+   * the rest is authored, not measured.
+   */
+  export const REFERENCE = {
     key: {
       bowSize: 0.022,
       bladeLength: 0.035,
@@ -103,9 +168,9 @@ export namespace AutoMovieArchetypeAccessHardware {
       mass: 0.008,
     },
     keycard: {
-      cardWidth: 0.086,
-      cardHeight: 0.054,
-      cardThickness: 0.0009,
+      cardWidth: 0.0856,
+      cardHeight: 0.05398,
+      cardThickness: 0.00076,
       mass: 0.005,
     },
     accessKeypad: {
@@ -126,5 +191,7 @@ export namespace AutoMovieArchetypeAccessHardware {
       travel: 0.0015,
       mass: 0.08,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

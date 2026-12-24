@@ -1,4 +1,4 @@
-import { RectAreaLightUniformsLib } from "#three-addon/lights/RectAreaLightUniformsLib";
+import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import * as THREE from "three";
 
 /**

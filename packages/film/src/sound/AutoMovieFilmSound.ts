@@ -4,6 +4,7 @@ import {
   type IAutoMovieApplyInteriorAcousticResponse,
   type IAutoMovieConstraintError,
   type IAutoMovieDeriveSoundPropagation,
+  type IAutoMovieDialogueActivityRange,
   type IAutoMovieDialogueExpressionLayers,
   type IAutoMovieDialogueMouth,
   type IAutoMovieDialogueVisemeCompilation,
@@ -23,6 +24,7 @@ import {
   type IAutoMovieResult,
   type IAutoMovieSampleDialogueExpression,
   type IAutoMovieSampleDialogueMouth,
+  type IAutoMovieSoundLayout,
 } from "@automovie/interface";
 
 import { soundEventTone as soundEventToneInternal } from "../internal/contact-foley/soundEventTone";
@@ -36,7 +38,8 @@ import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
-import { dialogueEnvelopeJaw as dialogueEnvelopeJawInternal } from "../internal/sound-mixing/dialogueEnvelopeJaw";
+import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
+import { dialogueEnvelopeJaws as dialogueEnvelopeJawsInternal } from "../internal/sound-mixing/dialogueEnvelopeJaws";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
 import { lowerFilmSoundEvents as lowerFilmSoundEventsInternal } from "../internal/sound-planning/lowerFilmSoundEvents";
@@ -57,8 +60,8 @@ export namespace AutoMovieFilmSound {
     fps: number;
     /** Optional exact rational representation of the film rate. */
     frameRate?: IAutoMovieProductionFrameRate;
-    /** Production sound sample rate, fixed at 48 kHz. */
-    sampleRate: 48_000;
+    /** Sample rate of the sound in hertz. */
+    sampleRate: number;
   }
 
   /** Exclusive film-frame span used for per-frame sound levels. */
@@ -85,19 +88,40 @@ export namespace AutoMovieFilmSound {
     return applyInteriorAcousticResponseInternal(props);
   }
 
-  /** Checks raster input dimensions and PCM before a sound image is emitted. */
+  /** Checks raster input dimensions and whole frames of PCM before a sound image is emitted. */
   export function assertRasterInput(
     pcm: Float32Array,
     width: number,
     height: number,
     source: string,
+    channels: number = 2,
   ): void {
-    return assertRasterInputInternal(pcm, width, height, source);
+    return assertRasterInputInternal(pcm, width, height, source, channels);
   }
 
-  /** Computes a dialogue jaw opening from one frame's linear RMS level. */
-  export function dialogueEnvelopeJaw(level: number): number {
-    return dialogueEnvelopeJawInternal(level);
+  /**
+   * Computes how strongly a line speaks in every frame, from zero to one, from its
+   * linear RMS levels against the loudness of the line itself. It drives a
+   * channel of any speaking body.
+   *
+   * @throws {Error} When the range closes the mouth above the level that opens it.
+   */
+  export function dialogueActivity(
+    levels: ArrayLike<number>,
+    range?: IAutoMovieDialogueActivityRange,
+  ): number[] {
+    return dialogueActivityInternal(levels, range);
+  }
+
+  /**
+   * Computes the opening of a human adult's jaw in millimetres for every frame of
+   * a line, in proportion to `dialogueActivity`.
+   */
+  export function dialogueEnvelopeJaws(
+    levels: ArrayLike<number>,
+    range?: IAutoMovieDialogueActivityRange,
+  ): number[] {
+    return dialogueEnvelopeJawsInternal(levels, range);
   }
 
   /** Derives distance, arrival and spectral propagation for a sound cue. */
@@ -154,12 +178,12 @@ export namespace AutoMovieFilmSound {
     return masterProductionSoundInternal(props);
   }
 
-  /** Number of frames needed on each side of a dialogue line for lag measurement. */
-  export function lipSyncWindowFrames(fps: number): number {
-    return lipSyncWindowFramesInternal(fps);
+  /** Number of frames `seconds` of lag need on each side of a measured span. */
+  export function lipSyncWindowFrames(fps: number, seconds: number): number {
+    return lipSyncWindowFramesInternal(fps, seconds);
   }
 
-  /** Measures the relative timing of one dialogue line's mouth and level. */
+  /** Measures how far a sound's level lies from the channel that moves with it. */
   export function measureLipSyncLag(
     props: IAutoMovieMeasureLipSyncLag.IProps,
   ): IAutoMovieMeasureLipSyncLag.IResult {
@@ -199,25 +223,27 @@ export namespace AutoMovieFilmSound {
     return soundEventToneInternal(kind, t, normalized, noise);
   }
 
-  /** Produces a spectrogram raster from mono or stereo production PCM. */
+  /** Produces a spectrogram raster of the mean of all channels, two by default. */
   export function soundSpectrogram(
     pcm: Float32Array<ArrayBufferLike>,
     width: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
       .width,
     height: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
       .height,
+    channels: number = 2,
   ): IAutoMovieProductionSoundRaster {
-    return soundSpectrogramInternal(pcm, width, height);
+    return soundSpectrogramInternal(pcm, width, height, channels);
   }
 
-  /** Produces a waveform raster from mono or stereo production PCM. */
+  /** Produces a waveform raster of the loudest channel, of two by default. */
   export function soundWaveform(
     pcm: Float32Array<ArrayBufferLike>,
     width: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform.width,
     height: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform
       .height,
+    channels: number = 2,
   ): IAutoMovieProductionSoundRaster {
-    return soundWaveformInternal(pcm, width, height);
+    return soundWaveformInternal(pcm, width, height, channels);
   }
 
   /** Converts an admitted speech sample count to its exclusive end frame. */
@@ -229,7 +255,7 @@ export namespace AutoMovieFilmSound {
     return speechEndFrameInternal(clock, startFrame, samples);
   }
 
-  /** Renders an admitted production sound plan into fresh stereo PCM. */
+  /** Renders an admitted production sound plan into fresh interleaved PCM. */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
   ): IAutoMovieResult<
@@ -259,10 +285,15 @@ export namespace AutoMovieFilmSound {
   ): IAutoMovieHumanVisemeWeights {
     return sampleDialogueVisemeWeightsInternal(props);
   }
-  /** Create a streaming ITU-R BS.1770-5 meter for mono or stereo PCM. */
+  /**
+   * Create a streaming ITU-R BS.1770-5 meter for interleaved PCM at a rate in
+   * hertz, 48 kHz by default. The loudspeakers of a layout give each channel its
+   * weight, and a number of channels weighs them alike.
+   */
   export function createLoudnessMeter(
-    channels: 1 | 2,
+    channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
+    sampleRate: number = 48_000,
   ): IAutoMovieLoudnessMeter {
-    return createLoudnessMeterInternal(channels);
+    return createLoudnessMeterInternal(channels, sampleRate);
   }
 }

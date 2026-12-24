@@ -5,8 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHARES";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
+import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
 
@@ -25,13 +27,13 @@ export namespace AutoMovieArchetypeCannon {
    *
    * The elevating `screw` is the driver. Turning its handle sinks its head by
    * the pitch times its turns; `screwRise` translates it in its brass box, and
-   * `elevation` keeps the base ring level with the head. The pitch is borrowed
-   * from the mountain howitzer's screw, provisional (`FIELD_GUN_SCREW`). An
+   * `elevation` keeps the base ring level with the head. The pitch is
+   * the mountain howitzer's screw's. An
    * author may name either the screw or the desired elevation in a state, but
    * never both. The handle rides the translated head.
    *
    * `trail` is the top of the trail's end, where the trail handspike bears to
-   * traverse the piece; where the pointing rings sit on it is unread. The
+   * traverse the piece. The
    * friction `primer` stands in the vent and the `lanyard`'s toggle 12 ft
    * behind it fires it when drawn by the wire's length; the `handspike`, the
    * `limber`'s pintle seat, the `axle` and each wheel's top (`leftWheel`,
@@ -42,7 +44,8 @@ export namespace AutoMovieArchetypeCannon {
    * friction.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Draws each dimension left free inside its band. Without a seed
+   *   a free dimension is refused.
    * @returns The admitted model or independent authored input findings.
 
    */
@@ -118,7 +121,7 @@ export namespace AutoMovieArchetypeCannon {
    *
    * - `muzzle`: the muzzle's face, a socket the sponge, the cartridge, the ball
    *   and the rammer enter, `+Y` out along the bore, its `depth` the bore's
-   *   length on the field gun; it rides `elevation`.
+   *   length; it rides `elevation`.
    * - `vent`: the vent's outer orifice, a socket the priming wire and the primer
    *   enter, `+Y` out along the vent; it rides `elevation`.
    * - `primer`: the friction primer's wire eye at its long tube's top, standing
@@ -136,8 +139,9 @@ export namespace AutoMovieArchetypeCannon {
    *   its `elevation` rides it.
    * - `tiller`: a swivel gun's tiller behind the breech, where the hand pans and
    *   tilts it; it rides `elevation`.
-   * - `recoil`: a field gun's whole carriage running back along the ground by its
-   *   `recoil`, a slider every other part and contact rides.
+   * - `recoil`: a field or naval gun's whole carriage running back by its
+   *   `recoil`, a slider every other part rides and every contact but the
+   *   field gun's lanyard.
    * - `elevation`: the tube's hinge on the trunnions' axis, raising the muzzle
    *   and, in reverse, lowering it.
    * - `screwRise`: the elevating screw rising and sinking in its box with the
@@ -146,6 +150,9 @@ export namespace AutoMovieArchetypeCannon {
    *   elevation and its head's rise by the screw's pitch.
    * - `trail`: the top of the trail's end, where the handspike bears.
    * - `leftSpin`, `rightSpin`: the wheels' turns on the axle.
+   * - `foreLeftSpin`, `foreRightSpin`, `hindLeftSpin`, `hindRightSpin`: a naval
+   *   gun's trucks turning on their axles, a positive turn rolling them
+   *   back; they follow the `recoil`.
    */
   export type Affordance =
     | "muzzle"
@@ -156,6 +163,10 @@ export namespace AutoMovieArchetypeCannon {
     | "trail"
     | "leftSpin"
     | "rightSpin"
+    | "foreLeftSpin"
+    | "foreRightSpin"
+    | "hindLeftSpin"
+    | "hindRightSpin"
     | "primer"
     | "lanyard"
     | "handspike"
@@ -220,14 +231,108 @@ export namespace AutoMovieArchetypeCannon {
     /** Which read mortar; drawn from the seed when absent. The guns have none. */
     model?: IKindModels[K];
 
+    /**
+     * `published`, the read piece, when absent; a `specimen` is another gun of its
+     * kind, whose sizes the author states. The field gun is the read one only.
+     */
+    sizes?: K extends "fieldGun" ? "published" : "published" | "specimen";
+
+    /** Sizes in place of the kind's in `BUILDS`. */
+    build?: Partial<IKindBuilds[K]>;
+
     /** The model's id, unique in a scene; `cannon` when absent. */
     id?: string;
   }
 
-  /**
-   * The band of each dimension a model leaves, by kind: each a read figure, the
-   * provisional ones marked with their reason.
-   */
+  /** What each kind is made of beside its dimensions. */
+  export interface IKindBuilds {
+    /** The field gun's unread parts. */
+    fieldGun: IFieldGunBuild;
+
+    /** A naval gun's tube and carriage. */
+    navalGun: INavalGunBuild;
+
+    /** A mortar's tube and bed. */
+    mortar: IMortarBuild;
+
+    /** A swivel gun's tube, yoke and tiller. */
+    swivelGun: ISwivelGunBuild;
+  }
+
+  /** The 6-pdr's parts without a published figure, all shares. */
+  export interface IFieldGunBuild {
+    /** The cascabel's knob radius over the base-ring's. */
+    cascabel: number;
+
+    /** The stock's depth over its width. */
+    stockDepth: number;
+
+    /** A spoke's radius over the tire's width. */
+    spoke: number;
+
+    /** The nave's radius over the axle arm's, and its length over the tire's width. */
+    nave: number;
+    naveLength: number;
+
+    /** The share of the trail handspike that stands behind the trail's end. */
+    handspike: number;
+  }
+
+  /** A cast tube round its bore. */
+  export interface ITubeBuild {
+    /** The tube's outside radius over the bore's. */
+    tube: number;
+
+    /** The solid breech behind the bore, in bore diameters. */
+    bottom: number;
+
+    /** The vent ahead of the breech's end, a share of the tube's length. */
+    vent: number;
+  }
+
+  /** A naval gun's tube and carriage. */
+  export interface INavalGunBuild extends ITubeBuild {
+    /** The trunnions behind the tube's middle, a share of its length. */
+    trunnion: number;
+
+    /**
+     * The carriage's length, width and height of its cheeks, metres, and its
+     * trucks' spacing along it as a share of its length.
+     */
+    carriage: { length: number; width: number; height: number; trucks: number };
+
+    /** How far the quoin lets the muzzle rise and sink, degrees. */
+    elevation: number;
+    depression: number;
+  }
+
+  /** A mortar's tube and bed. */
+  export interface IMortarBuild extends ITubeBuild {
+    /** The trunnions above the bed's top, a share of the bed's width. */
+    mortar: number;
+
+    /** The bed's height, a share of its width. */
+    bed: number;
+  }
+
+  /** A swivel gun's tube, yoke and tiller. */
+  export interface ISwivelGunBuild extends ITubeBuild {
+    /**
+     * The pin above its socket, the yoke's arms' height and spread, metres, the
+     * tilt either way, degrees, and the tiller's length, metres.
+     */
+    swivel: { pin: number; arm: number; spread: number; tilt: number; tiller: number };
+  }
+
+  /** The stock builds: all of them are authored. */
+  export const BUILDS: Readonly<{ [K in Kind]: Readonly<IKindBuilds[K]> }> = {
+    fieldGun: FIELD_GUN_SHARES,
+    navalGun: CANNON_PIECES_SIZES,
+    mortar: CANNON_PIECES_SIZES,
+    swivelGun: CANNON_PIECES_SIZES,
+  };
+
+  /** The range of each dimension a model leaves open, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CANNON_BANDS;

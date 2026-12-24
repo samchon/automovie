@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieAdmitContourEvents64,
-  IAutoMovieContourLoft64,
-} from "@automovie/interface";
+import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { admitContourEventsResult64 } from "./admitContourEventsResult64";
+import type { IAutoMovieAdmitContourEvents64 } from "../../../geometry/curve/IAutoMovieAdmitContourEvents64";
 
 /** Read contour events for a caller requiring ordered bracket addresses. */
 export function admitContourEvents64(

@@ -50,14 +50,4 @@ export namespace AutoMovieMotionHumanDominance {
   ): AutoMovieHumanSide {
     return named ?? of(context).foot;
   }
-
-  /**
-   * The other side.
-   *
-   * @param side A side.
-   * @returns Its opposite.
-   */
-  export function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "right" ? "left" : "right";
-  }
 }

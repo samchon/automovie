@@ -7,6 +7,9 @@ import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
  * A planned trajectory places the chassis. The left and right belts wind
  * around their paths by their respective travel along the route, and that
  * same travel turns each side's wheels. The authored grade places the chassis.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export interface IAutoMovieVehicleTracked<Link extends string = string> {
   /** Selects a vehicle steered by the speed difference of its belts. */

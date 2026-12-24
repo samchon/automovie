@@ -21,9 +21,6 @@ type Outline = readonly IAutoMovieModelDeclaration.IBind<
 const SHELL: string = "#e4e2dc";
 const DOOR: string = "#d6d3cc";
 
-/** Radius of the shell's two rear corners, metres: authored. */
-const CORNER: number = 0.06;
-
 const ENDS = [
   { name: "left", sign: -0.5 },
   { name: "right", sign: 0.5 },
@@ -35,6 +32,10 @@ const ENDS = [
  *
  * Every outline is a side view: local X runs forward, local Y up and the
  * thickness across the bin, so left (`+X` of the model) is local `-Z`.
+ *
+ * @todo The compiler has no interlock between two joints and no joint that a
+ *   spring or a catch holds at one end: the latch does not free the door, and
+ *   the open door stays up only while a performance holds it.
  */
 export function createOverheadBinArchetype(
   params: AutoMovieArchetypeOverheadBin.IParams,
@@ -44,6 +45,7 @@ export function createOverheadBinArchetype(
   Dimension
 > {
   const { location, id, ...fixed } = params;
+  const corner = quantity<Dimension>("cornerRadius");
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -51,18 +53,18 @@ export function createOverheadBinArchetype(
   const bulge = quantity<Dimension>("bulge");
   const latchDepth = quantity<Dimension>("latchDepth");
   const front: Value = scaled(0.5, depth);
-  const rear: Value = difference(CORNER, front);
+  const rear: Value = difference(corner, front);
   const middle: Value = scaled(0.5, height);
-  const upper: Value = difference(height, CORNER);
+  const upper: Value = difference(height, corner);
   const underTop: Value = difference(height, wall);
   const innerHeight: Value = difference(height, scaled(2, wall));
   const innerWidth: Value = difference(width, scaled(2, wall));
-  const innerCorner: Value = difference(CORNER, wall);
+  const innerCorner: Value = difference(corner, wall);
   const sunk: Value = scaled(0.5, wall);
   const lining: Outline = [
     { x: front, y: wall },
     {
-      center: { x: rear, y: CORNER },
+      center: { x: rear, y: corner },
       radii: { x: innerCorner, y: innerCorner },
       from: 270,
       to: 180,
@@ -94,6 +96,8 @@ export function createOverheadBinArchetype(
         depth: "The bin reaches back to the cabin wall.",
         wall: "The shell is a solid panel.",
         bulge: "The door curves out into the cabin.",
+        cornerRadius: "The shell's two rear corners are round.",
+        doorTravel: "The door opens.",
         mountHeight: "The bin hangs above the floor.",
         latchWidth: "A hand presses the latch.",
         latchHeight: "A hand presses the latch.",
@@ -101,20 +105,36 @@ export function createOverheadBinArchetype(
         latchTravel: "The latch moves when pressed.",
         mass: "Weigh the empty bin.",
       }),
+      // The door's outer face is half an ellipse seen from the side. Drawn as
+      // wide as it is high, it is a circle, and the latch's rear corner lies on
+      // the door while it is no further from the middle than the face.
+      laws: {
+        latchEdge: {
+          operator: "/",
+          left: {
+            operator: "*",
+            left: bulge,
+            right: quantity<Dimension>("latchHeight"),
+          },
+          right: height,
+        },
+        latchSeat: difference(bulge, scaled(0.5, wall)),
+        latchReach: { type: "distance", offsets: ["latchEdge", "latchSeat"] },
+      },
       constraints: [
         {
-          terms: { height: 1 },
-          minimum: 2 * CORNER + 0.01,
+          terms: { height: 1, cornerRadius: -2 },
+          minimum: 0.01,
           reason: "Two rounded rear corners fit in the shell's height.",
         },
         {
-          terms: { depth: 1 },
-          minimum: CORNER + 0.01,
+          terms: { depth: 1, cornerRadius: -1 },
+          minimum: 0.01,
           reason: "A rounded rear corner fits in the shell's depth.",
         },
         {
-          terms: { wall: 1 },
-          maximum: CORNER - 0.01,
+          terms: { cornerRadius: 1, wall: -1 },
+          minimum: 0.01,
           reason: "The rear corners stay round inside the wall.",
         },
         {
@@ -128,9 +148,9 @@ export function createOverheadBinArchetype(
           reason: "The latch fits on the door between the end walls.",
         },
         {
-          terms: { height: 1, wall: -2, latchHeight: -1 },
+          terms: { bulge: 1, latchReach: -1 },
           minimum: 0,
-          reason: "The latch fits on the door between its edges.",
+          reason: "The latch is seated in the curved door over its whole height.",
         },
         {
           terms: { latchDepth: 1, latchTravel: -1 },
@@ -156,14 +176,14 @@ export function createOverheadBinArchetype(
             { x: front, y: height },
             {
               center: { x: rear, y: upper },
-              radii: { x: CORNER, y: CORNER },
+              radii: { x: corner, y: corner },
               from: 90,
               to: 180,
               segments: 6,
             },
             {
-              center: { x: rear, y: CORNER },
-              radii: { x: CORNER, y: CORNER },
+              center: { x: rear, y: corner },
+              radii: { x: corner, y: corner },
               from: 180,
               to: 270,
               segments: 6,
@@ -276,7 +296,7 @@ export function createOverheadBinArchetype(
           offset: { y: middle },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
-        travel: 100,
+        travel: quantity<Dimension>("doorTravel"),
         carries: ["door", "cheek-left", "cheek-right"],
         rides: null,
       },
@@ -313,11 +333,11 @@ export function createOverheadBinArchetype(
         at: {
           ...model,
           part: "shell",
-          offset: { y: wall, z: 0.5 * CORNER },
+          offset: { y: wall, z: scaled(0.5, corner) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: innerWidth,
-        depth: difference(depth, CORNER),
+        depth: difference(depth, corner),
       },
     ],
     physics: {

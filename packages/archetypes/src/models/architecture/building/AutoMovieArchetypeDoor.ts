@@ -15,6 +15,7 @@ import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../../../internal/building-ope
 import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { CreateDoorMeasuresHardware } from "../../../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
+import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
 import { DOOR_UNITS } from "../../../internal/building-openings/DOOR_UNITS";
 import type { ICreateDoorMeasuresPlate } from "../../../internal/building-openings/ICreateDoorMeasuresPlate";
@@ -26,8 +27,8 @@ export namespace AutoMovieArchetypeDoor {
   /**
    * Creates a framed door with a moving leaf and matching hand contacts.
    *
-   * The default is a right-hinged leaf with a lever. Select `sliding` to
-   * produce a translating leaf with a pull bar on each face.
+   * The author states the kind and the hinge side, and a hinged leaf's
+   * hardware. Kind `sliding` produces a translating leaf with a pull bar on each face.
    *
    * The door stands in the `XY` plane with its threshold's middle at the
    * origin. A hinged leaf opens toward `+Z`, the side it is pulled from, about
@@ -36,7 +37,7 @@ export namespace AutoMovieArchetypeDoor {
    * affordances all move with the articulation, so a hand on the handle follows
    * the leaf's arc. The two levers or knobs share one spindle, the `latch`, a
    * `knob` articulation on the leaf: its travel presses both levers down or
-   * turns both knobs to draw the latch.
+   * turns both knobs and draws the latch's bolt out of the jamb.
    *
    * `pull` and `push` are where a hand takes the door from the `+Z` and the
    * `-Z` side. The fixed `aperture` describes the clear opening, while the
@@ -56,11 +57,17 @@ export namespace AutoMovieArchetypeDoor {
     AutoMovieArchetypeDoor.Affordance,
     DoorDrawDimension
   > {
-    return createDoorArchetype(params, seed);
+    return createDoorArchetype(params, seed, "hinge");
   }
 
-  /** Prototype impact threshold in joules for releasing a hinged leaf. */
+  /**
+   * The energy of a blow that breaks a hinged leaf out of its frame, joules.
+   *
+   * A ram's blow, measured on a softwood frame without reinforcement; no kick
+   * was measured.
+   */
   export const BREAKING: number = CREATE_DOOR_MEASURES_BREAKING;
+
   /** Chooses rotation about a hinge or translation along the frame. */
   export type Kind = CreateDoorMeasuresKind;
   /** Lists the leaf motions accepted by the factory. */
@@ -69,14 +76,14 @@ export namespace AutoMovieArchetypeDoor {
   export type Hardware = CreateDoorMeasuresHardware;
   /** Lists the hardware choices accepted for a hinged leaf. */
   export const HARDWARE: readonly Hardware[] = CREATE_DOOR_MEASURES_HARDWARE;
-  /** Default pull bar centre above the threshold, in metres. */
+  /** Pull bar centre of a push plate door above the threshold, in metres. */
   export const PULL_HEIGHT: number = CREATE_DOOR_MEASURES_PULL_HEIGHT;
   /** Push plate centre above the threshold, in metres. */
   export const PLATE_HEIGHT: number = CREATE_DOOR_MEASURES_PLATE_HEIGHT;
   /** Model push plate width and height, in metres. */
   export const PLATE: Readonly<ICreateDoorMeasuresPlate> =
     CREATE_DOOR_MEASURES_PLATE;
-  /** Estimated pull bar length and clearance from the leaf, in metres. */
+  /** The pull bar's length and clearance from the leaf, an authored shape, metres. */
   export const PULL: Readonly<ICreateDoorMeasuresPull> =
     CREATE_DOOR_MEASURES_PULL;
 
@@ -94,14 +101,19 @@ export namespace AutoMovieArchetypeDoor {
    * - `latch`: the spindle that joins the two levers or knobs, a `knob`
    *   articulation on the face its axis points out of; its travel presses both
    *   levers down or turns both knobs, and `pull` and `push` ride it.
+   * - `latchBolt`: the latch's bolt, a slider along the leaf that goes in by its
+   *   whole throw as `latch` turns to its stop.
    * - `keyhole`: the optional deadbolt's lock cylinder socket on the `+Z` face,
    *   its `+Y` out along the insertion and turn axis; exists with a deadbolt.
    * - `deadboltThumbturn`: the optional deadbolt's thumbturn on the `-Z` face, a
    *   `knob` articulation whose `+Y` points out of the interior face; exists
    *   with a deadbolt.
-   * - `knockPanel`: the middle of the exterior `+Z` face at chest-to-eye height, a
-   *   surface a hand knocks on, clear of the hardware and the lock at the latch
-   *   edge.
+   * - `deadbolt`: the deadbolt itself, a slider along the leaf that comes out into
+   *   the jamb by its whole throw as `deadboltThumbturn` turns to its stop.
+   * - `knockPanel`: the exterior `+Z` face over the leaf's whole height, a surface
+   *   a hand knocks on. It runs from the hinges' edge to the hardware or lock
+   *   that reaches farthest from the latch edge. The caller picks the height that
+   *   suits whoever knocks.
    */
   export type Affordance =
     | "hinge"
@@ -113,6 +125,8 @@ export namespace AutoMovieArchetypeDoor {
     | "latch"
     | "keyhole"
     | "deadboltThumbturn"
+    | "deadbolt"
+    | "latchBolt"
     | "knockPanel";
 
   /**
@@ -126,7 +140,7 @@ export namespace AutoMovieArchetypeDoor {
    * - `projection`: how far the lever's arm or the knob's centre stands off the
    *   leaf's face.
    * - `latchTurn`: the turn that draws the latch, degrees.
-   * - `swing`: the widest opening, degrees.
+   * - `swing`: the widest opening, degrees: 90 where none is stated.
    * - `force`: the reference opening force recorded with the model, newtons.
    * - `mass`: the leaf with its frame, kilograms.
    */
@@ -179,6 +193,97 @@ export namespace AutoMovieArchetypeDoor {
    */
   export type IParams = (IHingedParams | ISlidingParams) & { readonly location: IAutoMovieCompilerLocation };
 
+  /** What a door is made to, metres unless stated. */
+  export interface IBuild {
+    /** The width of a jamb's face and the height of the head's. */
+    jamb: number;
+
+    /** The depth of the frame through the wall. */
+    frame: number;
+
+    /** How much of an opened sliding leaf stays in the frame. */
+    rest: number;
+
+    /** The radius of a lever's arm and of a pull bar. */
+    bar: number;
+
+    /** The push plate: its size, its middle above the floor, its thickness. */
+    plate: {
+      width: number;
+      height: number;
+      y: number;
+      thickness: number;
+    };
+
+    /** The pull bar: its length, its gap to the leaf, its middle's height. */
+    pull: {
+      length: number;
+      clearance: number;
+      y: number;
+    };
+
+    /** The latch's bolt: how far it stands out, its height and thickness. */
+    latchBolt: {
+      throw: number;
+      height: number;
+      thickness: number;
+    };
+
+    /** The deadbolt's bolt and small parts. */
+    deadbolt: IDeadboltBuild;
+
+    /** What stays free round a bolt in the jamb. */
+    strike: number;
+
+    /** The energy of a blow that breaks a hinged leaf out, joules. */
+    breaking: number;
+
+    /** Colour of the leaf, as `#rrggbb`. */
+    leafColor: string;
+
+    /** Colour of the frame, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the handles, hinges and plates, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the deadbolt, as `#rrggbb`. */
+    boltColor: string;
+
+    /** Colour of its keyway, as `#rrggbb`. */
+    keywayColor: string;
+  }
+
+  /** The make of a deadbolt, metres unless stated. */
+  export interface IDeadboltBuild {
+    /** How far the bolt comes out. */
+    throw: number;
+
+    /** The bolt's diameter. */
+    diameter: number;
+
+    /** How far the thumbturn's rose stands off the leaf. */
+    rose: number;
+
+    /** The height of the thumbturn's bar, across its length. */
+    thumbturnHeight: number;
+
+    /** The depth of the thumbturn's bar off its rose. */
+    thumbturnDepth: number;
+
+    /** The keyway's width, a share of the cylinder's diameter. */
+    keywayWidth: number;
+
+    /** The keyway's height, a share of the cylinder's diameter. */
+    keywayHeight: number;
+
+    /** The depth of the dark block that marks the keyway. */
+    keywayDepth: number;
+  }
+
+  /** The build a door takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = DOOR_BUILD;
+
   /** An optional deadbolt lock: its cylinder, thumbturn, rise and turn. */
   export interface IDeadbolt {
     /**
@@ -212,19 +317,19 @@ export namespace AutoMovieArchetypeDoor {
     deadbolt?: IDeadbolt;
   }
 
-  /** A hinged leaf with a lever, the default hardware. */
+  /** A hinged leaf with a lever. */
   export interface ILeverParams extends IHingedSharedParams {
-    /** A hinged door; hinged when absent. */
-    kind?: "hinged";
+    /** A hinged door. */
+    kind: "hinged";
 
-    /** Lever hardware; the default when absent. */
-    hardware?: "lever";
+    /** Lever hardware. */
+    hardware: "lever";
   }
 
   /** A hinged leaf with a knob, which has no lever style. */
   export interface IKnobParams extends IHingedSharedParams {
-    /** A hinged door; hinged when absent. */
-    kind?: "hinged";
+    /** A hinged door. */
+    kind: "hinged";
 
     /** Knob hardware. */
     hardware: "knob";
@@ -241,8 +346,8 @@ export namespace AutoMovieArchetypeDoor {
 
   /** A hinged leaf with a push plate and pull bar, which has no latch. */
   export interface IPlateParams extends IHingedSharedParams {
-    /** A hinged door; hinged when absent. */
-    kind?: "hinged";
+    /** A hinged door. */
+    kind: "hinged";
 
     /** Push plate and pull bar hardware. */
     hardware: "plate";
@@ -261,7 +366,7 @@ export namespace AutoMovieArchetypeDoor {
     /** A sliding door. */
     kind: "sliding";
 
-    /** A sliding leaf has no hinged hardware. */
+    /** A sliding leaf has a pull bar on each face and no hinged hardware. */
     hardware?: never;
 
     /** A sliding leaf has no lever style. */
@@ -270,6 +375,15 @@ export namespace AutoMovieArchetypeDoor {
     /** A sliding leaf has no deadbolt. */
     deadbolt?: never;
   }
+
+  /**
+   * One authored choice of side and hardware for display: a lever door whose
+   * hinges are on the right. A sliding door reads only the side.
+   */
+  export const REFERENCE: Readonly<Pick<ILeverParams, "hinge" | "hardware">> = {
+    hinge: "right",
+    hardware: "lever",
+  };
 
   /** The band of each free dimension, by hardware, and for a sliding door. */
   export const BANDS: Readonly<
@@ -280,16 +394,20 @@ export namespace AutoMovieArchetypeDoor {
   > = DOOR_BANDS;
 
   /**
-   * The parameters every leaf shares: its nominal sizes, and an override for
-   * any other dimension in that dimension's unit. An override out of its band
+   * The parameters every leaf shares: its nominal sizes or its own, and an
+   * override for any other dimension in that dimension's unit. An override out
+   * of its band
    * is refused, and each dimension left out is drawn from the seed.
    */
-  interface ISharedParams extends Partial<
-    Record<Exclude<Dimension, "width" | "height" | "thickness">, number>
-  > {
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** What the door is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /**
      * The leaf's nominal width, which sets its width; drawn from the seed when
-     * absent.
+     * absent. A leaf of another size states `width`, `height` or `thickness` in
+     * place of the nominal one, and a lever or a lock of another make its `grip`
+     * and `projection` or its `backset`.
      */
     nominalWidth?: Width;
 
@@ -314,21 +432,11 @@ export namespace AutoMovieArchetypeDoor {
     /** A lever's style; drawn from the seed when absent. */
     lever?: Lever;
 
-    /** Which door; hinged when absent. */
-    kind?: Kind;
-
     /**
      * The side the hinges are on, or a sliding leaf runs toward, as seen by
-     * someone on the `+Z` side facing the door: `left` is `-X`. Right when
-     * absent.
+     * someone on the `+Z` side facing the door: `left` is `-X`.
      */
-    hinge?: "left" | "right";
-
-    /**
-     * A hinged door's hardware; a lever when absent. A sliding door has a pull
-     * bar on each face and refuses this parameter.
-     */
-    hardware?: Hardware;
+    hinge: "left" | "right";
 
     /** The model's id, unique in a scene; `door` when absent. */
     id?: string;

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFamily, IAutoMovieLoftChain, IAutoMovieLoftViewRead } from "@automovie/interface";
 
 import { connect } from "./connect";
 import { readMissingGeometryRefusal } from "../../test/engine/geometry/readMissingGeometryRefusal";
+import type { IAutoMovieFamily } from "../../../geometry/construction/IAutoMovieFamily";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const lower: IAutoMovieLoftChain.ILayer = { y: 0, coefficients: [1, 1], slopes: [0, 0] };
 const upper: IAutoMovieLoftChain.ILayer = { y: 10, coefficients: [2, 2], slopes: [0, 0] };

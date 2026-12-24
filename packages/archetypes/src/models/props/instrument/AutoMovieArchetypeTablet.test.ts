@@ -25,7 +25,8 @@ describe("AutoMovieArchetypeTablet", (): void => {
       }
   });
 
-  test("lays the screen over the whole front and the power grip across the whole back", (): void => {
+  test("centres the display on the front inside its bezel and the power grip across the whole back", (): void => {
+    const { display } = AutoMovieArchetypeTablet.BUILD;
     for (const [model] of MODELS) {
       const tablet = prepareStationery(AutoMovieArchetypeTablet.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeTablet.test.ts", line: 30, column: 40 },  model }, 1));
       const x = archetypeExtent(tablet.reader, "x");
@@ -33,7 +34,7 @@ describe("AutoMovieArchetypeTablet", (): void => {
       const z = archetypeExtent(tablet.reader, "z");
       const screen = stationerySite(tablet.model, "screen");
       assert.ok(Math.abs(screen.frame.translation.y - (y.low + y.high) / 2) <= 1e-12 && Math.abs(screen.frame.translation.z - z.high) <= 1e-12, `${model} centred on the front`);
-      assert.ok(Math.abs((screen.width ?? 0) - x.size) <= 1e-12 && Math.abs((screen.depth ?? 0) - y.size) <= 1e-12, `${model} the whole front`);
+      assert.ok(Math.abs((screen.width ?? 0) - display.width * x.size) <= 1e-12 && Math.abs((screen.depth ?? 0) - display.height * y.size) <= 1e-12, `${model} the whole display`);
       const grip = stationerySite(tablet.model, "grip");
       assert.equal(grip.grip, "power");
       assert.ok(Math.abs(grip.frame.translation.y - (y.low + y.high) / 2) <= 1e-12, `${model} at the case's middle`);

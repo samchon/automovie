@@ -5,6 +5,7 @@ import {
   type IAutoMovieRenderTargetDrift,
 } from "@automovie/interface";
 
+import { canonicalize } from "../canonical-json/canonicalize";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function compareRenderTarget(
@@ -14,24 +15,25 @@ export function compareRenderTarget(
   const current: IAutoMovieRenderTarget = props.current;
   const drift: IAutoMovieRenderTargetDrift[] = [];
   function compare(field: string, left: unknown, right: unknown): void {
-    if (String(left) !== String(right))
-      drift.push({ field, reported: String(left), current: String(right) });
+    if (isRecord(left) && isRecord(right)) {
+      for (const key of new Set([...Object.keys(left), ...Object.keys(right)]))
+        compare(field === "" ? key : `${field}.${key}`, left[key], right[key]);
+      return;
+    }
+    const [was, is]: string[] = [left, right].map((value) =>
+      value === undefined
+        ? "absent"
+        : typeof value === "object"
+          ? canonicalize(value)
+          : String(value),
+    );
+    if (was !== is) drift.push({ field, reported: was!, current: is! });
   }
-  compare("protocol", reported.protocol, current.protocol);
-  compare("textureDigest", reported.textureDigest, current.textureDigest);
-  compare("renderer.api", reported.renderer.api, current.renderer.api);
-  compare("renderer.vendor", reported.renderer.vendor, current.renderer.vendor);
-  compare("renderer.device", reported.renderer.device, current.renderer.device);
-  for (const key of [
-    "width",
-    "height",
-    "pixelRatio",
-    "shadows",
-    "shadowType",
-    "toneMapping",
-    "exposure",
-  ] as const)
-    compare(`settings.${key}`, reported.settings[key], current.settings[key]);
+  // Every field of both records counts, so a new setting cannot be forgotten.
+  // Assets are compared by path below, and the digest follows from the rest.
+  const { assets: _reported, digest: _was, ...before } = reported;
+  const { assets: _current, digest: _is, ...after } = current;
+  compare("", before, after);
   const currentAssets: Map<string, string> = new Map(
     current.assets.map(
       (asset: IAutoMovieRenderTargetAsset): [string, string] => [
@@ -68,4 +70,8 @@ export function compareRenderTarget(
     ): number => compareCodeUnits(left.field, right.field),
   );
   return { fresh: drift.length === 0, drift };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

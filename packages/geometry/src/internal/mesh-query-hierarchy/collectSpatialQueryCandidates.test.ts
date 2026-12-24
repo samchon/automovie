@@ -41,6 +41,22 @@ describe("collectSpatialQueryCandidates", () => {
     assert.deepEqual(collectSpatialQueryCandidates(tree, subject, Infinity, "shared-cell").map((e) => e.ordinal), [0, 1, 2, 3]);
   });
 
+  test("drops the overlapping entries whose boxes stay off a given plane", () => {
+    const tree = buildMeshQueryHierarchy(ENTRIES.slice());
+    const subject = entry(-1, [2.5, 0, 0], [7, 1, 1]);
+    // The plane x + y = 5 meets the unit cubes from x = 3 to x = 5 (cube 3 at
+    // its edge (4, 1)); a slack of 0.8 also reaches cube 2, sqrt(1 / 2) away, and cube 6.
+    const normal: number[] = [Math.SQRT1_2, Math.SQRT1_2, 0];
+    const collect = (slack: number, turn: number): number[] =>
+      collectSpatialQueryCandidates(
+        tree, subject, 1, "overlap", { normal: normal.map((n) => n * turn), point: [5, 0, 0], slack },
+      ).map((e) => e.ordinal);
+    for (const turn of [1, -1]) {
+      assert.deepEqual(collect(1e-9, turn), [3, 4, 5]);
+      assert.deepEqual(collect(0.8, turn), [2, 3, 4, 5, 6]);
+    }
+  });
+
   test("refuses a nonpositive cell width", () => {
     const tree = buildMeshQueryHierarchy(ENTRIES.slice());
     for (const cell of [0, -1])

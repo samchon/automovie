@@ -1,7 +1,8 @@
+import { AutoMovieFilmMorphLayoutOperations } from "@automovie/film";
 import * as THREE from "three";
 
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import { computeSparseMorphTextureSize } from "./computeSparseMorphTextureSize";
+import { createTableTexture } from "./createTableTexture";
 
 /**
  * Rebuild an owned CSR sparse GPU morph layout for a geometry expanded by
@@ -22,10 +23,10 @@ export function expandSparseMorphLayout(
     indices === null ? source.vertexCount : indices.length;
   const offsetTexels: number = vertexCount + 1;
 
-  const [posOffsetWidth, posOffsetHeight]: readonly [number, number] =
-    computeSparseMorphTextureSize(offsetTexels);
+  const [posOffsetWidth, posOffsetHeight, posOffsetLayers]: readonly [number, number, number] =
+    AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
   const posOffsetBuffer: Uint32Array<ArrayBuffer> = new Uint32Array(
-    posOffsetWidth * posOffsetHeight,
+    posOffsetWidth * posOffsetHeight * posOffsetLayers,
   );
   const srcPosOffsets: Uint32Array = source.posOffsets;
   const srcPosEntries: Float32Array = source.posEntries;
@@ -38,10 +39,10 @@ export function expandSparseMorphLayout(
   posOffsetBuffer[vertexCount] = posRunning;
   const posEntryCount: number = posRunning;
 
-  const [posEntryWidth, posEntryHeight]: readonly [number, number] =
-    computeSparseMorphTextureSize(posEntryCount);
+  const [posEntryWidth, posEntryHeight, posEntryLayers]: readonly [number, number, number] =
+    AutoMovieFilmMorphLayoutOperations.size(posEntryCount);
   const posEntries: Float32Array<ArrayBuffer> = new Float32Array(
-    posEntryWidth * posEntryHeight * 4,
+    posEntryWidth * posEntryHeight * posEntryLayers * 4,
   );
   for (let c: number = 0; c < vertexCount; ++c) {
     const v: number = indices === null ? c : indices[c]!;
@@ -58,9 +59,11 @@ export function expandSparseMorphLayout(
   let normOffsetBuffer: Uint32Array<ArrayBuffer> | null = null;
   let normOffsetWidth: number = 0;
   let normOffsetHeight: number = 0;
+  let normOffsetLayers: number = 0;
   let normEntries: Uint16Array<ArrayBuffer> | null = null;
   let normEntryWidth: number = 0;
   let normEntryHeight: number = 0;
+  let normEntryLayers: number = 0;
   let normEntryCount: number = 0;
   let hasNormals: boolean = false;
 
@@ -79,9 +82,9 @@ export function expandSparseMorphLayout(
     normEntryCount = normRunning;
     hasNormals = normEntryCount > 0;
     if (hasNormals) {
-      [normOffsetWidth, normOffsetHeight] =
-        computeSparseMorphTextureSize(offsetTexels);
-      normOffsetBuffer = new Uint32Array(normOffsetWidth * normOffsetHeight);
+      [normOffsetWidth, normOffsetHeight, normOffsetLayers] =
+        AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
+      normOffsetBuffer = new Uint32Array(normOffsetWidth * normOffsetHeight * normOffsetLayers);
       let cursor: number = 0;
       for (let c: number = 0; c < vertexCount; ++c) {
         normOffsetBuffer[c] = cursor;
@@ -89,9 +92,9 @@ export function expandSparseMorphLayout(
         cursor += srcNormOffsets[v + 1]! - srcNormOffsets[v]!;
       }
       normOffsetBuffer[vertexCount] = cursor;
-      [normEntryWidth, normEntryHeight] =
-        computeSparseMorphTextureSize(normEntryCount);
-      normEntries = new Uint16Array(normEntryWidth * normEntryHeight * 4);
+      [normEntryWidth, normEntryHeight, normEntryLayers] =
+        AutoMovieFilmMorphLayoutOperations.size(normEntryCount);
+      normEntries = new Uint16Array(normEntryWidth * normEntryHeight * normEntryLayers * 4);
       for (let c: number = 0; c < vertexCount; ++c) {
         const v: number = indices === null ? c : indices[c]!;
         const srcStart: number = srcNormOffsets[v]!;
@@ -106,47 +109,43 @@ export function expandSparseMorphLayout(
     }
   }
 
-  const posOffsetTexture: THREE.DataTexture = createDataTexture(
+  const posOffsetTexture: THREE.DataArrayTexture = createTableTexture(
     posOffsetBuffer,
-    posOffsetWidth,
-    posOffsetHeight,
+    [posOffsetWidth, posOffsetHeight, posOffsetLayers],
     THREE.RedIntegerFormat,
     THREE.UnsignedIntType,
   );
-  const posEntryTexture: THREE.DataTexture = createDataTexture(
+  const posEntryTexture: THREE.DataArrayTexture = createTableTexture(
     posEntries,
-    posEntryWidth,
-    posEntryHeight,
+    [posEntryWidth, posEntryHeight, posEntryLayers],
     THREE.RGBAFormat,
     THREE.FloatType,
   );
-  const normOffsetTexture: THREE.DataTexture | null =
+  const normOffsetTexture: THREE.DataArrayTexture | null =
     hasNormals && normOffsetBuffer !== null
-      ? createDataTexture(
+      ? createTableTexture(
           normOffsetBuffer,
-          normOffsetWidth,
-          normOffsetHeight,
+          [normOffsetWidth, normOffsetHeight, normOffsetLayers],
           THREE.RedIntegerFormat,
           THREE.UnsignedIntType,
         )
       : null;
-  const normEntryTexture: THREE.DataTexture | null =
+  const normEntryTexture: THREE.DataArrayTexture | null =
     hasNormals && normEntries !== null
-      ? createDataTexture(
+      ? createTableTexture(
           normEntries,
-          normEntryWidth,
-          normEntryHeight,
+          [normEntryWidth, normEntryHeight, normEntryLayers],
           THREE.RGBAFormat,
           THREE.HalfFloatType,
         )
       : null;
 
   const bytes: number =
-    posOffsetWidth * posOffsetHeight * 4 +
-    posEntryWidth * posEntryHeight * 16 +
+    posOffsetWidth * posOffsetHeight * posOffsetLayers * 4 +
+    posEntryWidth * posEntryHeight * posEntryLayers * 16 +
     (hasNormals
-      ? normOffsetWidth * normOffsetHeight * 4 +
-        normEntryWidth * normEntryHeight * 8
+      ? normOffsetWidth * normOffsetHeight * normOffsetLayers * 4 +
+        normEntryWidth * normEntryHeight * normEntryLayers * 8
       : 0);
 
   let disposed: boolean = false;
@@ -158,9 +157,9 @@ export function expandSparseMorphLayout(
     posEntries,
     posEntryCount,
     posOffsetTexture,
-    posOffsetSize: new THREE.Vector2(posOffsetWidth, posOffsetHeight),
+    posOffsetSize: new THREE.Vector3(posOffsetWidth, posOffsetHeight, posOffsetLayers),
     posEntryTexture,
-    posEntrySize: new THREE.Vector2(posEntryWidth, posEntryHeight),
+    posEntrySize: new THREE.Vector3(posEntryWidth, posEntryHeight, posEntryLayers),
     hasNormals,
     normOffsets:
       normOffsetBuffer === null
@@ -170,11 +169,11 @@ export function expandSparseMorphLayout(
     normEntryCount,
     normOffsetTexture,
     normOffsetSize: hasNormals
-      ? new THREE.Vector2(normOffsetWidth, normOffsetHeight)
+      ? new THREE.Vector3(normOffsetWidth, normOffsetHeight, normOffsetLayers)
       : null,
     normEntryTexture,
     normEntrySize: hasNormals
-      ? new THREE.Vector2(normEntryWidth, normEntryHeight)
+      ? new THREE.Vector3(normEntryWidth, normEntryHeight, normEntryLayers)
       : null,
     textureCount: hasNormals ? 4 : 2,
     bytes,
@@ -188,29 +187,4 @@ export function expandSparseMorphLayout(
       normEntryTexture?.dispose();
     },
   };
-}
-
-function createDataTexture(
-  data: THREE.TypedArray,
-  width: number,
-  height: number,
-  format: THREE.PixelFormat,
-  type: THREE.TextureDataType,
-): THREE.DataTexture {
-  const texture: THREE.DataTexture = new THREE.DataTexture(
-    data,
-    width,
-    height,
-    format,
-    type,
-  );
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.generateMipmaps = false;
-  texture.flipY = false;
-  texture.unpackAlignment = 4;
-  texture.needsUpdate = true;
-  return texture;
 }

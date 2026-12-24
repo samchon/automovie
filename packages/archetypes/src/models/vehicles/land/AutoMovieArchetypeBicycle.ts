@@ -12,8 +12,8 @@ import { createBicycleArchetype } from "../../../internal/vehicle-structures/cre
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeBicycle {
   /**
-   * A bicycle: two wheels, a frame, a saddle, handlebars, and a crank with its
-   * two pedals.
+   * A bicycle: two spoked wheels, a diamond frame, a fork that steers, a saddle,
+   * handlebars, and a crank whose two pedals drive the rear wheel by a chain.
    *
    * The bicycle stands upright with its bottom bracket over the origin and its
    * front toward `+Z`. The `crank` turns both arms: at travel 0 the left arm
@@ -22,10 +22,11 @@ export namespace AutoMovieArchetypeBicycle {
    * `saddle`, whose height along the seat tube from the bottom bracket is the
    * `saddleHeight` dimension, and holds the two grips.
    *
-   * The running gear reads both axles. The rigid fork has a measured caster
-   * and no steering joint. Supply a gear list to replace the 34/17 drive.
+   * The fork turns on `steering` in the frame's head tube and takes the front
+   * wheel and the handlebar with it. The running gear reads both axles, the fork
+   * and the chain. The author states the drive's gears.
    *
-   * @param params Frame and rider contact dimensions.
+   * @param params The gears, and any size of the frame and of the rider's fit.
    * @param seed Draw a stock stem when the author supplies no stem length.
    * @returns The bicycle declaration with its drive.
    */
@@ -58,6 +59,8 @@ export namespace AutoMovieArchetypeBicycle {
    *   above.
    * - `crank`: the crank's axle, out of the left side; its travel turns both
    *   arms, positive pedalling forward from the left arm's top dead centre.
+   * - `steering`: the fork's turn about the raked steering axis with the front
+   *   wheel, the stem and the handlebar, positive to the left.
    * - `leftSpindle`, `rightSpindle`: counter-rotate the pedal plates about the crank pins.
    * - `leftPedal`, `rightPedal`: the pedals, riding the crank and staying level.
    * - `frontSpin`, `rearSpin`: wheel travel about their axles, positive rolling
@@ -68,6 +71,7 @@ export namespace AutoMovieArchetypeBicycle {
     | "leftGrip"
     | "rightGrip"
     | "crank"
+    | "steering"
     | "frontSpin"
     | "rearSpin"
     | "leftPedal"
@@ -98,7 +102,25 @@ export namespace AutoMovieArchetypeBicycle {
    *   `STEM_RISE`.
    * - `handlebarWidth`: end to end.
    * - `gripDiameter`: the bar where the hands hold it.
+   * - `chainstay`: the rear axle from the bottom bracket's centre.
+   * - `saddleLength`: the saddle fore and aft.
+   * - `pedalWidth`, `pedalDepth`: a pedal's plate across and along the bicycle.
+   * - `lean`: the most the bicycle leans into a bend, degrees.
    * - `mass`: kilograms.
+   * - `seatTube`: the frame's seat tube from the bottom bracket's centre to its
+   *   top, where the top tube and the seat stays meet it; 0.72 of the saddle's
+   *   height when left out, which leaves a seat post above it.
+   * - `frameTube`, `frameWall`: the frame's tubes and their wall; `stayTube` the
+   *   thinner stays, fork blades and seat post.
+   * - `tyreWidth`, `tyreDepth`, `wheelRim`: a tyre along the axle and from its
+   *   tread to the rim, and the rim's depth; `tyreGap` the way it runs clear of the
+   *   fork and the stays.
+   * - `hubDiameter`, `spokeDiameter`, `frontHub`, `rearHub`: a hub's and a spoke's,
+   *   and each axle's length between the fork's or the stays' ends.
+   * - `chainLine`: the chain's middle from the frame's, on the right.
+   * - `steeringLock`: how far the fork turns to either side, degrees.
+   *
+   * Each holds an authored road bicycle's size until the author states another.
    */
   export type Dimension =
     | "wheelDiameter"
@@ -119,19 +141,46 @@ export namespace AutoMovieArchetypeBicycle {
     | "pedalWidth"
     | "pedalDepth"
     | "lean"
-    | "mass";
+    | "mass"
+    | "seatTube"
+    | "frameTube"
+    | "frameWall"
+    | "stayTube"
+    | "tyreWidth"
+    | "tyreDepth"
+    | "tyreGap"
+    | "wheelRim"
+    | "hubDiameter"
+    | "spokeDiameter"
+    | "frontHub"
+    | "rearHub"
+    | "chainLine"
+    | "steeringLock";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BICYCLE_UNITS;
 
   /** Authored geometry in metres, angles in degrees and mass in kilograms. */
-  export interface IParams extends Record<Exclude<Dimension, "stem">, number> {
+  export interface IParams extends Partial<Record<Exclude<Dimension, "stem">, number>> {
     readonly location: IAutoMovieCompilerLocation;
     readonly id?: string;
     /** Stem length in metres. Omit for the Syncros stock sizes. */
     readonly stem?: number;
-    /** Chainring and sprocket tooth counts in shift order. */
-    readonly gears?: readonly IAutoMovieVehicle.IGear[];
+    /**
+     * Chainring and sprocket tooth counts in shift order. The chain is drawn on
+     * the first of them.
+     *
+     * @minItems 1
+     */
+    readonly gears: readonly IAutoMovieVehicle.IGear[];
+    /**
+     * How many spokes each wheel has.
+     *
+     * @type uint32
+     * @minimum 3
+     * @default 28
+     */
+    readonly spokes?: number;
   }
 }

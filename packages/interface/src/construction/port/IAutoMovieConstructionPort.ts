@@ -37,17 +37,16 @@ export interface IAutoMovieConstructionPort {
   /** Name of the attached part's newly realized face carrying the rail. */
   partFace: string;
 
-  /** Orient the attached part into an interior cavity, as in an eye pocket. */
+  /** Orient the attached part into an interior cavity. */
   recess?: true;
 
   /**
    * Leave the loop as a crease rather than continue the host across it: the
    * band starts from the loop along this direction in the tree frame, with no
    * second cross derivative, and meets the host C0 all round. A slit whose two
-   * rims meet, as the lips' contact line, has no host across it to continue:
-   * read across the slit, each rim's band would run along the other rim's
-   * skin. Any positive length; only the direction is read. Omission keeps the
-   * band G2 to the host.
+   * rims meet has no host across it to continue: read across the slit, each
+   * rim's band would run along the other rim's skin. Any positive length; only
+   * the direction is read. Omission keeps the band G2 to the host.
    */
   crease?: AutoMovieVector3Tuple;
 
@@ -103,10 +102,10 @@ export interface IAutoMovieConstructionPort {
    * and the host's hole stands on the last ring. Each ring point lies on the
    * host its distance from its column, along the host's chart line that
    * leaves the column square to the loop in the tangent plane, away from the
-   * loop. A host that bends sharply across the loop, as the lips roll into
-   * their contact line, keeps that bend along the loop: the host's own grid,
-   * trimmed across the bend, cut it by chords whose depth changed with each
-   * grid line the loop crossed. Omission meshes the host up to the loop.
+   * loop. A host that bends sharply across the loop keeps that bend along the
+   * loop: the host's own grid, trimmed across the bend, would cut it by chords
+   * whose depth changes with each grid line the loop crosses. Omission meshes
+   * the host up to the loop.
    */
   collar?: number[];
 

@@ -1,13 +1,37 @@
 import type {
-  IAutoMovieCompilerLocation,
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archeryFeatures } from "../../../../executable/cases/feature/archeryFeatures";
+import { careTaskFeatures } from "../../../../executable/cases/feature/careTaskFeatures";
+import { carryingFeatures } from "../../../../executable/cases/feature/carryingFeatures";
+import { collaborationFeatures } from "../../../../executable/cases/feature/collaborationFeatures";
+import { custodyFeatures } from "../../../../executable/cases/feature/custodyFeatures";
+import { exchangeFeatures } from "../../../../executable/cases/feature/exchangeFeatures";
+import { fingerFeatures } from "../../../../executable/cases/feature/fingerFeatures";
+import { handlingFeatures } from "../../../../executable/cases/feature/handlingFeatures";
+import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { jugglingFeatures } from "../../../../executable/cases/feature/jugglingFeatures";
+import { officeFeatures } from "../../../../executable/cases/feature/officeFeatures";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { pushPullFeatures } from "../../../../executable/cases/feature/pushPullFeatures";
+import { releaseFeatures } from "../../../../executable/cases/feature/releaseFeatures";
+import { struckBallFeatures } from "../../../../executable/cases/feature/struckBallFeatures";
+import { throwFeatures } from "../../../../executable/cases/feature/throwFeatures";
+import { THROW_CASE_BALL } from "../../../../executable/cases/THROW_CASE_BALL";
+import { here } from "../../../../internal/test/here";
+import { onUnlikePeople } from "../../../../internal/test/motions/onUnlikePeople";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
+import { AutoMovieMotionHumanReach } from "../reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanCustody as Custody } from "./AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../group/AutoMovieMotionHumanMeeting";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
@@ -15,11 +39,7 @@ import { humanPerformer, motionSession } from "../../../../internal/test/motions
 type Phase = "hold" | "pass";
 type Instant = Phase | "start" | "end";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts",
-  line: 18,
-  column: 3,
-};
+const location = here();
 
 const CLOCK: readonly IAutoMovieMotionHumanPhases.IPhase<Phase>[] = [
   { name: "hold", length: 1, fixed: true, event: false },
@@ -61,7 +81,168 @@ function admit<P extends string>(
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 }
 
+/** Where the free hand goes when the condition holds, and where it goes otherwise. */
+const HELD: IAutoMovieVector3 = { x: 0.2, y: 0.95, z: 0.35 };
+const EMPTY: IAutoMovieVector3 = { x: 0.1, y: 1.15, z: 0.35 };
+
+/** The left palm comes to a level place at the last phase and stays there. */
+function leftTo(position: IAutoMovieVector3) {
+  return AutoMovieMotionHumanReach.arm<Instant>({
+    side: "left",
+    stages: [{
+      type: "goal", start: "pass", end: "end",
+      goal: {
+        effector: { type: "hand", side: "left", surface: "palm" },
+        target: { type: "world", transform: { position, rotation: IDENTITY } },
+        align: "contact",
+      },
+    }],
+  });
+}
+
+/** A person holds a ball in the right hand while one operation asks what a hand holds. */
+function asked(
+  name: string,
+  body: string,
+  operation: IAutoMovieMotionHumanOperand<Instant>,
+  promise: IMotionFeaturePromise,
+): IMotionFeatureCase {
+  return {
+    name: `${name}-${body}`,
+    location,
+    performers: [{ subject: "a", body }],
+    props: [THROW_CASE_BALL],
+    composition: playHumanOperand.compose({
+      location,
+      phases: [{ name: "hold", length: 0.8, event: true }, { name: "pass", length: 0.4, event: true }],
+      declare: () => [
+        Custody.prepareCarry<Instant>({ prop: THROW_CASE_BALL.id, sides: ["right"], start: "start", end: "end" }),
+        operation,
+      ],
+    }),
+    promises: [
+      promise,
+      {
+        type: "contact", part: "rightHand", kind: "grip", with: THROW_CASE_BALL.id, open: true,
+        during: { type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" } },
+      },
+    ],
+  };
+}
+
+/** The left palm is at the place in the last phase. */
+function arrives(point: IAutoMovieVector3): IMotionFeaturePromise {
+  return {
+    type: "meet", a: { type: "region", region: "palmLeft" }, b: { type: "world", point },
+    during: { type: "between", from: { type: "event", subject: "a", event: "pass", action: "act" }, to: { type: "film", bound: "end" } },
+  };
+}
+
 describe("AutoMovieMotionHumanCustody", () => {
+  test("place sets a carton on its mark and lets go of it, with either hand of unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(handlingFeatures(), ["handling-put-down-right", "handling-put-down-left", "handling-put-down-turned"]));
+  });
+
+  test("prepareCarry keeps a load in both hands on the way of a walk, and moveHeld raises it and slides it by the hands that hold it, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(carryingFeatures(), ["carry-box", "carry-lift-two-hand", "carry-slide-on-surface"]));
+  });
+
+  test("move takes a held folder down to the desk and up again along its poses, both hands on it, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(officeFeatures(), ["office-jog-stack"]));
+  });
+
+  test("give and receive pass a bottle at a shared meeting, or leave it with the giver when the taker withdraws or declines, between unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(exchangeFeatures(), [
+      "exchange-handover-bowed", "exchange-handover-withdrawn", "exchange-handover-declined",
+    ]));
+  });
+
+  test("transfer gives an arrow to the string as it is nocked, and loose lets it go along its own line, by unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(archeryFeatures(), ["archery-nock", "archery-loose"]));
+  });
+
+  test("regrip turns a held pen without losing it, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(fingerFeatures(), ["finger-regrasp-twist"]));
+  });
+
+  test("share carries one table by four hands through a doorway and sets it down, with unlike leaders", () => {
+    playHumanOperand.keeps(onUnlikePeople(collaborationFeatures(), ["collaboration-furniture-move"]));
+  });
+
+  test("push takes a load with it the asked way, and bears on one that stays, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(pushPullFeatures(), ["push-pull-push", "push-pull-pull", "push-pull-press"]));
+  });
+
+  test("cradle keeps an infant in the crook, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(careTaskFeatures(), ["care-hold-infant"]));
+  });
+
+  test("bend keeps a pole between its planted tip and the top hand, and refuses a plant farther than the pole is long, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(custodyFeatures(), ["custody-bend-pole", "custody-bend-pole-beyond-its-length"]));
+  });
+
+  test("prepareLaunch opens the hand on a ball that then falls, and throws it by a swing at the stated angle, on unlike people", () => {
+    playHumanOperand.keeps([
+      ...onUnlikePeople(releaseFeatures(), ["release-held-ball"]),
+      ...onUnlikePeople(throwFeatures(), ["throw-own-swing"]),
+    ]);
+  });
+
+  test("strike sends a ball away with the brow and with the instep at the stated speed, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(struckBallFeatures(), ["sport-header", "sport-kick-ball"]));
+  });
+
+  test("juggle throws and catches two balls in their pattern, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(jugglingFeatures(), ["juggling-two-balls-31"]));
+  });
+
+  test("withdraw draws a knife out of its sheath along the opening, on unlike people", () => {
+    playHumanOperand.keeps(onUnlikePeople(handlingFeatures(), ["handling-draw-from-carrier"]));
+  });
+
+  test("holdsProp plays its first operation for the hand that holds the prop and the second one for the hand that does not, on unlike people", () => {
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => ([["right", HELD], ["left", EMPTY]] as const).map(([side, place]) =>
+      asked(
+        `custody-holds-prop-${side}`, body,
+        Custody.holdsProp<Instant>({ side, prop: THROW_CASE_BALL.id, operation: leftTo(HELD), otherwise: leftTo(EMPTY) }),
+        arrives(place),
+      ))));
+  });
+
+  test("freeHand plays its operation for an empty hand and leaves it out for a full one, on unlike people", () => {
+    const still: IMotionFeaturePromise = {
+      type: "travel", point: { type: "region", region: "palmLeft" },
+      from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" }, maximum: 0.005,
+    };
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => ([["left", arrives(HELD)], ["right", still]] as const).map(
+      ([side, promise]: readonly [AutoMovieHumanSide, IMotionFeaturePromise]) =>
+        asked(`custody-free-hand-${side}`, body, Custody.freeHand<Instant>(side, leftTo(HELD)), promise),
+    )));
+  });
+
+  test("moveHeld is refused for a prop that nobody holds", () => {
+    const { held: _held, ...lying } = THROW_CASE_BALL;
+    const film = playMotionFeatureCase(motionSession(), {
+      name: "custody-move-held-by-nobody",
+      location,
+      performers: [{ subject: "a", body: UNLIKE_PEOPLE[0] }],
+      props: [lying],
+      promises: [],
+      composition: playHumanOperand.compose({
+        location,
+        phases: [{ name: "hold", length: 0.4 }, { name: "pass", length: 0.4 }],
+        declare: () => [Custody.moveHeld<Instant>(
+          { performer: "a", prop: THROW_CASE_BALL.id, axis: "prop" },
+          { frame: WORLD, path: [{ time: "hold", pose: POSE }, { time: "pass", pose: POSE }] },
+        )],
+      }),
+    });
+    assert.deepEqual(
+      film.success || film.errors.slice(0, 1).map((error) => "producer" in error ? [error.producer, error.kind] : [error.reason]),
+      [["motion.custody", "reference"]],
+    );
+  });
+
   test("transfer declares mount, other-hand and partner-hand custody transfers", () => {
     const mount = Custody.transfer<Instant>({
       prop: "arrow",
@@ -245,5 +426,49 @@ describe("AutoMovieMotionHumanCustody", () => {
     admit(push, HANDOVER);
     admit(share, HANDOVER);
     admit(strike, CLOCK);
+  });
+
+  test("holdsProp and freeHand bind a hand's operation to what it holds at the entry", () => {
+    const carry = Custody.prepareCarry<Instant>({
+      prop: "arrow", sides: ["left"], orientation: "upright", start: "hold", end: "pass",
+    });
+    const alone = Custody.holdsProp<Instant>({ side: "left", prop: "arrow", operation: carry });
+    assert.deepEqual(alone, { type: "holdsProp", side: "left", prop: "arrow", operation: carry });
+    admit(alone, CLOCK);
+
+    const tool = Custody.tool({ prop: "chisel", tip: "edge", from: "grip" });
+    const either = Custody.holdsProp<Instant>({ side: "left", prop: "arrow", operation: carry, otherwise: tool });
+    assert.equal(either.otherwise, tool);
+    admit(either, CLOCK);
+
+    const free = Custody.freeHand<Instant>("right", tool);
+    assert.deepEqual(free, { type: "freeHand", side: "right", operation: tool });
+    admit(free, CLOCK);
+  });
+
+  test("moveHeld and withdraw name the prop, its holder or carrier and the instants of the movement", () => {
+    const path = [
+      { time: "hold", pose: POSE },
+      { time: "pass", pose: { ...POSE, position: { x: -0.2, y: 1.1, z: 0.35 } } },
+    ] as const;
+    const moved = Custody.moveHeld<Instant>({ performer: "a", prop: "arrow", axis: "prop" }, { frame: WORLD, path });
+    assert.deepEqual(moved, {
+      type: "moveHeld",
+      held: { performer: "a", prop: "arrow", axis: "prop" },
+      props: { frame: WORLD, path },
+    });
+    admit(moved, CLOCK);
+
+    const drawn = Custody.withdraw<Instant>({
+      prop: "sword",
+      hand: "right",
+      from: { prop: "scabbard", aperture: "mouth", point: "tip", slider: "blade", slide: "bore" },
+      start: "hold",
+      end: "pass",
+    });
+    assert.equal(drawn.type, "withdraw");
+    assert.equal(drawn.props.from.prop, "scabbard");
+    assert.deepEqual([drawn.props.start, drawn.props.end], ["hold", "pass"]);
+    admit(drawn, CLOCK);
   });
 });

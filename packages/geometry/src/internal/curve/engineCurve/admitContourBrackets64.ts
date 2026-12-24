@@ -1,17 +1,26 @@
 import type {
   IAutoMovieContourLoft64,
   IAutoMovieGeometryError,
-  IAutoMoviePlanContourSlabs64Props,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import type {
+  IAutoMoviePlanContourSlabs64Props,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
 
-/** Address explicit intervals and events in the retained adjacent cuts. */
+/**
+ * Address explicit intervals and events in the retained adjacent cuts.
+ *
+ * An empty section at an event is dropped only when the event is admitted, so an
+ * unresolved event can lose its bracket to its own section. The refusal then
+ * names what left the event unresolved, from `unsupported` in event order.
+ */
 export function admitContourBrackets64(
   slices: IAutoMoviePlanContourSlabs64Props["slices"],
   intervals: readonly IAutoMovieContourLoft64.IInterval[],
   events: readonly IAutoMovieContourLoft64.IEvent[],
+  unsupported: readonly (string | undefined)[] = [],
 ): IAutoMovieResult<(number | undefined)[], IAutoMovieGeometryError, (number | undefined)[] | null> {
   const stations: Map<number, number> = new Map();
   for (const [index, slice] of slices.entries()) stations.set(slice.y, index);
@@ -41,14 +50,18 @@ export function admitContourBrackets64(
   for (const [index, event] of events.entries())
     if (slab(event.beforeMm, event.afterMm) === undefined) {
       eventBracketsAdmitted = false;
+      const unresolved: string | undefined = unsupported[index];
       errors.push(...refuseGeometry(
         "surface",
-        "Explicit contour events require adjacent saved brackets",
+        `Explicit contour events require adjacent saved brackets${unresolved === undefined ? "" : `. ${unresolved}`}`,
         {
           path: `$input.events[${index}]`,
           value: event,
           expected: "The adjacent retained lower and upper cut coordinates.",
-          fix: "Declare the event against the consecutive sections that bracket it.",
+          fix:
+            unresolved === undefined
+              ? "Declare the event against the consecutive sections that bracket it."
+              : "Repair what leaves the event unresolved, then declare it against the consecutive sections that bracket it.",
         },
       ).errors);
     }

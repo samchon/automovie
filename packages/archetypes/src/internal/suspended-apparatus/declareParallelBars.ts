@@ -1,75 +1,126 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** Two level bars side by side, each on two uprights. */
+type Dimension = AutoMovieArchetypeParallelBars.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/**
+ * Two level bars side by side, each on two uprights that stand on a girder.
+ *
+ * Gymnastics' two girders are joined at both ends to one frame. A dip station's
+ * have a foot outward under each upright, which leaves the way in open.
+ *
+ * @todo The rails stay straight under a swing. The engine's elastic rod, which
+ *   bends by its load and springs back, replaces the stiff rails.
+ */
 export function declareParallelBars(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeParallelBars.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeParallelBars.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeParallelBars.Affordance,
-  AutoMovieArchetypeParallelBars.Dimension
-> {
-  const height = { dimension: "height" } as const;
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const rise = { dimension: "rise" } as const;
-  const spacing = { dimension: "spacing" } as const;
-  const mass = { dimension: "mass" } as const;
-  const posts = { dimension: "posts" } as const;
-  const upright = { dimension: "upright" } as const;
-  type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeParallelBars.Dimension>;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeParallelBars.Affordance, Dimension> {
+  const height = quantity<Dimension>("height");
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("diameter");
+  const spacing = quantity<Dimension>("spacing");
+  const posts = quantity<Dimension>("posts");
+  const girder = quantity<Dimension>("girder");
   const dips = params.kind === "dipStation";
+  const frame = "#5a5f66";
   const sides = [
-    { name: "left", bar: "barLeft", x: { operator: "*", left: 0.5, right: spacing } },
-    { name: "right", bar: "barRight", x: { operator: "*", left: -0.5, right: spacing } },
+    { name: "left", bar: "barLeft", side: 1 },
+    { name: "right", bar: "barRight", side: -1 },
   ] as const;
-  const ends = [
-    { name: "front", z: { operator: "*", left: 0.5, right: posts } },
-    { name: "back", z: { operator: "*", left: -0.5, right: posts } },
-  ] as const;
-  const across = { operator: "*", left: 0.5, right: diameter } as const;
-  const along = { operator: "*", left: 0.5, right: rise } as const;
-  const under = { operator: "*", left: -0.5, right: rise } as const;
+  const ends = [{ name: "front", ahead: 1 }, { name: "back", ahead: -1 }] as const;
+  const across = scaled(0.5, diameter);
+  const along = scaled(0.5, quantity<Dimension>("rise"));
+  const under = scaled(-0.5, quantity<Dimension>("rise"));
   return {
     type: "model", location: params.location, id: params.id ?? "parallelBars",
     name: dips ? "dip station" : "parallel bars",
     draw,
-    parts: sides.flatMap(({ name, x }): Part[] => [
-      {
-        id: `bar-${name}`,
-        color: "#c9a36b",
-        shape: {
-          ...(dips ? { type: "strut" as const, radius: across } :
-            { type: "oval" as const, across, along, sides: 32, latitudes: 1 }),
-          from: {
-            part: null,
-            offset: { x, y: height, z: { operator: "*", left: -0.5, right: length } },
-          },
-          to: { part: null, offset: { x, y: height, z: { operator: "*", left: 0.5, right: length } } },
-        },
-      },
-      ...ends.map(
-        (post): Part => ({
-          id: `upright-${name}-${post.name}`,
-          color: "#5a5f66",
-          shape: {
-            type: "strut",
-            radius: upright,
-            from: { part: null, offset: { x, z: post.z } },
-            to: {
-              part: `bar-${name}`,
-              axes: "model",
-              offset: { y: under, z: post.z },
+    parts: [
+      ...sides.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => {
+        const x = scaled(side * 0.5, spacing);
+        return [
+          {
+            id: `bar-${name}`,
+            color: "#c9a36b",
+            shape: {
+              ...(dips ? { type: "strut" as const, radius: across } :
+                { type: "oval" as const, across, along, sides: 32, latitudes: 1 }),
+              from: { part: null, offset: { x, y: height, z: scaled(-0.5, length) } },
+              to: { part: null, offset: { x, y: height, z: scaled(0.5, length) } },
             },
           },
-        }),
-      ),
-    ]),
+          {
+            id: `girder-${name}`,
+            color: frame,
+            shape: { type: "box", width: girder, height: girder, depth: sum(posts, scaled(2, girder)) },
+          },
+          ...ends.map(({ name: end, ahead }): Node<IAutoMovieModelElement> => ({
+            id: `upright-${name}-${end}`,
+            color: frame,
+            shape: {
+              type: "strut",
+              radius: quantity<Dimension>("upright"),
+              from: { part: null, offset: { x, y: girder, z: scaled(ahead * 0.5, posts) } },
+              to: {
+                part: `bar-${name}`,
+                axes: "model",
+                offset: { y: under, z: scaled(ahead * 0.5, posts) },
+              },
+            },
+          })),
+          ...(dips
+            ? ends.map(({ name: end }): Node<IAutoMovieModelElement> => ({
+                id: `foot-${name}-${end}`,
+                color: frame,
+                shape: { type: "box", width: quantity<Dimension>("foot"), height: girder, depth: girder },
+              }))
+            : []),
+        ];
+      }),
+      ...(dips
+        ? []
+        : ends.map(({ name }): Node<IAutoMovieModelElement> => ({
+            id: `crossbar-${name}`,
+            color: frame,
+            shape: { type: "box", width: difference(spacing, girder), height: girder, depth: girder },
+          }))),
+    ],
+    connections: [
+      ...sides.flatMap(({ name, side }): Node<IAutoMovieModelConnection>[] => [
+        {
+          parent: { part: null, offset: { x: scaled(side * 0.5, spacing) } },
+          child: { part: `girder-${name}`, align: { y: "min" } },
+        },
+        ...(dips
+          ? ends.map(({ name: end, ahead }): Node<IAutoMovieModelConnection> => ({
+              parent: {
+                part: `girder-${name}`,
+                align: { x: side > 0 ? "max" : "min", y: "min" },
+                offset: { z: scaled(ahead * 0.5, posts) },
+              },
+              child: { part: `foot-${name}-${end}`, align: { x: side > 0 ? "min" : "max", y: "min" } },
+            }))
+          : []),
+      ]),
+      ...(dips
+        ? []
+        : ends.map(({ name, ahead }): Node<IAutoMovieModelConnection> => ({
+            parent: { part: null, offset: { z: scaled(ahead * 0.5, sum(posts, girder)) } },
+            child: { part: `crossbar-${name}`, align: { y: "min" } },
+          }))),
+    ],
     sites: sides.map(({ name, bar }) => ({
       id: bar,
       kind: "bar",
@@ -82,8 +133,17 @@ export function declareParallelBars(
       length,
       aperture: diameter,
     })),
+    relations: [
+      { type: "apart", things: ["bar-left"], from: ["bar-right"] },
+      { type: "apart", things: ["girder-left"], from: ["girder-right"] },
+      ...sides.flatMap(({ name }) => [
+        { type: "on", things: ends.map(({ name: end }) => `upright-${name}-${end}`), of: `girder-${name}` },
+        { type: "apart", things: [`upright-${name}-front`], from: [`upright-${name}-back`] },
+        { type: "apart", things: [`bar-${name}`], from: [`girder-${name}`] },
+      ] as const),
+    ],
     physics: {
-      mass,
+      mass: quantity<Dimension>("mass"),
       material: "composite",
       acoustic: dips ? "metal" : "wood",
     },

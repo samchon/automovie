@@ -84,7 +84,8 @@ describe("compileRecoveryEventDomain", (): void => {
       [[0, 0, 1], [2, 0, 1], [3, 0, 1], [1, 0, 1]],
     );
     assert.deepEqual(result.sourcePieces.map((source) => source.chart), [[0, 1, 0, 1]]);
-    assert.deepEqual(result.recipe.sourceFit?.unqualifiedPatches, ["square.u0.v0"]);
+    // Nothing was compared with an observation, so no fit is claimed or denied.
+    assert.equal(result.recipe.sourceFit, undefined);
     assert.equal(result.recipe.tolerance, 0.01 * 0.001);
   });
 

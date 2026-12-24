@@ -73,13 +73,13 @@ describe("decomposeSingularMatrix", () => {
     const rows: number[][] = [[1, 1], [0, 1]];
     assert.throws(() => decomposeSingularMatrix([[1, 2], [3]], tight), /rectangular rows required/);
     assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxSweeps: 0 }), /work budgets required/);
-    assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxEntries: 3 }), /work budgets required/);
-    assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxSweeps: 1 }), /sweep budget exhausted/);
+    assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxEntries: 3 }), { termination: "exhausted" });
+    assert.throws(() => decomposeSingularMatrix(rows, { ...tight, maxSweeps: 1 }), { termination: "exhausted", message: /sweep budget/ });
   });
 
   test("refuses budgets, ragged rows and empty matrices", () => {
     assert.throws(() => decomposeSingularMatrix([[1, 2], [3]], budget));
-    assert.throws(() => decomposeSingularMatrix([], budget));
+    assert.throws(() => decomposeSingularMatrix([], budget), { termination: "missingEvidence" });
     assert.throws(() => decomposeSingularMatrix([[1, 2]], { ...budget, orthogonalityTolerance: 0.5 }));
     assert.throws(() => decomposeSingularMatrix([[1, 2, 3]], { ...budget, maxEntries: 2 }));
   });

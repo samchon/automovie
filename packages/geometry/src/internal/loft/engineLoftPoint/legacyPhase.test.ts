@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { legacyPhase } from "./legacyPhase";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 describe("legacyPhase", () => {
   test("splits the section reading into its point and phase tangent", () => {

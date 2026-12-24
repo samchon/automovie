@@ -4,20 +4,35 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A disc lying flat on the floor, its centre thickness throughout. */
+type Dimension = AutoMovieArchetypeDiscus.Dimension;
+
+/** Flat sides of the discus's circle. */
+const SIDES: number = 48;
+
+/**
+ * A disc lying flat on the floor, level across its middle and tapering straight
+ * from there to a metal rim of a round section.
+ */
 export function declareDiscus(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeDiscus.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeDiscus.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDiscus.Affordance,
-  AutoMovieArchetypeDiscus.Dimension
+  Dimension
 > {
-  const diameter = { dimension: "diameter" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const ledge = ({ operator: "*", left: diameter, right: 0.25 } as const);
-  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
+  const thickness = quantity<Dimension>("thickness");
+  const mass = quantity<Dimension>("mass");
+  const flat = scaled(0.5, quantity<Dimension>("flat"));
+  const rim = quantity<Dimension>("rim");
+  const bar = scaled(0.5, rim);
+  /** The middle of the rim's round section, from the axis and off the floor. */
+  const seat = difference(scaled(0.5, quantity<Dimension>("diameter")), bar);
+  const middle = scaled(0.5, thickness);
   return {
     type: "model",
     location: params.location,
@@ -28,26 +43,47 @@ export function declareDiscus(
       {
         id: "disc",
         color: "#8a8d91",
-        shape: { type: "cylinder", radius, height: thickness },
+        shape: {
+          type: "tube",
+          segments: SIDES,
+          stations: [
+            { y: 0, outer: flat },
+            { y: difference(middle, bar), outer: seat },
+            { y: sum(middle, bar), outer: seat },
+            { y: thickness, outer: flat },
+          ],
+        },
+      },
+      {
+        // Its outer half stands clear of the body as the round edge.
+        id: "rim",
+        color: "#c3c7cc",
+        surface: "steel",
+        density: quantity<Dimension>("rimDensity"),
+        shape: { type: "torus", radius: seat, tube: bar, segments: SIDES },
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "disc", align: { y: "min" } } },
+      { parent: { part: null }, child: { part: "disc" } },
+      {
+        parent: { part: null, offset: { y: middle } },
+        child: { part: "rim" },
+      },
     ],
     sites: [
       {
         id: "grip",
         kind: "handle",
         symmetry: "none",
-        at: { part: "disc" },
+        at: { part: null, offset: { y: middle } },
         grip: "hook",
         aperture: thickness,
       },
       {
         id: "rim",
         kind: "ledge",
-        at: { part: "disc", align: { y: "max", z: "max" } },
-        length: ledge,
+        at: { part: null, offset: { y: sum(middle, bar), z: seat } },
+        length: quantity<Dimension>("hook"),
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

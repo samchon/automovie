@@ -19,9 +19,11 @@ export interface IAutoMoviePreparationHost {
 
 /** Progress messages shared by the Node and browser preparation hosts. */
 export namespace IAutoMoviePreparationHost {
-  /** Work outside an ordinary placement, including nested partner requests. */
-  export type Phase = "state" | "proximity" | "alignment" | "alignmentTrial" | "settlement" | "replanning"
-    | "subjectBinding" | "humanTracks" | "catchBinding" | "performanceBinding";
+  /**
+   * Name of a preparation step, supplied by the step itself, such as
+   * `alignment`. A host counts and times whatever steps a take reports.
+   */
+  export type Phase = string;
 
   /** A preparation stage, a timed placement or the performance's findings. */
   export type IEvent = IAction | IStage | IFindings;
@@ -34,11 +36,38 @@ export namespace IAutoMoviePreparationHost {
     readonly milliseconds?: number;
   }
 
-  /** The next stage of mounting a named subject. */
+  /** The next stage of work on a named subject, such as mounting it. */
   export interface IStage {
     readonly type: "stage";
+
+    /** What does the work, such as `human.skin`; the draw page when absent. */
+    readonly producer?: string;
+
+    /** The subject that the work is for. */
     readonly subject: string;
-    readonly stage: "create" | "inspection" | "renderer";
+
+    /** Name of the stage, given by the producer. */
+    readonly stage: string;
+
+    /** How far a stage of countable steps has come. */
+    readonly count?: IStageCount;
+  }
+
+  /** Finished steps of a stage and how many it has. */
+  export interface IStageCount {
+    /**
+     * Steps that are finished.
+     *
+     * @minimum 0
+     */
+    readonly done: number;
+
+    /**
+     * All steps of the stage.
+     *
+     * @minimum 1
+     */
+    readonly total: number;
   }
 
   /** Diagnostics from a prepared performance or a cue reader. */

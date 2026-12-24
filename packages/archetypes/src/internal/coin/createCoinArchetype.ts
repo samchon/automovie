@@ -1,9 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
-import { mul } from "../hobby-geometry/hobbyGeometry";
+import { COIN_BUILD } from "./COIN_BUILD";
 import { COIN_UNITS } from "./COIN_UNITS";
 
 type Dimension = AutoMovieArchetypeCoin.Dimension;
@@ -13,17 +15,27 @@ export function createCoinArchetype(
   params: AutoMovieArchetypeCoin.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCoin.Affordance, Dimension> {
-  const diameter = { dimension: "diameter" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = mul(0.5, diameter);
-  const faceRadius = mul(0.44, diameter);
+  const diameter = quantity<Dimension>("diameter");
+  const thickness = quantity<Dimension>("thickness");
+  const radius = scaled(0.5, diameter);
+  const { face, relief, edge, rimColor, faceColor } = {
+    ...COIN_BUILD,
+    ...params.build,
+  };
+  const faceRadius = scaled(face / 2, diameter);
+  const lip = scaled((1 - edge.inset) / 2, diameter);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "coin",
     name: "coin",
-    draw: authoredDraw<Dimension>("coin", COIN_UNITS, params, seed),
+    draw: authoredDraw<Dimension>("coin", COIN_UNITS, params, seed, [
+      {
+        terms: { diameter: 0.5, thickness: -1 },
+        minimum: 0,
+        reason: "A coin lies flat, more than twice as wide as it is thick.",
+      },
+    ]),
     stands: true,
     parts: [
       {
@@ -32,11 +44,13 @@ export function createCoinArchetype(
           type: "tube",
           segments: 48,
           stations: [
-            { y: 0, outer: radius, inner: faceRadius },
-            { y: thickness, outer: radius, inner: faceRadius },
+            { y: 0, outer: lip, inner: faceRadius },
+            { y: scaled(edge.height, thickness), outer: radius, inner: faceRadius },
+            { y: scaled(1 - edge.height, thickness), outer: radius, inner: faceRadius },
+            { y: thickness, outer: lip, inner: faceRadius },
           ],
         },
-        color: "#c8a24a",
+        color: rimColor,
       },
       {
         id: "face",
@@ -45,13 +59,13 @@ export function createCoinArchetype(
           segments: 48,
           stations: [
             { y: 0, outer: faceRadius },
-            { y: mul(0.8, thickness), outer: faceRadius },
+            { y: scaled(1 - 2 * relief, thickness), outer: faceRadius },
           ],
         },
-        color: "#d7b566",
+        color: faceColor,
       },
     ],
-    connections: [placeAt("face", { y: mul(0.1, thickness) }, { y: "min" })],
+    connections: [placeAt("face", { y: scaled(relief, thickness) })],
     sites: [
       {
         id: "edge",
@@ -75,8 +89,8 @@ export function createCoinArchetype(
           align: { y: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(2, faceRadius),
-        depth: mul(2, faceRadius),
+        width: scaled(2, faceRadius),
+        depth: scaled(2, faceRadius),
       },
       {
         id: "faceReverse",
@@ -87,10 +101,10 @@ export function createCoinArchetype(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(2, faceRadius),
-        depth: mul(2, faceRadius),
+        width: scaled(2, faceRadius),
+        depth: scaled(2, faceRadius),
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

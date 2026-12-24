@@ -18,4 +18,4 @@ Check that each segment length is positive when preparing the solver, and that t
 
 ## Joint ranges
 
-Give each joint constraint one reader. A range that depends on another angle, such as a rotation ceiling that rises with flexion, is read from that owner by every clamp, projection, score and validation. A second copy of the rule drifts.
+Give each joint constraint one reader. When a range depends on another angle, such as a twist limit that changes with the bend, declare the dependence in the constraint. Every clamp, projection, score and validation then calls that reader for any joint. A second copy of the rule drifts.

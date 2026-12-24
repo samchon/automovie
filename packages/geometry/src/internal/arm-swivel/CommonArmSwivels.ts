@@ -45,6 +45,9 @@ export namespace CommonArmSwivels {
   export interface IUndecided {
     /** Discriminator. */
     readonly type: "undecided";
+
+    /** The arcs that no key refuses, sorted. A pose has to be read there to admit it. */
+    readonly arcs: readonly IArc[];
   }
 
   /** One common arc, degrees. */

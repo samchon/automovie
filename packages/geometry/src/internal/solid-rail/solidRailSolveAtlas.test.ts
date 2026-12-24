@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidBody, IAutoMovieSolidRailSolve, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidBodyMergeAtlas } from "../solid-body/solidBodyMergeAtlas";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";
+import type { ISolidRailSolve } from "./ISolidRailSolve";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 type Vec3 = [number, number, number];
 
@@ -164,7 +167,7 @@ describe("solidRailSolveAtlas", () => {
       [1, -0.1],
       [1, -0.05],
     ] satisfies [number, number][]) {
-      const report: IAutoMovieSolidRailSolve.IAtlasReport = { reason: "", numbers: {} };
+      const report: ISolidRailSolve.IAtlasReport = { reason: "", numbers: {} };
       const out = solidRailSolveAtlas(host, face, [u, star], from, m, [0, 1, 0], width, 40, 1e-12, 4, report);
       assert(
         out !== null &&
@@ -177,7 +180,7 @@ describe("solidRailSolveAtlas", () => {
 
   test("refuses no chord and no plane, and reports the visited face", () => {
     const host: IAutoMovieSolidAtlas = atlas();
-    const report: IAutoMovieSolidRailSolve.IAtlasReport = { reason: "", numbers: {} };
+    const report: ISolidRailSolve.IAtlasReport = { reason: "", numbers: {} };
     assert.equal(solidRailSolveAtlas(host, 0, [1, 0], [0, 0, 0], [1, 0, 0], [0, 1, 0], 0, 40, 1e-12, 4, report), null);
     assert.deepEqual(report, { reason: "no positive chord or no section plane", numbers: { visit0: 0 } });
     assert.equal(solidRailSolveAtlas(host, 0, [1, 0], [0, 0, 0], [0, 0, 0], [0, 1, 0], 1, 40, 1e-12, 4), null);

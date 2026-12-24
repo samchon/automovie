@@ -30,7 +30,9 @@ import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
 import { describeHumanVerdicts } from "./describeHumanVerdicts";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
+import { prepareTakeFaces } from "./prepareTakeFaces";
 import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
+import { prepareTakePlants } from "./prepareTakePlants";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
 
@@ -256,6 +258,8 @@ export namespace TakeCompute {
     try {
       const prepOwned: boolean = compiler === undefined;
       const prepCompiler: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
+      // Resolving a face reads its arguments alone, so it outlives an owned session.
+      const { expression } = prepCompiler.motion.author;
       let oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>;
       let result: ReturnType<typeof PlaygroundPerformance.prepare>;
       try {
@@ -320,13 +324,6 @@ export namespace TakeCompute {
         return settle(refuse(errors, warnings, replay()));
       }
       const attachments: SceneTrack.IAttachment[] = attachmentResult.value;
-      const plants = new Map<string, { bone: string; start: number; end: number }[]>();
-      for (const contact of ready.performance.contacts) {
-        if (contact.kind !== "plant" || contact.support.kind !== "ground") continue;
-        const windows = plants.get(contact.performer) ?? [];
-        windows.push({ bone: contact.part, start: contact.start, end: contact.end });
-        plants.set(contact.performer, windows);
-      }
       // The first recording that reaches an ocean prepares its law; a later
       // recording samples the same prepared law at its own frame times.
       const waterLaws: PreparedWater[] = [];
@@ -350,6 +347,7 @@ export namespace TakeCompute {
         }
         function record(): ITake | IRefusedTake {
           const textiles = textileSource?.record();
+          const faces: prepareTakeFaces.IRecorder = prepareTakeFaces(expression, ready.figures);
           const readers: ((
             seconds: number,
             performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
@@ -377,9 +375,11 @@ export namespace TakeCompute {
               if (!frameSample.success) {
                 for (const error of frameSample.errors)
                   sample(PlaygroundConstraintRefusal.sampled(error, "performance", seconds, ORIGIN));
-                throw new Error(frameSample.errors.map((error) => error.reason).join("\n"));
+                // The findings are already observed, each with its place and value.
+                throw new Error(`The recording stopped at ${seconds} s.`);
               }
               textiles?.sample(seconds, frameSample.value.effects);
+              faces.sample(frameSample.value.performers);
               if (oceans.size > 0) waterTimes.push(seconds);
               const figurePlacements: readonly (readonly SceneTrack.IPlacement[])[] =
                 resolveFigures(frameSample.value.performers, seconds);
@@ -445,11 +445,15 @@ export namespace TakeCompute {
           const fitted: Set<string> = new Set(
             objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),
           );
+          const plants = prepareTakePlants(
+            ready.performance.contacts, subjects, ready.figures.length,
+            { orders, values, frames: count, attachments }, time,
+          );
           const figures: ITake.IFigure[] = ready.figures.map(
             (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
               subject: figure.subject,
               body: figure.body,
-              ...(plants.has(figure.subject) ? { plants: structuredClone(plants.get(figure.subject)!) } : {}),
+              ...(plants.has(figure.subject) ? { plants: plants.get(figure.subject)! } : {}),
               // Clone bind bones so callers mutating one figure never mutate its twin or cached bind.
               bones: structuredClone([...figure.bones!]),
               ...(fitted.has(figure.subject) && figure.measure !== undefined
@@ -465,6 +469,8 @@ export namespace TakeCompute {
             },
             reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
             figures,
+            ...(figures.length === 0 ? {} : { faces: packed.success ? faces.tracks
+              : faces.tracks.map((face) => ({ ...face, frames: face.frames.slice(0, count) })) }),
             props,
             ...(water.length === 0 ? {} : { water }),
             ...(textiles === undefined ? {} : { textiles: packed.success ? textiles.tracks

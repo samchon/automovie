@@ -32,13 +32,15 @@ export namespace IAutoMovieModelShapeSkin {
   /** The closure and sampling both kinds of tube share. */
   export interface ITube {
     /**
-     * Vertices round each section.
+     * Vertices round each section. Absent, the fewest whose edges stay within a
+     * millimetre of the widest section and turn at most 20 degrees from one to the
+     * next.
      *
      * @type uint32
      * @multipleOf 4
      * @minimum 4
      */
-    sides: number;
+    sides?: number;
 
     /**
      * Depth of the dome beyond the first section, metres or a share of the tube's
@@ -187,7 +189,6 @@ export namespace IAutoMovieModelShapeSkin {
      * The parts the section's vertices follow, with weights that sum to one.
      *
      * @minItems 1
-     * @maxItems 4
      */
     influences: readonly IInfluence[];
   }
@@ -210,8 +211,8 @@ export namespace IAutoMovieModelShapeSkin {
    * A surface drawn taut over several solids, the convex hull of their corners:
    * a crown over its sectors.
    *
-   * Its vertices follow `bones` by the heat each gives the surface, as Baran and
-   * Popović weigh a skin in Pinocchio's `attachment.cpp`.
+   * Its vertices follow `bones` by the heat each gives the surface (Baran and
+   * Popović 2007, "Automatic rigging and animation of 3D characters", section 4).
    */
   export interface ICover {
     /** Discriminator. */
@@ -229,7 +230,6 @@ export namespace IAutoMovieModelShapeSkin {
      * such as the stems that carry the solids.
      *
      * @minItems 1
-     * @maxItems 4
      */
     bones: readonly string[];
   }

@@ -12,5 +12,12 @@ export const CUE_TABLE_UNITS: Readonly<
   nose: "",
   ballDiameter: "m",
   rail: "m",
+  mouth: "m",
+  sideMouth: "m",
+  bedDepth: "m",
+  pocket: "m",
+  bagWall: "m",
+  bagDepth: "m",
+  cut: "m",
   mass: "kg",
 };

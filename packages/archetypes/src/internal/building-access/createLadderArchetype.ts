@@ -17,13 +17,13 @@ export function createLadderArchetype(
   AutoMovieArchetypeLadder.Affordance,
   AutoMovieArchetypeLadder.Dimension
 > {
-  const { spacing, width, rungDiameter, mass } = params;
+  const { rungs, spacing, width, rungDiameter, mass } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeLadder.Dimension> = {
     family: "ladder",
     units: LADDER_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed: {
-      rungs: params.rungs ?? 10,
+      rungs,
       spacing,
       width,
       rungDiameter,

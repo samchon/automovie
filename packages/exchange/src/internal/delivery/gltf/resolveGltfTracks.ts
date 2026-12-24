@@ -5,13 +5,14 @@ import type {
   IAutoMovieExportSource,
 } from "@automovie/interface";
 
+import { ANIMATION_OUTPUTS } from "../../gltf/animation/ANIMATION_OUTPUTS";
 import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfNode } from "./IGltfNode";
 import type { IGltfOptics } from "./IGltfOptics";
-import type { IGltfSourceNodeIndex } from "./IGltfSourceNodeIndex";
+import type { IGltfPathIndex } from "./IGltfPathIndex";
 import type { IGltfTrack } from "./IGltfTrack";
-import { getGltfSourceNode } from "./getGltfSourceNode";
+import { getGltfPath } from "./getGltfPath";
 import { isGltfNodePath } from "./isGltfNodePath";
 import { resolveGltfOptics } from "./resolveGltfOptics";
 
@@ -19,8 +20,8 @@ import { resolveGltfOptics } from "./resolveGltfOptics";
 export function resolveGltfTracks(
   asset: IGltfAsset,
   clip: IAutoMovieExportSource.IClip,
-  frames: IGltfSourceNodeIndex,
-  surfaces: IGltfSourceNodeIndex,
+  frames: IGltfPathIndex<number>,
+  surfaces: IGltfPathIndex<number>,
   target: IAutoMovieExportOptions["target"],
   snapshot: boolean,
   start: number,
@@ -49,27 +50,18 @@ export function resolveGltfTracks(
     channel: IAutoMovieExportSource.IChannel,
   ): IAutoMovieExportError | IGltfTrack {
     const path: IAutoMovieExportSource.IChannel["path"] = channel.path;
-    const scope: string | undefined = channel.source.at(-2);
-    if (
-      (scope === "joint" &&
-      path === "scale") ||
-      (scope === "stretch" &&
-      path !== "scale")
-    )
-      return exportError("binding", JSON.stringify(channel.source), path, "Rigid joint motion or separate helper stretch",
-        "Applying scale to a rigid joint would also stretch its descendants.",
-        "Address the scale-only stretch node of the weighted helper.");
-    if (
-      channel.interpolation === "CUBICSPLINE" &&
-      (!channel.derivative ||
-      path === "rotation")
-    )
+    if (channel.interpolation === "CUBICSPLINE" && !channel.derivative)
       return invalid(JSON.stringify(channel.source));
     const index: number | undefined = path === "weights"
-      ? getGltfSourceNode(surfaces, channel.source)
-      : (getGltfSourceNode(frames, channel.source) ??
-          getGltfSourceNode(surfaces, channel.source));
+      ? getGltfPath(surfaces, channel.source)
+      : (getGltfPath(frames, channel.source) ??
+          getGltfPath(surfaces, channel.source));
     if (index === undefined) return invalid(JSON.stringify(channel.source));
+    const movable: readonly string[] | undefined = asset.movable.get(index);
+    if (movable && !movable.includes(path))
+      return exportError("binding", JSON.stringify(channel.source), path, `One of ${movable.join(", ")}`,
+        "A rigid joint has no scale of its own, because it would also stretch its descendants.",
+        "Address the scale-only stretch node of the weighted joint.");
     let paths: Set<string> | undefined = written.get(index);
     if (paths === undefined) {
       paths = new Set();
@@ -114,6 +106,7 @@ export function resolveGltfTracks(
         slot,
         node: index,
         optics,
+        outputs: optics.outputs,
         width: optics.width,
         metric: optics.metric,
       };
@@ -141,6 +134,12 @@ export function resolveGltfTracks(
       channel,
       slot,
       node: index,
+      outputs: [
+        {
+          address: `/nodes/${index}/${path}`,
+          type: ANIMATION_OUTPUTS[path].type,
+        },
+      ],
       width,
       metric: path === "translation"
         ? "position-m"

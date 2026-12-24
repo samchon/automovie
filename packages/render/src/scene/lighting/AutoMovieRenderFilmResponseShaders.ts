@@ -2,7 +2,7 @@ import { FILM_RESPONSE_SHADERS } from "../../internal/film-compositing/FILM_RESP
 
 /**
  * The GLSL ES 3.00 programs of the film response stage: one full-frame vertex
- * shader and the downsample, blur and final fragment shaders.
+ * shader and the downsample, blur, gather and final fragment shaders.
  *
  * Every program draws one full-frame quad whose fragments each read the texel
  * or texels at their own centre, so a fragment depends only on its pixel and
@@ -48,8 +48,14 @@ export namespace AutoMovieRenderFilmResponseShaders {
      */
     readonly blur: string;
     /**
+     * One kernel's blur times `uWeight`, for associated colour and alpha alike;
+     * additive blending sums the kernels into the texture `tGlare` of the final
+     * pass.
+     */
+    readonly gather: string;
+    /**
      * The final pass: glare, exposure and white balance, tone curve, clamp,
-     * sRGB encoding and grade, with the linear frame's depth written so display
+     * sRGB encoding, look, grade and dither, with the linear frame's depth written so display
      * overlays drawn afterwards are occluded by the scene.
      *
      * `uCurve` selects the tone curve: 0 none, 1 three.js's
@@ -57,12 +63,21 @@ export namespace AutoMovieRenderFilmResponseShaders {
      * The chunk's `toneMappingExposure` must be 1, because `uResponse` already
      * carries the film's exposure.
      *
+     * `uLook` is 0 without a look, 1 for tables read by the encoded picture and 2
+     * for tables read by the light's stops within `uLookStops`, which stand for
+     * the curve and the encoding. `uCurves` and `uLattice` are the entries along
+     * a channel of the tables `tCurves` and `tLattice`, 0 without the table.
+     * `uDither` one spreads the rounding of an 8-bit target over the pixels.
+     *
      * With `uAlpha` zero the picture is opaque: alpha is written as 1 and
      * colour is responded as it is held. With `uAlpha` one the glare spreads
      * alpha with the colour, the colour is divided by that alpha into straight
      * colour, the response's colour steps run on it, and the result is
      * associated with the alpha again, which passes the response unchanged;
      * colour is 0 where alpha is 0.
+     *
+     * With `uLinear` one the light is written as it is held, for a target that
+     * takes light instead of a picture.
      */
     readonly final: string;
     /**

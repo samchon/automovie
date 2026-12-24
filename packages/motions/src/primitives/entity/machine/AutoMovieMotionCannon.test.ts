@@ -2,11 +2,13 @@ import {
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import type { IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionCannon } from "./AutoMovieMotionCannon";
 import {
   type IMovementModel,
@@ -23,10 +25,10 @@ const ORIGIN: IAutoMovieRigidTransform = {
 /** The 6-pdr's round shot, kilograms (1861 Ordnance Manual, a 6 lb ball). */
 const SHOT_MASS: number = 6 * 0.45359237;
 
-const RIGID: number = 0.002;
+const RIGID: number = AutoMovieGeometryFilmToleranceOperations.FILM_RIGID;
 const gun: IMovementModel = movementModel(
   AutoMovieArchetypeCannon.create({
-    location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 28, column: 3 },
+    location: here(),
     kind: "fieldGun",
     id: "gun",
     recoil: 1.6,
@@ -34,7 +36,8 @@ const gun: IMovementModel = movementModel(
 );
 const ball: IMovementModel = movementModel(
   AutoMovieArchetypeSphericalBall.create({
-    location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 36, column: 3 },
+    location: here(),
+    kind: "football",
     grip: "power",
   }, 1),
 );
@@ -144,6 +147,30 @@ describe("AutoMovieMotionCannon", () => {
         : { field: { speed: field.speed, above: field.above }, naval: { speed: naval.speed, above: naval.above }, farther: naval.flight > field.flight },
       { field: { speed: true, above: true }, naval: { speed: true, above: true }, farther: true },
     );
+  });
+
+  test("shot keeps above ground that slopes, and lies on it at last", (): void => {
+    const normal = { x: 0, y: Math.cos(Math.PI / 36), z: -Math.sin(Math.PI / 36) };
+    const moved = playMovement(AutoMovieMotionCannon.shot({
+      model: ball.reference, site: "muzzle", at: "fire", gyration: 2 / 5,
+      gun: AutoMovieMotionCannon.recoil({
+        model: gun.reference, placement: ORIGIN,
+        recoil: { link: "recoil", start: 0.2, travel: 0.8, mass: 900, shot: { mass: SHOT_MASS, speed: 60 } },
+      }),
+      speed: 60, calibre: CALIBRE,
+      // The ground rises by 5 degrees along the line of fire.
+      ground: { point: ORIGIN.position, normal, restitution: 0.2, friction: 0.5 },
+      end: 8,
+    }), gun, ball);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    const shot = moved.value.bodies.at(-1)!;
+    const over = (time: number): number => {
+      const { y, z } = shot.pose(time).root.position;
+      return y * normal.y + z * normal.z - CALIBRE / 2;
+    };
+    const heights: readonly number[] = Array.from({ length: 77 }, (_, i) => over(0.3 + i / 10));
+    assert.ok(Math.min(...heights) >= -RIGID, `it passes ${-Math.min(...heights)} m below the ground`);
+    assert.ok(Math.abs(over(8)) <= RIGID, "it does not come to lie on the ground");
   });
 });
 

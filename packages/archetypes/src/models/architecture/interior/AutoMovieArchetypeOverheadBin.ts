@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeOverheadBin {
   }
 
   /**
-   * - `doorHinge`: the door's hinge along `-X` at its top edge, 100 degrees up
+   * - `doorHinge`: the door's hinge along `-X` at its top edge, `doorTravel` up
    *   and out.
    * - `latch`: the push button on the door face, pressed along `-Y` of its
    *   frame.
@@ -45,16 +45,31 @@ export namespace AutoMovieArchetypeOverheadBin {
   export type Affordance = "doorHinge" | "latch" | "opening" | "shelfSurface";
 
   /**
-   * Outer `width`, `height` and `depth` of the shell, `wall` thickness of shell
-   * and door, `bulge` of the door in front of the shell, `mountHeight` of the
-   * underside, the latch's `latchWidth`, `latchHeight`, `latchDepth` proud of
-   * the door and `latchTravel`, all metres, and `mass` in kilograms.
+   * What the author states, and what the compiler reads from it for the latch's
+   * seat: half its height on a door drawn as wide as it is high (`latchEdge`),
+   * its rear face (`latchSeat`) and the distance of its rear corner from the
+   * middle of the door's curve (`latchReach`).
    */
   export type Dimension =
+    | AuthoredDimension
+    | "latchEdge"
+    | "latchSeat"
+    | "latchReach";
+
+  /**
+   * Outer `width`, `height` and `depth` of the shell, `wall` thickness of shell
+   * and door, `cornerRadius` of the shell's two rear corners, `bulge` of the
+   * door in front of the shell, `mountHeight` of the underside, the latch's
+   * `latchWidth`, `latchHeight`, `latchDepth` proud of the door and
+   * `latchTravel`, all metres, `doorTravel` in degrees and `mass` in kilograms.
+   */
+  export type AuthoredDimension =
     | "width"
     | "height"
     | "depth"
     | "wall"
+    | "cornerRadius"
+    | "doorTravel"
     | "bulge"
     | "mountHeight"
     | "latchWidth"
@@ -63,12 +78,12 @@ export namespace AutoMovieArchetypeOverheadBin {
     | "latchTravel"
     | "mass";
 
-  /** Metres for lengths, kilograms for mass. */
+  /** Metres for lengths, degrees for the door's turn, kilograms for mass. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     OVERHEAD_BIN_UNITS;
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -82,6 +97,6 @@ export namespace AutoMovieArchetypeOverheadBin {
   > = {};
 
   /** One authored layout, not measured from any aircraft. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
+  export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     OVERHEAD_BIN_REFERENCE;
 }

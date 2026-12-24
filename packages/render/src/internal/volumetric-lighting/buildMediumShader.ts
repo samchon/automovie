@@ -1,5 +1,5 @@
 import type { IMediumLight } from "./IMediumLight";
-import { mediumShadowTest } from "./mediumShadowTest";
+import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
 
 /**
  * The GLSL ES 3.00 fragment program that marches a participating medium over
@@ -12,19 +12,28 @@ import { mediumShadowTest } from "./mediumShadowTest";
  *
  * Each pixel's view ray runs from the eye (or, for an orthographic camera, the
  * near plane) to the surface the depth target holds, or to the far plane where
- * no surface was drawn, in 64 equal steps. The first step is offset by a fixed
- * fraction from the 4 × 4 ordered-dither matrix of Bayer (1973, "An optimum
- * method for two-level rendition of continuous-tone pictures", IEEE
- * International Conference on Communications), shifted by `uShift`, the
- * accumulation sample's golden-ratio offset. Single scattering (Max 1995):
+ * no surface was drawn. Single scattering (Max 1995):
  *
  * - The surface keeps `exp(−σt × s)` of its radiance, `s` its distance;
- * - Each step adds `exp(−σt × s) × σs × Δs × Σ p(θ) × E`, with `E` the light's
- *   illuminance on a surface facing it, as `meterIlluminance` computes
- *   it, `p` the Henyey-Greenstein phase function and `θ` the scattering angle
- *   between the light's direction of travel and the direction toward the
- *   camera; a shadow-casting light is tested against its shadow map at the
- *   step.
+ * - Each light adds the integral over the ray of `exp(−σt × s) × σs × p(θ) × E`,
+ *   with `E` the light's illuminance on a surface facing it, as
+ *   `meterIlluminance` computes it, `p` the Henyey-Greenstein phase function
+ *   and `θ` the scattering angle between the light's direction of travel and
+ *   the direction toward the camera; a shadow-casting light is tested against
+ *   its shadow map at each place.
+ *
+ * Each light is sampled for itself and only where its record lets it reach.
+ * Light from a place is sampled at equal angles about it, so the samples stand
+ * as `1 / d²` does (Kulla and Fajardo 2012), and light that falls alike
+ * everywhere by the share `exp(−σt × s)` of it that arrives. The samples of one
+ * estimate stand for equal parts of that range.
+ *
+ * A light without a shadow varies smoothly over its range: it is sampled in the
+ * middle of each part, 4 parts doubled until two estimates differ by less than
+ * 1/255 of the pixel's own linear light, at most 64. A shadow's edge can hide
+ * between few samples, so a shadowed light always takes 64, each shifted within
+ * its part by a fixed fraction from the 4 × 4 ordered-dither matrix of Bayer
+ * (1973) and by `uShift`, the accumulation sample's golden-ratio offset.
  *
  * A panel's `E` faces its centre and is not clipped to a horizon, since a plane
  * facing the panel's centre sees all of it unless it stands within the panel's
@@ -42,6 +51,9 @@ import { mediumShadowTest } from "./mediumShadowTest";
  * coverage by contract, the medium dims and lights only what the picture
  * covers: colour `T × colour + a × L` and alpha `a`, which at full coverage
  * equals the beauty pass's pixel.
+ *
+ * @reference C. Kulla, M. Fajardo, "Importance Sampling Techniques for Path Tracing in Participating Media", Computer Graphics Forum 31(4), 2012
+ * @reference B. E. Bayer, "An optimum method for two-level rendition of continuous-tone pictures", IEEE International Conference on Communications, 1973
  */
 export function buildMediumShader(
   lights: readonly Pick<
@@ -49,38 +61,62 @@ export function buildMediumShader(
     "kind" | "shadow"
   >[],
 ): string {
-  const uniforms: string[] = [];
+  const functions: Set<string> = new Set();
+  const declarations: string[] = [];
+  const marches: string[] = [];
   const terms: string[] = [];
-  lights.forEach(
-    (
-      light: Pick<IMediumLight, "kind" | "shadow">,
-      i: number,
-    ): void => {
-      uniforms.push(
-        `uniform vec3 uColor${i};`,
-        `uniform vec3 uPosition${i};`,
-        `uniform vec3 uDirection${i};`,
-        `uniform float uRange${i};`,
-        `uniform float uCone${i};`,
-        `uniform vec3 uAcross${i};`,
-        `uniform vec3 uUp${i};`,
-      );
-      const shadow: string = mediumShadowTest(light, i, uniforms);
-      const irradiance: string =
-        light.kind === "directional"
-          ? `vec3 toward = -uDirection${i}; vec3 e = uColor${i};`
-          : light.kind === "area"
-            ? `vec3 toward = normalize(uPosition${i} - x); vec3 e = uColor${i} * panel(x, uPosition${i}, uAcross${i}, uUp${i}, uDirection${i});`
-            : `vec3 offset = uPosition${i} - x; float d2 = dot(offset, offset); vec3 toward = offset * inversesqrt(max(d2, 1e-12));` +
-              ` vec3 e = uColor${i} * window(sqrt(d2), uRange${i}) / max(d2, 0.01);` +
-              (light.kind === "spot"
-                ? ` if (!(dot(-toward, uDirection${i}) > uCone${i})) e = vec3(0.0);`
-                : "");
-      terms.push(
-        `  { ${irradiance} float visible = ${shadow}; light += visible * phase(dot(-toward, -rayDir)) * e; }`,
-      );
-    },
-  );
+  lights.forEach(({ kind, shadow }: Pick<IMediumLight, "kind" | "shadow">, i: number): void => {
+    function own(text: string): string {
+      return text.replaceAll("#", String(i));
+    }
+    for (const text of kind.medium.functions) functions.add(text);
+    declarations.push(own(kind.medium.uniforms));
+    if (shadow !== null) {
+      const { sampler, uniforms, visible } = MEDIUM_SHADOWS[shadow.kind];
+      declarations.push(own(
+        `uniform float uBias#;\nuniform ${sampler} uShadow#;\n${uniforms(shadow.views.length)}\nfloat shadow#(vec3 x) {\n  ${visible(shadow.views.length)}\n}`,
+      ));
+    }
+    const { reach, source, statements } = kind.medium;
+    // `share` runs over [0, 1); `weight` is the metres of ray that one sample
+    // stands for, times what of its light arrives.
+    const place: string = source === null
+      ? `float opacity = 1.0 - exp(-uExtinction * (far - near));
+      bool clear = uExtinction * (far - near) < 1e-3;
+      float s = near + (clear ? share * (far - near) : -log(1.0 - share * opacity) / uExtinction);
+      float weight = clear ? (far - near) * exp(-uExtinction * s) : exp(-uExtinction * near) * opacity / uExtinction;`
+      : `float slope = tan(mix(from, to, share));
+      float s = clamp(foot + spread * slope, near, far);
+      float weight = (to - from) * spread * (1.0 + slope * slope) * exp(-uExtinction * s);`;
+    marches.push(own(`vec3 scatter#(vec3 origin, vec3 ray, float dist, float jitter, float behind) {
+  float near = 0.0;
+  float far = dist;
+  ${reach}
+  if (far <= near) return vec3(0.0);
+  ${source === null ? "" : `vec3 centre = ${source.centre} - origin;
+  float foot = dot(centre, ray);
+  float spread = max(length(centre - foot * ray), ${source.spread});
+  float from = atan((near - foot) / spread);
+  float to = atan((far - foot) / spread);`}
+  vec3 mean = vec3(0.0);
+  for (int count = ${shadow === null ? 4 : 64}; count <= 64; count *= 2) {
+    vec3 last = mean;
+    vec3 light = vec3(0.0);
+    for (int n = 0; n < count; ++n) {
+      float share = (float(n) + ${shadow === null ? "0.5" : "jitter"}) / float(count);
+      ${place}
+      vec3 x = origin + ray * s;
+      ${statements}
+      float visible = ${shadow === null ? "1.0" : "shadow#(x)"};
+      light += visible * phase(dot(-toward, -ray)) * weight * e;
+    }
+    mean = uScattering * light / float(count);
+    if (count > 4 && peak(abs(mean - last)) * 255.0 <= behind + peak(mean)) break;
+  }
+  return mean;
+}`));
+    terms.push(`  inscatter += scatter${i}(origin, ray, dist, jitter, peak(surface));`);
+  });
   return /* glsl */ `
 precision highp float;
 precision highp sampler2DShadow;
@@ -96,7 +132,7 @@ uniform float uExtinction;
 uniform float uAnisotropy;
 uniform float uShift;
 uniform int uMatte;
-${uniforms.join("\n")}
+${declarations.join("\n")}
 in vec2 vUv;
 out vec4 outColor;
 
@@ -109,27 +145,11 @@ float phase(float cosTheta) {
   return (1.0 - g * g) / (4.0 * PI * denominator * sqrt(denominator));
 }
 
-float window(float d, float r) {
-  if (r <= 0.0) return 1.0;
-  float ratio = d / r;
-  float fade = clamp(1.0 - ratio * ratio * ratio * ratio, 0.0, 1.0);
-  return fade * fade;
+float peak(vec3 c) {
+  return max(max(c.r, c.g), c.b);
 }
 
-float panel(vec3 x, vec3 centre, vec3 across, vec3 up, vec3 front) {
-  if (dot(x - centre, front) <= 0.0) return 0.0;
-  vec3 normal = normalize(centre - x);
-  vec3 corners[4] = vec3[4](centre - across - up, centre + across - up, centre + across + up, centre - across + up);
-  float sum = 0.0;
-  for (int k = 0; k < 4; ++k) {
-    vec3 a = corners[k] - x;
-    vec3 b = corners[(k + 1) % 4] - x;
-    vec3 c = cross(a, b);
-    float sine = length(c);
-    if (sine > 0.0) sum += atan(sine, dot(a, b)) * dot(c, normal) / sine;
-  }
-  return abs(sum) * 0.5;
-}
+${[...functions, ...marches].join("\n\n")}
 
 vec3 world(vec2 uv, float depth) {
   vec4 view = uProjectionInverse * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
@@ -142,21 +162,14 @@ void main() {
   vec3 origin = uOrthographic == 1 ? world(vUv, 0.0) : uEye;
   vec3 path = end - origin;
   float dist = length(path);
-  vec3 rayDir = path / max(dist, 1e-12);
+  vec3 ray = path / max(dist, 1e-12);
   ivec2 cell = ivec2(gl_FragCoord.xy) % 4;
   float jitter = fract((BAYER[cell.y * 4 + cell.x] + 0.5) / 16.0 + uShift);
-  float ds = dist / 64.0;
-  vec3 inscatter = vec3(0.0);
-  for (int n = 0; n < 64; ++n) {
-    float s = (float(n) + jitter) * ds;
-    vec3 x = origin + rayDir * s;
-    vec3 light = vec3(0.0);
-${terms.join("\n")}
-    inscatter += exp(-uExtinction * s) * uScattering * ds * light;
-  }
   vec4 texel = texture(tColor, vUv);
-  vec3 surface = texel.rgb * exp(-uExtinction * dist);
   float transmittance = exp(-uExtinction * dist);
+  vec3 surface = texel.rgb * transmittance;
+  vec3 inscatter = vec3(0.0);
+${terms.join("\n")}
   if (uMatte == 1) outColor = vec4(surface + texel.a * inscatter, texel.a);
   else outColor = vec4(surface + inscatter, 1.0 - (1.0 - texel.a) * transmittance);
 }

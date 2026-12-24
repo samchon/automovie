@@ -10,7 +10,5 @@ import { AutoMovieRenderCapture } from "@automovie/render";
 export function readInspectorAddress(
   text: string,
 ): IAutoMovieCapturePlanRequest {
-  return AutoMovieRenderCapture.parsePlanRequest(
-    new URLSearchParams(text.startsWith("?") ? text.slice(1) : text),
-  );
+  return AutoMovieRenderCapture.parsePlanAddress(text);
 }

@@ -1,20 +1,21 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { CAMEL_CONSTRUCTION } from "../../../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
+import { CAMEL_HUMPS } from "../../../internal/quadruped-anatomy/CAMEL_HUMPS";
 import type { CamelCohortsName } from "../../../internal/quadruped-anatomy/CamelCohortsName";
 import { createCamel } from "../../../internal/quadruped-anatomy/createCamel";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../domestic/AutoMovieArchetypeQuadrupedEquipment";
 
-/** A single-hump dromedary with an optional pack and lead. */
+/** A camel, by default a dromedary, with an optional pack and lead. */
 export namespace AutoMovieArchetypeCamel {
   /**
-   * A coarse single-hump dromedary reference with an explicitly authored pack
-   * or lead.
+   * A coarse dromedary reference with an explicitly authored pack or lead, or
+   * another camel by the author's own build and humps.
    *
    * @param params Positive authored whole-model kilograms, optional fixed
-   *   reference and equipment.
-   * @param seed Resolves omitted choices and tempo.
+   *   reference, build, humps and equipment.
+   * @param seed Chooses the cohort where none is named.
    * @returns The authored model and its measurement choices.
    */
   export function create(
@@ -48,15 +49,42 @@ export namespace AutoMovieArchetypeCamel {
 
     /** Authored side pack. */
     equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack">;
+
+    /**
+     * The humps along the back, `HUMPS` when absent. Two make a Bactrian camel,
+     * and none leaves the back bare. Their parts are `hump`, `hump2` and so on.
+     */
+    humps?: readonly IHump[];
   }
 
-  /**
-   * Named normalized hump estimates: radius/withers and distance behind trunk
-   * midpoint/trunk length.
-   */
+  /** The dromedary's one stock hump. */
+  export const HUMPS: readonly IHump[] = CAMEL_HUMPS;
+
+  /** One round hump on the back. */
+  export interface IHump {
+    /** Its radius over the height at the withers, a ratio. */
+    radius: number;
+
+    /**
+     * How far its middle lies behind the trunk's midpoint, over the trunk's
+     * length, a ratio; negative ahead of it.
+     */
+    behind: number;
+
+    /**
+     * How high its middle lies above the back, over the height at the withers, a
+     * ratio; on the back when absent.
+     */
+    rise?: number;
+
+    /** Its colour; the stock hump's when absent. */
+    color?: string;
+  }
+
+  /** Authored humps of a camel, as shares of its height and trunk. */
   export const CONSTRUCTION: Readonly<IConstruction> = CAMEL_CONSTRUCTION;
 
-  /** The hump's estimated size and place, the shape of `CONSTRUCTION`. */
+  /** The hump's size and place, the shape of `CONSTRUCTION`. */
   export interface IConstruction {
     /** The hump's radius over the height at the withers, a ratio. */
     humpRadius: number;

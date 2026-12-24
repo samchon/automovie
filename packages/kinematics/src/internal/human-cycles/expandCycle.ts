@@ -19,7 +19,7 @@ export function expandCycle(
   const clock: ReturnType<typeof cycleClock> = cycleClock(sequence, cycle);
   if (!clock.success) return clock;
   const errors: Registry.IRelative<string>[] = [];
-  const expanded: IHumanAction.Part[] = parts.map((part, index) =>
+  const expanded: IHumanAction.Part[] = parts.flatMap((part, index) =>
     cyclePart(clock.value, part, index, errors));
   return errors.length ? { success: false, value: null, errors }
     : { success: true, value: { sequence: clock.value.sequence, parts: expanded } };

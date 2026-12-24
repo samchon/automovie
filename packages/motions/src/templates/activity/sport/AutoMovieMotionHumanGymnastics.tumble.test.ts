@@ -1,6 +1,5 @@
 ﻿import { nclose } from "@automovie/config";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymnastics,
@@ -9,14 +8,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanGymnastics.tumble.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 /** A tumbling form with the contact windows its cue order implies, in seconds. */
 interface ICourse {

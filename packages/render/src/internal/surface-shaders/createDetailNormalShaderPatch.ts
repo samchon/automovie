@@ -29,6 +29,7 @@ export function createDetailNormalShaderPatch(
   };
   return {
     key: "automovie-detail-normal",
+    uniforms,
     apply: (
       shader: Pick<
         IAutoMovieRenderMaterialShaderSource,

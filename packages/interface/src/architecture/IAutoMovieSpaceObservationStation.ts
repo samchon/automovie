@@ -13,6 +13,10 @@ import type { IAutoMovieSubjectBox } from "../production/subject/IAutoMovieSubje
  * its boundary and of the stated obstacles, keeps its identity and reports a
  * null pose, because a station that disappeared would shrink the denominator
  * exactly where the topology is hardest to read.
+ *
+ * @todo Waits for the compiler to publish the surfaces of a space as one mesh.
+ *   Then `AutoMovieGeometryObservationOperations.chooseViewpoints` finds the views
+ *   of a space of any plan and size, and these three roles go.
  */
 export interface IAutoMovieSpaceObservationStation {
   /**

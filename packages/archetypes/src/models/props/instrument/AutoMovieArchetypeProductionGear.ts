@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
+import { PRODUCTION_BUILD } from "../../../internal/production-gear/PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "../../../internal/production-gear/PRODUCTION_UNITS";
 
 /** Declares the equipment of a film crew: slate, boom pole and camera rig. */
@@ -33,8 +34,11 @@ export namespace AutoMovieArchetypeProductionGear {
    * - Clapperboard: `slateGrip`, `stickGrip` and the `hinge` of its clap stick.
    * - Boom pole: `lowerGrip`, `upperGrip`, `micCapsule` and the `extension`
    *   slider.
-   * - Camera rig: `panHandle`, `viewfinder`, and the `pan`, `tilt` and
-   *   `focusRing` joints.
+   * - Camera rig: `panHandle`, `viewfinder`, the `pan`, `tilt` and `focusRing`
+   *   joints, and `focusGrip`, the finger grip round the focus ring from below,
+   *   clear of the tab on its top. It turns with the ring. Each leg folds in at
+   *   `legFold0` to `legFold2` until it hangs straight, and its lower section is
+   *   pushed up at `legSection0` to `legSection2`.
    */
   export type Affordance =
     | "slateGrip"
@@ -48,14 +52,23 @@ export namespace AutoMovieArchetypeProductionGear {
     | "viewfinder"
     | "pan"
     | "tilt"
-    | "focusRing";
+    | "focusRing"
+    | "focusGrip"
+    | `legFold${0 | 1 | 2}`
+    | `legSection${0 | 1 | 2}`;
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres, each joint's limits in degrees and the mass in kilograms.
+   * `headHeight` is the top of the hub where the legs meet, `spread` twice the
+   * way from the axis to the middle of a foot; the camera stands on the head's
+   * plate above them.
+   */
   export type Dimension =
     | "width"
     | "height"
     | "thickness"
     | "stickHeight"
+    | "clapTravel"
     | "diameter"
     | "outerLength"
     | "innerDiameter"
@@ -73,6 +86,10 @@ export namespace AutoMovieArchetypeProductionGear {
     | "lensDiameter"
     | "lensLength"
     | "handleLength"
+    | "panTravel"
+    | "tiltDown"
+    | "tiltUp"
+    | "focusTravel"
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
@@ -80,7 +97,157 @@ export namespace AutoMovieArchetypeProductionGear {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How the gear is made. Each kind reads its own rows. */
+  export interface IBuild {
+    /** The clapperboard's striped sticks and their hinge. */
+    sticks: ISticks;
+
+    /** The boom pole's two hand sleeves. */
+    sleeve: ISleeve;
+
+    /** The collar that locks the inner tube, of the pole's diameter. */
+    collar: number;
+
+    /** The microphone's outline from its foot, at least two rows. */
+    capsule: readonly ICapsuleRow[];
+
+    /** A tripod leg, a tube with a rod that slides in it. */
+    leg: ILeg;
+
+    /** The fluid head, in column diameters. */
+    head: IHead;
+
+    /** The pan handle. */
+    handle: IHandle;
+
+    /** The lens and its focus ring. */
+    lens: ILens;
+
+    /** The viewfinder on the camera, of the camera's sizes. */
+    finder: IFinder;
+  }
+
+  /** Two sticks and the bolt they turn on. */
+  export interface ISticks {
+    /** How many pale stripes each stick has. */
+    stripes: number;
+
+    /** A stripe's width, of the stick's length; the dark ones are as wide. */
+    stripe: number;
+
+    /** How far a stripe leans over from its middle, of the stick's length. */
+    lean: number;
+
+    /** The bolt's diameter, of the stick's height. */
+    bolt: number;
+  }
+
+  /** A pole's hand sleeve. */
+  export interface ISleeve {
+    /** Its length, of the outer tube's. */
+    length: number;
+
+    /** Its diameter, of the tube's. */
+    diameter: number;
+
+    /** Where the upper one ends before the tube's middle, of the tube's length. */
+    upper: number;
+  }
+
+  /** The microphone's width at one place along it. */
+  export interface ICapsuleRow {
+    /** The place, of its length. */
+    at: number;
+
+    /** The width there, of its diameter. */
+    width: number;
+  }
+
+  /** A tripod leg in two sections. */
+  export interface ILeg {
+    /** Distance of its pivot from the axis, in column diameters. */
+    pivot: number;
+
+    /** Where the upper section ends, of the way down to the foot. */
+    upper: number;
+
+    /** Where the lower section begins, of the same way. */
+    lower: number;
+
+    /** Diameter of the lower section, of the leg's. */
+    rod: number;
+  }
+
+  /** A fluid head, each size in column diameters. */
+  export interface IHead {
+    /** Diameter of the pan base. */
+    base: number;
+
+    /** Height of the pan base. */
+    baseHeight: number;
+
+    /** Width of the neck between the pan base and the drum. */
+    neck: number;
+
+    /** Height of the tilt drum's middle, where the head nods; the drum is as wide. */
+    drum: number;
+
+    /** Height of the plate's top, where the camera stands. */
+    plate: number;
+
+    /** Thickness of the plate. */
+    thickness: number;
+  }
+
+  /** The bar an operator turns the head by. */
+  export interface IHandle {
+    /** Diameter of the rod, in column diameters. */
+    rod: number;
+
+    /** Diameter of the sleeve, in column diameters. */
+    sleeve: number;
+
+    /** Where the sleeve begins, of the rod's length. */
+    sleeveFrom: number;
+
+    /** How far the handle falls to its end, in column diameters. */
+    fall: number;
+  }
+
+  /** A lens, of its own diameter and length. */
+  export interface ILens {
+    /** Diameter of the barrel. */
+    barrel: number;
+
+    /** Diameter of the front glass. */
+    glass: number;
+
+    /** Length of the hood at the front. */
+    hood: number;
+
+    /** Where the focus ring begins before the camera. */
+    ring: number;
+
+    /** Length of the focus ring. */
+    ringLength: number;
+  }
+
+  /** A viewfinder over the camera's back. */
+  export interface IFinder {
+    /** Its middle to the right of the camera's, of the camera's width. */
+    aside: number;
+    width: number;
+    height: number;
+    depth: number;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = PRODUCTION_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -91,15 +258,14 @@ export namespace AutoMovieArchetypeProductionGear {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clapperboard: {}, boomPole: {}, tripodCameraRig: {} };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /** One authored size of each kind; not measured. */
+  export const REFERENCE = {
     clapperboard: {
       width: 0.28,
       height: 0.22,
       thickness: 0.008,
       stickHeight: 0.035,
+      clapTravel: 60,
       mass: 0.35,
     },
     boomPole: {
@@ -123,7 +289,13 @@ export namespace AutoMovieArchetypeProductionGear {
       lensDiameter: 0.11,
       lensLength: 0.18,
       handleLength: 0.35,
+      panTravel: 180,
+      tiltDown: 45,
+      tiltUp: 60,
+      focusTravel: 135,
       mass: 7,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

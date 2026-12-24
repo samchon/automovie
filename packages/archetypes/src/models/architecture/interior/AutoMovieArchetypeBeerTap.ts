@@ -1,9 +1,11 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BEER_TAP_BANDS } from "../../../internal/plumbing-fixtures/BEER_TAP_BANDS";
 import { BEER_TAP_UNITS } from "../../../internal/plumbing-fixtures/BEER_TAP_UNITS";
 import { createBeerTap } from "../../../internal/plumbing-fixtures/createBeerTap";
 
@@ -20,8 +22,8 @@ export namespace AutoMovieArchetypeBeerTap {
    * `leftSpout` and `rightSpout` are the spouts' tips, sockets facing down,
    * under which a glass is held; `leftTap` and `rightTap` are the lever studs'
    * tops, where a tap handle screws on and a hand pulls it. The tap handle
-   * itself is not built, and the levers state no travel: no source read gives a
-   * handle's length or throw.
+   * itself is not built. `leftPull` and `rightPull` are the studs' hinges in the
+   * faucets, which a pull toward the bartender turns.
    *
    * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band.
@@ -42,26 +44,76 @@ export namespace AutoMovieArchetypeBeerTap {
    *
    * - `leftSpout`, `rightSpout`: the spouts' tips at `+X` and `-X`, facing down.
    * - `leftTap`, `rightTap`: the lever studs' tops, where a handle is pulled.
+   * - `leftPull`, `rightPull`: the studs' hinges, opening toward `+Z`.
    */
-  export type Affordance = "leftSpout" | "rightSpout" | "leftTap" | "rightTap";
+  export type Affordance =
+    | "leftSpout"
+    | "rightSpout"
+    | "leftTap"
+    | "rightTap"
+    | "leftPull"
+    | "rightPull";
 
-  /** The free dimension: `mass`, kilograms. */
-  export type Dimension = "mass";
+  /**
+   * The dimensions of the published tower and faucets, metres:
+   *
+   * - `height`: the head's top above the counter.
+   * - `columnDiameter`, `baseDiameter`, `headDiameter`: the round parts'.
+   * - `spacing`: between the faucets' centres.
+   * - `faucetLength`, `faucetOut`: the faucet's end and its spout, out from the
+   *   head's front.
+   * - `faucetDrop`: from the shank's centre down to the spout's tip.
+   * - `studRise`: from that tip up to the top of the lever's stud.
+   */
+  export type Published =
+    | "height"
+    | "columnDiameter"
+    | "baseDiameter"
+    | "headDiameter"
+    | "spacing"
+    | "faucetLength"
+    | "faucetOut"
+    | "faucetDrop"
+    | "studRise";
+
+  /**
+   * The published dimensions and those no drawing gives:
+   *
+   * - `plate`: the base's thickness.
+   * - `bodyWidth`, `studWidth`: the diameters of the faucet's bars.
+   * - `headWidth`: the head's length across the bar.
+   * - `pull`: a lever's turn from closed to open, degrees.
+   * - `mass`: kilograms.
+   */
+  export type Dimension =
+    | Published
+    | "plate"
+    | "bodyWidth"
+    | "studWidth"
+    | "headWidth"
+    | "pull"
+    | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BEER_TAP_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The parameters: the author's measures and those of a tower they measured. */
+  export interface IParams
+    extends Partial<Record<Published, number>>,
+      Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `beerTap` when absent. */
     id?: string;
     location: IAutoMovieCompilerLocation;
-    mass: number;
-    plate: number;
-    bodyWidth: number;
-    studWidth: number;
-    headWidth: number;
+    /**
+     * `published`, when absent, is the tower and the faucet of the read
+     * drawings. `specimen` is one the author measured, who then states every
+     * dimension.
+     */
+    source?: "published" | "specimen";
   }
 
+  /** The published figure of each dimension that the drawings give. */
+  export const BANDS: Readonly<Record<Published, IAutoMovieModelBand>> =
+    BEER_TAP_BANDS;
 }

@@ -1,4 +1,5 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+
 
 /** Logarithm of a jet: normalized Hessian minus the gradient outer product. */
 export function logJet(

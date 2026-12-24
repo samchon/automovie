@@ -4,7 +4,7 @@ Check the fitted garment through the SDK. Judge fit after the cloth settles, nev
 
 ## Coverage
 
-Declare the required skin patches and opening margins. Require uncovered and undecided areas to be reported separately, including behind folds that face back toward the body and at narrow openings. Show fitted layers only when coverage succeeds for the displayed pose.
+Require uncovered and undecided areas of the required skin to be reported separately, including behind folds that face back toward the body and at narrow openings. Show fitted layers only when coverage succeeds for the displayed pose.
 
 ## Contact
 

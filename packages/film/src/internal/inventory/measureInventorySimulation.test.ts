@@ -77,6 +77,31 @@ test("draws no leaf batch for a bare plant and states what it could not measure"
   );
 });
 
+test("sums what drawables of any kind state and reports the one that states nothing", (): void => {
+  const gaps: IAutoMovieRenderAnalysisGap[] = [];
+  const cited: (string | null)[] = [];
+  const cost = { triangles: 900, vertices: 1200, drawCalls: 1, instanceSlots: 300, geometryBytes: 48_000 };
+  const record = { label: null, owner: null, materials: ["smoke"] };
+  const measured = measureInventorySimulation({
+    subject: {
+      scene: { id: "empty", name: null, nodes: [], cameras: [], lights: [] },
+      models: [],
+      drawables: [
+        { ...record, id: "smoke:chimney", kind: "smoke", nodes: ["smoke:chimney"], cost },
+        { ...record, id: "hair:mane", kind: "hair", nodes: ["hair:mane", "hair:mane/tips"], cost: null },
+      ],
+    },
+    triangles: 10, vertices: 20, drawCalls: 2, instanceSlots: 0, simulatedNodes: 0, gaps,
+    add: () => {},
+    cite: (material) => { cited.push(material); },
+  });
+  assert.deepEqual([measured.triangles, measured.vertices, measured.drawCalls, measured.instanceSlots,
+    measured.simulatedNodes, measured.simulatedBytes], [910, 1220, 3, 300, 3, 48_000]);
+  assert.deepEqual(cited, ["smoke", "smoke"]);
+  assert.deepEqual(gaps.map(({ metric }) => metric), ["triangles", "vertices", "drawCalls", "instanceSlots", "geometryBytes"]);
+  assert.ok(gaps.every(({ reason }) => reason.includes('"hair:mane"')));
+});
+
 test("accounts for the full corner lattice and drawable cells of thin water domains", (): void => {
   for (const [solid, triangles, draws] of [
     [[false, false], 4, 1],

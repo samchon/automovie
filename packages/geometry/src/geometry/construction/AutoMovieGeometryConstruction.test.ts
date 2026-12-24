@@ -9,7 +9,6 @@ import { AutoMovieGeometryConstructionWidths } from "./AutoMovieGeometryConstruc
 import { AutoMovieGeometryLoftPoint } from "../loft/AutoMovieGeometryLoftPoint";
 import { AutoMovieGeometryViewLoft } from "../loft/AutoMovieGeometryViewLoft";
 import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";
-import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
@@ -20,16 +19,9 @@ import type {
   IAutoMovieConstructionKnot,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionOutline,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionView,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftRelief,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
   IAutoMovieVector3,
-  IAutoMovieViewPart,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -48,6 +40,13 @@ import {
 import {
   ConstructionSplitFan as F,
 } from "../../internal/test/engine/construction/ConstructionSplitFan";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftRelief } from "../loft/IAutoMovieLoftRelief";
+import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 type V3 = [number, number, number];
 
@@ -79,8 +78,8 @@ function normalCurvature(
 describe("AutoMovieGeometryConstruction.realize", (): void => {
   const assembly: ReturnType<typeof ConstructionShapes.assembly> =
     ConstructionShapes.assembly(1, "left");
-  let plainAssembly: IAutoMovieConstructionRealization.IRealization | undefined;
-  function unfilled(): IAutoMovieConstructionRealization.IRealization {
+  let plainAssembly: IAutoMovieGeometryRealization.IRealization | undefined;
+  function unfilled(): IAutoMovieGeometryRealization.IRealization {
     return plainAssembly ??= AutoMovieGeometryConstruction.realize(
       { name: "made.left", root: assembly, fills: [] },
       { chord: 1e-4 },
@@ -128,7 +127,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       partFace: "neck",
       partEnd: "bottom",
     };
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: tree },
         { chord: 1e-4 },
@@ -159,7 +158,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
   test("a construction's fills fair the drawn skin about their datum points", (): void => {
     function realize(
       fills: IAutoMovieConstructionFill[],
-    ): IAutoMovieConstructionRealization.IRealization {
+    ): IAutoMovieGeometryRealization.IRealization {
       return AutoMovieGeometryConstruction.realize(
         {
           name: "made.left",
@@ -169,7 +168,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
         { chord: 1e-4 },
       );
     }
-    const plain: IAutoMovieConstructionRealization.IRealization = unfilled();
+    const plain: IAutoMovieGeometryRealization.IRealization = unfilled();
     const p: number[] = plain.mesh.positions;
     const v: number = Math.floor(p.length / 6);
     const point: [number, number, number] = [
@@ -179,7 +178,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     ];
     const radius: number = 0.005;
 
-    const filled: IAutoMovieConstructionRealization.IRealization = realize([
+    const filled: IAutoMovieGeometryRealization.IRealization = realize([
       { point, radius },
     ]);
     assert.equal(filled.diagnostics.length, 0, "on-skin diagnostics");
@@ -202,7 +201,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     }
     assert.ok(moved > 0, "some vertex moved");
 
-    const off: IAutoMovieConstructionRealization.IRealization = realize([
+    const off: IAutoMovieGeometryRealization.IRealization = realize([
       { point: [point[0] + 0.1, point[1], point[2]], radius },
     ]);
     assert.equal(off.diagnostics.length, 1, "off-skin diagnostics");
@@ -354,14 +353,14 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       { part: { type: "chord", value: w }, host: { type: "chord", value: w } },
       { type: "arc" },
     );
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: tree },
         { chord: 1e-4 },
       );
     assert.equal(real.diagnostics.length, 0, "diagnostics");
     if (tree.type !== "join") throw new Error("Expected the fixture's merge");
-    const contactPort: IAutoMovieConstructionRealization.IRealization =
+    const contactPort: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: { ...tree, contactPort: 0.004 } },
         { chord: 1e-4 },
@@ -370,9 +369,9 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     assert.equal(contactPort.joins.length, 1, "admitted merge retained");
     assert.deepEqual(contactPort.mesh.indices, real.mesh.indices, "same index");
     assert.deepEqual(contactPort.mesh.positions, real.mesh.positions, "same positions");
-    const joined: IAutoMovieConstructionRealization.IJoin | undefined =
+    const joined: IAutoMovieGeometryRealization.IJoin | undefined =
       real.joins.find(
-        (j: IAutoMovieConstructionRealization.IJoin): boolean =>
+        (j: IAutoMovieGeometryRealization.IJoin): boolean =>
           j.name === "blend.post",
       );
     if (joined === undefined)
@@ -442,7 +441,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     function realize(
       width: number,
       clamp: boolean,
-    ): IAutoMovieConstructionRealization.IRealization {
+    ): IAutoMovieGeometryRealization.IRealization {
       const host: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
         "beam",
         {
@@ -485,14 +484,14 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
           name: "made",
           root: {
             ...node,
-            ...(clamp ? { clamp: true } : {}),
+            ...(clamp ? { clamp: 0.1 } : {}),
           } as IAutoMovieConstructionNode,
         },
         { chord: 1e-4 },
       );
     }
     function chords(
-      real: IAutoMovieConstructionRealization.IRealization,
+      real: IAutoMovieGeometryRealization.IRealization,
     ): { point: readonly number[]; chord: number }[] {
       const join = real.joins[0]?.join;
       if (join === undefined)
@@ -511,7 +510,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       });
     }
     assert.ok(realize(0.006, false).diagnostics.length !== 0, "refused unclamped");
-    const made: IAutoMovieConstructionRealization.IRealization = realize(
+    const made: IAutoMovieGeometryRealization.IRealization = realize(
       0.006,
       true,
     );
@@ -607,15 +606,15 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       },
     );
     assert.ok(tree.type === "join");
-    const readers: IAutoMovieConstructionRealization.ITriangleReader[] = [];
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const readers: IAutoMovieGeometryRealization.ITriangleReader[] = [];
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: tree },
         { chord: 1e-4, onMesh(_mesh, read): void { readers.push(read); } },
       );
     assert.equal(real.diagnostics.length, 0, "diagnostics");
     assert.equal(readers.length, 1);
-    const read: IAutoMovieConstructionRealization.ITriangleReader = readers[0]!;
+    const read: IAutoMovieGeometryRealization.ITriangleReader = readers[0]!;
     const covered: Set<string> = new Set();
     for (let i: number = 0; i < real.mesh.indices.length; i += 3) {
       const triangle: ReturnType<typeof read> = read(i / 3);
@@ -646,9 +645,9 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       assert.equal(a.orientation, sign);
     }
     assert.deepEqual(covered, new Set([ball.name, cutter.name, tree.name, "shared"]));
-    const joined: IAutoMovieConstructionRealization.IJoin | undefined =
+    const joined: IAutoMovieGeometryRealization.IJoin | undefined =
       real.joins.find(
-        (j: IAutoMovieConstructionRealization.IJoin): boolean =>
+        (j: IAutoMovieGeometryRealization.IJoin): boolean =>
           j.blend.chain.name === "dimple.cut",
       );
     if (joined === undefined)
@@ -751,7 +750,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       (wider: number) =>
       (p: V3): number =>
         Math.hypot(p[1], p[2]) - (R + wider);
-    function seam(j: IAutoMovieConstructionRealization.IJoin): V3[] {
+    function seam(j: IAutoMovieGeometryRealization.IJoin): V3[] {
       return j.join.curve.points.map(
         (q: IAutoMovieSolidIntersection.IPoint): V3 => [
           q.point[0] / 1000,
@@ -774,46 +773,17 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       },
       { part: { type: "chord", value: w }, host: { type: "chord", value: w } },
     );
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: tree },
         { chord: 1e-4 },
       );
     assert.equal(real.diagnostics.length, 0, "diagnostics");
-    const joined: IAutoMovieConstructionRealization.IJoin = ConstructionRead.join(
+    const joined: IAutoMovieGeometryRealization.IJoin = ConstructionRead.join(
       real,
       "blend.post",
     );
     const seamBound: number = ConstructionChecks.sectionSpline(R, 16);
-    const legacySeed: unknown = JSON.parse(
-      JSON.stringify({
-        type: "point",
-        partFace: "post",
-        hostFace: "beam",
-        part: [R + 0.001, Math.PI / 2],
-        host: [0.1 + r, 0.01],
-      }),
-    );
-    const legacy: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieGeometryConstruction.realize(
-        {
-          name: "made",
-          root: {
-            ...tree,
-            seed: legacySeed,
-          } as unknown as IAutoMovieConstructionNode,
-        },
-        { chord: 1e-4 },
-      );
-    assert.equal(legacy.diagnostics.length, 0, "serialized tuple seed diagnostics");
-    const legacySeam: V3[] = seam(ConstructionRead.join(legacy, "blend.post"));
-    const namedSeam: V3[] = seam(joined);
-    assert.ok(legacySeam.length === namedSeam.length &&
-        legacySeam.every((point: V3, i: number): boolean =>
-          point.every((coordinate: number, k: number): boolean =>
-            nclose(coordinate, namedSeam[i]![k]!, 1e-12),
-          ),
-        ), "serialized tuple seed seam");
     assert.deepEqual(ConstructionChecks.onBoth(seam(joined), onPost, onBeam(0), seamBound), [], "on both");
     assert.deepEqual(ConstructionChecks.chords(
         joined.join,
@@ -856,7 +826,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       ).length !== 0, "swapped surfaces");
 
     if (tree.type !== "join") throw new Error("the fixture node is a join");
-    const found: IAutoMovieConstructionRealization.IRealization =
+    const found: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         {
           name: "made",
@@ -881,6 +851,101 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
         onBeam(0),
         seamBound,
       ), [], "search seam");
+  });
+
+  /**
+   * A merge keeps at each rail the order that it states there, and no more.
+   *
+   * Construction: the post and the beam of the test above, joined with each pair
+   * of the three orders, by the phase and by the arclength.
+   *
+   * Scenarios:
+   *
+   * 1. No pair records a diagnostic, and every blend keeps the orientation of
+   *    the one that keeps both curvatures.
+   * 2. A rail that keeps the tangent or the curvature has equal normals at every
+   *    column, within the bound of the test above; one that keeps the position
+   *    alone has a crease at some column.
+   * 3. A rail that keeps the curvature has equal normal curvatures at every
+   *    column; one that keeps the tangent has not.
+   * 4. Between two positions each column is the straight chord.
+   */
+  test("a merge keeps at each rail the order it states", (): void => {
+    const orders = ["position", "tangent", "curvature"] as const;
+    const beam: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
+      "beam",
+      { origin: { x: -0.1, y: 0, z: 0 }, u: { x: 0, y: 0, z: 1 }, v: { x: 0, y: 1, z: 0 } },
+      0.03,
+      0.2,
+    );
+    const post: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
+      "post",
+      { origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+      0.015,
+      0.08,
+    );
+    const width = { type: "chord", value: 0.006 } as const;
+    const plane: number = ((2 * Math.PI * 0.021) / 48 / 0.015) ** 2 / 8;
+    for (const type of ["phase", "arc"] as const)
+      for (const host of orders)
+        for (const part of orders) {
+          const name: string = `${type}, host ${host}, part ${part}`;
+          const real: IAutoMovieGeometryRealization.IRealization =
+            AutoMovieGeometryConstruction.realize(
+              {
+                name: "made",
+                root: ConstructionShapes.join(
+                  "merge",
+                  "blend.post",
+                  beam,
+                  post,
+                  {
+                    partFace: "post",
+                    hostFace: "beam",
+                    part: { station: 0.031, phase: Math.PI / 2 },
+                    host: { station: 0.115, phase: 0.01 },
+                  },
+                  { part: width, host: width },
+                  { type },
+                  { part, host },
+                ),
+              },
+              { chord: 1e-3 },
+            );
+          assert.deepEqual(real.diagnostics, [], name);
+          const { blend } = ConstructionRead.join(real, "blend.post");
+          const surface: IAutoMovieSolidSurface = ConstructionRead.surface(real, "blend.post");
+          assert.equal(surface.orientation, 1, name);
+          function findings(angle: number, bend: number): string[] {
+            return ConstructionChecks.rails(
+              blend,
+              surface,
+              ConstructionRead.surface(real, "beam"),
+              ConstructionRead.surface(real, "post"),
+              angle,
+              bend,
+            );
+          }
+          const turned: string[] = findings(plane, Infinity);
+          const bent: string[] = findings(Infinity, plane / 15);
+          for (const [side, order] of [["host", host], ["part", part]] as const) {
+            const starts = (finding: string): boolean => finding.startsWith(side);
+            assert.equal(turned.some(starts), order === "position", `${name}: normals at the ${side}`);
+            if (order !== "position")
+              assert.equal(bent.some(starts), order === "tangent", `${name}: curvature at the ${side}`);
+          }
+          if (host !== "position" || part !== "position") continue;
+          for (let k: number = 0; k < 48; ++k) {
+            const [start, middle, end] = [0, blend.length / 2, blend.length].map((u) =>
+              requireGeometryValue(surface.jet(u, (2 * Math.PI * k) / 48)).p,
+            );
+            for (const axis of [0, 1, 2] as const)
+              assert.ok(
+                Math.abs(middle![axis] - (start![axis] + end![axis]) / 2) < 1e-9,
+                `${name}: column ${k}`,
+              );
+          }
+        }
   });
 
   /**
@@ -975,7 +1040,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       },
       { type: "phase" },
     );
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: tree },
         { chord: 1e-4 },
@@ -1029,14 +1094,14 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     function realize(
       k: number,
       nested: "left" | "right",
-    ): IAutoMovieConstructionRealization.IRealization {
+    ): IAutoMovieGeometryRealization.IRealization {
       return AutoMovieGeometryConstruction.realize(
         { name: `made.${nested}`, root: ConstructionShapes.assembly(k, nested) },
         { chord: 1e-4 * k },
       );
     }
-    const left: IAutoMovieConstructionRealization.IRealization = unfilled();
-    const right: IAutoMovieConstructionRealization.IRealization = realize(
+    const left: IAutoMovieGeometryRealization.IRealization = unfilled();
+    const right: IAutoMovieGeometryRealization.IRealization = realize(
       1,
       "right",
     );
@@ -1121,16 +1186,16 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     }
     function realize(
       root: IAutoMovieConstructionNode,
-    ): IAutoMovieConstructionRealization.IRealization {
+    ): IAutoMovieGeometryRealization.IRealization {
       return AutoMovieGeometryConstruction.realize(
         { name: "made", root },
         { chord: 1e-4 },
       );
     }
-    const alone: IAutoMovieConstructionRealization.IRealization = realize(beam());
+    const alone: IAutoMovieGeometryRealization.IRealization = realize(beam());
 
     // 1.
-    const broken: IAutoMovieConstructionRealization.IRealization = realize(
+    const broken: IAutoMovieGeometryRealization.IRealization = realize(
       join(0.2),
     );
     assert.ok(broken.diagnostics.some(
@@ -1263,7 +1328,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     }
     function realize(
       root: IAutoMovieConstructionNode,
-    ): IAutoMovieConstructionRealization.IRealization {
+    ): IAutoMovieGeometryRealization.IRealization {
       return AutoMovieGeometryConstruction.realize(
         { name: "made", root },
         { chord: 1e-4 },
@@ -1286,7 +1351,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     }
 
     // 1.
-    const real: IAutoMovieConstructionRealization.IRealization = realize(
+    const real: IAutoMovieGeometryRealization.IRealization = realize(
       split({}),
     );
     assert.equal(real.diagnostics.length, 0, "diagnostics");
@@ -1341,7 +1406,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
 
     // 4.
     function rail(
-      r: IAutoMovieConstructionRealization.IRealization,
+      r: IAutoMovieGeometryRealization.IRealization,
       name: string,
       child: string,
       y: number,
@@ -1431,7 +1496,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     assert.equal(over, 0, "over-used edges");
 
     // 7.
-    const creased: IAutoMovieConstructionRealization.IRealization = realize(
+    const creased: IAutoMovieGeometryRealization.IRealization = realize(
       split({
         crease: { start: Math.PI / 4, end: Math.PI / 2, transition: Math.PI / 8 },
       }),
@@ -1454,7 +1519,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       reversed = error instanceof Error ? error.message : "refused";
     }
     assert.ok(reversed.includes("seam"), "seam [pi, 0]");
-    const deep: IAutoMovieConstructionRealization.IRealization = realize(
+    const deep: IAutoMovieGeometryRealization.IRealization = realize(
       split({ rail: 0.5 }),
     );
     assert.ok(deep.diagnostics.some(
@@ -1462,7 +1527,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       ), "deep diagnostic");
     assert.equal(deep.body.faces.map((f: { chain: string }): string => f.chain).join(","), "trunk", "deep faces");
     assert.equal(deep.body.faces[0]!.cycles.length, 0, "deep host cycles");
-    const astray: IAutoMovieConstructionRealization.IRealization = realize(
+    const astray: IAutoMovieGeometryRealization.IRealization = realize(
       split({ yb: 0.0105 }),
     );
     assert.ok(astray.diagnostics.some(
@@ -1496,7 +1561,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
   test("a part whose fullness is its top view (`IAutoMovieConstructionTop`) draws each quarter at that view's shoulder", (): void => {
     const r: number = 0.02;
     function realize(shoulder: number): {
-      real: IAutoMovieConstructionRealization.IWithoutSkin;
+      real: IAutoMovieGeometryRealization.IWithoutSkin;
       tube: IAutoMovieConstructionView;
       worst: number;
     } {
@@ -1521,7 +1586,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
         type: "top",
         shoulders: [flat(), flat(), flat(), flat()],
       };
-      const real: IAutoMovieConstructionRealization.IWithoutSkin =
+      const real: IAutoMovieGeometryRealization.IWithoutSkin =
         AutoMovieGeometryConstruction.realize(
           { name: "made", root: tube },
           { chord: 1e-4, skin: false },
@@ -1606,7 +1671,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
         };
       },
     );
-    const real: IAutoMovieConstructionRealization.IWithoutSkin =
+    const real: IAutoMovieGeometryRealization.IWithoutSkin =
       AutoMovieGeometryConstruction.realize(
         {
           name: "made",
@@ -1697,7 +1762,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
         departures: null,
       },
     };
-    const real: IAutoMovieConstructionRealization.IWithoutSkin =
+    const real: IAutoMovieGeometryRealization.IWithoutSkin =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: part },
         { chord: 1e-4, skin: false },
@@ -1789,7 +1854,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
     function realize(
       name: string,
       phases: number[] | undefined,
-    ): IAutoMovieConstructionRealization.IRealization {
+    ): IAutoMovieGeometryRealization.IRealization {
       const part: IAutoMovieViewPart = {
         name: "phase-tube-" + name,
         axis: AutoMovieGeometryViewAxis.horizontal(),
@@ -1833,7 +1898,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       phases: number[] | undefined,
       expected: number[],
     ): void {
-      const real: IAutoMovieConstructionRealization.IRealization = realize(
+      const real: IAutoMovieGeometryRealization.IRealization = realize(
         label,
         phases,
       );
@@ -1909,7 +1974,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       b,
       c,
     );
-    const real: IAutoMovieConstructionRealization.IRealization =
+    const real: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "made", root: egg },
         { chord: 1e-4 },
@@ -2035,7 +2100,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
 
     // 2.
     const part: IAutoMovieViewPart = { ...tube, reliefs: [relief] };
-    const realized: IAutoMovieConstructionRealization.IWithoutSkin =
+    const realized: IAutoMovieGeometryRealization.IWithoutSkin =
       AutoMovieGeometryConstruction.realize(
         {
           name: "relief-tree",
@@ -2105,7 +2170,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       ];
       for (const [part, half] of parts) {
         const label: string = `${part.name} at ${k}`;
-        const real: IAutoMovieConstructionRealization.IWithoutSkin =
+        const real: IAutoMovieGeometryRealization.IWithoutSkin =
           AutoMovieGeometryConstruction.realize(
             { name: "made", root: part },
             { chord: 1e-4 * k, skin: false },
@@ -2131,6 +2196,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
         if (part.name === "egg")
           assert.ok(touch({
               ...surface,
+              jet1: undefined,
               jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> =>
                 surface.jet(u, v + (20 * Math.PI) / 180),
             }).length !== 0, `${label} turned misses`);
@@ -2272,7 +2338,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
    */
   test("a split with further seams (`outer`) realizes one open end of its host as three children's loops side by side, each spanned to its child's rail by a band, every seam shared by the two bands beside it", (): void => {
     const n: number = F.COLUMNS;
-    const real: IAutoMovieConstructionRealization.IRealization = F.realize(
+    const real: IAutoMovieGeometryRealization.IRealization = F.realize(
       F.split({ outer: F.OUTER }),
     );
     assert.equal(real.diagnostics.length, 0, "diagnostics");
@@ -2314,7 +2380,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
           assert.ok(sides.has(s), `middle band holds ${s}`);
     }
 
-    const red: IAutoMovieConstructionRealization.IRealization = F.realize(
+    const red: IAutoMovieGeometryRealization.IRealization = F.realize(
       F.split({ children: [F.child("f.0", 0.0165), F.child("f.2", -0.0165)] }),
     );
     assert.equal(red.body.faces.filter((f: { chain: string }): boolean =>
@@ -2338,7 +2404,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
    *    each fork there are fewer than a quarter as many.
    */
   test("a profile's `reach` shortens the ribbons at each fork and so the folds the curved seam makes", (): void => {
-    function folds(r: IAutoMovieConstructionRealization.IRealization): number {
+    function folds(r: IAutoMovieGeometryRealization.IRealization): number {
       let count: number = 0;
       function normal(s: IAutoMovieSolidSurface, w: number, c: number): number[] {
         const j: IAutoMovieSolidSurface.IJet = requireGeometryValue(s.jet(w, c));
@@ -2546,7 +2612,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
       "open",
     );
     function lean(square: boolean): number {
-      const made: IAutoMovieConstructionRealization.IRealization = F.realize(
+      const made: IAutoMovieGeometryRealization.IRealization = F.realize(
         F.split({
           outer: F.OUTER,
           host: oval,
@@ -2598,7 +2664,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
     const flat = C.realize(plain);
     const arched = C.realize({
       ...plain,
-      hostCut: { originPhase: start, riseMetres: 0.002 },
+      hostCut: { originPhase: start, riseMetres: 0.002, power: 4 },
     });
     assert.deepEqual(flat.diagnostics, [], "flat diagnostics");
     assert.deepEqual(arched.diagnostics, [], "arch diagnostics");
@@ -2654,7 +2720,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
       }),
       count: 32,
       seam: { startPhaseRad: start, endPhaseRad: Math.PI / 2 },
-      hostCut: { originPhase: start, riseMetres: 0.002 },
+      hostCut: { originPhase: start, riseMetres: 0.002, power: 4 },
     });
     assert.deepEqual(real.diagnostics, [], "profiled arch diagnostics");
     const trunk = real.surfaces.find(({ name }) => name === "trunk")!;

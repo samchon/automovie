@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { AutoMovieRenderInspectionMaterial } from "../../scene/inspection/AutoMovieRenderInspectionMaterial";
 import type { IAutoMovieRenderApplyInspectionProps } from "../../scene/inspection/IAutoMovieRenderApplyInspectionProps";
@@ -18,6 +19,8 @@ import type { IAutoMovieRenderInspectionMeasured } from "../../scene/inspection/
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionOverlay";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuildInspectionMarksOptions";
 import type { IInspectionUnderlay } from "../diagnostic-overlays/IInspectionUnderlay";
@@ -27,6 +30,9 @@ import { chooseInspectionMarks } from "../diagnostic-overlays/chooseInspectionMa
 import { colorInspectionObjects } from "../diagnostic-overlays/colorInspectionObjects";
 import { createInspectionUnderlay } from "../diagnostic-overlays/createInspectionUnderlay";
 import { legendInspectionMarks } from "../diagnostic-overlays/legendInspectionMarks";
+import type { IInspectionGridPlane } from "../diagnostic-overlays/IInspectionGridPlane";
+import { createInspectionGrid } from "../diagnostic-overlays/createInspectionGrid";
+import { legendInspectionGrid } from "../diagnostic-overlays/legendInspectionGrid";
 import { measureInspectionGrid } from "../diagnostic-overlays/measureInspectionGrid";
 import { mergeInspectionLegends } from "../diagnostic-overlays/mergeInspectionLegends";
 import { placeInspectionUnderlay } from "../diagnostic-overlays/placeInspectionUnderlay";
@@ -37,18 +43,24 @@ import { measureInspectionPaths } from "../displayed-geometry/measureInspectionP
 import { applySectionPlanes } from "../render-modes/applySectionPlanes";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { applyRenderPass } from "../render-passes/applyRenderPass";
+import { settleRequestPass } from "../render-passes/settleRequestPass";
+import { SECTION_CROSSING } from "../section-layers/SECTION_CROSSING";
+import { markSectionLayers } from "../section-layers/markSectionLayers";
+import { nameSectionLayer } from "../section-layers/nameSectionLayer";
+import { readSectionLayers } from "../section-layers/readSectionLayers";
 import { isMesh } from "../three-kinds/isMesh";
 import { DEFECT_KINDS } from "./DEFECT_KINDS";
 import type { IApplyInspectionPaintKindsEntry } from "./IApplyInspectionPaintKindsEntry";
 import type { IApplyInspectionReservedItem } from "./IApplyInspectionReservedItem";
-import type { IApplyInspectionShade } from "./IApplyInspectionShade";
 import type { IInspectionChosen } from "./IInspectionChosen";
 import type { IInspectionIdentities } from "./IInspectionIdentities";
+import type { IInspectionLedger } from "./IInspectionLedger";
 import type { IInspectionPlaced } from "./IInspectionPlaced";
 import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
 import { admitInspectionPatterns } from "./admitInspectionPatterns";
 import { applyInspectionSection } from "./applyInspectionSection";
-import { applyInspectionShade } from "./applyInspectionShade";
+import { createInspectionLedger } from "./createInspectionLedger";
 import { focusRenderInspection } from "./focusRenderInspection";
 import { identifyInspectionPath } from "./identifyInspectionPath";
 import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
@@ -77,8 +89,9 @@ import { underlayLegend } from "./underlayLegend";
  *    not measured. Edges drawn over a surface show how its triangles follow
  *    the form, and with `surface` off they are drawn alone; no material is
  *    switched to wireframe. With `grid`, the asked `grid`, `grid/axis` and
- *    `grid/origin` kinds are measured on the floor rectangle: one mark per
- *    line, `grid/x<v>` or `grid/z<v>`, so a label reads its coordinate.
+ *    `grid/origin` kinds are measured on the floor rectangle: a mark per named
+ *    line, `grid/x<v>` or `grid/z<v>`, so a label reads its coordinate. One
+ *    plane draws every line when `parts` and `hide` leave the whole grid in.
  * 3. **Selection.** Every drawn object and every mark of an asked kind has a
  *    path, and a mark's path extends the path of the object it belongs to, so
  *    one pattern selects, hides, labels and colours objects and marks alike:
@@ -92,7 +105,10 @@ import { underlayLegend } from "./underlayLegend";
  *    are taken off all layers. A layer is tested per object, so the objects
  *    beneath an isolated one stay as they were selected, which hiding it
  *    would not allow.
- * 5. **Shade.** Surfaces are coloured by `shade`. The `outline` pass draws its
+ * 5. **Shade.** Surfaces are drawn in the pass `shade` names, a built-in one or
+ *    one of `passes`, with its settings of the request; a name neither has and
+ *    a setting the pass does not take throw before anything changes. The
+ *    `outline` pass draws its
  *    shells around the selected meshes only. The `pose` pass draws the
  *    skeleton of the whole scene, since a bone is not a drawn object and has
  *    no path to select.
@@ -101,7 +117,7 @@ import { underlayLegend } from "./underlayLegend";
  *    marks are drawn in their kind's colour, or the `color` a pattern gives
  *    the kind, or the flag colour when flagged, as lines `stroke` pixels wide
  *    and points three strokes across. Two kinds in one picture never share a
- *    colour, and no kind takes the flag colour or the active shade's surface
+ *    colour, and no kind takes the flag colour or the active pass's surface
  *    colours; a clash throws naming both. With `xray` marks ignore depth.
  *    With `underlay`, the named image of `references` is laid on the floor as
  *    an unlit plane drawn over coplanar floor geometry. Two pins fix its
@@ -109,17 +125,21 @@ import { underlayLegend } from "./underlayLegend";
  *    size, with the first pin's pixel on its floor point; corners lay it
  *    unturned. The legend lists it with the resolved metres per pixel and
  *    turn. A name the references lack, a texture without pixels, and a corner
- *    rectangle whose aspect ratio differs from the image's by more than 1%
+ *    rectangle whose shape is not the image's to half a pixel on each side
  *    throw before anything changes.
  * 7. **Section.** With `section`, the plane is given to every material in the
  *    scene, marks included. It cuts three.js's built-in materials, the guide
  *    passes and inspection shades, and the marks. A film's own shader
  *    material is cut only when its shader includes three.js's clipping
- *    chunks.
+ *    chunks. With `layers`, what each of its patterns draws is cut in the
+ *    plane again at every update: one line colour per pattern, and a flagged
+ *    point where the lines of two patterns cross. These marks need no entry in
+ *    `marks` or `parts`, and `hide` leaves them out.
  *
  * The legend lists each drawn kind once with its number of marks, a flag
- * entry per kind with flagged marks, and under the faces shade the two
- * surface colours with the number of surfaces shaded. `selected` lists the
+ * entry per kind with flagged marks, and the surface colours the pass names
+ * with the number of surfaces shaded. `effects` states what
+ * the operations above changed, each by its own declaration. `selected` lists the
  * paths the request selected, and `labels` places the names the `label`
  * patterns ask for on a picture.
  *
@@ -150,6 +170,12 @@ export function applyRenderInspection(
     throw new Error(
       `Inspection stroke ${request.stroke} is not a positive width`,
     );
+  const layers: ReadonlySet<string> = new Set(request.layers);
+  const { section } = request;
+  if (section === null && layers.size !== 0)
+    throw new Error("Inspection layers need a section, the plane that cuts them");
+  const { pass, values }: ReturnType<typeof settleRequestPass> =
+    settleRequestPass(request, props.passes);
 
   // Kind admission includes names declared for frames outside the current one.
   const supplied: readonly IAutoMovieMark[] = props.marks ?? [];
@@ -158,7 +184,11 @@ export function applyRenderInspection(
       kind !== "sliver" || request.sliver !== null,
   );
   const admitPaths: ReturnType<typeof admitInspectionPatterns> =
-    admitInspectionPatterns(request, supplied, props.markKinds);
+    admitInspectionPatterns(request, supplied, layers.size === 0 ? props.markKinds : [
+      ...(props.markKinds ?? []),
+      ...[...layers].map(nameSectionLayer),
+      SECTION_CROSSING,
+    ]);
   function asks(kind: string): boolean {
     return request.marks.some((pattern: string): boolean =>
       matchInspectionPath(kind, pattern),
@@ -222,19 +252,46 @@ export function applyRenderInspection(
   const meshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult["meshes"] =
     measuredMeshes.meshes;
   // The grid is fixed in the scene root's frame, so its marks never move.
-  const measured: IAutoMovieRenderInspectionMeasured[] =
+  const floor: IAutoMovieRenderInspectionMeasured | null =
     request.grid === null
+      ? null
+      : {
+          anchor: scene,
+          marks: measureInspectionGrid(request.grid, asks, [
+            ...request.parts,
+            ...request.hide,
+            ...request.label,
+            ...request.color.map(({ pattern }): string => pattern),
+          ]),
+          refresh: (): void => {},
+        };
+  const measured: IAutoMovieRenderInspectionMeasured[] =
+    floor === null
       ? measuredMeshes.measured
-      : [
-          ...measuredMeshes.measured,
-          {
-            anchor: scene,
-            marks: measureInspectionGrid(request.grid, asks),
-            refresh: (): void => {},
-          },
-        ];
+      : [...measuredMeshes.measured, floor];
 
-  admitPaths(drawn, measured, asks, identityOf, identify);
+  // The marks the inspection adds are objects of the scene too, and never a layer.
+  const group: THREE.Group = new THREE.Group();
+  function readCut(): IAutoMovieMark[] {
+    if (section === null || layers.size === 0) return [];
+    scene.updateMatrixWorld();
+    const added: Set<THREE.Object3D> = new Set();
+    group.traverse((object: THREE.Object3D): void => void added.add(object));
+    return markSectionLayers({
+      section,
+      layers: readSectionLayers(scene, layers, (path, identity, object): boolean =>
+        added.has(object) || hiddenAt(path, identity)),
+    }).filter(({ path }: IAutoMovieMark): boolean => !hidden(path));
+  }
+  let cut: IAutoMovieMark[] = readCut();
+
+  admitPaths(
+    drawn,
+    [...measured, { anchor: scene, marks: cut, refresh: (): void => {} }],
+    asks,
+    identityOf,
+    identify,
+  );
   function selectsAt(path: string, identity: string): boolean {
     return (
       (request.parts.length === 0 ||
@@ -276,27 +333,22 @@ export function applyRenderInspection(
     (set: IAutoMovieRenderInspectionMeasured): IAutoMovieMark[] =>
       set.marks.filter((mark: IAutoMovieMark): boolean => selects(mark.path)),
   );
+  // The plane draws the lines, so their marks only name them.
+  const wholeGrid: boolean =
+    floor !== null &&
+    floor.marks.some(({ kind }: IAutoMovieMark): boolean => kind !== "grid/origin") &&
+    selects("grid");
   const reserved: IApplyInspectionReservedItem[] = [
     { use: "the flag", color: INSPECTION_PALETTE.flagged },
-    ...(request.shade === "clay"
-      ? [
-          {
-            use: "the clay shade",
-            color: INSPECTION_PALETTE.clay,
-          },
-        ]
-      : request.shade === "faces"
-        ? [
-            {
-              use: "the front of a surface",
-              color: INSPECTION_PALETTE.front,
-            },
-            {
-              use: "the back of a surface",
-              color: INSPECTION_PALETTE.back,
-            },
-          ]
-        : []),
+    ...(pass.surfaces ?? []).map(
+      ({
+        use,
+        color,
+      }: IAutoMovieRenderPass.ISurfaceColor): IApplyInspectionReservedItem => ({
+        use,
+        color,
+      }),
+    ),
   ];
   const style: IBuildInspectionMarksOptions = {
     stroke: request.stroke,
@@ -343,19 +395,24 @@ export function applyRenderInspection(
     ),
   ];
   const surfaces: IAutoMovieInspectionLegendEntry[] = surfaceLegend(
-    request,
-    shownMeshes.length,
+    pass,
+    request.surface ? shownMeshes.length : 0,
   );
 
-  const undo: (() => void)[] = [];
+  const ledger: IInspectionLedger = createInspectionLedger();
   try {
     // Isolation: off every layer, which leaves the objects beneath as selected.
     const masks: Map<THREE.Object3D, number> = new Map<
       THREE.Object3D,
       number
     >();
-    undo.push((): void => {
-      for (const [object, mask] of masks) object.layers.mask = mask;
+    ledger.change({
+      id: "isolation",
+      effects: AutoMovieRenderInspectionEffect.VISIBILITY,
+      restore: (): void => {
+        for (const [object, mask] of masks) object.layers.mask = mask;
+      },
+      active: (): boolean => masks.size !== 0,
     });
     for (const { path, object } of drawn)
       if (
@@ -367,19 +424,36 @@ export function applyRenderInspection(
       }
 
     // Shade: the override owns its own failure, so the undo is recorded once it stands.
-    const shade: IApplyInspectionShade = applyInspectionShade({
+    const shade: IAutoMovieRenderModeHandle = applyRenderPass(
       scene,
-      shade: request.shade,
-      depth: request.depth,
-      pose: request.pose,
-    });
-    undo.push(shade.restore);
+      pass,
+      values,
+    );
+    if (shade.effects === 0) ledger.own(shade.restore);
+    else
+      ledger.change({
+        id: `shade ${request.shade}`,
+        effects: shade.effects,
+        restore: shade.restore,
+      });
 
     // Colours: the meshes the request colours take their colour over the shade.
-    if (request.color.length !== 0)
-      undo.push(
-        colorInspectionObjects({
-          meshes: shownMeshes.map(
+    const coloured: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] =
+      shownMeshes.filter(
+        ({
+          path,
+          mesh,
+        }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
+          request.color.some(({ pattern }): boolean =>
+            matchInspectionIdentity(path, identityOf(mesh), pattern),
+          ),
+      );
+    if (coloured.length !== 0)
+      ledger.change({
+        id: "colour",
+        effects: AutoMovieRenderInspectionEffect.MATERIAL,
+        restore: colorInspectionObjects({
+          meshes: coloured.map(
             ({
               path,
               mesh,
@@ -391,18 +465,23 @@ export function applyRenderInspection(
           ),
           shade: request.shade,
           color: request.color,
+          ...(props.passes === undefined ? {} : { passes: props.passes }),
         }),
-      );
+      });
 
     // Marks: one group at the scene root holding the measured marks and the current supplied ones.
-    const group: THREE.Group = new THREE.Group();
-    undo.push((): void => {
-      scene.remove(group);
+    ledger.change({
+      id: "marks",
+      effects: AutoMovieRenderInspectionEffect.ADDED,
+      restore: (): void => {
+        scene.remove(group);
+      },
+      active: (): boolean => group.parent !== null,
     });
     let current: IInspectionChosen = choose(supplied);
     let kinds: Map<string, IAutoMovieInspectionKindStyle> =
       resolveInspectionColors({
-        marks: [...current.marks, ...ownMarks],
+        marks: [...current.marks, ...ownMarks, ...cut],
         reserved,
         recolor: request.color,
       });
@@ -413,8 +492,10 @@ export function applyRenderInspection(
             set: IAutoMovieRenderInspectionMeasured,
           ): [THREE.Object3D, IAutoMovieMark[]] => [
             set.anchor,
-            set.marks.filter((mark: IAutoMovieMark): boolean =>
-              selects(mark.path),
+            set.marks.filter(
+              (mark: IAutoMovieMark): boolean =>
+                selects(mark.path) &&
+                !(wholeGrid && set === floor && mark.kind !== "grid/origin"),
             ),
           ],
         ),
@@ -422,14 +503,28 @@ export function applyRenderInspection(
       ),
       style,
     );
-    undo.push(own.dispose);
+    ledger.own(own.dispose);
     group.add(own.object);
     let overlay: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
       paint(current.sets, kinds),
       style,
     );
-    undo.push((): void => overlay.dispose());
+    ledger.own((): void => overlay.dispose());
     group.add(overlay.object);
+
+    // Grid: one plane for every line of it.
+    if (request.grid !== null && wholeGrid) {
+      const plane: IInspectionGridPlane = createInspectionGrid(
+        request.grid,
+        {
+          line: kinds.get("grid")?.color ?? null,
+          axis: kinds.get("grid/axis")?.color ?? null,
+        },
+        style,
+      );
+      ledger.own(plane.dispose);
+      group.add(plane.object);
+    }
 
     // Underlay: the reference image on the floor, in the inspection's own group.
     if (
@@ -442,7 +537,7 @@ export function applyRenderInspection(
         underlayPlacement,
         underlayTexture,
       );
-      undo.push(plane.dispose);
+      ledger.own(plane.dispose);
       group.add(plane.object);
     }
 
@@ -450,6 +545,8 @@ export function applyRenderInspection(
       if (
         own.object.children.length ||
         overlay.object.children.length ||
+        wholeGrid ||
+        cut.length !== 0 ||
         underlayPlacement !== null
       ) {
         if (group.parent === null) scene.add(group);
@@ -461,25 +558,46 @@ export function applyRenderInspection(
     const renderer: IAutoMovieRenderSectionRenderer = props.renderer ?? {
       localClippingEnabled: false,
     };
-    if (request.section !== null)
-      undo.push(
-        applyInspectionSection({
+    if (section !== null)
+      ledger.change({
+        id: "section",
+        effects: AutoMovieRenderInspectionEffect.GEOMETRY,
+        restore: applyInspectionSection({
           scene,
           renderer,
-          section: request.section,
+          section,
         }),
-      );
+      });
+
+    // Layers: their contours lie in the plane, so the plane does not cut them.
+    let contours: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
+      paint([[null, cut]], kinds),
+      style,
+    );
+    ledger.own((): void => contours.dispose());
+    group.add(contours.object);
+
+    // Labels: names stamped on the finished picture, which touch no object.
+    if (request.label.length !== 0)
+      ledger.change({
+        id: "label",
+        effects: AutoMovieRenderInspectionEffect.SCREEN,
+        restore: (): void => {},
+      });
 
     // The legend and the selection are rewritten in place whenever the supplied marks change.
     const legend: IAutoMovieInspectionLegendEntry[] = [];
     const selected: string[] = [];
     function describe(): void {
-      const marks: IAutoMovieMark[] = [...current.marks, ...ownMarks];
+      const marks: IAutoMovieMark[] = [...current.marks, ...ownMarks, ...cut];
       legend.splice(
         0,
         legend.length,
         ...mergeInspectionLegends([
           legendInspectionMarks(marks, kinds),
+          request.grid !== null && floor !== null && wholeGrid
+            ? legendInspectionGrid(request.grid, floor.marks, kinds.get("grid"))
+            : [],
           surfaces,
           underlayLegend(request, underlayPlacement),
         ]),
@@ -497,12 +615,13 @@ export function applyRenderInspection(
 
     let size: [number, number] | null = null;
     function update(marks?: readonly IAutoMovieMark[]): void {
-      if (marks !== undefined) {
+      if (marks !== undefined || layers.size !== 0) {
         // Check the new marks before the current ones are released.
-        const next: IInspectionChosen = choose(marks);
+        const next: IInspectionChosen = marks === undefined ? current : choose(marks);
+        const nextCut: IAutoMovieMark[] = readCut();
         const nextKinds: Map<string, IAutoMovieInspectionKindStyle> =
           resolveInspectionColors({
-            marks: [...next.marks, ...ownMarks],
+            marks: [...next.marks, ...ownMarks, ...nextCut],
             reserved,
             recolor: request.color,
           });
@@ -510,28 +629,42 @@ export function applyRenderInspection(
           paint(next.sets, nextKinds),
           style,
         );
-        if (request.section !== null)
+        if (section !== null)
           applySectionPlanes({
             renderer,
             root: built.object,
-            planes: [request.section],
+            planes: [section],
           });
-        if (size !== null) built.resize(size[0], size[1]);
+        const drawnCut: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
+          paint([[null, nextCut]], nextKinds),
+          style,
+        );
+        if (size !== null) {
+          built.resize(size[0], size[1]);
+          drawnCut.resize(size[0], size[1]);
+        }
         overlay.dispose();
+        contours.dispose();
         overlay = built;
-        group.add(overlay.object);
-        attachMarks();
+        contours = drawnCut;
+        group.add(overlay.object, contours.object);
         current = next;
+        cut = nextCut;
         kinds = nextKinds;
+        attachMarks();
         describe();
       }
-      shade.update();
+      settle();
+    }
+    function settle(): void {
+      shade.update?.();
       scene.updateMatrixWorld();
       for (const set of measured) set.refresh();
       own.update();
       overlay.update();
+      contours.update();
     }
-    update();
+    settle();
 
     // The drawn marks with the objects their frames belong to, for labels and focus.
     function placed(): IInspectionPlaced[] {
@@ -543,6 +676,7 @@ export function applyRenderInspection(
           ]): IInspectionPlaced[] =>
             marks.map((mark: IAutoMovieMark): IInspectionPlaced => ({ mark, anchor })),
         ),
+        ...cut.map((mark: IAutoMovieMark): IInspectionPlaced => ({ mark, anchor: null })),
         ...measured.flatMap(
           (set: IAutoMovieRenderInspectionMeasured): IInspectionPlaced[] =>
             set.marks
@@ -558,6 +692,9 @@ export function applyRenderInspection(
     }
 
     return {
+      get effects(): number {
+        return ledger.effects();
+      },
       legend,
       selected,
       update,
@@ -589,6 +726,7 @@ export function applyRenderInspection(
         size = [width, height];
         own.resize(width, height);
         overlay.resize(width, height);
+        contours.resize(width, height);
       },
       bounds: (
         focus?: IAutoMovieInspectionFocus | null,
@@ -600,11 +738,12 @@ export function applyRenderInspection(
               objects: shownObjects,
               marks: placed(),
             }),
-      restore: restoreSceneRenderModeOnce((): void =>
-        restoreRenderModeState([...undo].reverse()),
-      ),
+      restore: restoreSceneRenderModeOnce((): void => {
+        restoreRenderModeState(ledger.steps());
+        ledger.clear();
+      }),
     };
   } catch (error) {
-    return restoreRenderModeState([...undo].reverse(), { error });
+    return restoreRenderModeState(ledger.steps(), { error });
   }
 }

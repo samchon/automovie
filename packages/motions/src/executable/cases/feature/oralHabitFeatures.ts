@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -28,7 +29,6 @@ export function oralHabitFeatures(): readonly IMotionFeatureCase[] {
   ];
 }
 
-const FILE = "packages/motions/src/executable/cases/feature/oralHabitFeatures.ts";
 
 const START: IMotionFeatureCase.IEvent = {
   type: "event", subject: "a", action: "oralHabit", event: "start",
@@ -71,7 +71,7 @@ function play(
   };
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "oralHabit",
-    location: { file: FILE, line: 74, column: 5 },
+    location: here(),
     ...declaration,
   });
 }
@@ -84,14 +84,14 @@ function habitCase(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 87, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: play(times, operations),
     promises,
   };
 }
 
-/** A lip bite drops the jaw, tucks the lip and releases it. */
+/** A lip bite drops the jaw, tucks the lip, presses the lips on one side and releases them. */
 function lipBiteCase(): IMotionFeatureCase {
   const times = ["bite0", "bite1", "bite2", "bite3", "bite4", "bite5"] as const;
   const parts = AutoMovieMotionHumanFaceAct.oralHabit({
@@ -99,6 +99,8 @@ function lipBiteCase(): IMotionFeatureCase {
   });
   return habitCase("oral-habit-lip-bite", times, parts, [
     show("lipBiteLower", share(3 / 6), { minimum: 0.5 }),
+    show("mouthPressLeft", share(3 / 6), { minimum: 0.2 }),
+    show("mouthPressRight", share(3 / 6), { maximum: 0 }),
     show("lipBiteLower", START, { maximum: 0 }),
     show("lipBiteLower", END, { maximum: 0 }),
   ]);
@@ -171,15 +173,15 @@ function gulpCase(): IMotionFeatureCase {
     kind: "gulp", times, intensity: 1,
   });
   const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
-  const dip = AutoMovieMotionHumanFaceAct.ORAL_HABIT_GULP_HEAD_DIP;
   return habitCase("oral-habit-gulp", times, parts, [
     show("neckTensionLeft", share(2 / 5), { minimum: 0.4 }),
+    // A gulp dips the chin two to four degrees.
     {
       type: "bend", bone: "head", axis: "flexion",
       since: { type: "film", bound: "start" },
       during: { type: "at", instants: [share(2 / 5)] },
-      minimum: dip - tolerance,
-      maximum: dip + tolerance,
+      minimum: 2,
+      maximum: 4,
     },
     {
       type: "bend", bone: "head", axis: "flexion",

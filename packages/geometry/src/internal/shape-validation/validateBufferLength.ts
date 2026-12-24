@@ -16,7 +16,7 @@ import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
  * Buffers remain borrowed and only caller-owned diagnostics escape.
  */
 export function validateBufferLength(
-  buffer: ArrayLike<number>,
+  buffer: ArrayLike<unknown>,
   expected: number,
   path: string,
   message: string,

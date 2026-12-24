@@ -1,46 +1,31 @@
-import {
-  FACE_AXES,
-  faceProjection,
-  type IFaceSites,
-  type IPoint,
-} from "../photo-runtime/face-fit/faceProjection";
+import { FACE_SPANS } from "../photo-runtime/face-fit/FACE_SPANS";
+import { faceProjection } from "../photo-runtime/face-fit/faceProjection";
+import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
+import type { IPoint } from "../photo-runtime/face-fit/IPoint";
+import type { IProjection } from "../photo-runtime/face-fit/IProjection";
+import { readFaceSites } from "../photo-runtime/face-fit/readFaceSites";
 import type { IFaceSample } from "./IFaceSample";
 
 /**
- * Use the HM08 vertex definitions in packages/human/src/executable/convertHumanFaceUnits.ts
- * and its generated mirror indices in HUMAN_FACE_UNITS_HM08.ts. MPFB mesh()
- * returns metres with Z up. Project orthographically along Y, retaining Y
- * only when computing synthetic labels. No HD triangle indices are involved.
+ * Measure a synthetic face in its front view and in space.
+ *
+ * The vertices are packed XYZ in metres with Z up. Project orthographically
+ * along Y, retaining Y only when computing the labels.
+ *
+ * @param table The vertices that hold each site on this mesh.
  */
-export function sampleFace(vertices: Float64Array): IFaceSample {
-  function site(i: number): IPoint {
-    return {
-      x: vertices[3 * i],
-      y: vertices[3 * i + 2],
-      depth: vertices[3 * i + 1],
-    };
-  }
-  const upper = site(474);
-  const lower = site(493);
-  const sites: IFaceSites = {
-    outerLeft: site(6807),
-    outerRight: site(23),
-    innerLeft: site(6855),
-    innerRight: site(71),
-    mouthLeft: site(7204),
-    mouthRight: site(444),
-    lip: site(492),
-    root: site(132),
-    base: site(5072),
-    contact: {
-      x: (upper.x + lower.x) / 2,
-      y: (upper.y + lower.y) / 2,
-      depth: (upper.depth + lower.depth) / 2,
-    },
-  };
-  const projection = faceProjection(sites);
-  const spatial = faceProjection(sites, true);
+export function sampleFace(
+  vertices: Float64Array,
+  table: IFaceSiteTable,
+): IFaceSample {
+  const sites: Record<string, IPoint> = readFaceSites(table, (i: number): IPoint => ({
+    x: vertices[3 * i]!,
+    y: vertices[3 * i + 2]!,
+    depth: vertices[3 * i + 1]!,
+  }));
+  const projection: IProjection | null = faceProjection(FACE_SPANS, sites);
+  const spatial: IProjection | null = faceProjection(FACE_SPANS, sites, true);
   if (!projection || !spatial)
-    throw new Error("Degenerate HM08 face landmarks.");
-  return { projection, lengths: spatial.spans.slice(0, FACE_AXES.length) };
+    throw new Error("Degenerate face landmarks.");
+  return { projection, lengths: spatial.spans };
 }

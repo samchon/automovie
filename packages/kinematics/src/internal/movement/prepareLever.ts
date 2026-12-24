@@ -1,10 +1,12 @@
 import { AutoMovieGeometryGravity, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieMotionTravelLever } from "@automovie/interface";
-import { AutoMoviePhysicsTrajectory as Trajectory } from "@automovie/physics";
 
+import type { IAmplitude } from "../pendulum/IAmplitude";
+import { prepareAmplitude } from "../pendulum/prepareAmplitude";
+import { reachAmplitude } from "../pendulum/reachAmplitude";
 import type { IEntityClock } from "./IEntityClock";
 
-/** Integrate the loaded beam only up to its first launch angle. */
+/** Swing the loaded beam from rest to its launch angle. */
 export function prepareLever(
   { start, long, short, mass, cocked, release }: IAutoMovieMotionTravelLever,
   until?: number,
@@ -18,24 +20,14 @@ export function prepareLever(
   const moment: number = short.load * b - long.load * a - mass * (a - b) / 2;
   const inertia: number = short.load * b ** 2 + long.load * a ** 2 + mass * (a ** 2 - a * b + b ** 2) / 3;
   const gain: number = AutoMovieGeometryGravity.STANDARD * moment / inertia;
-  const from: number = -cocked * Q.DEG2RAD;
-  const to: number = release * Q.DEG2RAD;
   if (!(gain > 0 && Number.isFinite(gain))) return null;
-  const lower: number = gain * Math.min(Math.cos(from), Math.cos(to));
-  const end: number = Math.min(Math.sqrt(2 * (to - from) / lower), (until ?? Infinity) - start);
-  if (!(end > 0 && Number.isFinite(end))) return null;
-  const trajectory = Trajectory.integrate({
-    start: 0, end, x0: [from, 0],
-    f: (_, x) => ({ dx: [x[1]!, gain * Math.cos(x[0]!)] }),
-    events: [{ direction: "rising", g: (_, x) => x[0]! - to }],
-  }).value;
-  if (trajectory.stopped === undefined || !(start + trajectory.end > start)) return null;
-  return { start, end: start + trajectory.end, from: -cocked, to: release, shape: {
-    type: "lever",
-    at(seconds) {
-      const [angle, rate] = trajectory.at(seconds).x;
-      return { value: angle! / Q.DEG2RAD, rate: rate! / Q.DEG2RAD,
-        acceleration: gain * Math.cos(angle!) / Q.DEG2RAD };
-    },
-  } };
+  // The heavy arm hangs at the bottom, so half its angle from there runs from rest to the launch.
+  const rest: number = (90 + cocked) / 2 * Q.DEG2RAD;
+  const launch: number = (90 - release) / 2 * Q.DEG2RAD;
+  const pace: number = Math.sqrt(gain);
+  const share: number = Math.cos(rest);
+  const amplitude: IAmplitude = prepareAmplitude(share);
+  const end: number = start + reachAmplitude(amplitude, Math.acos(Math.tan(launch) / Math.tan(rest))) / pace;
+  if (!(end > start && end <= (until ?? Infinity))) return null;
+  return { start, end, from: -cocked, to: release, shape: { type: "lever", pace, share, amplitude } };
 }

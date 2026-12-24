@@ -1,11 +1,11 @@
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionSource,
-  IAutoMovieLoftSectionSourceFamily,
-} from "@automovie/interface";
 
 import { family } from "./family";
 import { remember } from "./remember";
+import type {
+  IAutoMovieLoftSectionSourceFamily,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
 
 /**
  * Bind a complete generating family to a layer as its section endpoint.

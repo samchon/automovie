@@ -5,12 +5,12 @@ import type { IAutoMovieMeshCriticalVertex } from "../geometry/IAutoMovieMeshCri
 export namespace IAutoMovieRecoveryCriticalBracketsPreparation {
   /**
    * Result of the operation: Bracket each observed event within its neighboring
-   * signed source levels and nominal station step.
+   * signed source levels.
    */
   export interface IResult {
     /**
-     * Original source vertices with unresolved precision or unsupported
-     * critical links.
+     * Original source vertices whose faces form no closed fan, or with no
+     * height next to them.
      */
     unsupportedVertices: Set<number>;
 

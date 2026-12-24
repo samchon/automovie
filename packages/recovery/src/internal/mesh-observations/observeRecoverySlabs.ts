@@ -1,13 +1,10 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
-  IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
-  IAutoMovieRecoverySavedSection,
-  IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySlabs,
@@ -22,17 +19,16 @@ import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
-import {
-  bindRecoverySavedSectionCuts,
-} from "../section-connectivity/bindRecoverySavedSectionCuts";
+import { isRecoverySavedFrame } from "../section-connectivity/isRecoverySavedFrame";
 import {
   observeRecoverySourceSlabs,
 } from "../section-connectivity/observeRecoverySourceSlabs";
-import { prepareCutExact } from "./prepareCutExact";
+import { prepareRecoverySavedCuts } from "../section-connectivity/prepareRecoverySavedCuts";
 
 /**
  * Observe exact source slabs without reading, converting or fitting
@@ -112,7 +108,7 @@ export function observeRecoverySlabs(
         saved.sourceIdentity !== input.sourceIdentity ||
         saved.sourceSelectionIdentity !== input.sourceSelectionIdentity ||
         saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
-        !sameFrame(saved.frame, physicalFrame)
+        !isRecoverySavedFrame(saved.frame, frame)
       )
         return terminateRecovery(
           operator,
@@ -130,22 +126,10 @@ export function observeRecoverySlabs(
       return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
-    const heights: number[] = input.verticesMm.map(
-      (point: [number, number, number]): number =>
-        point[0] * frame.n[0] + point[1] * frame.n[1] + point[2] * frame.n[2],
-    );
+    const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       createRecoveryScalarIndex(input.triangles, heights);
-    const cut: (
-      plane: IAutoMoviePlaneFrame,
-      level: number,
-      candidates?: readonly number[],
-      select?: (triangle: number) => boolean,
-    ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(
-      prepared.mesh,
-      heights,
-      true,
-    );
+    const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame);
     const sections: IAutoMovieRecoverySlabs["sections"] = [];
     function observation(
       slabs: IAutoMovieRecoverySlabObservation[],
@@ -159,9 +143,6 @@ export function observeRecoverySlabs(
         axis: [...input.axis],
         reference: [...input.reference],
         frame: physicalFrame,
-        bindingAuthority: "raw-cut-addresses-and-closure-only",
-        callerBindingRequired: true,
-        curveCoefficientsRead: false,
         sections,
         slabs,
       };
@@ -191,23 +172,7 @@ export function observeRecoverySlabs(
     for (const [sectionIndex, saved] of input.savedSections.entries()) {
       stopped = checkpoint();
       if (stopped?.success === false) return interrupted(stopped);
-      const origin: [number, number, number] = [
-        frame.n[0] * saved.coordinateMm,
-        frame.n[1] * saved.coordinateMm,
-        frame.n[2] * saved.coordinateMm,
-      ];
-      const contours: IAutoMovieMeshPlaneContour[] = cut(
-        { ...frame, origin },
-        saved.coordinateMm,
-        index.cut(saved.coordinateMm),
-      );
-      const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-        bindRecoverySavedSectionCuts({
-          saved,
-          contours,
-          prepared,
-          checkpoint,
-        });
+      const { bound }: ReturnType<typeof cut> = cut(saved, checkpoint);
       if (!bound.success) return interrupted(bound);
       if (bound.value === null)
         throw new Error("Saved section binding produced no section.");
@@ -287,27 +252,3 @@ export function observeRecoverySlabs(
     ]);
   }
 }
-
-/**
- * Whether a saved section's frame equals the observed plane frame exactly.
- */
-function sameFrame(
-  saved: IAutoMovieRecoverySavedSection["frame"],
-  actual: IAutoMovieRecoverySlabs["frame"],
-): boolean {
-  return FRAME_KEYS.every((key: FrameKey): boolean =>
-    saved[key].every(
-      (value: number, index: number): boolean => value === actual[key][index],
-    ),
-  );
-}
-
-/**
- * A plane frame's member: its origin or one of its three axes.
- */
-type FrameKey = keyof IAutoMovieRecoverySlabs["frame"];
-
-/**
- * The plane frame's members, compared one by one.
- */
-const FRAME_KEYS: readonly FrameKey[] = ["originMm", "n", "u", "v"];

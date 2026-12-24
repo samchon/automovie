@@ -7,6 +7,7 @@ import type {
 
 import { CUE_BANDS } from "../../../internal/sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../../../internal/sport-implements/CUE_BUTTS";
+import { CUE_REFERENCE } from "../../../internal/sport-implements/CUE_REFERENCE";
 import { CUE_SHAFTS } from "../../../internal/sport-implements/CUE_SHAFTS";
 import { CUE_UNITS } from "../../../internal/sport-implements/CUE_UNITS";
 import { createCueArchetype } from "../../../internal/sport-implements/createCueArchetype";
@@ -14,14 +15,16 @@ import { createCueArchetype } from "../../../internal/sport-implements/createCue
 /** Canonical producer and authoring contract for Cue. */
 export namespace AutoMovieArchetypeCue {
   /**
-   * A two-piece pool cue lying on the floor along `X`, its tip toward `+X`.
+   * A two-piece pool cue, its butt's end resting on the floor and its axis level
+   * along `X`, the joint over the origin and the tip toward `+X`.
    *
-   * The butt and the shaft are each half the cue's length, the butt at one of
-   * Viking's diameters and the shaft tapering from it to one of McDermott's tip
-   * diameters, each given or drawn from the seed. `butt` is the butt, a handle
-   * the back hand closes on, its diameter the aperture; `shaft` the shaft, a
-   * bar the bridge hand guides; `tip` the tip, the working point whose `+Y`
-   * runs out along the cue toward the ball.
+   * The butt narrows from one of Viking's diameters to the joint, and the shaft
+   * from the joint to one of McDermott's tip diameters, each given or drawn from
+   * the seed. The two are screwed together by a pin, and `piece` declares either
+   * half of a cue that has been taken apart, in the place it has in the whole.
+   * `butt` is the butt, a handle the back hand closes on, its diameter at the
+   * middle the aperture; `shaft` the shaft, a bar the bridge hand guides; `tip`
+   * the tip, the working point whose `+Y` runs out along the cue toward the ball.
    *
    * @param params The butt, the shaft and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -48,12 +51,35 @@ export namespace AutoMovieArchetypeCue {
   /**
    * The free dimensions:
    *
-   * - `length`: the whole cue, metres.
-   * - `butt`: the butt's diameter, metres.
+   * - `butt`: the butt's diameter at its end, metres.
    * - `tip`: the tip's diameter, metres.
-   * - `mass`: kilograms.
+   * - `mass`: kilograms, of the whole cue or of the half that is declared.
+   * - a {@link Shape}.
    */
-  export type Dimension = "length" | "butt" | "tip" | "mass";
+  export type Dimension = Shape | "butt" | "tip" | "mass";
+
+  /**
+   * The sizes that are the reference's unless the author states them, metres:
+   *
+   * - `length`, `buttLength`: the whole cue's and the butt's to the joint.
+   * - `joint`: the diameter where the halves meet.
+   * - `collar`: how long the metal at either half's end is, and the pin.
+   * - `pin`: the pin's diameter.
+   * - `taper`: over how much of its end the shaft is as thin as the tip.
+   * - `ferrule`, `leather`: how long the ferrule and the tip on it are.
+   */
+  export type Shape =
+    | "length"
+    | "buttLength"
+    | "joint"
+    | "collar"
+    | "pin"
+    | "taper"
+    | "ferrule"
+    | "leather";
+
+  /** What such a size is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> = CUE_REFERENCE;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -64,7 +90,7 @@ export namespace AutoMovieArchetypeCue {
   export type Butt = "standard" | "skinny" | "average";
 
   /**
-   * Each butt's diameter, metres, the default first: Viking's "standard butt
+   * Each butt's diameter, metres: Viking's "standard butt
    * diameter on all Viking cues measures a highly versatile and
    * industry-standard 1.25"" (https://vikingcue.com/custom-materials-1), its
    * "SKINNY" option "about 1.205"" and the "Average Standard Size of 1.295""
@@ -78,7 +104,7 @@ export namespace AutoMovieArchetypeCue {
   export type Shaft = "11.5mm" | "12mm" | "12.5mm" | "13mm";
 
   /**
-   * Each shaft's tip diameter, metres, the default first: McDermott's shaft
+   * Each shaft's tip diameter, metres: McDermott's shaft
    * overview's 11.5, 12, 12.5 and 13 mm
    * (https://mcdermottcue.com/mcdermott_shaft_overview.php), each within WPA
    * Recommended Equipment Specifications 17's 14 mm at most
@@ -101,6 +127,12 @@ export namespace AutoMovieArchetypeCue {
 
     /** McDermott's shaft; drawn from the seed when absent. */
     shaft?: Shaft;
+
+    /**
+     * The whole cue, or one half of it unscrewed; `whole` when absent. A half's
+     * mass is the author's to state.
+     */
+    piece?: "whole" | "butt" | "shaft";
 
     /** The model's id, unique in a scene; `cue` when absent. */
     id?: string;

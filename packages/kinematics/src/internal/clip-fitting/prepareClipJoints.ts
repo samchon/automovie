@@ -1,0 +1,106 @@
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
+import type { IClipFrame } from "./IClipFrame";
+import type { IClipJoint } from "./IClipJoint";
+import type { IClipLink } from "./IClipLink";
+import type { IClipTip } from "./IClipTip";
+import { clipFinding } from "./clipFinding";
+import { clipPlaceAt } from "./clipPlaceAt";
+import { clipTurnAt } from "./clipTurnAt";
+import { findClipLink } from "./findClipLink";
+import { listClipChain } from "./listClipChain";
+import { prepareTipFinder } from "./prepareTipFinder";
+import { shareClipLengths } from "./shareClipLengths";
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
+
+/**
+ * Tell from which links of the recording each link of the rig takes its attitude.
+ *
+ * A pair is a chain of one link on one. Turns stand at the end of each recorded link by
+ * its share of the chain's length, the turn of what carries the chain at its begin, and
+ * a link of the rig takes the turn at the share at which it ends. So the last link has
+ * exactly the last turn, whatever the numbers of links are.
+ *
+ * @param frames The links of the rig in the compared pose.
+ */
+export function prepareClipJoints(
+  props: AutoMovieKinematicsClipFitting.IProps,
+  links: readonly IClipLink[],
+  compared: IClipFrame,
+  frames: Float64Array,
+): { readonly joints: readonly IClipJoint[]; readonly findings: readonly Finding[] } {
+  const { rig, map } = props;
+  const find: (source: number, target: number) => readonly IClipTip[] = prepareTipFinder(props, links, compared, frames);
+  const findings: Finding[] = [];
+  const joints: IClipJoint[] = [];
+  const own = (link: number): IAutoMovieQuaternion => clipTurnAt(frames, 7 * link + 3);
+  const named = (id: string): number => rig.links.findIndex((link) => link.id === id);
+
+  const entries = [
+    ...map.pairs.map(({ from, to, align }, index) => ({ from: [from, from], to: [to, to], align, segments: ["map", "pairs", index] })),
+    ...map.chains.map(({ from, to, align }, index) => ({ from: [...from], to: [...to], align, segments: ["map", "chains", index] })),
+  ];
+  for (const { from, to, align, segments } of entries) {
+    const sources: readonly number[] = listClipChain((link) => links[link]!.parent, findClipLink(links, from[0]!), findClipLink(links, from[1]!))!;
+    const targets: readonly number[] = listClipChain((link) => rig.links[link]!.parent, named(to[0]!), named(to[1]!))!;
+    const tips: readonly IClipTip[] = find(sources.at(-1)!, targets.at(-1)!);
+    const tip: IClipTip | null = tips.length === 1 ? tips[0]! : null;
+    const starts: readonly IAutoMovieVector3[] = [...sources.map((link) => clipPlaceAt(compared.places, 3 * link)), ...(tip ? [tip.source] : [])];
+    const begins: readonly IAutoMovieVector3[] = [...targets.map((link) => clipPlaceAt(frames, 7 * link)), ...(tip ? [tip.target] : [])];
+    const shares: readonly number[] = shareClipLengths(starts, sources.length);
+    const ends: readonly number[] = shareClipLengths(begins, targets.length);
+
+    targets.forEach((link, index) => {
+      // Among links that end at one share the lowest one counts.
+      let below: number = shares.findIndex((share) => share >= ends[index]! - CLIP_DEGENERATE);
+      while (below + 1 < shares.length && shares[below + 1]! - shares[below]! <= CLIP_DEGENERATE) ++below;
+      const before: number = below > 0 ? shares[below - 1]! : 0;
+      const share: number = shares[below]! - ends[index]! <= CLIP_DEGENERATE ? 1 : (ends[index]! - before) / (shares[below]! - before);
+      let rest: IAutoMovieQuaternion = own(link);
+      if (align === "direction") {
+        const source: IAutoMovieVector3 | null = starts[below + 1] ? V.subtract(starts[below + 1]!, starts[below]!) : null;
+        const target: IAutoMovieVector3 | null = begins[index + 1] ? V.subtract(begins[index + 1]!, begins[index]!) : null;
+        if (!source || !target) {
+          findings.push(clipFinding("error", {
+            kind: tips.length ? "ambiguous" : "missing", segments, value: tips.length,
+            expected: "One mapped joint, touch or end below the link, to which it points",
+            reason: tips.length
+              ? `${rig.links[link]!.id} leads to ${tips.length} mapped places, so it has no single direction.`
+              : `Nothing below ${rig.links[link]!.id} is mapped, so its direction is not known.`,
+            fix: "Take over the attitude, or map what it points to.",
+          }));
+          return;
+        }
+        const turned: IAutoMovieVector3 = Q.rotateVector(map.place.turn, source);
+        const product: number = V.length(turned) * V.length(target);
+        if (V.dot(turned, target) <= 0 && V.length(V.cross(turned, target)) <= CLIP_DEGENERATE * product) {
+          findings.push(clipFinding("error", {
+            kind: "range", segments, value: product > 0 ? 180 : 0,
+            expected: "Two directions that are not opposite in the compared poses",
+            reason: product > 0
+              ? `${rig.links[link]!.id} points against ${links[sources[below]!]!.id} in the compared poses, and no turn between them is the shortest.`
+              : `${rig.links[link]!.id} or ${links[sources[below]!]!.id} has no length, so it points nowhere.`,
+            fix: product > 0 ? "Bring both bodies into a more similar posture by `compare` or `place.values`." : "Take over the attitude.",
+          }));
+          return;
+        }
+        rest = Q.multiply(Q.inverse(AutoMovieGeometryRotationOperations.shortestArcBetween(turned, target)), rest);
+      }
+      joints.push({ link, share, rest, sources: [below > 0 ? sources[below - 1]! : links[sources[0]!]!.parent, sources[below]!] });
+    });
+  }
+  if (!joints.some(({ link }) => link === 0) && !findings.length) {
+    const carrier: number = map.carrier === undefined ? 0 : findClipLink(links, map.carrier);
+    joints.push({ link: 0, share: 1, rest: own(0), sources: [carrier, carrier] });
+  }
+  return { joints, findings };
+}

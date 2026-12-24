@@ -10,11 +10,14 @@ import type { IShotReader } from "./IShotReader";
 
 // Use the same explicit unclassified-ground and shoe defaults as
 // prepareDeriveProductionSoundFootfall. Never infer a step from a stance.
+// @todo Both bodies stand at 0.3 m. Once the engine publishes one stream of
+// contacts for all bodies, with the patch, normal speed and impulse of each, this
+// function goes and a step is read like any other contact.
 export function footfallContacts(
   request: IAutoMovieCompilerRequest, binding: IBinding, reader: IAutoMoviePerformanceReader,
   stage: IAutoMovieFilmView["environment"], draws: IAutoMovieFilmView["draws"],
   placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>,
-): IShotReader["footfalls"] {
+): IShotReader.IPerformed["footfalls"] {
   const contacts: Map<string, IAutoMovieProductionSoundEvent.IContact> = new Map();
   const footwear: Map<string, AutoMovieAcousticMaterial> = new Map();
   for (const step of reader.footfalls) {

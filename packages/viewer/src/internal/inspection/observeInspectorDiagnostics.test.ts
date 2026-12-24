@@ -149,7 +149,32 @@ describe("observeInspectorDiagnostics", (): void => {
     const log: IInspectorDiagnosticLog = createInspectorDiagnosticLog({});
     observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)]), still);
     assert.equal(log.active.size, 0);
-    assert.equal(log.recent.length, 0);
+    assert.equal(log.seen.size, 0);
     assert.equal(log.previous, undefined);
+  });
+
+  test("reports 500 findings of one frame once each over two playbacks", (): void => {
+    const { log, incidents } = logged();
+    const findings = Array.from({ length: 500 }, (_: unknown, index: number) =>
+      finding(1, { key: `hoof ${index}` }),
+    );
+    for (const jump of [1, 2]) {
+      const playing = { playing: true, jump };
+      observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, findings), playing);
+      observeInspectorDiagnostics(log, packet({ filmTime: 31 / 30, outputFrame: 31 }, []), playing);
+    }
+    assert.equal(incidents.length, 500);
+  });
+
+  test("knows an incident again when a second playback paints other moments of it", (): void => {
+    const { log, incidents } = logged();
+    for (const seconds of [1, 1.5, 2])
+      observeInspectorDiagnostics(log, packet({ filmTime: seconds }, [finding(1)]), { playing: true, jump: 1 });
+    observeInspectorDiagnostics(log, packet({ filmTime: 2.5 }, []), { playing: true, jump: 1 });
+    const reported: number = incidents.length;
+    for (const seconds of [1.2, 1.7])
+      observeInspectorDiagnostics(log, packet({ filmTime: seconds }, [finding(1)]), { playing: true, jump: 2 });
+    observeInspectorDiagnostics(log, packet({ filmTime: 2.2 }, []), { playing: true, jump: 2 });
+    assert.equal(incidents.length, reported);
   });
 });

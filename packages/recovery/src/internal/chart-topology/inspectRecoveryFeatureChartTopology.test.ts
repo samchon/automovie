@@ -9,10 +9,7 @@ describe("inspectRecoveryFeatureChartTopology", (): void => {
   function fail(reason: string): never {
     throw new Error(reason);
   }
-  function edge(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
-  }
-  const feature = inspectRecoveryFeatureChartTopology(fail, edge);
+  const feature = inspectRecoveryFeatureChartTopology(fail);
   const inputs: AutoMovieVector3Tuple[] = [
     [0, 0, 0],
     [4, 0, 0],

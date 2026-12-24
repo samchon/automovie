@@ -1,15 +1,10 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionWidths,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /*
  * The traced curve's geodesic curvature in one side's surface, signed
@@ -48,13 +43,13 @@ export function createConstructionWidthsToward(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(curve.part);
+    | undefined = curve.part.jet1;
   const readHostJet1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(face);
+    | undefined = face.jet1;
   const part: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
     readPartJet1 !== undefined
       ? readPartJet1(p.s, p.phi)

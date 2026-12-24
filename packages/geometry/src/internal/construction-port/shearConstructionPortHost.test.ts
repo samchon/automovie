@@ -5,13 +5,12 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { shearConstructionPortHost } from "./shearConstructionPortHost";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -115,7 +114,7 @@ describe("shearConstructionPortHost", () => {
     assert.ok(Math.abs(d0 - (0 - low)) < 1e-6 && Math.abs(d1 - (200 - high)) < 1e-6, `${d0} ${d1}`);
   });
 
-  test("registers solidSurfaceJet1 delegating to host D1 with 0-ULP parity and zero D2 host calls", (): void => {
+  test("states a jet1 delegating to host D1 with 0-ULP parity and zero D2 host calls", (): void => {
     let d2Calls: number = 0;
     let d1Calls: number = 0;
     const tracked: IAutoMovieSolidSurface = {
@@ -125,7 +124,7 @@ describe("shearConstructionPortHost", () => {
         return cylinder.jet(u, v);
       },
     };
-    solidSurfaceJet1.set(tracked, (u: number, v: number) => {
+    tracked.jet1 = (u: number, v: number) => {
       ++d1Calls;
       return {
         success: true,
@@ -135,10 +134,9 @@ describe("shearConstructionPortHost", () => {
           v: [-R * Math.sin(v), 0, R * Math.cos(v)],
         },
       };
-    });
+    };
     const shear = shearConstructionPortHost(tracked, loop, 1);
-    const read1: ReturnType<typeof solidSurfaceJet1.get> =
-      solidSurfaceJet1.get(shear.surface);
+    const read1: IAutoMovieSolidSurface["jet1"] = shear.surface.jet1;
     assert.ok(read1 !== undefined);
     const reference = shearConstructionPortHost(cylinder, loop, 1);
     const phases: readonly number[] = [0.06, 0.27, 0.44];

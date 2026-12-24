@@ -1,12 +1,10 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieAxisDirection,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { projectAxisDirection } from "../../internal/axis-direction/projectAxisDirection";
 import { reflectAxisDirection } from "../../internal/axis-direction/reflectAxisDirection";
 import { unitAxisDirection } from "../../internal/axis-direction/unitAxisDirection";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieAxisDirection } from "../curve/IAutoMovieAxisDirection";
 
 /**
  * Scale-safe direction arithmetic for the existing construction axes.

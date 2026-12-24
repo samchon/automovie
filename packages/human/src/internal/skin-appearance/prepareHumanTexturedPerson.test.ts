@@ -24,6 +24,7 @@ import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSu
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { paintHumanIris } from "./paintHumanIris";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
@@ -52,6 +53,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
   let sites: IHumanSkinSites;
   let corners: ArrayLike<number>;
   let areas: Float64Array;
+  let wall: Uint8Array;
 
   beforeAll((): void => {
     const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
@@ -72,6 +74,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!,
       ) / 2;
     });
+    wall = findHumanConjunctiva(skin, Array.from(at), corners);
     const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(skin);
     assert.ok(face !== null);
     sites = weighHumanSkinSites(skin, prepareHumanSkinRegions(skin), face);
@@ -82,7 +85,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     drawn = prepareHumanTexturedSkin(skin, AUTHOR, SIZE);
     assert.deepEqual(
       drawn.model.images!.map((image: IAutoMovieImage): string => image.id.split(".")[1]!).sort(),
-      ["iris", "marks", "relief"],
+      ["film", "iris", "marks", "nail", "oil", "relief"],
     );
   }, 600_000);
 
@@ -131,11 +134,12 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       const inside: number[] = texels(uvs, t);
       const mean: [number, number] = [0, 0];
       for (const at of inside) {
-        // Pigment alone darkens red, so red separates the two fields.
-        const freckle: number = (1 - decode(pixels[at]!)) / (1 - 0.1588);
+        // Pigment alone darkens red, so red separates the two fields. The pores
+        // take 0.0054 of the red and 0.0070 of the green on the mean of their tile.
+        const freckle: number = (1 - decode(pixels[at]!) / (1 - 0.0054)) / (1 - 0.1588);
         mean[0] += freckle / inside.length;
         mean[1] +=
-          (1 - decode(pixels[at + 1]!) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
+          (1 - decode(pixels[at + 1]!) / (1 - 0.0070) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
       }
       total += areas[t]!;
       covered[0] += areas[t]! * mean[0];
@@ -176,7 +180,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       if (facial(sites.face, t)) {
         ++faces;
         if (!flat) ++tilted;
-      } else if ([0, 1, 2].every((k: number): boolean => sites.face[corners[3 * t + k]!] === 0))
+      } else if (wall[t] === 1 || [0, 1, 2].every((k: number): boolean => sites.face[corners[3 * t + k]!] === 0))
         assert.ok(flat, `triangle ${t} carries relief off the face`);
     }
     assert.ok(faces > 0 && tilted > 0, `${tilted} of ${faces} facial triangles carry relief`);
@@ -204,8 +208,9 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
   });
 
   /** Whether one field takes its full weight over a whole triangle. */
+  /** Whether a triangle lies wholly on the skin of one field. The wall behind the lids is no skin. */
   function facial(weights: ArrayLike<number>, t: number): boolean {
-    return [0, 1, 2].every((k: number): boolean => weights[corners[3 * t + k]!] === 1);
+    return wall[t] === 0 && [0, 1, 2].every((k: number): boolean => weights[corners[3 * t + k]!] === 1);
   }
 });
 

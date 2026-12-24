@@ -7,6 +7,9 @@
  * staged scene node's model id, so several members may share one imported
  * model; the scene's model check then requires that id to name an available
  * model.
+ *
+ * @todo Waits for the engine's one type for every subject of a film. Then that
+ *   type replaces this one.
  */
 export interface IAutoMovieCastMember {
   /** Id of the scene node, placed in staging, that embodies this character. */

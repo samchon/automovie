@@ -1,9 +1,9 @@
-import { SUBSURFACE_TARGET } from "../../internal/subsurface-scattering/SUBSURFACE_TARGET";
+import { SHADER_LINES } from "../../internal/shader-program/SHADER_LINES";
 
 /**
- * The direct diffuse line of three's physical lighting model this replaces: the
- * light's cosine-weighted irradiance through the diffuse BRDF three chose,
- * Lambert or, with diffuse roughness, Oren-Nayar.
+ * The line of three's physical program that subsurface shading follows: the sum
+ * of a fragment's direct and indirect diffuse light. The spread light takes its
+ * place in a beauty draw.
  */
-export const AutoMovieRenderSubsurfaceTarget: "reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );" =
-  SUBSURFACE_TARGET;
+export const AutoMovieRenderSubsurfaceTarget: "vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;" =
+  SHADER_LINES.diffuseSum.text;

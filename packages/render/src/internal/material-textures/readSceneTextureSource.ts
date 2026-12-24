@@ -7,21 +7,25 @@ import * as THREE from "three";
 import { readEnvironmentColorSpace } from "../environment-lighting/readEnvironmentColorSpace";
 import { isCompressedArrayTexture } from "../three-kinds/isCompressedArrayTexture";
 import { isCompressedTexture } from "../three-kinds/isCompressedTexture";
+import { isCubeTexture } from "../three-kinds/isCubeTexture";
 import { isData3DTexture } from "../three-kinds/isData3DTexture";
 import { isDataArrayTexture } from "../three-kinds/isDataArrayTexture";
 import { isDepthTexture } from "../three-kinds/isDepthTexture";
 import { isFramebufferTexture } from "../three-kinds/isFramebufferTexture";
 import type { ITextureExtent } from "./ITextureExtent";
 import { extentOf } from "./extentOf";
+import { measureTextureStorage } from "./measureTextureStorage";
 import { readTextureUploadFormat } from "./readTextureUploadFormat";
 
 /**
- * Observe a decoded texture's extent and supported upload declarations.
+ * Observe a decoded texture's extent, upload declarations and bytes.
  *
- * The extent is two-dimensional, and the read changes no image, sampling or
- * GPU state. Compressed, array, volume, depth, framebuffer and render-target
- * textures report an unsupported format or an unknown allocation state on this
- * decoded image path. Manual mip data cannot certify native upload history.
+ * The extent is that of one face or layer, and the read changes no image,
+ * sampling or GPU state. The bytes cover every face, layer and level of any
+ * format three.js has a size for: plain, block-compressed or depth. A
+ * framebuffer copy and a render target's texture keep an unknown allocation
+ * state, since their owner allocates them, and so do levels set by hand on an
+ * uncompressed texture, whose generation flag three.js changes at the upload.
  *
  * The Source and Texture uuids, which Three assigns once per object, describe
  * their sharing in this host. The engine keeps the sharing relation, not the
@@ -47,7 +51,15 @@ export function readSceneTextureSource(
 ): IAutoMovieRenderTextureSource {
   // three reads a source's size from its own data: a raw texture's fields, a
   // video's frame size or an image's size, and zero for no image.
-  const original: ITextureExtent | undefined = extentOf(texture);
+  // The faces of a cube are a list, so the first one speaks for all.
+  const face: (ITextureExtent & { mipmaps?: ITextureExtent[] }) | undefined =
+    isCubeTexture(texture)
+      ? (
+          texture.images as (ITextureExtent & { mipmaps?: ITextureExtent[] })[]
+        )[0]
+      : texture;
+  const original: ITextureExtent | undefined =
+    face === undefined ? undefined : extentOf(face);
   if (original === undefined)
     throw new Error(
       `Texture asset "${asset}" has no decoded two-dimensional extent.`,
@@ -64,15 +76,17 @@ export function readSceneTextureSource(
   const extent: ITextureExtent = usesManualBase
     ? (extentOf(mipmaps[0]!) ?? original)
     : original;
-  const unsupportedExtent: boolean =
-    texture.depth > 1 ||
-    isDataArrayTexture(texture) ||
-    isData3DTexture(texture) ||
-    isCompressedArrayTexture(texture) ||
-    texture.isRenderTargetTexture;
-  const format: ReturnType<typeof readTextureUploadFormat> = unsupportedExtent
-    ? undefined
-    : readTextureUploadFormat(texture);
+  const levels: readonly ITextureExtent[] =
+    face?.mipmaps !== undefined && face.mipmaps.length !== 0
+      ? face.mipmaps
+      : mipmaps;
+  const cube: boolean = isCubeTexture(texture);
+  const storage: number | null = measureTextureStorage(
+    texture,
+    extent,
+    cube ? 1 : Math.max(1, texture.depth),
+    levels,
+  );
   function wrap(
     value: THREE.Wrapping,
   ): "clamp" | "repeat" | "mirror" | undefined {
@@ -156,15 +170,14 @@ export function readSceneTextureSource(
     asset,
     width: extent.width,
     height: extent.height,
-    format,
+    format: readTextureUploadFormat(texture),
+    storageBytes: storage === null || !cube ? storage : 6 * storage,
     sampler,
     samplerState,
     allocationStateKnown:
-      !manual &&
+      (!manual || isCompressedTexture(texture)) &&
       !framebuffer &&
-      !unsupportedExtent &&
-      !isCompressedTexture(texture) &&
-      !isDepthTexture(texture),
+      !texture.isRenderTargetTexture,
     colorSpace:
       texture.colorSpace === THREE.SRGBColorSpace
         ? "srgb"
@@ -212,9 +225,9 @@ export function readSceneTextureSource(
       ].map((value: unknown): string => (value === null ? "" : String(value))),
     ),
     generateMipmaps: texture.generateMipmaps,
-    explicitMipmaps: mipmaps.length > 1,
+    explicitMipmaps: levels.length > 1,
     mipmapped:
-      mipmaps.length > 1 ||
+      levels.length > 1 ||
       texture.generateMipmaps ||
       (framebuffer &&
         texture.minFilter !== THREE.NearestFilter &&

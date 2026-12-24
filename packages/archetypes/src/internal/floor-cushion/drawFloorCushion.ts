@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { BEAN_BAG_TOP } from "./BEAN_BAG_TOP";
+import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_UNITS } from "./FLOOR_CUSHION_UNITS";
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
@@ -55,9 +55,10 @@ const HANDLE_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
-const CONSTRAINTS: Readonly<
+/** @param top A bean bag's flat top, as a share of its largest radius. */
+const constraintsOf = (top: number): Readonly<
   Record<Kind, readonly IAutoMovieModelConstraint<Dimension>[]>
-> = {
+> => ({
   zabuton: [
     {
       terms: { thickness: 1, seam: -1 },
@@ -80,7 +81,7 @@ const CONSTRAINTS: Readonly<
   ],
   beanBag: [
     {
-      terms: { diameter: 0.5 + 0.5 * BEAN_BAG_TOP, bolsterDepth: -1 },
+      terms: { diameter: 0.5 + 0.5 * top, bolsterDepth: -1 },
       minimum: 0,
       reason: "The bolster leaves seat depth in front of it.",
     },
@@ -91,7 +92,7 @@ const CONSTRAINTS: Readonly<
     },
     ...HANDLE_CONSTRAINTS,
   ],
-};
+});
 
 /** The dimensions of the floor cushion family. */
 export function drawFloorCushion(
@@ -100,13 +101,22 @@ export function drawFloorCushion(
 ): IAutoMovieModelDraw<Dimension> {
   // A dimension of another kind reaches the chosen kind's limits and is
   // refused.
-  const { location: _location, id: _id, kind, ...fixed } = params;
+  const {
+    location: _location,
+    id: _id,
+    squeeze: _squeeze,
+    kind,
+    ...stated
+  } = params;
+  const { slump = BEAN_BAG_SLUMP, ...fixed } = {
+    slump: undefined, ...stated,
+  };
   return {
     family: "floorCushion",
     units: FLOOR_CUSHION_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    constraints: CONSTRAINTS[kind],
+    constraints: constraintsOf(slump.at(-1)!.out)[kind],
     choices: {
       kind: {
         value: kind,

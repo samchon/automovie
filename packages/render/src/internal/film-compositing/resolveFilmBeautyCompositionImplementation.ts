@@ -1,38 +1,59 @@
 import type {
   IAutoMovieFilmBeautyComposition,
   IAutoMovieFilmBeautyLayer,
+  IAutoMovieFilmColorLayer,
 } from "@automovie/interface";
 
 import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
 
 /**
- * Resolve a builder-sampled beauty layer list into one explicit compositor.
+ * Name the sources one sampled film picture is mixed from.
  *
- * One fractional layer means color over black, while two complementary layers
- * retain the existing cross-dissolve. Invalid weights and cardinalities are
- * refused by name instead of being clamped or rendered as an opaque shot.
+ * The weights of the layers sum to one. A lone picture below full weight is
+ * what a fade samples: opaque black, or with `transparent` a fully transparent
+ * pixel, takes the rest. A fade to any other colour states that colour as a
+ * layer. A weight outside [0, 1], an empty list and any other sum are refused
+ * by name instead of being clamped or rendered as an opaque shot.
  */
 export function resolveFilmBeautyCompositionImplementation<
   Layer extends IAutoMovieFilmBeautyLayer,
->(layers: readonly Layer[]): IAutoMovieFilmBeautyComposition<Layer> {
-  if (layers.length !== 1 && layers.length !== 2)
+>(
+  layers: readonly (Layer | IAutoMovieFilmColorLayer)[],
+  transparent: boolean = false,
+): IAutoMovieFilmBeautyComposition<Layer> {
+  if (layers.length === 0)
+    throw new Error("A film picture requires at least one layer.");
+  let sum: number = 0;
+  const sources: IAutoMovieFilmBeautyComposition.ISource<Layer>[] = layers.map(
+    (
+      layer: Layer | IAutoMovieFilmColorLayer,
+    ): IAutoMovieFilmBeautyComposition.ISource<Layer> => {
+      if (!isDisplayBlendWeight(layer.weight))
+        throw new Error(
+          `Film beauty layer weight ${layer.weight} must be inside [0, 1].`,
+        );
+      sum += layer.weight;
+      return isColor(layer)
+        ? layer
+        : { type: "picture", layer, weight: layer.weight };
+    },
+  );
+  if (sources.length === 1 && sources[0]!.type === "picture") {
+    if (sum !== 1)
+      sources.push({
+        type: "color",
+        color: { r: 0, g: 0, b: 0, a: transparent ? 0 : 1, hex: "#000000" },
+        weight: 1 - sum,
+      });
+  } else if (Math.abs(sum - 1) > sources.length * Number.EPSILON)
     throw new Error(
-      `Film beauty composition requires one fade/cut layer or two dissolve layers, but received ${layers.length}.`,
+      `Film layer weights must sum to one, but ${layers.map((layer: Layer | IAutoMovieFilmColorLayer): number => layer.weight).join(" + ")} is ${sum}.`,
     );
-  for (const layer of layers)
-    if (!isDisplayBlendWeight(layer.weight))
-      throw new Error(
-        `Film beauty layer weight ${layer.weight} must be inside [0, 1].`,
-      );
-  if (layers.length === 1)
-    return layers[0]!.weight === 1
-      ? { kind: "direct", layer: layers[0]! }
-      : { kind: "fade", layer: layers[0]!, weight: layers[0]!.weight };
-  const outgoing: Layer = layers[0]!;
-  const incoming: Layer = layers[1]!;
-  if (outgoing.weight + incoming.weight !== 1)
-    throw new Error(
-      `Film dissolve layer weights must sum to one, but received ${outgoing.weight} and ${incoming.weight}.`,
-    );
-  return { kind: "dissolve", outgoing, incoming, alpha: incoming.weight };
+  return { sources };
+
+  function isColor(
+    layer: Layer | IAutoMovieFilmColorLayer,
+  ): layer is IAutoMovieFilmColorLayer {
+    return "type" in layer && layer.type === "color";
+  }
 }

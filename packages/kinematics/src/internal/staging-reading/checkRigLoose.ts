@@ -1,0 +1,112 @@
+import { AutoMovieGeometryDependency as Dependency } from "@automovie/geometry";
+import type { IAutoMovieRigLoose, IAutoMovieRigLooseJoints } from "@automovie/interface";
+
+import type { IReadingReport } from "./IReadingReport";
+import type { IRigLayout } from "./IRigLayout";
+import type { ReadingPath } from "./ReadingPath";
+import { addFinding } from "./addFinding";
+import { checkNumber } from "./checkNumber";
+import { checkSheetMatter } from "./checkSheetMatter";
+import { measureLoose } from "./measureLoose";
+import { refuseName } from "./refuseName";
+
+/** What a loose part made of points states, for each kind of it. */
+type Matter = Exclude<IAutoMovieRigLoose, IAutoMovieRigLooseJoints>;
+
+/**
+ * Test the loose parts of a rig: their numbers, their elements and what they are fixed to.
+ *
+ * @returns Their mass, kilograms. Loose joints weigh nothing beside their links.
+ */
+export function checkRigLoose({ rig, names }: IRigLayout, report: IReadingReport): number {
+  const loose: readonly IAutoMovieRigLoose[] = rig.loose ?? [];
+  const held: Map<string, string> = new Map<string, string>();
+  let mass: number = 0;
+  loose.forEach((part, index: number): void => {
+    const segments: ReadingPath = ["loose", index];
+    if (part.type === "joints") checkJoints(part, segments);
+    else mass += checkMatter(part, segments);
+  });
+  const below: readonly (readonly number[])[] = loose.map((part): readonly number[] => (part.type === "sheet" ? (part.over ?? []).flatMap((id): readonly number[] => {
+    const found = names.frames.get(id);
+    return found?.kind === "loose" ? [found.index] : [];
+  }) : []));
+  const rings: readonly number[] = Dependency.couple(below);
+  below.forEach((sheets: readonly number[], index: number): void => {
+    if (sheets.some((sheet: number): boolean => rings[sheet] === rings[index]))
+      refuse("cycle", ["loose", index, "over"], loose[index]!.id, "A sheet that lies on one side of each other", `"${loose[index]!.id}" lies over itself, directly or through others.`, "Name only the sheets below it.");
+  });
+  return mass;
+
+  function checkJoints({ id, joints }: IAutoMovieRigLooseJoints, segments: ReadingPath): void {
+    if (joints.length === 0) refuse("missing", [...segments, "joints"], id, "A joint at least", `"${id}" has no joint.`, "Name one, or remove the part.");
+    joints.forEach((joint: string, index: number): void => {
+      const place: ReadingPath = [...segments, "joints", index];
+      const first: string | undefined = held.get(joint);
+      if (names.coordinates.get(joint)?.kind !== "joint")
+        refuseName(report, place, joint, "a joint", Array.from(names.coordinates).flatMap(([name, { kind }]): readonly string[] => (kind === "joint" ? [name] : [])));
+      else if (first !== undefined) refuse("duplicate", place, joint, "A joint that no other loose part has", `"${first}" already lets "${joint}" swing.`, "Name it once.");
+      held.set(joint, first ?? id);
+    });
+  }
+
+  function checkMatter(part: Matter, segments: ReadingPath): number {
+    const { id, rest, fixed, material, yields, breaks } = part;
+    const before: number = report.errors.length;
+    const count: number = rest.length / 3;
+    if (rest.length === 0 || rest.length % 3 !== 0)
+      refuse("range", [...segments, "rest"], rest.length, "Three numbers for each point, and one point at least", `The list has ${rest.length} numbers.`, "State whole points.");
+    if (names.materials.has(material) === false) refuseName(report, [...segments, "material"], material, "a material", names.materials.keys());
+    checkNumber(report, [...segments, "damping"], part.damping, { least: 0 });
+    checkNumber(report, [...segments, "retardation"], part.retardation, { least: 0, unit: "s" });
+    checkNumber(report, [...segments, "yields"], yields, { above: 0 });
+    checkNumber(report, [...segments, "breaks"], breaks, { above: 0 });
+    if (yields !== undefined && breaks !== undefined && yields >= breaks)
+      refuse("conflict", [...segments, "yields"], yields, `A strain below ${breaks}`, `"${id}" parts before it yields.`, "Leave yields out, or state a smaller one.");
+    checkKind(part, segments);
+    const seen: Set<number> = new Set<number>();
+    fixed.forEach(({ link, points }, index: number): void => {
+      const place: ReadingPath = [...segments, "fixed", index];
+      if (names.frames.get(link)?.kind !== "link")
+        refuseName(report, [...place, "link"], link, "a link", rig.links.map((one): string => one.id));
+      points.forEach((point: number, number: number): void => {
+        if (point >= count) refuse("range", [...place, "points", number], point, `A number below ${count}`, `"${id}" has ${count} points.`, "Name a point of the part.");
+        if (seen.has(point)) refuse("duplicate", [...place, "points", number], point, "Each point once", `Point ${point} is fixed twice.`, "Fix it to one link.");
+        seen.add(point);
+      });
+    });
+    if (report.errors.length > before) return 0;
+    const mass: number = measureLoose(report, segments, part);
+    if (part.type === "sheet" && report.errors.length === before) checkSheetMatter(report, segments, part);
+    return mass;
+  }
+
+  function checkKind(part: Matter, segments: ReadingPath): void {
+    checkNumber(report, [...segments, "density"], part.density, { above: 0 });
+    if (part.type === "volume") {
+      checkNumber(report, [...segments, "stiffness"], part.stiffness, { above: 0, unit: "Pa" });
+      checkNumber(report, [...segments, "contraction"], part.contraction, { least: 0, most: 0.5 });
+      return;
+    }
+    checkNumber(report, [...segments, "stretch"], part.stretch ?? undefined, { above: 0 });
+    checkNumber(report, [...segments, "bend"], part.bend, { least: 0 });
+    if (part.type === "cord") {
+      checkNumber(report, [...segments, "radius"], part.radius, { above: 0, unit: "m" });
+      checkNumber(report, [...segments, "twist"], part.twist, { least: 0 });
+      return;
+    }
+    checkNumber(report, [...segments, "thickness"], part.thickness, { above: 0, unit: "m" });
+    checkNumber(report, [...segments, "across"], part.across ?? undefined, { above: 0 });
+    checkNumber(report, [...segments, "shear"], part.shear ?? undefined, { least: 0 });
+    checkNumber(report, [...segments, "face"], part.face, { least: 0 });
+    part.over?.forEach((id: string, index: number): void => {
+      const found = names.frames.get(id);
+      if (found?.kind !== "loose" || loose[found.index]!.type !== "sheet")
+        refuseName(report, [...segments, "over", index], id, "a loose sheet", loose.flatMap((one): readonly string[] => (one.type === "sheet" && one.id !== part.id ? [one.id] : [])));
+    });
+  }
+
+  function refuse(kind: "range" | "missing" | "duplicate" | "conflict" | "cycle", segments: ReadingPath, value: string | number, expected: string, reason: string, fix: string): void {
+    addFinding(report, { kind, segments, value, expected, reason, fix });
+  }
+}

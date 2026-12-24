@@ -9,8 +9,10 @@ import type {
 import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { HEADPHONES_UNITS } from "./HEADPHONES_UNITS";
 
@@ -21,8 +23,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /** Colours of the frame, the cup shells and the padding. */
 const COLORS = { band: "#1d1f22", cup: "#2c2f36", pad: "#14161a" } as const;
 
-/** Half the thickness of an ear pad as a share of its cup's diameter. */
-const PAD = 0.125;
 
 /** The two sides, the wearer's left toward `+X`. */
 const SIDES = [
@@ -33,6 +33,10 @@ const SIDES = [
 /**
  * Headphones standing on their cups. An arch slides up out of two arms that
  * stand on the cups, and each cup turns about its own arm.
+ *
+ * @todo Waits for a bar of the engine that bends along a curve (`bends` takes
+ *   one straight, untapered strut). Then the arch widens over a head and its
+ *   pads press on it.
  */
 export function createHeadphonesArchetype(
   params: AutoMovieArchetypeHeadphones.IParams,
@@ -45,9 +49,11 @@ export function createHeadphonesArchetype(
   const band = quantity("bandThickness");
   const stretch = quantity("stretch");
   const cupRadius = scaled(0.5, cupDiameter);
-  const pad = scaled(PAD, cupDiameter);
+  const padThickness = quantity("padThickness");
+  const pad = scaled(0.5, padThickness);
+  const crownPad = quantity("crownPad");
   const padX = sum(scaled(0.5, width), pad);
-  const innerX = sum(padX, pad);
+  const innerX = sum(scaled(0.5, width), padThickness);
   const outerX = sum(innerX, cupDepth);
   const armX = sum(innerX, scaled(0.5, cupDepth));
   const archY = sum(cupDiameter, scaled(2, stretch));
@@ -69,11 +75,12 @@ export function createHeadphonesArchetype(
       id: "crownPad",
       shape: {
         type: "path",
-        radius: scaled(1.5, band),
+        radius: crownPad,
         points: [arch(60, 120, 8)],
       },
       color: COLORS.pad,
       surface: "fabric",
+      // Authored, against the other parts: foam pads.
       density: 0.2,
     },
     ...SIDES.flatMap(({ side, sign }): Node<IAutoMovieModelElement>[] => [
@@ -131,10 +138,11 @@ export function createHeadphonesArchetype(
             : {
                 type: "cylinder",
                 radius: difference(cupRadius, pad),
-                height: scaled(2, pad),
+                height: padThickness,
               },
         color: COLORS.pad,
         surface: "fabric",
+        // Authored, against the other parts: foam pads.
         density: 0.2,
       },
     ]),
@@ -198,7 +206,7 @@ export function createHeadphonesArchetype(
       kind: "socket",
       at: {
         part: null,
-        offset: { y: difference(top, scaled(1.5, band)) },
+        offset: { y: difference(top, crownPad) },
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
       rides: "headbandStretch",
@@ -223,7 +231,7 @@ export function createHeadphonesArchetype(
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "power",
-      aperture: scaled(3, band),
+      aperture: scaled(2, crownPad),
       length: armX,
       rides: "headbandStretch",
     },
@@ -289,12 +297,24 @@ export function createHeadphonesArchetype(
           unit: "degrees",
           source: "A quarter turn lays a cup flat.",
         },
+        ...statedLimits<Dimension>(params, HEADPHONES_UNITS, {
+          padThickness: "An ear pad has a thickness.",
+          crownPad: "The band's padding has a radius.",
+        }),
       },
+      laws: openLaws<Dimension>(params, {
+        padThickness: scaled(0.25, cupDiameter),
+        crownPad: scaled(1.5, band),
+      }),
+      // Each row orders the widths of one stack or divides one height.
       constraints: [
         {
-          terms: { width: 0.5, cupDepth: 0.5, cupDiameter: 2 * PAD - 0.5 },
+          terms: {
+            cupDiameter: 1,
+            padThickness: params.kind === "overEar" ? -2 : -1,
+          },
           minimum: 0,
-          reason: "The two cups do not meet when they are turned flat.",
+          reason: "A pad lies round within its cup's edge.",
         },
         {
           terms: { cupDepth: 1, bandThickness: -2 },
@@ -302,12 +322,19 @@ export function createHeadphonesArchetype(
           reason: "The band is no thicker than a cup is deep.",
         },
         {
-          terms: { bandHeight: 1, stretch: -2, bandThickness: -3 },
+          terms: { bandHeight: 1, stretch: -2, crownPad: -2 },
           minimum: 0,
           reason: "The arch rises above the arms by more than its padding.",
         },
       ],
     },
+    relations: [
+      {
+        type: "apart",
+        things: ["cupLeft", "cushionLeft"],
+        from: ["cupRight", "cushionRight"],
+      },
+    ],
     parts,
     connections,
     joints,

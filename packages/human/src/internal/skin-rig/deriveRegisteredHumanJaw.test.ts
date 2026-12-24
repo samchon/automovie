@@ -303,16 +303,19 @@ test("the resolved jaw reproduces both condyles and the incisor in a tilted fram
 });
 
 test("viseme targets and playback agree at the registered range boundary", (): void => {
-  const jaw: IHumanJawRig = deriveRegisteredHumanJaw(createHumanSkinTubeFace().mouth, registration());
+  const input: Registration = registration();
+  const jaw: IHumanJawRig = deriveRegisteredHumanJaw(createHumanSkinTubeFace().mouth, input);
+  const condyles: AutoMovieVector3Tuple =
+    V.scale(V.add(input.leftCondyle, input.rightCondyle), 0.0005);
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(createHumanSkinTubeFrames(), jaw);
   // A quarter opening turn followed by a turn about the forward axis.
   // Both exceed the registered range. The midpoint translates independently.
   const s: number = Math.sin(0.1) * Math.SQRT1_2;
   const c: number = Math.cos(0.1) * Math.SQRT1_2;
   const rotation: AutoMovieQuaternionTuple = [s, s, -c, c];
-  const midpoint: AutoMovieVector3Tuple = V.add(jaw.facialJaw, [0.003, -0.002, 0.001]);
+  const midpoint: AutoMovieVector3Tuple = V.add(condyles, [0.003, -0.002, 0.001]);
   const translation: AutoMovieVector3Tuple =
-    V.sub(midpoint, humanSkeletonMathRotate(rotation, jaw.facialJaw));
+    V.sub(midpoint, humanSkeletonMathRotate(rotation, condyles));
   const motions: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
     jaw, (name: string): IHumanRigidMotion | null => name === "viseme_aa" ? { rotation, translation } : null,
   );
@@ -320,7 +323,7 @@ test("viseme targets and playback agree at the registered range boundary", (): v
   assert.equal(target.flexion, jaw.flexionLimit);
   assert.equal(Math.abs(target.abduction) + Math.abs(target.twist), 0);
   const sample: IAutoMovieMotionSample = prepareHumanExpression(
-    rig.skeleton, { visemeJoints: humanVisemeJoints(motions, [], []) },
+    rig.skeleton, { visemeJoints: humanVisemeJoints(motions, [], [], new Map()) },
   )({
     pose: { skeleton: rig.skeleton.id, root: null, joints: [] },
     expression: null,
@@ -340,7 +343,7 @@ test("viseme targets and playback agree at the registered range boundary", (): v
   }
   // At maximum opening, the physical midpoint reaches the recipient's
   // observed slide, independently of the mismatched donor displacement.
-  assert.ok(V.distance(moved(jaw.facialJaw), [0.008, 1.536, 0]) < 1e-12);
+  assert.ok(V.distance(moved(condyles),[0.008, 1.536, 0]) < 1e-12);
   assert.ok(V.distance(moved(jaw.incisor), V.add(jaw.incisor, target.incisorShift)) < 1e-12);
 });
 
@@ -400,7 +403,17 @@ test("registered guidance turns about the working condyle", (): void => {
     };
   }
   input.lateral = { left: excursion(1), right: excursion(-1) };
-  input.protrusion = { rotation: [0, 0, 0, 1], slide: [6, -5, 0] };
+  // The lower edge comes forward under the upper one, half a millimetre below
+  // the line that would graze it. How steep that line is follows from the bite.
+  // The meshes of the two edges each stop up to 0.23 mm from their placed tips.
+  const cover: IAutoMovieHumanToothPlacement = mouth.teeth.find(
+    (t: IAutoMovieHumanToothPlacement): boolean => t.name === "upper.left.centralIncisor",
+  )!;
+  const overjet: number = cover.neck[0] + cover.axis[0] * cover.crown.height - reach;
+  const overbite: number = left.neck[1] + left.axis[1] * left.crown.height
+    - cover.neck[1] - cover.axis[1] * cover.crown.height;
+  assert.ok(overjet > 0 && overbite > 0);
+  input.protrusion = { rotation: [0, 0, 0, 1], slide: [6, -6 * overbite / overjet - 0.5, 0] };
   const jaw: IHumanJawRig = deriveRegisteredHumanJaw(mouth, input);
   const prepared: Pick<IAutoMovieHumanPreparedSkin, "jaw"> = { jaw: jaw.registration!.metric };
   assert.equal(AutoMovieHumanJawPose.read(prepared, { lateralExcursion: travel }).jawLeft, 1);
@@ -410,6 +423,16 @@ test("registered guidance turns about the working condyle", (): void => {
     () => AutoMovieHumanJawPose.read(prepared, { protrusion: 6, lateralExcursion: travel }),
     /combined/u,
   );
+  // Halfway forward and halfway aside lies between two observed places.
+  const mixed: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
+    prepared, { protrusion: 3, lateralExcursion: travel / 2 },
+  );
+  assert.ok(Math.abs(mixed.jawForward - 0.5) < 1e-12);
+  assert.ok(Math.abs(mixed.jawLeft - 0.5) < 1e-12);
+  const open: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
+    prepared, { opening: prepared.jaw.reach / 10, lateralExcursion: travel / 2 },
+  );
+  assert.ok(open.flexion > 0 && Math.abs(open.jawLeft - 0.5) < 1e-12);
   // Every guided channel carries the incisor by its own turn and residual.
   const lever: AutoMovieVector3Tuple = V.sub(jaw.incisor, jaw.pivot);
   for (const channel of jaw.channels) {

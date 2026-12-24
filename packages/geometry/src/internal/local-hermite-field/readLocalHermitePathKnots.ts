@@ -4,8 +4,11 @@ import { assertCurve64 } from "../curve/engineCurve/assertCurve64";
 import { compileNormalizedPhases64 } from "../curve/engineCurve/compileNormalizedPhases64";
 
 /**
- * Admit one open normalized millimetre cubic path with continuous span
- * endpoints and read its normalized span knots.
+ * Admit one open millimetre cubic path with continuous span endpoints and read
+ * its span knots as shares of the whole path.
+ *
+ * A path measured in turns or millimetres is divided by its own length in that
+ * unit; one declared normalized must already cover one.
  */
 export function readLocalHermitePathKnots(
   path: IAutoMovieCubicBezierCurve64,
@@ -14,12 +17,18 @@ export function readLocalHermitePathKnots(
   if (
     path.type !== "cubicBezier" ||
     path.closed ||
-    path.phaseUnit !== "normalized" ||
     path.unit !== "mm"
   )
-    throw new Error("Open normalized millimetre cubic paths required");
+    throw new Error("Open millimetre cubic paths required");
+  const whole: number =
+    path.phaseUnit === "normalized"
+      ? 1
+      : path.phaseIntervals.reduce(
+          (sum: number, width: number): number => sum + width,
+          0,
+        );
   const out: number[] = compileNormalizedPhases64(
-    path.phaseIntervals,
+    path.phaseIntervals.map((width: number): number => width / whole),
     path.spans.length,
   );
   for (let k: number = 1; k < path.spans.length; k++)

@@ -2,15 +2,15 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createGurneyArchetype } from "../../internal/bed-geometry/createGurneyArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
-/** Constructs a caster stretcher with a mattress and long-edge seat frames. */
+/** Constructs a stretcher that rolls and lifts, with long-edge seat frames. */
 export namespace AutoMovieArchetypeGurney {
   /**
-   * Build a stretcher with four casters, a litter and a mattress.
+   * Build a stretcher with its litter at `litter`, on four swivel casters.
    *
    * @param params Optional ID and fixed values in the stretcher bands. The ID
    *   defaults to `bed`.
-   * @param seed Numeric seed for omitted dimensions. Without it the litter is
-   *   0.6955 metres and the mattress top is 0.8355 metres high.
+   * @param seed Numeric seed for omitted dimensions. Without it an omitted
+   *   dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -46,14 +46,28 @@ export namespace AutoMovieArchetypeGurney {
    *   facing outward where a patient sits on the edge. Each frame sits at the
    *   edge's middle with `+Y` up; the seat runs the `length` and reaches half
    *   the `width` in.
+   *
+   * - `lift`, `liftStage` and each caster's `Swivel` and `Roll`: the joints under
+   *   the litter, `AutoMovieArchetypeBed.CareJoint`.
+   * - `leftRail`, `rightRail` and their `Drop`: present where the build has a
+   *   `siderail`, as on a hospital bed.
+   *
+   * It has no lift grips: it stands on casters and is rolled. Its model has no
+   * push handle, so a hand moves it at a rail or at the edge at `leftSide` or
+   * `rightSide`.
    */
-  export type Affordance = "leftSide" | "rightSide" | "surface";
+  export type Affordance =
+    | AutoMovieArchetypeBed.CareJoint
+    | AutoMovieArchetypeBed.CareRail
+    | "leftSide"
+    | "rightSide"
+    | "surface";
 
   /**
-   * Optional ID and fixed stretcher band dimensions, including litter height
-   * and empty body mass.
+   * Optional ID, build and values in the stretcher bands or a specimen's,
+   * including litter height and empty body mass.
    */
-  export type IParams = Pick<
+  export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
     | "location"
     | "id"
@@ -64,5 +78,9 @@ export namespace AutoMovieArchetypeGurney {
     | "litter"
     | "thickness"
     | "mass"
-  >;
+    | "sizes"
+  > {
+    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.gurney`. */
+    build?: Partial<AutoMovieArchetypeBed.IGurneyBuild>;
+  }
 }

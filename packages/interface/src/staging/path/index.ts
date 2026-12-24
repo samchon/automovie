@@ -1,0 +1,10 @@
+export type * from "./IAutoMovieStagingAttitude";
+export type * from "./IAutoMovieStagingAttitudeAlong";
+export type * from "./IAutoMovieStagingAttitudeFree";
+export type * from "./IAutoMovieStagingAttitudeKeyed";
+export type * from "./IAutoMovieStagingCourse";
+export type * from "./IAutoMovieStagingCoursePoints";
+export type * from "./IAutoMovieStagingCourseRate";
+export type * from "./IAutoMovieStagingCourseRoute";
+export type * from "./IAutoMovieStagingCourseSurface";
+export type * from "./IAutoMovieStagingPath";

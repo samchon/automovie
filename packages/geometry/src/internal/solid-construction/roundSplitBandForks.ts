@@ -3,20 +3,15 @@ import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/Au
 import { AutoMovieGeometrySolidBlend as Blend } from "../../geometry/solid/AutoMovieGeometrySolidBlend";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
 import { roundSplitBandForksCorrection } from "./roundSplitBandForksCorrection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;
@@ -140,13 +135,10 @@ export function roundSplitBandForks(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
-  const roundedSurface: IAutoMovieSolidSurface = replaceConstructionSurfaceJet(
+    | undefined = surface.jet1;
+  return replaceConstructionSurfaceJet(
     surface,
     jet,
-  );
-  solidSurfaceJet1.set(
-    roundedSurface,
     (
       u: number,
       v: number,
@@ -179,5 +171,4 @@ export function roundSplitBandForks(
       };
     },
   );
-  return roundedSurface;
 }

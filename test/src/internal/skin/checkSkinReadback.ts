@@ -17,6 +17,10 @@ import * as THREE from "three";
  * Compare GPU and scene queries on a translated and rotated patch and a
  * shoulder-height strip. The scale acts around a rotated pivot after a live
  * relative morph. A near half turn makes errors in pivot cancellation visible.
+ *
+ * @todo Waits for `interface` to type the joints of a mesh's skin by the names of
+ *   its own rig. Then the strip has the joints `a` and `b` here and in
+ *   `checkSparseMorphWebGL2`, and no name of a person stands in either.
  */
 export function checkSkinReadback(): number[] {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer();
@@ -47,9 +51,11 @@ export function checkSkinReadback(): number[] {
               0.6, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.1, 0.35,
               0, 0, 0.15, 0.4, 0, 0,
             ];
+        const positions: number[] = [0.5, 2, 0, 0.25, 1.75, 0.25, 0.5, 1.75, 0.25];
+        const indices: number[] = [0, 1, 2];
         const mesh: IAutoMovieMesh = {
-          positions: [0.5, 2, 0, 0.25, 1.75, 0.25, 0.5, 1.75, 0.25],
-          indices: [0, 1, 2],
+          positions,
+          indices,
           normals: null,
           uvs: null,
           targets: [
@@ -72,8 +78,8 @@ export function checkSkinReadback(): number[] {
         for (let section: number = 0; section <= 100; ++section) {
           const weight: number = section / 100;
           for (let corner: number = 0; corner < 3; ++corner) {
-            mesh.indices!.push(mesh.positions.length / 3);
-            mesh.positions.push(
+            indices.push(positions.length / 3);
+            positions.push(
               0.125 + weight / 4,
               1.75 + (corner === 0 ? 0.125 : 0),
               corner / 16,
@@ -85,7 +91,7 @@ export function checkSkinReadback(): number[] {
               boneIndices.push(1, 0, 0, 0);
               weights.push(1 - weight, weight, 0, 0);
             } else {
-              // Split both influences across slots 0..3 and 4..7 (`skinIndex1`/`skinWeight1`).
+              // Split both influences across eight slots.
               const w1: number = 1 - weight;
               boneIndices.push(1, 0, 0, 0, 1, 0, 0, 0);
               weights.push(

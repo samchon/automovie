@@ -3,6 +3,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 /**
  * Contracts of the hinged arm span: a hinged chain's reach span and its fixed
  * geometry.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMovieHingedArmSpan {
   /**

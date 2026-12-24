@@ -25,6 +25,9 @@ import type { IAutoMovieMotionTargetShadow } from "./IAutoMovieMotionTargetShado
  *   opponent of the performer's own measure at `range` metres (default: the
  *   technique's own range), at the `line` height (default `middle`), so contact
  *   checks become extension checks.
+ *
+ * @todo Waits for the engine's goal with a start instant, a frame, bounds and a
+ *   tolerance. Then that goal replaces the human defaults here.
  */
 export type IAutoMovieMotionTarget =
   | IAutoMovieMotionTargetPerson

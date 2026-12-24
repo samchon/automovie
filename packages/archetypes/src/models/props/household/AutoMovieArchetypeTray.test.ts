@@ -58,6 +58,17 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+test("gives each kind's own function under its key", (): void => {
+  assert.equal(
+    AutoMovieArchetypeTray.PRODUCERS.tray,
+    AutoMovieArchetypeServingTray.create,
+  );
+  assert.equal(
+    AutoMovieArchetypeTray.PRODUCERS.basket,
+    AutoMovieArchetypeCarryBasket.create,
+  );
+});
+
 test("refuses missing or impossible tray and basket measurements", (): void => {
   assert.ok(
     !compiler.model.compile(

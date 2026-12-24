@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { carrySolidBlendRailSplice } from "./carrySolidBlendRailSplice";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("carrySolidBlendRailSplice", () => {
   const v = (x: number, y: number, z: number): AutoMovieVector3Tuple => [x, y, z];

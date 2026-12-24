@@ -4,21 +4,21 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import { powBinary64 } from "../../binary64/binary64Operations";
 import { add as add64 } from "../engineCurveMath64/add";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import type { IEvaluateImplicitProjection64RaySample } from "./IEvaluateImplicitProjection64RaySample";
-import type { IEvaluateImplicitProjection64Trial } from "./IEvaluateImplicitProjection64Trial";
+import type { IImplicitRayRead } from "./IImplicitRayRead";
+import type { IImplicitRayRoot } from "./IImplicitRayRoot";
+import { firstImplicitRayRoot } from "./firstImplicitRayRoot";
 
 /**
- * Continue an implicit level along one constant physical direction.
+ * Move a point along one constant physical direction onto the nearest crossing of
+ * an implicit level, on either side.
  *
- * Second derivatives propagate analytically when given. Four homotopy steps
- * start at the seed's level, and backtracking Newton accepts only decreasing
- * residuals within the search distance. A singular direction, unsupported query
- * or failed solve throws with its ray samples; the seed is never returned
- * instead. The root is not certified unique.
+ * Derivatives by the caller's parameters propagate analytically when given. A
+ * level without a crossing in the search distance, or one the ray only touches,
+ * throws with its ray samples; the seed is never returned instead.
  */
 export function evaluateImplicitProjection64(
   props: IAutoMovieEvaluateImplicitProjection64.IProps,
@@ -26,9 +26,9 @@ export function evaluateImplicitProjection64(
   const count: number = props.partials.length;
   if (
     count < 1 ||
-    count > 2 ||
     props.target.partials.length !== count ||
     props.maxDistanceMm <= 0 ||
+    (props.maxCurvature !== undefined && !(props.maxCurvature >= 0)) ||
     (props.seconds !== undefined &&
       (props.seconds.length !== count ||
         props.seconds.some(
@@ -41,87 +41,60 @@ export function evaluateImplicitProjection64(
         )))
   )
     throw new Error(
-      "One or two implicit parameter jets and a positive physical search distance required",
+      "One or more implicit parameter jets, a positive physical search distance and a nonnegative curvature bound required",
     );
   const length: number = Math.hypot(...props.direction);
   if (length <= 0)
     throw new Error("A non-zero implicit projection direction is required");
   const direction: AutoMovieVector3Tuple = scale64(props.direction, 1 / length);
   type Field = ReturnType<typeof props.field>;
-  let offset: number = 0;
-  let point: AutoMovieVector3Tuple = clone64(props.point);
-  let jet: Field = props.field(point);
-  const initial: number = jet.value;
-  const tolerance: number = 1e-10;
-  let currentStage: number = 0,
-    currentIteration: number = 0,
-    currentTarget: number = initial;
-  let trials: IEvaluateImplicitProjection64Trial[] = [];
-  for (let stage: number = 1; stage <= 4; ++stage) {
-    const target: number =
-      initial + ((props.target.value - initial) * stage) / 4;
-    currentStage = stage;
-    currentTarget = target;
-    let converged: boolean = false;
-    for (let iteration: number = 0; iteration < 12; ++iteration) {
-      currentIteration = iteration;
-      trials = [];
-      const residual: number = jet.value - target;
-      if (Math.abs(residual) <= tolerance) {
-        converged = true;
-        break;
-      }
-      const denominator: number = AutoMovieGeometrySolidVector.dot(
-        jet.gradient,
-        direction,
-      );
-      if (Math.abs(denominator) <= 1e-12)
-        fail("singular-continuation-direction");
-      const step: number = residual / denominator;
-      let accepted: boolean = false;
-      for (let trial: number = 0; trial < 8; ++trial) {
-        const candidate: number = offset - step / powBinary64(2, trial);
-        if (Math.abs(candidate) > props.maxDistanceMm) {
-          trials.push({
-            offsetMm: candidate,
-            insideDomain: false,
-            level: null,
-            directionalDerivative: null,
-          });
-          continue;
-        }
-        const position: AutoMovieVector3Tuple = add64(
-          props.point,
-          scale64(direction, candidate),
+  const initial: number = props.field(clone64(props.point)).value;
+  // Offsets closer than this share one point once added to the seed.
+  const resolution: number =
+    8 *
+    Number.EPSILON *
+    Math.max(props.maxDistanceMm, ...props.point.map(Math.abs));
+  function search(side: number, reach: number): IImplicitRayRoot | null {
+    return firstImplicitRayRoot(
+      (at: number): IImplicitRayRead => {
+        const { value, gradient, hessian }: Field = props.field(
+          place(side * at),
         );
-        const value: Field = props.field(position);
-        trials.push({
-          offsetMm: candidate,
-          insideDomain: true,
-          level: value.value,
-          directionalDerivative: AutoMovieGeometrySolidVector.dot(
-            value.gradient,
-            direction,
-          ),
-        });
-        if (Math.abs(value.value - target) < Math.abs(residual)) {
-          offset = candidate;
-          point = position;
-          jet = value;
-          accepted = true;
-          break;
-        }
-      }
-      if (!accepted) fail("no-decreasing-step-in-domain");
-    }
-    if (!converged && Math.abs(jet.value - target) > tolerance)
-      fail("bounded-iterations-exhausted");
+        return {
+          value: value - props.target.value,
+          slope: side * AutoMovieGeometrySolidVector.dot(gradient, direction),
+          bend: AutoMovieGeometrySolidVector.dot(direction, [
+            AutoMovieGeometrySolidVector.dot(hessian[0]!, direction),
+            AutoMovieGeometrySolidVector.dot(hessian[1]!, direction),
+            AutoMovieGeometrySolidVector.dot(hessian[2]!, direction),
+          ]),
+          noise:
+            64 *
+            Number.EPSILON *
+            Math.max(Math.abs(value), Math.abs(props.target.value)),
+        };
+      },
+      reach,
+      props.maxCurvature,
+      resolution,
+    );
   }
+  function place(offset: number): AutoMovieVector3Tuple {
+    return add64(props.point, scale64(direction, offset));
+  }
+  const ahead: IImplicitRayRoot | null = search(1, props.maxDistanceMm);
+  const behind: IImplicitRayRoot | null =
+    ahead?.at === 0 ? null : search(-1, ahead?.at ?? props.maxDistanceMm);
+  const root: IImplicitRayRoot | null = behind ?? ahead;
+  if (root === null) return fail("no-crossing-in-domain", null);
+  const offset: number = root === behind ? -root.at : root.at;
+  if (root.touching) return fail("level-touched-without-crossing", offset);
+  const point: AutoMovieVector3Tuple = place(offset);
+  const jet: Field = props.field(point);
   const denominator: number = AutoMovieGeometrySolidVector.dot(
     jet.gradient,
     direction,
   );
-  if (Math.abs(denominator) <= 1e-12) fail("singular-final-jet-direction");
   const partials: AutoMovieVector3Tuple[] = props.partials.map(
     (p: AutoMovieVector3Tuple, axis: number): AutoMovieVector3Tuple =>
       add64(
@@ -165,21 +138,19 @@ export function evaluateImplicitProjection64(
     offsetMm: offset,
     residual: jet.value - props.target.value,
     directionalDerivative: denominator,
+    proven: props.maxCurvature !== undefined,
   };
 
   /**
-   * Throw the failed continuation before the caller rejects geometry.
+   * Throw the failed search before the caller rejects geometry.
    *
-   * Ray samples use the declared domain and never pick replacement roots;
-   * sampling cannot certify a polynomial's attainable range.
+   * Ray samples use the declared domain and never pick replacement roots.
    */
-  function fail(reason: string): never {
+  function fail(reason: string, touched: number | null): never {
     const raySamples: IEvaluateImplicitProjection64RaySample[] = [];
     for (let i: number = 0; i <= 16; ++i) {
       const distance: number = props.maxDistanceMm * (i / 8 - 1);
-      const value: Field = props.field(
-        add64(props.point, scale64(direction, distance)),
-      );
+      const value: Field = props.field(place(distance));
       raySamples.push({
         offsetMm: distance,
         level: value.value,
@@ -190,8 +161,8 @@ export function evaluateImplicitProjection64(
       });
     }
     throw new Error(
-      `Implicit continuation failure ${JSON.stringify({
-      schema: "implicit-continuation-failure-v1",
+      `Implicit projection failure ${JSON.stringify({
+      schema: "implicit-projection-failure-v2",
       reason,
       seedPointMm: props.point,
       seedPartialsMm: props.partials,
@@ -200,23 +171,12 @@ export function evaluateImplicitProjection64(
       initialLevel: initial,
       targetLevel: props.target.value,
       targetPartials: props.target.partials,
-      stage: currentStage,
-      iteration: currentIteration,
-      stageTargetLevel: currentTarget,
-      pointMm: point,
-      offsetMm: offset,
-      level: jet.value,
-      gradientPerMm: jet.gradient,
-      directionalDerivative: AutoMovieGeometrySolidVector.dot(
-        jet.gradient,
-        direction,
-      ),
-      stageResidual: jet.value - currentTarget,
-      finalResidual: jet.value - props.target.value,
-      trials,
+      touchedOffsetMm: touched,
       raySamples,
       qualification:
-        "Bounded samples and one failed local continuation; no global root existence or absence certificate",
+        props.maxCurvature === undefined
+          ? "No bound on the second derivative was stated, so a crossing may exist"
+          : "No crossing exists on the ray within the stated bound on the second derivative",
     })}`,
     );
   }

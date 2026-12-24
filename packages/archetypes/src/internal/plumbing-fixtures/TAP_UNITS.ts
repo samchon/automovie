@@ -10,5 +10,11 @@ export const TAP_UNITS: Readonly<
   diameter: "m",
   reach: "m",
   outlet: "m",
+  spoutDiameter: "m",
+  leverWidth: "m",
+  leverHeight: "m",
+  leverDepth: "m",
+  turn: "degrees",
+  lift: "degrees",
   mass: "kg",
 };

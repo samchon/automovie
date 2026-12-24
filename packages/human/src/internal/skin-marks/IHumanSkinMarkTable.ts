@@ -43,6 +43,9 @@ export interface IHumanSkinMarkTable {
   /** Radius per mark on the rest surface, millimetres. */
   readonly radiusMm: Float64Array;
 
+  /** Share of the field's contrast per mark, in `(0, 1]`. */
+  readonly share: Float32Array;
+
   /**
    * The centre of one mark as a skin point: the same weights of the posed
    * corners place it on the drawn surface under any pose and expression.

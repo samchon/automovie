@@ -14,10 +14,11 @@ export namespace AutoMovieArchetypeClimbingRope {
    * hovering helicopter's boom.
    *
    * It hangs above the origin along `+Y`, its anchor `anchor` metres up and its
-   * free end `length` below that, with no slack allowed below the floor. `line` is the rope's middle on its axis, its `+X`
-   * along the rope pointing up to the anchor, with the rope's length and
-   * radius: a climber grips and locks the feet anywhere along it, and a swinger
-   * hangs from it about the anchor.
+   * free end `length` below that. What of a longer rope does not hang lies on the
+   * floor toward `+Z`. `line` is the middle of the hanging rope on its axis, its
+   * `+X` along the rope pointing up to the anchor, with the hanging length and
+   * the radius: a climber grips and locks the feet anywhere along it. A rope that
+   * ends above the floor swings about its anchor by `swing` and `sway`.
    *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
@@ -34,16 +35,20 @@ export namespace AutoMovieArchetypeClimbingRope {
   }
 
   /**
-   * The affordance ids: `line`, the rope's middle on its axis, `+X` up the
-   * rope.
+   * The affordance ids:
+   *
+   * - `line`: the hanging rope's middle on its axis, `+X` up the rope.
+   * - `swing`: the hinge at the anchor about `X`, positive as the end goes toward
+   *   `-Z`, degrees; only on a rope that ends above the floor.
+   * - `sway`: the hinge about `Z` at the same place, positive toward `+X`.
    */
-  export type Affordance = "line";
+  export type Affordance = "line" | "swing" | "sway";
 
   /**
    * The free dimensions, metres unless stated:
    *
    * - `anchor`: the anchor above the floor.
-   * - `length`: the rope below the anchor, at most the anchor's height.
+   * - `length`: the whole rope below the anchor.
    * - `diameter`: the rope's thickness.
    * - `mass`: the rope's, kilograms.
    */

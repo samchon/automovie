@@ -11,6 +11,7 @@ import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersis
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import type { IObserveLayerSettled } from "./IObserveLayerSettled";
 import { LIMIT_KINDS } from "./LIMIT_KINDS";
+import { nameFindingSubjects } from "./nameFindingSubjects";
 import { observeLayer } from "./observeLayer";
 
 /**
@@ -35,7 +36,7 @@ export function observePlacedSceneCollisions(
   const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
     ...props.limits,
   };
-  if (!Object.values(budget).every((n: number): boolean => n >= 0))
+  if (!Object.values(budget).every((n: number | null | undefined): boolean => n === null || n === undefined || n >= 0))
     throw new Error("Invalid placed collision clock or work limit");
   const layers: Set<string> = new Set();
   const stalePairs: Set<string> | undefined =
@@ -46,47 +47,53 @@ export function observePlacedSceneCollisions(
         "Placed collision layers need distinct nonempty identities",
       );
     layers.add(layer.id);
-    // Only settled samples supply a cache. Explicit replacement parts and
-    // ownership overrides retain their source's full collection semantics.
+    // Whether the layer's owner gave identities of its own: explicit
+    // replacement parts or ownership overrides.
+    let named: boolean = (layer.ownership?.size ?? 0) !== 0;
+    if (!named && layer.opaque !== undefined)
+      for (const parts of layer.opaque.values())
+        if (parts.length !== 0) {
+          named = true;
+          break;
+        }
+    // Only settled samples supply a cache. A layer with identities of its own
+    // retains its source's full collection semantics.
     if (cache !== undefined) {
       let world: IPersistentCollisionWorld | undefined = cache.worlds.get(
         layer.id,
       );
-      let replaced: boolean = false;
-      if (layer.opaque !== undefined)
-        for (const parts of layer.opaque.values())
-          if (parts.length !== 0) {
-            replaced = true;
-            break;
-          }
-      if (!layer.ownership?.size && !replaced) {
+      if (!named) {
         if (world === undefined || world.root !== layer.root ||
             !syncPersistentCollisionWorld(world, layer.opaque))
           world =
             createPersistentCollisionWorld(layer.root, layer.id, cache.readings, layer.opaque);
         cache.worlds.set(layer.id, world);
-        if (!world.unsupportedForPersistent) {
-          const observed: ReturnType<typeof observePersistentLayerCollisions> =
-            observePersistentLayerCollisions(world, props, layer);
-          for (const finding of observed.result.findings)
-            findings.push(finding);
-          for (const row of observed.result.coverage) coverage.push(row);
-          onSettled?.(observed.settled);
-          continue;
-        }
-      } else cache.worlds.delete(layer.id);
+        const observed: ReturnType<typeof observePersistentLayerCollisions> =
+          observePersistentLayerCollisions(world, props, layer);
+        for (const finding of observed.result.findings) findings.push(finding);
+        for (const row of observed.result.coverage) coverage.push(row);
+        onSettled?.(observed.settled);
+        continue;
+      }
+      cache.worlds.delete(layer.id);
     }
+    // Only this layer knows the identities its owner gave, so its findings are
+    // named here. Every other is named with the whole placed scene.
+    const own: IAutoMovieInspectionDiagnostics.IFinding[] = named
+      ? []
+      : findings;
     observeLayer(
       props,
       layer,
       budget,
-      findings,
+      own,
       coverage,
       collect,
       onSettled,
       pairCache,
       stalePairs,
     );
+    if (named) findings.push(...nameFindingSubjects(own, layer.root, layer));
   }
   if (stalePairs !== undefined && pairCache !== undefined)
     for (const key of stalePairs) pairCache.delete(key);
@@ -95,9 +102,9 @@ export function observePlacedSceneCollisions(
       if (!layers.has(id)) cache.worlds.delete(id);
   if (props.spent !== undefined)
     for (const kind of LIMIT_KINDS) {
-      const limit: number | undefined = props.limits[kind];
-      const left: number | undefined = budget[kind];
-      if (limit !== undefined && left !== undefined)
+      const limit: number | null | undefined = props.limits[kind];
+      const left: number | null | undefined = budget[kind];
+      if (typeof limit === "number" && typeof left === "number")
         props.spent[kind] = limit - left;
     }
   return { findings, coverage };

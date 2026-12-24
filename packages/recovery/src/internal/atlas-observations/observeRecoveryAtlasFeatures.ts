@@ -91,6 +91,7 @@ export function observeRecoveryAtlasFeatures(
       chart: null,
       proposedChart: failed.chart,
       sourceFaces: failed.sourceFaces,
+      code: failed.code,
       reason: `feature-preparation: ${failed.reason}`,
     });
   if (input.inventoryOnly) {
@@ -135,7 +136,6 @@ export function observeRecoveryAtlasFeatures(
         originalSourceContinuousDistanceBoundMm: null,
         diagnostics: prepared.diagnostics,
       },
-      externalBoundaryAuthorityQualified: false,
       outcomes,
     });
   if (prepared.unsupported.length || !prepared.charts.length) {

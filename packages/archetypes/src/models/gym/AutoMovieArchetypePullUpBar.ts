@@ -17,7 +17,9 @@ export namespace AutoMovieArchetypePullUpBar {
    *
    * It stands on the floor with the middle of its footprint at the origin, the
    * bar along `X`. `bar` is the bar's middle, on its axis, with `+Y` up: hands
-   * take it from below at any place along its length.
+   * take it from below at any place along its length. Each upright stands on a
+   * floor plate. The horizontal bar is held by four cables to the floor, and a
+   * gym's bar too when its cables are stated.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.
@@ -58,8 +60,16 @@ export namespace AutoMovieArchetypePullUpBar {
    * - `length`: the bar's, between its uprights.
    * - `diameter`: the bar's thickness.
    * - `mass`: kilograms.
+   * - `upright`: a post's radius.
+   * - `top`: the horizontal bar's upper edge above the floor, as the norm measures.
+   * - `plate`, `plateThickness`: the side and the thickness of a floor plate.
+   * - `guySpan`, `guyDepth`: between the floor anchors along the bar and across it.
+   * - `guyDiameter`: a cable's thickness.
    */
-  export type Dimension = "height" | "length" | "diameter" | "mass" | "upright";
+  export type Dimension =
+    | "height" | "length" | "diameter" | "mass" | "upright"
+    | "top" | "plate" | "plateThickness"
+    | "guySpan" | "guyDepth" | "guyDiameter";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -67,8 +77,10 @@ export namespace AutoMovieArchetypePullUpBar {
   > = PULL_UP_BAR_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind and its dimensions.
+   *
+   * The norm's measure holds for each size of a horizontal bar left out. Its
+   * height is stated by the bar's axis or by its upper edge.
    */
   export type IParams = Partial<Record<Dimension, number>> & {
     location: IAutoMovieCompilerLocation;
@@ -78,7 +90,8 @@ export namespace AutoMovieArchetypePullUpBar {
     mass: number;
   } & (
     | { kind: "gym"; height: number; length: number; diameter: number }
-    | { kind: "horizontalBar" }
+    | { kind: "horizontalBar"; height?: undefined }
+    | { kind: "horizontalBar"; height: number; top?: undefined }
   );
 
   /** The band of each free dimension, by kind. */

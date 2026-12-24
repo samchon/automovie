@@ -5,6 +5,10 @@ import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotion
  *
  * The composition binds the listed channel sets before sampling. It calls
  * `select` only when the writer contributes to the requested channels.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanPrimitiveSampledReads {
   /** Discriminant of a sampled channel set. */

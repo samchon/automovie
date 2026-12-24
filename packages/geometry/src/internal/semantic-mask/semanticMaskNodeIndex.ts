@@ -10,11 +10,7 @@ export function semanticMaskNodeIndex(
     string,
     IAutoMovieSemanticMaskEntry
   >();
-  for (const entry of mask.entries) {
+  for (const entry of mask.entries)
     for (const node of entry.nodes) index.set(node, entry);
-    // An instance set's viewer group carries the entry's own id as its name,
-    // so the same index resolves batched geometry without a second lookup.
-    if (entry.kind === "instance-set") index.set(entry.id, entry);
-  }
   return index;
 }

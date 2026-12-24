@@ -1,6 +1,5 @@
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionKinematicWindow,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -9,16 +8,13 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.props.test.ts",
-  line: 42,
-  column: 49,
-};
+const location = here();
 
 function anchor(id: string) {
   const affordance: IAutoMovieAffordance = {

@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { ROCK_BANDS } from "./ROCK_BANDS";
+import { ROCK_COLOR } from "./ROCK_COLOR";
 import { ROCK_UNITS } from "./ROCK_UNITS";
 
 /** Declare a loose stone. */
@@ -23,15 +25,15 @@ export function createRockArchetype(
         kind: {
           value: kind,
           options: {
-            cobble: { bands: ROCK_BANDS.cobble },
-            boulder: { bands: ROCK_BANDS.boulder },
+            cobble: { choices: { source: specimenChoice(params.source, ROCK_BANDS.cobble, ROCK_UNITS) } },
+            boulder: { choices: { source: specimenChoice(params.source, ROCK_BANDS.boulder, ROCK_UNITS) } },
           },
         },
         form: { value: form, options: { ball: {}, irregular: {} } },
       },
     },
     parts: [{
-      id: "stone", color: "#7d7a74", surface: "stone",
+      id: "stone", color: params.color ?? ROCK_COLOR, surface: "stone",
       shape: params.form === "ball"
         ? { type: "sphere", radius }
         : { type: "stone", diameter, seed: params.outline },

@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -9,14 +8,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanGuard } from "./AutoMovieMotionHumanGuard";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -39,7 +35,7 @@ const LONE: IAutoMovieMotionHumanVariation.IRange = {
   novice: 0.45,
   elite: 0.3,
   unit: "s",
-  source: { type: "provisional", missing: "a case input, not a law" },
+  source: { type: "derived", formula: "the two ends that this test states", from: [] },
 };
 const SAME: IAutoMovieMotionHumanVariation.IRange = { ...LONE, key: "guard.test.same", novice: 0.6, elite: 0.5 };
 const ALTERNATING: IAutoMovieMotionHumanVariation.IRange = { ...LONE, key: "guard.test.alternating", novice: 0.4, elite: 0.35 };

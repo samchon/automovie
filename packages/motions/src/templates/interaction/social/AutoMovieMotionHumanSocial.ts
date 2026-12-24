@@ -1,15 +1,18 @@
 import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanHandShape,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanSocial,
   IAutoMovieMotionHumanTemplateParams,
   IAutoMovieMotionHumanTrace,
@@ -17,9 +20,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { besides } from "../../../internal/gesture/besides";
+import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
+import { handPhrase } from "../../../internal/gesture/handPhrase";
+import { emblemDigits } from "../../../internal/hand/emblemDigits";
+import { FOLDED_FINGER } from "../../../internal/hand/FOLDED_FINGER";
+import { signRound } from "../../../internal/play/signRound";
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { jumpPlay } from "../../../internal/play/jumpPlay";
 import { modifyPlay } from "../../../internal/play/modifyPlay";
-import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { faceShown } from "../../../internal/social-act/faceShown";
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { linkedWalk } from "../../../internal/social-act/linkedWalk";
@@ -29,21 +38,33 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanJumping as Jumping } from "../../locomotion/walking/AutoMovieMotionHumanJumping";
+import type { AutoMovieMotionHumanJumping as Jumping } from "../../locomotion/walking/AutoMovieMotionHumanJumping";
+import { AutoMovieMotionHumanPlay } from "../../performance/play/AutoMovieMotionHumanPlay";
 import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanRepeat } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
+import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanSpeech } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanSpeech";
 
 type Operand = contactPlay.Operand;
-type Play = contactPlay.Play;
 type Role = contactPlay.Role;
 type Timing = contactPlay.Timing;
 type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
+/** Flexion, abduction and twist of one joint. */
+type Angles = NonNullable<IAutoMovieMotionHumanPose.Angles["leftUpperArm"]>;
 type Digits = readonly IAutoMovieMotionHumanHand.ISequenceDigit[];
 const { clock, roles, sequence: contactSequence } = contactPlay;
 const { other } = AutoMovieMotionHumanSide;
 
 type Actor = Omit<Role, "role">;
-type Pair = readonly [Play, Play];
+type Pair = readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay];
 type Five = Omit<Touch.IFive, "kind" | "role">;
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -65,17 +86,22 @@ export namespace AutoMovieMotionHumanSocial {
     line?: IAutoMovieMotionSpeechLine;
   }
 
+  /** Authored bend of every finger joint of the hollow hand beside a whispering mouth. */
+  const SHIELD_CURL_DEGREES = 12;
+
   /** Bring the mouth to the partner's ear and keep the authored speaking gap. */
-  export function whisper(props: IWhisper): Play {
+  export function whisper(props: IWhisper): IAutoMovieMotionHumanPlay {
     const { ear, line, partner, shield } = props;
-    const play: Play = { ...Touch.kiss({
+    const play: IAutoMovieMotionHumanPlay = { ...Touch.kiss({
       ...props, target: place(sided("ear", ear), partner),
     }), name: "whisper" };
     const parts: Operand[] = [];
     if (shield !== undefined) {
       const medial = shield === "left" ? -1 : 1;
-      // The palm stands a hand breadth beside the mouth, facing it, fingers up.
-      parts.push(handGoal({
+      // The palm stands a hand breadth beside the mouth, facing it, fingers up and hollowed.
+      parts.push(AutoMovieMotionHumanHand.shape({
+        side: shield, shape: "flat", curl: SHIELD_CURL_DEGREES, start: "start", end: "end",
+      }), handGoal({
         side: shield, surface: "palm", align: "frame", start: "ready", end: "relax",
         target: {
           type: "proportional", of: place("mouth"), axes: "heading",
@@ -85,7 +111,7 @@ export namespace AutoMovieMotionHumanSocial {
       }));
     }
     if (line !== undefined)
-      parts.push({ type: "speak", props: { start: "ready", speech: line } });
+      parts.push(AutoMovieMotionHumanSpeech.speak({ start: "ready", speech: line }));
     return parts.length === 0 ? play : adding(play, parts);
   }
 
@@ -95,15 +121,15 @@ export namespace AutoMovieMotionHumanSocial {
     angle: number;
     /** The side the head tips to, and by how many degrees. */
     tilt: { toward: AutoMovieHumanSide; degrees: number };
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactPlay("whisperListen", props, [
-      { type: "trunkLean", props: {
+      AutoMovieMotionHumanTrunk.lean({
         toward: { type: "target", target: props.toward }, angle: props.angle,
         start: "start", end: "end",
-      } },
-      { type: "lookTilt", props: {
+      }),
+      AutoMovieMotionHumanLook.tilt({
         roll: props.tilt.degrees, toward: props.tilt.toward, start: "start", end: "end",
-      } },
+      }),
     ], "ready", "relax");
   }
 
@@ -151,25 +177,25 @@ export namespace AutoMovieMotionHumanSocial {
   );
 
   /** Follow the partner's cheek until release, then the other cheek when asked. */
-  export function cheekKiss(props: ICheekKiss): Play {
+  export function cheekKiss(props: ICheekKiss): IAutoMovieMotionHumanPlay {
     const { cheek, crossSeconds } = props;
     return kissing("cheekKiss", props, sided("cheek", cheek), crossSeconds === undefined
       ? undefined : { site: sided("cheek", other(cheek)), seconds: crossSeconds });
   }
 
   /** Follow the forehead until release. */
-  export function foreheadKiss(props: IKiss): Play {
+  export function foreheadKiss(props: IKiss): IAutoMovieMotionHumanPlay {
     return kissing("foreheadKiss", props, "forehead");
   }
 
   /** Follow the partner's mouth until release. */
-  export function lipKiss(props: IKiss): Play {
+  export function lipKiss(props: IKiss): IAutoMovieMotionHumanPlay {
     return kissing("lipKiss", props, "mouth");
   }
 
   function kissing(
     name: string, props: IKiss, site: string, second?: { site: string; seconds: number },
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const { partner, style } = props;
     if (style === undefined)
       return { ...Touch.kiss({ ...props, target: place(site, partner) }), name };
@@ -181,9 +207,9 @@ export namespace AutoMovieMotionHumanSocial {
     if (second !== undefined)
       parts.push(mouthAt(second.site, partner, "leave", "again", "relax", "end"));
     if (style.tiltDegrees !== undefined)
-      parts.push({ type: "lookTilt", props: {
+      parts.push(AutoMovieMotionHumanLook.tilt({
         roll: style.tiltDegrees, toward: "left", start: "start", end: "end",
-      } });
+      }));
     if (style.framing !== undefined)
       for (const side of SIDES)
         parts.push(handGoal({
@@ -212,13 +238,13 @@ export namespace AutoMovieMotionHumanSocial {
   function mouthAt(
     site: string, partner: string, start: string, time: string, holdEnd: string, end: string,
   ): Operand {
-    return { type: "trunkHead", props: {
+    return AutoMovieMotionHumanTrunk.head({
       goal: {
         effector: { type: "head", point: "mouth" }, target: place(site, partner),
         track: "live", align: "contact",
       },
       start, time, holdEnd, end, lean: true,
-    } };
+    });
   }
 
   /** Authored nod of a face that receives a kiss, degrees; the chin comes up. */
@@ -230,7 +256,7 @@ export namespace AutoMovieMotionHumanSocial {
     blinkLeadSeconds: number;
     /** Pitch of the head, degrees, negative for a raised chin. */
     chinDegrees: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactSequence("receiveKiss", clock(props, [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "closing", length: props.blinkLeadSeconds, fixed: true },
@@ -240,9 +266,9 @@ export namespace AutoMovieMotionHumanSocial {
       faceShown("closedEyes", { eyeBlinkLeft: 1, eyeBlinkRight: 1 }, {
         onset: "closing", hold: "ready", offset: "relax", end: "end",
       }),
-      { type: "add", props: {
+      AutoMovieMotionHumanPose.add({
         angles: { head: [props.chinDegrees, 0, 0] }, start: "start", end: "end",
-      } },
+      }),
     ], "ready");
   }
 
@@ -296,18 +322,18 @@ export namespace AutoMovieMotionHumanSocial {
           target: meeting.frames[role]!, align: "frame" as const,
         },
       });
-      return { type: "reachArm", props: {
+      return AutoMovieMotionHumanReach.arm({
         side: hand, back: "end", stages: [at("taken", "closing", low), at("closing", "relax", high)],
-      } };
+      });
     }
     return [
       contactSequence("handKiss", phases, [
         joined("kisser"), closedEyes(props.style.pucker),
         mouthAt(sided("handBack", side), offerer.performer, "taken", "ready", "relax", "end"),
-        { type: "trunkLean", props: {
+        AutoMovieMotionHumanTrunk.lean({
           toward: { type: "heading", azimuth: 0 }, angle: props.bowDegrees, share: "hips",
           start: "taken", end: "end",
-        } },
+        }),
       ], "ready", { role: "kisser", participants }),
       contactSequence("handKiss", phases, [joined("offerer")], "ready",
         { role: "offerer", participants }),
@@ -326,26 +352,28 @@ export namespace AutoMovieMotionHumanSocial {
     | { away: IAutoMovieMotionFrameTarget; liftMetres?: never }
     | { away?: never; liftMetres: number }
   ) & {
+    /** Pats spread evenly over `hold`. */
+    count: number;
     /** The hand closes on the shoulder once after the last pat; no squeeze when absent. */
     squeeze?: { curlDegrees: number; seconds: number };
     /** Degrees the head dips in one warm nod; no nod when absent. */
     nodDegrees?: number;
   };
 
-  /** Two palm strokes to the shoulder and back to clear of it. */
-  export function shoulderPat(props: IPat): Play {
-    const { side, target, squeeze, nodDegrees, delay } = props;
+  /** Palm strokes to the shoulder and back to clear of it. */
+  export function shoulderPat(props: IPat): IAutoMovieMotionHumanPlay {
+    const { side, target, count, squeeze, nodDegrees, delay } = props;
     const parts = strokes({
-      side, surface: "palm", target, count: 2, cycleSeconds: props.hold / 2,
+      side, surface: "palm", target, count,
       to: props.liftMetres === undefined ? { target: props.away }
         : { target, offset: lifted(props.liftMetres) },
       start: "ready", end: squeeze === undefined ? "strokeEnd" : "squeeze", stay: "strokeEnd",
       ...(delay === undefined ? {} : { delay }),
     });
     if (squeeze !== undefined)
-      parts.push({ type: "handShape", props: {
+      parts.push(AutoMovieMotionHumanHand.shape({
         side, shape: "relaxed", curl: squeeze.curlDegrees, start: "squeeze", end: "strokeEnd",
-      } });
+      }));
     if (nodDegrees !== undefined) parts.push(nod(nodDegrees, "ready", "strokeEnd"));
     return contactSequence("shoulderPat", clock(props, [
       { name: "approach", length: props.approach, fixed: true, event: false },
@@ -384,7 +412,7 @@ export namespace AutoMovieMotionHumanSocial {
     target: IAutoMovieMotionFrameTarget;
     rub: IRub;
     leanDegrees: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactSequence("backRub", clock(props, [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "rub", length: props.rub.seconds, fixed: true },
@@ -403,21 +431,54 @@ export namespace AutoMovieMotionHumanSocial {
     seconds: number;
   }
 
-  /** The fingers of each hand hold, authored flexion of the three joints in degrees. */
+  /** How the fingers of a hand lie that is joined to another one. */
+  export type IHoldFingers =
+    /** They close round the other hand until they meet it. */
+    | { type: "wrapped" }
+    /** They lie between those of the other hand; `outermost` has its index finger on the thumbs' side. */
+    | { type: "interlaced"; outermost: "first" | "second" }
+    /** They hang at rest and hold nothing: the palms alone meet. */
+    | { type: "loose" }
+    /** They keep authored angles. */
+    | { type: "posed"; digits: Digits };
+
+  /** Fingers that keep authored angles and press and ease from them. */
+  export interface IPulsedFingers {
+    type: "pulsed";
+    digits: Digits;
+    accent: IHandAccent;
+  }
+
+  /**
+   * Fingers that lie round another hand, authored flexion of the three joints in degrees.
+   *
+   * @todo The compiler lacks a grip whose force rises and falls over a window. It then
+   *   replaces these angles and those of `HAND_ACCENTS`: the fingers close until they meet
+   *   the other hand, and an accent states the force of its press.
+   */
+  const ROUND_HAND = [
+    finger("thumb", 20, 15, 10), finger("index", 45, 40, 15), finger("middle", 45, 40, 15),
+    finger("ring", 50, 45, 15), finger("little", 50, 45, 15),
+  ] as const satisfies Digits;
+
+  /**
+   * Fingers that lie between those of another hand and press on it, authored flexion of the
+   * three joints and spread in degrees. {@link HAND_HOLDS} states laced fingers that only hold.
+   *
+   * @todo The compiler lacks a grip whose force rises and falls over a window. The joining
+   *   `interlaced` with that force then replaces these angles.
+   */
+  export const LACED_DIGITS = [
+    finger("thumb", 20, 15, 10), finger("index", 60, 45, 20, 8), finger("middle", 60, 45, 20, 8),
+    finger("ring", 60, 45, 20, 8), finger("little", 60, 45, 20, 8),
+  ] as const satisfies Digits;
+
+  /** The fingers of each hand hold. */
   export const HAND_HOLDS = {
-    palmToPalm: [
-      finger("thumb", 20, 15, 10), finger("index", 45, 40, 15), finger("middle", 45, 40, 15),
-      finger("ring", 50, 45, 15), finger("little", 50, 45, 15),
-    ],
-    interlacedFingers: [
-      finger("thumb", 20, 15, 10), finger("index", 60, 45, 20, 8), finger("middle", 60, 45, 20, 8),
-      finger("ring", 60, 45, 20, 8), finger("little", 60, 45, 20, 8),
-    ],
-    looseFingers: [
-      finger("thumb", 5, 5, 5), finger("index", 15, 20, 10), finger("middle", 25, 30, 15),
-      finger("ring", 40, 45, 20), finger("little", 45, 50, 20),
-    ],
-  } as const;
+    palmToPalm: { type: "wrapped" },
+    interlacedFingers: { type: "interlaced", outermost: "first" },
+    looseFingers: { type: "loose" },
+  } as const satisfies Record<string, IHoldFingers>;
 
   /** Authored finger accents of joined hands. */
   export const HAND_ACCENTS = {
@@ -444,10 +505,10 @@ export namespace AutoMovieMotionHumanSocial {
     on: "palm" | "handBack";
     accent: IHandAccent;
     nodDegrees: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { side, partner } = props;
     const target = place(sided(props.on, props.hand), partner);
-    const pulse = pulsing(side, HAND_HOLDS.palmToPalm, props.accent, "taken", "relax");
+    const pulse = pulsing(side, ROUND_HAND, props.accent, "taken", "relax");
     return contactSequence("handSqueeze", clock(props, [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "taken", length: props.hold, fixed: true },
@@ -463,21 +524,21 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /** One fingertip sweep from the selected site. */
-  export function flickOff(props: IPress & { to: IAutoMovieMotionFrameTarget }): Play {
+  export function flickOff(props: IPress & { to: IAutoMovieMotionFrameTarget }): IAutoMovieMotionHumanPlay {
     const { side, target, delay } = props;
     const effector = { type: "hand" as const, side, surface: "indexPad" as const };
     return { ...Touch.touch({ ...props, hands: [{
       side, target, surface: "indexPad",
       ...(delay === undefined ? {} : { delay }),
       repeat: {
-        count: 1, cycleSeconds: props.hold,
+        count: 1,
         stroke: { type: "between", from: { effector, target }, to: { effector, target: props.to } },
       },
     }] }), name: "flickOff" };
   }
 
   /** Rest the palm on the moving target. */
-  export function comfort(props: IPress): Play {
+  export function comfort(props: IPress): IAutoMovieMotionHumanPlay {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm",
       freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
@@ -485,8 +546,13 @@ export namespace AutoMovieMotionHumanSocial {
     }] }), name: "comfort" };
   }
 
-  /** Sustain a flat palm for the authored press interval. */
-  export function firmPress(props: IPress): Play {
+  /**
+   * Sustain a flat palm for the authored press interval.
+   *
+   * @todo The compiler lacks the force of a touch on another body. The press then states its
+   *   newtons, and the lean of the one and the give of the other follow from them.
+   */
+  export function firmPress(props: IPress): IAutoMovieMotionHumanPlay {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm", shape: "flat",
       freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
@@ -495,12 +561,12 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /** One participant in a closed-fist greeting. */
-  export function fistBump(props: Five & Pick<Touch.IFive, "role">): Play {
+  export function fistBump(props: Five & Pick<Touch.IFive, "role">): IAutoMovieMotionHumanPlay {
     return Touch.highFive({ ...props, kind: "fistBump" });
   }
 
   /** One participant in the low palm meeting. */
-  export function lowFive(props: Five & Pick<Touch.IFive, "role">): Play {
+  export function lowFive(props: Five & Pick<Touch.IFive, "role">): IAutoMovieMotionHumanPlay {
     return Touch.highFive({ ...props, kind: "lowFive" });
   }
 
@@ -509,21 +575,31 @@ export namespace AutoMovieMotionHumanSocial {
     bounces: number;
     /** Metres each bounce travels. */
     amplitudeMetres: number;
-    /** Seconds the thumbs rest on one another. */
+    /** Seconds the thumbs take to come together after the bounces. */
     stampSeconds: number;
+    /** Seconds the thumbs rest on one another. */
+    pressSeconds: number;
+    /** The hooked little finger over a closed hand. */
+    hook: Digits;
   }
+
+  /**
+   * The hooked little finger over a closed hand, authored flexion in degrees.
+   *
+   * @todo The compiler lacks a hand goal that reads the fingers of a closure: it fits the wrist
+   *   to the pad of the open finger and bends that finger afterwards. The joining `hooked` of
+   *   the little fingers in `handClose` then replaces all angles but the thumb's.
+   */
+  export const PINKY_HOOK = [
+    finger("thumb", 5, 5, 5), finger("index", ...FOLDED_FINGER), finger("middle", ...FOLDED_FINGER),
+    finger("ring", ...FOLDED_FINGER), finger("little", 35, 55, 45),
+  ] as const satisfies Digits;
 
   /** Authored choice of the promise's hold and seal. */
   export const PINKY_PROMISE = {
     hold: 1.2,
-    seal: { bounces: 2, amplitudeMetres: 0.03, stampSeconds: 0.35 },
+    seal: { bounces: 2, amplitudeMetres: 0.03, stampSeconds: 0.35, pressSeconds: 0.35, hook: PINKY_HOOK },
   } as const;
-
-  /** The hooked little finger over a closed hand, authored flexion in degrees. */
-  const PINKY_HOOK = [
-    finger("thumb", 5, 5, 5), finger("index", 85, 95, 50), finger("middle", 85, 95, 50),
-    finger("ring", 85, 95, 50), finger("little", 35, 55, 45),
-  ];
 
   /**
    * One role of a pinky promise. The initiator holds the hooked little finger out
@@ -532,7 +608,7 @@ export namespace AutoMovieMotionHumanSocial {
    */
   export function pinkyPromise(props: Timing & Pick<Touch.IFive, "role" | "participants"> & {
     seal: IPinkySeal;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { seal, role, participants } = props;
     const [initiator, responder] = participants;
     const leads = role === "initiator";
@@ -554,37 +630,36 @@ export namespace AutoMovieMotionHumanSocial {
             side, surface: "littlePad", align: "contact", target: hooked, touch: true,
             start: "meet", end: "rebound",
           }),
-      { type: "handSequence", props: {
+      AutoMovieMotionHumanHand.sequence({
         side, start: "start", back: "end", keys: [
-          { time: "meet", digits: PINKY_HOOK },
-          { time: "stamp", digits: PINKY_HOOK },
-          { time: "pressed", digits: leads ? PINKY_HOOK : [
-            ...PINKY_HOOK.filter(({ digit }) => digit !== "thumb"),
+          { time: "meet", digits: seal.hook },
+          { time: "stamp", digits: seal.hook },
+          { time: "pressed", digits: leads ? seal.hook : [
+            ...seal.hook.filter(({ digit }) => digit !== "thumb"),
             {
               type: "contact", digit: "thumbPad",
               target: place(sided("thumbPad", initiator.side), initiator.performer),
             },
           ] },
-          { time: "rebound", digits: PINKY_HOOK },
+          { time: "rebound", digits: seal.hook },
         ],
-      } },
+      }),
     ];
     if (leads)
-      parts.push({ type: "of", props: {
-        effector, count: seal.bounces, cycleSeconds: props.hold / seal.bounces,
-        start: "meet", end: "stamp",
+      parts.push(AutoMovieMotionHumanRepeat.of({
+        effector, count: seal.bounces, start: "meet", end: "stamp",
         stroke: {
           type: "between", from: { effector, target: offered },
           to: { effector, target: {
             ...offered, y: { metres: -seal.amplitudeMetres },
           } },
         },
-      } });
+      }));
     return contactSequence("pinkyPromise", clock(props, [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "meet", length: props.hold, fixed: true },
       { name: "stamp", length: seal.stampSeconds, fixed: true },
-      { name: "pressed", length: seal.stampSeconds, fixed: true },
+      { name: "pressed", length: seal.pressSeconds, fixed: true },
       { name: "rebound", length: props.withdraw, fixed: true },
     ]), parts, "meet", { role, participants });
   }
@@ -602,18 +677,35 @@ export namespace AutoMovieMotionHumanSocial {
     ];
   }
 
+  /** Two people of a toast, with their glasses, the width of their meeting and where it is. */
+  export type IToastPair = Omit<Five, keyof Timing>;
+
+  /**
+   * Any number of pairs meet their glasses at one second, each pair at a place of its own.
+   * The plays follow the pairs in order, and the roles are `guest1`, `guest2` and so on.
+   */
+  export function toastAll(props: Timing & {
+    pairs: readonly [IToastPair, ...IToastPair[]];
+  }): readonly IAutoMovieMotionHumanPlay[] {
+    return toasting("toastAll", props, props.pairs, (index) => `guest${index + 1}`);
+  }
+
   /** The two pairs have independent meeting geometry on one four-role clock. */
   export function toastOfFour(props: Timing & {
-    first: Omit<Five, keyof Timing>; second: Omit<Five, keyof Timing>;
-  }): readonly Play[] {
-    const first = toast({ ...props, ...props.first });
-    const second = toast({ ...props, ...props.second });
-    const rows = [...props.first.participants, ...props.second.participants];
+    first: IToastPair; second: IToastPair;
+  }): readonly IAutoMovieMotionHumanPlay[] {
     const names = ["host", "guest", "third", "fourth"] as const;
-    const participants = rows.map(({ performer, action }, index) => ({ performer, action, role: names[index]! }));
-    return [...first, ...second].map((play, index) =>
-      contactPlay("toastOfFour", props, play.binding!.groups!.contact!, "meet", "rebound",
-        { role: names[index]!, participants }));
+    return toasting("toastOfFour", props, [props.first, props.second], (index) => names[index]!);
+  }
+
+  function toasting(
+    name: string, timing: Timing, pairs: readonly IToastPair[], roleOf: (index: number) => string,
+  ): readonly IAutoMovieMotionHumanPlay[] {
+    const participants = pairs.flatMap((pair) => [...pair.participants])
+      .map(({ performer, action }, index) => ({ performer, action, role: roleOf(index) }));
+    return pairs.flatMap((pair) => [...toast({ ...timing, ...pair })]).map((play, index) =>
+      contactPlay(name, timing, play.binding!.groups!.contact!, "meet", "rebound",
+        { role: roleOf(index), participants }));
   }
 
   export interface IDuet extends Timing {
@@ -640,8 +732,8 @@ export namespace AutoMovieMotionHumanSocial {
     chestGapMetres?: number;
     /** Degrees each leans to the other from the hips; upright when absent. */
     leanDegrees?: number;
-    /** Pats of each first arm during the hold; none when absent. */
-    pats?: { count: number; cycleSeconds: number; liftMetres: number };
+    /** Pats of each first arm spread evenly over the hold; none when absent. */
+    pats?: { count: number; liftMetres: number };
     /** The first partner's rubbing palm, instead of resting it; none when absent. */
     rub?: { side: AutoMovieHumanSide; path: IAutoMovieMotionHumanTrace.IPath };
     /** Side to side rocking of the pair; none when absent. */
@@ -674,13 +766,14 @@ export namespace AutoMovieMotionHumanSocial {
     },
     reluctant: {
       hold: 1.1, chestGapMetres: 0.15, leanDegrees: 14,
-      pats: { count: 2, cycleSeconds: 0.45, liftMetres: 0.04 },
+      pats: { count: 2, liftMetres: 0.04 },
     },
     comforting: {
       hold: 3.3, chestGapMetres: 0.03, headSide: "left", sway: { degrees: 4, count: 2 },
       arms: {
         first: [{ side: "right", on: "headBack", along: "shoulderLeft" }, { side: "left", on: "upperBack" }],
-        second: [{ side: "right", on: "lowerBack" }, { side: "left", on: "lowerBack" }],
+        // One palm at each side of the back: two on one place would lie in each other.
+        second: [{ side: "right", on: "kidneyLeft" }, { side: "left", on: "kidneyRight" }],
       },
       rub: { side: "left", path: BACK_RUBS.circular.path },
     },
@@ -691,24 +784,34 @@ export namespace AutoMovieMotionHumanSocial {
     steps?: Record<"first" | "second", IAutoMovieMotionHumanBase.IRoute>;
   };
 
+  /** Both palms on the partner's back, the right one higher. */
+  const BACK_PALMS = [
+    { side: "right", on: "upperBack" }, { side: "left", on: "lowerBack" },
+  ] as const satisfies readonly [IHugArm, IHugArm];
+
   /** Both partners reach across each other's back. */
   export function hug(props: IHug): Pair {
-    return embrace(props, "hug");
+    return embrace("hug", {
+      ...props, arms: props.arms ?? { first: BACK_PALMS, second: BACK_PALMS },
+    });
   }
 
-  /** Each right palm rests on the opposite left shoulder. */
-  export function shoulderClasp(props: IDuet): Pair {
-    return embrace(props, "shoulderClasp");
+  /** Each palm rests on the partner's opposite shoulder, a right one on the left shoulder. */
+  export function shoulderClasp(props: IDuet & {
+    /** The hand each lays on the other. */
+    side: AutoMovieHumanSide;
+  }): Pair {
+    const { side, ...duet } = props;
+    const arms: readonly [IHugArm] = [{ side, on: side === "right" ? "shoulderLeft" : "shoulderRight" }];
+    return embrace("shoulderClasp", { ...duet, arms: { first: arms, second: arms } });
   }
 
-  function embrace(props: IHug, name: "hug" | "shoulderClasp"): Pair {
+  function embrace(name: string, props: IHug & Required<Pick<IHug, "arms">>): Pair {
     const participants = roles({ first: props.first, second: props.second });
     const delay = props.delay === undefined ? {} : { delay: props.delay };
     const { pats, steps, sway } = props;
-    function rolePlay(role: "first" | "second", entity: string): Play {
-      const arms: readonly IHugArm[] = name === "shoulderClasp"
-        ? [{ side: "right", on: "shoulderLeft" }]
-        : props.arms?.[role] ?? [{ side: "right", on: "upperBack" }, { side: "left", on: "lowerBack" }];
+    function rolePlay(role: "first" | "second", entity: string): IAutoMovieMotionHumanPlay {
+      const arms: readonly IHugArm[] = props.arms[role];
       const rub = role === "first" ? props.rub : undefined;
       const parts: Operand[] = [];
       for (const [index, { side, on }] of arms.entries()) {
@@ -716,7 +819,7 @@ export namespace AutoMovieMotionHumanSocial {
         if (rub?.side === side) parts.push(rubbing(side, target, rub.path, "ready", "relax"));
         else if (pats !== undefined && index === 0)
           parts.push(...strokes({
-            side, surface: "palm", target, count: pats.count, cycleSeconds: pats.cycleSeconds,
+            side, surface: "palm", target, count: pats.count,
             to: { target, offset: lifted(pats.liftMetres) }, start: "ready", end: "relax",
             stay: "relax", ...delay,
           }));
@@ -738,15 +841,15 @@ export namespace AutoMovieMotionHumanSocial {
           start: "ready", end: "relax",
         }));
       if (props.leanDegrees !== undefined)
-        parts.push({ type: "trunkLean", props: {
+        parts.push(AutoMovieMotionHumanTrunk.lean({
           toward: { type: "target", target: place("sternum", entity) }, angle: props.leanDegrees,
           share: "hips", start: "start", end: "end",
-        } });
+        }));
       if (sway !== undefined)
-        parts.push({ type: "add", props: {
+        parts.push(AutoMovieMotionHumanPose.add({
           angles: { spine: [0, role === "first" ? sway.degrees : -sway.degrees, 0] },
           repeat: { count: sway.count, opposite: true }, start: "ready", end: "relax",
-        } });
+        }));
       if (props.headSide !== undefined) {
         // Each head passes the other on its own side, cheek to shoulder.
         const far = other(props.headSide);
@@ -759,22 +862,158 @@ export namespace AutoMovieMotionHumanSocial {
     return [rolePlay("first", props.second.performer), rolePlay("second", props.first.performer)];
   }
 
-  /** Three synchronized fist strokes precede the reveal. */
-  export function rockPaperScissors(props: IDuet & {
-    strokes: readonly [IAutoMovieMotionHumanRepeat.IStroke, IAutoMovieMotionHumanRepeat.IStroke];
-  }): Pair {
-    const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
-    function shake(role: string, stroke: IAutoMovieMotionHumanRepeat.IStroke): Play {
-      return contactPlay("rockPaperScissors", props, [
-        { type: "handShape", props: { side: "right", shape: "fist", start: "start", end: "reveal" } },
-        { type: "of", props: {
-          stroke, count: 3, cycleSeconds: props.hold / 3, start: "shake", end: "reveal",
-          effector: { type: "hand", side: "right", surface: "fist" },
-        } },
-      ], "shake", "reveal", { role, participants });
-    }
-    return [shake("first", props.strokes[0]), shake("second", props.strokes[1])];
+  /** One player of {@link rockPaperScissors}. */
+  export type IPlayer = Actor & Pick<signRound.IProps, "side" | "sign" | "fist" | "signs">;
+
+  /** The parameters of {@link rockPaperScissors}. Both players share everything but hand, sign and its shape. */
+  export interface IRound
+    extends Pick<signRound.IProps, "pumps" | "raised" | "lowered" | "anvil">, IAutoMovieMotionHumanTemplateParams {
+    readonly first: IPlayer;
+    readonly second: IPlayer;
+
+    /** The faces once each player has seen both signs; none when absent. */
+    readonly faces?: Readonly<Record<"win" | "lose" | "tie", IAutoMovieExpressionRecipe>>;
+
+    readonly seconds: IRound.ISeconds;
   }
+
+  /** Companion types of {@link IRound}. */
+  export namespace IRound {
+    export interface ISeconds {
+      /**
+       * To the raised fist.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly raise: number;
+
+      /**
+       * Of a fist on its way down.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly down: number;
+
+      /**
+       * Of a fist on its way up again.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly up: number;
+
+      /**
+       * Of the last way down, on which the sign opens.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly show: number;
+
+      /**
+       * The eyes are on the other's hand.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly glance: number;
+
+      /**
+       * The eyes and the face go to the other.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly react: number;
+
+      /**
+       * The sign stays up after that.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly hold: number;
+
+      /**
+       * Until the hands are back.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly withdraw: number;
+    }
+  }
+
+  /**
+   * Play a round of rock, paper, scissors: the fists pump together and open into the two
+   * signs at one instant.
+   *
+   * Both signs are there at `reveal`. The eyes go to the other's hand then, and at `seen`
+   * to the other's face, where the outcome shows.
+   *
+   * @param props The players with their signs, the pumps, the places of the hands, the
+   *   faces and the times.
+   * @returns The two plays, first and second.
+   */
+  export function rockPaperScissors(props: IRound): Pair {
+    const { first, second, faces, manner, seconds, ...round } = props;
+    const participants = roles({
+      first: { performer: first.performer, action: first.action }, second: { performer: second.performer, action: second.action },
+    });
+    function rolePlay(role: "first" | "second", player: IPlayer, partner: IPlayer): IAutoMovieMotionHumanPlay {
+      const { performer: _, action: __, ...hand } = player;
+      const { sign } = hand;
+      const { clock, operations } = handPhrase({
+        beats: [
+          ...signRound({ ...round, ...hand, seconds }),
+          { name: "seen", approach: seconds.glance, hands: [] },
+          { name: "reacted", approach: seconds.react, hold: seconds.hold, hands: [] },
+        ],
+        retract: seconds.withdraw,
+        ...(manner === undefined ? {} : { manner }),
+      });
+      const outcome = sign === partner.sign ? "tie" : BEATEN[sign] === partner.sign ? "win" : "lose";
+      return contactSequence("rockPaperScissors", clock, [
+        ...operations,
+        AutoMovieMotionHumanLook.at<string>({
+          target: place(sided("palm", partner.side), partner.performer), recruit: "head", start: "reveal", end: "seen",
+        }),
+        ...besides({
+          start: "seen", reached: "reacted", leave: "reactedLeave",
+          gaze: { target: place("noseBridge", partner.performer), recruit: "head" },
+          ...(faces === undefined ? {} : { face: faces[outcome] }),
+        }),
+      ], "reveal", { role, participants });
+    }
+    return [rolePlay("first", first, second), rolePlay("second", second, first)];
+  }
+
+  /** What each sign beats. */
+  const BEATEN = { rock: "scissors", scissors: "paper", paper: "rock" } as const;
+
+  const { SIGN_ROUND } = AutoMovieMotionHumanPlay;
+
+  const ROUND = {
+    ...SIGN_ROUND,
+    faces: { win: GESTURE_FACES.grin, lose: GESTURE_FACES.wincing, tie: GESTURE_FACES.sly },
+    seconds: { ...SIGN_ROUND.seconds, glance: 0.45, react: 0.3, withdraw: 0.7 },
+  } as const;
+
+  /** Rounds in the free air and on the palm of the other hand. The numbers are authored choices. */
+  export const ROUNDS = {
+    open: ROUND,
+
+    /**
+     * The palm of the other hand crosses under the fist, whose palm lies half a hand breadth
+     * over its lower edge.
+     */
+    onPalm: {
+      ...ROUND,
+      raised: { ...SIGN_ROUND.raised, out: 0.1, up: 0, ahead: 0.95 },
+      lowered: {
+        out: 0.1, ahead: 0.95,
+        from: { frame: {
+          type: "proportional", of: { type: "link", link: "chest" }, axes: "heading",
+          y: { shares: { forearm: -0.45, handBreadth: 0.5 } },
+        } },
+      },
+      anvil: { out: -0.1, up: -0.45, ahead: 0.95, fingers: { x: -1, y: 0, z: 0.4 }, palm: { x: 0, y: 1, z: 0 } },
+    },
+  } as const satisfies Record<string, Omit<IRound, "first" | "second">>;
 
   /** Seconds from go at which the clasp reaches each authored sway extreme. */
   export interface IReversal {
@@ -785,6 +1024,8 @@ export namespace AutoMovieMotionHumanSocial {
   export type IBout = IAutoMovieMotionHumanSocial.IArmWrestle & {
     first: Actor;
     second: Actor;
+    /** The arm both wrestle with. */
+    side: AutoMovieHumanSide;
   } & (
     | { sway: 0; reversals: readonly [] }
     | { reversals: readonly [IReversal, ...IReversal[]] }
@@ -796,12 +1037,13 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /** The arm stays planted from set until the end of the pin. */
-  export function armWrestleRole(props: IBout, role: "first" | "second"): Play {
+  export function armWrestleRole(props: IBout, role: "first" | "second"): IAutoMovieMotionHumanPlay {
+    const { side } = props;
     const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
     const meeting: IAutoMovieMotionHumanMeeting.IShareArmWrestle = {
       kind: "armWrestle", over: props.table, surface: props.surface,
       elbows: { first: props.pads?.one ?? props.surface, second: props.pads?.other ?? props.surface },
-      roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: "right" })),
+      roles: participants.map((row) => ({ name: row.role, subject: row.performer, side })),
     };
     const palm = { type: "meeting", meeting, role } as const;
     const first = { ...palm, role: "first", contact: "elbow" } as const;
@@ -814,89 +1056,98 @@ export namespace AutoMovieMotionHumanSocial {
     const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [reach("set", palm, "go")];
     let previous = 0;
     let phase = "go";
+    // Every second of the struggle counts from go, so a phase is what the one before leaves.
+    const since = (second: number) =>
+      ({ type: "split", of: second, lead: previous, take: "rest", exact: true }) as const;
     for (const [i, reversal] of props.reversals.entries()) {
-      phases.push({ name: phase, length: reversal.second - previous, fixed: true });
+      phases.push({ name: phase, length: since(reversal.second), fixed: true });
       phase = "sway" + (i + 1);
-      stages.push(reach(phase, turn(reversal.toward === "one" ? -props.sway : props.sway)));
+      stages.push(reach(phase, tilt(reversal.toward, props.sway)));
       previous = reversal.second;
     }
     phases.push(
-      { name: phase, length: struggle - previous, fixed: true },
+      { name: phase, length: since(struggle), fixed: true },
       { name: "turn", length: press, fixed: true },
       { name: "pin", length: hold, fixed: true },
       { name: "relax", length: recover, fixed: true },
     );
     stages.push(reach("turn", palm),
-      reach("pin", turn(props.winner === "one" ? -props.pin : props.pin), "relax"));
+      reach("pin", tilt(props.winner, props.pin), "relax"));
     return contactSequence("armWrestle", { phases }, [
-      { type: "reachArm", props: {
-        side: "right", back: "end", stages,
+      AutoMovieMotionHumanReach.arm({
+        side, back: "end", stages,
         brace: {
           start: "set", end: "relax",
           goal: {
-            effector: { type: "elbow", side: "right" },
+            effector: { type: "elbow", side },
             target: role === "first" ? first : second, align: "frame",
           },
         },
-      } },
+      }),
       Meeting.clasp({
         partner: role === "first" ? props.second.performer : props.first.performer,
-        side: "right", start: "set", end: "relax",
+        side, start: "set", end: "relax",
       }),
     ], "set", { role, participants });
 
-    function turn(degrees: number): IAutoMovieMotionFrameTarget {
-      return { type: "turn", of: palm, from: first, to: second, degrees };
+    /** The clasp tips the way the leading palm presses, which is the other way for left hands. */
+    function tilt(toward: "one" | "other", degrees: number): IAutoMovieMotionFrameTarget {
+      const back = (toward === "one") === (side === "right");
+      return { type: "turn", of: palm, from: first, to: second, degrees: back ? -degrees : degrees };
     }
 
     function reach(start: string, target: IAutoMovieMotionFrameTarget, end?: string):
       IAutoMovieMotionHumanReach.IStage<string> {
       return {
         type: "goal", start, ...(end === undefined ? {} : { end }), touch: true,
-        goal: { effector: { type: "hand", side: "right", surface: "palm" }, target, align: "frame" },
+        goal: { effector: { type: "hand", side, surface: "palm" }, target, align: "frame" },
       };
     }
   }
 
   /** Pump the shared clasp without prescribing the thumb contest. */
-  export function thumbWrestle(props: IDuet & { width: number; amplitude: number; count: number; pumpSeconds: number }): Pair {
+  export function thumbWrestle(props: IDuet & {
+    /** The hand both wrestle with. */
+    side: AutoMovieHumanSide;
+    width: number; amplitude: number; count: number; pumpSeconds: number;
+  }): Pair {
+    const { side } = props;
     const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
     const meeting = Meeting.share({
       kind: "handshake", width: props.width, dwell: props.hold,
       placement: { height: "waist", facing: "medial" },
-      roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: "right" })),
+      roles: participants.map((row) => ({ name: row.role, subject: row.performer, side })),
     });
-    function pump(role: string, partner: string): Play {
-      return contactSequence("thumbWrestle", {
-        phases: [
-          { name: "approach", length: props.approach, event: false, fixed: true },
-          { name: "clasp", length: props.pumpSeconds, fixed: true },
-          { name: "shakeEnd", length: props.hold - props.pumpSeconds, still: true, fixed: true },
-          { name: "release", length: props.withdraw, fixed: true },
-        ],
-      }, [
-        { type: "reachArm", props: {
-          side: "right", back: "end", stages: [{
+    const pumped = { type: "split", of: props.hold, lead: props.pumpSeconds, exact: true } as const;
+    function pump(role: string, partner: string): IAutoMovieMotionHumanPlay {
+      return contactSequence("thumbWrestle", clock(props, [
+        { name: "approach", length: props.approach, event: false, fixed: true },
+        { name: "clasp", length: { ...pumped, take: "lead" }, fixed: true },
+        { name: "shakeEnd", length: { ...pumped, take: "rest" }, still: true, fixed: true },
+        { name: "release", length: props.withdraw, fixed: true },
+      ]), [
+        AutoMovieMotionHumanReach.arm({
+          side, back: "end", stages: [{
             type: "goal", start: "clasp", end: "release", touch: true,
             goal: {
-              effector: { type: "hand", side: "right", surface: "palm" },
+              effector: { type: "hand", side, surface: "palm" },
               target: meeting.frames[role]!, align: "frame",
             },
           }],
-        } },
-        Meeting.clasp({ partner, side: "right", start: "clasp", end: "release" }),
-        { type: "of", props: {
+        }),
+        Meeting.clasp({ partner, side, start: "clasp", end: "release" }),
+        AutoMovieMotionHumanRepeat.of({
           stroke: { type: "meeting", meeting, amplitude: props.amplitude },
-          effector: { type: "hand", side: "right", surface: "palm" },
-          count: props.count, cycleSeconds: props.pumpSeconds / props.count, start: "clasp", end: "shakeEnd",
-        } },
+          effector: { type: "hand", side, surface: "palm" },
+          count: props.count, start: "clasp", end: "shakeEnd",
+        }),
       ], "clasp", { role, participants });
     }
     return [pump("first", props.second.performer), pump("second", props.first.performer)];
   }
 
   /** Each bearer and the borne person read the same load keys. */
-  export function carry(props: Group.ICarry): readonly Play[] {
+  export function carry(props: Group.ICarry): readonly IAutoMovieMotionHumanPlay[] {
     return [
       Group.bearing(props, "bearer"), Group.borne(props),
       ...(props.partners.second === undefined ? [] : [Group.bearing(props, "second")]),
@@ -921,12 +1172,17 @@ export namespace AutoMovieMotionHumanSocial {
           postures: Record<"gathered" | "standing",
             IAutoMovieMotionHumanBase.ISupportKey<string>["posture"]>;
         };
-    /** The helper's counterweight: metres the hips sink and degrees the body leans away. */
-    counter: { crouchMetres: number; leanDegrees: number };
+    /** The helper's counterweight: degrees the knees bend and the body leans away. */
+    counter: { kneeDegrees: number; leanDegrees: number };
   }
 
-  /** Authored counterweight of a helper who pulls a grown person up. */
-  export const HELP_COUNTER = { crouchMetres: 0.12, leanDegrees: 10 } as const;
+  /**
+   * Authored counterweight of a helper who pulls a grown person up.
+   *
+   * @todo The compiler lacks the load of a grip on another body. The lean and the bend then
+   *   follow from the weight that the grip takes over, and the helped person rises by it.
+   */
+  export const HELP_COUNTER = { kneeDegrees: 60, leanDegrees: 10 } as const;
 
   /** Authored postures of a person helped off the floor: a deep squat, then upright. */
   export const HELP_POSTURES = {
@@ -946,21 +1202,21 @@ export namespace AutoMovieMotionHumanSocial {
       ]),
       { name: "standing", length: props.withdraw, fixed: true },
     ]);
-    const grips = (partner: string): Operand => ({ type: "gripOn", props: {
+    const grips = (partner: string): Operand => AutoMovieMotionHumanGrip.on({
       side, start: "start", time: "clasp", release: "standing", back: "end",
       target: place(sided("palm", side), partner),
-    } });
+    });
     return [
       contactSequence("helpUp", phases, [
         grips(props.helped.performer),
-        { type: "trunkCrouch", props: {
-          depth: counter.crouchMetres, pitch: 0, start: "start", end: "standing",
+        AutoMovieMotionHumanTrunk.crouch({
+          depth: { type: "knee", degrees: counter.kneeDegrees }, pitch: 0, start: "start", end: "standing",
           rise: { start: "start", end: "clasp" }, fall: { start: "clasp", end: "standing" },
-        } },
-        { type: "trunkLean", props: {
+        }),
+        AutoMovieMotionHumanTrunk.lean({
           toward: { type: "heading", azimuth: 180 }, angle: counter.leanDegrees, share: "ankles",
           start: "clasp", end: "standing",
-        } },
+        }),
       ], "clasp", { role: "helper", participants }),
       contactSequence("helpUp", phases, [
         from.type === "seat"
@@ -1002,19 +1258,21 @@ export namespace AutoMovieMotionHumanSocial {
   } as const satisfies Record<AutoMovieHumanSide, IWalkSites>;
 
   /** The helped person leads both helpers on one clock. */
-  export function supportWalk(props: IWalk): readonly [Play, Play, Play] {
+  export function supportWalk(
+    props: IWalk,
+  ): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
     return [supportedWalk(props), supportingWalk(props, "helper"), supportingWalk(props, "second")];
   }
 
   /** Rest each arm on a separate helper while walking on the entered support. */
-  export function supportedWalk(props: IWalk): Play {
+  export function supportedWalk(props: IWalk): IAutoMovieMotionHumanPlay {
     return ledWalk(props, helpersOf(props), roles({
       helped: props.helped, helper: props.helper, second: props.second,
     }));
   }
 
   /** Follow the helped person's steps, gripping the wrist and supporting the back. */
-  export function supportingWalk(props: IWalk, role: "helper" | "second"): Play {
+  export function supportingWalk(props: IWalk, role: "helper" | "second"): IAutoMovieMotionHumanPlay {
     return followedWalk(props, helpersOf(props)[role === "helper" ? 0 : 1], roles({
       helped: props.helped, helper: props.helper, second: props.second,
     }));
@@ -1051,7 +1309,7 @@ export namespace AutoMovieMotionHumanSocial {
 
   function ledWalk(
     props: Timing & Pick<IWalk, "route">, helpers: readonly IHelper[], participants: readonly Role[],
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return contactPlay("supportWalk", props, [
       AutoMovieMotionHumanBase.travel({ ...props.route, start: "walk", end: "release" }),
       ...helpers.map(({ performer, side, sites }): Operand => Meeting.link({
@@ -1064,7 +1322,7 @@ export namespace AutoMovieMotionHumanSocial {
 
   function followedWalk(
     props: Timing & Pick<IWalk, "helped">, helper: IHelper, participants: readonly Role[],
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const { role, side, sites } = helper;
     const { performer, action } = props.helped;
     return contactPlay("supportWalk", props, [Meeting.link({
@@ -1079,45 +1337,51 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   export interface IHandHold extends Timing {
-    /** `first` gives the right hand and `second` the left, side by side. */
     first: Actor;
     second: Actor;
-    /** The fingers of both hands; `HAND_HOLDS` states three. */
-    fingers: Digits;
+    /** The hand `first` gives; `second`, who stands at that side, gives the other one. */
+    side: AutoMovieHumanSide;
+    /** The fingers of both hands; `HAND_HOLDS` states three. A pulse comes after the hold. */
+    fingers: IHoldFingers | IPulsedFingers;
     /** Where the two hands meet, metres across. */
     width: number;
-    /** A squeeze or a thumb stroke after the hold; none when absent. */
-    accent?: IHandAccent;
   }
 
   /** Two people standing side by side join hands. */
   export function handHold(props: IHandHold): Pair {
     const participants = roles({ first: props.first, second: props.second });
+    const given = { first: props.side, second: other(props.side) };
     const meeting = Meeting.share({
       kind: "handshake", width: props.width, dwell: props.hold,
       placement: { height: "waist", facing: "medial" },
       roles: [
-        { name: "first", subject: props.first.performer, side: "right" },
-        { name: "second", subject: props.second.performer, side: "left" },
+        { name: "first", subject: props.first.performer, side: given.first },
+        { name: "second", subject: props.second.performer, side: given.second },
       ],
     });
-    function join(role: "first" | "second"): Play {
-      const side = role === "first" ? "right" : "left";
-      const pulse = pulsing(side, props.fingers, props.accent, "joined", "relax");
+    function join(role: "first" | "second"): IAutoMovieMotionHumanPlay {
+      const side = given[role];
+      const { phases, held } = joinedFingers({
+        role, fingers: props.fingers, from: "joined", to: "relax",
+        hands: {
+          first: { performer: props.first.performer, side: given.first },
+          second: { performer: props.second.performer, side: given.second },
+        },
+      });
       return contactSequence("handHold", clock(props, [
         { name: "approach", length: props.approach, fixed: true, event: false },
         { name: "joined", length: props.hold, fixed: true },
-        ...pulse.phases,
+        ...phases,
         { name: "relax", length: props.withdraw, fixed: true },
       ]), [
-        { type: "reachArm", props: { side, back: "end", stages: [{
+        AutoMovieMotionHumanReach.arm({ side, back: "end", stages: [{
           type: "goal", start: "joined", end: "relax", touch: true,
           goal: {
             effector: { type: "hand", side, surface: "palm" },
             target: meeting.frames[role]!, align: "frame",
           },
-        }] } },
-        pulse.fingers,
+        }] }),
+        held,
       ], "joined", { role, participants });
     }
     return [join("first"), join("second")];
@@ -1130,7 +1394,7 @@ export namespace AutoMovieMotionHumanSocial {
     route: IAutoMovieMotionHumanBase.IRoute;
     /** The leader's hand; the follower walks at that side and gives the other one. */
     side: AutoMovieHumanSide;
-    fingers: Digits;
+    fingers: IHoldFingers;
   }
 
   /** Authored share of the usual arm swing left to a couple walking hand in hand. */
@@ -1150,8 +1414,18 @@ export namespace AutoMovieMotionHumanSocial {
         kind: "grip", effector: { type: "hand", side: given, surface: "grip" },
         on: place(sided("palm", side), lead.performer),
       }],
-      leading: [heldFingers(side, props.fingers)], following: [heldFingers(given, props.fingers)],
+      leading: [walkingFingers("first")],
+      following: [walkingFingers("second")],
     });
+    function walkingFingers(role: "first" | "second"): Operand {
+      return joinedFingers({
+        role, fingers: props.fingers, from: "walk", to: "release",
+        hands: {
+          first: { performer: lead.performer, side },
+          second: { performer: follow.performer, side: given },
+        },
+      }).held;
+    }
   }
 
   export interface IArmInArmWalk extends Timing {
@@ -1191,39 +1465,50 @@ export namespace AutoMovieMotionHumanSocial {
     supporter: Actor;
     /** The supporter's shoulder the head rests on; the rester is at that side. */
     shoulder: AutoMovieHumanSide;
-    /** Degrees the rester's trunk leans to the supporter and the head rolls on. */
-    lean: { trunkDegrees: number; headDegrees: number };
+    /**
+     * Degrees the rester's trunk leans to the supporter and the head rolls on, beyond what
+     * the cheek needs to come to the shoulder; none when absent.
+     */
+    lean?: { trunkDegrees: number; headDegrees: number };
+    /** Degrees the supporter's shoulder sinks under the head. */
+    giveDegrees: number;
     /** The supporter's arm goes around the rester's far shoulder. */
     armAround: boolean;
     /** The supporter's head comes to rest on the rester's. */
     supporterHeadRest: boolean;
   }
 
-  /** Authored hold in seconds and lean in degrees of a head at rest. */
-  export const HEAD_ON_SHOULDER = {
-    hold: 4, lean: { trunkDegrees: 11, headDegrees: 20 },
-  } as const;
+  /** Authored hold in seconds and give in degrees of a head at rest. */
+  export const HEAD_ON_SHOULDER = { hold: 4, giveDegrees: 3 } as const;
 
-  /** One leans over and rests the head on the other's shoulder, which gives a little. */
+  /**
+   * One rests the head on the other's shoulder, which gives a little.
+   *
+   * The spine and the neck bend as far as the cheek needs. A taller rester sinks into the
+   * knees and a shorter one comes up on the toes.
+   */
   export function headOnShoulder(props: IHeadOnShoulder): Pair {
     const { rester, supporter, shoulder, lean } = props;
     const participants = roles({ rester, supporter });
     // The rester's body leans to its own other side, where the supporter is.
     const toward = other(shoulder);
     const resting: Operand[] = [
-      { type: "trunkLean", props: {
-        toward: { type: "heading", azimuth: toward === "left" ? 90 : -90 },
-        angle: lean.trunkDegrees, share: "spine", start: "start", end: "end",
-      } },
-      { type: "lookTilt", props: {
-        roll: lean.headDegrees, toward, start: "start", end: "end",
-      } },
-      headRest(toward, place(sided("shoulder", shoulder), supporter.performer)),
+      headRest(toward, place(sided("shoulder", shoulder), supporter.performer), ["lower", "rise"]),
     ];
-    const supporting: Operand[] = [{ type: "add", props: {
-      angles: { [shoulder === "left" ? "leftShoulder" : "rightShoulder"]: [0, -3, 0] },
+    if (lean !== undefined)
+      resting.push(
+        AutoMovieMotionHumanTrunk.lean({
+          toward: { type: "heading", azimuth: toward === "left" ? 90 : -90 },
+          angle: lean.trunkDegrees, share: "spine", start: "start", end: "end",
+        }),
+        AutoMovieMotionHumanLook.tilt({
+          roll: lean.headDegrees, toward, start: "start", end: "end",
+        }),
+      );
+    const supporting: Operand[] = [AutoMovieMotionHumanPose.add({
+      angles: { [shoulder === "left" ? "leftShoulder" : "rightShoulder"]: [0, -props.giveDegrees, 0] },
       start: "ready", end: "end",
-    } }];
+    })];
     if (props.armAround)
       supporting.push(handGoal({
         side: shoulder, surface: "palm", align: "contact", touch: true,
@@ -1240,7 +1525,7 @@ export namespace AutoMovieMotionHumanSocial {
     ];
   }
 
-  /** What the right hands do in one beat of a secret handshake. */
+  /** What the two hands do in one beat of a secret handshake. */
   export type IHandBeat =
     /** Palms or fists meet in the middle. */
     | {
@@ -1248,42 +1533,49 @@ export namespace AutoMovieMotionHumanSocial {
         surface: "palm" | "fist";
         placement: IAutoMovieMotionHumanMeeting.ISharePlacement;
       }
-    /** The first holds the hand out and the second taps its back with the back of the hand. */
-    | { type: "backs" }
+    /** The first holds the hand out, and the second's hand taps a place of the first on that side. */
+    | {
+        type: "tap";
+        surface: IAutoMovieMotionHumanHand.Surface;
+        on: "handBack" | "palm" | "wrist" | "forearm" | "elbow" | "upperArm" | "shoulder" | "chest" | "hip";
+      }
     /** The bent elbows touch. */
     | { type: "elbows" }
-    /** The fingers leave one shape for another, `seconds` after the beat. */
-    | { type: "fingers"; from: Digits; to: Digits; seconds: number };
+    /** The fingers leave one shape, or an emblem, for another, `seconds` after the beat. */
+    | {
+        type: "fingers";
+        from: Digits | IAutoMovieMotionHumanHandShape.Emblem;
+        to: Digits;
+        seconds: number;
+      };
 
   /** Authored beats. A greeting's energy is its `manner`. */
   export const HAND_BEATS = {
     highFive: {
-      type: "meet", kind: "highFive", surface: "palm", placement: { height: "eye", facing: "partner" },
+      type: "meet", kind: "highFive", surface: "palm", placement: Touch.FIVE_PLACEMENTS.highFive,
     },
     lowFive: {
-      type: "meet", kind: "lowFive", surface: "palm", placement: { height: "hip", facing: "up" },
+      type: "meet", kind: "lowFive", surface: "palm", placement: Touch.FIVE_PLACEMENTS.lowFive,
     },
     fistBump: {
-      type: "meet", kind: "fistBump", surface: "fist",
-      placement: { height: "chest", facing: "up", roll: "down" },
+      type: "meet", kind: "fistBump", surface: "fist", placement: Touch.FIVE_PLACEMENTS.fistBump,
     },
     dap: {
       type: "meet", kind: "handshake", surface: "palm", placement: { height: "chest", facing: "medial" },
     },
-    backhandSlap: { type: "backs" },
+    backhandSlap: { type: "tap", surface: "handBack", on: "handBack" },
     elbowBump: { type: "elbows" },
-    /** The middle finger slides off the thumb into the palm. */
+    /** The pad of the middle finger slides off the thumb's into the palm. */
     fingerSnap: {
-      type: "fingers", seconds: 0.08,
-      from: [finger("thumb", 30, 35, 20), finger("index", 25, 30, 15), finger("middle", 55, 45, 20)],
+      type: "fingers", seconds: 0.08, from: "snap",
       to: [finger("thumb", 30, 35, 20), finger("index", 25, 30, 15), finger("middle", 85, 80, 40)],
     },
     /** The fist springs open after a bump. */
     explode: {
       type: "fingers", seconds: 0.2,
       from: [
-        finger("thumb", 40, 45, 40), finger("index", 85, 95, 50), finger("middle", 85, 95, 50),
-        finger("ring", 85, 95, 50), finger("little", 85, 95, 50),
+        finger("thumb", 40, 45, 40), finger("index", ...FOLDED_FINGER), finger("middle", ...FOLDED_FINGER),
+        finger("ring", ...FOLDED_FINGER), finger("little", ...FOLDED_FINGER),
       ],
       to: [
         finger("thumb", 0, 0, 0), finger("index", 0, 5, 0, 12), finger("middle", 0, 5, 0, 12),
@@ -1295,15 +1587,17 @@ export namespace AutoMovieMotionHumanSocial {
   export interface ISecretHandshake extends Omit<Timing, "hold"> {
     first: Actor;
     second: Actor;
-    /** Ordered beats of the right hands, each with its seconds. */
+    /** The hand both use. */
+    side: AutoMovieHumanSide;
+    /** Ordered beats of these hands, each with its seconds. */
     beats: readonly { beat: IHandBeat; seconds: number }[];
     /** Meeting width, metres. */
     width: number;
   }
 
-  /** A sequence of beats of the right hands, one running into the next. */
+  /** A sequence of beats of one hand of each, one running into the next. */
   export function secretHandshake(props: ISecretHandshake): Pair {
-    const { first, second } = props;
+    const { first, second, side } = props;
     const participants = roles({ first, second });
     const beats = props.beats.map((row, i) => ({
       ...row, start: `beat${i + 1}`, end: i + 1 === props.beats.length ? "relax" : `beat${i + 2}`,
@@ -1319,9 +1613,9 @@ export namespace AutoMovieMotionHumanSocial {
     ]);
     const shares = beats.map(({ beat, seconds }) => beat.type !== "meet" ? undefined : Meeting.share({
       kind: beat.kind, width: props.width, dwell: seconds, placement: beat.placement,
-      roles: participants.map((p) => ({ name: p.role, subject: p.performer, side: "right" })),
+      roles: participants.map((p) => ({ name: p.role, subject: p.performer, side })),
     }));
-    function play(role: "first" | "second"): Play {
+    function play(role: "first" | "second"): IAutoMovieMotionHumanPlay {
       const partner = role === "first" ? second.performer : first.performer;
       const extra: Operand[] = [];
       const stages = beats.map(({ beat, start, end }, i): IAutoMovieMotionHumanReach.IStage<string> => {
@@ -1330,44 +1624,57 @@ export namespace AutoMovieMotionHumanSocial {
           align: "contact" | "frame", touch: boolean,
         ): IAutoMovieMotionHumanReach.IStage<string> => ({
           type: "goal", start, end, ...(touch ? { touch: true } : {}),
-          goal: { effector: { type: "hand", side: "right", surface }, target, align },
+          goal: { effector: { type: "hand", side, surface }, target, align },
         });
-        const free = { type: "place", name: "carry", side: "right" } as const;
+        const free = { type: "place", name: "carry", side } as const;
         if (beat.type === "meet") return at(beat.surface, shares[i]!.frames[role]!, "frame", true);
-        if (beat.type === "backs")
+        if (beat.type === "tap")
           return role === "first" ? at("palm", free, "frame", false)
-            : at("handBack", place("handBackRight", partner), "contact", true);
+            : at(beat.surface, place(sided(beat.on, side), partner), "contact", true);
         if (beat.type === "elbows") {
           extra.push(Meeting.link({
             role: "lead", partner, start, end, holds: [{
-              kind: "bear", effector: { type: "elbow", side: "right" }, on: place("elbowRight", partner),
+              kind: "bear", effector: { type: "elbow", side }, on: place(sided("elbow", side), partner),
             }],
           }));
-          return at("palm", place("chestLeft"), "contact", true);
+          return at("palm", place(sided("chest", other(side))), "contact", true);
         }
         const opened = beats[i + 1];
-        extra.push({ type: "handSequence", props: {
-          side: "right", start: i === 0 ? "start" : beats[i - 1]!.start,
+        const from = typeof beat.from === "string" ? emblemDigits(side, beat.from) : beat.from;
+        extra.push(AutoMovieMotionHumanHand.sequence({
+          side, start: i === 0 ? "start" : beats[i - 1]!.start,
           back: opened === undefined ? "end" : opened.end, keys: [
-            { time: start, digits: beat.from }, { time: `${start}Open`, digits: beat.from },
+            { time: start, digits: from }, { time: `${start}Open`, digits: from },
             { time: end, digits: beat.to },
           ],
-        } });
+        }));
         return at("palm", free, "frame", false);
       });
       return contactSequence("secretHandshake", phases, [
-        { type: "reachArm", props: { side: "right", back: "end", stages } }, ...extra,
+        AutoMovieMotionHumanReach.arm({ side, back: "end", stages }), ...extra,
       ], "beat1", { role, participants });
     }
     return [play("first"), play("second")];
   }
 
+  /** Pats that last as long as their own count takes. */
+  export interface IPats {
+    /** Pats, one after the other. */
+    count: number;
+    /** Seconds from one pat to the next. */
+    cycleSeconds: number;
+    /** Metres the palm lifts between them. */
+    liftMetres: number;
+  }
+
   export interface IDap extends Omit<Timing, "hold"> {
     first: Actor;
     second: Actor;
+    /** The hand both slap and grasp with; the other one pats. */
+    side: AutoMovieHumanSide;
     beats: { slap: number; grasp: number; pull: number };
     /** Pats of the free hand on the back, one after the other. */
-    pats: { count: number; cycleSeconds: number; liftMetres: number };
+    pats: IPats;
     width: number;
     leanDegrees: number;
   }
@@ -1377,42 +1684,43 @@ export namespace AutoMovieMotionHumanSocial {
    * the two chests while the free hand pats the back.
    */
   export function dap(props: IDap): Pair {
-    const { pats } = props;
+    const { pats, side } = props;
+    const shoulder = sided("shoulder", side);
     const participants = roles({ first: props.first, second: props.second });
     const meeting = Meeting.share({
       kind: "handshake", width: props.width, dwell: props.beats.grasp,
       placement: { height: "chest", facing: "medial" },
-      roles: participants.map((p) => ({ name: p.role, subject: p.performer, side: "right" })),
+      roles: participants.map((p) => ({ name: p.role, subject: p.performer, side })),
     });
-    function greet(role: "first" | "second", partner: string): Play {
+    function greet(role: "first" | "second", partner: string): IAutoMovieMotionHumanPlay {
       const back = place("upperBack", partner);
       return contactSequence("dap", clock(props, [
         { name: "approach", length: props.approach, fixed: true, event: false },
         { name: "slap", length: props.beats.slap, fixed: true },
         { name: "grasp", length: props.beats.grasp, fixed: true },
         { name: "pull", length: props.beats.pull, fixed: true },
-        { name: "pat", length: pats.count * pats.cycleSeconds, fixed: true },
+        { name: "pat", length: patting(pats), fixed: true },
         { name: "relax", length: props.withdraw, fixed: true },
       ]), [
-        { type: "reachArm", props: { side: "right", back: "end", stages: [{
+        AutoMovieMotionHumanReach.arm({ side, back: "end", stages: [{
           type: "goal", start: "slap", end: "relax", touch: true,
           goal: {
-            effector: { type: "hand", side: "right", surface: "palm" },
+            effector: { type: "hand", side, surface: "palm" },
             target: meeting.frames[role]!, align: "frame",
           },
-        }] } },
-        Meeting.clasp({ partner, side: "right", start: "grasp", end: "relax" }),
-        { type: "trunkLean", props: {
+        }] }),
+        Meeting.clasp({ partner, side, start: "grasp", end: "relax" }),
+        AutoMovieMotionHumanTrunk.lean({
           toward: { type: "target", target: back }, angle: props.leanDegrees, share: "hips",
           start: "pull", end: "end",
-        } },
+        }),
         AutoMovieMotionHumanBase.nestle({
-          partner, region: "shoulderRight", partnerRegion: "shoulderRight", gap: 0,
+          partner, region: shoulder, partnerRegion: shoulder, gap: 0,
           start: "pat", end: "relax",
         }),
         ...strokes({
-          side: "left", surface: "palm", target: back, count: pats.count,
-          cycleSeconds: pats.cycleSeconds, to: { target: back, offset: lifted(pats.liftMetres) },
+          side: other(side), surface: "palm", target: back, count: pats.count,
+          to: { target: back, offset: lifted(pats.liftMetres) },
           start: "pat", end: "relax", stay: "relax",
         }),
       ], "slap", { role, participants });
@@ -1420,56 +1728,81 @@ export namespace AutoMovieMotionHumanSocial {
     return [greet("first", props.second.performer), greet("second", props.first.performer)];
   }
 
-  /** Authored rise of a chest bump, metres, and how far the arms open, degrees. */
-  export const CHEST_BUMP = { jumpHeight: 0.25, armsDegrees: 55 } as const;
+  /** The jump of a chest bump and what the arms add to the posture. */
+  export interface IChestBumpStyle {
+    /** Rise of the jump, metres. */
+    jumpHeight: number;
+    /** Each upper arm in the air, degrees. */
+    arms: Angles;
+    /** The raised fist after the landing, degrees of its upper arm and forearm. */
+    fist: { upper: Angles; lower: Angles };
+  }
+
+  /** Authored rise of a chest bump, metres, and its arms, degrees. */
+  export const CHEST_BUMP = {
+    jumpHeight: 0.25, arms: [-15, 55, 0], fist: { upper: [60, 20, 0], lower: [100, 0, 0] },
+  } as const satisfies IChestBumpStyle;
 
   /**
    * Both jump toward the meeting with the arms wide, touch chests at the top and
    * land on their own marks with a fist raised. Walk the two steps in before it.
    */
-  export function chestBump(props: {
-    first: Omit<Jumping.IJump, "apex"> & { partner: string };
-    second: Omit<Jumping.IJump, "apex"> & { partner: string };
-    jumpHeight: number;
-    /** Degrees the upper arms open to the sides in the air. */
-    armsDegrees: number;
+  export function chestBump(props: IChestBumpStyle & {
+    first: Omit<Jumping.IJump, "apex" | "rotation"> & { partner: string };
+    second: Omit<Jumping.IJump, "apex" | "rotation"> & { partner: string };
     /** The hand that pumps after the landing. */
     pump: AutoMovieHumanSide;
   }): Pair {
-    const { pump, armsDegrees } = props;
-    function leap({ partner, ...jump }: Omit<Jumping.IJump, "apex"> & { partner: string }): Play {
-      const play: Play = { ...Jumping.jump({ ...jump, apex: props.jumpHeight }), name: "chestBump" };
-      const timing = play.binding!.timing!;
+    const { arms, fist, pump } = props;
+    function leap({ partner, to, on, foot, push, recover, manner }: Omit<Jumping.IJump, "apex" | "rotation"> & { partner: string }): IAutoMovieMotionHumanPlay {
+      const jump = jumpPlay.parts({
+        feet: foot, apex: props.jumpHeight, landing: { recover, ...(on === undefined ? {} : { on }) },
+        to: { type: "world", transform: { position: to, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      });
+      const { flight } = jump;
       return {
-        ...play,
-        law: { ...play.law, parts: [...play.law.parts, { type: "inputs", name: "greeting" }] },
+        name: "chestBump",
+        law: {
+          type: "human", timing: { type: "input" },
+          base: { type: "input", name: "push", operation: "flightTakeoff" },
+          parts: [
+            { type: "inputs", name: "leap", over: ["base"], chained: true },
+            { type: "inputs", name: "greeting" },
+          ],
+          policy: { decisive: "takeoff" },
+        },
         binding: {
-          ...play.binding,
-          timing: { ...timing, phases: timing.phases.flatMap((phase): Phase[] =>
-            phase.name !== "takeoff" ? [phase] : ["takeoff", "bump"].map((name) => ({
-              ...phase, name, length: { type: "part", of: phase.length, share: 0.5 },
-            }))) },
-          groups: { ...play.binding!.groups, greeting: [
-            { type: "add", props: {
-              angles: {
-                leftUpperArm: [-15, armsDegrees, 0], rightUpperArm: [-15, armsDegrees, 0],
-              },
+          // The chests meet at the apex of the flight.
+          timing: {
+            phases: [
+              { name: "push", length: push, event: false },
+              { name: "takeoff", length: { type: "operation", operation: flight, end: "apex" }, fixed: true },
+              { name: "bump", length: { type: "operation", operation: flight, start: "apex" }, fixed: true },
+              { name: "touchdown", length: recover },
+            ],
+            names: { end: "settled" },
+            ...(manner === undefined ? {} : { manner }),
+          },
+          operands: { push: jump.push },
+          groups: { leap: jump.leap, greeting: [
+            AutoMovieMotionHumanPose.add({
+              angles: { leftUpperArm: arms, rightUpperArm: arms },
               start: "start", end: "touchdown", rise: { start: "start", end: "takeoff" },
               fall: { start: "bump", end: "touchdown" },
-            } },
+            }),
             AutoMovieMotionHumanBase.nestle({
               partner, region: "sternum", partnerRegion: "sternum", gap: 0,
               start: "bump", end: "touchdown",
             }),
-            { type: "handShape", props: {
+            AutoMovieMotionHumanHand.shape({
               side: pump, shape: "fist", start: "touchdown", end: "end",
-            } },
-            { type: "add", props: {
+            }),
+            AutoMovieMotionHumanPose.add({
               angles: pump === "left"
-                ? { leftUpperArm: [60, 20, 0], leftLowerArm: [100, 0, 0] }
-                : { rightUpperArm: [60, 20, 0], rightLowerArm: [100, 0, 0] },
+                ? { leftUpperArm: fist.upper, leftLowerArm: fist.lower }
+                : { rightUpperArm: fist.upper, rightLowerArm: fist.lower },
               start: "touchdown", end: "end",
-            } },
+            }),
           ] },
         },
       };
@@ -1485,6 +1818,9 @@ export namespace AutoMovieMotionHumanSocial {
     ];
   }
 
+  /** Authored crouch of a helper who lowers a grown person onto a seat. */
+  export const HELP_SIT_CROUCH = { kneeDegrees: 70, pitchDegrees: 15 } as const;
+
   /**
    * The helper lowers the helped person onto a seat with one palm under the
    * elbow and the other behind the upper back, bending the knees along.
@@ -1497,8 +1833,8 @@ export namespace AutoMovieMotionHumanSocial {
     seat: IAutoMovieMotionFrameTarget;
     /** Seconds from contact with the seat to being seated. */
     settleSeconds: number;
-    /** Metres the helper's hips sink with the helped person. */
-    crouchMetres: number;
+    /** Degrees the helper's knees bend along with the helped person and the trunk tips. */
+    crouch: { kneeDegrees: number; pitchDegrees: number };
   }): Pair {
     const { helper, helped, elbow } = props;
     const participants = roles({ helper, helped });
@@ -1516,10 +1852,11 @@ export namespace AutoMovieMotionHumanSocial {
     return [
       contactSequence("helpSit", phases, [
         palm(under, sided("elbow", elbow)), palm(elbow, "upperBack"),
-        { type: "trunkCrouch", props: {
-          depth: props.crouchMetres, pitch: 15, start: "steadied", end: "end",
+        AutoMovieMotionHumanTrunk.crouch({
+          depth: { type: "knee", degrees: props.crouch.kneeDegrees },
+          pitch: props.crouch.pitchDegrees, start: "steadied", end: "end",
           rise: { start: "steadied", end: "contact" }, fall: { start: "seated", end: "end" },
-        } },
+        }),
       ], "contact", { role: "helper", participants }),
       contactSequence("helpSit", phases, [AutoMovieMotionHumanBase.sitDown({
         times: { forward: "steadied", contact: "contact", seated: "seated" }, seat: props.seat,
@@ -1535,17 +1872,22 @@ export namespace AutoMovieMotionHumanSocial {
     side: AutoMovieHumanSide;
     toward: IAutoMovieMotionFrameTarget;
     nodDegrees: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactPlay("offerArm", props, [
       bentArm(props.side, "ready", "relax"),
-      { type: "trunkTurn", props: {
+      AutoMovieMotionHumanTrunk.turn({
         by: { type: "target", target: props.toward }, share: "spine", start: "start", end: "end",
-      } },
+      }),
       nod(props.nodDegrees, "ready", "relax"),
     ], "ready", "relax");
   }
 
-  /** How a child is held against the bearer. */
+  /**
+   * How a child is held against the bearer.
+   *
+   * @todo The compiler lacks a borne leg that closes round the bearer until it meets it, as
+   *   `clings` has it for the hands. It then replaces the angles of `legs`.
+   */
   export const CHILD_HOLDS = {
     /** Chest to chest, the bearer's hands under the child's arms. */
     lifted: {
@@ -1613,8 +1955,8 @@ export namespace AutoMovieMotionHumanSocial {
     infant: string;
     /** The shoulder it lies on and the hand that holds its seat. */
     shoulder: AutoMovieHumanSide;
-    pats: { count: number; cycleSeconds: number; liftMetres: number };
-  }): Play {
+    pats: IPats;
+  }): IAutoMovieMotionHumanPlay {
     const { infant, shoulder, pats } = props;
     const back = place("back", infant);
     const upright: IAutoMovieMotionFrameTarget = {
@@ -1623,18 +1965,18 @@ export namespace AutoMovieMotionHumanSocial {
     const against = { site: "mouth", target: place(sided("shoulder", shoulder)) };
     return contactSequence("burpInfant", clock(props, [
       { name: "approach", length: props.approach, fixed: true, event: false },
-      { name: "patting", length: pats.count * pats.cycleSeconds, fixed: true },
+      { name: "patting", length: patting(pats), fixed: true },
       { name: "relax", length: props.withdraw, fixed: true },
     ]), [
-      { type: "custodyMove", props: {
+      AutoMovieMotionHumanCustody.move({
         prop: infant, lead: shoulder, frame: { type: "root" },
         path: [
           { time: "patting", pose: upright, against }, { time: "end", pose: upright, against },
         ],
-      } },
+      }),
       ...strokes({
         side: other(shoulder), surface: "palm", target: back, count: pats.count,
-        cycleSeconds: pats.cycleSeconds, to: { target: back, offset: lifted(pats.liftMetres) },
+        to: { target: back, offset: lifted(pats.liftMetres) },
         start: "patting", end: "relax", stay: "relax",
       }),
     ], "patting");
@@ -1645,11 +1987,8 @@ export namespace AutoMovieMotionHumanSocial {
     infant: string;
     crook: AutoMovieHumanSide;
     sway: IAutoMovieMotionHumanCustody.ISway;
-  }): Play {
-    return contactPlay("rockToSleep", props, [{
-      type: "custodyCradle",
-      props: { prop: props.infant, crook: props.crook, time: "held", sway: props.sway },
-    }], "held", "relax");
+  }): IAutoMovieMotionHumanPlay {
+    return contactPlay("rockToSleep", props, [AutoMovieMotionHumanCustody.cradle({ prop: props.infant, crook: props.crook, time: "held", sway: props.sway })], "held", "relax");
   }
 
   /** One way through people, by what the arms and the trunk do. */
@@ -1675,27 +2014,29 @@ export namespace AutoMovieMotionHumanSocial {
   export function crowdNavigate(props: Timing & {
     route: IAutoMovieMotionHumanBase.IRoute;
     way: ICrowdWay;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { route, way } = props;
     const parts: Operand[] = [
       AutoMovieMotionHumanBase.travel({ ...route, start: "walk", end: "release" }),
     ];
     if (way.mode === "yieldAside")
       parts.push(
-        { type: "trunkTurn", props: {
+        AutoMovieMotionHumanTrunk.turn({
           by: { type: "yaw", degrees: way.from === "left" ? way.turnDegrees : -way.turnDegrees },
           share: "spine", start: "walk", end: "end",
-        } },
+        }),
         nod(way.nodDegrees, "walk", "release"),
       );
     else {
       const shoulder = { type: "place", name: "shoulder", side: way.lead } as const;
+      // The way lies at the leading side of somebody who goes side on.
+      const ahead = way.lead === "left" ? 1 : -1;
       parts.push(way.mode === "squeezeThrough"
         ? handGoal({
             side: way.lead, surface: "palm", shape: "flat", align: "frame",
             target: {
-              type: "proportional", of: shoulder, z: { shares: { forearm: 1 } },
-              facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
+              type: "proportional", of: shoulder, axes: "heading", x: { shares: { forearm: ahead } },
+              facing: { y: { x: ahead, y: 0, z: 0 }, z: { x: 0, y: 1, z: 0 } },
             },
             start: "walk", end: "release",
           })
@@ -1709,16 +2050,16 @@ export namespace AutoMovieMotionHumanSocial {
             side: other(way.lead), surface: "palm", align: "contact", touch: true,
             target: place("abdomen"), start: "walk", end: "release",
           }),
-          { type: "add", props: {
+          AutoMovieMotionHumanPose.add({
             angles: { head: [way.nods.degrees, 0, 0] }, repeat: { count: way.nods.count },
             start: "walk", end: "release",
-          } },
+          }),
         );
       else
-        parts.push({ type: "trunkLean", props: {
+        parts.push(AutoMovieMotionHumanTrunk.lean({
           toward: { type: "heading", azimuth: 0 }, angle: way.leanDegrees, share: "ankles",
           start: "walk", end: "release",
-        } });
+        }));
     }
     return contactPlay("crowdNavigate", props, parts, "walk", "release");
   }
@@ -1734,6 +2075,9 @@ export namespace AutoMovieMotionHumanSocial {
   /**
    * Turn to a speaker: a blink, the eyes, the head after them, then the trunk.
    * The feet pivot too when the speaker is behind the reach of the spine.
+   *
+   * @todo The compiler refuses `feet` of a trunk turn, soles that turn on the floor with
+   *   the hips. `body: "pivot"` then plays as it stands.
    */
   export function turnToSpeaker(props: Omit<Timing, "approach"> & {
     speaker: IAutoMovieMotionFrameTarget;
@@ -1742,24 +2086,31 @@ export namespace AutoMovieMotionHumanSocial {
     body: "spine" | "pivot";
     /** Seconds the eyes and the head lead the trunk. */
     leadSeconds: number;
+    /** Of these, the seconds the lids take to shut; they are open again when the trunk starts. */
+    shutSeconds: number;
     /** Seconds the trunk takes to come round. */
     turnSeconds: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const by = { type: "target" as const, target: props.speaker };
+    const lead = { type: "split", of: props.leadSeconds, lead: props.shutSeconds, exact: true } as const;
     return contactSequence("turnToSpeaker", clock(props, [
-      { name: "glance", length: props.leadSeconds, fixed: true },
+      { name: "glance", length: { ...lead, take: "lead" }, fixed: true },
+      { name: "shut", length: { ...lead, take: "rest" }, fixed: true },
       { name: "turn", length: props.turnSeconds, fixed: true },
       { name: "held", length: props.hold, fixed: true },
       { name: "relax", length: props.withdraw, fixed: true },
     ]), [
       // Read as a sudden signal, the gaze moves the eyes ahead of the head.
-      { type: "lookAt", props: {
+      AutoMovieMotionHumanLook.at({
         target: props.speaker, recruit: "head", cue: "signal", start: "start", end: "end",
-      } },
-      { type: "trunkTurn", props: {
+      }),
+      AutoMovieMotionHumanTrunk.turn({
         by, share: props.body === "pivot" ? "hips" : "spine",
         ...(props.body === "pivot" ? { feet: "pivot" } : {}), start: "turn", end: "end",
-      } },
+      }),
+      faceShown("turningBlink", { eyeBlinkLeft: 1, eyeBlinkRight: 1 }, {
+        onset: "glance", hold: "shut", offset: "shut", end: "turn",
+      }),
       faceShown("turnedFace", props.attitude, {
         onset: "glance", hold: "turn", offset: "relax", end: "end",
       }),
@@ -1774,9 +2125,10 @@ export namespace AutoMovieMotionHumanSocial {
     delight: { mouthSmileLeft: 0.7, mouthSmileRight: 0.7, browInnerUp: 0.3, jawOpen: 0.2 },
   } as const;
 
-  /** Authored seconds of a double take: the first pass, the blank beat and the snap back. */
+  /** Authored seconds of a double take, all but how long it stares. */
   export const DOUBLE_TAKE_SECONDS = {
-    glanceSeconds: 0.5, awaySeconds: 0.5, beatSeconds: 0.32, snapSeconds: 0.18,
+    glanceSeconds: 0.5, awaySeconds: 0.5, shutSeconds: 0.16, openSeconds: 0.16,
+    snapSeconds: 0.18, settleSeconds: 0.18, releaseSeconds: 0.5,
   } as const;
 
   /**
@@ -1788,19 +2140,28 @@ export namespace AutoMovieMotionHumanSocial {
     awayTarget: IAutoMovieMotionFrameTarget;
     /** The recognizing face, such as one of `DOUBLE_TAKE_FACES`. */
     face: Parameters<typeof faceShown>[1];
+    /** Seconds the first look passes over it. */
     glanceSeconds: number;
+    /** Seconds spent looking away before it registers. */
     awaySeconds: number;
-    beatSeconds: number;
+    /** Seconds the registering blink takes to close. */
+    shutSeconds: number;
+    /** Seconds it takes to open again. */
+    openSeconds: number;
+    /** Seconds the head takes to snap past the target. */
     snapSeconds: number;
+    /** Seconds it takes to come back onto the target. */
+    settleSeconds: number;
+    /** Seconds of the stare. */
     holdSeconds: number;
+    /** Seconds in which the face and the look let go. */
+    releaseSeconds: number;
     /** Degrees the head swings past the target, positive to the performer's left. */
     overshootDegrees: number;
     /** Degrees the trunk recoils; none when absent. */
     recoilDegrees?: number;
-  }): Play {
-    const look = (target: IAutoMovieMotionFrameTarget, start: string, end: string): Operand => ({
-      type: "lookAt", props: { target, recruit: "head", start, end },
-    });
+  }): IAutoMovieMotionHumanPlay {
+    const look = (target: IAutoMovieMotionFrameTarget, start: string, end: string): Operand => AutoMovieMotionHumanLook.at({ target, recruit: "head", start, end });
     const parts: Operand[] = [
       look(props.target, "start", "away"),
       look(props.awayTarget, "away", "snap"),
@@ -1811,25 +2172,25 @@ export namespace AutoMovieMotionHumanSocial {
       faceShown("recognition", props.face, {
         onset: "snap", hold: "settled", offset: "relax", end: "end",
       }),
-      { type: "add", props: {
+      AutoMovieMotionHumanPose.add({
         angles: { head: [0, 0, props.overshootDegrees] }, start: "snap", end: "settled",
         rise: { start: "snap", end: "held" }, fall: { start: "held", end: "settled" },
-      } },
+      }),
     ];
     if (props.recoilDegrees !== undefined)
-      parts.push({ type: "trunkLean", props: {
+      parts.push(AutoMovieMotionHumanTrunk.lean({
         toward: { type: "heading", azimuth: 180 }, angle: props.recoilDegrees, share: "spine",
         start: "snap", end: "end",
-      } });
+      }));
     return contactSequence("doubleTake", clock(props, [
       { name: "glance", length: props.glanceSeconds, fixed: true },
       { name: "away", length: props.awaySeconds, fixed: true },
-      { name: "beat", length: { type: "part", of: props.beatSeconds, share: 0.5 }, fixed: true },
-      { name: "shut", length: { type: "part", of: props.beatSeconds, share: 0.5 }, fixed: true },
+      { name: "beat", length: props.shutSeconds, fixed: true },
+      { name: "shut", length: props.openSeconds, fixed: true },
       { name: "snap", length: props.snapSeconds, fixed: true },
-      { name: "held", length: props.snapSeconds, fixed: true },
+      { name: "held", length: props.settleSeconds, fixed: true },
       { name: "settled", length: props.holdSeconds, fixed: true },
-      { name: "relax", length: props.glanceSeconds, fixed: true },
+      { name: "relax", length: props.releaseSeconds, fixed: true },
     ]), parts, "snap");
   }
 
@@ -1851,9 +2212,9 @@ export namespace AutoMovieMotionHumanSocial {
     /** The cheek that shows. */
     side: AutoMovieHumanSide;
     exposureMetres: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactPlay("peek", props, [
-      { type: "trunkHead", props: {
+      AutoMovieMotionHumanTrunk.head({
         goal: {
           effector: { type: "head", point: props.side === "left" ? "cheekLeft" : "cheekRight" },
           target: props.edge, align: "frame",
@@ -1863,14 +2224,14 @@ export namespace AutoMovieMotionHumanSocial {
           },
         },
         start: "start", time: "ready", holdEnd: "relax", end: "end", lean: true,
-      } },
+      }),
       handGoal({
         side: props.hand.side, surface: "palm", align: "contact", touch: true,
         target: props.hand.on, start: "ready", end: "relax",
       }),
-      { type: "lookAt", props: {
+      AutoMovieMotionHumanLook.at({
         target: props.target, recruit: "eyes", start: "ready", end: "relax",
-      } },
+      }),
     ], "ready", "relax");
   }
 
@@ -1881,31 +2242,20 @@ export namespace AutoMovieMotionHumanSocial {
     palm: { side: AutoMovieHumanSide; on: IAutoMovieMotionFrameTarget };
     /** The listening ear. */
     ear: AutoMovieHumanSide;
-  }): Play {
-    return supportedPlay({
-      name: "eavesdrop", decisive: "ready",
-      ...(props.manner === undefined ? {} : { manner: props.manner }),
-      phases: [
-        { name: "approach", length: props.approach, fixed: true, event: false },
-        { name: "ready", length: props.hold, fixed: true },
-        { name: "relax", length: props.withdraw, fixed: true },
-      ],
-      base: AutoMovieMotionHumanBase.support<string>({
-        contacts: [
-          { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
-          {
-            effector: { type: "region", region: props.ear === "left" ? "earLeft" : "earRight" },
-            target: props.surface, start: "ready", end: "relax",
-          },
-          {
-            effector: { type: "hand", side: props.palm.side, surface: "palm" },
-            target: props.palm.on, start: "ready", end: "relax",
-          },
-        ],
-        ends: "standing",
+  }): IAutoMovieMotionHumanPlay {
+    return contactPlay("eavesdrop", props, [
+      AutoMovieMotionHumanTrunk.head({
+        goal: {
+          effector: { type: "head", point: props.ear === "left" ? "earLeft" : "earRight" },
+          target: props.surface, align: "contact",
+        },
+        start: "start", time: "ready", holdEnd: "relax", end: "end", lean: true,
       }),
-      work: [],
-    });
+      handGoal({
+        side: props.palm.side, surface: "palm", align: "contact", touch: true,
+        target: props.palm.on, start: "ready", end: "relax",
+      }),
+    ], "ready", "relax");
   }
 
   /** Cast two independent blocking choices against the same stage cue. */
@@ -1936,7 +2286,7 @@ function finger(
 }
 
 /** Append operations to the one input group of a contact play. */
-function adding(play: Play, operations: readonly Operand[]): Play {
+function adding(play: IAutoMovieMotionHumanPlay, operations: readonly Operand[]): IAutoMovieMotionHumanPlay {
   const binding = play.binding!;
   const groups = binding.groups!;
   return {
@@ -1947,35 +2297,39 @@ function adding(play: Play, operations: readonly Operand[]): Play {
 
 /** One dip of the head. */
 function nod(degrees: number, start: string, end: string): Operand {
-  return { type: "add", props: {
+  return AutoMovieMotionHumanPose.add({
     angles: { head: [degrees, 0, 0] }, repeat: { count: 1 }, start, end,
-  } };
+  });
 }
 
 function leaning(
   target: IAutoMovieMotionFrameTarget, angle: number, start: string, end: string,
 ): Operand {
-  return { type: "trunkLean", props: { toward: { type: "target", target }, angle, start, end } };
+  return AutoMovieMotionHumanTrunk.lean({ toward: { type: "target", target }, angle, start, end });
 }
 
 function rubbing(
   side: AutoMovieHumanSide, frame: IAutoMovieMotionFrameTarget,
   path: IAutoMovieMotionHumanTrace.IPath, start: string, end: string,
 ): Operand {
-  return { type: "traceAlong", props: {
+  return AutoMovieMotionHumanTrace.along({
     effector: { type: "hand", side, surface: "palm" }, path, frame,
     touch: [start, end], start: "start", end,
-  } };
+  });
 }
 
-/** A palm that taps a place `count` times and stays on it until `stay`. */
+/** A phase as long as its pats. */
+function patting({ count, cycleSeconds }: { count: number; cycleSeconds: number }) {
+  return { type: "paced", amount: count, pace: { amount: 1, seconds: cycleSeconds } } as const;
+}
+
+/** A palm that taps a place `count` times from `start` to `end` and stays on it until `stay`. */
 function strokes(props: {
   side: AutoMovieHumanSide;
   surface: "palm";
   target: IAutoMovieMotionFrameTarget;
   to: { target: IAutoMovieMotionFrameTarget; offset?: IAutoMovieRigidTransform };
   count: number;
-  cycleSeconds: number;
   start: string;
   end: string;
   stay: string;
@@ -1988,22 +2342,25 @@ function strokes(props: {
       side, surface, target, align: "contact", touch: true, start, end: props.stay,
       ...(delay === undefined ? {} : { delay }),
     }),
-    { type: "of", props: {
-      effector, count: props.count, cycleSeconds: props.cycleSeconds, start, end: props.end,
+    AutoMovieMotionHumanRepeat.of({
+      effector, count: props.count, start, end: props.end,
       stroke: { type: "between", from: { effector, target }, to: { effector, ...to } },
-    } },
+    }),
   ];
 }
 
-/** Lay the cheek of one side on a place. */
-function headRest(side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget): Operand {
-  return { type: "trunkHead", props: {
+/** Lay the cheek of one side on a place, with the knees and heels where the spine falls short. */
+function headRest(
+  side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget, recourse?: readonly ("rise" | "lower")[],
+): Operand {
+  return AutoMovieMotionHumanTrunk.head({
     goal: {
       effector: { type: "head", point: side === "left" ? "cheekLeft" : "cheekRight" },
       target, track: "live", align: "contact",
     },
     start: "start", time: "ready", holdEnd: "relax", end: "end",
-  } };
+    ...(recourse === undefined ? {} : { recourse }),
+  });
 }
 
 /** The bent arm of a host: the palm on the own waist brings the forearm across it. */
@@ -2013,11 +2370,29 @@ function bentArm(side: AutoMovieHumanSide, start: string, end: string): Operand 
   });
 }
 
-function heldFingers(side: AutoMovieHumanSide, digits: Digits): Operand {
-  return { type: "handSequence", props: {
-    side, start: "start", back: "end",
-    keys: [{ time: "walk", digits }, { time: "release", digits }],
-  } };
+/** The fingers of a hand that is joined to another one from `from` to `to`, with the phases of their pulse. */
+function joinedFingers({ role, hands, fingers, from, to }: {
+  /** Whose fingers they are. */
+  role: "first" | "second";
+  /** The two joined hands. */
+  hands: Record<"first" | "second", IAutoMovieMotionHumanHand.IJoinedHand>;
+  fingers: AutoMovieMotionHumanSocial.IHoldFingers | AutoMovieMotionHumanSocial.IPulsedFingers;
+  from: string;
+  to: string;
+}): { phases: Phase[]; held: Operand } {
+  const { side } = hands[role];
+  if (fingers.type === "wrapped" || fingers.type === "interlaced") {
+    const { performer: partner, side: partnerSide } = hands[role === "first" ? "second" : "first"];
+    return { phases: [], held: Meeting.clasp({
+      partner, partnerSide, side, start: from, end: to,
+      ...(fingers.type === "interlaced"
+        ? { fingers: { type: "interlaced", first: hands[fingers.outermost] } } : {}),
+    }) };
+  }
+  if (fingers.type === "loose")
+    return { phases: [], held: AutoMovieMotionHumanHand.shape({ side, shape: "relaxed", start: "start", end: "end" }) };
+  const pulse = pulsing(side, fingers.digits, fingers.type === "pulsed" ? fingers.accent : undefined, from, to);
+  return { phases: pulse.phases, held: pulse.fingers };
 }
 
 /** Joined fingers held from `from` to `to`, pressing and easing in phases of their own. */
@@ -2036,5 +2411,5 @@ function pulsing(
       keys.push({ time: `press${i}`, digits: held }, { time: `eased${i}`, digits: accent.digits });
     }
   keys.push({ time: to, digits: held });
-  return { phases, fingers: { type: "handSequence", props: { side, start: "start", back: "end", keys } } };
+  return { phases, fingers: AutoMovieMotionHumanHand.sequence({ side, start: "start", back: "end", keys }) };
 }

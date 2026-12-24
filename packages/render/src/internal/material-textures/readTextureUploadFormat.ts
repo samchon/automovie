@@ -1,11 +1,10 @@
 import * as THREE from "three";
 
 /**
- * Read supported R16F, RG16F and RGBA storage from the actual upload
- * declaration. An explicit internal format owns storage width; otherwise format
- * and component type identifies it. Unsupported formats stay unknown rather
- * than becoming an assumed four-byte texel. This does not certify dimensions or
- * allocation.
+ * The report's own word for an upload format, where it has one: a stated
+ * internal format first, else the pair of format and component type. A format
+ * without a word stays unnamed; its bytes are counted all the same
+ * (`measureTextureStorage`).
  */
 export function readTextureUploadFormat(
   texture: THREE.Texture,

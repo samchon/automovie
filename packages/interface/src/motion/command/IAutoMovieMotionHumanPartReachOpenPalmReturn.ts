@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
-/** Retract an upright palm from its contact over the admitted interval. */
+/**
+ * Retract an upright palm from its contact over the admitted interval.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartReachOpenPalmReturn<
   Instant extends string = string,
 > {

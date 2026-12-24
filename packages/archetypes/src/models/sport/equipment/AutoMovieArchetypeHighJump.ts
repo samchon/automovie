@@ -5,12 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { HIGH_JUMP_BAR_SOURCE } from "../../../internal/track-apparatus/HIGH_JUMP_BAR_SOURCE";
-import { HIGH_JUMP_BOX_SOURCE } from "../../../internal/track-apparatus/HIGH_JUMP_BOX_SOURCE";
-import { HIGH_JUMP_RULES_SOURCE } from "../../../internal/track-apparatus/HIGH_JUMP_RULES_SOURCE";
-import { HIGH_JUMP_WA_SOURCE } from "../../../internal/track-apparatus/HIGH_JUMP_WA_SOURCE";
+import { HIGH_JUMP_REFERENCE } from "../../../internal/track-apparatus/HIGH_JUMP_REFERENCE";
+import { HIGH_JUMP_UNITS } from "../../../internal/track-apparatus/HIGH_JUMP_UNITS";
 import { createHighJumpArchetype } from "../../../internal/track-apparatus/createHighJumpArchetype";
+import { HIGH_JUMP_BANDS } from "../../../internal/track-apparatus/HIGH_JUMP_BANDS";
 
 /** Constructs the high jump archetype from its recipe. */
 export namespace AutoMovieArchetypeHighJump {
@@ -34,28 +32,58 @@ export namespace AutoMovieArchetypeHighJump {
    * The free dimensions, metres unless stated:
    *
    * - `height`: the crossbar's top above the floor, the height jumped.
-   * - `length`: the crossbar's.
-   * - `diameter`: the crossbar's.
-   * - `span`: between the uprights' axes, or a pole vault's pegs.
-   * - `setback`: a pole vault's standards beyond the zero line.
+   * - `length`: the crossbar's, over both end pieces.
+   * - `diameter`: the crossbar's round part.
+   * - `endLength`, `endWidth`: an end piece, flat at the bar's middle.
+   * - `span`: between the inner sides of a high jump's uprights, or of a pole
+   *   vault's pegs.
+   * - `above`: the uprights' tops over the bar.
+   * - `uprightDiameter`: an upright.
+   * - `supportLength`, `supportWidth`, `supportThickness`: a high jump's support,
+   *   its length toward the other upright.
+   * - `uprightSpan`: between the inner sides of a pole vault's uprights.
+   * - `armDiameter`: a pole vault's arm from an upright to its peg.
+   * - `pegDiameter`, `pegLength`: a peg, from its backing toward the landing area.
+   * - `pegBacking`: how far the backing stands above the peg.
+   * - `baseLength`, `baseWidth`, `baseHeight`: a standard's foot along the run-up,
+   *   across it and up.
+   * - `setback`: a pole vault's bar beyond the zero line.
+   * - `plateThickness`: the box's plates.
    * - `boxLength`, `boxFloor`, `boxDepth`: a pole vault box's length at runway
    *   level, its floor's length along its slope and the stop board's foot below
    *   the runway.
-   * - `boxWidth`, `boxEnd`: the box's width at its front and at the stop board's
-   *   foot.
+   * - `boxWidth`, `boxEnd`, `boxTop`: the box's width at its front, at the stop
+   *   board's foot and at the stop board's top edge.
    * - `mass`: the apparatus, kilograms.
    */
   export type Dimension =
     | "height"
     | "length"
     | "diameter"
+    | "endLength"
+    | "endWidth"
     | "span"
+    | "above"
+    | "uprightDiameter"
+    | "uprightSpan"
+    | "supportLength"
+    | "supportWidth"
+    | "supportThickness"
+    | "armDiameter"
+    | "pegDiameter"
+    | "pegLength"
+    | "pegBacking"
+    | "baseLength"
+    | "baseWidth"
+    | "baseHeight"
     | "setback"
+    | "plateThickness"
     | "boxLength"
     | "boxFloor"
     | "boxDepth"
     | "boxWidth"
     | "boxEnd"
+    | "boxTop"
     | "mass";
 
   /**
@@ -72,8 +100,20 @@ export namespace AutoMovieArchetypeHighJump {
     mass: number;
     uprightDiameter: number;
     plateThickness: number;
-    /** Which apparatus; `highJump` when absent. */
-    kind?: Kind;
+    /** Which apparatus. */
+    kind: Kind;
+    /**
+     * Whose sizes: the rules' (`rule`, when absent), or the author's own
+     * (`specimen`), who then states each size that has a band here.
+     */
+    sizes?: "rule" | "specimen";
+    /**
+     * Energy of a touch that knocks the bar off its supports, joules; the bar
+     * stays when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    dislodge?: number;
 
     /** The model's id, unique in a scene; `highJump` when absent. */
     id?: string;
@@ -86,10 +126,15 @@ export namespace AutoMovieArchetypeHighJump {
    * The jumper approaches along `+Z`. A high jump's uprights stand either side
    * of the origin along `X` with the crossbar across them. A pole vault's box
    * is sunk in the runway ahead of the origin: its stop board's top edge, the
-   * zero line, lies on `X` at the origin, the box reaching back 1.08 m along
-   * `-Z` at runway level and its floor sloping down to the stop board's foot
-   * 0.20 m below; its standards stand the drawn setback beyond the zero line,
-   * each holding the crossbar's end on a horizontal arm.
+   * zero line, lies on `X` at the origin, the box reaching back `boxLength`
+   * along `-Z` at runway level. Its floor slopes down `boxDepth` to the stop
+   * board's foot and narrows from `boxWidth` to `boxEnd`, and its two sides lean
+   * out to the runway. Its standards stand the drawn setback beyond the zero
+   * line, each holding the crossbar's end on a peg at the end of a horizontal
+   * arm.
+   *
+   * The crossbar lies loose on its supports. A touch of `dislodge` joules takes it
+   * off as the fragment `barOff`.
    *
    * `bar` is the crossbar's axis, a bar along `+X` facing up: its height is the
    * one a jump reads and its length the bar's. A pole vault also declares
@@ -97,7 +142,7 @@ export namespace AutoMovieArchetypeHighJump {
    * `+Y` up out of the box. The landing area is its own archetype
    * (`AutoMovieArchetypeLandingMat`), placed beyond the bar on `+Z`.
    *
-   * @param params The kind, `highJump` when absent, and any dimension the
+   * @param params The kind, and any dimension the
    *   author fixes; `height` is the bar's.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -115,68 +160,17 @@ export namespace AutoMovieArchetypeHighJump {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["highJump", "poleVault"];
 
-  /**
-   * How far the uprights stand above the bar, metres: World Athletics asks at
-   * least 0.10 m above the greatest height, as secondary summaries give it.
-   */
-  export const ABOVE: number = 0.1;
+  /** What each size is where its author says nothing, by kind. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = HIGH_JUMP_REFERENCE;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = {
-    height: "m",
-    length: "m",
-    diameter: "m",
-    span: "m",
-    setback: "m",
-    boxLength: "m",
-    boxFloor: "m",
-    boxDepth: "m",
-    boxWidth: "m",
-    boxEnd: "m",
-    mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HIGH_JUMP_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = {
-    highJump: {
-      length: AutoMovieArchetypeBand.metres(3.98, 4.02, HIGH_JUMP_RULES_SOURCE),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.029,
-        0.031,
-        HIGH_JUMP_BAR_SOURCE,
-      ),
-      span: AutoMovieArchetypeBand.metres(4, 4.04, HIGH_JUMP_RULES_SOURCE),
-    },
-    poleVault: {
-      length: AutoMovieArchetypeBand.metres(
-        4.48,
-        4.52,
-        `${HIGH_JUMP_WA_SOURCE}, Technical Rule 26.7: the crossbar 4.50 m +/- 0.02 m long in the pole vault`,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.029,
-        0.031,
-        HIGH_JUMP_BAR_SOURCE,
-      ),
-      span: AutoMovieArchetypeBand.metres(
-        4.28,
-        4.37,
-        `${HIGH_JUMP_WA_SOURCE}, Technical Rule 28.10: the pegs 4.28 to 4.37 m apart`,
-      ),
-      setback: AutoMovieArchetypeBand.metres(
-        0,
-        0.8,
-        `${HIGH_JUMP_WA_SOURCE}, Figure (c) TR28: the standards from the zero line to 0.80 m beyond it`,
-      ),
-      boxLength: AutoMovieArchetypeBand.metres(1.08, 1.08, HIGH_JUMP_BOX_SOURCE),
-      boxFloor: AutoMovieArchetypeBand.metres(1, 1, HIGH_JUMP_BOX_SOURCE),
-      boxDepth: AutoMovieArchetypeBand.metres(0.2, 0.2, HIGH_JUMP_BOX_SOURCE),
-      boxWidth: AutoMovieArchetypeBand.metres(0.6, 0.6, HIGH_JUMP_BOX_SOURCE),
-      boxEnd: AutoMovieArchetypeBand.metres(0.15, 0.15, HIGH_JUMP_BOX_SOURCE),
-    },
-  };
+  > = HIGH_JUMP_BANDS;
 }

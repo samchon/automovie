@@ -13,6 +13,10 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * that arm cannot bend. An `"auto"` gesture lasts 1 s.
  * {@link AutoMovieGestureKind} lists which kinds the reference synthesizer
  * leaves without motion and each kind's default region.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieGestureAction extends IAutoMovieActionBase {
   /** Selects a gesture as the action family. */

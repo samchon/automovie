@@ -21,7 +21,7 @@ import type { IAutoMovieMarkSegments } from "./IAutoMovieMarkSegments";
 export interface IAutoMovieMark {
   /**
    * Identity of the mark under the inspection path grammar, such as
-   * `hero/torso/section/3` or `hero/leftHand/contact`. It extends the path of
+   * `lamp/arm/section/3` or `lamp/base/contact`. It extends the path of
    * the object the mark belongs to, so a pattern selecting that object selects
    * the mark too. Several marks may share a path.
    */

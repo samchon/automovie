@@ -7,6 +7,9 @@ import type { IAutoMovieMotionMeeting } from "../../../schedule/IAutoMovieMotion
  * hand, or the prop it holds, to one shared point at one shared instant.
  *
  * Both give the same parameters, each naming the other as the partner.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHighFive {
   /** Parameters. */

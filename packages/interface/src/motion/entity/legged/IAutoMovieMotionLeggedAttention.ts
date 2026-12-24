@@ -5,6 +5,9 @@ import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFr
  * gait or its postures. The stride, the feet and the trunk stay as they are.
  *
  * Outside the window the links keep their own carriage.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieMotionLeggedAttention {
   /**

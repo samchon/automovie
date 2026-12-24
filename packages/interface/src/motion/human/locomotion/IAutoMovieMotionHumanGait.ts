@@ -24,6 +24,10 @@ import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IA
  * - `sneak` goes slower than the slow walk on shorter steps, with the pelvis
  *   lowered and the arms held close (provisional values; no study of stealthy
  *   gait has been read).
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanGait {
   /**

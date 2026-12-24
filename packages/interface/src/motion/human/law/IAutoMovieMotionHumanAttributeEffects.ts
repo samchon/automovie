@@ -4,6 +4,10 @@ import type { IAutoMovieProficiency } from "../../profile/IAutoMovieProficiency"
  * The shape of the attribute effect table: what
  * each group attribute moves, each effect read between its value at the
  * attribute's 0 and at its 1.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanAttributeEffects {
   /** What discipline moves. */

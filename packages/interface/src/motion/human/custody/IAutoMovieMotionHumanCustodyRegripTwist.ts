@@ -1,6 +1,9 @@
 /**
  * The hand and the prop turned together about one of the prop's axes (a key
  * turned in a lock, a cap unscrewed).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanCustodyRegripTwist {
   /** The variant. */

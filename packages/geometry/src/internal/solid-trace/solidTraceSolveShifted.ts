@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidIntersection } from "@automovie/interface";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+
 
 export function solidTraceSolveShifted(
   p: IAutoMovieSolidIntersection.IPoint,

@@ -31,8 +31,10 @@ export namespace checkReadOrder {
   export const SIMULATED: readonly IException[] = [];
 
   /**
-   * Read every pose, prop frame, articulation state and soft material of a
-   * played performance in three orders.
+   * Read a played performance in three orders: everything its sample returns,
+   * each performer's whole row by itself so a verdict names it, and the prop
+   * frames, articulation states and soft particles that the sample leaves to
+   * their own readers.
    *
    * @param played The take and its prepared performance.
    * @returns Why a channel fails, one per line, or null when none does.
@@ -42,6 +44,7 @@ export namespace checkReadOrder {
   ): string | null {
     const channels: Map<string, compareReadOrders.IChannel> = new Map();
     const grips: Map<string, number[]> = new Map();
+    const every: number[] = [];
     for (const { subject } of composition.performers) {
       const edges: number[] = [];
       for (const action of readPerformance.actions(performance, subject)) {
@@ -56,14 +59,22 @@ export namespace checkReadOrder {
         if (held === undefined) grips.set(contact.support.subject, window);
         else held.push(...window);
       }
-      channels.set(`pose:${subject}`, {
-        read: (filmSecond: number) => {
-          const row = readPerformance.subject(performance, subject, filmSecond);
-          return { root: row.root, motion: row.motion, bones: row.bones };
-        },
+      every.push(...edges);
+      channels.set(`performer:${subject}`, {
+        read: (filmSecond: number) => readPerformance.subject(performance, subject, filmSecond),
         edges,
       });
     }
+    channels.set("sample", {
+      read: (filmSecond: number) => {
+        const { performers: _rows, ...shared } = readPerformance.sample(performance, filmSecond);
+        return shared;
+      },
+      edges: every,
+    });
+    // @todo `IAutoMoviePerformanceReader.ISample` returns no prop frame, joint
+    // state or soft particle. Once it does, the "sample" channel reads them and
+    // the two loops below go.
     for (const { subject } of composition.objects ?? []) {
       const edges: readonly number[] = grips.get(subject) ?? [];
       channels.set(`prop:${subject}`, {

@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieBuiltRouteOffFloor,
-  IAutoMovieBuiltRoute,
   IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics as Diagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
   IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRouteError,
+  IAutoMovieRoutePlan,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -18,7 +19,7 @@ import { InspectionScene } from "../test/render/InspectionScene";
 import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 describe("createInspectionDiagnosticOverlay", (): void => {
-  /** Float32 vertex storage of a centre plus half a 5 cm side, metres. */
+  /** Float32 vertex storage of a centre, metres. A fill's bounds hold its unopened unit box. */
   const VERTEX_TOLERANCE: number = 1e-6;
 
   interface IWitness {
@@ -78,12 +79,42 @@ describe("createInspectionDiagnosticOverlay", (): void => {
   test("moves the kept cubes in place while the colour sequence and stroke repeat", (): void => {
     const { scene, seen, draw } = harness();
     draw([{ x: 1 }]);
-    assert.ok(Math.abs(left(seen[0]) - 0.975) <= VERTEX_TOLERANCE);
+    assert.ok(Math.abs(left(seen[0]) - 1) <= VERTEX_TOLERANCE);
     draw([{ x: 2 }]);
     assert.equal(seen[1], seen[0]);
-    assert.ok(Math.abs(left(seen[1]) - 1.975) <= VERTEX_TOLERANCE);
+    assert.ok(Math.abs(left(seen[1]) - 2) <= VERTEX_TOLERANCE);
     // Attached only for the caller's render.
     assert.equal(scene.children.length, 0);
+  });
+
+  test("outlines the part a finding names, for the picture alone", (): void => {
+    const { scene, overlay } = harness();
+    const [finding] = packet([{ x: 1 }]).findings;
+    const sizes: number[] = [];
+    function draw(changes: Partial<Diagnostics.IFinding>): void {
+      overlay.render({
+        scene,
+        diagnostics: { ...packet([]), findings: [{ ...finding!, ...changes }] },
+        width: 640,
+        height: 360,
+        stroke: 2,
+        render: (): void => {
+          sizes.push(new THREE.Box3().setFromObject(scene).max.y);
+        },
+      });
+      assert.equal(scene.children.length, 0);
+    }
+    const part = {
+      name: "instance",
+      index: 17,
+      bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 6, z: 1 } },
+    };
+    draw({ subjects: [{ path: "herd", part }] });
+    draw({ subjects: [{ path: "herd" }] });
+    draw({ subjects: [{ path: "herd", part }], witness: { time: { filmTime: 3 } } });
+    assert.ok(Math.abs(sizes[0]! - 6) <= VERTEX_TOLERANCE);
+    assert.ok(sizes[1]! < 6);
+    assert.equal(sizes[2], -Infinity);
   });
 
   test("rebuilds for another colour sequence or stroke and releases the old cubes", (): void => {
@@ -124,8 +155,8 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     const group: THREE.Object3D | undefined = seen[0];
     assert.ok(group !== undefined);
     const bounds: THREE.Box3 = new THREE.Box3().setFromObject(group);
-    assert.ok(Math.abs(bounds.min.x - 0.975) <= VERTEX_TOLERANCE);
-    assert.ok(Math.abs(bounds.max.x - 4.025) <= VERTEX_TOLERANCE);
+    assert.ok(Math.abs(bounds.min.x - 1) <= VERTEX_TOLERANCE);
+    assert.ok(Math.abs(bounds.max.x - 4) <= VERTEX_TOLERANCE);
   });
 
   test("renders without attaching anything when no witness is located or findings are empty", (): void => {
@@ -152,19 +183,21 @@ describe("createInspectionDiagnosticOverlay", (): void => {
   });
 
   test("draws route failures, fallback motion refusals and timed constraint warnings", (): void => {
-    function offFloor(end: "from" | "to", x: number): IAutoMovieBuiltRouteOffFloor {
+    function offFloor(kind: "start" | "goal", x: number): IAutoMovieRouteError {
       const point = { x, y: 0, z: 0 };
       return {
-        domain: "route", kind: "offFloor", severity: "error", end, space: "hall",
-        path: `$input.${end}.point`, value: point, location: { point },
-        expected: "A point on the walkable floor",
-        reason: "The endpoint lies outside the floor",
-        fix: "Move the endpoint onto the hall floor",
+        domain: "route", kind, severity: "error",
+        path: kind === "start" ? "$input.from" : "$input.to", value: point, location: { point },
+        place: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 }, heading: 0 },
+        limit: "gap", measured: null, bound: 0, solid: null,
+        expected: "Ground under every contact",
+        reason: "The placement lies outside the floor",
+        fix: "Move the placement onto the hall floor",
       };
     }
-    const route: IAutoMovieBuiltRoute.IResult = {
+    const route: IAutoMovieResult<IAutoMovieRoutePlan.IRoute, IAutoMovieRouteError, null> = {
       success: false, value: null, warnings: [],
-      errors: [offFloor("from", 2), offFloor("to", 4)],
+      errors: [offFloor("start", 2), offFloor("goal", 4)],
     };
     const overlay = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
     const scene: THREE.Scene = new THREE.Scene();
@@ -174,8 +207,8 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         scene, validation: route, width: 640, height: 360, stroke: 2,
         render: (): void => { bounds.setFromObject(scene); },
       }), [{ label: "production error", color: 0xff0000, count: 2 }]);
-      assert.ok(Math.abs(bounds.min.x - 1.975) <= VERTEX_TOLERANCE);
-      assert.ok(Math.abs(bounds.max.x - 4.025) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.min.x - 1) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.max.x - 5) <= VERTEX_TOLERANCE);
       assert.equal(scene.children.length, 0);
       const warning: IAutoMovieConstraintError = {
         domain: "constraint", kind: "physics", severity: "warning",
@@ -188,7 +221,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         width: 640, height: 360, stroke: 2,
         render: (): void => { bounds.setFromObject(scene); },
       }), [{ label: "production warning", color: 0xe6a300, count: 1 }]);
-      assert.ok(Math.abs(bounds.min.x - 1.975) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.min.x - 2) <= VERTEX_TOLERANCE);
       const unlocated: IAutoMovieArchetypeError = {
         domain: "archetype", kind: "parameter", severity: "error",
         path: "measure.width", archetype: "desk", axis: "width", value: -1,
@@ -216,15 +249,15 @@ describe("createInspectionDiagnosticOverlay", (): void => {
         { label: "possible production error", color: 0xe6a300, count: 1 },
         { label: "production warning", color: 0xe6a300, count: 1 },
       ]);
-      assert.ok(Math.abs(bounds.min.x - 0.975) <= VERTEX_TOLERANCE);
-      assert.ok(Math.abs(bounds.max.x - 3.025) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.min.x - 1) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.max.x - 4) <= VERTEX_TOLERANCE);
       assert.deepEqual(overlay.render({
         scene, validation: { success: false, value: null, errors: [refusal, unlocated], warnings: [warning] },
         filmTime: 1.5, holdMotionWitnesses: true, width: 640, height: 360, stroke: 2,
         render: (): void => { bounds.setFromObject(scene); },
       }), [{ label: "production error", color: 0xff0000, count: 1 }]);
-      assert.ok(Math.abs(bounds.min.x - 2.975) <= VERTEX_TOLERANCE);
-      assert.ok(Math.abs(bounds.max.x - 3.025) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.min.x - 2) <= VERTEX_TOLERANCE);
+      assert.ok(Math.abs(bounds.max.x - 4) <= VERTEX_TOLERANCE);
     } finally {
       overlay.dispose();
     }

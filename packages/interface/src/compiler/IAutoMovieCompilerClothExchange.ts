@@ -9,7 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "..";
 
-/** Coupled cloth-capsule momentum exchange preparation. */
+/**
+ * Coupled cloth-capsule momentum exchange preparation.
+ *
+ * @todo Waits for the engine's one simulation of bodies, soft bodies, contacts
+ *   and attachments. Then that request replaces this query.
+ */
 export interface IAutoMovieCompilerClothExchange {
   /**
    * Prepare a cloth-capsule momentum exchange once and bind both the rigid prop

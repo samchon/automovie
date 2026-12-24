@@ -25,7 +25,7 @@ describe("separateMeshSequence", () => {
     const meshes: IAutoMovieMesh[] = [0, -1, 1].map(
       (z: number): IAutoMovieMesh => {
         const mesh: IAutoMovieMesh = plane(z);
-        const p: number[] = mesh.positions;
+        const p: ArrayLike<number> = mesh.positions;
         mesh.positions = [0, 1, 2].flatMap((i: number): number[] => {
           const [u, v, d] = [p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!];
           return axis === "x"

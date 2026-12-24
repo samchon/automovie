@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
+  AutoMovieRenderPass,
   AutoMovieRenderSubjectViewpoint,
   type IAutoMovieRenderDrawView,
   type IAutoMovieRenderViewerViewpoint,
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { InspectionScene } from "../test/render/InspectionScene";
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { readInspectorFacts } from "./readInspectorFacts";
@@ -31,6 +31,7 @@ describe("readInspectorFacts", (): void => {
       assert.deepEqual(facts.paths, paths);
       assert.deepEqual(facts.marks, instance.marks(seconds));
       assert.deepEqual(facts.markKinds, ["contact"]);
+      assert.deepEqual(facts.colorsOf("hero/axis")?.colors, [0x00a0ff]);
       assert.deepEqual(facts.views, named);
       assert.deepEqual(
         [facts.width, facts.height, facts.durationSeconds, facts.fps],
@@ -44,9 +45,11 @@ describe("readInspectorFacts", (): void => {
       position: { x: 0, y: 0, z: 5 },
       target: { x: 0, y: 0, z: 0 },
     });
+    const only: THREE.Mesh = new THREE.Mesh();
+    only.name = "only";
     const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
       instance: {
-        scene: InspectionScene.scene(InspectionScene.quad("only")),
+        scene: new THREE.Scene().add(only),
         views: { wide: view, close: view },
         width: 320,
         height: 240,
@@ -58,15 +61,23 @@ describe("readInspectorFacts", (): void => {
     assert.deepEqual(facts.paths, ["only"]);
     assert.deepEqual(facts.marks, []);
     assert.deepEqual(facts.markKinds, []);
+    assert.deepEqual(facts.passes, AutoMovieRenderPass.describe());
     assert.deepEqual(facts.views, ["wide", "close", ...named]);
+    assert.deepEqual(facts.viewOptions, [
+      { kind: "film" },
+      { kind: "scene", name: "wide" },
+      { kind: "scene", name: "close" },
+      ...named.map((name: string) => ({ kind: "viewpoint", name })),
+      { kind: "fixed" },
+    ]);
   });
 
-  test("orders the action events and leaves out those off the subject's clock", (): void => {
-    const event = (seconds: number, name: string) => ({ seconds, performer: "a", action: "pickUp", name });
+  test("orders the subject's events and leaves out those off its clock", (): void => {
+    const event = (seconds: number, id: string) => ({ id, seconds, label: id });
     const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
       instance: {
         scene: new THREE.Scene(),
-        actionEvents: [event(2, "lifted"), event(-0.5, "lead-in"), event(0, "start"), event(2.5, "late"), event(1, "gripClosed")],
+        events: [event(2, "end"), event(-0.5, "lead-in"), event(0, "start"), event(2.5, "late"), event(1, "thunder")],
         width: 1,
         height: 1,
         durationSeconds: 2,
@@ -74,7 +85,7 @@ describe("readInspectorFacts", (): void => {
       },
       seconds: 0,
     });
-    assert.deepEqual(facts.actionEvents.map(({ name }): string => name), ["start", "gripClosed", "lifted"]);
+    assert.deepEqual(facts.events.map(({ id }): string => id), ["start", "thunder", "end"]);
   });
 
   test("lists nothing for an empty scene", (): void => {
@@ -89,6 +100,6 @@ describe("readInspectorFacts", (): void => {
       seconds: 0,
     });
     assert.deepEqual(facts.paths, []);
-    assert.deepEqual(facts.actionEvents, []);
+    assert.deepEqual(facts.events, []);
   });
 });

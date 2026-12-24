@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { SHADOW_FILTERS } from "./SHADOW_FILTERS";
 import { readShadowLightSource } from "./readShadowLightSource";
 
 /**
@@ -31,6 +32,7 @@ export function assertSceneShadowProfile(
   > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
     lights,
     shadows,
+    filters: SHADOW_FILTERS,
   });
   if (!profile.success)
     throw new Error(

@@ -1,15 +1,12 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
-  IAutoMovieViewCurves,
-  IAutoMovieViewOutline,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewOutlineRead } from "../engineViewOutlineRead/at";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewCurves } from "../../../geometry/loft/IAutoMovieViewCurves";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 /** Locate one source edge; invalid input stays an explicit failure. */
 export function at(

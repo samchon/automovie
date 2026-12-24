@@ -73,10 +73,10 @@ export function buildSoftBodyObject(
       if (closed) throw new Error("The cloth projection is closed.");
       if (failure !== undefined) throw failure.error;
       const surface: IAutoMovieSoftBodySurface = frame.surface;
-      const rawPositions: readonly number[] = surface.mesh.positions;
-      const rawNormals: readonly number[] = surface.mesh.normals ?? [];
-      const rawUvs: readonly number[] = surface.mesh.uvs ?? [];
-      const rawIndices: number[] | null = surface.mesh.indices ?? null;
+      const rawPositions: ArrayLike<number> = surface.mesh.positions;
+      const rawNormals: ArrayLike<number> = surface.mesh.normals ?? [];
+      const rawUvs: ArrayLike<number> = surface.mesh.uvs ?? [];
+      const rawIndices: ArrayLike<number> | null = surface.mesh.indices ?? null;
       const indexLength: number = rawIndices?.length ?? 0;
       const previousIndex: THREE.BufferAttribute | null = geometry.getIndex();
       const position:
@@ -115,11 +115,15 @@ export function buildSoftBodyObject(
           position.needsUpdate = true;
           normal.array.set(rawNormals);
           normal.needsUpdate = true;
-          uv.array.set(rawUvs);
-          uv.needsUpdate = true;
-          if (rawIndices !== null && indexLength !== 0)
+          // A cloth keeps its triangles and chart, so readers of their versions reuse what they derived.
+          if (!holds(uv.array, rawUvs)) {
+            uv.array.set(rawUvs);
+            uv.needsUpdate = true;
+          }
+          if (rawIndices !== null && !holds(previousIndex.array, rawIndices)) {
             previousIndex.array.set(rawIndices);
-          previousIndex.needsUpdate = true;
+            previousIndex.needsUpdate = true;
+          }
           geometry.boundingSphere = softBodyBoundingSphere(surface);
           metadata(frame);
         } catch (error) {
@@ -158,4 +162,12 @@ export function buildSoftBodyObject(
   } catch (error) {
     restoreRenderModeState([dispose], { error });
   }
+}
+
+/** Whether a buffer already has these values, as it stores them. */
+function holds(buffer: THREE.TypedArray, values: ArrayLike<number>): boolean {
+  const single: boolean = isFloat32Array(buffer);
+  for (let i: number = 0; i < values.length; ++i)
+    if (buffer[i] !== (single ? Math.fround(values[i]!) : values[i])) return false;
+  return true;
 }

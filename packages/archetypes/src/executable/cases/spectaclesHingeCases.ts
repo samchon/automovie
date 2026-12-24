@@ -2,7 +2,8 @@ import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoM
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise }from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeSpectacles.REFERENCE;
 
@@ -10,19 +11,44 @@ const pair = (
   changes: Partial<
     Pick<
       AutoMovieArchetypeSpectacles.IParams,
-      "width" | "style" | "lensHeight"
+      | "width"
+      | "thickness"
+      | "style"
+      | "lensHeight"
+      | "depth"
+      | "height"
+      | "bridge"
+      | "templeBend"
+      | "templeHeight"
+      | "tipHeight"
+      | "noseHeight"
+      | "padHeight"
     >
   > = {},
 ) =>
   AutoMovieArchetypeSpectacles.create({
     location: {
       file: "src/executable/cases/spectaclesHingeCases.ts",
-      line: 17,
+      line: 18,
       column: 3,
     },
     ...REFERENCE,
     ...changes,
   });
+
+/** A child's pair of an author's sizes. */
+const small = {
+  width: 0.12,
+  height: 0.034,
+  depth: 0.125,
+  bridge: 0.016,
+  thickness: 0.0025,
+  templeBend: 0.085,
+  templeHeight: 0.026,
+  tipHeight: 0.006,
+  noseHeight: 0.012,
+  padHeight: 0.007,
+} as const;
 
 /** What folding spectacle temples and their sites promise. */
 export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -116,11 +142,12 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   "spectacles-hinge-past-its-stop": {
     create: () => pair(),
     state: { leftHinge: 95 },
-    refused: true,
+    refused: "Coordinate outside travel on leftHinge",
   },
-  "spectacles-narrower-than-two-lenses": {
-    create: () => pair({ width: 0.1 }),
-    refused: true,
+  "spectacles-other-hinge-past-its-stop": {
+    create: () => pair(),
+    state: { rightHinge: 95 },
+    refused: "Coordinate outside travel on rightHinge",
   },
   "spectacles-reading": {
     create: () =>
@@ -136,8 +163,52 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "height", ["leftRim", "rightRim"]),
     ],
   },
-  "spectacles-reading-lens-taller-than-the-frame": {
-    create: () => pair({ style: "reading", lensHeight: 0.05 }),
-    refused: true,
+  "spectacles-of-an-own-size": {
+    create: () => pair(small),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "width"),
+      spanPromise("y", "height"),
+      spanPromise("y", "padHeight", ["leftNosePad"]),
+      {
+        name: "the temple falls from its hinge to its tip as stated",
+        read: {
+          type: "distance",
+          from: { site: "templeLeft" },
+          to: { site: "templeTipLeft" },
+          along: "y",
+        },
+        equals: -0.02,
+        within: 1e-9,
+      },
+      {
+        name: "the nose carries the pads at the stated height",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "y" },
+        equals: { read: { type: "dimension", id: "noseHeight" } },
+        within: 1e-9,
+      },
+    ],
   },
+  "spectacles-of-an-own-size-folded": {
+    create: () => pair(small),
+    state: { leftHinge: 90, rightHinge: 90 },
+    promises: [
+      {
+        name: "the folded pair is no deeper than its frame and two temples",
+        read: { type: "extent", along: "z", parts: ["leftTemple", "rightTemple"] },
+        equals: { read: { type: "dimension", id: "thickness" }, times: 2 },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(pair, {
+    "spectacles-narrower-than-its-temples-run": [{ width: 0.1 }, "rightTempleEnd"],
+    "spectacles-without-room-for-two-lenses": [{ width: 0.035 }, "A rim and a lens fit on either side of the bridge."],
+    "spectacles-hinged-over-the-front": [{ templeHeight: 0.045 }, "The hinge stands within the front."],
+    "spectacles-bent-past-the-tip": [{ templeBend: 0.16 }, "The temple bends before its tip."],
+    "spectacles-without-pads": [{ padHeight: 0 }, "A pad rests against the nose."],
+    "spectacles-rims-that-fill-the-front": [{ thickness: 0.02 }, "A rim and a lens fit on either side of the bridge."],
+    "spectacles-reading-lens-taller-than-the-frame": [{ style: "reading", lensHeight: 0.05 }, "The rims border the lens above and below."],
+    "spectacles-reading-lens-all-corners": [{ style: "reading", lensHeight: 0.005 }, "The lens leaves room for its cut corners."],
+  }),
 };

@@ -11,16 +11,14 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanFace as Face } from "./AutoMovieMotionHumanFace";
 
-const location = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanFace.contact.test.ts",
-  line: 33, column: 10,
-};
+const location = here();
 // A common test clock isolates changes to the contact interval.
 const visit = { approach: 1, recover: 1 };
 type Prop = IAutoMovieMotionPerformance.IProp;

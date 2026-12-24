@@ -10,8 +10,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTrim,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTrim } from "../../geometry/solid/AutoMovieGeometrySolidTrim";
@@ -22,6 +20,8 @@ import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import { SOLID_TRIM_DENSITY } from "./SOLID_TRIM_DENSITY";
 import { solidTrimSelfCrossing } from "./solidTrimSelfCrossing";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;

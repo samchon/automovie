@@ -17,6 +17,6 @@ export interface IHumanBodyCorrectiveTemplate {
   /** The template's triangles. */
   readonly indices: readonly number[];
 
-  /** The network, with `rows` as its blend. */
+  /** The network. Its blend lists the stored template's joints, twists and all. */
   readonly network: IAutoMovieMeshSkinCorrectives.INetwork;
 }

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieConstructionBandEdge, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 // The flat strip p = (u, c, 0) over u in [0, 2].
 const strip: IAutoMovieSolidSurface = {
@@ -63,7 +65,7 @@ describe("carrySurfaceConstructionSplitEdge", () => {
     near(requireGeometryValue(carried.jet(1, 0.5)).p, [1, 0.5, 0.5]);
   });
 
-  test("registers solidSurfaceJet1 with 0-ULP parity and caches edge displacements per clock across rows", (): void => {
+  test("states a jet1 with 0-ULP parity and caches edge displacements per clock across rows", (): void => {
     let d2Calls: number = 0;
     let d1Calls: number = 0;
     let edgeCalls: number = 0;
@@ -75,13 +77,13 @@ describe("carrySurfaceConstructionSplitEdge", () => {
         return strip.jet(u, c);
       },
     };
-    solidSurfaceJet1.set(trackedStrip, (u: number, c: number) => {
+    trackedStrip.jet1 = (u: number, c: number) => {
       ++d1Calls;
       return {
         success: true,
         value: { p: [u, c, 0], u: [1, 0, 0], v: [0, 1, 0] },
       };
-    });
+    };
     const carried: IAutoMovieSolidSurface = carrySurfaceConstructionSplitEdge(
       trackedStrip,
       2,
@@ -98,8 +100,7 @@ describe("carrySurfaceConstructionSplitEdge", () => {
         return r.success ? { success: true, value: { p: r.value.p, d1: r.value.d1 } } : r;
       },
     );
-    const read1: ReturnType<typeof solidSurfaceJet1.get> =
-      solidSurfaceJet1.get(carried);
+    const read1: IAutoMovieSolidSurface["jet1"] = carried.jet1;
     assert.ok(read1 !== undefined);
     const rows: readonly number[] = [0.25, 0.5, 1.0, 1.5, 1.75];
     const clocks: readonly number[] = [0.3, 1.1];

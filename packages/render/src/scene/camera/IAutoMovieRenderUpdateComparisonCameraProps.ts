@@ -2,11 +2,14 @@ import type * as THREE from "three";
 
 /** Borrowed source and scratch state for matched comparison framing. */
 export interface IAutoMovieRenderUpdateComparisonCameraProps {
-  /** Standalone perspective camera whose field and direction are matched. */
+  /**
+   * Perspective camera whose frame and direction are matched, wherever it hangs
+   * and however its lens is shifted.
+   */
   perspective: THREE.PerspectiveCamera;
-  /** Output orthographic camera; mutated to match the perspective chart. */
+  /** Output orthographic camera without a parent; mutated to match the frame. */
   comparison: THREE.OrthographicCamera;
-  /** The source camera's target in world coordinates. */
+  /** The source camera's target in world coordinates, before the camera. */
   target: THREE.Vector3;
   /**
    * Positive separation from centre to each comparison view, in metres.

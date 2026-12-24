@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicArcField } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { orient } from "./orient";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 
 test("reflects a reversed reading across the diagonal and restores it on a second reflection", (): void => {
   const geometry: IAutoMovieConicArcField.IGeometry<number> = { point: [3, 1], tangent: [-0.6, 0.8] };

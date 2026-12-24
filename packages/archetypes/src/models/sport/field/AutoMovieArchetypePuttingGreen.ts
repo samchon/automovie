@@ -28,11 +28,29 @@ export namespace AutoMovieArchetypePuttingGreen {
   /** `green`, the putting surface at Y = 0; `cup`, the hole's centre on it. */
   export type Affordance = "green" | "cup";
 
-  /** Only the model's scene id; no dimension can be overridden. */
+  /** The hole, metres. */
+  export interface IHole {
+    /** Its width and its depth to the cup's bottom. */
+    diameter: number;
+    depth: number;
+
+    /** Thickness of the bottom, and of the turf below it. */
+    floor: number;
+  }
+
+  /** The author states the green's extent and mass; the rules fix a golf hole. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
+
+    /** The square's side, metres. */
     side: number;
+
+    /** The turf's whole mass, kilograms. */
     mass: number;
+
+    /** Sizes in place of the rules' hole, as on a miniature course. */
+    hole?: Partial<IHole>;
+
     /** The model's id, unique in a scene; `puttingGreen` when absent. */
     id?: string;
   }

@@ -39,9 +39,10 @@ export namespace IAutoMovieFilmShading {
    *
    * The renderer measures, from a depth and normal prepass at the beauty
    * raster, the cosine-weighted visible fraction of each point's hemisphere
-   * along four screen-space slices, eight horizon steps per side within
-   * `radius`, and multiplies it into every lit material's indirect diffuse and
-   * specular light, together with any occlusion texture of the material.
+   * along `directions` screen-space slices, `steps` horizon steps per side
+   * within `radius`, and multiplies it into every lit material's indirect
+   * diffuse and specular light, together with any occlusion texture of the
+   * material.
    */
   export interface IOcclusion {
     /**
@@ -52,6 +53,43 @@ export namespace IAutoMovieFilmShading {
      * @exclusiveMinimum 0
      */
     radius: number;
+
+    /**
+     * The last share of the radius over which a surface stops occluding: one
+     * nearer than `radius * (1 - falloff)` counts in full and one at the radius
+     * not at all. Absent, the renderer's default, 0.615.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    falloff?: number;
+
+    /**
+     * How much longer distance along the view counts than distance across it.
+     * The depth picture does not tell a leaf from a block; a value above zero
+     * lets surfaces behind thin ones stay lit. Absent, zero.
+     *
+     * @minimum 0
+     */
+    thin?: number;
+
+    /**
+     * Slices searched at each pixel. More cost time and lower the noise of the
+     * result. Absent, the renderer's default, four.
+     *
+     * @type int32
+     * @minimum 1
+     */
+    directions?: number;
+
+    /**
+     * Horizon steps on each side of a slice. More cost time and find narrower
+     * gaps. Absent, the renderer's default, eight.
+     *
+     * @type int32
+     * @minimum 1
+     */
+    steps?: number;
   }
 
   /**
@@ -85,8 +123,8 @@ export namespace IAutoMovieFilmShading {
 
     /**
      * Probe pitch in metres, finite and above zero; each axis holds `floor((max
-     * − min) / spacing) + 1` probes, and the grid at most 2048 in all, the
-     * texture rows every WebGL 2 renderer can store.
+     * − min) / spacing) + 1` probes. How many a grid may hold in all is a
+     * limit of the renderer, which refuses a larger one before it bakes.
      *
      * @exclusiveMinimum 0
      */

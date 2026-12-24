@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionLegendEntry,
-  IAutoMovieMark,
 } from "@automovie/interface";
 import {
   AutoMovieRenderDraw,
@@ -12,7 +11,6 @@ import {
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 
-import { InspectionScene } from "../test/render/InspectionScene";
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import { installInspectorRequest } from "./installInspectorRequest";
@@ -106,17 +104,12 @@ describe("installInspectorRequest", (): void => {
 
   test("draws trail marks after the supplied ones", (): void => {
     const now: ILive = live();
-    const trail: IAutoMovieMark = InspectionScene.mark("hero/contact", "contact", 0x00c2a8, {
-      type: "arrows",
-      origins: [-2, 0, 0],
-      vectors: [0, 1, 0],
-    });
     // No contact is supplied at 0.25 s, so the only contact is the trail's.
     const installed: boolean = installInspectorRequest({
       now,
       request: readInspectorAddress("marks=contact*&at=0.25"),
       seconds: 0.25,
-      trailMarks: [trail],
+      trailMarks: [InspectorMountRecording.CONTACT],
       refused: (): void => {},
     });
     try {

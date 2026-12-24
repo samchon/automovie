@@ -5,7 +5,12 @@ import type { IAutoMovieMotionLeggedMoved } from "../legged/IAutoMovieMotionLegg
 import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionVehicleDrive } from "../vehicle/IAutoMovieMotionVehicleDrive";
 
-/** One legged entity drawing one vehicle from a posed hitch. */
+/**
+ * One legged entity drawing one vehicle from a posed hitch.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
+ */
 export namespace IAutoMovieMotionAnimalDraft {
   /** The tow's stock or authored vehicle and the animal's hitch site. */
   export type ICart<Link extends string> = Omit<

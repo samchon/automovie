@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidRailSolveProject } from "./solidRailSolveProject";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const stretched: IAutoMovieSolidSurface.IJet = { p: [0, 0, 0], u: [2, 0, 0], v: [0, 3, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] };
 

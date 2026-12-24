@@ -1,4 +1,5 @@
-import { AutoMovieGeometryRandom } from "@automovie/geometry";
+import { AutoMovieGeometryCurveMath64, AutoMovieGeometryRandom } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/interface";
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
@@ -8,7 +9,7 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
 /**
  * Lay out every wrinkle of one face from its landmarks and a seed.
  *
- * Port of `BuildCurves`, `BuildSide`, `Line`, `Bezier` and `BrowHeight` of
+ * Port of `BuildCurves`, `BuildSide`, `Line` and `BrowHeight` of
  * `UMAWrinkleProceduralGenerator` from UMA (`umasteeringgroup/UMA` at
  * `ec4f46de402122ff0f99d7c590dcf7082ccda016`,
  * `UMA/Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs`, MIT
@@ -18,6 +19,8 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
  *
  * - `System.Random` streams are Philox counters under the same seed tree, so
  *   individual lines differ from a UMA bake while their ranges agree.
+ * - `Bezier` is a Hermite span of the engine, whose two tangents come exactly
+ *   from the original's three points.
  * - The flush channel is left out. It drives blood colour in an expression,
  *   which this relief does not.
  *
@@ -148,7 +151,7 @@ export function layHumanWrinkleCurves(
       add(
         wobble(
           r,
-          bezier(
+          hermite(
             [x0 * side, bottom + r.range(0, 2)],
             [(x0 + 0.6) * side, (bottom + top) * 0.5],
             [x1 * side, top - r.range(0, 3)],
@@ -170,7 +173,7 @@ export function layHumanWrinkleCurves(
       add(
         wobble(
           r,
-          bezier(
+          hermite(
             [x2 * side, bottom + 4],
             [(x2 + 0.8) * side, bottom + 8],
             [(x2 + 2.5) * side, top - 4],
@@ -192,7 +195,7 @@ export function layHumanWrinkleCurves(
         add(
           wobble(
             r,
-            bezier(
+            hermite(
               [(x0 + 5.5 + k * 1.5) * side, top - 10 + lift],
               [(x0 + 10 + k * 1.5) * side, top - 4.5 + lift],
               [(x0 + 15.5) * side, top - 5 + lift],
@@ -225,7 +228,7 @@ export function layHumanWrinkleCurves(
       add(
         wobble(
           r,
-          bezier([-half, y + 0.8], [0, y - 0.6], [half, y + 0.8]),
+          hermite([-half, y + 0.8], [0, y - 0.6], [half, y + 0.8]),
           0.3,
           4,
         ),
@@ -346,7 +349,7 @@ export function layHumanWrinkleCurves(
     }
     const y: number = face.lowerLipBorder - 6.5;
     add(
-      wobble(r, bezier([-13, y + 2.5], [0, y - 1.5], [13, y + 2.5]), 0.35, 5),
+      wobble(r, hermite([-13, y + 2.5], [0, y - 1.5], [13, y + 2.5]), 0.35, 5),
       HUMAN_WRINKLE_ZONE.chin,
       {
         depth: 0.35,
@@ -392,7 +395,7 @@ export function layHumanWrinkleCurves(
       add(
         wobble(
           r,
-          bezier(
+          hermite(
             mirror(p0[0], p0[1]),
             mirror(cx + ux * middle, cy + uy * middle + bend * 0.2),
             mirror(p2[0], p2[1]),
@@ -508,7 +511,7 @@ export function layHumanWrinkleCurves(
       add(
         wobble(
           r,
-          bezier(
+          hermite(
             mirror(p0[0], p0[1]),
             mirror((p0[0] + p2[0]) / 2 + 0.7, (p0[1] + p2[1]) / 2 + 0.5),
             mirror(p2[0], p2[1]),
@@ -537,7 +540,7 @@ export function layHumanWrinkleCurves(
     const m: IPoint = [a[0] + 10, (a[1] + c[1]) * 0.5 + 4];
     const fold: ILine = wobble(
       r,
-      bezier(mirror(a[0], a[1]), mirror(m[0], m[1]), mirror(c[0], c[1]), 24),
+      hermite(mirror(a[0], a[1]), mirror(m[0], m[1]), mirror(c[0], c[1]), 24),
       0.35,
       8,
     );
@@ -555,7 +558,7 @@ export function layHumanWrinkleCurves(
     add(
       wobble(
         r,
-        bezier(
+        hermite(
           mirror(a[0] + 6.5, a[1] - 6),
           mirror(m[0] + 7, m[1] - 2),
           mirror(c[0] + 6, c[1] + 2),
@@ -578,7 +581,7 @@ export function layHumanWrinkleCurves(
     const [mx, my]: readonly [number, number] = face.mouthCorner;
     const crease: ILine = wobble(
       r,
-      bezier(
+      hermite(
         mirror(mx + 1.5, my - 1.5),
         mirror(mx + 4.5, my - 11),
         mirror(mx + 5.5, my - 23),
@@ -705,14 +708,26 @@ function wobble(
   };
 }
 
-function bezier(a: IPoint, b: IPoint, c: IPoint, steps: number = 16): IPoint[] {
+/**
+ * Points of the Hermite span that a quadratic's three points give. The curve
+ * leaves its first point at twice the way to the middle one and arrives at its
+ * last at twice the way from it, so the span is that quadratic exactly.
+ *
+ * @param from First point.
+ * @param middle Point toward which the curve leaves and from which it arrives.
+ * @param to Last point.
+ */
+function hermite(from: IPoint, middle: IPoint, to: IPoint, steps: number = 16): IPoint[] {
+  const span: IAutoMovieCurveMath64.Span = AutoMovieGeometryCurveMath64.hermite(
+    [...from, 0],
+    [...to, 0],
+    [2 * (middle[0] - from[0]), 2 * (middle[1] - from[1]), 0],
+    [2 * (to[0] - middle[0]), 2 * (to[1] - middle[1]), 0],
+    1,
+  );
   return Array.from({ length: steps + 1 }, (_: unknown, i: number): IPoint => {
-    const t: number = i / steps;
-    const u: number = 1 - t;
-    return [
-      a[0] * u * u + b[0] * 2 * u * t + c[0] * t * t,
-      a[1] * u * u + b[1] * 2 * u * t + c[1] * t * t,
-    ];
+    const [x, y]: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.cubic(span, i / steps);
+    return [x, y];
   });
 }
 

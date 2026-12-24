@@ -5,14 +5,14 @@ import type { IAutoMovieFilmShading } from "../../cinematics/IAutoMovieFilmShadi
  * The passes a directly rendered film's stage draws at one raster and the GPU
  * targets each one holds.
  *
- * `AutoMovieCoreFilmPass.plan` makes it. The render inventory prices its
+ * `AutoMovieFilmPass.plan` makes it. The render inventory prices its
  * targets and the renderer allocates them, so neither derives a size of its
  * own. A pass is present only when the film asks for it.
  */
 export interface IAutoMovieFilmPassPlan {
   /**
-   * Passes in this order: response, samples, occlusion, probes and medium. The
-   * response is always present.
+   * Passes in the order they are planned. The one that forms the final picture
+   * is always present.
    */
   passes: IAutoMovieFilmPassPlan.IPass[];
 }
@@ -47,13 +47,11 @@ export namespace IAutoMovieFilmPassPlan {
 
   /** One stage of the film, its targets and what it draws in one frame. */
   export interface IPass {
-    /** The render inventory owner the pass is priced under. */
-    owner:
-      | "render-pass:film-response"
-      | "render-pass:film-samples"
-      | "render-pass:film-occlusion"
-      | "render-pass:film-probes"
-      | "render-pass:film-medium";
+    /**
+     * Identity of the pass, one per plan, and the owner the render inventory
+     * prices it under, such as `render-pass:film-samples`.
+     */
+    owner: string;
 
     /** The setting that asks for the pass. */
     source: string;
@@ -78,19 +76,8 @@ export namespace IAutoMovieFilmPassPlan {
 
   /** One colour target and the depth attached to it. */
   export interface ITarget {
-    /** What the pass keeps in the target. */
-    name:
-      | "linear"
-      | "glareLevel"
-      | "glareAcross"
-      | "glareOutput"
-      | "sampleSum"
-      | "occlusionNormal"
-      | "occlusionRaw"
-      | "occlusionVisibility"
-      | "probeFaces"
-      | "probeGrid"
-      | "medium";
+    /** What the pass keeps in the target, such as `sampleSum`. */
+    name: string;
 
     /**
      * Width in texels.

@@ -18,8 +18,9 @@ export namespace AutoMovieArchetypeWeaponLoop {
    * baton hangs through, or a back sleeve a bat stands in.
    *
    * It stands on its lower end at the origin, its opening straight up along
-   * `+Y`: a belt loop is a short square ring under a strap up to the belt, a
-   * back sleeve a long square channel with the strap at its middle. `socket` is
+   * `+Y`: a belt loop is a short round ring on a strap up to the belt, a back
+   * sleeve a long square channel with the strap at its middle; `section` draws
+   * either of them the other way. `socket` is
    * the opening's top, facing up: the club stands grip up through it, drawn out
    * upward by its grip. `belt` is where the strap meets the wearer, facing the
    * body on `-X`.
@@ -62,13 +63,14 @@ export namespace AutoMovieArchetypeWeaponLoop {
    * The loop dimensions, metres unless stated:
    *
    * - `aperture`: the opening across, inside the walls; fixed by the ring model
-   *   on `belt`, and strictly above the 2.61 in Official Baseball Rules 2024
-   *   3.02(a) bat barrel limit on `back`.
+   *   on `belt`.
    * - `length`: the walls' height, the ring's or the sleeve's.
    * - `wall`: the leather wall thickness round the opening and of the strap.
    * - `strap`: the strap's height along `+Y` (at most `length` on `back`).
    * - `strapWidth`: the strap's breadth along `Z`.
    * - `mass`: kilograms.
+   * - `passes`: the thickest place of what the loop carries, which its opening
+   *   lets through.
    */
   export type Dimension =
     | "aperture"
@@ -76,7 +78,8 @@ export namespace AutoMovieArchetypeWeaponLoop {
     | "wall"
     | "strap"
     | "strapWidth"
-    | "mass";
+    | "mass"
+    | "passes";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -101,7 +104,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's rings whole, the default first, by their opening inside:
+   * Each kind's rings whole, by their opening inside:
    * Safariland 692S 35 mm
    * (https://varusteleka.com/en-us/products/safariland-model-692s-baton-ring-unissued),
    * Rothco 1.5 in
@@ -140,11 +143,22 @@ export namespace AutoMovieArchetypeWeaponLoop {
      */
     model?: IKindModels[K];
 
+    /** The opening's shape: a belt loop is `round` and a back sleeve `square`. */
+    section?: "round" | "square";
+
+    /**
+     * `published` is one of the read rings. A `specimen` belt loop states its own
+     * `aperture`; a back sleeve always does.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
     /** The model's id, unique in a scene; `weaponLoop` when absent. */
     id?: string;
   }
 
-  /** Cited non-provisional bands by kind. */
+  /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WEAPON_LOOP_BANDS;

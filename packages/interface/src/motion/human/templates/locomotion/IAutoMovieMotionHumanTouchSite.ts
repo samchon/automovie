@@ -11,6 +11,9 @@ import type { IAutoMovieMotionHumanTouchSiteSite } from "./IAutoMovieMotionHuman
  * toward the head (the world's up laid into the surface) and `out` to the right
  * of someone facing the surface. On a level surface, where the world's up has
  * no direction in it, `up` is the world's forward.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTouchSite {
   /**

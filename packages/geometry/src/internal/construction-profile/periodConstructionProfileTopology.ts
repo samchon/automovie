@@ -1,8 +1,10 @@
 import type {
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
-  IAutoMovieConstructionProfileSource,
 } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
 
 export function periodConstructionProfileTopology(
   loop: IAutoMovieConstructionProfileLoop,

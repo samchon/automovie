@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { HEAVY_BAG_UNITS } from "./HEAVY_BAG_UNITS";
 import { declareHeavyBag } from "./declareHeavyBag";
 
@@ -11,16 +12,26 @@ export function createHeavyBagArchetype(
   AutoMovieArchetypeHeavyBag.Affordance,
   AutoMovieArchetypeHeavyBag.Dimension
 > {
-  const { id, location, ...fixed } = params;
+  const { height, diameter, mass, chain } = params;
   return declareHeavyBag({
     family: "heavyBag",
     units: HEAVY_BAG_UNITS,
     seed,
-    fixed,
-    limits: {
-      height: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured height of the apparatus." },
-      diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured diameter of the apparatus." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the apparatus." },
+    fixed: {
+      height, diameter, mass,
+      chain: chain?.length, chainDiameter: chain?.diameter, chainMass: chain?.mass,
     },
-  }, { id, location });
+    limits: authoredLimits<AutoMovieArchetypeHeavyBag.Dimension>(HEAVY_BAG_UNITS, {
+      height: "The bag has a height.",
+      diameter: "The bag is round.",
+      mass: "The bag is weighed with its chain.",
+      ...(chain === undefined
+        ? {}
+        : {
+            chain: "The hook stands above the bag.",
+            chainDiameter: "A strand is a round line.",
+            chainMass: "The chain is weighed.",
+          }),
+    }),
+  }, params);
 }

@@ -1,7 +1,10 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
+import { isTableKey } from "../command/isTableKey";
 import { isDeliveryRatio } from "../delivery/isDeliveryRatio";
+import { REVIEW_ACTIVITIES } from "./REVIEW_ACTIVITIES";
+import { REVIEW_DECISIONS } from "./REVIEW_DECISIONS";
 import { record } from "./record";
 
 /** Read an admitted persisted review observation. */
@@ -11,12 +14,15 @@ export function readReviewObservation(
   if (!record(value) || !admitted(value))
     throw new Error("Invalid file review receipt");
   if (
-    value.viewed === "still" &&
+    value.viewed !== null &&
+    REVIEW_ACTIVITIES[value.viewed].span === "frame" &&
     (value.observed === null
       ? value.requested.to !== null
       : value.observed.endFrame - value.observed.firstFrame !== 1)
   )
-    throw new Error("Invalid file review receipt: a still selects one frame");
+    throw new Error(
+      `Invalid file review receipt: a ${value.viewed} selects one frame`,
+    );
   return value;
 }
 
@@ -141,10 +147,10 @@ function admitted(
         value.decision === null &&
         value.viewed === null) ||
       (readReviewObservationText(value.reviewer) &&
-        (value.decision === "accepted" || value.decision === "needs-repair") &&
-        (value.viewed === "still" ||
-          (value.requested.to !== null &&
-            (value.viewed === "playback" || value.viewed === "listening"))))
+        isTableKey(REVIEW_DECISIONS, value.decision) &&
+        isTableKey(REVIEW_ACTIVITIES, value.viewed) &&
+        (REVIEW_ACTIVITIES[value.viewed].span === "frame" ||
+          value.requested.to !== null))
     )
   )
     return false;
@@ -180,6 +186,7 @@ function readReviewObservationPicks(
         typeof point.u === "number" &&
         typeof point.v === "number",
     ) &&
+    (!("view" in value) || readReviewObservationText(value.view)) &&
     readReviewObservationSecond(value.seconds) &&
     readReviewObservationText(value.module) &&
     (value.props === null || readReviewObservationText(value.props)) &&

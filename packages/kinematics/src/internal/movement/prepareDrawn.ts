@@ -106,6 +106,6 @@ export function prepareDrawn(
     root(work.start);
     root(work.end);
   }
-  return { entity: structuredClone(entity), start, end, root, pose, cycles: [], instants: [], rate: () => null,
+  return { entity, start, end, root, pose, cycles: [], instants: [], rate: () => null,
     frame: (type, id, t) => rig.frame(pose(t), type, id) };
 }

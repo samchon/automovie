@@ -1,16 +1,13 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanTerrain as Terrain } from "./AutoMovieMotionHumanTerrain";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/locomotion/terrain/AutoMovieMotionHumanTerrain.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 test("a bearing slide lands at the last footfall before the separate settle", () => {
   const target = { type: "site", entity: "ice", site: "mark" } as const;
@@ -44,11 +41,27 @@ test("the route retains each waypoint and the stair clock splits at the last lan
   assert.deepEqual(climb.props.steps, steps);
 });
 
+test("a scramble over the left knee is the mirror of one over the right knee", () => {
+  const run = {
+    on: { kind: "prop", subject: "ledge", point: "top" }, durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4], lift: 0.12,
+    insets: { palms: 0.7, knee: 0.25, feet: 0.15 },
+  } as const;
+  const parts = (knee: "left" | "right"): readonly (readonly string[])[] => {
+    const support = Terrain.scramble({ ...run, knee }).binding?.operands?.terrain;
+    assert.ok(support?.type === "stanceSupport");
+    return support.props.stances.map(({ contacts, free = [] }) => [...contacts.map(({ part }) => part), ...free]);
+  };
+  const mirrored = parts("right").map((stance) => new Set(stance.map((part) =>
+    part.startsWith("left") ? part.replace("left", "right") : part.replace("right", "left"))));
+  assert.deepEqual(parts("left").map((stance) => new Set(stance)), mirrored);
+});
+
 test("palms stay on the ledge until both feet can take the weight, and right foot and knee never overlap", () => {
   const on = { kind: "prop", subject: "ledge", point: "top" } as const;
   const insets = { palms: 0.7, knee: 0.25, feet: 0.15 };
   const up = Terrain.scramble({
     on,
+    knee: "right",
     durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
     lift: 0.12,
     insets,
@@ -143,6 +156,7 @@ test("terrain support refuses missing surfaces, invalid free limbs, standing sli
     type: "performance", id: "zero-lift-scramble", location,
     performers: [humanPerformer(location, "a", [
       Terrain.scramble({
+        knee: "right",
         on: { kind: "point", at: { x: 0, y: 0, z: 0.4 }, frame: "world" },
         durations: [0.5, 0.3, 0.4, 0.5, 0.3, 0.4, 0.3, 0.3],
         lift: 0,

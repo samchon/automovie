@@ -1,9 +1,13 @@
-import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
 import { type AutoMovieGeometryMeshBuildingOperations } from "../../operations/AutoMovieGeometryMeshBuildingOperations";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { positive } from "../geometry-admission/positive";
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
+import { weldPoints } from "../mesh-topology/weldPoints";
+import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
+
+/** Bytes of one ring point with its weld, rounded up from its fields. */
+const POINT_BYTES: number = 128;
 
 /**
  * Sample one quarter circle and reflect it across both axes.
@@ -14,7 +18,7 @@ import { positive } from "../geometry-admission/positive";
  */
 export function roundedRectangleProfile(
   props: AutoMovieGeometryMeshBuildingOperations.IRoundedRectangleProfile,
-): IAutoMovieProfilePoint[] {
+): IAutoMovieVector2[] {
   const halfX: number = props.width / 2;
   const halfY: number = props.height / 2;
   const radius: number = props.radius;
@@ -23,13 +27,20 @@ export function roundedRectangleProfile(
   positive(halfY, "profile half-height");
   if (radius < 0 || radius > Math.min(halfX, halfY))
     throw new Error("corner radius must fit both half-spans");
-  // Match the construction display grid's 16,384-interval full turn.
-  if (!Number.isInteger(segments) || segments < 1 || segments > 4096)
-    throw new Error("corner segments must be an integer in [1, 4096]");
+  if (!Number.isInteger(segments) || segments < 1)
+    throw new Error("corner segments must be a positive integer");
+  if (4 * segments * POINT_BYTES > PROGRAM_HEAP_BYTES)
+    throw new Error(
+      `corner segments take ${4 * segments * POINT_BYTES} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
+    );
+  // A mesh of this size welds the ends of a shorter chord.
+  const weld: number = meshWeldDistance([halfX, halfY, 0]);
+  if (radius > 0 && 2 * radius * Math.sin(Math.PI / (4 * segments)) <= weld)
+    throw new Error("rounded profile points coincide within the mesh weld distance");
 
   const x: number = halfX - radius;
   const y: number = halfY - radius;
-  const ring: IAutoMovieProfilePoint[] = [{ x: halfX, y }];
+  const ring: IAutoMovieVector2[] = [{ x: halfX, y }];
   if (radius > 0) {
     for (let i: number = 1; i < segments; ++i) {
       const angle: number = (i / segments) * (Math.PI / 2);
@@ -43,35 +54,28 @@ export function roundedRectangleProfile(
 
   // A collapsed side puts its tangency on the mirror axis. Emit it once.
   for (let i: number = ring.length - (x === 0 ? 2 : 1); i >= 0; --i) {
-    const point: IAutoMovieProfilePoint = ring[i]!;
+    const point: IAutoMovieVector2 = ring[i]!;
     ring.push({ x: -point.x, y: point.y });
   }
   const skip: number = y === 0 ? 1 : 0;
   for (let i: number = ring.length - 1 - skip; i >= skip; --i) {
-    const point: IAutoMovieProfilePoint = ring[i]!;
+    const point: IAutoMovieVector2 = ring[i]!;
     ring.push({ x: point.x, y: -point.y });
   }
 
   // At extreme scales an arc sample can round onto its neighbour or chord.
   // Check the ordered ring in linear time before a consumer builds a hull.
-  // A turn can survive in binary64 while its endpoints share a weld cell.
-  // Use the XY part of weldMeshCorners at either cap, including the seam.
-  const cells: Set<string> = new Set();
-  let a: IAutoMovieProfilePoint = ring[ring.length - 2]!;
-  let b: IAutoMovieProfilePoint = ring[ring.length - 1]!;
+  // A turn can survive in binary64 while a mesh welds its two endpoints.
+  const flat: number[] = ring.flatMap(({ x, y }): number[] => [x, y, 0]);
+  if (weldPoints(flat, weld).some((point: number, i: number): boolean => point !== i))
+    throw new Error("rounded profile points coincide within the mesh weld distance");
+  let a: IAutoMovieVector2 = ring[ring.length - 2]!;
+  let b: IAutoMovieVector2 = ring[ring.length - 1]!;
   for (const c of ring) {
     const turn: number =
       (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (turn <= 0)
       throw new Error("rounded profile loses strict convexity at this scale");
-    const u: number = Math.round(c.x * AutoMovieGeometryMeshWeldGrid);
-    const v: number = Math.round(c.y * AutoMovieGeometryMeshWeldGrid);
-    if (overflowsBinary64(u) || overflowsBinary64(v))
-      throw new Error("rounded profile exceeds the mesh weld grid");
-    const cell: string = `${u},${v}`;
-    if (cells.has(cell))
-      throw new Error("rounded profile points coincide on the mesh weld grid");
-    cells.add(cell);
     a = b;
     b = c;
   }

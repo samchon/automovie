@@ -10,8 +10,11 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
-import { prepareGarmentDomain } from "../playback/prepareGarmentDomain";
+import type { IReplayInput } from "../playback/IReplayInput";
 import { boundariesFor } from "../playback/boundariesFor";
+import { integrateReplay } from "../playback/integrateReplay";
+import { prepareGarmentDomain } from "../playback/prepareGarmentDomain";
+import { prepareWornGarment } from "../playback/prepareWornGarment";
 import { movementFinding } from "./movementFinding";
 
 /** Solve against the same world-space pins and colliders as a staged garment. */
@@ -45,12 +48,21 @@ export function prepareFollowedCloth(
   const boundaries = boundariesFor(domain, performance, ["cloth"], performers, undefined, entry);
   if (!boundaries.success) return { success: false, value: null, errors: boundaries.errors.map((cause) =>
     movementFinding(occurrence, "cloth", cause.value, cause.reason, "parameter", cause)) };
-  const prepared = Soft.prepareReplay(domain, boundaries.value);
-  if (!prepared.success) return { success: false, value: null, errors: prepared.errors.map((cause) =>
+  let worn: IReplayInput["worn"];
+  if (cloth.type !== "indexed-cloth") {
+    const body = prepareWornGarment({ model, reader: performance, wearer, domain, boundaries: boundaries.value,
+      fit: structuredClone(cloth) as IAutoMovieMotionGarmentFit, path: ["cloth"] });
+    if (!body.success) return { success: false, value: null, errors: body.errors.map((cause) =>
+      movementFinding(occurrence, "cloth", cause.value, cause.reason, "parameter", cause)) };
+    worn = body.value;
+  }
+  const history = integrateReplay({ domain, boundaries: boundaries.value, worn });
+  if (!history.success) return { success: false, value: null, errors: history.errors.map((cause) =>
     ({ ...cause, sources: [], segments: [...occurrence.path, "cloth", cause.path], iterations: occurrence.iterations })) };
   const stepAt = Soft.prepareSoftBodyStepAt(domain);
-  const replay = prepared.value;
-  return { success: true, value: { bodies: [], cloth(time) {
+  const cut = "cut" in history.value ? history.value.cut : undefined;
+  const replay = Soft.bindReplay(cut?.domain ?? domain, history.value);
+  return { success: true, value: { bodies: [], ...(cut && { clothTopology: cut.topology }), cloth(time) {
     const t: number = Math.min(end, Math.max(start, time));
     return { step: stepAt(t), positions: replay.positions(t) };
   } } };

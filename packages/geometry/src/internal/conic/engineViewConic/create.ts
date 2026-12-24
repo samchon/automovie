@@ -1,10 +1,10 @@
-import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { geometry } from "../engineConicPreparation/geometry";
 import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 import { CIRCLE_TURN_PARAMETERS } from "./CIRCLE_TURN_PARAMETERS";
 import { turned } from "./turned";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /** Prepare exact conics and only their necessary shared-curvature supports. */
 export function create(

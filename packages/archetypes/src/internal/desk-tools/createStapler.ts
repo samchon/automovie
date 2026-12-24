@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
@@ -19,13 +20,15 @@ const STEEL: string = "#b9bdc3";
 
 /**
  * A stapler on its base, its mouth toward `+Z`: a cap over a staple magazine
- * that turns down about the post at the back until it meets the anvil.
+ * that turns down about the post at the back until it meets the anvil. The cap
+ * lifts off the open magazine, in which a strip of staples lies.
  */
 export function createStapler(
   params: AutoMovieArchetypeDeskTools.IStaplerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const build = { ...DESK_TOOLS_BUILDS.stapler, ...made };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const base = quantity<Dimension>("baseHeight");
@@ -35,9 +38,15 @@ export function createStapler(
   const halfLength = scaled(0.5, length);
   const halfWidth = scaled(0.5, width);
   const back = scaled(-1, halfLength);
-  const post = scaled(0.08, length);
-  const anvil = scaled(0.08, throat);
+  const post = scaled(build.post, length);
+  const anvil = scaled(build.anvil, throat);
   const nose = difference<Dimension>(halfWidth, halfLength);
+  const { magazine } = build;
+  const wall = scaled(magazine.wall, width);
+  const side = scaled(magazine.width / 2, width);
+  const inner = difference<Dimension>(side, wall);
+  const deep = scaled(magazine.height, arm);
+  const seat = sum<Dimension>(open, deep);
   // A strip as long and wide as the stapler with a round front, seen from above.
   const strip = (
     name: string,
@@ -118,7 +127,7 @@ export function createStapler(
         id: "anvil",
         shape: {
           type: "box",
-          width: scaled(0.42, width),
+          width: scaled(magazine.width, width),
           height: anvil,
           depth: scaled(0.1, length),
         },
@@ -127,16 +136,38 @@ export function createStapler(
       },
       {
         id: "magazine",
+        // A channel, open to the cap over it.
         shape: {
-          type: "box",
-          width: scaled(0.42, width),
-          height: scaled(0.5, arm),
+          type: "extrusion",
+          outer: [
+            { x: scaled(-1, side), y: 0 },
+            { x: side, y: 0 },
+            { x: side, y: deep },
+            { x: inner, y: deep },
+            { x: inner, y: wall },
+            { x: scaled(-1, inner), y: wall },
+            { x: scaled(-1, inner), y: deep },
+            { x: scaled(-1, side), y: deep },
+          ],
           depth: scaled(0.98, length),
         },
         color: STEEL,
         surface: "steel",
       },
-      strip("cap", scaled(0.6, arm), "#2b5c8a"),
+      {
+        // @todo No engine function takes a part of a strip away. Once one can, each
+        // press drives the foremost staple out through the paper.
+        id: "staples",
+        shape: {
+          type: "box",
+          width: scaled(1.8, inner),
+          height: scaled(0.8, difference<Dimension>(deep, wall)),
+          depth: scaled(build.staples, length),
+        },
+        color: STEEL,
+        surface: "steel",
+      },
+      strip("cap", scaled(1 - magazine.height, arm), "#2b5c8a"),
     ],
     connections: [
       {
@@ -165,7 +196,14 @@ export function createStapler(
       {
         parent: {
           part: null,
-          offset: { y: sum(open, scaled(0.7, arm)) },
+          offset: { y: sum(open, wall), z: scaled(0.49, length) },
+        },
+        child: { part: "staples", align: { y: "min", z: "max" } },
+      },
+      {
+        parent: {
+          part: null,
+          offset: { y: sum(open, scaled((1 + magazine.height) / 2, arm)) },
           turn: { x: -90 },
         },
         child: { part: "cap" },
@@ -184,8 +222,20 @@ export function createStapler(
           point: { part: "magazine", align: { y: "min", z: "max" } },
           plane: { part: null, offset: { y: sum(base, anvil) } },
         },
-        carries: ["magazine", "cap"],
+        carries: ["magazine", "staples"],
         rides: null,
+      },
+      {
+        id: "capLift",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: seat, z: back },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: build.opening,
+        carries: ["cap"],
+        rides: "pressTop",
       },
     ],
     sites: [
@@ -198,6 +248,15 @@ export function createStapler(
         },
         width,
         depth: scaled(0.3, length),
+        rides: "capLift",
+      },
+      {
+        id: "magazine",
+        kind: "cavity",
+        at: { part: null, offset: { y: sum(open, wall) } },
+        width: scaled(2, inner),
+        depth: scaled(0.98, length),
+        height: difference<Dimension>(deep, wall),
         rides: "pressTop",
       },
       {

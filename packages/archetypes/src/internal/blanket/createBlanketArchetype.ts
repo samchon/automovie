@@ -6,37 +6,30 @@ import type {
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { BLANKET_BUILD } from "./BLANKET_BUILD";
+import { BLANKET_COLORS } from "./BLANKET_COLORS";
 import { drawBlanket } from "./drawBlanket";
 
 type Affordance = AutoMovieArchetypeBlanket.Affordance;
 type Dimension = AutoMovieArchetypeBlanket.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/**
- * The rounded rim of the textile, as shares of its thickness: the height from
- * its middle layer and the inset from its sides there. Authored.
- */
-const RIM = [
-  { up: 0.125, inset: 0 },
-  { up: 0.38, inset: 0.35 },
-  { up: 0.5, inset: 1 },
-] as const;
-
 /** Both directions along an axis. */
 const SIDES = [1, -1] as const;
-
-/** Colours of the textiles. */
-const COLOR: Readonly<Record<AutoMovieArchetypeBlanket.Kind, string>> = {
-  throw: "#7c5a43",
-  duvet: "#f1f1ee",
-  quilt: "#6e8f8a",
-};
 
 /** A textile panel lying flat, its top edge toward `-Z`. */
 export function createBlanketArchetype(
   params: AutoMovieArchetypeBlanket.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const build = { ...BLANKET_BUILD, ...params.build };
+  // The rounded rim: the height from the middle layer and the inset from the
+  // sides there, both as shares of the thickness.
+  const rims = [
+    { up: 0.5 * build.edge, inset: 0 },
+    { up: 0.5 * build.shoulder.height, inset: build.shoulder.inset },
+    { up: 0.5, inset: build.flat },
+  ];
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -59,28 +52,31 @@ export function createBlanketArchetype(
       axes: "model",
       offset: {
         x: mul(0.5 * x, width),
-        y: mul(RIM[0].up, thickness),
+        y: mul(0.5 * build.edge, thickness),
         z: mul(0.5 * z, length),
       },
       facing: up,
     },
     grip: "precision",
-    aperture: mul(2 * RIM[0].up, thickness),
+    aperture: mul(build.edge, thickness),
   });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "blanket",
     name: params.kind,
-    draw: drawBlanket(params, seed),
+    draw: drawBlanket(params, build, seed),
     parts: [
       {
         // One solid, since the law that drapes a textile reads the frame of the
         // single part called panel.
+        // @todo That law of the engine reads no measured cloth. Once it does, a
+        // sheet with the kind's own fabric replaces the solid, and with it what
+        // sets a throw, a duvet and a quilt apart.
         id: "panel",
         shape: {
           type: "convex",
-          points: RIM.flatMap((rim) =>
+          points: rims.flatMap((rim) =>
             SIDES.flatMap((x) =>
               SIDES.flatMap((y) =>
                 SIDES.map((z) => ({
@@ -98,16 +94,8 @@ export function createBlanketArchetype(
             ),
           ),
         },
-        mass: {
-          operator: "*",
-          left: {
-            operator: "*",
-            left: { dimension: "arealMass" },
-            right: width,
-          },
-          right: length,
-        },
-        color: COLOR[params.kind],
+        massPer: { squareMetre: { dimension: "arealMass" }, across: "y" },
+        color: params.color ?? BLANKET_COLORS[params.kind],
       },
     ],
     connections: [
@@ -132,19 +120,29 @@ export function createBlanketArchetype(
         width: mul(0.5, width),
         depth: mul(0.5, length),
       },
-      {
-        id: "foldCenter",
-        kind: "surface",
-        at: {
-          part: "panel",
-          align: { x: "center", y: "max", z: "center" },
-          axes: "model",
-          offset: { z: mul(-0.25, length) },
-          facing: up,
-        },
-        width: mul(0.5, width),
-        depth: mul(0.1, length),
-      },
+      // The band a hand lays flat, half of it on either side of the fold's line.
+      ...(params.fold === undefined
+        ? []
+        : [
+            {
+              id: "foldCenter",
+              kind: "surface",
+              at: {
+                part: "panel",
+                align: { x: "center", y: "max", z: "center" },
+                axes: "model",
+                offset: {
+                  z: sub(
+                    { dimension: "fold" },
+                    mul<Dimension>(0.5, length),
+                  ),
+                },
+                facing: up,
+              },
+              width: mul(0.5, width),
+              depth: mul(0.1, length),
+            } satisfies Node<IAutoMovieModelSite<Affordance>>,
+          ]),
     ],
     physics: { material: "fabric" },
   };

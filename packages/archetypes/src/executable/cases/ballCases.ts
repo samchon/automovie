@@ -5,6 +5,13 @@ import { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMov
 import { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
 import { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { ballSpecimenCases } from "./internal/ballSpecimenCases";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
@@ -12,8 +19,26 @@ const INCH: number = 0.0254;
 /** One ounce, kilograms. */
 const OUNCE: number = 0.028349523125;
 
+/** An author's own small pin for a children's lane. */
+const ownPin = (changes: Partial<AutoMovieArchetypeBowlingPin.ICreateParams>) =>
+  AutoMovieArchetypeBowlingPin.create({
+    location: { file: "src/executable/cases/ballCases.ts", line: 24, column: 3 },
+    sizes: "specimen",
+    height: 0.2,
+    baseDiameter: 0.035,
+    bellyDiameter: 0.065,
+    bellyHeight: 0.065,
+    neckDiameter: 0.028,
+    neckHeight: 0.135,
+    headDiameter: 0.036,
+    mass: 0.12,
+    color: "#3b7dd8",
+    ...changes,
+  });
+
 /** The balls, the pin and the puck the games strike. */
 export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...ballSpecimenCases,
   "ball-bowling-pin": {
     create: () => AutoMovieArchetypeBowlingPin.create({ location: { file: "src/executable/cases/ballCases.ts", line: 18, column: 57 } }, 3),
     promises: [
@@ -52,6 +77,36 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "ball-bowling-pin-specimen": {
+    create: () => ownPin({}),
+    promises: [
+      spanPromise("y", "height"),
+      spanPromise("x", "bellyDiameter"),
+      spanPromise("x", "headDiameter", ["crown"]),
+      ...placedAt("belly", { x: 0, y: 0.065, z: 0 }),
+      partReaches("lower-band", "y", "max", 0.135),
+      MASS_PROMISE,
+      RESTING_PROMISE,
+    ],
+  },
+  ...refusalCases(ownPin, {
+    "ball-bowling-pin-listed-with-a-height": [
+      { sizes: "published" },
+      "A selected option fixes this measurement.",
+    ],
+    "ball-bowling-pin-specimen-without-a-neck": [
+      { neckDiameter: undefined },
+      "The author's pin has a neck.",
+    ],
+    "ball-bowling-pin-neck-under-the-belly": [
+      { neckHeight: 0.05 },
+      "The neck lies above the belly.",
+    ],
+    "ball-bowling-pin-top-over-the-neck": [
+      { headDiameter: 0.14 },
+      "The round top begins above the neck.",
+    ],
+  }),
   "ball-basketball-without-mass": {
     create: () => AutoMovieArchetypeSphericalBall.create({
       location: { file: "src/executable/cases/ballCases.ts", line: 57, column: 7 },
@@ -59,7 +114,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       grip: "two-hand",
       mass: 0,
     }, 1),
-    refused: true,
+    refused: ": 580 to 620 g",
   },
   "ball-dispatch-basketball": {
     create: () => AutoMovieArchetypeBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 65, column: 51 }, grip: "two-hand", kind: "basketball" }, 1),
@@ -245,7 +300,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ball-spherical": {
-    create: () => AutoMovieArchetypeSphericalBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 248, column: 60 }, grip: "two-hand" }, 2),
+    create: () => AutoMovieArchetypeSphericalBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 248, column: 60 }, kind: "football", grip: "two-hand" }, 2),
     promises: [
       {
         name: "the ball rests on the ground",

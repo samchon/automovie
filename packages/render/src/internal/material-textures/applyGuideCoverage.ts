@@ -3,6 +3,7 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { isMeshNormalMaterial } from "../three-kinds/isMeshNormalMaterial";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
+import { editShader } from "../shader-program/editShader";
 import type { IBaseColorSource } from "./IBaseColorSource";
 import { addRenderShaderPatch } from "./addRenderShaderPatch";
 import { applyMaskCoverage } from "./applyMaskCoverage";
@@ -51,14 +52,13 @@ export function applyGuideCoverage(
       if (alphaMap !== map && alphaMap?.matrixAutoUpdate)
         alphaMap.updateMatrix();
     };
-    target.vertexShader = target.vertexShader
-      .replace("#include <common>", "#include <common>\n#include <batching_pars_vertex>\n#include <uv_pars_vertex>")
-      .replace("#include <morphinstance_vertex>", "#include <uv_vertex>\n#include <morphinstance_vertex>");
     target.fragmentShader = [
       "uniform float opacity;",
       "#include <uv_pars_fragment>",
-      target.fragmentShader.replace("#include <clipping_planes_fragment>",
-        "vec4 diffuseColor = vec4(1.0, 1.0, 1.0, opacity);\n#include <clipping_planes_fragment>"),
+      editShader(target.fragmentShader, [{
+        place: "clipping_planes_fragment",
+        before: "vec4 diffuseColor = vec4(1.0, 1.0, 1.0, opacity);",
+      }]),
     ].join("\n");
     applyMaskCoverage(target, "guide");
   } else if (target.colorWrite && !target.transparent) {
@@ -67,20 +67,17 @@ export function applyGuideCoverage(
     addRenderShaderPatch(target, {
       key: "automovie-palette-mask",
       apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
-        shader.vertexShader = shader.vertexShader.replace("#include <morphcolor_vertex>", [
-          "#include <morphcolor_vertex>",
+        shader.vertexShader = editShader(shader.vertexShader, [{ place: "morphcolor_vertex", after: [
           "#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)",
           "  vColor.rgb = vec3(1.0);",
           "  #ifdef USE_INSTANCING_COLOR",
           "    vColor.rgb *= instanceColor.rgb;",
           "  #endif",
           "#endif",
-        ].join("\n"));
-        shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", [
-          "#ifdef USE_MAP",
-          "  diffuseColor.a *= texture2D(map, vMapUv).a;",
-          "#endif",
-        ].join("\n"));
+        ].join("\n") }]);
+        shader.fragmentShader = editShader(shader.fragmentShader, [
+          { place: "mapSample", replace: "diffuseColor.a *= sampledDiffuseColor.a;" },
+        ]);
       },
     });
   }

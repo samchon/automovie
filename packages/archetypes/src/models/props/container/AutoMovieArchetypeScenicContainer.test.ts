@@ -35,6 +35,24 @@ test("the saved shapes and their named producers compile identically", () => {
   }
 });
 
+test("every listed producer makes what its own family makes", () => {
+  const { PRODUCERS } = AutoMovieArchetypeScenicContainer;
+  for (const [listed, own] of [
+    [
+      PRODUCERS.coilBasket({ ...specimen, kind: "coilBasket" }, 1),
+      AutoMovieArchetypeScenicBasket.create({ ...specimen, kind: "coilBasket" }, 1),
+    ],
+    [
+      PRODUCERS.woodenFishBasket({ ...specimen, kind: "woodenFishBasket" }, 1),
+      AutoMovieArchetypeScenicBasket.create({ ...specimen, kind: "woodenFishBasket" }, 1),
+    ],
+    [PRODUCERS.plankCoffer(specimen, 1), AutoMovieArchetypePlankCoffer.create(specimen, 1)],
+    [PRODUCERS.moldedCrate({ location }, 1), AutoMovieArchetypeMoldedCrate.create({ location }, 1)],
+    [PRODUCERS.cargoPod(specimen, 1), AutoMovieArchetypeCargoPod.create(specimen, 1)],
+  ] as const)
+    assert.deepEqual(publish(listed).model, publish(own).model);
+});
+
 test("only the named cargo pod adds the lower mount", () => {
   for (const seed of [1, 7]) {
     const selected = publish(AutoMovieArchetypeScenicContainer.create({ ...specimen, kind: "cargoPod" }, seed));

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createCandleArchetype } from "../../../internal/practical-lighting/createCandleArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
@@ -11,8 +12,8 @@ export namespace AutoMovieArchetypeCandle {
   /**
    * Declare a cylindrical candle with its base at Y zero and wick toward `+Y`.
    *
-   * The round `grip` lies halfway up the taper and faces `-Z`. The upward
-   * `light` socket sits at the top of the candle.
+   * The round `grip` lies halfway up the candle and faces `-Z`. The upward
+   * `light` socket sits at the wick's end.
    *
    * @param params Source location, optional scene ID and authored length,
    *   diameter and mass. The ID defaults to `light`.
@@ -46,13 +47,28 @@ export namespace AutoMovieArchetypeCandle {
     /** Scene object ID, defaulting to `light`. */
     id?: string;
 
-    /** Overall axial height in metres. */
+    /** Overall height with the wick in metres. */
     length: number;
 
-    /** Taper shaft diameter in metres. */
+    /** Diameter of the wax in metres. */
     diameter: number;
+
+    /** Length of the wick above the wax in metres; 0.006 when absent. */
+    wick?: number;
+
+    /** Diameter of the wick in metres; 0.002 when absent. */
+    wire?: number;
 
     /** Total candle mass in kilograms. */
     mass: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The parts that have a color of their own. */
+  export type Colored = "wax" | "wick";
+
+  /** A candle's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.candle;
 }

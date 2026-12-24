@@ -1,10 +1,11 @@
-import type { AutoMovieGuidePass } from "../../cinematics/AutoMovieGuidePass";
 import type { IAutoMovieControlRecordCamera } from "../camera/IAutoMovieControlRecordCamera";
+import type { IAutoMovieControlRecordDepthInverse } from "../camera/IAutoMovieControlRecordDepthInverse";
 import type { IAutoMovieControlRecordDepthLinear } from "../camera/IAutoMovieControlRecordDepthLinear";
 import type { IAutoMovieControlRecordDepthRelativeInverse } from "../camera/IAutoMovieControlRecordDepthRelativeInverse";
 import type { IAutoMovieControlRecordNormalCamera } from "../camera/IAutoMovieControlRecordNormalCamera";
 import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
 import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieControlRecordAlbedoBaseColour";
+import type { IAutoMovieControlRecordDeclared } from "./IAutoMovieControlRecordDeclared";
 import type { IAutoMovieControlRecordFlow } from "./IAutoMovieControlRecordFlow";
 import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
 import type { IAutoMovieControlRecordLandmark } from "./IAutoMovieControlRecordLandmark";
@@ -12,6 +13,7 @@ import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlR
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
 import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
 import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
+import type { IAutoMovieControlRecordPoseLandmarks } from "./IAutoMovieControlRecordPoseLandmarks";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
 import type { IAutoMovieControlRecordPoseWholeBody } from "./IAutoMovieControlRecordPoseWholeBody";
 import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrack";
@@ -94,15 +96,32 @@ export namespace IAutoMovieControlRecord {
 
   /** One pass's frames, as written under `controls/`. */
   export interface IChannel {
-    /** The guide pass drawn; never `beauty`, which is the film itself. */
-    pass: Exclude<AutoMovieGuidePass, "beauty">;
+    /**
+     * Id of the pass drawn, a built-in one or one of the subject's own; never
+     * `beauty`, which is the film itself.
+     */
+    pass: string;
 
     /** What the pass's pixel values mean, as the pass drew them. */
     convention: IConvention;
 
     /**
+     * `coverage` when the frames are RGBA over a transparent background: alpha
+     * is 1 where the pass drew something and 0 elsewhere, where the colour is
+     * 0 too. Absent for opaque frames and for the graphics plate, whose
+     * convention states its alpha.
+     */
+    alpha?: "coverage";
+
+    /**
+     * Paths of the drawn bodies that the pass had no picture of in some frame,
+     * such as a horse among the keypoints of people. Absent when there are none.
+     */
+    undrawn?: string[];
+
+    /**
      * FFmpeg-style input pattern of the frame files, relative to the record's
-     * folder, such as `frame_%05d.depth.png`.
+     * folder, such as `frame_%03d.depth.png`.
      */
     inputPattern: string;
 
@@ -144,14 +163,17 @@ export namespace IAutoMovieControlRecord {
    */
   export type IConvention =
     | IAutoMovieControlRecordDepthLinear
+    | IAutoMovieControlRecordDepthInverse
     | IAutoMovieControlRecordDepthRelativeInverse
     | IAutoMovieControlRecordMaskSemantic
     | IAutoMovieControlRecordMaskPositional
     | IAutoMovieControlRecordNormalCamera
     | IAutoMovieControlRecordOutlineHull
     | IAutoMovieControlRecordPoseCoco18
+    | IAutoMovieControlRecordPoseLandmarks
     | IAutoMovieControlRecordPoseSegments
     | IAutoMovieControlRecordPoseWholeBody
     | IAutoMovieControlRecordAlbedoBaseColour
-    | IAutoMovieControlRecordGraphicsPlate;
+    | IAutoMovieControlRecordGraphicsPlate
+    | IAutoMovieControlRecordDeclared;
 }

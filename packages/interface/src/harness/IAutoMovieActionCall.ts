@@ -28,6 +28,10 @@ import type { IAutoMovieReactAction } from "./IAutoMovieReactAction";
  * are compiled by their own passes, and `enact` is resolved by the host from
  * its clip table. A verb the injected synthesizer answers with `null` is
  * skipped without a violation.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export type IAutoMovieActionCall =
   | IAutoMovieLocomoteAction

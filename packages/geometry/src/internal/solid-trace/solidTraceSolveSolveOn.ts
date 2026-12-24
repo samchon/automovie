@@ -1,20 +1,13 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieSolidChartVector4,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
-  IAutoMovieSolidTraceTrialTrial,
-} from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
 
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
+import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ISolidTraceSolveSolveOnBudget } from "./ISolidTraceSolveSolveOnBudget";
 import { SOLID_TRACE_SOLVE_STEPS } from "./SOLID_TRACE_SOLVE_STEPS";
@@ -25,6 +18,12 @@ import { rejectSolidTraceTrial } from "./rejectSolidTraceTrial";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 import { solidTraceSolvePoint } from "./solidTraceSolvePoint";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { IAutoMovieSolidTraceTrialTrial } from "../../geometry/solid/IAutoMovieSolidTraceTrialTrial";
+import type { AutoMovieSolidChartVector4 } from "../../geometry/solid/AutoMovieSolidChartVector4";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
@@ -454,16 +453,7 @@ function solveTrace4(
   mat[18] = 0;
   mat[19] = -r3;
 
-  let largest: number = 0;
-  for (let row: number = 0; row < 4; ++row) {
-    const base: number = row * 5;
-    for (let col: number = 0; col < 4; ++col) {
-      const mag: number = Math.abs(mat[base + col]!);
-      if (mag > largest) largest = mag;
-    }
-  }
-  const threshold: number = 1e-14 * largest;
-
+  const stands: (pivot: number, taken: number) => boolean = preparePivotGate(4);
   for (let col: number = 0; col < 4; ++col) {
     let pivot: number = col;
     let pivotMag: number = Math.abs(mat[col * 5 + col]!);
@@ -474,7 +464,10 @@ function solveTrace4(
         pivotMag = mag;
       }
     }
-    if (pivotMag <= threshold) return false;
+    let taken: number = 0;
+    for (let prior: number = 0; prior < col; ++prior)
+      taken += Math.abs(mat[pivot * 5 + prior]! * mat[prior * 5 + col]!);
+    if (!stands(pivotMag, taken)) return false;
     const colBase: number = col * 5;
     if (pivot !== col) {
       const pivBase: number = pivot * 5;
@@ -488,7 +481,8 @@ function solveTrace4(
     for (let row: number = col + 1; row < 4; ++row) {
       const rowBase: number = row * 5;
       const factor: number = mat[rowBase + col]! / diag;
-      for (let e: number = col; e < 5; ++e)
+      mat[rowBase + col] = factor;
+      for (let e: number = col + 1; e < 5; ++e)
         mat[rowBase + e] = mat[rowBase + e]! - factor * mat[colBase + e]!;
     }
   }

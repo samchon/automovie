@@ -6,6 +6,8 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
+import { COORDINATE_SETS } from "./COORDINATE_SETS";
+import { assignTextureColorSpace } from "./assignTextureColorSpace";
 import { minFilter } from "./minFilter";
 import { wrapMode } from "./wrapMode";
 
@@ -18,7 +20,7 @@ import { wrapMode } from "./wrapMode";
  * writes the colour space, UV channel, optional offset/scale/rotation and
  * optional wrap modes and filters, then marks it for upload; disposal remains
  * with its resolver/cache owner, and decoding may be shared through separate
- * clones.
+ * clones. A coordinate set that the shaders cannot read is an error.
  */
 export function resolveMaterialTexture(
   binding: AutoMovieTextureBinding | null | undefined,
@@ -31,11 +33,16 @@ export function resolveMaterialTexture(
   // the resolver and every state write below read the canonical reference.
   const reference: IAutoMovieTextureReference =
     AutoMovieGeometryRenderTexture.normalizeBinding(binding, slotColorSpace);
+  if (reference.texCoord >= COORDINATE_SETS)
+    throw new Error(
+      `Texture "${reference.asset}" reads coordinate set ${reference.texCoord}, but this renderer reads the sets 0 to ${COORDINATE_SETS - 1}.`,
+    );
   const texture: THREE.Texture | undefined = resolver(reference);
   if (texture === undefined) return null;
-  const colorSpace: THREE.ColorSpace =
-    reference.colorSpace === "srgb" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  texture.colorSpace = colorSpace;
+  assignTextureColorSpace(
+    texture,
+    reference.colorSpace === "srgb" ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+  );
   texture.channel = reference.texCoord;
   if (reference.transform !== undefined) {
     texture.offset.set(

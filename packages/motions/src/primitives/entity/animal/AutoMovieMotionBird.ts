@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieGaitTable,
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionFlightLegClimb,
@@ -12,20 +13,29 @@ import type {
 
 /** Bird actions on an articulated rig and an authored course. */
 export namespace AutoMovieMotionBird {
-  /** The two planting effectors of the walking rig. */
-  export type WalkFoot = "leftFoot" | "rightFoot";
-
   /** An articulated bird, ground course and its species' measured walks. */
   export interface IWalk
     extends Omit<
       IAutoMovieMotionMovementGait,
       "type" | "cues" | "table" | "transition"
     > {
-    /** Standing leg height of the walking rig, in metres. */
+    /** The rig's planting effector on each side, such as `leftFoot`. */
+    feet: Readonly<Record<AutoMovieHumanSide, string>>;
+
+    /**
+     * Standing leg height of the walking rig, in metres.
+     *
+     * @todo Waits for a gait table that takes its reference from a measure of the
+     *   rig. Then this number is left out.
+     */
     reference: number;
 
-    /** The species' gait data. Walking rows bear for at least half a stride. */
-    gait: Omit<IAutoMovieGaitTable.IGait<WalkFoot, "legs">, "change" | "phases">;
+    /**
+     * The species' gait data. Walking rows bear for at least half a stride. The
+     * phases say when each side lands: 0 and 0.5 for an even walk, other shares for
+     * a lame one.
+     */
+    gait: Omit<IAutoMovieGaitTable.IGait<AutoMovieHumanSide, "legs">, "change">;
   }
 
   /** The wing stroke and its binding to the bird's rig. */
@@ -66,16 +76,15 @@ export namespace AutoMovieMotionBird {
   /**
    * Walk with alternating planted feet.
    *
-   * Supply planting effectors `leftFoot` and `rightFoot` and measured gait
-   * rows with at least half a stride of bearing. The right foot lands half a
-   * stride after the left and the wings rest.
+   * Name the rig's two planting effectors and supply measured gait rows with at
+   * least half a stride of bearing. The wings rest.
    *
    * @see https://doi.org/10.1111/j.1469-7998.1991.tb04794.x Gatesy and Biewener's measured avian stride and duty factors.
    */
   export function walk(
     props: IWalk,
   ): IAutoMovieMotionMovementGait {
-    const { reference, gait, ...movement } = props;
+    const { reference, feet, gait, ...movement } = props;
     return {
       type: "legged",
       ...movement,
@@ -84,11 +93,11 @@ export namespace AutoMovieMotionBird {
         scaling: "absolute",
         order: ["walk"],
         limbs: [
-          { effector: "leftFoot", pair: "legs", side: "left" },
-          { effector: "rightFoot", pair: "legs", side: "right" },
+          { effector: feet.left, pair: "legs", side: "left" },
+          { effector: feet.right, pair: "legs", side: "right" },
         ],
         gaits: {
-          walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 } },
+          walk: { ...gait, phases: { [feet.left]: gait.phases.left, [feet.right]: gait.phases.right } },
         },
         follow: { legs: 0 },
         hysteresis: 0,

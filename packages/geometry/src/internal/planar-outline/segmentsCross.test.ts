@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { segmentsCross } from "./segmentsCross";
 
-const A: IAutoMoviePlanarPoint = { x: 0, y: 0 };
-const B: IAutoMoviePlanarPoint = { x: 2, y: 2 };
+const A: IAutoMovieVector2 = { x: 0, y: 0 };
+const B: IAutoMovieVector2 = { x: 2, y: 2 };
 
 void test("accepts only a proper crossing at an interior point of both", (): void => {
   assert.equal(segmentsCross(A, B, { x: 0, y: 2 }, { x: 2, y: 0 }), true);

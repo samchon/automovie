@@ -21,8 +21,15 @@ import { prepareInspectionPathMatcher } from "./prepareInspectionPathMatcher";
  * | `hero/torso` | `hero/torso` and everything beneath it               |
  * | `hero/*`     | Every object at or beneath a named child of `hero`   |
  * | `**`         | Every object, those with the empty path included     |
+ * | `!hero`      | What sits at `hero` from the first name on, alone    |
+ * | `!hero/**`   | The same and everything beneath it                   |
  *
- * An empty pattern throws.
+ * A pattern that begins with `!` compares one path as text, so `*` is no
+ * wildcard in it; `selectInspectionPath` writes it. A percent code stands for
+ * its character, which `escapeInspectionName` writes for one with a meaning of
+ * its own, such as `%2A` for the star of a name.
+ *
+ * An empty pattern throws, and so does a `%` that begins no code.
  */
 export function matchInspectionPath(
   path: string,

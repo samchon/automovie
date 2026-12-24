@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { constructionKnownPortChartPoint } from "./constructionKnownPortChartPoint";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("constructionKnownPortChartPoint", () => {
   const field = (domain?: [number, number]): IAutoMovieSolidSurface => ({

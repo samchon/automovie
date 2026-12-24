@@ -34,6 +34,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * The optional waltz box adds a three-beat change in height and a turn around a
  * world-space pivot. A pair can share that pivot and a cue track, with one
  * dancer beginning backward. This action owns foot contacts.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanDance {
   /** The parameters of a slow-dance sway: its size, beat and repetitions. */

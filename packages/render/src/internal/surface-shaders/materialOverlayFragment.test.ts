@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { DETAIL_NORMAL_TARGET } from "./DETAIL_NORMAL_TARGET";
+import { SHADER_LINES } from "../shader-program/SHADER_LINES";
 import { materialOverlayFragment } from "./materialOverlayFragment";
 
 const fragment: string = THREE.ShaderLib.physical.fragmentShader;
@@ -26,11 +26,11 @@ describe("materialOverlayFragment", (): void => {
       { blend: "multiply", roughness: true, normal: true },
       { blend: "replace", roughness: false, normal: true },
     ]);
-    assert.ok(shader.includes("#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, overlayRoughness0, overlayCover0 );"));
+    assert.ok(shader.includes("#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, overlayRoughness0, overlayCover0 );"));
     assert.equal(shader.includes("overlayRoughness1"), false);
     // A tint whiteout-blends its strength-scaled slopes; a replacement mixes its own normal in by coverage.
     assert.ok(shader.includes("overlayN0.xy *= overlayNormalScale0 * overlayStrength0;"));
     assert.ok(shader.includes("mapN = normalize( vec3( mapN.xy + overlayN0.xy, mapN.z * overlayN0.z ) );"));
-    assert.ok(shader.includes(`mapN = normalize( mix( mapN, normalize( overlayN1 ), overlayCover1 ) );\n\t${DETAIL_NORMAL_TARGET}`));
+    assert.ok(shader.includes(`mapN = normalize( mix( mapN, normalize( overlayN1 ), overlayCover1 ) );\n${SHADER_LINES.tangentNormal.text}`));
   });
 });

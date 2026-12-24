@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
-/** Generated head as the solid that draped guides stay outside, figure metres. */
+/** Generated head as the solid that hair stays outside, figure metres. */
 export interface IHumanHairCranium {
   /** Indexed rest skin including the ears, absent on analytic heads. */
   readonly surface?: IAutoMovieMesh;
@@ -28,13 +28,11 @@ export interface IHumanHairCranium {
   readonly radius: (direction: AutoMovieVector3Tuple) => number | null;
 
   /**
-   * Find where a step enters the skin.
+   * Distance from the upright line through the centre to the skin, level.
    *
-   * @returns Null for a clear step, or the point of the skin straight outward
-   *   from the entry, away from the centre.
+   * @param height Height over the centre, metres.
+   * @param azimuth Turn from forward to the right, radians.
+   * @returns Null where no skin stands at that height.
    */
-  readonly obstruct: (
-    from: AutoMovieVector3Tuple,
-    to: AutoMovieVector3Tuple,
-  ) => AutoMovieVector3Tuple | null;
+  readonly girth: (height: number, azimuth: number) => number | null;
 }

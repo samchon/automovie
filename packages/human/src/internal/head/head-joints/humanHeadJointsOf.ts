@@ -9,6 +9,7 @@ import type {
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
+import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 
 const DEGREE: number = Math.PI / 180;
 
@@ -41,8 +42,9 @@ const SKULL_DROP: number = 117 * DEGREE;
 
 /**
  * The atlas joint on the line from the neck's joint to the skull's, one of the
- * seven levels from C7 to the skull below its end. An estimate: the levels are
- * taken as equal.
+ * seven levels from C7 to the skull below its end. ESTIMATE: the levels are
+ * taken as equal and the neck as straight, though C2 is taller than the
+ * levels under it.
  */
 const ATLAS_SHARE: number = 6 / 7;
 
@@ -59,16 +61,19 @@ const JAW_FORWARD: number = 13;
 const GLOBE_RADIUS: number = 12;
 
 /**
- * Face landmarks ahead of tragion per head length and above it per head height,
- * women's and men's means of ANSUR 1988's headboard (NATICK/TR-89/044), and the
+ * Face landmarks ahead of tragion per head length and the outer orbital rim under
+ * the nasion per head height, women's and men's means of ANSUR 1988's headboard
+ * (NATICK/TR-89/044), and the
  * globe's front ahead of the outer orbital rim, mm (Migliori and Gladstone 1984,
- * Ophthalmology 91:1-5). The outer corner of the eye stands for that rim.
+ * Ophthalmology 91:1-5). ESTIMATE: the outer corner of the eye stands for that
+ * bony rim, since no relation between the two is published. A corner lying
+ * ahead of the rim places the globe too far forward by that distance.
  */
 const FACE = {
   infraorbitaleForward: [78.7 / 187.22, 81.9 / 197.11],
   mentonForward: [75.9 / 187.22, 83.5 / 197.11],
   canthusForward: [56.1 / 187.22, 61.2 / 197.11],
-  canthusAbove: [12 / 217.6, 12.8 / 232],
+  canthusBelowNasion: [6.2 / 217.6, 6.2 / 232],
   globeProtrusion: [15.4, 16.5],
 } as const satisfies Record<string, readonly [number, number]>;
 
@@ -112,7 +117,7 @@ export function humanHeadJointsOf(
 
   const canthus: AutoMovieVector3Tuple = [
     FACE.canthusForward[own] * head.length,
-    FACE.canthusAbove[own] * head.height,
+    humanHeadMidlineOf(measures, head).n - (head.exocanthionBelowNasion ?? FACE.canthusBelowNasion[own] * head.height) - ear,
     0,
   ];
   const hinge: number = JAW_FORWARD / Math.hypot(canthus[0], canthus[1]);
@@ -120,8 +125,8 @@ export function humanHeadJointsOf(
   function eye(side: "left" | "right"): IAutoMovieHumanSkeletonLaw.IEye {
     const front: number = tragion[0] + canthus[0] + FACE.globeProtrusion[own];
     const height: number = tragion[1] + canthus[1];
-    const lateral: number = (side === "left" ? 1 : -1) *
-      (head.face.intercanthalWidth + head.face.eyePair[side].palpebralFissureLength) / 2;
+    const lateral: number = (side === "left" ? 1 : -1) * (head.interpupillaryDistance ??
+      head.face.intercanthalWidth + head.face.eyePair[side].palpebralFissureLength) / 2;
     return {
       centre: [front - GLOBE_RADIUS, height, lateral],
       front: [front, height, lateral],

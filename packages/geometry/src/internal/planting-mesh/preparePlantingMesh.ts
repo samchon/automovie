@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IPlantingLimb } from "./IPlantingLimb";
-import { PLANTING_BLADE } from "./PLANTING_BLADE";
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
 import { keepPlantingLeaves } from "./keepPlantingLeaves";
 import { limbPlanting } from "./limbPlanting";
+import { plantingLeaf } from "./plantingLeaf";
 import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -36,10 +36,10 @@ export function preparePlantingMesh(
       path: "$input.detail.ringSpacing",
       value: detail.ringSpacing,
     });
-  const leaf: IAutoMovieMesh = props.leaf ?? PLANTING_BLADE;
+  const leaf: IAutoMovieMesh = plantingLeaf(plant);
   if (leaf.indices === null || leaf.normals === null || leaf.uvs === null)
     return refuseGeometry("mesh", "a plant's leaf needs indices, normals and texture coordinates", {
-      path: "$input.leaf",
+      path: "$input.plant.leaf",
       value: null,
     });
   const limbs: IPlantingLimb[] = limbPlanting(plant, detail);

@@ -8,14 +8,12 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
+import { PILLOW_BUILD } from "./PILLOW_BUILD";
 import { drawPillow } from "./drawPillow";
 
 type Affordance = AutoMovieArchetypePillow.Affordance;
 type Dimension = AutoMovieArchetypePillow.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Where fingers pinch a corner, as a share of the width and of the length. */
-const CORNER = 0.46;
 
 /** A stuffed bed pillow or throw cushion lying on its broad face. */
 export function createPillowArchetype(
@@ -24,13 +22,14 @@ export function createPillowArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
+  const build = { ...PILLOW_BUILD, ...params.build };
 
   const corner = (
     id: "leftCornerGrip" | "rightCornerGrip",
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => {
-    const x = mul<Dimension>(side * CORNER, width);
-    const z = mul<Dimension>(CORNER, length);
+    const x = mul<Dimension>(side * build.corner, width);
+    const z = mul<Dimension>(build.corner, length);
     return {
       id,
       kind: "handle",
@@ -46,7 +45,7 @@ export function createPillowArchetype(
       },
       grip: "precision",
       aperture: thicknessAt<Dimension>("cushion", x, z),
-      length: mul(0.5 - CORNER, add<Dimension>(width, length)),
+      length: mul(0.5 - build.corner,add<Dimension>(width, length)),
     };
   };
   const face = (
@@ -80,9 +79,11 @@ export function createPillowArchetype(
             length,
             { dimension: "thickness" },
             { dimension: "seam" },
+            build.swelling,
           ),
         },
         color: params.kind === "bed" ? "#eef0f4" : "#8f6f9f",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
     connections: [

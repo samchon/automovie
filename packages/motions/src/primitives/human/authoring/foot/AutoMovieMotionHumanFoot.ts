@@ -18,12 +18,6 @@ import type {
  */
 export namespace AutoMovieMotionHumanFoot {
   /**
-   * Sole contact tolerance in metres, below half the mean 12.9 mm minimum
-   * toe clearance reported by Winter (1992), Physical Therapy 72(1), 45–53.
-   */
-  export const BEARING: number = 0.006;
-
-  /**
    * Plant a foot on a surface over a window.
    *
    * @param props The foot, the surface, the bearing point, the window, and any
@@ -63,6 +57,9 @@ export namespace AutoMovieMotionHumanFoot {
    * @param props The foot, the point that stays, the angle in degrees and the
    *   instants.
    * @returns The rocking foot.
+   * @todo Waits for toes that stay on the floor while the heel of a planted foot
+   *   rises over its ball. Then this declaration plays as it stands; today the
+   *   compiler turns the foot as one piece and presses the toes into the floor.
    */
   export function rock<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFoot.IRock<Instant>, "phases">,
@@ -91,6 +88,9 @@ export namespace AutoMovieMotionHumanFoot {
    * @param props The foot, the point that stays, the outward turn and the heel's
    *   rise in degrees, and the instants.
    * @returns The turning foot, held to the act's end.
+   * @todo Waits, where the heel rises, for toes that stay on the floor under it.
+   *   Then this declaration plays as it stands; today the compiler presses them
+   *   into the floor.
    */
   export function pivot<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFoot.IPivot<Instant>, "phases">,
@@ -115,6 +115,8 @@ export namespace AutoMovieMotionHumanFoot {
    * @param props The foot, the pedal, what moves it, the presses and any transfer
    *   from the floor and back.
    * @returns The foot on the pedal, which publishes `down1`, `up1` and on.
+   * @todo Waits for a contact that follows the part it moves. Then this
+   *   declaration plays as it stands; today the compiler refuses it.
    */
   export function pedal(
     props: Omit<IAutoMovieMotionHumanFoot.IPedal, "phases">,
@@ -140,6 +142,9 @@ export namespace AutoMovieMotionHumanFoot {
    *
    * @param props The foot, the window, the travel in metres and the bearing part.
    * @returns The sliding foot.
+   * @todo Waits for a body that takes its weight off a foot before the foot
+   *   moves. Then this declaration plays as it stands; today the body stays
+   *   between its feet and is out of balance as the slide begins.
    */
   export function slide<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFoot.ISlide<Instant>, "phases">,

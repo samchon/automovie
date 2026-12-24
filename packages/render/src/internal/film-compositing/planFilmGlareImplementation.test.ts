@@ -1,12 +1,14 @@
-
+import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
 
+const KERNELS = AutoMovieGeometryFilmGlareKernels;
+
 test("normalizes symmetric taps and keeps the footprint bounded for taller frames", () => {
-  const standard = planFilmGlareImplementation(720);
-  const tall = planFilmGlareImplementation(2160);
+  const standard = planFilmGlareImplementation(720, KERNELS);
+  const tall = planFilmGlareImplementation(2160, KERNELS);
   assert.equal(standard.length, 3);
   assert.equal(tall.length, 3);
   assert.ok((tall[2]?.level ?? Number.NaN) > (standard[2]?.level ?? Number.NaN));
@@ -15,11 +17,11 @@ test("normalizes symmetric taps and keeps the footprint bounded for taller frame
     assert.ok(Math.abs(sum - 1) <= 1e-12);
     assert.ok(weights.length <= 13);
   }
-  assert.notStrictEqual(standard[0]?.weights, planFilmGlareImplementation(720)[0]?.weights);
+  assert.notStrictEqual(standard[0]?.weights, planFilmGlareImplementation(720, KERNELS)[0]?.weights);
 });
 
 test("preserves a centered pixel's energy and its expected glare spread", () => {
-  const kernels = planFilmGlareImplementation(720);
+  const kernels = planFilmGlareImplementation(720, KERNELS);
   let center = 0;
   let energy = 0;
   for (const kernel of kernels) {
@@ -41,7 +43,7 @@ test("preserves a centered pixel's energy and its expected glare spread", () => 
 test("refuses a frame with zero or negative height", () => {
   for (const height of [0, -1])
     assert.throws(
-      () => planFilmGlareImplementation(height),
+      () => planFilmGlareImplementation(height, KERNELS),
       /needs a positive whole frame height/,
     );
 });

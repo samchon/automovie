@@ -3,9 +3,17 @@ import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieBlendCrossJet, IAutoMovieConstructionSplitBand, IAutoMovieConstructionSplitBandTrace, IAutoMovieSolidSurface, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
+import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;

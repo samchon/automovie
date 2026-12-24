@@ -10,14 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import { TOLERANCE } from "./TOLERANCE";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
 
 export function buildTextGeometry(
   props: IAutoMovieBuildTextGeometry.IProps,
 ): IAutoMovieResult<IAutoMovieTessellation, IAutoMovieConstraintError | IAutoMovieGeometryError, IAutoMovieTessellation | null> {
-  const tolerance: number = props.tolerance ?? TOLERANCE;
+  const { tolerance }: typeof props = props;
   if (tolerance <= 0)
     return { success: false, value: null, errors: [{
       domain: "constraint", kind: "range", severity: "error",

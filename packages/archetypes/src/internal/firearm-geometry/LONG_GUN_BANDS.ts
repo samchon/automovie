@@ -5,10 +5,12 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_CARBINE_SOURCE } from "./LONG_GUN_CARBINE_SOURCE";
 import { LONG_GUN_LEVER_SOURCE } from "./LONG_GUN_LEVER_SOURCE";
-import { LONG_GUN_PULLS } from "./LONG_GUN_PULLS";
 import { LONG_GUN_SHOTGUN_SOURCE } from "./LONG_GUN_SHOTGUN_SOURCE";
 
-/** The cited band of each free dimension of `createLongGun` a model leaves, by kind. */
+/**
+ * The figures of each kind's published guns, one maker's each, which a `specimen`
+ * leaves for its author's.
+ */
 export const LONG_GUN_BANDS: Readonly<
   Record<
     AutoMovieArchetypeLongGun.Kind,
@@ -67,8 +69,8 @@ export const LONG_GUN_BANDS: Readonly<
       LONG_GUN_LEVER_SOURCE,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
-      LONG_GUN_PULLS.lever,
-      LONG_GUN_PULLS.lever,
+      13.38 * AutoMovieArchetypeUnits.INCH,
+      13.38 * AutoMovieArchetypeUnits.INCH,
       LONG_GUN_LEVER_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(

@@ -1,0 +1,242 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { LEVER_MACHINE_UNITS } from "../../internal/strength-equipment/LEVER_MACHINE_UNITS";
+import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
+import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
+import { createLeverMachine } from "../../internal/strength-equipment/createLeverMachine";
+
+/** A machine whose lever, turning on one axis, lifts a weight stack. */
+export namespace AutoMovieArchetypeLeverMachine {
+  /**
+   * Declares one lever machine standing on the floor, the seat's front edge over
+   * the origin line.
+   *
+   * The user faces `+Z` with one joint of the body beside the axis: the knee on a
+   * leg extension or a leg curl, the shoulder's reach on a press. `lever` swings
+   * the arms from where the stack rests, and the selected plates rise with it.
+   * A long seat without a back is a bench to lie on.
+   *
+   * @param params The machine's own measures, its lever and its stack.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeLeverMachine.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeLeverMachine.Affordance,
+    AutoMovieArchetypeLeverMachine.Dimension
+  > {
+    return createLeverMachine(params, seed);
+  }
+
+  /**
+   * The affordance ids, the left ones at `+X`:
+   *
+   * - `lever`: the swing of the arms, degrees from where the stack rests.
+   * - `stack`: the rise of the selected plates, which follows `lever`.
+   * - `seat`, `backRest`: the seat and the pad behind the back.
+   * - `leftHold`, `rightHold`: the handles beside the seat.
+   * - `roller`: the padded roller between the arms, `+Y` toward the limb that moves
+   *   it.
+   * - `leftGrip`, `rightGrip`: the handles at the ends of the arms, `+Y` toward the
+   *   palm that moves them.
+   * - `lapHold`: the roller over the thighs, `+Y` down on them.
+   */
+  export type Affordance =
+    | MachineSeatAffordance
+    | "lever" | "stack" | "roller" | "leftGrip" | "rightGrip" | "lapHold";
+
+  /**
+   * Every dimension, described at the parameters. `backRise` follows from the
+   * back, `front` from the axis, and `lifted` and `resting` from the stack.
+   */
+  export type Dimension =
+    | MachineSeatDimension
+    | "mass" | "pivotHeight" | "pivotAhead" | "front"
+    | "arm" | "armSpacing" | "armStart" | "travel"
+    | "roller" | "handleLength" | "handleDiameter"
+    | "lapRise" | "lapBehind" | "lap"
+    | "stackMass" | "selected" | "stackWidth" | "stackDepth" | "stackHeight"
+    | "rise" | "behind" | "top" | "lifted" | "resting";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = LEVER_MACHINE_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One lever machine. Lengths are in metres and angles in degrees. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `leverMachine` when absent. */
+    id?: string;
+
+    /** Side of the square tube of the frame. */
+    tube: number;
+
+    /** The whole machine with its stack, kilograms. */
+    mass: number;
+
+    /** The seat, or the bench to lie on. */
+    seat: ISeat;
+
+    /** The pad behind the back; none when absent. */
+    back?: IBack;
+
+    /** Two handles beside the seat; none when absent. */
+    holds?: IHolds;
+
+    /** The axis of the lever, across the machine. */
+    pivot: IPivot;
+
+    /** The two arms. */
+    lever: ILever;
+
+    /** What the arms end in: a roller for the legs or handles for the hands. */
+    end: IRoller | IHandles;
+
+    /** A roller that holds the thighs down; none when absent. */
+    lap?: ILap;
+
+    /** The weight stack behind the seat. */
+    stack: IStack;
+  }
+
+  /** The seat of the machine. */
+  export interface ISeat {
+    /** From the floor to the top of the seat. */
+    height: number;
+
+    /** Across the seat and the back. */
+    width: number;
+
+    /** Front to back. */
+    depth: number;
+
+    /** Thickness of the pad. */
+    thickness: number;
+  }
+
+  /** The back pad, which starts at the seat's rear edge. */
+  export interface IBack {
+    /** Along the back. */
+    length: number;
+
+    /** Thickness of the pad. */
+    thickness: number;
+
+    /** Angle it leans back from upright. */
+    lean: number;
+  }
+
+  /** The handles beside the seat. */
+  export interface IHolds {
+    /** Between the two handles. */
+    spacing: number;
+
+    /** From the floor to a handle's axis. */
+    height: number;
+
+    /** Length of a handle, front to back. */
+    length: number;
+
+    /** Diameter of a handle. */
+    diameter: number;
+  }
+
+  /** The place of the lever's axis. */
+  export interface IPivot {
+    /** From the floor to the axis. */
+    height: number;
+
+    /** From the seat's front edge forward to the axis; negative behind the edge. */
+    ahead: number;
+  }
+
+  /** The arms of the lever. */
+  export interface ILever {
+    /** From the axis to the end of an arm. */
+    arm: number;
+
+    /** Between the middles of the two arms. */
+    spacing: number;
+
+    /** Angle of the arms as the stack rests, from straight down, positive forward. */
+    start: number;
+
+    /** Greatest swing from there. */
+    travel: number;
+
+    /**
+     * `raise` swings the arms from below forward and up, `lower` the other way,
+     * from the front down and back.
+     */
+    way: "raise" | "lower";
+  }
+
+  /** A padded roller from arm to arm. */
+  export interface IRoller {
+    type: "roller";
+
+    /** Diameter of the roller. */
+    diameter: number;
+  }
+
+  /** A handle on each arm, from its end inward. */
+  export interface IHandles {
+    type: "handles";
+
+    /** Length of a handle. */
+    length: number;
+
+    /** Diameter of a handle. */
+    diameter: number;
+  }
+
+  /** The roller over the thighs. */
+  export interface ILap {
+    /** From the top of the seat up to the roller's axis. */
+    rise: number;
+
+    /** From the seat's front edge back to the axis. */
+    behind: number;
+
+    /** Diameter of the roller. */
+    diameter: number;
+  }
+
+  /** The weight stack and its guide. */
+  export interface IStack {
+    /** The whole stack, kilograms. */
+    mass: number;
+
+    /** The plates over the pin, which rise with the lever, kilograms. */
+    selected: number;
+
+    /** Across a plate. */
+    width: number;
+
+    /** Front to back of a plate. */
+    depth: number;
+
+    /** Height of the whole stack. */
+    height: number;
+
+    /** How far the selected plates rise over the whole swing. */
+    rise: number;
+
+    /** From the seat's front edge back to the middle of the stack. */
+    behind: number;
+
+    /** From the floor to the top of the stack's frame. */
+    top: number;
+  }
+}

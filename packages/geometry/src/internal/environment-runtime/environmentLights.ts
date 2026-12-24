@@ -3,20 +3,26 @@ import type {
 } from "@automovie/interface";
 
 import { animatedLightProperties } from "../animation-channels/animatedLightProperties";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
 import { of } from "../rigid-transforms/transform/of";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
 export function environmentLights(source: IEnvironmentInput["source"], state: IEnvironmentState): void {
   const entries: Map<string, IAutoMovieEnvironmentLightSet.IEmitter> = new Map();
-  const anchors = new Map(state.anchors.map((a: IAutoMovieEnvironmentAnchor) => [JSON.stringify(a.path), a.frame]));
+  const anchors: IPathTree<string, IAutoMovieEnvironmentAnchor["frame"]> = { next: new Map() };
+  for (const { path, frame } of state.anchors) pathNode(anchors, path).value = frame;
   for (const entry of source.entries) {
     const content = entry.content;
     if (content.type !== "light") continue;
-    const frame = anchors.get(JSON.stringify([entry.id]))!;
+    const frame = pathValue(anchors, [entry.id])!;
     const light: IAutoMovieLight = { ...content.light, id: entry.id, transform: of(frame.position, frame.rotation) };
     const channels: IAutoMovieEnvironmentLightSet.IChannel[] = [];
-    const properties: readonly AutoMovieLightProperty[] = ["intensity", "color", "range", "coneAngle", "position", "rotation"];
+    const properties: readonly AutoMovieLightProperty[] = [
+      "intensity", "color", "range", "coneAngle", "width", "height", "position", "rotation",
+    ];
     for (const property of properties) {
       const channel = animatedLightProperties[property];
       if (channel.carries(light.type)) channels.push({ property, valueType: channel.valueType, bounds: channel.bounds });
@@ -26,7 +32,7 @@ export function environmentLights(source: IEnvironmentInput["source"], state: IE
     if (socket) {
       const placed = state.layout.placements.find((p) => p.entryId === socket.entryId && p.path.length === 1);
       const part = placed?.model?.model.parts.find((p) => p.id === socket.partId);
-      const mount = anchors.get(JSON.stringify([socket.entryId, socket.affordanceId]));
+      const mount = pathValue(anchors, [socket.entryId, socket.affordanceId]);
       if (!placed || !part || !mount || part.material !== socket.materialId || !placed.anchoredParts.includes(part.id))
         throw new RangeError(`Unresolved practical light ${entry.id}`);
       practical = { ...socket, entryId: placed.id, frame: mount };

@@ -43,9 +43,9 @@ import { humanSocket } from "./humanSocket";
 import { isBar } from "../human-bar/isBar";
 import { barSites } from "../human-bar/barSites";
 import { isHanging } from "../human-action/isHanging";
-import { readsStance } from "../human-support/readsStance";
 import { supportSites } from "../human-support/supportSites";
 import { crawlGait } from "../human-floor/crawlGait";
+import { isDirectDescent } from "../human-floor/isDirectDescent";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalFrames";
@@ -143,6 +143,7 @@ export function prepareSubject(
   const ownActions = actions.filter((action) => action.row.performer === id);
   const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial?.turns || action.parts.some((part) =>
     part.type === "standUp" || part.type === "scoot" ||
+    (part.type === "lieDown" && action.row.entryBase !== "lying" && !isDirectDescent(action.row.entryBase, part.props)) ||
     (part.type === "support" && part.props.contacts?.some(({ target }) =>
       target && "type" in target && target.type === "seat" && !!target.contacts?.length)) ||
     (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
@@ -150,6 +151,7 @@ export function prepareSubject(
     part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
       (part.props.balance !== "free" ||
         (!!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand")))));
+  const walks = ownActions.some((action) => !!action.travel?.continuous);
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
@@ -280,10 +282,11 @@ export function prepareSubject(
       const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       let standing: ReturnType<typeof standingArms>;
       if (human && resting) {
-        if (mass || physical) {
-          const body = request.model.product(human, { type: "humanSegments" });
-          if (!body.success) return body;
-          standingBody = body.value;
+        const weighed = mass || physical || walks ? request.model.product(human, { type: "humanSegments" }) : undefined;
+        // A walk weighs its legs where it can. A body without a mass walks on published shares.
+        if (weighed && !weighed.success && (mass || physical)) return weighed;
+        if (weighed?.success) {
+          standingBody = weighed.value;
           standingGeometry = standingBody;
         } else {
           const solids = request.model.product(human, { type: "solids" });
@@ -422,13 +425,11 @@ export function prepareSubject(
     mate?.type === "segment" && mate.wearer === id ? [mate.bone] : []);
   const hip = snapshot.props.some(({ mate }) => mate?.type === "hip" && mate.wearer === id);
   const compress = ownActions.some((action) => action.parts.some((part) => part.type === "bearingCompress"));
-  const footed = ownActions.some((action) => action.parts.some((part) => readsStance(action, part)));
-  if (human && (row.measures?.length || balance || seats.length || transfer || compress || footed)) {
+  if (human && (row.measures?.length || balance || seats.length || transfer || compress)) {
     retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
     if (transfer) names.add("thighRadius");
     if (compress) names.add("chestDepth");
-    if (footed) names.add("footBreadth");
     if (seats.includes("head")) names.add("stature");
     if (seats.includes("leftHand") || seats.includes("rightHand")) names.add("hand");
     if (balance) {
@@ -450,7 +451,8 @@ export function prepareSubject(
     (part.type === "lookAt" && !!part.props.hanging?.length)));
   // Closing each digit or avoiding trunk collisions during animated actions
   // requires segment capsules even when the caller requests no collision output.
-  if ((animated || shaped || mass || physical || hip || floor || ladder || goals.skin) && retained && human && bones) {
+  if ((animated || shaped || mass || physical || hip || floor || ladder || goals.skin || row.clothed) && retained && human && bones) {
+    const weight = walks && !standingGeometry && !physical && !mass ? request.model.product(human, { type: "humanSegments" }) : undefined;
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
@@ -461,7 +463,9 @@ export function prepareSubject(
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
-    } else if (!marker || hip || floor || ladder || goals.skin) {
+    } else if (weight?.success) {
+      retained = { ...retained, segments: weight.value };
+    } else if (!marker || hip || floor || ladder || goals.skin || row.clothed) {
       const solids = request.model.product(human, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(retained.parents, solids.value);

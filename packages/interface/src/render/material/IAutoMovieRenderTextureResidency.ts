@@ -29,9 +29,9 @@ export interface IAutoMovieRenderTextureResidency {
   pmremRetained: IAutoMovieRenderTextureResidency.IPmremRaster | null;
 
   /**
-   * Active film display compositors observed by the host. Each retains two
-   * source display copies and one last-completed display, all RGBA8 without mip
-   * levels. Disposal removes its row rather than keeping a lifetime count.
+   * Active film display compositors observed by the host, each with the display
+   * copies it retains, all RGBA8 without mip levels. Disposal removes its row
+   * rather than keeping a lifetime count.
    */
   displayCompositors?: readonly IAutoMovieRenderTextureResidency.IDisplayCompositor[];
 
@@ -65,10 +65,7 @@ export namespace IAutoMovieRenderTextureResidency {
     height: number;
   }
 
-  /**
-   * One active film display compositor: two source display copies and one
-   * last-completed display, all RGBA8 without mip levels.
-   */
+  /** One active film display compositor and the copies it retains. */
   export interface IDisplayCompositor {
     /** Stable nonblank compositor identity, unique among these live rows. */
     owner: string;
@@ -90,6 +87,8 @@ export namespace IAutoMovieRenderTextureResidency {
      * @maximum 9007199254740991
      */
     height: number;
+    /** What each retained copy holds, one name per copy. */
+    copies: readonly string[];
   }
 
   /** One retained renderer data texture and its generating owner. */

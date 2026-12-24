@@ -6,24 +6,28 @@ import type {
 } from "@automovie/interface";
 
 import { CLAY_WORKPIECE_BANDS } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_BANDS";
+import { CLAY_WORKPIECE_PROFILES } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_PROFILES";
 import { CLAY_WORKPIECE_REFERENCE } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_REFERENCE";
 import { CLAY_WORKPIECE_UNITS } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_UNITS";
 import { createClayWorkpieceArchetype } from "../../../internal/clay-workpiece/createClayWorkpieceArchetype";
 
 /**
- * Declares a piece of wet clay to set on a wheel head: a centred mound or a
- * thrown vessel. The clay keeps its authored shape; no forming is declared.
+ * Declares a piece of wet clay at one stage of throwing.
+ *
+ * Every stage has the same parts, sites and measurements, so an entity
+ * movement can work one stage into the next through its `reshapes`. Give the
+ * stages of one piece the same `mass`.
  */
 export namespace AutoMovieArchetypeClayWorkpiece {
   /**
-   * Declare one clay workpiece chosen by `kind`.
+   * Declare the clay at the stage chosen by `kind`.
    *
    * The clay stands round about `+Y` with its base on the floor at the origin.
    * Set its `baseMount` on a potter's wheel head.
    *
-   * @param params Source location, the required kind, optional scene ID and
-   *   that kind's measurements, metres and kilograms.
-   * @param seed Compiler seed for any optional measurement.
+   * @param params Source location, the required stage, optional scene ID and
+   *   the measurements, metres and kilograms.
+   * @param seed Compiler seed recorded with the draw.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -36,90 +40,132 @@ export namespace AutoMovieArchetypeClayWorkpiece {
     return createClayWorkpieceArchetype(params, seed);
   }
 
-  /** The two forms of clay. */
-  export type Kind = "mound" | "vessel";
+  /**
+   * The stages of throwing, in their order:
+   *
+   * - `mound`: a centred lump under a smooth dome. Its hollow is a pin's width.
+   * - `opened`: a low thick ring the thumbs have opened.
+   * - `cylinder`: the wall pulled up straight.
+   * - `vessel`: the wall bellied out under a narrower rim.
+   */
+  export type Kind = "mound" | "opened" | "cylinder" | "vessel";
 
   /**
-   * Places:
+   * Places, the same at every stage:
    *
    * - `baseMount`: the underside, facing `-Y`.
    * - `outerWallLeft`: the widest place of the outer wall on the `+X` side,
    *   facing `+X`.
    * - `outerWallRight`: the same on the `-X` side, facing `-X`.
-   * - `rimTop`: a mound's crown, or the top of a vessel's rim on the `+X` side,
-   *   facing `+Y`.
-   * - `innerRim`: a vessel's inner wall just below the rim on the `+X` side,
-   *   facing `-X`. A mound has none.
+   * - `innerFloor`: the floor of the hollow, facing `+Y`.
+   * - `innerRim`: the inner wall just below the rim on the `+X` side, facing
+   *   `-X`.
+   * - `rimTop`: the top of the rim on the `+X` side, facing `+Y`.
    */
   export type Affordance =
     | "baseMount"
     | "outerWallLeft"
     | "outerWallRight"
+    | "innerFloor"
     | "innerRim"
     | "rimTop";
 
-  /** Measurements of the mound. */
-  export type MoundDimension =
-    | "baseDiameter"
-    | "bellyDiameter"
-    | "height"
-    | "mass";
-
-  /** Measurements of the vessel. */
-  export type VesselDimension =
+  /** Measurements of the clay, the same at every stage. */
+  export type Dimension =
     | "baseDiameter"
     | "bellyDiameter"
     | "rimDiameter"
+    | "floorDiameter"
+    | "hollowDiameter"
+    | "mouthDiameter"
     | "height"
-    | "wallThickness"
     | "floorThickness"
     | "mass";
 
-  /** Every measurement of the clay. */
-  export type Dimension = MoundDimension | VesselDimension;
-
-  /** Source location, optional scene ID and mound measurements. */
-  export interface IMoundParams extends Record<MoundDimension, number> {
+  /**
+   * Source location, stage, optional scene ID and measurements:
+   *
+   * - `baseDiameter`, `bellyDiameter`, `rimDiameter`: the clay outside, at the
+   *   wheel, at its widest and at its rim.
+   * - `floorDiameter`, `hollowDiameter`, `mouthDiameter`: the hollow inside, on
+   *   its floor, at the belly and at the rim.
+   * - `height`: the rim above the wheel.
+   * - `floorThickness`: the clay under the hollow.
+   * - `mass`: the clay, kilograms.
+   */
+  export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
-    /** Which form of clay. */
-    kind: "mound";
+    /** Which stage of throwing. */
+    kind: Kind;
 
     /** Scene object ID, defaulting to `clayWorkpiece`. */
     id?: string;
+
+    /** What the wall is drawn to, over the stage's {@link PROFILES}. */
+    profile?: Partial<IProfile>;
+
+    /** Colour of the clay, as `#rrggbb`. */
+    color?: string;
   }
 
-  /** Source location, optional scene ID and vessel measurements. */
-  export interface IVesselParams extends Record<VesselDimension, number> {
-    /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
+  /**
+   * The profile of the wall.
+   *
+   * Every stage has the same number of rows, so that one stage can be worked
+   * into the next.
+   */
+  export interface IProfile {
+    /** Where the wall is widest, of its height above the floor. */
+    belly: number;
 
-    /** Which form of clay. */
-    kind: "vessel";
+    /**
+     * The wall under its belly: `up` a share of the way to the belly, `into` how
+     * far the diameters have gone from the base's to the belly's.
+     */
+    foot: readonly [IRow, IRow];
 
-    /** Scene object ID, defaulting to `clayWorkpiece`. */
-    id?: string;
+    /**
+     * The wall above its belly: `up` a share of the wall's height, `into` how far
+     * the diameters have gone from the belly's to the rim's. The first row stands
+     * above `belly`, so a raised belly needs its own shoulder.
+     */
+    shoulder: readonly [IRow, IRow, IRow, IRow];
+
+    /** How far the lip is rounded on each side, of the wall. */
+    round: number;
   }
 
-  /** Parameters of any clay workpiece. */
-  export type IParams = IMoundParams | IVesselParams;
+  /** One row of a profile. */
+  export interface IRow {
+    readonly up: number;
+    readonly into: number;
+  }
+
+  /**
+   * The profile of each stage whose author states none: a dome, a bowl, a
+   * cylinder and a pot. All of them are authored.
+   */
+  export const PROFILES: Readonly<Record<Kind, IProfile>> =
+    CLAY_WORKPIECE_PROFILES;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CLAY_WORKPIECE_UNITS;
 
-  /** No kind has a sourced range; every measurement is authored. */
+  /** No stage has a sourced range; every measurement is authored. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CLAY_WORKPIECE_BANDS;
 
   /**
-   * One authored layout for each form. No piece of clay was measured.
-   * Pass it, or your own values, to {@link create}.
+   * One authored layout of the same lump at each stage.
+   *
+   * No piece of clay was measured. Pass it, or your own values, to
+   * {@link create}.
    */
-  export const REFERENCE: Readonly<{
-    mound: Readonly<Record<MoundDimension, number>>;
-    vessel: Readonly<Record<VesselDimension, number>>;
-  }> = CLAY_WORKPIECE_REFERENCE;
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<Dimension, number>>>
+  > = CLAY_WORKPIECE_REFERENCE;
 }

@@ -4,14 +4,18 @@ import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { extend } from "../engineLoftSectionLegacy/extend";
-import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";
+import { extend } from "../engineLoftSectionBasis/extend";
+import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import { phase } from "../engineLoftSectionNative/phase";
 
 import { requireGeometryValue as admitted } from "../../test/engine/geometry/requireGeometryValue";
 import { otherPhase } from "./otherPhase";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 const outline = AutoMovieGeometryViewOutlineOperations.create;
 const values = AutoMovieGeometryLoftViewReadOperations.values;
@@ -49,8 +53,8 @@ describe("otherPhase", () => {
 
   test("reads a basis endpoint as its value extension to the station", () => {
     for (const phi of [0.3, 2.2, 4.4]) {
-      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 7), phi), legacyPhase(extend(rows, 1, 3, 0), phi));
-      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 1), phi), legacyPhase(extend(rows, 1, -3, 0), phi));
+      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 7), phi), basisPhase(extend(rows, 1, 3, 0), phi));
+      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 1), phi), basisPhase(extend(rows, 1, -3, 0), phi));
     }
   });
 

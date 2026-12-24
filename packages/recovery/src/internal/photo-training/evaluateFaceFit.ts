@@ -1,24 +1,24 @@
-import {
-  correctFaceSpans,
-  type IFaceModel,
-} from "../photo-runtime/face-fit/faceModel";
-import { FACE_AXES } from "../photo-runtime/face-fit/faceProjection";
+import { correctFaceSpans } from "../photo-runtime/face-fit/correctFaceSpans";
+import type { IFaceModel } from "../photo-runtime/face-fit/IFaceModel";
 import type { IFaceSample } from "./IFaceSample";
+import type { IFaceScore } from "./IFaceScore";
 
 /** Score in millimetres, charging uncorrected error whenever the model abstains. */
-export function evaluateFaceFit(model: IFaceModel, samples: IFaceSample[]) {
-  const projected = FACE_AXES.map(() => 0);
-  const fitted = FACE_AXES.map(() => 0);
-  const average = FACE_AXES.map(() => 0);
-  const applied = FACE_AXES.map(() => 0);
+export function evaluateFaceFit(model: IFaceModel, samples: IFaceSample[]): IFaceScore {
+  const projected: number[] = model.axes.map((): number => 0);
+  const fitted: number[] = model.axes.map((): number => 0);
+  const average: number[] = model.axes.map((): number => 0);
+  const applied: number[] = model.axes.map((): number => 0);
   for (const { projection, lengths } of samples) {
-    const estimates = correctFaceSpans(model, projection);
-    for (const [i, actual] of lengths.entries()) {
-      const raw = projection.spans[i];
-      projected[i] += Math.abs(actual - raw);
-      fitted[i] += Math.abs(actual - (estimates[i] ?? raw));
-      average[i] += Math.abs(actual - raw / (1 - model.intercept[i]));
-      if (estimates[i] !== null) ++applied[i];
+    const estimates: Record<string, number | null> = correctFaceSpans(model, projection);
+    for (const [i, axis] of model.axes.entries()) {
+      const actual: number = lengths[axis]!;
+      const raw: number = projection.spans[axis]!;
+      const estimate: number | null = estimates[axis]!;
+      projected[i]! += Math.abs(actual - raw);
+      fitted[i]! += Math.abs(actual - (estimate ?? raw));
+      average[i]! += Math.abs(actual - raw / (1 - model.intercept[i]!));
+      if (estimate !== null) ++applied[i]!;
     }
   }
   const mm = (total: number): number => 1000 * total / samples.length;

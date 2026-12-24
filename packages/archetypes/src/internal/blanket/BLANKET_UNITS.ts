@@ -9,5 +9,6 @@ export const BLANKET_UNITS: Readonly<
   width: "m",
   length: "m",
   thickness: "m",
+  fold: "m",
   arealMass: "kg/m2",
 };

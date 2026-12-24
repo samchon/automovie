@@ -9,6 +9,7 @@ export const WIND_UNITS: Readonly<
   length: "m",
   diameter: "m",
   keyDiameter: "m",
+  keyTravel: "m",
   bodyLength: "m",
   bodyDiameter: "m",
   neckDiameter: "m",

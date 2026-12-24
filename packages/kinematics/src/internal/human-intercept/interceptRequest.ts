@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanParts } from "../human-action/humanParts";
+import { reflectDeclaration } from "../human-mirror/reflectDeclaration";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IInterceptRequest } from "./IInterceptRequest";
@@ -16,10 +17,10 @@ export function interceptRequest(
 ): IAutoMovieResult<IInterceptRequest | null, Registry.IRelative<string>, null> {
   for (const command of program.commands) {
     if (command.type !== "compose" || !program.outputs.includes(command.id)) continue;
-    const { law } = command;
     const input: typeof action.bindings[number] | undefined = action.bindings.find((item) => item.name === command.input);
     if (input?.type !== "human") continue;
-    const { binding } = input;
+    const { law, binding } = input.binding?.mirror
+      ? reflectDeclaration(command.law, input.binding, input.performer) : { law: command.law, binding: input.binding };
     const sequence = law.timing.type === "input" ? binding?.timing
       : law.timing.type === "sequence" ? law.timing.props : undefined;
     const opening = sequence?.phases[0];

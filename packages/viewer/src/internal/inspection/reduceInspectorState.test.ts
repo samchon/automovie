@@ -88,6 +88,43 @@ describe("reduceInspectorState", (): void => {
     check([{ type: "subject", name: null }], initial, { ...initial, subject: "rook" });
   });
 
+  test("applies typed edits together or not at all", (): void => {
+    check(
+      [
+        {
+          type: "edit",
+          edits: [
+            { type: "set", field: "budget.smallest", value: 100 },
+            { type: "add", field: "inspection.hide", item: "!bolt%2C%20left" },
+            { type: "add", field: "views", item: "front" },
+          ],
+        },
+      ],
+      {
+        ...initial,
+        views: ["film", "front"],
+        budget: { ...initial.budget, smallest: 100 },
+        inspection: { ...initial.inspection, hide: ["!bolt%2C%20left"] },
+      },
+    );
+    const before: IAutoMovieViewerInspectorState = { request: initial, error: null };
+    for (const field of ["views", "passes"] as const) {
+      const emptied: IAutoMovieViewerInspectorState = reduceInspectorState(before, {
+        type: "edit",
+        edits: [
+          { type: "set", field: "window", value: 5 },
+          { type: "set", field, value: [] },
+        ],
+      });
+      assert.equal(emptied.request, initial);
+      assert.match(emptied.error ?? "", new RegExp(field, "u"));
+    }
+    assert.deepEqual(
+      reduceInspectorState(before, { type: "refuse", error: "nothing drawn" }),
+      { request: initial, error: "nothing drawn" },
+    );
+  });
+
   test("retains the request on a refused edit and clears the refusal on a valid one", (): void => {
     const before: IAutoMovieViewerInspectorState = { request: initial, error: null };
     const refused: IAutoMovieViewerInspectorState = reduceInspectorState(before, { type: "text", text: "colour=1" });

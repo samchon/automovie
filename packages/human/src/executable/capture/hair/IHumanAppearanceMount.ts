@@ -9,7 +9,7 @@ export interface IHumanAppearanceMount {
    * Every unsupported or out-of-range field is refused together before any
    * work, in the order hair style, length, curl and hairline, then left and
    * right brow thickness and density. A failure while preparing the cut or
-   * growing the brows leaves the drawn hair unchanged. New brow strips stay
+   * growing the brows leaves the drawn hair unchanged. New brows stay
    * hidden until the next `update`.
    *
    * Curl classes V to VIII and the rectangular and triangular hairlines have no

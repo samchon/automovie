@@ -2,9 +2,10 @@ import type { IAutoMovieMotionHumanGrammar } from "@automovie/interface";
 
 /**
  * The composition grammar as data: the axes an action is decided on and the
- * operators that join actions, each with the surface that carries it. A page, a
- * test generator and documentation read this, so they name the grammar as the
- * package does.
+ * operators that join actions, each with the surface that carries it. The site's
+ * reference pages and its motion index print it.
+ *
+ * It explains the API and decides nothing: no function reads it to admit an action.
  */
 export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
   axes: [
@@ -15,7 +16,7 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     },
     {
       name: "travel",
-      carriedBy: "walk, run, approach, AutoMovieMotionHumanGait, intercept and flee",
+      carriedBy: "AutoMovieMotionHumanGait, AutoMovieMotionHumanLocomotion, AutoMovieMotionHumanStep",
       says: "whether and how the body goes somewhere",
     },
     {

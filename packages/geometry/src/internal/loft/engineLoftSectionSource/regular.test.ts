@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { regular } from "./regular";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 const constant = (v: number): IAutoMovieViewOutline.IOutline => {
   const out: IAutoMovieViewOutline.IResult = create({

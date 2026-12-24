@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import type {
   IAutoMovieConstructionContinuation,
+  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionSplit,
@@ -228,4 +229,38 @@ test("duplicate labels retain nested errors and repeated objects terminate the t
   const refused: ReturnType<typeof admitConstruction> = admitConstruction(cycle);
   assert.ok(!refused.success);
   assert.match(refused.errors[0]!.reason, /used twice/);
+});
+
+test("a join states either a traced parameter or a loop, and a clamp as a share", (): void => {
+  const tree: IAutoMovieConstructionNode = ConstructionShapes.assembly(1, "left");
+  assert.ok(tree.type === "join");
+  const reasons = (change: Partial<IAutoMovieConstructionJoin>): string[] => {
+    const result: ReturnType<typeof admitConstruction> = admitConstruction({ ...tree, ...change });
+    return result.success ? [] : result.errors.map((error) => error.reason);
+  };
+  const loop: IAutoMovieConstructionJoin["loop"] = {
+    centre: { station: 0.05, phase: 0 },
+    semi: { stationMetres: 0.01, phaseRadians: 0.3 },
+    sense: 1,
+  };
+  assert.deepEqual(reasons({}), []);
+  assert.deepEqual(reasons({ clamp: 0.25 }), []);
+  assert.deepEqual(reasons({ parameter: undefined, loop }), []);
+  for (const change of [{ loop }, { parameter: undefined }]) {
+    assert.equal(reasons(change).length, 1);
+    assert.match(reasons(change)[0]!, /either a parameter for its traced contact or a loop/);
+  }
+  for (const clamp of [0, 1, NaN])
+    assert.match(reasons({ clamp })[0]!, /is not a share between 0 and 1/);
+});
+
+test("a host arch states an integer power of at least two", (): void => {
+  const split: IAutoMovieConstructionSplit = ConstructionSplitCompose.split({ lean: 0, compose: null, two: true });
+  for (const power of [1, 2.5, NaN]) {
+    const result: ReturnType<typeof admitConstruction> = admitConstruction({
+      ...split, hostCut: { riseMetres: 0.002, power, originPhase: 0 },
+    });
+    assert.ok(!result.success);
+    assert.match(result.errors[0]!.reason, /host arch power/);
+  }
 });

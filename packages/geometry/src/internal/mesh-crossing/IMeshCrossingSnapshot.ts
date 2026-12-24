@@ -14,7 +14,7 @@ export interface IMeshCrossingSnapshot {
   /**
    * Copied source index run whose original triples determine ordinals.
    */
-  readonly indices: readonly number[];
+  readonly indices: ArrayLike<number>;
 
   /**
    * Current copied triangles in original order, including degenerate triangles.

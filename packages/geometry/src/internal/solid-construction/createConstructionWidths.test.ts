@@ -2,12 +2,10 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createConstructionWidths } from "./createConstructionWidths";
-import type {
-  IAutoMovieConstructionWidth,
-  IAutoMovieConstructionWidths,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionWidth } from "@automovie/interface";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

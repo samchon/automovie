@@ -5,7 +5,7 @@ import type { IAutoMovieSoftBounds } from "./IAutoMovieSoftBounds";
  * The deterministic arrangement of one planting cluster.
  *
  * Members depend on the complete cluster: seed, count, anchor, extent, spacing,
- * attempts, scale and yaw choices. The seeded algorithm replays those admitted
+ * scale and yaw choices. The seeded algorithm replays those admitted
  * inputs and counts refusal; this record carries no independently observed
  * cross-platform bit certificate.
  */
@@ -20,7 +20,7 @@ export interface IAutoMoviePlantingArrangement {
   placements: IAutoMoviePlantingPlacement[];
 
   /**
-   * Members refused because no attempt honoured the minimum spacing.
+   * Members that found no place at the minimum spacing.
    *
    * Reported rather than absorbed: a cluster asked for `count` plants and got
    * fewer, and the number that did not fit is the evidence an author needs to

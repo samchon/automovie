@@ -1,0 +1,252 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import type {
+  AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerOwner,
+  IAutoMovieDeclaration,
+} from "@automovie/interface";
+
+import { compareKeys, decode, digest, encode, type IEncoding } from "../../content";
+import { finding } from "../../diagnostics/finding";
+import type { ICollection } from "./ICollection";
+import type { IMember } from "./IMember";
+import type { IRoot } from "./IRoot";
+import { collectionKey } from "./collectionKey";
+import { declarationType } from "./declarationType";
+import { inlineOwner } from "./inlineOwner";
+import { reviseFields } from "./reviseFields";
+import { rootKey } from "./rootKey";
+
+/**
+ * Copy one declaration, take its source positions apart from its content, and find
+ * what is declared inside it.
+ *
+ * @reference llvm/llvm-project 7d9aa87dfaff (Apache-2.0 with LLVM exceptions),
+ *   `mlir/lib/Transforms/Utils/CSE.cpp` lines 31 to 47. The rule is taken: two things are
+ *   equal without regard to where they were written.
+ */
+export function snapshotRoot(
+  previous: ReadonlyMap<string, ICollection>,
+  node: IAutoMovieDeclaration,
+  segments: readonly (string | number)[],
+  errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
+): IRoot {
+  const locations: WeakMap<object, IAutoMovieCompilerLocation> = new WeakMap();
+  const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
+  const children: IMember[] = [];
+  const positions: unknown[] = [];
+  const seen: Map<string, IAutoMovieCompilerLocation> = new Map();
+  const active: Set<object> = new Set();
+  const path: (string | number)[] = [];
+  const sources: IAutoMovieCompilerLocation[] = [];
+  const scope: IAutoMovieCompilerOwner[] = [];
+  let bytes: number = 0;
+  let root: IMember | undefined;
+
+  function refuse(
+    kind: AutoMovieCompilerFindingKind, value: unknown, expected: string, reason: string, fix: string,
+  ): undefined {
+    errors.push(finding(kind, [...segments, ...path], [...sources], value, expected, reason, fix));
+    return undefined;
+  }
+
+  function visit(value: unknown, field: string, siblings?: Map<string, IAutoMovieCompilerLocation>): unknown {
+    if (typeof value === "function")
+      return refuse("function", null, "Declarative data", "A function cannot be stored as input.",
+        "Supply a declaration or a reference.");
+    if (typeof value === "symbol")
+      return refuse("unsupported", String(value), "Declarative data", "A symbol has no portable identity.",
+        "Supply a string identifier.");
+    if (value === null || typeof value !== "object") return value;
+    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return copyBinary(value);
+    if (active.has(value))
+      return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
+        "Use a named reference.");
+    active.add(value);
+    try {
+      if (Array.isArray(value)) return copyList(value, field, siblings);
+      if (value instanceof Map) return copyMap(value, field);
+      return copyRecord(value as Readonly<Record<string, unknown>>, field);
+    } finally {
+      active.delete(value);
+    }
+  }
+
+  // structuredClone keeps shared storage and copies the entire buffer behind a
+  // slice. Only the visible bytes are content.
+  function copyBinary(value: ArrayBuffer | ArrayBufferView): unknown {
+    // A detached DataView throws on byteLength. Cloning tells a detached buffer
+    // from an attached empty one.
+    if (ArrayBuffer.isView(value) && (!(value.buffer instanceof ArrayBuffer)
+        || (value.buffer.byteLength > 0 && value.byteLength !== value.buffer.byteLength)))
+      return decode(encode(value).bytes);
+    try {
+      return structuredClone(value);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "DataCloneError")) throw error;
+      return refuse("unsupported", null, "Readable binary data", "The buffer or view cannot be copied.",
+        "Supply an attached buffer with a valid view.");
+    }
+  }
+
+  function copyList(
+    value: readonly unknown[], field: string, siblings: Map<string, IAutoMovieCompilerLocation> | undefined,
+  ): unknown[] {
+    let ids: Map<string, IAutoMovieCompilerLocation> | undefined = siblings;
+    // Only one option of a model axis can contribute a given part.
+    let variants: Map<string, { axis: string; options: Map<string, IAutoMovieCompilerLocation> }> | undefined;
+    const result: unknown[] = new Array(value.length);
+    for (let index: number = 0; index < value.length; ++index) {
+      if (!Object.hasOwn(value, index)) continue;
+      path.push(index);
+      const copy: unknown = visit(value[index], field);
+      if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
+          && scopes.has(copy) && !("type" in copy && declarationType(copy.type))) {
+        ids ??= new Map();
+        const location: IAutoMovieCompilerLocation = locations.get(copy) ?? sources[sources.length - 1]!;
+        const known: IAutoMovieCompilerLocation | undefined = ids.get(copy.id);
+        let first: IAutoMovieCompilerLocation | undefined = known;
+        if (field === "parts" && scope.at(-1)?.type === "model" && "when" in copy
+            && copy.when && typeof copy.when === "object"
+            && "axis" in copy.when && typeof copy.when.axis === "string"
+            && "option" in copy.when && typeof copy.when.option === "string") {
+          const { axis, option } = copy.when;
+          if (!first) {
+            variants ??= new Map();
+            variants.set(copy.id, { axis, options: new Map([[option, location]]) });
+          } else {
+            const group = variants?.get(copy.id);
+            if (group?.axis === axis) {
+              first = group.options.get(option);
+              if (!first) group.options.set(option, location);
+            }
+          }
+        }
+        if (first !== undefined)
+          errors.push(finding("duplicate", [...segments, ...path, "id"], [first, location], copy.id,
+            "Distinct sibling ids", "Another sibling has this id.", "Rename one sibling."));
+        else if (!known) ids.set(copy.id, location);
+      }
+      path.pop();
+      result[index] = copy;
+    }
+    return result;
+  }
+
+  function copyMap(value: ReadonlyMap<unknown, unknown>, field: string): Map<unknown, unknown> | undefined {
+    // Inspect keys before sorting so that a ring or a key without a portable
+    // identity cannot reach the comparator. Findings keep the author's order.
+    const entries: [unknown, unknown][] = [];
+    const order: number[] = [];
+    const before: number = errors.length;
+    for (const [key, item] of value) {
+      path.push(entries.length);
+      const count: number = errors.length;
+      const copy: unknown = visit(key, field);
+      if (count === errors.length && !comparable(copy))
+        refuse("unsupported", null, "A scalar or path", "Object identity cannot be preserved as a map key.",
+          "Use an identifier or index.");
+      if (count === errors.length) order.push(entries.length);
+      entries.push([copy, visit(item, field)]);
+      path.pop();
+    }
+    order.sort((left, right) => compareKeys(entries[left]![0], entries[right]![0]));
+    for (let i: number = 1; i < order.length; ++i) {
+      const key: unknown = entries[order[i]!]![0];
+      if (Array.isArray(key) && compareKeys(key, entries[order[i - 1]!]![0]) === 0)
+        errors.push(finding("duplicate", [...segments, ...path, order[i]!], [...sources], key,
+          "Distinct map paths", "An earlier key names the same path.", "Use a unique path."));
+    }
+    if (errors.length !== before) {
+      const index: number = segments.length + path.length;
+      errors.push(...errors.splice(before).sort((a, b) => compareKeys(a.segments[index], b.segments[index])));
+      return undefined;
+    }
+    return new Map(order.map((i): [unknown, unknown] => entries[i]!));
+  }
+
+  function copyRecord(record: Readonly<Record<string, unknown>>, field: string): Record<string, unknown> {
+    const source: unknown = record.location;
+    const located: boolean = source !== null && typeof source === "object"
+      && "file" in source && "line" in source && "column" in source;
+    const data: Record<string, unknown> = Object.create(null);
+    const owner: IAutoMovieCompilerOwner | undefined = path.length
+      ? inlineOwner(record, field, located) : { type: node.type, id: node.id };
+    if (!path.length && !located)
+      errors.push(finding("range", [...segments, "location"], [], null,
+        "An authored file, line and column", "The root has no source position.", "Supply the declaration location."));
+    if (located) {
+      const { file, line, column } = source as IAutoMovieCompilerLocation;
+      const location: IAutoMovieCompilerLocation = { file, line, column };
+      if (typeof file !== "string" || !Number.isSafeInteger(line) || line < 1
+          || !Number.isSafeInteger(column) || column < 1)
+        errors.push(finding("range", [...segments, ...path, "location"], [...sources], null,
+          "A file with one-based integer line and column", "The source position is invalid.",
+          "Use the declaration's file and its one-based position."));
+      else {
+        positions.push([[...path], location]);
+        locations.set(data, location);
+        sources.push(location);
+      }
+    }
+    if (owner !== undefined) {
+      scope.push(owner);
+      scopes.set(data, [...scope]);
+    }
+    // Props and performers address the same subjects within one performance.
+    const subjects: Map<string, IAutoMovieCompilerLocation> | undefined =
+      owner?.type === "performance" ? new Map() : undefined;
+    for (const name of Object.keys(record).sort(compareKeys)) {
+      if (name === "location" && (located || source === undefined)) continue;
+      path.push(name);
+      data[name] = visit(record[name], name, name === "performers" || name === "props" ? subjects : undefined);
+      path.pop();
+    }
+    if (owner !== undefined) {
+      scope.pop();
+      if (declarationType(owner.type)) publish(owner as Pick<IMember, "type" | "id">, data);
+    }
+    if (locations.has(data)) sources.pop();
+    return data;
+  }
+
+  function publish(owner: Pick<IMember, "type" | "id">, data: Readonly<Record<string, unknown>>): void {
+    const collection: string = collectionKey(owner.type, scope);
+    const address: string = JSON.stringify([scope, rootKey(owner)]);
+    const here: IAutoMovieCompilerLocation = sources[sources.length - 1]!;
+    const first: IAutoMovieCompilerLocation | undefined = seen.get(address);
+    if (first !== undefined)
+      errors.push(finding("duplicate", [...segments, ...path, "id"], [first, here], owner.id,
+        "One declaration per scoped id", "A sibling owns this id.", "Rename one declaration."));
+    else seen.set(address, here);
+    const digests: Map<string, string> = new Map();
+    for (const [name, value] of Object.entries(data)) {
+      const encoded: IEncoding = encode(value);
+      digests.set(name, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
+      if (path.length === 0) {
+        bytes += encoded.overhead + 9 + name.length * 2;
+        for (const size of encoded.owners.values()) bytes += size;
+      }
+    }
+    const member: IMember = {
+      type: owner.type, id: owner.id, scope: [...scope], data, sources: [...sources],
+      fields: reviseFields(previous.get(collection)?.members.get(owner.id), digests),
+    };
+    if (path.length === 0) root = member;
+    else children.push(member);
+  }
+
+  visit(node, "");
+  const metadata: IEncoding = encode(positions);
+  const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(metadata.bytes);
+  return {
+    node: root!, children, locations, scopes, bytes: bytes + metadata.bytes.length, positions: written,
+    content: digest([node.type, node.id, written, [...root!.fields].map(([name, field]) => [name, field.digest])]),
+  };
+}
+
+function comparable(key: unknown): boolean {
+  if (Array.isArray(key)) return key.every(comparable);
+  return key === null || (typeof key !== "object" && typeof key !== "symbol" && typeof key !== "function");
+}

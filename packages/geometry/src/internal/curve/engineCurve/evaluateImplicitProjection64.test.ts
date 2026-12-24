@@ -28,8 +28,8 @@ const failure = (props: Props): Record<string, unknown> => {
     evaluateImplicitProjection64(props);
   } catch (error) {
     const message: string = (error as Error).message;
-    assert.match(message, /^Implicit continuation failure \{/);
-    return JSON.parse(message.slice("Implicit continuation failure ".length)) as Record<string, unknown>;
+    assert.match(message, /^Implicit projection failure \{/);
+    return JSON.parse(message.slice("Implicit projection failure ".length)) as Record<string, unknown>;
   }
   throw new Error("no failure");
 };
@@ -62,12 +62,13 @@ describe("evaluateImplicitProjection64", () => {
   });
 
   test("refuses missing jets, mismatched shapes and a non-positive search distance", () => {
-    const message = /One or two implicit parameter jets and a positive physical search distance required/;
+    const message = /One or more implicit parameter jets, a positive physical search distance and a nonnegative curvature bound required/;
     for (const bad of [
       { partials: [] },
       { partials: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as AutoMovieVector3Tuple[] },
       { target: { value: 3, partials: [0.5, 0] } },
       { maxDistanceMm: 0 },
+      { maxCurvature: -1 },
       { seconds: [[[0, 0, 0]]] as AutoMovieVector3Tuple[][] },
       { seconds: [[]] as AutoMovieVector3Tuple[][], target: { value: 3, partials: [0.5], seconds: [[0]] } },
     ] as Partial<Props>[])
@@ -78,21 +79,47 @@ describe("evaluateImplicitProjection64", () => {
     assert.throws(() => evaluateImplicitProjection64({ ...plane, direction: [0, 0, 0] }), /A non-zero implicit projection direction is required/);
   });
 
-  test("reports a direction along the level as singular, with its ray samples", () => {
+  test("moves to the nearer of two crossings, behind the seed too, and proves it", () => {
+    // From x = -1.5 inside the sphere of radius 2, the near wall lies at x = -2.
+    const inside: Props = { ...plane, point: [-1.5, 0, 0], direction: [1, 0, 0], target: { value: 4, partials: [0] }, field: sphere, partials: [[0, 1, 0]] };
+    const out = evaluateImplicitProjection64({ ...inside, maxCurvature: 2 });
+    near([out.offsetMm], [-0.5]);
+    assert.equal(out.proven, true);
+    assert.equal(evaluateImplicitProjection64(inside).proven, false);
+  });
+
+  test("lands on the near face of a wall of any thickness and any size", () => {
+    for (const unit of [1e-6, 1, 1e6]) {
+      // f = x (x - w) with a wall w a millionth of the way across.
+      const w = 1e-6 * unit;
+      const out = evaluateImplicitProjection64({
+        ...plane, point: [-unit, 0, 0], direction: [1, 0, 0], partials: [[0, 1, 0]], target: { value: 0, partials: [0] }, maxDistanceMm: 10 * unit, maxCurvature: 2,
+        field: ([x]) => ({ value: x * (x - w), gradient: [2 * x - w, 0, 0], hessian: [[2, 0, 0], [0, 0, 0], [0, 0, 0]] }),
+      });
+      assert.ok(Math.abs(out.offsetMm - unit) <= 1e-9 * unit);
+    }
+  });
+
+  test("reports a direction along the level as without a crossing, with its ray samples", () => {
     const report = failure({ ...plane, direction: [1, 0, 0] });
-    assert.equal(report.reason, "singular-continuation-direction");
-    assert.equal((report.raySamples as unknown[]).length, 17);
+    assert.equal(report.reason, "no-crossing-in-domain");
     assert.deepEqual(report.direction, [1, 0, 0]);
+    // The evidence spans the whole search and shows the field level at zero, off its target of three.
+    const samples = report.raySamples as { offsetMm: number; level: number; directionalDerivative: number }[];
+    assert.deepEqual([samples[0]!.offsetMm, samples.at(-1)!.offsetMm], [-10, 10]);
+    for (const [i, { offsetMm, level, directionalDerivative }] of samples.entries()) {
+      assert.ok(i === 0 || offsetMm > samples[i - 1]!.offsetMm, `sample ${i} follows the one before`);
+      assert.deepEqual([level, directionalDerivative], [0, 0]);
+    }
   });
 
   test("reports a level beyond the search distance", () => {
     const report = failure({ ...plane, maxDistanceMm: 1 });
-    assert.equal(report.reason, "no-decreasing-step-in-domain");
-    assert.ok((report.trials as { insideDomain: boolean }[]).every((t) => !t.insideDomain));
+    assert.equal(report.reason, "no-crossing-in-domain");
   });
 
-  test("reports a reached level whose final jet is singular along the direction", () => {
+  test("reports a level the ray runs along without crossing", () => {
     const report = failure({ ...plane, point: [1, 2, 3], direction: [1, 0, 0] });
-    assert.equal(report.reason, "singular-final-jet-direction");
+    assert.equal(report.reason, "level-touched-without-crossing");
   });
 });

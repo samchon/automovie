@@ -11,7 +11,7 @@ import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
  * articulation instead uses semantic angles through
  * {@link IAutoMovieJointPose}.
  *
- * ValidateTransformScalars, used by model, pose, affordance, building and
+ * validateTransformScalars, used by model, pose, affordance, building and
  * scene-artifact admission, refuses a quaternion norm more than 1e-6 from one
  * and nonpositive scale components without repairing the record. These scalar
  * checks do not guarantee finite derived products, a representable inverse or

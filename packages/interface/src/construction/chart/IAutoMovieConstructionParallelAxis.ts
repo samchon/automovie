@@ -7,10 +7,10 @@ import type { IAutoMovieConstructionParallelOrigin } from "../assembly/IAutoMovi
  *
  * Station is the authored parameter of the three origin curves, in metres, not
  * necessarily the origin path's arclength. The planes keep their specified
- * directions even when the origin drifts within them. For example, a lip can
+ * directions even when the origin drifts within them. For example, a part can
  * advance in world Z with u=world Y and v=world X while its polar centre
- * follows the middle of its upper and contact outlines in Y. A tangent-normal
- * curved axis would change those authored planes.
+ * follows the middle of its two outlines in Y. A tangent-normal curved axis
+ * would change those authored planes.
  */
 export interface IAutoMovieConstructionParallelAxis {
   /** Discriminator. */

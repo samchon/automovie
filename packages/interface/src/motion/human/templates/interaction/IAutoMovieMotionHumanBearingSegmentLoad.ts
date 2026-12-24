@@ -5,6 +5,9 @@ import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumano
  * (`IAutoMovieMotionHumanBearing.IBear.load`): half the head and neck for a
  * head resting on a shoulder. The load is the segments' share of body mass,
  * from the body's own mass model, times `share`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBearingSegmentLoad {
   /** The variant's tag. */

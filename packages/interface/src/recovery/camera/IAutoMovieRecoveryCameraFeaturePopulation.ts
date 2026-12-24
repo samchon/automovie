@@ -6,14 +6,14 @@ export interface IAutoMovieRecoveryCameraFeaturePopulation {
   /** Original capture ID of the image whose detector counts are reported. */
   viewId: string;
 
-  /**
-   * Interior response maxima before localization, orientation and
-   * descriptor-window admission.
-   */
-  rawCorners: number;
+  /** Name of the extractor that observed the features. */
+  extractor: string;
+
+  /** Extrema of the detector's response before localization and orientation. */
+  rawResponses: number;
 
   /**
-   * Oriented window-valid detector candidates entering adaptive spatial
+   * Localized and oriented candidates entering adaptive spatial
    * suppression.
    */
   validCandidates: number;
@@ -29,10 +29,4 @@ export interface IAutoMovieRecoveryCameraFeaturePopulation {
    * resolve.
    */
   zeroDescriptors: number;
-
-  /**
-   * Selected candidates omitted when a descriptor sample falls outside its
-   * image-level support.
-   */
-  invalidSupportDescriptors: number;
 }

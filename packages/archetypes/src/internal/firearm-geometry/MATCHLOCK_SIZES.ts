@@ -1,0 +1,14 @@
+import type { IMatchlockSizes } from "./IMatchlockSizes";
+
+/** Authored sizes of a matchlock's lock. */
+export const MATCHLOCK_SIZES: Readonly<IMatchlockSizes> = {
+  side: 0.025,
+  behind: 0.04,
+  serpentine: 0.07,
+  panSide: 0.02,
+  panAhead: 0.02,
+  cord: 0.004,
+  tail: 0.05,
+  sag: 0.02,
+  cock: 40,
+};

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { movementModel } from "../../../../internal/test/motions/entity/playMovement";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { HORSE } from "../../../../internal/test/motions/leggedSubject";
@@ -14,9 +15,7 @@ test("cue reaches the cued entity's track once, at its instant", () => {
   const source = movementModel(movementRig.on("sender", {}));
   const registered = compiler.replace([source.declaration, HORSE.declaration]);
   if (!registered.success) assert.fail(JSON.stringify(registered.errors));
-  const location = {
-    file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.cue.test.ts", line: 20, column: 17,
-  };
+  const location = here();
   const track = AutoMovieMotionHumanChain.subject("a").play({
     id: "aid", location, name: "legAid",
     law: {

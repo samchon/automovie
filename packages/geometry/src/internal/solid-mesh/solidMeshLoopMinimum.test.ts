@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidMeshLoopMinimum } from "./solidMeshLoopMinimum";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const square: { chart: [number, number][] } = { chart: [[0, 0], [1, 0], [1, 1], [0, 1]] };
 /* A chart stretched twice along u: E = 4, F = 0, G = 1. */

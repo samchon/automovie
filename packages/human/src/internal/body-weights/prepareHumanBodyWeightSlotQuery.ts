@@ -29,12 +29,6 @@ export function prepareHumanBodyWeightSlotQuery(
   point: AutoMovieVector3Tuple,
   normal: AutoMovieVector3Tuple,
   scratch: IHumanBodyWeightSlotScratch,
-  record?: {
-    readonly vertex: number;
-    readonly triangles: Int32Array;
-    readonly points: Float64Array;
-    readonly distances: Float64Array;
-  },
 ) => boolean {
   const { indices, starts, slots, weights }: IHumanBodyWeightTemplate = template;
   const nearest: IHumanTongueLiningQuery.INearest = {
@@ -47,12 +41,6 @@ export function prepareHumanBodyWeightSlotQuery(
     point: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
     scratch: IHumanBodyWeightSlotScratch,
-    record?: {
-      readonly vertex: number;
-      readonly triangles: Int32Array;
-      readonly points: Float64Array;
-      readonly distances: Float64Array;
-    },
   ): boolean => {
     const values: Float64Array = scratch.values;
     const used: Int32Array = scratch.used;
@@ -67,15 +55,6 @@ export function prepareHumanBodyWeightSlotQuery(
       nearest,
     );
     if (distance > limit) return false;
-    if (record !== undefined) {
-      const v: number = record.vertex;
-      record.triangles[v] = nearest.triangle;
-      record.distances[v] = distance;
-      const o: number = 3 * v;
-      record.points[o] = nearest.point[0]!;
-      record.points[o + 1] = nearest.point[1]!;
-      record.points[o + 2] = nearest.point[2]!;
-    }
     const tOff: number = 3 * nearest.triangle;
     const c0: number = indices[tOff]!;
     const c1: number = indices[tOff + 1]!;

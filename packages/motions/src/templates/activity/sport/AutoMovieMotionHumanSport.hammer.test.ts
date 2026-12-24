@@ -33,3 +33,26 @@ test("the second heel takes the first turn's exit and the release inherits only 
     prop: "hammer", sides: ["right"], time: "turn2", aim: { type: "inherit" },
   });
 });
+
+test("a number of turns lays out every mark from the feet as they stand, toward the pivot foot", () => {
+  for (const [pivot, way] of [["left", 1], ["right", -1]] as const) {
+    const play = Sport.hammerTurn({ pivot, turns: 3 });
+    assert.deepEqual(play.binding?.timing?.phases.map(({ name }) => name), [
+      "windup", "heel", "ball1", "plant1", "heel2", "ball2", "plant2", "heel3", "ball3", "plant3", "turn3",
+    ]);
+    const feet = play.binding?.operands?.feet;
+    assert.ok(feet?.type === "support");
+    const [heel, ball] = (feet.props.contacts ?? []).filter((contact) => contact.kind === "pivot").map(({ target }) => target);
+    assert.deepEqual(heel, { type: "site", site: pivot === "left" ? "heelLeft" : "heelRight" });
+    assert.ok(ball !== undefined && "type" in ball && ball.type === "turn");
+    assert.equal(ball.degrees, way * 156);
+    assert.equal(play.binding?.groups?.arms?.length, 2);
+  }
+});
+
+test("each later turn is quicker and the author's own pace is that of the first", () => {
+  const play = Sport.hammerTurn({ pivot: "left", turns: 2, seconds: { heel: 1 } });
+  const seconds = Object.fromEntries((play.binding?.timing?.phases ?? []).map(({ name, length }) => [name, length]));
+  assert.equal(seconds.heel, 1);
+  assert.ok(typeof seconds.heel2 === "number" && seconds.heel2 < 1);
+});

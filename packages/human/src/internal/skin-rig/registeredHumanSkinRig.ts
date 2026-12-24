@@ -80,7 +80,7 @@ export function registeredHumanSkinRig(
     bones.push(bone);
   }
   return {
-    bindings, jointPositions,
+    bindings, jointPositions, humanoid: projection.skeleton,
     skeleton: { id, bones },
   };
 }

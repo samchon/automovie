@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 
 import { outlineIsClosed } from "./outlineIsClosed";
 
-const SQUARE: IAutoMoviePlanarPoint[] = [
+const SQUARE: IAutoMovieVector2[] = [
   { x: 0, y: 0 },
   { x: 1, y: 0 },
   { x: 1, y: 1 },

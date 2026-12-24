@@ -1,6 +1,11 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 
-/** Lean the head out past a wall's end and back, the feet behind the end. */
+/**
+ * Lean the head out past a wall's end and back, the feet behind the end.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanCoverPeek {
   /** Discriminant: a corner peek. */
   kind: "peek";

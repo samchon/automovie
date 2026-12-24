@@ -1,5 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
 import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
 import { createHorseCartArchetype } from "../wheeled-carriages/createHorseCartArchetype";

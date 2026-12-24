@@ -1,7 +1,12 @@
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointLimitRotation } from "./IAutoMovieJointLimitRotation";
 
-/** Three rotational degrees of freedom about the link's origin. */
+/**
+ * Three rotational degrees of freedom about the link's origin.
+ *
+ * @todo Waits for the engine's one joint family, whose numbered coordinates
+ *   each have an axis, a range and a unit. Then that joint replaces this type.
+ */
 export interface IAutoMovieJointSpherical {
   /** The variant. */
   type: "spherical";
@@ -16,8 +21,7 @@ export interface IAutoMovieJointSpherical {
   limit: IAutoMovieJointLimitRotation;
 
   /**
-   * Axes this joint may not turn about, as Unreal's full-body IK locks a
-   * bone's rotation per axis; none when absent.
+   * Axes this joint may not turn about; none when absent.
    */
   locked?: ("flexion" | "abduction" | "twist")[];
 }

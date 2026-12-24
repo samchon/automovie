@@ -6,13 +6,12 @@ import { sameReading as same } from "./sameReading";
 /**
  * Compare two recordings of one prepared take at every second they share.
  *
- * After Unreal Engine's `FAnimNode_RigLogic_Evaluate_CachedAndUncachedAgree`
- * (`RigLogicModule/Private/Tests/AnimNode_RigLogic_Test.cpp`), a reading
- * reused from the prepared performance must equal the reading it replaces.
+ * A reading reused from the prepared performance must equal the reading it
+ * replaces.
  * Every frame of the sparser recording that falls on the denser recording's
  * clock, including the exact end of a duration that is not a whole number of
- * frames, must hold the same packed placements and the same textile, cloth,
- * water and spray samples. Data recorded once per take must be equal. A second
+ * frames, must hold the same packed placements and the same face, textile,
+ * cloth, water and spray samples. Data recorded once per take must be equal. A second
  * the denser clock does not present, or a list that lacks a frame, is
  * reported, never skipped.
  *
@@ -210,8 +209,10 @@ function sameWaterSurface(
 }
 
 /** Every list sampled on the recording's clock, by channel. */
-function samples({ textiles, cloth, water }: ITake): Map<string, IChannel> {
+function samples({ faces, textiles, cloth, water }: ITake): Map<string, IChannel> {
   const map: Map<string, IChannel> = new Map();
+  for (const face of faces ?? [])
+    map.set("face:" + face.subject, { water: false, list: face.frames });
   if (textiles !== undefined)
     for (let i: number = 0; i < textiles.length; ++i) {
       const textile = textiles[i]!;
@@ -247,8 +248,8 @@ export namespace compareTakeRates {
   /** A differing frame and the first channel that differs. */
   export interface IMismatch {
     /**
-     * `track`, `textile:<subject>`, `cloth`, `water:<subject>`,
-     * `spray:<subject>`, or the name of a part recorded once.
+     * `track`, `face:<subject>`, `textile:<subject>`, `cloth`,
+     * `water:<subject>`, `spray:<subject>`, or the name of a part recorded once.
      */
     channel: string;
 

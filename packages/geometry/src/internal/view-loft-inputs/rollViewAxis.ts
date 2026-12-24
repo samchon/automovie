@@ -2,11 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewOutline,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGeometryViewOutline";
@@ -15,6 +11,10 @@ import { AutoMovieGeometryViewParameter } from "../../geometry/surface/AutoMovie
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL } from "./ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewOutline } from "../../geometry/loft/IAutoMovieViewOutline";
 
 export function rollViewAxis(
   base: IAutoMovieViewAxis.IAxis,

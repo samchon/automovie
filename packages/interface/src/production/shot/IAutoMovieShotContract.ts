@@ -9,6 +9,9 @@ import type { IAutoMovieShotStoryTime } from "./IAutoMovieShotStoryTime";
 /**
  * Source-bound shot obligations measured against compiled performance, camera
  * and event output.
+ *
+ * @todo Waits for the compiler to compile a shot from one declaration into one
+ *   record. Then that declaration or that record replaces this type.
  */
 export interface IAutoMovieShotContract {
   /** Non-blank stable shot id, unique under portable case folding. */
@@ -40,10 +43,9 @@ export interface IAutoMovieShotContract {
    * Where this shot's local time zero lands on the production story clock.
    *
    * Omitted means the shot asserts nothing about story time, which is the
-   * default. A pin is legal only once the production declares `storyClock`, and
-   * a cross-shot criterion may only compare events in pinned shots. Pinning is
-   * independent of the edit: the pin says when the shot happened, never where
-   * it is cut.
+   * default. Events of two shots can be compared in story time only when both
+   * are pinned. Pinning is independent of the edit: the pin says when the shot
+   * happened, never where it is cut. No package reads the pin at present.
    */
   storyTime?: IAutoMovieShotStoryTime;
 
@@ -81,9 +83,7 @@ export namespace IAutoMovieShotContract {
   /** The `source` of `IAutoMovieShotContract`. */
   export interface ISource {
     /**
-     * Intended canonical project-relative POSIX TypeScript path. The production
-     * path resolver is retired; direct compileDefinedShot uses a synthetic
-     * source address and does not load this path.
+     * Intended canonical project-relative POSIX TypeScript path.
      */
     module: string;
 
@@ -107,10 +107,9 @@ export namespace IAutoMovieShotContract {
     /**
      * Finite maximum allowed pixel-occlusion ratio, inclusive from zero to one.
      *
-     * RealizeShotContract tests sampled subject boxes against the cropped
-     * camera frustum and declared depth precision; it does not measure this
-     * pixel-occlusion ratio. External review must compare current mask, depth,
-     * outline or beauty frames against the authored threshold.
+     * The camera measurement of `film` reports it as
+     * `maxAllowedOcclusionRatio`. A review compares mask, depth, outline or
+     * beauty frames with it.
      */
     maxOcclusionRatio: number;
   }

@@ -7,7 +7,6 @@ import {
 
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
 import { HEADER_CHARACTERS } from "../texture-admission/HEADER_CHARACTERS";
-import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
 import { readImageFacts } from "./readImageFacts";
 import { validateUniqueValues } from "./validateUniqueValues";
 
@@ -15,12 +14,13 @@ const isPaddedBase64 = AutoMovieGeometryPictureEncodingOperations.isPaddedBase64
 
 /**
  * Admit the images a model carries: unique ids, strict base64 data, and a PNG
- * header inside the subset the viewer decodes.
+ * header the specification allows.
  *
  * The header is the IHDR chunk (W3C PNG, 2nd edition, section 11.2.2): a
- * 13-byte body whose bit depth must be 8, colour type 0, 2, 4 or 6,
- * compression, filter and interlace methods 0, and whose edges must be
- * positive and at most `MAX_TEXTURE_EDGE`. Only the first 44
+ * 13-byte body whose bit depth must be one its colour type allows,
+ * compression and filter methods 0, interlace method 0 or 1, and whose edges must be
+ * positive and at most the 2^31 − 1 of the format. The longest edge a renderer
+ * can store is that renderer's own check. Only the first 44
  * base64 characters are decoded, so a corrupt compressed stream or a wrong
  * checksum after the header passes here and is refused when the viewer
  * decodes the image.
@@ -64,16 +64,15 @@ export function validateModelImages(
       (bytes[8]! << 24) | (bytes[9]! << 16) | (bytes[10]! << 8) | bytes[11]!;
     if (
       length !== 13 ||
-      bytes[24] !== 8 ||
-      !COLOUR_TYPES.has(bytes[25]!) ||
+      COLOUR_TYPES.get(bytes[25]!)?.includes(bytes[24]!) !== true ||
       bytes[26] !== 0 ||
       bytes[27] !== 0 ||
-      bytes[28] !== 0
+      bytes[28]! > 1
     )
       collector.push(
         "type",
         `${at}.data`,
-        "image must be a non-interlaced 8-bit greyscale, greyscale-alpha, RGB or RGBA PNG",
+        "image must be a PNG with a colour type, bit depth and methods the format defines",
         {
           bitDepth: bytes[24],
           colourType: bytes[25],
@@ -87,7 +86,7 @@ export function validateModelImages(
         `${at}.data`,
         facts[edge],
         1,
-        MAX_TEXTURE_EDGE,
+        0x7fffffff,
         `image ${edge}`,
       );
   });

@@ -9,6 +9,7 @@ import type { ISpatialPathTable } from "./ISpatialPathTable";
 import type { IArcCell } from "./IArcCell";
 import type { IPathSpan } from "./IPathSpan";
 import { arcParameters } from "./arcParameters";
+import { pathUp } from "./pathUp";
 import { preparePathSpans } from "./preparePathSpans";
 import { spanDerivative } from "./spanDerivative";
 import { spanPoint } from "./spanPoint";
@@ -20,17 +21,16 @@ export function spatialPathTable(path: IAutoMovieMotionSpatialPath): ISpatialPat
   const spans: IPathSpan[] | null = preparePathSpans(path);
   if (!spans) return null;
   const cells: IArcCell[] = [];
-  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const ends: number[] = [];
   const initial: IAutoMovieVector3 = V.normalize(spans[0]!.linear);
-  const right: IAutoMovieVector3 = V.cross(path.up ?? up, initial);
+  const right: IAutoMovieVector3 = V.cross(path.up ?? pathUp(initial), initial);
   if (V.length(right) <= 0) return null;
   const first: IAutoMovieVector3 = V.normalize(V.cross(initial, right));
   let normal: IAutoMovieVector3 = first;
   let tangent: IAutoMovieVector3 = initial;
   let length: number = 0;
   for (const span of spans) {
-    const knots: readonly number[] | null = arcParameters(span);
+    const knots: readonly number[] | null = arcParameters(span, path.deviation);
     if (!knots) return null;
     let previous: IAutoMovieVector3 = span.a;
     for (let i: number = 1; i < knots.length; i++) {

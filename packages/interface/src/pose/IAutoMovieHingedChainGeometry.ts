@@ -2,7 +2,13 @@ import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuate
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieChainBone } from "./IAutoMovieChainBone";
 
-/** A hinged chain toward a target. */
+/**
+ * A hinged chain toward a target.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replaces
+ *   this type.
+ */
 export interface IAutoMovieHingedChainGeometry {
   /** Chain-root bone (the shoulder or the hip) resolved under the rig's rest FK. */
   upper: IAutoMovieChainBone;

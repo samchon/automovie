@@ -9,6 +9,9 @@ import { readPoseHandedness } from "../render-modes/readPoseHandedness";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import type { IPlacedDeformation } from "../vertex-deformation/IPlacedDeformation";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
+import { castVertexDeformations } from "../vertex-deformation/castVertexDeformations";
 import type { IEvaluatedInstancedTrackPose } from "./IEvaluatedInstancedTrackPose";
 import type { IFlattenedPolygonCohortEntry } from "./IFlattenedPolygonCohortEntry";
 import type { IInstancedPolygonActorInput } from "./IInstancedPolygonActorInput";
@@ -20,7 +23,7 @@ import type { IInstancedTrackPagePlan } from "./IInstancedTrackPagePlan";
 import type { IInstancedTrackPagingPlan } from "./IInstancedTrackPagingPlan";
 import type { IInstancedTrackUniforms } from "./IInstancedTrackUniforms";
 import type { PolygonTrackDetailLevel } from "./PolygonTrackDetailLevel";
-import { applyInstancedTrackMaterial } from "./applyInstancedTrackMaterial";
+import { createInstancedTrackDeformation } from "./createInstancedTrackDeformation";
 import { evaluateInstancedTrackFrame } from "./evaluateInstancedTrackFrame";
 import { evaluateInstancedTrackPose } from "./evaluateInstancedTrackPose";
 import { filterPolygonTrackBones } from "./filterPolygonTrackBones";
@@ -197,6 +200,8 @@ export function buildInstancedPolygonActors(
           : { automovieBatchTrackMeta: { value: batchMetaTexture } }),
       };
 
+      const deformation: IPlacedDeformation =
+        createInstancedTrackDeformation(uniforms);
       const identity: THREE.Matrix4 = new THREE.Matrix4();
       const root: THREE.Group = new THREE.Group();
       root.name = "human.polygon.instanced";
@@ -207,7 +212,7 @@ export function buildInstancedPolygonActors(
         const only: IFlattenedPolygonCohortEntry = [
           ...flattenedByKey.values(),
         ][0]!;
-        applyInstancedTrackMaterial(only.material, uniforms);
+        deformation.install(only.material);
         metaAttribute = new THREE.InstancedBufferAttribute(metaArray, 4);
         only.geometry.setAttribute("automovieTrackMeta", metaAttribute);
         only.geometry.setAttribute(
@@ -233,7 +238,7 @@ export function buildInstancedPolygonActors(
         const sharedMaterial: THREE.Material = own(
           distinct[0]![1].material.clone(),
         );
-        applyInstancedTrackMaterial(sharedMaterial, uniforms);
+        deformation.install(sharedMaterial);
         let maxVertexCount: number = 0;
         let maxIndexCount: number = 0;
         for (const [, entry] of distinct) {
@@ -263,6 +268,11 @@ export function buildInstancedPolygonActors(
         batched.frustumCulled = false;
         mesh = batched;
       }
+      const shadows: THREE.Material[] = [];
+      bindVertexDeformations(mesh, [deformation]);
+      castVertexDeformations(mesh, (material: THREE.Material): void => {
+        shadows.push(own(material));
+      });
       root.add(mesh);
 
       const stats: IInstancedPolygonTracksStats = {
@@ -372,6 +382,11 @@ export function buildInstancedPolygonActors(
                 root.clear();
               },
               (): void => mesh.dispose(),
+              ...shadows.map(
+                (material: THREE.Material): (() => void) =>
+                  (): void =>
+                    material.dispose(),
+              ),
               ...pageTextures.map(
                 (texture: THREE.DataTexture): (() => void) =>
                   (): void =>

@@ -6,7 +6,7 @@ export interface IResolvedSdkPackage {
 }
 
 type InstalledPackage = [
-  name: string,
-  version: string,
+  name: string | undefined,
+  version: string | undefined,
   entries: [file: string, sha256: string | null][],
 ];

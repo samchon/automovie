@@ -4,10 +4,8 @@ import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constru
 import { AutoMovieGeometryPeriodicBsplineOperations } from "../../operations/AutoMovieGeometryPeriodicBsplineOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidTraceLaw,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const periodicBSplineWeights = AutoMovieGeometryPeriodicBsplineOperations.periodicBSplineWeights;

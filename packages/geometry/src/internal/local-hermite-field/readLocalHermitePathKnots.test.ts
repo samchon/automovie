@@ -38,10 +38,14 @@ describe("readLocalHermitePathKnots", () => {
     assert.deepEqual(readLocalHermitePathKnots(path([first, second], [0.5, 0.5])), [0, 0.5, 1]);
   });
 
+  test("reads a path measured in millimetres or turns by its shares", () => {
+    for (const phaseUnit of ["mm", "turn"] as const)
+      assert.deepEqual(readLocalHermitePathKnots({ ...path([first, second], [3, 1]), phaseUnit }), [0, 0.75, 1]);
+  });
   test("refuses a closed path", () => {
     assert.throws(
       () => readLocalHermitePathKnots(path([first], [1], true)),
-      /^Error: Open normalized millimetre cubic paths required$/,
+      /^Error: Open millimetre cubic paths required$/,
     );
   });
 

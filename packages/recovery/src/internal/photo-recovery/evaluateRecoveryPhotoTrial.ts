@@ -33,7 +33,7 @@ export function evaluateRecoveryPhotoTrial(
       const ratio: number = norm / lossPx;
       const squared: number = ratio * ratio;
       cost += halfLoss2 * Math.log1p(squared);
-      // Detects arithmetic overflow in the accumulated Huber cost.
+      // Detects arithmetic overflow in the accumulated Cauchy cost.
       if (cost === Infinity) return null;
       if (norm > maximumErrorPx) maximumErrorPx = norm;
       residuals.push(dx, dy, squared);

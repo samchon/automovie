@@ -4,18 +4,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
-import { CYCLING_HELMET_LOWER_RISE } from "./CYCLING_HELMET_LOWER_RISE";
-import { CYCLING_HELMET_LOWER_SCALE } from "./CYCLING_HELMET_LOWER_SCALE";
 import { CYCLING_HELMET_SECTORS } from "./CYCLING_HELMET_SECTORS";
-import { CYCLING_HELMET_TOP_SCALE } from "./CYCLING_HELMET_TOP_SCALE";
-import { CYCLING_HELMET_UPPER_RISE } from "./CYCLING_HELMET_UPPER_RISE";
-import { CYCLING_HELMET_UPPER_SCALE } from "./CYCLING_HELMET_UPPER_SCALE";
 import { drawWearable } from "./drawWearable";
+
+type Dimension = AutoMovieArchetypeCyclingHelmet.Dimension;
+type Amount = IAutoMovieModelDeclaration.INode<number, Dimension>;
 
 /**
  * A cycling helmet with its open rim at Y zero and its front along `+Z`: an oval
- * shell wall under a solid cap whose flat underside rests on the head.
+ * shell wall under a solid cap whose flat underside rests on the head. The wall
+ * and the cap meet at the dome's ring.
  *
  * A hand takes each side wall with its palm on the shell's outside and its
  * fingers up over the dome, as the helmet manuals show both hands putting it on
@@ -29,56 +30,41 @@ export function createCyclingHelmetArchetype(
   AutoMovieArchetypeCyclingHelmet.Affordance,
   AutoMovieArchetypeCyclingHelmet.Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const depth = { dimension: "depth" } as const;
-  const mass = { dimension: "mass" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const holdShare = { dimension: "holdShare" } as const;
-  const seat = { operator: "-", left: height, right: thickness } as const;
-  const seam = {
-    operator: "+", left: CYCLING_HELMET_TOP_SCALE,
-    right: {
-      operator: "*", left: (CYCLING_HELMET_UPPER_SCALE - CYCLING_HELMET_TOP_SCALE) / (1 - CYCLING_HELMET_UPPER_RISE),
-      right: { operator: "/", left: thickness, right: height },
-    },
-  } as const;
-  const side = {
-    operator: "+", left: CYCLING_HELMET_UPPER_SCALE,
-    right: {
-      operator: "*", left: (CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) / (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE),
-      right: { operator: "-", left: CYCLING_HELMET_UPPER_RISE, right: holdShare },
-    },
-  } as const;
-  type Dimension = AutoMovieArchetypeCyclingHelmet.Dimension;
-  type Amount = IAutoMovieModelDeclaration.INode<number, Dimension>;
-  const rise = (share: Amount) => ({ operator: "*", left: share, right: height } as const);
-  const wall = [
-    { y: 0, scale: 1 },
-    { y: rise(CYCLING_HELMET_LOWER_RISE), scale: CYCLING_HELMET_LOWER_SCALE },
-    { y: rise(CYCLING_HELMET_UPPER_RISE), scale: CYCLING_HELMET_UPPER_SCALE },
-    { y: seat, scale: seam },
-  ] as const;
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const depth = quantity<Dimension>("depth");
+  const thickness = quantity<Dimension>("thickness");
+  const dome = quantity<Dimension>("domeHeight");
+  const domeShare = quantity<Dimension>("domeShare");
+  const wall: readonly { y: Amount; share: Amount }[] = [
+    { y: 0, share: 1 },
+    { y: quantity<Dimension>("browHeight"), share: quantity<Dimension>("browShare") },
+    { y: dome, share: domeShare },
+  ];
   const ring = (
-    y: Amount, scale: Amount, inner = false,
+    y: Amount,
+    share: Amount,
+    inner: boolean,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRoundSection, Dimension> => {
-    const outer = { operator: "*", left: 0.5, right: scale } as const;
-    const share = inner ? {
-      operator: "-", left: outer, right: { operator: "/", left: thickness, right: width },
-    } as const : outer;
+    // The wall is as thick at the front and back as at the sides.
+    const radius = (span: Amount): Amount => {
+      const outside: Amount = {
+        operator: "*",
+        left: { operator: "*", left: 0.5, right: share },
+        right: span,
+      };
+      return inner ? { operator: "-", left: outside, right: thickness } : outside;
+    };
     return {
       y,
-      radius: {
-        x: { operator: "*", left: share, right: width },
-        z: { operator: "*", left: share, right: depth },
-      },
+      radius: { x: radius(width), z: radius(depth) },
       segments: CYCLING_HELMET_SECTORS,
     };
   };
-  const lean = (factor: number, dimension: Amount) =>
-    ({ operator: "*", left: factor, right: dimension } as const);
   return {
-    type: "model", id: params.id ?? "wearable", location: params.location,
+    type: "model",
+    id: params.id ?? "wearable",
+    location: params.location,
     name: "helmet",
     draw: drawWearable("helmet", params, seed),
     parts: [
@@ -86,7 +72,10 @@ export function createCyclingHelmetArchetype(
         id: "shell",
         shape: {
           type: "loft",
-          outer: [ring(seat, seam), ring(height, CYCLING_HELMET_TOP_SCALE)],
+          outer: [
+            ring(dome, domeShare, false),
+            ring(height, quantity<Dimension>("topShare"), false),
+          ],
         },
         color: CYCLING_HELMET_COLOR,
       },
@@ -94,10 +83,8 @@ export function createCyclingHelmetArchetype(
         id: "shell-wall",
         shape: {
           type: "loft",
-          outer: wall.map(({ y, scale }) => ring(y, scale)),
-          inner: wall.map(({ y, scale }) =>
-            ring(y, scale, true),
-          ),
+          outer: wall.map(({ y, share }) => ring(y, share, false)),
+          inner: wall.map(({ y, share }) => ring(y, share, true)),
           closed: true,
         },
         color: CYCLING_HELMET_COLOR,
@@ -116,26 +103,38 @@ export function createCyclingHelmetArchetype(
             kind: "handle",
             symmetry: "none",
             at: {
-              part: null,
-              offset: {
-                x: lean(sign / 2, { operator: "*", left: side, right: width }),
-                y: rise(holdShare),
-              },
-              facing: {
-                out: {
-                  x: lean(
-                    sign *
-                      (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE),
-                    height,
-                  ),
-                  y: lean(
-                    (CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) /
-                      2,
-                    width,
-                  ),
-                  z: 0,
+              part: "shell-wall",
+              cast: {
+                from: {
+                  part: null,
+                  offset: {
+                    y: {
+                      operator: "*",
+                      left: quantity<Dimension>("holdShare"),
+                      right: height,
+                    },
+                  },
                 },
-                along: { x: 0, y: 1, z: 0 },
+                toward: { x: sign, y: 0, z: 0 },
+                stop: "exit",
+              },
+              axes: "model",
+              // Up the wall, to the side's corner of the dome's ring.
+              facing: {
+                out: { x: sign, y: 0, z: 0 },
+                along: {
+                  to: {
+                    part: null,
+                    offset: {
+                      x: {
+                        operator: "*",
+                        left: scaled<Dimension>(sign / 2, domeShare),
+                        right: width,
+                      },
+                      y: dome,
+                    },
+                  },
+                },
               },
             },
             grip: "power",
@@ -147,11 +146,23 @@ export function createCyclingHelmetArchetype(
         kind: "socket",
         at: {
           part: null,
-          offset: { y: seat },
+          offset: { y: dome },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    // The hands lie on the wall below the cap, and the head goes in under it.
+    relations: [
+      {
+        type: "apart",
+        things: [{ site: "hold" }, { site: "brace" }],
+        from: ["shell"],
+      },
+    ],
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

@@ -5,9 +5,8 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
-import { isOrthographicCamera } from "../three-kinds/isOrthographicCamera";
-import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import { observedProjection } from "./observedProjection";
+import { readCameraLens } from "./readCameraLens";
 
 /**
  * The record of a placed camera, its target one metre ahead when the camera was
@@ -15,14 +14,14 @@ import { observedProjection } from "./observedProjection";
  */
 export function resolveInspectionViewRecord(
   text: string,
-  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+  camera: THREE.Camera,
   raster: Pick<
     AutoMovieRenderInspectionCamera.IResolveViewProps,
     "width" | "height"
   >,
   target?: IAutoMovieVector3,
 ): IAutoMovieInspectionCamera {
-  camera.updateMatrixWorld(true);
+  camera.updateWorldMatrix(true, false);
   const position: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
     camera.matrixWorld,
   );
@@ -31,23 +30,21 @@ export function resolveInspectionViewRecord(
   const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0)
     .transformDirection(camera.matrixWorld)
     .normalize();
-  const orthographic: boolean =
-    isOrthographicCamera(camera);
+  const lens: AutoMovieRenderInspectionCamera.ILens = readCameraLens(camera);
   const projectionIdentity:
     | IAutoMovieInspectionCamera.IProjectionIdentity
     | undefined = observedProjection(camera, raster);
   return {
     view: text,
-    projection: orthographic ? "orthographic" : "perspective",
+    projection: lens.type,
     position: { x: position.x, y: position.y, z: position.z },
     target: target ?? { x: ahead.x, y: ahead.y, z: ahead.z },
     up: { x: up.x, y: up.y, z: up.z },
-    fovDeg: isPerspectiveCamera(camera) ? camera.fov : null,
-    metresPerPixel: isOrthographicCamera(camera)
-      ? (camera.top - camera.bottom) / raster.height
-      : null,
-    near: camera.near,
-    far: camera.far,
+    fovDeg: lens.type === "perspective" ? lens.fovDeg : null,
+    metresPerPixel:
+      lens.type === "orthographic" ? lens.height / raster.height : null,
+    near: lens.near,
+    far: lens.far,
     ...(projectionIdentity === undefined ? {} : { projectionIdentity }),
   };
 }

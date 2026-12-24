@@ -7,16 +7,16 @@ import type { IAutoMovieBicubicAtlasTessellation64 } from "../mesh/IAutoMovieBic
  */
 export type IAutoMoviePrepareBicubicAtlasBoundary64Binding =
   IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding &
-    IAutoMoviePrepareBicubicAtlasBoundary64Binding.ILegacyFan;
+    IAutoMoviePrepareBicubicAtlasBoundary64Binding.ISharedFan;
 
 /** Named supplemental values of the prepared record. */
 export namespace IAutoMoviePrepareBicubicAtlasBoundary64Binding {
-  /** Optional key of the transported legacy normal fan. */
-  export interface ILegacyFan {
+  /** Key of the normal fan that sides with the same control ids share. */
+  export interface ISharedFan {
     /**
-     * Canonically oriented comma-separated four-control-ID tuple for a
-     * transported legacy fan; absent for explicitly authored bindings.
+     * Canonically oriented comma-separated four-control-ID tuple of a
+     * transported binding; absent for explicitly authored bindings.
      */
-    legacy?: string;
+    controls?: string;
   }
 }

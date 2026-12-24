@@ -21,11 +21,13 @@ import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
 import { closeCaptureHost } from "../capture/closeCaptureHost";
 import { openCaptureHost } from "../capture/openCaptureHost";
 import { openCaptureSession } from "../capture/openCaptureSession";
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
-import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
+import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 
 /** Stream a bounded review clip to its own file and release the draw host. */
 export async function runRenderDraft(
@@ -53,7 +55,7 @@ export async function runRenderDraft(
           expected:
             "An evenly sampled interval in exactly one inspection view.",
           reason: "Render --draft needs one view and an even interval",
-          fix: "Choose one view and an even from, to and rate interval.",
+          fix: "Choose one view and a from and to interval.",
         },
       ],
     };
@@ -124,14 +126,16 @@ export async function runRenderDraft(
     const folder: string = path.resolve(
       root,
       options.out ??
-        path.join("media", "automovie", session.subject.name, "previews"),
+        readProductionLayout(root).film(session.subject.name, "previews"),
     );
     await fs.mkdir(folder, { recursive: true });
     const directory: string = await fs.mkdtemp(path.join(folder, ".draft-"));
     stage = directory;
     const filename: string = "draft.mp4";
     const outputPath: string = path.join(directory, filename);
-    const { from, to, rate }: IAutoMovieCaptureSamplingEven = interval;
+    const { from, to }: IAutoMovieCaptureSamplingEven = interval;
+    const { size, fps, slowMotion, overlay }: AutoMovieHostRender.IDraftRequest =
+      options.draft;
     const inspection: typeof request.inspection = request.inspection;
     let written: Uint8Array | undefined;
     const rendered: IAutoMovieResult<
@@ -139,7 +143,11 @@ export async function runRenderDraft(
       IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
       null
     > = await props.render({
-      ...options.draft,
+      width: size?.width ?? session.subject.width,
+      height: size?.height ?? session.subject.height,
+      fps: fps ?? session.subject.fps,
+      slowMotion,
+      overlay,
       session: {
         subject: session.subject,
         draw(
@@ -153,10 +161,9 @@ export async function runRenderDraft(
           return session.draw(call, label);
         },
       },
-      spec: PRODUCTION_RENDER_SPEC,
+      spec: DELIVERY_PROFILES.film.encoding,
       from,
       to: to ?? session.subject.durationSeconds,
-      fps: rate,
       view: request.views[0]!,
       request: {
         ...inspection,
@@ -173,7 +180,10 @@ export async function runRenderDraft(
         begin: async (
           args: readonly string[],
         ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
-          const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, args);
+          const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, [
+            ...FFMPEG_LOG_OPTIONS,
+            ...args,
+          ]);
           return {
             writeFrame: async ({
               rgba,

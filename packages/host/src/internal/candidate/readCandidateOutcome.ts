@@ -1,4 +1,5 @@
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
+import { CANDIDATE_REQUESTS } from "./CANDIDATE_REQUESTS";
 
 /** Resolve the current review state, giving completed corrections precedence. */
 export function readCandidateOutcome(
@@ -9,7 +10,7 @@ export function readCandidateOutcome(
   if (
     record.requests.some(
       (request: IAutoMovieHostCandidateRecord.IRequest): boolean =>
-        request.type === "correction",
+        CANDIDATE_REQUESTS[request.type].blocksAcceptance,
     )
   )
     return "corrected";

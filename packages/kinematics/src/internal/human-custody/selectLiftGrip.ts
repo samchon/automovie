@@ -22,7 +22,7 @@ import { solveContactSpin } from "../human-goals/solveContactSpin";
 import { digitChains } from "../human-hand/digitChains";
 import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
-import type { ISpunFrameKey } from "./ISpunFrameKey";
+import type { IFrameKey } from "./IFrameKey";
 import { handleWraps } from "./handleWraps";
 import type { CoupledGripManifold } from "./CoupledGripManifold";
 import type { ICoupledGripKey } from "./ICoupledGripKey";
@@ -35,9 +35,9 @@ import { transverseWrap } from "./transverseWrap";
 /** Choose one attachment that fits every authored key of the lift. */
 export function selectLiftGrip(
   context: Pick<ICustodyAction, "row" | "base">, rig: IRig, side: AutoMovieHumanSide,
-  owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly ISpunFrameKey[],
+  owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
   ball: boolean, diameter?: number, opposed = false,
-  precisionRound = false, extraFrames?: readonly ISpunFrameKey[], maxAlong?: number,
+  precisionRound = false, extraFrames?: readonly IFrameKey[], maxAlong?: number,
   transitionChecks?: readonly {
     readonly basePose: IAutoMoviePose;
     readonly restPose: IAutoMoviePose;

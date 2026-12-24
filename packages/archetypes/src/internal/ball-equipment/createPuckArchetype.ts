@@ -10,7 +10,7 @@ export function createPuckArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePuck.Affordance,
-  AutoMovieArchetypePuck.Dimension
+  AutoMovieArchetypePuck.Dimension | "wall" | "rebound"
 > {
   return declarePuck(drawBall("puck", params, seed), params);
 }

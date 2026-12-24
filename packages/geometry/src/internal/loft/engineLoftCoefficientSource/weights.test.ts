@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftCoefficientSource } from "@automovie/interface";
 
 import { weights } from "./weights";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 
 const end: IAutoMovieLoftCoefficientSource.IControls["a"] = { value: [0], slope: [0], curvature: [0] };
 const controls: IAutoMovieLoftCoefficientSource.IControls = {

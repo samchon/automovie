@@ -102,6 +102,35 @@ describe("applyRenderInspection", (): void => {
     grid.restore();
   });
 
+  test("draws a grid of a million lines as one plane and names a hundred a side and those spelled out", (): void => {
+    const scene: THREE.Scene = stage();
+    const request = {
+      ...read([]),
+      marks: ["grid"],
+      grid: read([["grid", "0,0,10000,10000@step=0.01"]]).grid,
+      label: ["grid/x37.25"],
+    };
+    const grid = applyRenderInspection({ scene, request });
+    const names: string[] = grid.selected.filter((path: string): boolean => path.startsWith("grid"));
+    assert.ok(names.length < 300);
+    for (const name of ["grid/x0", "grid/x37.25", "grid/x100", "grid/z10000"]) assert.ok(names.includes(name), name);
+    assert.equal(
+      grid.legend.find(({ label }: IAutoMovieInspectionLegendEntry): boolean => label === "floor grid line")?.count,
+      2_000_000,
+    );
+    const drawn: THREE.Object3D[] = [];
+    scene.traverse((object: THREE.Object3D): void => {
+      if (object.name === "grid") drawn.push(object);
+    });
+    assert.equal(drawn.length, 1);
+    grid.restore();
+    // One line alone is drawn as its own stroke, without the plane.
+    const line = applyRenderInspection({ scene, request: { ...request, parts: ["grid/x37.25"] } });
+    assert.deepEqual(line.selected, ["grid/x37.25"]);
+    assert.equal(scene.getObjectByName("grid"), undefined);
+    line.restore();
+  });
+
   test("refuses the grid kinds without a grid", (): void => {
     assert.throws((): unknown => applyRenderInspection({ scene: stage(), request: { ...read([]), marks: ["grid"] } }));
   });

@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeSwing {
    * model, `AutoMovieArchetypeSwing.seat`, whose origin is the pivot, so a
    * rotation of its frame about the pivot axis swings it.
    *
-   * @param params Fixed dimensions.
+   * @param params Every dimension of the frame and the seat.
    * @returns The fixed frame declaration.
    */
   export function create(
@@ -34,23 +34,32 @@ export namespace AutoMovieArchetypeSwing {
 
   /* The swing's dimensions and its hanging seat. */
   /**
-   * The frame's affordance id `ground`: the ground under the beam, an unrotated
-   * surface frame at the origin with `+Y` up, where a rider stands, pushes off
-   * and lands. It spans the posts along `X`, the seat's width plus both side allowances, and
-   * twice the `pivot` height along `Z`, the seat's swing.
+   * The frame's affordance ids `leftHanger` and `rightHanger`: where the seat's
+   * chains hang on the beam's axis, on `+X` and `-X`. The ground under the beam
+   * is the place's.
    */
-  export type Affordance = "ground";
+  export type Affordance = "leftHanger" | "rightHanger";
 
   /**
-   * Beam height, seat clearance, seat width and depth and the chain grips'
-   * height above the seat in metres, and frame mass in kilograms.
+   * The height of the beam's axis (`pivot`), the seat's top above the ground
+   * (`clearance`), the seat's `seatWidth`, `seatDepth` and `thickness`, its
+   * `chainDiameter`, the middle of a hand's hold above the seat (`grip`) and the
+   * `gripLength` it takes, the distance from a seat's edge to its post's axis
+   * (`sideAllowance`), `postDiameter` and `beamDiameter`, metres, and the
+   * frame's own `mass`, kilograms.
    */
   export type Dimension =
     | "pivot"
     | "clearance"
     | "seatWidth"
     | "seatDepth"
+    | "thickness"
+    | "chainDiameter"
     | "grip"
+    | "gripLength"
+    | "sideAllowance"
+    | "postDiameter"
+    | "beamDiameter"
     | "mass";
 
   /**
@@ -72,15 +81,12 @@ export namespace AutoMovieArchetypeSwing {
   /** The installation and its separate moving assembly, metres and kilograms. */
   export interface IParams extends Readonly<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** The scene's model identifier, `swing` when omitted. */
     id?: string;
-    /** Distance from each seat edge to the corresponding post centre. */
-    sideAllowance: number;
-    postDiameter: number;
-    beamDiameter: number;
+
+    /** The hanging seat's mass with its chains, kilograms. */
     seatMass: number;
-    thickness: number;
-    chainDiameter: number;
-    gripLength: number;
   }
 
   /** Units of the installed frame. */

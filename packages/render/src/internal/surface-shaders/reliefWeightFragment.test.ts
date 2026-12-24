@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { RELIEF_WEIGHT_TARGET } from "./RELIEF_WEIGHT_TARGET";
+import { SHADER_LINES } from "../shader-program/SHADER_LINES";
 import { reliefWeightFragment } from "./reliefWeightFragment";
 
 describe("reliefWeightFragment", (): void => {
   test("multiplies the base slopes by the relief weight right after their native scale", (): void => {
     const shader: string = reliefWeightFragment(THREE.ShaderLib.physical.fragmentShader);
     assert.ok(shader.includes("#include <common>\nvarying float vReliefWeight;"));
-    assert.ok(shader.includes(`${RELIEF_WEIGHT_TARGET}\n\tmapN.xy *= vReliefWeight;`));
+    assert.ok(shader.includes(`${SHADER_LINES.normalSlopes.text}\nmapN.xy *= vReliefWeight;`));
     assert.equal(shader.includes("#include <normal_fragment_maps>"), false);
   });
 
@@ -22,6 +22,6 @@ describe("reliefWeightFragment", (): void => {
   });
 
   test("refuses a shader whose normal map has no scale line", (): void => {
-    assert.throws((): string => reliefWeightFragment("void main() {}"), /no longer scales its slopes/u);
+    assert.throws((): string => reliefWeightFragment("void main() {}"), /0 times.*normalSlopes/u);
   });
 });

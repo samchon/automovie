@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
+import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
 import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
 
@@ -30,11 +31,33 @@ export namespace AutoMovieArchetypeHammerThrow {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `length`: from the head's bottom to the handle's inside.
    * - `diameter`: the head's.
-   * - `mass`: kilograms.
+   * - `handleDiameter`, `handleWidth`: the grip's thickness and length.
+   * - `wireDiameter`: the wire's, at least 3 mm.
+   * - a {@link Shape}.
    */
-  export type Dimension = "length" | "diameter" | "mass";
+  export type Dimension =
+    | Shape
+    | "diameter"
+    | "handleDiameter"
+    | "handleWidth"
+    | "wireDiameter";
+
+  /**
+   * The figures that are the reference's unless the author states them, metres
+   * unless stated:
+   *
+   * - `length`: from the head's bottom to the grip's inside, at most the rule's.
+   * - `mass`: kilograms, no less than the rule admits.
+   * - `handleDepth`: from the grip's inside to the loop at the wire's end.
+   * - `braceDiameter`: of the two bars that join them.
+   */
+  export type Shape = "length" | "mass" | "handleDepth" | "braceDiameter";
+
+  /** What such a figure is, by category, where the author states none. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<Shape, number>>>
+  > = HAMMER_THROW_REFERENCE;
 
   /**
    * The parameters: the category, and any free dimension fixed to a value
@@ -67,10 +90,11 @@ export namespace AutoMovieArchetypeHammerThrow {
 
   /**
    * A competition hammer of the hammer throw, the men's or the women's: a metal
-   * head on a steel wire with a two-hand handle.
+   * head on a steel wire with a two-hand handle. The wire is the rule's single
+   * straight length of spring steel, so the hammer is one stiff thing.
    *
    * It stands on its head with the wire straight up along `+Y`, the handle
-   * level along `X` at the top. `handle` is the loop both hands close on;
+   * level along `X` at the top. `handle` is the grip both hands close on;
    * `head` the ball's centre, its `+Y` out along the wire's line away from the
    * handle, the end a swing whirls.
    *

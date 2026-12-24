@@ -125,19 +125,19 @@ describe("planRenderSequence", (): void => {
     });
   });
 
-  test("derives default paths from the sanitized sequence id and keeps caller paths", (): void => {
+  test("derives default paths from the sequence title and keeps caller paths", (): void => {
     const defaults: IAutoMovieSequenceRenderPlan = planRenderSequence({
-      production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"),
-      spec: spec(2),
+      production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "봄날의 기억"),
+      spec: { ...spec(2), target: "봄날의 기억" },
     });
     assert.deepEqual(
       [defaults.frameDir, defaults.inputPattern, defaults.outputPath, defaults.firstFrame, defaults.lastFrame],
       [
-        "frames/Seq_One",
-        "frames/Seq_One/frame_%05d.png",
-        "Seq_One.mp4",
-        "frames/Seq_One/frame_00000.png",
-        "frames/Seq_One/frame_00003.png",
+        "frames/봄날의 기억",
+        "frames/봄날의 기억/frame_%01d.png",
+        "봄날의 기억.mp4",
+        "frames/봄날의 기억/frame_0.png",
+        "frames/봄날의 기억/frame_3.png",
       ],
     );
     const custom: IAutoMovieSequenceRenderPlan = planRenderSequence({
@@ -148,7 +148,7 @@ describe("planRenderSequence", (): void => {
     });
     assert.deepEqual(
       [custom.frameDir, custom.inputPattern, custom.outputPath, custom.frames[1]?.path],
-      ["out/f", "out/f/frame_%05d.png", "out/v.mp4", "out/f/frame_00001.png"],
+      ["out/f", "out/f/frame_%01d.png", "out/v.mp4", "out/f/frame_1.png"],
     );
     assert.equal(custom.ffmpegArgs.at(-1), "out/v.mp4");
   });

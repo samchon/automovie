@@ -10,6 +10,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * `order`, each a model-space joint frame (the joint's position and absolute
  * rotation under an identity root), its `a` lane +0. Values are stored exactly
  * as composed, never normalized or sign-flipped.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieDisplayRows {
   /** Frames per second of the consumer's clock. */

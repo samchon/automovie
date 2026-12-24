@@ -4,6 +4,7 @@ import {
   AutoMovieArchetypeLandingMat,
 } from "@automovie/archetypes";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanPace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -17,6 +18,9 @@ interface IHighJumpStage {
   mat?: Omit<AutoMovieArchetypeLandingMat.IParams, "kind" | "id"> & { seed?: number };
   arch?: AutoMovieMotionHumanSport.IFosburyFlop["arch"];
 }
+
+/** Metres of the bar over the ground. */
+const BAR = 1.4;
 
 /** A high jumper flies off the run-up, lands and sinks the mat. */
 export function sportFieldFeatures(stage: IHighJumpStage = {}): readonly IMotionFeatureCase[] {
@@ -33,7 +37,7 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
   });
   return {
     name: "sport-high-jump",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 34, column: 5 },
+    location: here(),
     performers: [
       {
         subject: "a",
@@ -50,14 +54,14 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
       return [
         AutoMovieMotionHumanObject.prop({
           id: "bar",
-          location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 51, column: 11 },
-          subject: AutoMovieArchetypeHighJump.create({ ...bar, kind: "highJump", id: "bar", height: 1.4 }, barSeed),
+          location: here(),
+          subject: AutoMovieArchetypeHighJump.create({ ...bar, kind: "highJump", id: "bar", height: BAR }, barSeed),
           frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
           fixed: true,
         }),
         AutoMovieMotionHumanObject.prop({
           id: "mat",
-          location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 58, column: 11 },
+          location: here(),
           subject: AutoMovieArchetypeLandingMat.create({ ...mat, kind: "highJump", id: "mat" }, matSeed),
           frame: { position: { x: 2.2, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
         }),
@@ -68,7 +72,7 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "run",
-          location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 69, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanGait.run({
             to: { x: -0.62, y: 0, z: 0.3 },
             via: [
@@ -84,7 +88,7 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
         })
         .play({
           id: "fosburyFlop",
-          location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 85, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanSport.fosburyFlop({
             takeoffFoot: "right",
             push: 0.16,
@@ -108,6 +112,16 @@ function highJump(stage: IHighJumpStage): IMotionFeatureCase {
         to: at("touchdown"),
         measure: "floor",
         minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      },
+      // The hips go over the bar with the back to it, and the back comes down first.
+      {
+        type: "past", point: { type: "joint", subject: "a", bone: "hips" },
+        of: { type: "world", point: { x: 0, y: BAR, z: 0 } }, along: { x: 0, y: 1, z: 0 }, minimum: 0,
+        during: { type: "at", instants: [{ type: "share", from: at("flight"), to: at("touchdown"), share: 0.5 }] },
+      },
+      {
+        type: "faces", point: { type: "region", subject: "a", region: "sternum" }, toward: { x: 0, y: 1, z: 0 }, maximum: 60,
+        during: { type: "at", instants: [at("touchdown")] },
       },
       {
         type: "travel",

@@ -80,6 +80,17 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+test("names each kind's own family in the producer table", (): void => {
+  const { PRODUCERS } = AutoMovieArchetypeBed;
+  assert.equal(PRODUCERS.single, AutoMovieArchetypePlatformBed.create);
+  assert.equal(PRODUCERS.double, AutoMovieArchetypePlatformBed.create);
+  assert.equal(PRODUCERS.mattress, AutoMovieArchetypeMattress.create);
+  assert.equal(PRODUCERS.hospital, AutoMovieArchetypeHospitalBed.create);
+  assert.equal(PRODUCERS.gurney, AutoMovieArchetypeGurney.create);
+  assert.equal(PRODUCERS.crib, AutoMovieArchetypeCrib.create);
+  assert.equal(PRODUCERS.bunk, AutoMovieArchetypeBunkBed.create);
+});
+
 test("adds feet and lift grips to a platform bed only with a foot height", (): void => {
   const build = (feet: {
     footHeight?: number;
@@ -91,6 +102,7 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
             location: { file: FILE, line: 89, column: 9 },
             kind: "double",
             ...bed.double,
+            height: 0.5,
             ...feet,
           },
           1,
@@ -109,7 +121,8 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
     "rearLeftLift",
     "rearRightLift",
   ]);
-  assert.equal(raised.dimensions.height, flat.dimensions.height);
+  assert.equal(raised.dimensions.height, 0.5);
+  assert.equal(flat.dimensions.height, 0.5);
 });
 
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {

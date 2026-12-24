@@ -1,12 +1,14 @@
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionPropWearLink } from "./IAutoMovieMotionPropWearLink";
-import type { IAutoMovieMotionPropWearSavedBone } from "./IAutoMovieMotionPropWearSavedBone";
-import type { IAutoMovieMotionPropWearSavedTarget } from "./IAutoMovieMotionPropWearSavedTarget";
 
 /**
  * A planned prop attachment to a humanoid bone beginning at a share of the
  * action's duration. Performance placement applies the attachment after the
  * action's wear event.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieMotionPropWear {
   /** The prop's subject. */
@@ -39,10 +41,7 @@ export namespace IAutoMovieMotionPropWear {
    * the places they had when it was put on, never more than `slack` apart,
    * until a later grip takes the prop off and the parts are freed.
    */
-  export type ILink =
-    | IAutoMovieMotionPropWearLink
-    | IAutoMovieMotionPropWearSavedBone
-    | IAutoMovieMotionPropWearSavedTarget;
+  export type ILink = IAutoMovieMotionPropWearLink;
 
   /** The free length both wear links share. */
   export interface ISlack {

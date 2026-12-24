@@ -4,11 +4,10 @@ export namespace AutoMovieGeometryRadialFieldOperations {
   /**
    * Integrate the strongest compact radial site field over a convex polygon.
    *
-   * The caller supplies a dense finite polygon and at most 512 finite sphere
-   * centres in one common length unit and an orthonormal plane frame. Site Z is
+   * The caller supplies a dense finite polygon and finite sphere centres in one common length unit and an orthonormal plane frame. Site Z is
    * signed distance from the plane. The common radius is positive with
    * representable nonzero square. The field is the strongest positive (1 -
-   * distance² / radius²) raised to power 2 or 3.
+   * distance² / radius²) raised to a positive whole power.
    *
    * Returns the unsigned footprint area, integrated scalar in squared units and
    * integrated planar gradient in length units. A degenerate footprint or an

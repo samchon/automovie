@@ -262,6 +262,27 @@ export interface IAutoMovieHumanHeadIdentity {
   nasalBridgeLength?: number;
 
   /**
+   * Outer corner of the eye below the soft-tissue nasion, normal to the Frankfort
+   * plane, millimetres (negative: above). It places the eyes in the height of the
+   * face. Absent: ANSUR 1988's women's or men's mean share of the head height, from
+   * sellion to the outer orbital rim.
+   *
+   * @minimum -10
+   * @maximum 30
+   */
+  exocanthionBelowNasion?: number;
+
+  /**
+   * Interpupillary distance: between the middles of both pupils on eyes that look
+   * straight ahead (ANSUR II), millimetres. It places the eyeballs behind the
+   * lids. Absent: each eyeball stands behind the middle of its own fissure.
+   *
+   * @minimum 40
+   * @maximum 90
+   */
+  interpupillaryDistance?: number;
+
+  /**
    * Tragion to top of head: the vertical distance from the tragion to the top
    * of the head with the head in the Frankfort plane (ANSUR II), millimetres.
    * Absent: ANSUR II's women's or men's line on the head circumference.

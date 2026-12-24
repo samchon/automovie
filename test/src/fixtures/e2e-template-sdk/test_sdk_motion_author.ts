@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerMotion,
@@ -139,7 +140,11 @@ export function test_sdk_motion_author(): void {
     assert.equal(site.type, "display-site");
     assert.deepEqual(site.path, ["indexTipRight"]);
     const tip: IAutoMovieVector3 = site.world.translation;
-    assert.ok(Math.hypot(tip.x - bell.x, tip.y - bell.y, tip.z - bell.z) < 0.04);
+    const miss: number = Math.hypot(tip.x - bell.x, tip.y - bell.y, tip.z - bell.z);
+    assert.ok(
+      miss <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      `The finger presses ${miss} m beside the bell`,
+    );
     sdkAssertTake("an authored template and a specialized stand", compiler, take, ["a"], prepared);
 
     const repeated: ReturnType<typeof compiler.motion.author.prepare> =

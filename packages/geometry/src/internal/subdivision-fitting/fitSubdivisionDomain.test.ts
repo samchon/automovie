@@ -8,6 +8,7 @@ const SQUARE: IAutoMovieSubdivisionCage = { positions: [0, 0, 0, 1, 0, 0, 1, 1, 
 
 const anchored: IAutoMovieFitSubdivisionDomain.IProps = {
   cage: SQUARE,
+  refinements: 2,
   controlPositions: SQUARE.positions,
   anchors: [true, true, true, true],
   limitTargets: [null, null, null, null],
@@ -15,13 +16,15 @@ const anchored: IAutoMovieFitSubdivisionDomain.IProps = {
 };
 
 describe("fitSubdivisionDomain", () => {
-  test("keeps fully anchored controls and refines the domain twice", () => {
-    const result: IAutoMovieFitSubdivisionDomain.IResult = fitSubdivisionDomain(anchored);
-    assert.equal(result.coarseControls.length, 12);
-    result.coarseControls.forEach((value: number, i: number): void => assert.ok(Math.abs(value - SQUARE.positions[i]!) <= 1e-12, `${i}: ${value}`));
-    // One quad refined twice is 16 quads.
-    assert.equal(result.level.topology.faceOffsets.length, 17);
-    assert.ok(result.maximumEqualityError <= 1e-12);
+  test("keeps fully anchored controls and refines the domain as often as asked", () => {
+    for (const refinements of [1, 2, 3]) {
+      const result: IAutoMovieFitSubdivisionDomain.IResult = fitSubdivisionDomain({ ...anchored, refinements });
+      assert.equal(result.coarseControls.length, 12);
+      result.coarseControls.forEach((value: number, i: number): void => assert.ok(Math.abs(value - SQUARE.positions[i]!) <= 1e-12, `${i}: ${value}`));
+      assert.equal(result.level.topology.faceOffsets.length, 4 ** refinements + 1);
+      assert.ok(result.maximumEqualityError <= 1e-12);
+    }
+    assert.throws(() => fitSubdivisionDomain({ ...anchored, refinements: 0 }), /at least one refinement/);
   });
 
   test("fits a free boundary corner's crease limit to its target and keeps the anchors", () => {
@@ -62,6 +65,7 @@ describe("fitSubdivisionDomain", () => {
       () =>
         fitSubdivisionDomain({
           cage: strip,
+          refinements: 2,
           controlPositions: strip.positions,
           anchors: Array(6).fill(true),
           limitTargets: [null, null, null, null, [1, 1, 0], null],

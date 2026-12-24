@@ -1,0 +1,126 @@
+import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+
+import type { IReadSource } from "./IReadSource";
+import type { IStatementSources } from "./IStatementSources";
+import type { ResolvedAtom } from "./ResolvedAtom";
+import { addBodyEnds } from "./addBodyEnds";
+import { addFrameEnds } from "./addFrameEnds";
+import { addMeasures } from "./addMeasures";
+import { addSetEnds } from "./addSetEnds";
+import { coordinateUnknowns } from "./coordinateUnknowns";
+import { openSource } from "./openSource";
+import { solidLinks } from "./solidLinks";
+
+/**
+ * Tell what a statement compares, and which of it may move for the statement.
+ *
+ * Between two frames nobody goes to the other unless the author says who leads. A goal and
+ * a path of a frame go to their target, which does not come along.
+ *
+ * @param roots The numbering, by `numberUnknowns`.
+ */
+export function readSources(
+  staging: IAutoMovieResolvedStaging,
+  roots: Int32Array,
+  resolved: IAutoMovieResolvedStatement,
+  atoms: readonly ResolvedAtom[],
+): IStatementSources {
+  const { statement, frames, sets, bodies } = resolved;
+  const sources: IStatementSources = {
+    compared: [], named: [], moved: null, lets: "none",
+    statements: new Set<number>(), loose: new Set<number>(), masses: new Set<number>(), carried: new Set<number>(),
+  };
+  switch (statement.type) {
+    case "relation": {
+      const source: IReadSource = openSource(sources.compared);
+      addFrameEnds(staging, sources, source, frames[0]!);
+      addFrameEnds(staging, sources, source, frames[1]!);
+      sources.lets = "all";
+      if (statement.lead === 0 || statement.lead === 1) goes(statement.lead);
+      break;
+    }
+    case "goal":
+      sources.lets = "all";
+      if (statement.aim.type === "measure") addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "aim"));
+      else {
+        const source: IReadSource = openSource(sources.compared);
+        addFrameEnds(staging, sources, source, frames[0]!, true);
+        addFrameEnds(staging, sources, source, frames[1]!);
+        goes(1);
+      }
+      break;
+    case "path": {
+      const source: IReadSource = openSource(sources.compared);
+      sources.lets = "all";
+      if (statement.course.type === "rate") {
+        addCoordinates(source, "course");
+        break;
+      }
+      addFrameEnds(staging, sources, source, frames[0]!);
+      addFrameEnds(staging, sources, source, frames[1]!, true);
+      // The bodies of a route are those on whose surface it lies, seen along the vertical.
+      if (statement.course.type === "route" && statement.course.onto !== undefined) {
+        source.world = true;
+        for (const body of bodies) addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), true);
+      }
+      goes(0);
+      break;
+    }
+    case "keys":
+      addCoordinates(openSource(sources.compared), "keys");
+      sources.lets = "all";
+      break;
+    case "base": {
+      addCoordinates(openSource(sources.compared), "keys");
+      if (statement.root === undefined) break;
+      const source: IReadSource = openSource(sources.compared);
+      source.unknowns.push(roots[bodies[0]!]!);
+      if (frames[0] === undefined) source.world = true;
+      else addFrameEnds(staging, sources, source, frames[0], true);
+      break;
+    }
+    case "lock":
+      addCoordinates(openSource(sources.compared), "coordinates");
+      addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "while"));
+      break;
+    case "condition":
+      addMeasures(staging, roots, sources, atoms);
+      break;
+    case "addition":
+      statement.on.forEach((_, target: number): void => {
+        const source: IReadSource = openSource(sources.compared);
+        for (const atom of atoms) if (atom.path[0] === "on" && atom.path[1] === target) addNamed(source, atom);
+      });
+      addCoordinates(openSource(sources.compared), "law");
+      addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "follows"));
+      break;
+    case "influence":
+      for (const atom of atoms) if (atom.type === "frame") addNamed(openSource(sources.named), atom);
+      break;
+    case "meeting":
+      if (statement.law.type !== "clear") break;
+      for (const set of sets) addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
+      sources.lets = "all";
+      break;
+    default:
+      break;
+  }
+  return sources;
+
+  /** Let only this frame go to the other one. */
+  function goes(frame: 0 | 1): void {
+    const moved: IReadSource = { ends: [], unknowns: [], world: false };
+    addFrameEnds(staging, sources, moved, frames[frame]!);
+    sources.moved = moved;
+    sources.lets = "moved";
+  }
+
+  function addCoordinates(source: IReadSource, field: string): void {
+    for (const atom of atoms) if (atom.path[0] === field && atom.type === "coordinate") addNamed(source, atom);
+  }
+
+  function addNamed(source: IReadSource, atom: ResolvedAtom): void {
+    if (atom.type === "coordinate") source.unknowns.push(...coordinateUnknowns(staging, roots, atom.use));
+    if (atom.type === "frame") addFrameEnds(staging, sources, source, atom.frame);
+  }
+}

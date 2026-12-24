@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanJoints } from "../../body/IAutoMovieMotionHum
  * Angles are clinical degrees. A leg stood on a flat foot under a pitched trunk
  * is written by `stood`, which gives the hip and the ankle the angles that keep
  * the foot level.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanExerciseKey {
   /**

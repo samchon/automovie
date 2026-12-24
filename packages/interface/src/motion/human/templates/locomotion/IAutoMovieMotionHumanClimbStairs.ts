@@ -18,9 +18,9 @@ import type { IAutoMovieMotionHumanClimbStairsFlight } from "./IAutoMovieMotionH
  * the flight and at least `steps.clearance` above every edge it crosses.
  * Check the ascending toe and descending heel against the risers.
  *
- * Prepare the pelvis path from the moving ankle midpoint. Both measured
- * leg reaches and joint limits constrain the position throughout the step.
- * Refuse an unreachable pose. Do not infer a trunk angle from the direction.
+ * The body's mass is carried from one bearing sole to the next like a walker's,
+ * and the whole-body solve finds the legs within their reach and joint limits.
+ * Do not infer a trunk angle from the direction.
  *
  * Emit `toeOff<n>` and `treadContact<n>` for each step, numbered from 1.
  * Arrival is the last foot's contact. Both feet stay on the landing through
@@ -31,6 +31,9 @@ import type { IAutoMovieMotionHumanClimbStairsFlight } from "./IAutoMovieMotionH
  * the climb starts, slides along its axis abreast of the pelvis while it bears,
  * and lets go before the final stance. A bar the displayed grip misses is
  * refused. A following walk on the landing turns there.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanClimbStairs {
   /** Parameters. */

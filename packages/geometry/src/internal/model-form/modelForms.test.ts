@@ -1,4 +1,4 @@
-import type { IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,6 +9,26 @@ function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
   const result: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
   assert.ok(result.success, JSON.stringify(result));
   return result.value;
+}
+
+/** Require the volume that closed threads of one section enclose along their summed length. */
+function assertThreads(mesh: IAutoMovieMesh, section: number, length: number): void {
+  const { positions, indices } = mesh;
+  const count: number = indices?.length ?? positions.length / 3;
+  let volume: number = 0;
+  let size: number = 0;
+  for (let t: number = 0; t < count; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => {
+      const at: number = 3 * (indices?.[t + k] ?? t + k);
+      return [positions[at]!, positions[at + 1]!, positions[at + 2]!] as const;
+    });
+    volume += (a![0] * (b![1] * c![2] - b![2] * c![1]) + a![1] * (b![2] * c![0] - b![0] * c![2])
+      + a![2] * (b![0] * c![1] - b![1] * c![0])) / 6;
+    size += Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!) / 6;
+  }
+  // Each triple product keeps a few rounding errors of the product of its corners' lengths.
+  const miss: number = Math.abs(volume - section * length);
+  assert.ok(miss <= 16 * Number.EPSILON * size, `${volume} of ${section * length}`);
 }
 
 test("a reversed face through the origin cannot hide behind a positive signed volume", (): void => {
@@ -36,6 +56,36 @@ test("the central opening of a square tube removes half-width squared from the s
   }
 });
 
+test("a rounded edge touches both faces and leaves the hole and the sharp edges alone", (): void => {
+  const round = { radius: 0.5, segments: 16 };
+  const sides: number = 32;
+  const forms: readonly IModelForm[] = build({ type: "tube", segments: sides, stations: [
+    { y: 0, outer: 2, inner: 1, round }, { y: 1, outer: 2, inner: 1, round },
+  ] });
+  const points = forms.flatMap((form) => form.cell!.points);
+  const radius = (y: number): number => Math.max(...points.filter((p) => p.y === y).map((p) => Math.hypot(p.x, p.z)));
+  assert.ok(Math.abs(radius(0) - 1.5) < 1e-12 && Math.abs(radius(0.5) - 2) < 1e-12 && Math.abs(radius(1) - 1.5) < 1e-12);
+  assert.ok(Math.abs(Math.min(...points.map((p) => Math.hypot(p.x, p.z))) - 1) < 1e-12);
+  // Pappus: a half disc of radius 1/2 on the ring from 1 to 1.5, turned about the axis.
+  const half: number = Math.PI / 8;
+  const turned: number = Math.PI * (1.5 ** 2 - 1) + 2 * Math.PI * (1.5 + 2 / (3 * Math.PI)) * half;
+  // The turned section is a regular polygon, whose area is this share of its circle's.
+  const exact: number = turned * (sides / (2 * Math.PI)) * Math.sin((2 * Math.PI) / sides);
+  const volume: number = forms.reduce((sum, form) => sum + form.volume, 0);
+  // A chord over the angle pi / 32 leaves out (pi / 32)² / 6 of its sector, 0.0016.
+  assert.ok(volume < exact && exact - volume < 2e-3 * exact, `${volume} of ${exact}`);
+  const refused: readonly { radius: number; segments: number }[] = [
+    { radius: 0.51, segments: 4 }, { radius: 0, segments: 4 }, { radius: 0.1, segments: 0 },
+  ];
+  for (const item of refused) assert.ok(!modelForms({ physical: true, shape: { type: "tube", segments: 8, stations: [
+    { y: 0, outer: 2, inner: 1, round: item }, { y: 1, outer: 2, inner: 1, round: item },
+  ] } }).success);
+  // Three stations on one straight wall meet at no angle.
+  assert.ok(!modelForms({ physical: true, shape: { type: "tube", segments: 8, stations: [
+    { y: 0, outer: 2 }, { y: 1, outer: 2, round }, { y: 2, outer: 2 },
+  ] } }).success);
+});
+
 test("a board with a through opening uses only occupied prisms", (): void => {
   const forms: readonly IModelForm[] = build({ type: "extrusion", depth: 2,
     outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }],
@@ -44,6 +94,22 @@ test("a board with a through opening uses only occupied prisms", (): void => {
   assert.ok(Math.abs(forms.reduce((sum: number, item: IModelForm): number => sum + item.volume, 0) - 20) < 1e-12);
   for (const form of forms) assert.ok(form.cell!.hull.faces.some(({ normal, offset }) =>
     normal.x * 2 + normal.y * 1.5 > offset));
+});
+
+test("a wall keeps one thickness along a ring, and along a run that stays open", (): void => {
+  const volume = (forms: readonly IModelForm[]): number => forms.reduce((sum: number, form: IModelForm): number => sum + form.volume, 0);
+  const ring = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }];
+  // 4 by 3 less 3 by 2, whichever way the ring goes round.
+  for (const outer of [ring, [...ring].reverse()])
+    assert.ok(Math.abs(volume(build({ type: "extrusion", depth: 2, outer, wall: { thickness: 0.5 } })) - 12) < 1e-12);
+  // Two arms of 2 by 0.5 and the web of 2 by 0.5 between them.
+  const run = [{ x: 2, y: 3 }, { x: 0, y: 3 }, { x: 0, y: 0 }, { x: 2, y: 0 }];
+  const channel = build({ type: "extrusion", depth: 2, outer: run, wall: { thickness: 0.5, open: true } });
+  assert.ok(Math.abs(volume(channel) - 6) < 1e-12);
+  for (const refused of [
+    { outer: ring, wall: { thickness: 1.5 } }, { outer: ring, wall: { thickness: 0 } },
+    { outer: ring, wall: { thickness: 0.5 }, holes: [[{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }]] },
+  ]) assert.ok(!modelForms({ physical: true, shape: { type: "extrusion", depth: 2, ...refused } }).success);
 });
 
 test("masonry admits centres on the cut boundary and rejects empty or clipped selections", (): void => {
@@ -80,6 +146,53 @@ test("a refined hoop uses the first quarter-turn split meeting the chord error",
   assert.ok(1 - Math.cos(Math.PI / (count - 4)) > 0.001);
 });
 
+test("a round shape that states no count follows its surface within a millimetre", (): void => {
+  const volume = (shape: IAutoMovieModelShape): number => build(shape).reduce((sum: number, form: IModelForm): number => sum + form.volume, 0);
+  const third: number = 4 / 3 * Math.PI;
+  // What a millimetre off the whole surface would take from each volume bounds it below.
+  for (const [shape, exact, thinner] of [
+    [{ type: "tube", stations: [{ y: 0, outer: 0.25 }, { y: 1, outer: 0.25 }] }, Math.PI * 0.25 ** 2, Math.PI * 0.249 ** 2],
+    [{ type: "ellipsoid", radii: { x: 0.14, y: 0.095, z: 0.095 } }, third * 0.14 * 0.095 ** 2, third * 0.139 * 0.094 ** 2],
+    [{ type: "oval", across: 0.1, along: 0.06, from: { part: null }, to: { part: null, offset: { y: 0.4 } } },
+      Math.PI * 0.1 * 0.06 * 0.4, Math.PI * 0.099 * 0.059 * 0.4],
+    [{ type: "extrusion", depth: 1, outer: [{ center: { x: 0, y: 0 }, radii: { x: 0.3, y: 0.1 }, from: 0, to: 360 }] },
+      Math.PI * 0.3 * 0.1, Math.PI * 0.299 * 0.099],
+  ] satisfies [IAutoMovieModelShape, number, number][]) {
+    const found: number = volume(shape);
+    assert.ok(found < exact && found > thinner, `${shape.type} encloses ${found}`);
+  }
+  // A square edge of 20 mm radius turns from the end face to the wall about (0.23, 0.02), and every row's chord stays by the arc.
+  const radii: Map<number, number> = new Map();
+  for (const form of build({ type: "tube", stations: [{ y: 0, outer: 0.25, round: { radius: 0.02 } }, { y: 1, outer: 0.25 }] }))
+    for (const { x, y, z } of form.cell!.points)
+      if (y < 0.5) radii.set(y, Math.max(radii.get(y) ?? 0, Math.hypot(x, z)));
+  const edge = [...radii].sort(([a], [b]) => a - b);
+  assert.ok(Math.abs(edge[0]![0]) < 1e-12 && Math.abs(edge[0]![1] - 0.23) < 1e-12);
+  assert.ok(Math.abs(edge.at(-1)![0] - 0.02) < 1e-12 && Math.abs(edge.at(-1)![1] - 0.25) < 1e-12);
+  const reach = (y: number, r: number): number => Math.hypot(r - 0.23, y - 0.02);
+  for (const [i, [y, r]] of edge.entries()) {
+    assert.ok(Math.abs(reach(y, r) - 0.02) < 1e-12, `row at ${y}`);
+    if (i > 0) assert.ok(reach((y + edge[i - 1]![0]) / 2, (r + edge[i - 1]![1]) / 2) >= 0.019, `chord below ${y}`);
+  }
+  // A bar that tapers by half is 0.1 (1 - y / 2) wide at the height y. The boxes follow one another along it.
+  let top: number = 0;
+  for (const { geometry, frame } of build({ type: "bar", length: 1, width: 0.1, depth: 0.02, taper: 0.5 })) {
+    assert.ok(geometry.type === "primitive" && geometry.shape.type === "box");
+    const { width, height, depth } = geometry.shape;
+    assert.ok(Math.abs(frame.translation.y - height / 2 - top) < 1e-12);
+    for (const y of [top, top + height]) {
+      assert.ok(Math.abs(width - 0.1 * (1 - y / 2)) / 2 <= 1e-3 + 1e-12, `${width} wide at ${y}`);
+      assert.ok(Math.abs(depth - 0.02 * (1 - y / 2)) / 2 <= 1e-3 + 1e-12, `${depth} deep at ${y}`);
+    }
+    top += height;
+  }
+  assert.ok(Math.abs(top - 1) < 1e-12);
+  assert.equal(build({ type: "bar", length: 1, width: 0.1, depth: 0.02 }).length, 1);
+  // Sections of one loft agree, whichever of them states the count.
+  const [loft] = build({ type: "loft", outer: [{ y: 0, radius: 0.1 }, { y: 0.5, radius: 0.3, segments: 12 }] });
+  assert.deepEqual(loft!.sections!.map(({ points }) => points.length), [12, 12]);
+});
+
 test("coil preflight accounts for the flat triangles of every polygonal turn", (): void => {
   const shape = { type: "torus", radius: 1, tube: 0.02, segments: 4096, sides: 1024,
     winds: { turns: 32, length: 400 } } as const;
@@ -100,7 +213,8 @@ test("a string bed reaches the analytic ellipse and descends into both seats", (
   assert.equal(form.solid, undefined);
   assert.ok(Math.abs(Math.max(...points.map((p) => p.y)) - Math.sqrt(8 / 9)) < 1e-12);
   for (const x of [-2, 2]) assert.ok(points.some((p) => p.x === x && Math.abs(p.z + 0.025) < 1e-12));
-  assert.equal(positions.length, (6 * 3 + 8) * 18);
+  // Two columns a third of the way out, and a row across the whole ellipse. A seat only shears its thread.
+  assertThreads(form.geometry.mesh, 0.02 * 0.01, 2 * 2 * Math.sqrt(8 / 9) + 4);
 });
 
 test("collinear boundary samples do not select winding or conceal a crossed string bed", (): void => {
@@ -128,7 +242,10 @@ test("net pitch bounds both opposite edges and includes the four edge strings", 
   const [form] = build({ type: "net", pitch: 0.5, width: 0.01, depth: 0.02, lap: 0.03,
     corners: [{ x: 0, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: 0, y: 1 }] });
   assert.ok(form?.geometry.type === "mesh");
-  assert.equal(form.geometry.mesh.positions.length, (4 + 5) * 6 * 18);
+  // The longest edges are sqrt(2) and 2, so half a metre between strings takes three gaps one way and four the other.
+  const upright: number = [0, 1, 2, 3].reduce((sum, i) => sum + 1 + i / 3, 0);
+  const level: number = [0, 1, 2, 3, 4].reduce((sum, i) => sum + Math.hypot(1, i / 4), 0);
+  assertThreads(form.geometry.mesh, 0.01 * 0.02, upright + level);
 });
 
 test("a reversed station pair and a degenerate input triangle refuse construction", (): void => {

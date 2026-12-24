@@ -6,6 +6,7 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -40,7 +41,7 @@ export function writingFeatures(stage?: {
   });
   return [{
     name: "handling-write-stroke",
-    location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 42, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "f-average" }],
     get placement(): NonNullable<IMotionFeatureCase["placement"]> {
       const input = need(stage, "Writing needs table, sheet and pen measurements and pickup lift.");
@@ -50,21 +51,21 @@ export function writingFeatures(stage?: {
         place: ({ y: top }) => ({ props: [
           AutoMovieMotionHumanObject.prop({
             id: "table",
-            location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 52, column: 13 },
+            location: here(),
             subject: table,
             frame: { position: { x: 0, y: 0, z: 0.68 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
             fixed: true,
           }),
           AutoMovieMotionHumanObject.prop({
             id: "paper",
-            location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 59, column: 13 },
+            location: here(),
             subject: AutoMovieArchetypePaper.create(input.paper),
             frame: { position: { x: -0.07, y: top, z: 0.39 }, rotation: AutoMovieGeometryQuaternion.identity() },
             fixed: true,
           }),
           AutoMovieMotionHumanObject.prop({
             id: "pen",
-            location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 65, column: 13 },
+            location: here(),
             subject: AutoMovieArchetypePen.create(input.pen),
             frame: { position: { x: -0.22, y: top, z: 0.39 }, rotation: AutoMovieGeometryQuaternion.identity() },
           }),
@@ -76,7 +77,7 @@ export function writingFeatures(stage?: {
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "pickUp",
-          location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 77, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({
             prop: "pen", handle: "grip", hand: "right", lift: pickup,
             reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35,
@@ -84,7 +85,7 @@ export function writingFeatures(stage?: {
         })
         .play({
           id: "bring",
-          location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 82, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.bring({
             width: 0, hold: 0, approach: 0.35,
             hands: {
@@ -105,7 +106,7 @@ export function writingFeatures(stage?: {
         })
         .play({
           id: "write",
-          location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 103, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHeldTool.write({
             tool: "pen",
             tip: "face",

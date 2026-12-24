@@ -46,7 +46,25 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
     });
 
     test(`keeps the shared model laws (length ${length})`, (): void => {
+      assert.deepEqual(inspectArchetypeModel(compiler, base), []);
       assert.deepEqual(inspectArchetypeModel(compiler, beam), []);
     });
   }
+
+  test("refuses a beam on the ground, inside its post or with crossing handles", (): void => {
+    const location = { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 57, column: 5 };
+    const { seesaw } = PLAYGROUND_INPUTS;
+    for (const [declaration, reason] of [
+      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, pivot: seesaw.beamDepth / 4 }), /rocks above the ground/],
+      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: seesaw.postWidth / 2 }), /reaches beyond its post/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, length: 2 * seesaw.seatDepth }), /own sides of the pivot/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, handleInset: 0.01 }), /Seat enters .* into .*HandleBarPost/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, gripOffset: 0.05 }), /own side of the post/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, handleDiameter: 0.13 }), /over the edge of a face of/],
+    ] as const) {
+      const result = compiler.model.compile(declaration);
+      assert.ok(!result.success);
+      assert.match(JSON.stringify(result.errors), reason);
+    }
+  });
 });

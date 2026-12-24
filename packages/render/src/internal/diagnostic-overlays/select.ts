@@ -23,33 +23,31 @@ export function select(
     point: IAutoMovieVector3,
     severity: IAutoMovieError["severity"],
     confirmed: boolean,
-    motion: boolean,
+    fill: boolean,
   ): void {
     const error: boolean = severity === "error" && confirmed;
     out.push({
       point,
       color: error ? COLOR : POSSIBLE_COLOR,
       ...(severity === "warning" && { warning: true }),
-      ...(error && motion && { fill: true }),
+      ...(error && fill && { fill: true }),
     });
   }
 
   const second: number | undefined = diagnostics?.time.filmTime ?? filmTime;
   for (const finding of diagnostics?.findings ?? []) {
     const { point, time } = finding.witness;
-    // The prepared motion reader has already assigned its point to a sample.
     if (
       point !== undefined &&
       (time === undefined ||
         time.filmTime === second ||
-        finding.check === "motion-refusal" ||
-        finding.check === "acting-rhythm")
+        finding.hold === true)
     )
       append(
         point,
         finding.category,
         finding.confidence === "confirmed",
-        finding.check === "motion-refusal",
+        finding.fill === true,
       );
   }
 

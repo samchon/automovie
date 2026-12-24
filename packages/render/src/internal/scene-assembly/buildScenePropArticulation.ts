@@ -10,6 +10,7 @@ import type { IAutoMovieRenderBuiltPropArticulation } from "../../scene/animatio
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IJointRest } from "./IJointRest";
+import { nearestNames } from "./nearestNames";
 
 /**
  * Build the moving parts of a shot's props into the scene a host assembled.
@@ -22,9 +23,9 @@ import type { IJointRest } from "./IJointRest";
  * its model-local transform, the frame `propOccupancyBounds` measures the prop
  * in, so only what carries it changes.
  *
- * A prop drawing an imported appearance has no addressable parts (see
- * `AutoMovieRenderImportedModel.create`), so its joints name no `mesh` and
- * turn what their own subtrees hold. Drivers and limits of a prop profile are
+ * A prop drawing an imported appearance names a node of its file by path, as
+ * `IAutoMovieRenderModelObject.importedNodes` lists them, and what that node
+ * holds moves with it. Drivers and limits of a prop profile are
  * not run: the engine's `resolveFrame` resolves them where the shot is gated,
  * and only the channels a clip carries move what is drawn, as
  * `prepareObjectMotions` does for every object it drives.
@@ -112,7 +113,7 @@ export function buildScenePropArticulation(
         built.parts.get(joint.mesh);
       if (part === undefined)
         throw new Error(
-          `prop joint "${local.get(joint.id)!.name}" drives part "${joint.mesh}", which its built model does not carry`,
+          `prop joint "${local.get(joint.id)!.name}" drives part "${joint.mesh}", which its built model does not carry${built.parts.size === 0 ? "" : `. The nearest it carries: ${nearestNames(joint.mesh, built.parts.keys()).map((near: string): string => `"${near}"`).join(", ")}`}`,
         );
       // `attach`, not `add`: a part's authored transform is MODEL-local, which
       // is the frame `propOccupancyBounds` measures its volume in and every
@@ -132,6 +133,7 @@ export function buildScenePropArticulation(
         rest.object.position.copy(rest.position);
         rest.object.quaternion.copy(rest.quaternion);
         rest.object.scale.copy(rest.scale);
+        if (!rest.object.matrixAutoUpdate) rest.object.updateMatrix();
       }
     },
   };

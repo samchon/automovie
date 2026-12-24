@@ -9,6 +9,7 @@ import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
+import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
 
 /**
  * Persistent broadphase proxy for one collected collision part.
@@ -23,6 +24,10 @@ export interface IPersistentBodyProxy {
   readonly mesh: THREE.Mesh;
   readonly id: string;
   readonly isSkinned: boolean;
+  /** The joints and morph weights a skin was last placed with (`renewSkinPlacement`). */
+  readonly skinKey: number[];
+  /** The batch or cord that gives this part, absent for a mesh of its own. */
+  readonly batch: IPersistentCollisionBatch | undefined;
   group: IAutoMovieSceneCollision.IGroup | undefined;
   groupKey: string;
   owner: ICollisionPartOwner | undefined;

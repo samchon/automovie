@@ -37,6 +37,9 @@
  * the pole's own mass is left out; the other hand keeps the jump's arm swing.
  *
  * Events: `takeoff` (the plant), `release`, `touchdown`, `settled`, `relax`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPoleVault {
   /** Parameters. */

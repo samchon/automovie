@@ -18,6 +18,12 @@ import { prepareSweptJoint } from "./prepareSweptJoint";
 import { prepareTurnedRotation } from "./prepareTurnedRotation";
 import { sweepJoint } from "./sweepJoint";
 
+/** Degrees past a break at which its limit is clear of rounding. */
+const ROUNDING: number = 1e-9;
+
+/** Degrees within which two excesses count as equal. */
+const EQUAL: number = 1e-6;
+
 /**
  * Prepare the swivels of an arm at which every joint stays within its range.
  *
@@ -98,7 +104,13 @@ export function prepareArmSwivelArcs(
   };
 }
 
-/** The candidate swivel whose greatest excess is least. */
+/**
+ * The candidate swivel whose greatest excess is least.
+ *
+ * The least one often stands where one limit just reaches its tolerance, so
+ * each break is also read a rounding error to both sides, and equal excesses
+ * leave the fewest limits exceeded.
+ */
 function nearestSwivel(
   joints: readonly ISweptJoint[],
   refused: readonly IAutoMovieSwivelArcs.IArc[],
@@ -107,7 +119,7 @@ function nearestSwivel(
   for (const swivel of [
     ...refused.map(({ from, to }) => (from + to) / 2),
     ...joints.flatMap((joint) => [
-      ...joint.breaks.map((at) => at.from),
+      ...joint.breaks.flatMap(({ from }) => [from, from - ROUNDING, from + ROUNDING]),
       ...joint.turning(),
     ]),
   ]) {
@@ -117,7 +129,9 @@ function nearestSwivel(
     if (
       limits.length !== 0 &&
       (witness === undefined ||
-        limits[0]!.excessDegrees < witness.limits[0]!.excessDegrees)
+        limits[0]!.excessDegrees < witness.limits[0]!.excessDegrees - EQUAL ||
+        (limits[0]!.excessDegrees < witness.limits[0]!.excessDegrees + EQUAL &&
+          limits.length < witness.limits.length))
     )
       witness = { swivel, limits };
   }

@@ -5,7 +5,8 @@ export interface IDeliveryAudioTiming {
    */
   readonly timescale: number;
   /**
-   * Presented media ticks after the edit list and sample table are applied.
+   * Media ticks of presented sound after the edit list and sample table are
+   * applied. A pause between edits has no samples and is not counted.
    */
   readonly duration: number;
 }

@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieCaptureSubject,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnPass,
@@ -268,6 +267,13 @@ export async function openRenderCheckpoint(
           record(receipt.retainedFrames, index);
           return pictures;
         },
+        // A kept film's ranges are measured again; they belong to no frame.
+        async depth(call, what) {
+          const session: AutoMovieHostRender.IRenderVideoSession = await live();
+          if (session.depth === undefined)
+            throw new Error("The draw session measures no depth.");
+          return session.depth(call, what);
+        },
         async flow(call, what): Promise<Float32Array> {
           const index: number = indexOf(call.seconds);
           const target: string = path.join(directory, `flow-${index}.bin`);
@@ -394,7 +400,7 @@ function decodeFrame(
   target: string,
   subject: IAutoMovieCaptureSubject,
   index: number,
-  passes: readonly AutoMovieInspectionShade[],
+  passes: readonly string[],
   identity: string,
 ): IAutoMovieDrawnPass[] {
   const { metadata, pixels }: IUnpackResult<IFrame> = unpack<IFrame>(

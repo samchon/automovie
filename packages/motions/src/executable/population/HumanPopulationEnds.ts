@@ -159,6 +159,10 @@ export namespace HumanPopulationEnds {
    * A conditional mean past a bound (the declared domain of the input it
    * becomes, or the surveyed extreme) is held at that bound and the rest
    * conditioned on it, so the person stays inside both and stays one body.
+   *
+   * A driver keeps its deviate even where nobody surveyed has it: the combined
+   * corners weigh less than the lightest person of the survey, or carry a
+   * thinner or thicker arm.
    * Parameter end: The end.
    * Returns: Every surveyed measure of the end.
    */
@@ -220,18 +224,25 @@ export namespace HumanPopulationEnds {
     fix("headLength", d.headLength);
     fix("headBreadth", d.headBreadth);
 
-    const bounds: [number, number, number][] = limits(sex);
-    for (let round: number = 0;; round++) {
+    const ankle: number = HumanPopulationConditional.index("malleolusHeight");
+    const crotch: number = HumanPopulationConditional.index("crotchHeight");
+    const extremes: HumanPopulationSurvey.ISurvey = HumanPopulationSurvey.SURVEY[sex];
+
+    // Every round holds at least one more measure at a bound, so it ends.
+    for (;;) {
       const x: number[] = HumanPopulationSurvey.VARIABLES.map(
         (_v: HumanPopulationSurvey.Variable, i: number): number =>
           value(i) ??
           HumanPopulationConditional.moments(sex, known, i).mean,
       );
-      const out: [number, number, number][] = bounds.filter(
+      const out: [number, number, number][] = limits(
+        sex,
+        x[ankle],
+      ).filter(
         ([i, lo, hi]: [number, number, number]): boolean =>
           value(i) === undefined && (x[i]! < lo || x[i]! > hi),
       );
-      if (out.length === 0 || round === HumanPopulationSurvey.VARIABLES.length)
+      if (out.length === 0)
         return Object.fromEntries(
           HumanPopulationSurvey.VARIABLES.map(
             (
@@ -240,8 +251,27 @@ export namespace HumanPopulationEnds {
             ): [HumanPopulationSurvey.Variable, number] => [v, x[i]!],
           ),
         ) as Record<HumanPopulationSurvey.Variable, number>;
-      for (const [i, lo, hi] of out)
-        known.push({ index: i, value: Math.min(hi, Math.max(lo, x[i]!)) });
+      for (const [i, lo, hi] of out) {
+        const held: number = Math.min(hi, Math.max(lo, x[i]!));
+        // The least and greatest inseam stand on this person's ankle, so the
+        // crotch is held at one of them together with that ankle.
+        if (
+          i === crotch && value(ankle) === undefined &&
+          held !== extremes.min[crotch] && held !== extremes.max[crotch]
+        ) {
+          if (out.some(([other]: [number, number, number]): boolean => other === ankle))
+            continue;
+          // In 1024ths of a millimetre the ankle and the inseam add up without rounding.
+          const height: number = Math.round(x[ankle]! * 1024) / 1024;
+          const [, least, greatest] = limits(sex, height)[crotch]!;
+          known.push(
+            { index: ankle, value: height },
+            { index: i, value: held === lo ? least : greatest },
+          );
+          continue;
+        }
+        known.push({ index: i, value: held });
+      }
     }
   }
 
@@ -249,10 +279,15 @@ export namespace HumanPopulationEnds {
    * Each measure's bounds for a sex: the surveyed extremes, narrowed by the
    * declared domain of the body control the measure becomes.
    * Parameter sex: The surveyed sex.
+   * Parameter malleolus: The person's lateral malleolus height, mm; the sex's
+   * mean when absent. The inseam is the crotch height over it.
    * Returns: `[measure index, least, greatest]` for every measure.
    */
   export function limits(
     sex: HumanPopulationSurvey.Sex,
+    malleolus: number = HumanPopulationSurvey.SURVEY[sex].mean[
+      HumanPopulationConditional.index("malleolusHeight")
+    ]!,
   ): [number, number, number][] {
     const t: HumanPopulationSurvey.ISurvey = HumanPopulationSurvey.SURVEY[sex];
     const out: [number, number][] = HumanPopulationSurvey.VARIABLES.map(
@@ -271,9 +306,6 @@ export namespace HumanPopulationEnds {
         HumanPopulationSurvey.DOMAIN[key]![0],
         HumanPopulationSurvey.DOMAIN[key]![1],
       );
-    // The inseam is the crotch height over the lateral malleolus.
-    const malleolus: number =
-      t.mean[HumanPopulationConditional.index("malleolusHeight")]!;
     narrow(
       HumanPopulationConditional.index("crotchHeight"),
       HumanPopulationSurvey.DOMAIN.inseam![0] + malleolus,

@@ -4,6 +4,9 @@ import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/A
 import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import { drawSmoking } from "./drawSmoking";
 
+/** Where the fingers hold it unless the author says: just past the filter. */
+const PINCH: number = 0.17;
+
 /** A cigarette lying along `+Z`, from its filter's end to its lit end. */
 export function createCigaretteArchetype(
   params: AutoMovieArchetypeCigarette.IParams,
@@ -22,7 +25,7 @@ export function createCigaretteArchetype(
     location: params.location,
     id: params.id ?? "cigarette",
     name: "cigarette",
-    draw: drawSmoking("cigarette", params, seed),
+    draw: drawSmoking("cigarette", { pinch: PINCH, ...params }, seed),
     parts: [
       {
         id: "filter",
@@ -53,9 +56,8 @@ export function createCigaretteArchetype(
         symmetry: "round",
         at: {
           part: "paper",
-          align: { y: "min" },
+          align: { y: { share: { dimension: "pinch" } } },
           axes: "model",
-          offset: { z: 0.01 },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",

@@ -1,5 +1,5 @@
+import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
-import { COPLANAR_AXIS_GAP } from "./COPLANAR_AXIS_GAP";
 
 /**
  * Visit candidate crossings and facing pairs, each unordered pair once.
@@ -7,6 +7,9 @@ import { COPLANAR_AXIS_GAP } from "./COPLANAR_AXIS_GAP";
  * Beyond the coplanar gap a pair can only face. Bound the dot product of
  * the nodes' winding normals from below to discard directions that cannot
  * oppose one another. A positive margin needs one XYZ normal per triangle.
+ *
+ * `gap` is the distance in metres that rounding can leave between two boxes
+ * whose triangles share a plane and overlap in it.
  *
  * Bullet's `btDbvt::collideTT` walks a tree against itself: a node paired with
  * itself descends to its children paired with themselves and with each other,
@@ -20,6 +23,7 @@ export function visitMeshSelfPairs(
   tree: Pick<IRayHierarchy, "leftChild" | "rightChild" | "first" | "span" | "order">,
   box: Float64Array,
   margin: number,
+  gap: number,
   visit: (triangle: number, other: number) => void,
   normals: Float64Array,
   outNormalBounds?: Float64Array,
@@ -27,7 +31,7 @@ export function visitMeshSelfPairs(
   const { leftChild, rightChild, first, span, order } = tree;
   const nodeCount: number = leftChild.length;
   if (nodeCount === 0) return;
-  const useNormalBounds: boolean = margin > COPLANAR_AXIS_GAP;
+  const useNormalBounds: boolean = margin > gap;
   const bounds: Float64Array = !useNormalBounds
     ? new Float64Array(0)
     : outNormalBounds !== undefined && outNormalBounds.length >= box.length
@@ -76,7 +80,10 @@ export function visitMeshSelfPairs(
       }
     }
   }
-  const margin2Slack: number = margin * margin * (1 + 1e-12);
+  // The square and the squared distance it is compared with are off by at most
+  // eight roundings of their own size.
+  const margin2Slack: number = margin * margin + roundingBound(8, margin * margin);
+  const reach: number = Math.max(margin, gap);
   function meet(a: number, b: number): boolean {
     const p: number = 6 * a;
     const q: number = 6 * b;
@@ -84,24 +91,24 @@ export function visitMeshSelfPairs(
     const ax1: number = box[p + 3]!;
     const bx0: number = box[q]!;
     const bx1: number = box[q + 3]!;
-    if (ax0 - margin > bx1 || bx0 - margin > ax1) return false;
+    if (ax0 - reach > bx1 || bx0 - reach > ax1) return false;
     const ay0: number = box[p + 1]!;
     const ay1: number = box[p + 4]!;
     const by0: number = box[q + 1]!;
     const by1: number = box[q + 4]!;
-    if (ay0 - margin > by1 || by0 - margin > ay1) return false;
+    if (ay0 - reach > by1 || by0 - reach > ay1) return false;
     const az0: number = box[p + 2]!;
     const az1: number = box[p + 5]!;
     const bz0: number = box[q + 2]!;
     const bz1: number = box[q + 5]!;
-    if (az0 - margin > bz1 || bz0 - margin > az1) return false;
+    if (az0 - reach > bz1 || bz0 - reach > az1) return false;
     if (
-      ax0 - COPLANAR_AXIS_GAP <= bx1 &&
-      bx0 - COPLANAR_AXIS_GAP <= ax1 &&
-      ay0 - COPLANAR_AXIS_GAP <= by1 &&
-      by0 - COPLANAR_AXIS_GAP <= ay1 &&
-      az0 - COPLANAR_AXIS_GAP <= bz1 &&
-      bz0 - COPLANAR_AXIS_GAP <= az1
+      ax0 - gap <= bx1 &&
+      bx0 - gap <= ax1 &&
+      ay0 - gap <= by1 &&
+      by0 - gap <= ay1 &&
+      az0 - gap <= bz1 &&
+      bz0 - gap <= az1
     )
       return true;
     // Exact Euclidean lower bound between two disjoint AABBs.

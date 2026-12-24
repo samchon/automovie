@@ -1,100 +1,88 @@
+import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieCapturePlanRequest,
-  IAutoMovieInspectionLabelPlacement,
-  IAutoMovieInspectionLegendEntry,
-} from "@automovie/interface";
-import type {
-  IAutoMovieRenderDrawScene,
-  IAutoMovieRenderInspectionHandle,
-} from "@automovie/render";
-import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
-import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
+import type { IInspectorCell } from "./IInspectorCell";
 import { reportInspectorLabels } from "./reportInspectorLabels";
 
 describe("reportInspectorLabels", (): void => {
-  const inspected: IAutoMovieInspectionLegendEntry = { label: "hero", color: 0xff0000, count: 1 };
-  const witness: IAutoMovieInspectionLegendEntry = { label: "contact", color: 0x00ff00, count: 2 };
+  const hero: IAutoMovieInspectionLegendEntry = { label: "hero", color: 0xff0000, count: 1 };
+  const contact: IAutoMovieInspectionLegendEntry = { label: "contact", color: 0x00ff00, count: 2 };
 
-  /** A mount whose inspection places one label, and a report that keeps each event. */
-  interface IReported {
-    now: {
-      inspection: Pick<IAutoMovieRenderInspectionHandle, "legend" | "labels">;
-      instance: Pick<IAutoMovieRenderDrawScene, "width" | "height">;
-      size: IAutoMovieViewerInspectorSceneHost.ISize | undefined;
-      labelled: boolean;
+  type ICell = Pick<IInspectorCell, "left" | "top" | "written">;
+
+  /** A picture with one label 10 pixels inside its corner, and one dropped. */
+  function cell(
+    left: number,
+    top: number,
+    legend: readonly IAutoMovieInspectionLegendEntry[],
+  ): ICell {
+    return {
+      left,
+      top,
+      written: {
+        legend,
+        labels: {
+          labels: [
+            {
+              ...{ path: "hero", text: "hero", left: 10, top: 10, width: 30, height: 9 },
+              glyphs: { left: 11, top: 12, width: 28, height: 7 },
+            },
+          ],
+          dropped: 1,
+          droppedLabels: [
+            { path: "prop", text: "prop", x: 12, y: 11, reason: "overlap" },
+          ],
+        },
+      },
     };
-    report: IAutoMovieViewerInspectorScene.IReport;
-    legends: IAutoMovieInspectionLegendEntry[][];
-    labels: IAutoMovieViewerInspectorScene.ILabels[];
   }
 
-  function reported(labelled: boolean): IReported {
+  /** What is reported for these pictures, drawn once for each `playing`. */
+  function reported(cells: readonly ICell[], labelled: boolean, playing: readonly boolean[]) {
     const legends: IAutoMovieInspectionLegendEntry[][] = [];
     const labels: IAutoMovieViewerInspectorScene.ILabels[] = [];
-    return {
-      legends,
-      labels,
-      now: {
-        inspection: {
-          legend: [inspected],
-          labels: (): IAutoMovieInspectionLabelPlacement => ({
-            labels: [{ path: "hero", text: "hero", x: 10, y: 10 }],
-            dropped: [],
-          }),
+    const now = { cells, labelled };
+    for (const moving of playing)
+      reportInspectorLabels({
+        now,
+        report: {
+          legend: (entries): void => {
+            legends.push(entries);
+          },
+          labels: (placed): void => {
+            labels.push(placed);
+          },
         },
-        instance: { width: 640, height: 360 },
-        size: { width: 640, height: 360, pixelRatio: 1 },
-        labelled,
-      },
-      report: {
-        ready: (): void => {},
-        legend: (entries: IAutoMovieInspectionLegendEntry[]): void => {
-          legends.push(entries);
-        },
-        labels: (placed: IAutoMovieViewerInspectorScene.ILabels): void => {
-          labels.push(placed);
-        },
-        error: (): void => {},
-        refused: (_request: IAutoMovieCapturePlanRequest, _message: string): void => {},
-      },
-    };
+        playing: moving,
+      });
+    return { now, legends, labels };
   }
 
-  function run(state: IReported, playing: boolean): void {
-    reportInspectorLabels({
-      now: state.now,
-      report: state.report,
-      camera: new THREE.PerspectiveCamera(),
-      diagnosticLegend: [witness],
-      playing,
-    });
-  }
-
-  test("reports the inspection's legend with the witnesses' and the placed labels while paused", (): void => {
-    const state: IReported = reported(false);
-    run(state, false);
-    assert.deepEqual(state.legends, [[inspected, witness]]);
-    assert.deepEqual(
-      state.labels.map((placed: IAutoMovieViewerInspectorScene.ILabels): string[] =>
-        placed.labels.map(({ path }: { path: string }): string => path),
-      ),
-      [["hero"]],
+  test("joins the pictures' legends and puts each label at its place on the canvas", (): void => {
+    const { now, legends, labels } = reported(
+      [cell(0, 0, [hero, contact]), cell(100, 50, [hero]), { left: 0, top: 50, written: null }],
+      false,
+      [false],
     );
-    assert.equal(state.now.labelled, true);
+    assert.deepEqual(legends, [[hero, contact]]);
+    assert.deepEqual(
+      labels[0]!.labels.map(({ left, top, glyphs }) => [left, top, glyphs.left, glyphs.top]),
+      [
+        [10, 10, 11, 12],
+        [110, 60, 111, 62],
+      ],
+    );
+    assert.equal(labels[0]!.dropped, 2);
+    assert.equal(labels[0]!.droppedLabels.length, 2);
+    assert.equal(now.labelled, true);
   });
 
   test("clears the labels once when playback starts and reports nothing further while playing", (): void => {
-    const state: IReported = reported(true);
-    run(state, true);
-    run(state, true);
-    assert.deepEqual(state.labels, [
-      { labels: [], lineHeight: 0, dropped: 0, droppedLabels: [] },
-    ]);
-    assert.deepEqual(state.legends, []);
-    assert.equal(state.now.labelled, false);
+    const { now, legends, labels } = reported([cell(0, 0, [hero])], true, [true, true]);
+    assert.deepEqual(labels, [{ labels: [], dropped: 0, droppedLabels: [] }]);
+    assert.deepEqual(legends, []);
+    assert.equal(now.labelled, false);
   });
 });

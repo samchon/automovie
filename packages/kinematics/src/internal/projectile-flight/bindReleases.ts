@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IGoalContext } from "../human-goals/IGoalContext";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRelease } from "./IRelease";
 import { looseRelease } from "./looseRelease";
@@ -17,6 +18,7 @@ export function bindReleases(
   reader: Reader,
   fitted?: ReadonlyMap<IHumanAction.Part, IAutoMovieVector3>,
   releaseOnly: boolean = false,
+  visit?: IGoalContext["visit"],
 ): IAutoMovieResult<{ releases: Map<string, IRelease>; returns: IRelease[] }, IAutoMovieCompilerFinding, null> {
   function holds(grip: Reader.ICustody, side: AutoMovieHumanSide, time: number): boolean {
     if (grip.site === (side === "left" ? "gripLeft" : "gripRight")) return true;
@@ -31,6 +33,7 @@ export function bindReleases(
     if (part.type !== "custodyLaunch" && part.type !== "custodyLoose") continue;
     if (part.type === "custodyLaunch" && part.props.prop === undefined &&
         !part.props.holding && part.props.aim.type !== "inherit") continue;
+    visit?.(row);
     const path: (string | number)[] = [...row.occurrence.path, "parts", index, "props"];
     const time = row.instants.find((item) => item.name === part.props.time)?.filmSecond;
     if (time === undefined || time < row.interval.start)

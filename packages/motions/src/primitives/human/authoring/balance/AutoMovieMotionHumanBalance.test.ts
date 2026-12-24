@@ -1,19 +1,15 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanBalance.test.ts",
-  line: 17,
-  column: 3,
-};
+const location = here();
 
 function admit<Phase extends string>(
   operation: IAutoMovieMotionHumanOperand<Phase | "start" | "end">,

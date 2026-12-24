@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
 
-/** A body seated on something. */
+/**
+ * A body seated on something.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
+ */
 export interface IAutoMovieMotionHumanBaseSeated {
   /** The discriminator. */
   kind: "seated";

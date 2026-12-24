@@ -13,9 +13,7 @@ import { createShuttlecockArchetype } from "../../../internal/racquet-geometry/c
 /** Canonical producer and authoring contract for Shuttlecock. */
 export namespace AutoMovieArchetypeShuttlecock {
   /** The scene subject and optional fixed values for the drawn dimensions. */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "vaneTipHalfChord">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     rootWidth: number;
     vaneThickness: number;
@@ -24,17 +22,41 @@ export namespace AutoMovieArchetypeShuttlecock {
     id?: string;
   }
 
-  /** Cork, feather, skirt and derived vane dimensions in metres; mass in kg. */
-  export type Dimension = "rootWidth" | "vaneThickness" | "vaneTipWidth" | "corkDiameter"
+  /**
+   * Lengths in metres, masses in kilograms.
+   *
+   * - `corkDiameter`: across the cork; `corkHeight`: from the nose to its flat
+   *   top, as much as the diameter when absent.
+   * - `featherLength`: from the cork's top to a feather's tip; `skirtDiameter`:
+   *   of the circle the tips lie on.
+   * - `quillCircle`: diameter of the circle the quills stand on in the cork's
+   *   top, 0.8 of the cork's diameter when absent.
+   * - `seatDepth`: how deep a quill is set below that top, 0.2 of the diameter
+   *   when absent.
+   * - `rootWidth`: across a quill at its root.
+   * - `vaneLength`: of the barbed part of a feather, back from its tip, 38 mm
+   *   when absent; `vaneThickness` and `vaneTipWidth`: of that vane.
+   * - `mass`: of the whole; `skirtMass`: of the feathers together, two fifths of
+   *   the whole when absent.
+   */
+  export type Dimension =
+    | "corkDiameter"
+    | "corkHeight"
     | "featherLength"
     | "skirtDiameter"
-    | "vaneTipHalfChord"
-    | "mass";
+    | "quillCircle"
+    | "seatDepth"
+    | "rootWidth"
+    | "vaneLength"
+    | "vaneThickness"
+    | "vaneTipWidth"
+    | "mass"
+    | "skirtMass";
 
   /**
    * The affordance ids:
    *
-   * - `grip`: the cork's centre, one cork radius above the nose, where one hand
+   * - `grip`: the centre of the cork's round nose, one cork radius up, where one hand
    *   closes round the cork's diameter in a power grip. Its `+Y` points down
    *   along `-Y`, out through the nose, and its `+X` along the model's `+X`;
    *   any turn about the cork is the same grasp.
@@ -58,7 +80,8 @@ export namespace AutoMovieArchetypeShuttlecock {
 
   /**
    * Build a feathered badminton shuttlecock. The rounded cork's nose sits at
-   * the model origin and the hollow skirt opens along local +Y. The cork
+   * the model origin and the hollow skirt opens along local +Y from the cork's
+   * flat top, each feather a bare quill below and a vane above. The cork
    * supplies both a sized grip and the normal of its leading strike surface.
    *
    * @param params The scene subject and optional fixed rule dimensions.

@@ -37,10 +37,15 @@ describe("validateBody", (): void => {
     assert.deepEqual(check({ mass: 1, friction: 0.3, kineticFriction: 0.3 }), []);
   });
 
+  test("friction has no upper bound, and none is below zero", (): void => {
+    // Coulomb's law bounds the force by the coefficient, not the coefficient.
+    for (const friction of [0, 1.2, 4]) assert.deepEqual(check({ mass: 1, friction, kineticFriction: friction }), []);
+    assert.deepEqual(check({ mass: 1, friction: -0.1 }), [["range", "$b.friction", -0.1]]);
+  });
+
   test("unit-interval coefficients are range-checked by path", (): void => {
-    const body = { mass: 1, friction: 2, restitution: -1, contact: { rolling: 1.5, passLoss: 2, glance: 91 } };
+    const body = { mass: 1, restitution: -1, contact: { rolling: 1.5, passLoss: 2, glance: 91 } };
     assert.deepEqual(check(body).map((item) => item[1]), [
-      "$b.friction",
       "$b.restitution",
       "$b.contact.rolling",
       "$b.contact.passLoss",

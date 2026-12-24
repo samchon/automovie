@@ -32,8 +32,9 @@
  *   their weights and a fade dips its coverage to 0 at the midpoint, so it
  *   composites over the delivered film.
  *
- * The closed union makes an unknown pass name a type error at the authoring
- * surface; render checks the same list at run time for untyped input.
+ * These are the built-in passes of a film. A subject adds passes of its own,
+ * which a render names by their ids; render checks an id against the passes the
+ * subject has.
  */
 export type AutoMovieGuidePass =
   /** Ordinary shaded render. */

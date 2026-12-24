@@ -3,9 +3,11 @@ import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidIntersectionWalkCreate } from "./solidIntersectionWalkCreate";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
@@ -41,7 +43,7 @@ const host: IAutoMovieSolidAtlas = {
 const seed: IAutoMovieSolidIntersection.IInputSeed = { s: 0.05, phi: 0.3, y: R * Math.cos(0.3), theta: R * Math.sin(0.3) };
 const input = (part: IAutoMovieSolidSurface, at: IAutoMovieSolidIntersection.IInputSeed = seed): IAutoMovieSolidIntersection.IInput => ({
   part,
-  host: plane,
+  host: { type: "surface", surface: plane },
   seed: at,
   parameter: { kind: "arc" },
   count: 16,

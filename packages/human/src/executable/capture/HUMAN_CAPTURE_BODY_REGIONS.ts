@@ -2,7 +2,7 @@ import type { IHumanCaptureBodyRegion } from "./IHumanCaptureBodyRegion";
 import { includeHumanCaptureLeftRegions } from "./includeHumanCaptureLeftRegions";
 
 /**
- * Regional views for the comparison with Luna in #5120 and #5121.
+ * Regional views of the body inspection (#5120, #5121).
  * Inspect the neck, shoulder, axilla,
  * elbow, wrist, hand, spine, hip, groin, knee, ankle and foot, and the face.
  * Limb cameras follow their own joint or terminal chain. The

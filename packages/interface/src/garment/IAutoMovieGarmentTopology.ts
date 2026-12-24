@@ -1,4 +1,5 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentRim } from "./IAutoMovieGarmentRim";
 import type { IAutoMovieGarmentStitch } from "./IAutoMovieGarmentStitch";
 
@@ -15,4 +16,118 @@ export interface IAutoMovieGarmentTopology {
   readonly masses: readonly number[];
   readonly seams: readonly IAutoMovieGarmentStitch[];
   readonly rims: readonly IAutoMovieGarmentRim[];
+
+  /** Particles at which an unsewn edge turns a corner that its piece was drawn with. Absent: none. */
+  readonly corners?: readonly number[];
+
+  /** Turned edges, named as the rims name them. Absent: every edge is cut. */
+  readonly finishes?: readonly IAutoMovieGarmentFinish[];
+
+  /**
+   * Cloths that lie on each other at each draw vertex, joined all over: those of its piece,
+   * of the turned edge there, or of the allowance beside a seam. A face has the mean of its corners. Absent: one everywhere.
+   */
+  readonly plies?: readonly number[];
+
+  /** Where the cloth rests folded. Absent: every piece rests flat. */
+  readonly folds?: readonly IAutoMovieGarmentTopology.IFold[];
+
+  /** Where a piece is sewn onto the face of another. Absent: nowhere. */
+  readonly overlays?: readonly IAutoMovieGarmentTopology.IOverlay[];
+
+  /** Where buttons and zipper teeth sit, in declared order. Absent: none. */
+  readonly closures?: readonly IAutoMovieGarmentTopology.IClosure[];
+
+  /** Where the named sites lie on the sewn cloth, in declared order. Absent: none. */
+  readonly sites?: readonly IAutoMovieGarmentTopology.ISite[];
+}
+export namespace IAutoMovieGarmentTopology {
+  /**
+   * A named site as a place of the cloth itself. It keeps to the same thread
+   * however the cloth moves, so its frame is read from a few particles.
+   */
+  export type ISite = IFaceSite | IMouthSite;
+
+  /** The middle of a drawn line, or the centre of a surface. */
+  export interface IFaceSite {
+    readonly type: "face";
+
+    /** The cut's site. */
+    readonly id: string;
+
+    /** Particles of the face that holds the site, counterclockwise seen from its outer side. */
+    readonly particles: readonly [number, number, number];
+
+    /** Share of each particle in the site's place. Their sum is one. */
+    readonly weights: readonly [number, number, number];
+
+    /** The side of the cloth that the frame points out of. */
+    readonly side: "outer" | "inner";
+
+    /**
+     * The frame's axis out of that side: `y` on a surface, and `z` on an edge
+     * or a mouth.
+     */
+    readonly normal: "y" | "z";
+
+    /**
+     * A flat direction of the face, as multiples of its edges from the first
+     * particle to the second and to the third. It is the direction of the drawn
+     * line, or on a surface the chart's `+Y`.
+     */
+    readonly along: readonly [number, number];
+  }
+
+  /** The whole of an opening. */
+  export interface IMouthSite {
+    readonly type: "mouth";
+
+    /** The cut's site. */
+    readonly id: string;
+
+    /**
+     * Particles along the opening, with the cloth to the left seen from its
+     * outer side. A straight line from the last to the first closes it.
+     */
+    readonly particles: readonly number[];
+  }
+
+  /** The two places that meet when a closure is shut, as draw vertices. */
+  export interface IClosure {
+    /** The cut's closure. */
+    readonly id: string;
+    readonly left: number;
+    readonly right: number;
+  }
+
+  /**
+   * An overlay as pairs of draw vertices, in sewing order. The two vertices of
+   * a pair stay two particles, held together by the stitches and apart by the
+   * thickness of the cloth.
+   */
+  export interface IOverlay {
+    /** The cut's overlay. */
+    readonly id: string;
+
+    /** The face of the piece below that the other lies on. */
+    readonly side: "outer" | "inner";
+
+    /** Draw vertices of the piece on top. */
+    readonly above: readonly number[];
+
+    /** Draw vertices of the piece below, one for each of `above`. */
+    readonly below: readonly number[];
+  }
+
+  /** A fold as the edges of the cloth that lie along it. */
+  export interface IFold {
+    /** The cut's fold. */
+    readonly id: string;
+
+    /** Rest angle out of the panel's plane. Positive turns the outer faces together. */
+    readonly degrees: number;
+
+    /** Pairs of draw vertices. A sewn-out dart leaves a gap between them. */
+    readonly edges: readonly (readonly [number, number])[];
+  }
 }

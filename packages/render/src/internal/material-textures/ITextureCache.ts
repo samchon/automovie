@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { AutoMovieRenderTextureLoader } from "../../scene/material/AutoMovieRenderTextureLoader";
+import type { ISharedTexture } from "./ISharedTexture";
 
 /**
  * One shot's decoded texture assets, the binding wrappers issued over them and
@@ -9,6 +10,9 @@ import type { AutoMovieRenderTextureLoader } from "../../scene/material/AutoMovi
 export interface ITextureCache {
   /** The host-owned loader for assets no model carries. */
   readonly load: AutoMovieRenderTextureLoader;
+
+  /** Longest edge the drawing renderer can store, or null when not stated. */
+  readonly textureEdge: number | null;
 
   /** Each asset's one decode, registered before the host loader runs. */
   readonly pending: Map<string, Promise<THREE.Texture>>;
@@ -31,8 +35,8 @@ export interface ITextureCache {
    */
   readonly uncertainRetirements: Set<THREE.Texture>;
 
-  /** Wrappers issued for shared bindings, by canonical binding text. */
-  readonly shared: Map<string, THREE.Texture>;
+  /** Wrappers issued for shared bindings, by asset id. */
+  readonly shared: Map<string, ISharedTexture[]>;
 
   /** Whether the cache refuses further work. */
   disposed: boolean;

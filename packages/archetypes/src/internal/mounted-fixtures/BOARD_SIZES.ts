@@ -2,8 +2,7 @@ import type { AutoMovieArchetypeBoard } from "../../models/architecture/structur
 import { sizedBoardDimensions } from "./sizedBoardDimensions";
 
 /**
- * Each kind's standard sizes with the height and width each gives, metres,
- * its default first.
+ * Each kind's standard sizes with the height and width each gives, metres.
  */
 export const BOARD_SIZES: Readonly<{
   [K in AutoMovieArchetypeBoard.Kind]: Readonly<

@@ -5,7 +5,6 @@ import { isMaterialExtension as internalIsMaterialExtension } from "../internal/
 import { validateTransformScalars as internalValidateTransformScalars } from "../internal/model-validation/validateTransformScalars";
 import { validateUniqueValues as internalValidateUniqueValues } from "../internal/model-validation/validateUniqueValues";
 import { validateVisemeJoints as internalValidateVisemeJoints } from "../internal/model-validation/validateVisemeJoints";
-import { MAX_TEXTURE_EDGE as internalMAX_TEXTURE_EDGE } from "../internal/model-validation/MAX_TEXTURE_EDGE";
 import { validateProfileCapabilities as internalValidateProfileCapabilities } from "../internal/model-validation/validateProfileCapabilities";
 import { validateSkeletonHelpers as internalValidateSkeletonHelpers } from "../internal/model-validation/validateSkeletonHelpers";
 import { validateModel as internalValidateModel } from "../internal/model-validation/validateModel";
@@ -31,8 +30,7 @@ export namespace AutoMovieGeometryModelValidationOperations {
   export const validateModel = internalValidateModel;
   export const validateSkeletonHelpers = internalValidateSkeletonHelpers;
   export const validateProfileCapabilities = internalValidateProfileCapabilities;
-  export const MAX_TEXTURE_EDGE = internalMAX_TEXTURE_EDGE;
-  export const validateVisemeJoints = internalValidateVisemeJoints;
+    export const validateVisemeJoints = internalValidateVisemeJoints;
   export const validateUniqueValues = internalValidateUniqueValues;
   export const validateTransformScalars = internalValidateTransformScalars;
 }

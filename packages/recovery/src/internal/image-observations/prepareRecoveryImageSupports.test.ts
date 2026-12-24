@@ -33,17 +33,31 @@ describe("prepareRecoveryImageSupports", (): void => {
     assert.ok(Math.abs(result.directions[1].c) < 1e-15);
   });
 
-  test("refuses disjoint and too short common support intervals", (): void => {
+  test("prepares any number of common stations and refuses disjoint intervals", (): void => {
     const full = (): [number, number] => [-20, 20];
     const disjoint = prepareRecoveryImageSupports(observation([[25, 55, full], [65, 95, full], [25, 55, full]]), limits);
     assert.ok(!disjoint.success);
     assert.equal(disjoint.value, null);
     assert.match(disjoint.errors[0]!.reason, /missing-common-support/u);
-    // The views share [45, 55], only two stations.
-    const short = prepareRecoveryImageSupports(observation([[25, 55, full], [45, 75, full], [25, 55, full]]), limits);
-    assert.ok(!short.success);
-    assert.equal(short.value, null);
-    assert.match(short.errors[0]!.reason, /insufficient-common-support/u);
+    // The views share [45, 55], two stations.
+    const short = requireRecoveryValue(prepareRecoveryImageSupports(observation([[25, 55, full], [45, 75, full], [25, 55, full]]), limits));
+    assert.deepEqual(short.stations, [45, 55]);
+  });
+
+  test("leaves out heights whose edge the picture cuts and refuses a section with several runs", (): void => {
+    const full = (): [number, number] => [-20, 20];
+    const cut = observation([[25, 65, full], [25, 65, full], [25, 65, full]]);
+    cut.views[1]!.rows[0]!.lowerMm = null;
+    cut.views[2]!.rows[2]!.upperMm = null;
+    const result = requireRecoveryValue(prepareRecoveryImageSupports(cut, limits));
+    assert.deepEqual([result.lower, result.upper, result.stations], [35, 65, [35, 55, 65]]);
+    assert.deepEqual(result.supports[1]!.length, 3);
+    const holed = observation([[25, 65, full], [25, 65, full], [25, 65, full]]);
+    holed.views[1]!.rows[2]!.runs = 2;
+    const refused = prepareRecoveryImageSupports(holed, limits);
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.reason, /several-sections/u);
+    assert.equal(refused.errors[0]!.path, "$input.views[1].rows[2]");
   });
 
   test("refuses view counts, row budgets and view identities outside the admitted domain", (): void => {
@@ -77,7 +91,6 @@ describe("prepareRecoveryImageSupports", (): void => {
     return {
       objectId: "common-support",
       frame: "registered-millimetres",
-      cohort: "analytic",
       method: "fixed-background-channel-distance-v1",
       views: spans.map(([first, last, width], index: number): IAutoMovieRecoveryImageObservation["views"][number] => ({
         id: "view-" + index,
@@ -93,9 +106,10 @@ describe("prepareRecoveryImageSupports", (): void => {
           principalPointPx: [5, 12],
         },
         quantizationMm: 5,
+        outlines: [],
         rows: Array.from({ length: (last - first) / 10 + 1 }, (_, k: number) => {
           const [lowerMm, upperMm] = width(k);
-          return { yMm: first + 10 * k, lowerMm, upperMm };
+          return { yMm: first + 10 * k, lowerMm, upperMm, runs: 1 };
         }),
       })),
     };

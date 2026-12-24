@@ -15,6 +15,9 @@ import type {
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanRepeat } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Action templates for props handed over and hands offered between partners. */
 export namespace AutoMovieMotionHumanExchange {
@@ -43,6 +46,11 @@ export namespace AutoMovieMotionHumanExchange {
     approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace for each role's release. Omit to match `approach`. */
     release?: IAutoMovieMotionHumanReachTiming;
+    /**
+     * What each role's trunk and legs do under the exchanging hand, on the
+     * instants `start`, `contact`, `release` and `end`. The entered posture when absent.
+     */
+    body?: Partial<Record<"giver" | "receiver", readonly IAutoMovieMotionHumanOperand<string>[]>>;
   }
 
   /** Offer the held object. A withdrawal or decline retains its grip. */
@@ -58,6 +66,7 @@ export namespace AutoMovieMotionHumanExchange {
   function handover(props: IHandover, role: "giver" | "receiver"): IAutoMovieMotionHumanPlay {
     const { prop, handle, outcome, meeting, giverHand, receiverHand } = props;
     const gives = role === "giver";
+    const body = props.body?.[role];
     const name = gives ? "handOver" : "receive";
     const decisive = gives ? "offered"
       : outcome === "transfer" ? "gripClosed"
@@ -103,10 +112,13 @@ export namespace AutoMovieMotionHumanExchange {
       law: {
         type: "human",
         timing: { type: "agreed", act: "handover", role, roles: { giver: timed("giver"), receiver: timed("receiver") } },
-        base: { type: "entered", props: {} },
-        parts: [{ type: "inputs", name: "custody", over: ["base"] }],
+        base: AutoMovieMotionHumanBase.entered(),
+        parts: body === undefined ? [{ type: "inputs", name: "custody", over: ["base"] }] : [
+          { type: "inputs", name: "body", over: ["base"], chained: true },
+          { type: "inputs", name: "custody", over: ["base", "body"] },
+        ],
         policy: {
-          family: name, interrupts: { stand: cuts, walk: cuts },
+          family: name, interrupts: { any: cuts },
           ...(decisive === undefined ? {} : { decisive }),
         },
       },
@@ -115,6 +127,7 @@ export namespace AutoMovieMotionHumanExchange {
           ? { performer: props.receiver, action: props.receiverAction, role: "receiver" }
           : { performer: props.giver, action: props.giverAction, role: "giver" }],
         groups: {
+          ...(body === undefined ? {} : { body }),
           custody: [gives
             ? AutoMovieMotionHumanCustody.give({
                 prop, side: giverHand, meeting, outcome, time: "contact", release: "release",
@@ -186,15 +199,12 @@ export namespace AutoMovieMotionHumanExchange {
         ? props.meeting.frames[name]!
         : { type: "meeting", meeting, role: name };
     }
-    const pump: IAutoMovieMotionHumanPartOf | undefined = props.outcome === "shake" ? {
-      type: "of",
-      props: {
-        stroke: { type: "meeting", meeting: props.meeting, amplitude: props.amplitude },
-        effector: { type: "hand", side: hand, surface: "palm" },
-        count: props.count, cycleSeconds: props.cycleSeconds,
-        start: "ready", end: "shakeEnd",
-      },
-    } : undefined;
+    const pump: IAutoMovieMotionHumanPartOf | undefined = props.outcome === "shake" ? AutoMovieMotionHumanRepeat.of({
+      stroke: { type: "meeting", meeting: props.meeting, amplitude: props.amplitude },
+      effector: { type: "hand", side: hand, surface: "palm" },
+      count: props.count, cycleSeconds: props.cycleSeconds,
+      start: "ready", end: "shakeEnd",
+    }) : undefined;
     function timed(name: string): IAutoMovieMotionHumanAgreedRole<string, string> {
       const reach = {
         type: "effector" as const, limb: hand === "left" ? "leftArm" as const : "rightArm" as const,
@@ -252,7 +262,7 @@ export namespace AutoMovieMotionHumanExchange {
           type: "agreed", act: "handshake", role,
           roles: { initiator: timed("initiator"), responder: timed("responder") },
         },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [
           { type: "inputs", name: "reach", over: ["base"], as: "offered" },
           { type: "inputs", name: "clasp", over: ["base", "offered"] },
@@ -260,11 +270,11 @@ export namespace AutoMovieMotionHumanExchange {
         policy: {
           family: "handshake", decisive: "ready",
           interrupts: {
-            stand: [
+            // Anything may take over but while the hands are joined.
+            any: [
               { window: { start: 0, end: "ready" }, entry: 0, kind: "inertialize" },
               { window: { start: "relax", end: 1 }, entry: 0, kind: "inertialize" },
             ],
-            walk: [{ window: { start: "relax", end: 1 }, entry: 0, kind: "inertialize" }],
           },
         },
       },
@@ -272,14 +282,11 @@ export namespace AutoMovieMotionHumanExchange {
         partners: [{ performer: partner, action: props.partnerAction ?? "handshake", role: other }],
         groups: {
           reach,
-          clasp: pump ? [pump, {
-            type: "handClose",
-            props: {
-              side: hand,
-              target: { type: "site", entity: partner, site: hand === "left" ? "palmLeft" : "palmRight" },
-              start: "ready", end: "relax", open: { start: "approach" },
-            },
-          }] : [],
+          clasp: pump ? [pump, AutoMovieMotionHumanHand.close({
+            side: hand,
+            target: { type: "site", entity: partner, site: hand === "left" ? "palmLeft" : "palmRight" },
+            start: "ready", end: "relax", open: { start: "approach" },
+          })] : [],
         },
       },
     };

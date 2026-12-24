@@ -5,7 +5,6 @@ import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
 import { CARE_INPUTS } from "./CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./CONTAINER_INPUTS";
 import { COSTUME_INPUTS } from "./COSTUME_INPUTS";
-import { DRINKWARE_INPUTS } from "./DRINKWARE_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "./FIREARM_SIEGE_INPUTS";
 import { FURNITURE_INPUTS } from "./FURNITURE_INPUTS";
 import { INSTRUMENT_INPUTS } from "./INSTRUMENT_INPUTS";
@@ -80,6 +79,21 @@ const VARIANTS: Readonly<
     greave: { kind: "greave", thickness: 0.0015 },
   },
   AutoMovieArchetypeBed: byKind(FURNITURE_INPUTS.bed),
+  AutoMovieArchetypeBench: { flat: GYM_INPUTS.bench, adjustable: GYM_INPUTS.adjustableBench },
+  AutoMovieArchetypeCableMachine: GYM_INPUTS.cableMachine,
+  AutoMovieArchetypeExerciseBall: GYM_INPUTS.exerciseBall,
+  AutoMovieArchetypeFloorSlider: { disc: GYM_INPUTS.floorSlider },
+  AutoMovieArchetypeFoamRoller: GYM_INPUTS.foamRoller,
+  AutoMovieArchetypeBattleRope: { halves: GYM_INPUTS.battleRope },
+  AutoMovieArchetypeSuspensionTrainer: { straps: GYM_INPUTS.suspensionTrainer },
+  AutoMovieArchetypeWristRoller: { strap: GYM_INPUTS.wristRoller },
+  AutoMovieArchetypeCurlBar: { bare: GYM_INPUTS.curlBar },
+  AutoMovieArchetypeLandmine: { floor: GYM_INPUTS.landmine },
+  AutoMovieArchetypeTrapBar: { raised: GYM_INPUTS.trapBar },
+  AutoMovieArchetypeLegPress: { bare: GYM_INPUTS.legPress },
+  AutoMovieArchetypeLeverMachine: GYM_INPUTS.leverMachine,
+  AutoMovieArchetypeResistanceBand: GYM_INPUTS.resistanceBand,
+  AutoMovieArchetypeWeightPlate: { solid: GYM_INPUTS.weightPlate, openings: GYM_INPUTS.gripPlate },
   AutoMovieArchetypeCareItem: CARE_INPUTS,
   AutoMovieArchetypeGlove: {
     fielder: { kind: "fielder", ...SPORT_INPUTS.fielder },
@@ -123,6 +137,12 @@ const VARIANTS: Readonly<
     tableTennis: { kind: "tableTennis", ...SPORT_INPUTS.tableTennis },
     padel: { kind: "padel", ...SPORT_INPUTS.padel },
   },
+  AutoMovieArchetypeScarf: {
+    flat: { drape: "flat" },
+    drapedOpen: { drape: "drapedOpen" },
+    singleLoop: { drape: "singleLoop" },
+    parisKnot: { drape: "parisKnot" },
+  },
   AutoMovieArchetypeScenicContainer: {
     coilBasket: { kind: "coilBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
     woodenFishBasket: { kind: "woodenFishBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
@@ -130,24 +150,11 @@ const VARIANTS: Readonly<
     moldedCrate: { kind: "moldedCrate" },
     cargoPod: { kind: "cargoPod", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
   },
-  AutoMovieArchetypeSeat: byKind(FURNITURE_INPUTS.seat),
   AutoMovieArchetypeStick: {
     iceHockey: { kind: "iceHockey", ...SPORT_INPUTS.iceHockey },
     fieldHockey: { kind: "fieldHockey", ...SPORT_INPUTS.fieldHockey },
     lacrosse: { kind: "lacrosse", ...SPORT_INPUTS.lacrosse },
     cricketBat: { kind: "cricketBat", ...SPORT_INPUTS.cricketBat },
-  },
-  AutoMovieArchetypeStorage: byKind(FURNITURE_INPUTS.storage),
-  AutoMovieArchetypeTable: {
-    dining: { kind: "dining", mass: 34 },
-    desk: { kind: "desk", mass: 25, length: 1.4 },
-    counter: { kind: "counter", mass: 65, length: 1.8 },
-    coffee: { kind: "coffee", mass: 12, height: 0.43 },
-    bar: { kind: "bar", mass: 79, length: 1.8 },
-    serviceCounter: { kind: "serviceCounter", mass: 62 },
-    workbench: { kind: "workbench", mass: 60 },
-    pupilDesk: { kind: "pupilDesk" },
-    altar: { kind: "altar", mass: 145 },
   },
   AutoMovieArchetypeTool: TOOL_INPUTS,
   AutoMovieArchetypeWearable: {
@@ -202,7 +209,7 @@ const VARIANTS: Readonly<
       nockHeight: 0.012,
       riserLength: 0.25,
     },
-    crossbow: { kind: "crossbow", triggerTravel: 0.01 },
+    crossbow: { kind: "crossbow", triggerTravel: 0.01, spanning: "cranequin" },
   },
   AutoMovieArchetypeBarrel: {
     steelDrum: LOAD_INPUTS.steelDrum,
@@ -221,7 +228,15 @@ const VARIANTS: Readonly<
     cartridge: { kind: "cartridge", ...PROJECTILE_INPUTS.cartridge },
     stone: { kind: "stone", ...PROJECTILE_INPUTS.stone },
   },
-  AutoMovieArchetypeDrinkware: DRINKWARE_INPUTS,
+  AutoMovieArchetypeEarbuds: {
+    earbud: { kind: "earbud", side: "left" },
+    chargingCase: { kind: "chargingCase" },
+  },
+  AutoMovieArchetypeJewelrySmall: {
+    earring: { kind: "earring", side: "left" },
+    bracelet: { kind: "bracelet" },
+    decorativeHairpin: { kind: "decorativeHairpin" },
+  },
   AutoMovieArchetypeTray: {
     tray: { kind: "tray", ...TABLETOP_INPUTS.tray },
     basket: { kind: "basket", ...TABLETOP_INPUTS.basket },
@@ -238,10 +253,15 @@ const VARIANTS: Readonly<
     fixed: BUILDING_INPUTS.fixedLadder,
     leaning: BUILDING_INPUTS.ladder,
   },
+  // A low sill and the sash above it span the handle's whole reach range.
   AutoMovieArchetypeWindow: {
-    casement: BUILDING_INPUTS.casement,
+    casement: { ...BUILDING_INPUTS.casement, sillHeight: 0.3 },
     hung: BUILDING_INPUTS.hung,
-    sliding: BUILDING_INPUTS.sliding,
+    sliding: { ...BUILDING_INPUTS.sliding, sillHeight: 0.3 },
+  },
+  AutoMovieArchetypePoolEdge: {
+    deckEdge: { kind: "deckEdge" },
+    startingPlatform: { kind: "startingPlatform", gripHeight: 0.35, grip: 0.03, handRoom: 0.07 },
   },
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
@@ -266,16 +286,15 @@ const VARIANTS: Readonly<
   },
   AutoMovieArchetypeCord: TEXTILE_INPUTS.cord,
   AutoMovieArchetypeDoor: {
-    lever: { hardware: "lever" },
-    knob: { hardware: "knob", grip: 0.055, projection: 0.065, latchTurn: 45 },
-    plate: { hardware: "plate", backset: 0.09 },
-    sliding: { kind: "sliding" },
+    lever: { kind: "hinged", hinge: "right", hardware: "lever" },
+    knob: { kind: "hinged", hinge: "right", hardware: "knob", grip: 0.055, projection: 0.065, latchTurn: 45 },
+    plate: { kind: "hinged", hinge: "right", hardware: "plate", backset: 0.09 },
+    sliding: { kind: "sliding", hinge: "right" },
   },
   AutoMovieArchetypeCannon: FIREARM_SIEGE_INPUTS.cannon,
   AutoMovieArchetypeLongGun: FIREARM_SIEGE_INPUTS.longGun,
   AutoMovieArchetypePolearm: BLADE_PROP_INPUTS.polearm,
   AutoMovieArchetypeShield: BLADE_PROP_INPUTS.shield,
-  AutoMovieArchetypeSiegeEngine: FIREARM_SIEGE_INPUTS.siege,
   AutoMovieArchetypeSword: BLADE_PROP_INPUTS.sword,
   AutoMovieArchetypeHandgun: FIREARM_SIEGE_INPUTS.handgun,
   AutoMovieArchetypeThrowingCircle: {
@@ -310,14 +329,8 @@ const ALTERNATIVES: Readonly<
 const RECORDS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieArchetypeBow: ["draw"],
   AutoMovieArchetypeCannon: ["ball"],
-  AutoMovieArchetypeDonkey: ["tempo"],
   "AutoMovieArchetypeDoor/sliding": ["force"],
-  AutoMovieArchetypeHorse: ["tempo"],
-  AutoMovieArchetypeMule: ["tempo"],
-  AutoMovieArchetypePony: ["tempo"],
-  AutoMovieArchetypeSiegeEngine: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeSpinningRod: ["retrieve"],
-  AutoMovieArchetypeTrebuchet: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeVaultingPole: ["rating"],
 };
 
@@ -326,17 +339,21 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
   AutoMovieArchetypeArrow: PROJECTILE_INPUTS.arrow,
   AutoMovieArchetypeAxillaryCrutch: MOBILITY_INPUTS.AxillaryCrutch,
+  AutoMovieArchetypeCanoePaddle: { gripSetback: 0.24 },
   AutoMovieArchetypeCrutch: MOBILITY_INPUTS.Crutch,
   AutoMovieArchetypeCueTable: SPORT_INPUTS.cueTable,
   AutoMovieArchetypeFingerRing: { wire: 0.002, mass: 0.005 },
+  AutoMovieArchetypeFootballFlag: SPORT_INPUTS.footballFlag,
   AutoMovieArchetypeGroomingBrush: { mass: 0.2, backThickness: 0.02 },
   AutoMovieArchetypeHammerThrow: SPORT_INPUTS.hammerThrow,
   AutoMovieArchetypeHandcuffs: WRIST_INPUTS["700C"],
   AutoMovieArchetypeHelicopter: AIR_INPUTS.helicopter,
   AutoMovieArchetypeHurdle: SPORT_INPUTS.hurdle,
   AutoMovieArchetypeJavelin: SPORT_INPUTS.javelin,
-  AutoMovieArchetypeJumpPit: SPORT_INPUTS.jumpPit,
-  AutoMovieArchetypeLandingMat: SPORT_INPUTS.landingMat,
+  // Far enough for either event.
+  AutoMovieArchetypeJumpPit: { ...SPORT_INPUTS.jumpPit, reach: 22 },
+  AutoMovieArchetypeKayakPaddle: { gripSpacing: 0.54 },
+  AutoMovieArchetypeKeyRing: { keyCount: 3 },
   AutoMovieArchetypeLiddedCase: {
     model: "specimen",
     width: 0.8,
@@ -348,7 +365,6 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeLongCane: MOBILITY_INPUTS.LongCane,
   AutoMovieArchetypePoolEdge: SPORT_INPUTS.poolEdge,
   AutoMovieArchetypePram: PRAM_INPUTS,
-  AutoMovieArchetypeRelayBaton: SPORT_INPUTS.relayBaton,
   AutoMovieArchetypeShuttlecock: SPORT_INPUTS.shuttlecock,
   AutoMovieArchetypeSkateboard: SPORT_INPUTS.skateboard,
   AutoMovieArchetypeStartingGate: SPORT_INPUTS.startingGate,
@@ -361,6 +377,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeStairs: BUILDING_INPUTS.stairs,
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
+  AutoMovieArchetypeBeerTap: PLUMBING_INPUTS.beerTap,
   AutoMovieArchetypeRock: { form: "irregular", outline: "0000000000000001" },
   AutoMovieArchetypeExerciseBike: GYM_INPUTS.bike,
   AutoMovieArchetypeRowingMachine: GYM_INPUTS.rower,
@@ -382,7 +399,6 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeUnevenBars: GYM_INPUTS.unevenBars,
   AutoMovieArchetypeStillRings: GYM_INPUTS.rings,
   AutoMovieArchetypeRack: GYM_INPUTS.rack,
-  AutoMovieArchetypeBench: GYM_INPUTS.bench,
   AutoMovieArchetypeBarbell: GYM_INPUTS.barbell,
   AutoMovieArchetypeKettlebell: GYM_INPUTS.kettlebell,
   AutoMovieArchetypeBicycle: BICYCLE_INPUTS,
@@ -396,7 +412,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   })(),
   AutoMovieArchetypeElevator: { wall: 0.05, leaf: 0.03, mass: 750 },
   AutoMovieArchetypeEscalator: {
-    rise: 4, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
+    rise: 4, incline: 30, speed: 0.5, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
   },
   AutoMovieArchetypeMovingWalkway: {
     mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
@@ -408,14 +424,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeTorch: TORCH_INPUTS,
   AutoMovieArchetypeWeaponRack: COSTUME_INPUTS.weaponRack,
   AutoMovieArchetypeFlower: { mass: 0.00213 },
-  AutoMovieArchetypeHighChair: { mass: 3.25 },
-  AutoMovieArchetypeConsole: { mass: 85 },
-  AutoMovieArchetypeLectern: { mass: 22.5 },
   AutoMovieArchetypeCellFront: MOUNTED_FIXTURE_INPUTS.cellFront,
-  AutoMovieArchetypeTrebuchet: (() => {
-    const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
-    return trebuchet;
-  })(),
 };
 
 function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {
@@ -441,7 +450,8 @@ const CONSUMERS: Readonly<Record<string, IArchetypeFamily["consumers"]>> = {
  *
  * A family's own `REFERENCE` stands for the dimensions it cannot draw, such as
  * a deck's length. A family that keys `BANDS` by kind keys `REFERENCE` by kind
- * too, so no kind receives another kind's dimension. A producer that needs a choice besides its kind, such as a
+ * too, and one without bands may key it by variant, so no kind receives another
+ * kind's dimension. A producer that needs a choice besides its kind, such as a
  * car's model, is checked by the cases that state that choice.
  */
 export function listArchetypeFamilies(): Readonly<
@@ -487,8 +497,9 @@ export function listArchetypeFamilies(): Readonly<
       continue;
     }
     for (const [key, choice] of Object.entries(choices)) {
+      const own: unknown = reference?.[key];
       const base: Record<string, unknown> = {
-        ...((nested ? reference?.[key] : reference) as Record<string, unknown> | undefined),
+        ...((nested || typeof own === "object" ? own : reference) as Record<string, unknown> | undefined),
         ...SPECIMENS[name],
       };
       listed[`${name}/${key}`] = {

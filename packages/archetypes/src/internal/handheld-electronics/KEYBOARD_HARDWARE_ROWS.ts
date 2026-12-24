@@ -1,34 +1,122 @@
-/**
- * One run of keys along a row of a US keyboard. `row` counts key rows from the
- * home row toward the typist (`+Z`), and `first` is the first key's centre along
- * `+X` from the middle of the home row's ten keys, `a` to `;`. Both are in key
- * pitches; each further key of `keys` lies one pitch on.
- */
-interface IKeyboardHardwareRow {
-  /** The keys of the run, left to right, one character each. */
-  keys: string;
+import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 
-  /** Key rows from the home row toward the typist. */
+/** A key with its width in pitches, and the character it types if it types one. */
+type Key =
+  | readonly [
+      name: Exclude<
+        AutoMovieArchetypeKeyboard.KeyName,
+        AutoMovieArchetypeKeyboard.NamedKey
+      >,
+      width: number,
+      character: AutoMovieArchetypeKeyboard.Key,
+    ]
+  | readonly [name: AutoMovieArchetypeKeyboard.NamedKey, width: number];
+
+/** One row of keys, left to right. Each row is fifteen pitches wide. */
+interface IKeyboardHardwareRow {
+  /** Key rows from the home row toward the typist (`+Z`). */
   row: number;
 
-  /** The first key's centre from the home row's middle, in key pitches. */
-  first: number;
+  /** Its keys from the left edge of the block. */
+  keys: readonly Key[];
 }
 
 /**
- * The keys of an ANSI US keyboard and where each sits. The rows start a key
- * width in from the left edge, which staggers them: 1.5 key widths for the
- * Tab row, 1.75 for the Caps Lock row and 2.25 for the left Shift row. The
- * `\` key is 1.5 key widths wide, and the space bar is 6.25 wide after three
- * 1.25 wide modifier keys (QMK Firmware `layouts/default/fullsize_ansi/info.json`
- * at commit 8c04f471f6ddb0aefb06230c090d297ef00cfdda, the key widths of its
- * `LAYOUT_fullsize_ansi`).
+ * The main block of an ANSI US keyboard.
+ *
+ * The keys at the left edge stagger the rows: 1.5 key widths for Tab, 1.75 for
+ * Caps Lock and 2.25 for the left Shift. The space bar is 6.25 wide after three
+ * modifier keys of 1.25.
+ *
+ * @reference QMK Firmware 8c04f471f6ddb0aefb06230c090d297ef00cfdda,
+ *   layouts/default/fullsize_ansi/info.json: the key widths of
+ *   `LAYOUT_fullsize_ansi`.
  */
 export const KEYBOARD_HARDWARE_ROWS: readonly IKeyboardHardwareRow[] = [
-  { row: -2, first: -6.25, keys: "`1234567890-=" },
-  { row: -1, first: -4.75, keys: "qwertyuiop[]" },
-  { row: -1, first: 7.5, keys: "\\" },
-  { row: 0, first: -4.5, keys: "asdfghjkl;'" },
-  { row: 1, first: -4, keys: "zxcvbnm,./" },
-  { row: 2, first: 0.125, keys: " " },
+  {
+    row: -2,
+    keys: [
+      ["backquote", 1, "`"],
+      ["digit1", 1, "1"],
+      ["digit2", 1, "2"],
+      ["digit3", 1, "3"],
+      ["digit4", 1, "4"],
+      ["digit5", 1, "5"],
+      ["digit6", 1, "6"],
+      ["digit7", 1, "7"],
+      ["digit8", 1, "8"],
+      ["digit9", 1, "9"],
+      ["digit0", 1, "0"],
+      ["minus", 1, "-"],
+      ["equal", 1, "="],
+      ["backspace", 2],
+    ],
+  },
+  {
+    row: -1,
+    keys: [
+      ["tab", 1.5],
+      ["q", 1, "q"],
+      ["w", 1, "w"],
+      ["e", 1, "e"],
+      ["r", 1, "r"],
+      ["t", 1, "t"],
+      ["y", 1, "y"],
+      ["u", 1, "u"],
+      ["i", 1, "i"],
+      ["o", 1, "o"],
+      ["p", 1, "p"],
+      ["bracketLeft", 1, "["],
+      ["bracketRight", 1, "]"],
+      ["backslash", 1.5, "\\"],
+    ],
+  },
+  {
+    row: 0,
+    keys: [
+      ["capsLock", 1.75],
+      ["a", 1, "a"],
+      ["s", 1, "s"],
+      ["d", 1, "d"],
+      ["f", 1, "f"],
+      ["g", 1, "g"],
+      ["h", 1, "h"],
+      ["j", 1, "j"],
+      ["k", 1, "k"],
+      ["l", 1, "l"],
+      ["semicolon", 1, ";"],
+      ["quote", 1, "'"],
+      ["enter", 2.25],
+    ],
+  },
+  {
+    row: 1,
+    keys: [
+      ["shiftLeft", 2.25],
+      ["z", 1, "z"],
+      ["x", 1, "x"],
+      ["c", 1, "c"],
+      ["v", 1, "v"],
+      ["b", 1, "b"],
+      ["n", 1, "n"],
+      ["m", 1, "m"],
+      ["comma", 1, ","],
+      ["period", 1, "."],
+      ["slash", 1, "/"],
+      ["shiftRight", 2.75],
+    ],
+  },
+  {
+    row: 2,
+    keys: [
+      ["controlLeft", 1.25],
+      ["metaLeft", 1.25],
+      ["altLeft", 1.25],
+      ["space", 6.25, " "],
+      ["altRight", 1.25],
+      ["metaRight", 1.25],
+      ["menu", 1.25],
+      ["controlRight", 1.25],
+    ],
+  },
 ];

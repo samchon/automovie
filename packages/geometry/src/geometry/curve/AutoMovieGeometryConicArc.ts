@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieConicArc,
-  IAutoMovieGeometryError,
-  IAutoMoviePolarSector,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineConicArc";
+import type { IAutoMovieConicArc } from "./IAutoMovieConicArc";
+import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
 
 /**
  * The positive rational quadratic from (a,0) through corner (a,b) to (0,b),

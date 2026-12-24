@@ -11,6 +11,8 @@ export const FIELD_IMPLEMENTS_WORM: Readonly<
     | "iron"
     | "socket"
     | "socketDiameter"
+    | "neckDiameter"
+    | "branchDiameter"
     | "circle"
     | "wormMass",
     number
@@ -41,6 +43,15 @@ export const FIELD_IMPLEMENTS_WORM: Readonly<
    * The socket's exterior diameter at its top, 1.5 in.
    */
   socketDiameter: 1.5 * AutoMovieArchetypeUnits.INCH,
+  /**
+   * The neck's diameter, 0.7 in.
+   */
+  neckDiameter: 0.7 * AutoMovieArchetypeUnits.INCH,
+  /**
+   * The diameter of the two branches at the neck, 0.5 in, tapering to a point.
+   * Each is 13 in long from the neck to its point.
+   */
+  branchDiameter: 0.5 * AutoMovieArchetypeUnits.INCH,
   /**
    * The worm's exterior circle, 3 in.
    */

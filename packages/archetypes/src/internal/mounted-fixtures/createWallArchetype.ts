@@ -18,6 +18,7 @@ export function createWallArchetype(
   AutoMovieArchetypeWall.Dimension
 > {
   const { height, length, thickness, breach, fractureEnergy } = params;
+  const block = breach?.block ?? WALL_MASONRY_MODULE;
   const low = params.kind === "low";
   const size = { width: length, height, depth: thickness };
   const front = thickness / 2;
@@ -51,10 +52,12 @@ export function createWallArchetype(
             : {
                 type: "masonry",
                 ...size,
-                block: {
-                  width: WALL_MASONRY_MODULE.length,
-                  height: WALL_MASONRY_MODULE.height,
-                },
+                block: { width: block.length, height: block.height },
+                // @todo Waits for joints between a part's repeated copies that
+                // break at a stated strength. Then the wall declares its blocks,
+                // its bond and its mortar, a blow decides which blocks fall, and
+                // those joints replace `breach`, `fractureEnergy` and this
+                // rectangle.
                 loose: {
                   x: breach.centre,
                   bottom: breach.bottom,
@@ -89,13 +92,6 @@ export function createWallArchetype(
         ? [
             {
               id: "seat" as const,
-              kind: "seat" as const,
-              at: { part: null, offset: { y: height, z: front } },
-              width: length,
-              depth: thickness,
-            },
-            {
-              id: "perchEdge" as const,
               kind: "seat" as const,
               at: { part: null, offset: { y: height, z: front } },
               width: length,

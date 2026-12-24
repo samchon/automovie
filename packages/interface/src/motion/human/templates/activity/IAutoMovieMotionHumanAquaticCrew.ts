@@ -2,7 +2,12 @@ import type { IAutoMovieMotionHumanPartGripOn } from "../../../command/IAutoMovi
 import type { IAutoMovieMotionHumanPartRide } from "../../../command/IAutoMovieMotionHumanPartRide";
 import type { IAutoMovieMotionHumanPartTrunkLean } from "../../../command/IAutoMovieMotionHumanPartTrunkLean";
 
-/** Two rowers' contacts on a double scull. */
+/**
+ * Two rowers' contacts on a double scull.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanAquaticCrew {
   /** The hull, its two stations and the rowed interval. */
   export interface IProps<Instant extends string = string> {

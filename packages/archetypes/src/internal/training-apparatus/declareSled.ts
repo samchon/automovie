@@ -91,6 +91,12 @@ export function declareSled(
         depth: length,
       },
     ],
+    relations: [
+      { type: "on", things: ["leftPole", "rightPole"], of: "base" },
+      { type: "apart", things: ["leftPole"], from: ["rightPole"] },
+      { type: "apart", things: [{ site: "left" }, { site: "right" }], from: ["base"] },
+      { type: "above", things: [{ site: "left" }, { site: "right" }] },
+    ],
     physics: { mass, material: "steel" },
   };
 }

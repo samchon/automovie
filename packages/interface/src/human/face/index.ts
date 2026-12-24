@@ -1,7 +1,9 @@
 export type * from "./AutoMovieHumanIrisColor";
 export type * from "./IAutoMovieHumanBrowAppearance";
+export type * from "./IAutoMovieHumanDentition";
 export type * from "./IAutoMovieHumanEye";
 export type * from "./IAutoMovieHumanEyeGlobe";
+export type * from "./IAutoMovieHumanEyeGlobeMeasures";
 export type * from "./IAutoMovieHumanEyelash";
 export type * from "./IAutoMovieHumanEyelid";
 export type * from "./IAutoMovieHumanFace";

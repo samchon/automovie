@@ -3,6 +3,7 @@
  * here and are independent of the manufacturers' catalogue measurements.
  */
 const CONTROLS = {
+  drive: "left",
   steeringDiameter: 0.37,
   steeringAngle: 22,
   pedalTravel: 0.05,
@@ -13,6 +14,7 @@ const CONTROLS = {
   seatHeight: 0.28,
   pedalPlane: 60,
   seatAft: 0.85,
+  hipAboveSeat: 0.0975,
 } as const;
 
 export const CAR_INPUTS = {

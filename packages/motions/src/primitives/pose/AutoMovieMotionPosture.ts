@@ -1,0 +1,228 @@
+import type {
+  IAutoMovieStagingAddition,
+  IAutoMovieStagingApproach,
+  IAutoMovieStagingCycle,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingKeys,
+  IAutoMovieStagingPace,
+  IAutoMovieStagingValue,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
+
+import type { StatementDraft } from "../../internal/statement/StatementDraft";
+import { act } from "../../internal/statement/act";
+import { after } from "../../internal/statement/after";
+import { at } from "../../internal/statement/at";
+import { comes } from "../../internal/statement/comes";
+import { during } from "../../internal/statement/during";
+import { edge } from "../../internal/statement/edge";
+import { lasts } from "../../internal/statement/lasts";
+import { located } from "../../internal/statement/located";
+import { meets } from "../../internal/statement/meets";
+import { shareOf } from "../../internal/statement/shareOf";
+import { stated } from "../../internal/statement/stated";
+import { valued } from "../../internal/statement/valued";
+import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionBend } from "../act/IAutoMovieMotionBend";
+import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
+
+/**
+ * Values of joints that are themselves the act: a sign, a mask, a figure of a dance, a
+ * rhythm, a tremor.
+ *
+ * Where a place, a contact or an axis says what is meant, a posture is the wrong
+ * statement, because its angles put the end elsewhere on every other body.
+ */
+export namespace AutoMovieMotionPosture {
+  /** A posture that is reached and shown. */
+  export interface IShow extends IAutoMovieMotionStart {
+    /**
+     * The joints. Each gives way to those before it.
+     *
+     * @minItems 1
+     */
+    readonly bends: readonly [IAutoMovieMotionBend, ...IAutoMovieMotionBend[]];
+
+    /** When it is reached, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** How long it is shown. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /** How the joints come there. Their begin is that of the act unless it states one. */
+    readonly approach?: IAutoMovieStagingApproach;
+  }
+
+  /**
+   * Take a posture and show it.
+   *
+   * @returns The act with the moments `begin`, `arrival` and `end`.
+   */
+  export function show(props: IShow): IAutoMovieStagingGroup {
+    return act(props, ({ bends, arrives, lasts: stays, approach }) => {
+      const { moments, end } = meets("arrival", arrives, stays);
+      return {
+        moments,
+        way: bends.map((bend: IAutoMovieMotionBend, index: number): StatementDraft => ({
+          ...valued(`shows${index}`, during(at("arrival"), end), bend), approach: { from: at("begin"), ...approach },
+        })),
+      };
+    });
+  }
+
+  /** A run of postures. */
+  export interface IPlay extends IAutoMovieMotionStart, Pick<IAutoMovieStagingKeys, "body" | "pace" | "symmetry" | "rank"> {
+    /**
+     * The postures in order.
+     *
+     * @minItems 1
+     */
+    readonly keys: readonly [IPlay.IKey, ...IPlay.IKey[]];
+
+    /** Greatest error of a joint. Absent, that of the staging. */
+    readonly tolerance?: Partial<IAutoMovieTolerance>;
+  }
+  export namespace IPlay {
+    /** One posture. */
+    export interface IKey {
+      /** When, counted from the one before, the first one from the begin. */
+      readonly when: AutoMovieMotionWhen;
+
+      /**
+       * The joints that it names. The others are joined across it.
+       *
+       * @minItems 1
+       */
+      readonly values: readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]];
+    }
+  }
+
+  /**
+   * Go through stated postures, such as those of a sign, of speech or of a face.
+   *
+   * @returns The act with the moments `begin` and `end`, and `key0` and so on for each
+   *   posture.
+   */
+  export function play(props: IPlay): IAutoMovieStagingGroup {
+    return act(props, ({ body, keys, pace, symmetry, tolerance, rank }) => ({
+      moments: [
+        ...keys.map(({ when }: IPlay.IKey, index: number): StatementDraft => comes(`key${index}`, at(index === 0 ? "begin" : `key${index - 1}`), when)),
+        after("end", at(`key${keys.length - 1}`), 0),
+      ],
+      way: [stated({
+        type: "keys" as const, id: "plays", body, pace, symmetry, tolerance, rank,
+        keys: keys.map(({ values }: IPlay.IKey, index: number) => ({ at: at(`key${index}`), values })),
+      })],
+    }));
+  }
+
+  /** A rhythm of joints. */
+  export interface IGroove extends IAutoMovieMotionStart {
+    /**
+     * Joints of one body, or several groups of them that begin at other shares of a pass.
+     *
+     * @minItems 1
+     */
+    readonly voices: readonly [IGroove.IVoice, ...IGroove.IVoice[]];
+
+    /** Seconds of one pass. */
+    readonly period: IAutoMovieStagingCycle["period"];
+
+    /**
+     * How often it runs.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly count: number;
+  }
+  export namespace IGroove {
+    /** Joints that move together. */
+    export interface IVoice extends Pick<IAutoMovieStagingCycle.IMember, "phase" | "symmetries"> {
+      /** The body. */
+      readonly body: string;
+
+      /**
+       * Values at shares of a pass, from 0 to 1. Where the first and the last value differ, the
+       * next pass begins with a jump and is refused.
+       *
+       * @minItems 2
+       */
+      readonly keys: readonly [IGroove.IKey, IGroove.IKey, ...IGroove.IKey[]];
+
+      /** How time runs between them. */
+      readonly pace: IAutoMovieStagingPace;
+
+      /**
+       * Seconds over which it takes over from what the joints did before.
+       *
+       * @minimum 0
+       */
+      readonly ramp?: number;
+    }
+
+    /** Values at a share of the pass. */
+    export interface IKey {
+      /**
+       * The share.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly share: number;
+
+      /**
+       * The joints.
+       *
+       * @minItems 1
+       */
+      readonly values: readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]];
+    }
+  }
+
+  /**
+   * Repeat a movement of joints that no end leads, as a base below everything else.
+   *
+   * Contacts and targets win over it, so feet stay where they stand while the body moves
+   * above them.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function groove(props: IGroove): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ voices, period, count }) => ({
+      moments: [after("end", edge("way/pass", "end"), 0)],
+      way: [{
+        type: "cycle", id: "pass", from: at("begin"), until: { type: "passes", count }, period,
+        members: voices.map(({ phase, symmetries, body, keys, pace, ramp }: IGroove.IVoice, index: number) => stated({
+          phase, symmetries,
+          statements: located(location, [stated({
+            type: "base" as const, id: `voice${index}`, body, pace, ramp,
+            during: during(shareOf("pass", 0), shareOf("pass", 1)),
+            keys: keys.map(({ share, values }: IGroove.IKey) => ({ at: shareOf("pass", share), values })),
+          })]),
+        })),
+      }],
+    }));
+  }
+
+  /** A movement that lies over whatever else a body does. */
+  export interface ILayOver extends IAutoMovieMotionStart, Pick<IAutoMovieStagingAddition, "on" | "law" | "size" | "follows" | "ramp"> {
+    /** How long. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+  }
+
+  /**
+   * Lay a movement over another one, such as breathing, trembling, swaying or a shake.
+   *
+   * It breaks no contact and no wish.
+   *
+   * @returns The act with the moments `begin` and `end`.
+   */
+  export function layOver(props: ILayOver): IAutoMovieStagingGroup {
+    return act(props, ({ on, law, size, follows, ramp, lasts: stays }) => {
+      const { moments, end } = lasts("begin", stays);
+      return { moments, way: [stated({ type: "addition" as const, id: "lies", during: during(at("begin"), end), on, law, size, follows, ramp })] };
+    });
+  }
+}

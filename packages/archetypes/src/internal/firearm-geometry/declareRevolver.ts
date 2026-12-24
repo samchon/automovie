@@ -2,16 +2,21 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { circleOutline } from "../device-parts/circleOutline";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
+import { declareOpenBarrel } from "./declareOpenBarrel";
+import { placeAlongGun } from "./placeAlongGun";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
 type Quantity =
@@ -24,16 +29,18 @@ type Quantity =
  * hammer at its rear and the barrel ahead of the cylinder.
  *
  * The cylinder turns one chamber as the hammer reaches full cock. Each chamber
- * is a socket on the cylinder's rear face, loaded through the gate, which
- * swings out on the right.
+ * is bored through and its mouth a socket on the cylinder's rear face, loaded
+ * through the gate, which swings out on the right from the trough behind the
+ * second chamber. The top strap ties the barrel to the frame. Five rounds load
+ * it: the chamber under the hammer stays empty.
  */
 export function declareRevolver(
   location: IAutoMovieCompilerLocation,
   rounds: number,
+  e: AutoMovieArchetypeHandgun.IBuild,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
   const color: string = "#2c2f33";
   const height: Quantity = { dimension: "height" };
   const width: Quantity = { dimension: "width" };
@@ -46,9 +53,48 @@ export function declareRevolver(
   /** The cylinder's turn after `chambers` chambers, degrees. */
   const turned = (chambers: number): number =>
     (360 * chambers) / HANDGUN_ACTIONS_CHAMBERS;
+  /** A chamber's middle about the cylinder's axis, the next one on the right. */
+  const chamberAt = (k: number): { x: number; y: number } => {
+    const angle: number = (turned(k) * Math.PI) / 180;
+    return { x: -e.chamber * Math.sin(angle), y: e.chamber * Math.cos(angle) };
+  };
+  const half = scaled<Dimension>(0.5, width);
+  const loading = chamberAt(1);
+  const trough: number = 0.5 * e.door.height;
+  const middle: number = loading.y - e.chamber;
+  const chambers: readonly number[] = Array.from(
+    { length: HANDGUN_ACTIONS_CHAMBERS },
+    (_, k) => k,
+  );
+  const loaded: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[] =
+    rounds === 0
+      ? []
+      : chambers.slice(1).map((k) => ({
+          id: `round-${k}`,
+          color: "#b08d57",
+          mass: rounds / (HANDGUN_ACTIONS_CHAMBERS - 1),
+          shape: {
+            type: "strut",
+            radius: 0.48 * e.chambers,
+            from: {
+              part: "cylinder",
+              align: { z: "min" },
+              offset: chamberAt(k),
+            },
+            to: {
+              part: "cylinder",
+              align: { z: "min" },
+              offset: { ...chamberAt(k), z: 0.95 * e.cylinder },
+            },
+          },
+        }));
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     color,
+    e,
   );
   return {
     type: "model",
@@ -61,34 +107,61 @@ export function declareRevolver(
       {
         id: "frame",
         color,
-        shape: { type: "box", width, height: e.frame, depth: back },
+        // A trough on the right leads a round into the chamber beside it.
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: half, y: 0.5 * e.frame },
+            { x: scaled(-1, half), y: 0.5 * e.frame },
+            { x: scaled(-1, half), y: middle + trough },
+            { x: loading.x + trough, y: middle + trough },
+            { x: loading.x + trough, y: middle - trough },
+            { x: scaled(-1, half), y: middle - trough },
+            { x: scaled(-1, half), y: -0.5 * e.frame },
+            { x: half, y: -0.5 * e.frame },
+          ],
+          depth: back,
+        },
+      },
+      {
+        id: "strap",
+        color,
+        shape: {
+          type: "box",
+          width: e.strap.width,
+          // From the cylinder's top to the frame's.
+          height: difference(e.bore + e.chamber, half),
+          depth: e.cylinder + e.strap.lap,
+        },
       },
       {
         id: "cylinder",
         color,
         shape: {
-          type: "strut",
-          radius: { operator: "*", left: width, right: 0.5 },
-          from: {
-            part: "frame",
-            align: { z: "max" },
-            offset: { y: -e.chamber },
-          },
-          to: {
-            part: "frame",
-            align: { z: "max" },
-            offset: { y: -e.chamber, z: e.cylinder },
-          },
+          type: "extrusion",
+          outer: circleOutline<Dimension>(half),
+          holes: chambers.map((k) =>
+            circleOutline<Dimension>(0.5 * e.chambers, chamberAt(k)),
+          ),
+          depth: e.cylinder,
         },
       },
+      ...loaded,
+      declareOpenBarrel<Dimension>(
+        "barrel",
+        color,
+        e.barrel,
+        0.5 * e.revolverBore,
+        barrel,
+      ),
       {
-        id: "barrel",
+        id: "front-sight",
         color,
         shape: {
-          type: "strut",
-          radius: e.barrel,
-          from: { part: null, offset: { y: bore, z: breech } },
-          to: { part: null, offset: { y: bore, z: muzzle } },
+          type: "box",
+          width: 0.003,
+          height: e.bore - 0.9 * e.barrel,
+          depth: 0.012,
         },
       },
       {
@@ -119,13 +192,42 @@ export function declareRevolver(
         child: { part: "frame", align: { z: "min" } },
       },
       {
-        parent: { part: "frame", align: { x: "min", z: "max" } },
+        parent: {
+          part: "frame",
+          align: { x: "min", z: "max" },
+          offset: { y: middle },
+        },
         child: { part: "gate", align: { z: "max" } },
+      },
+      {
+        parent: { part: "frame", align: { y: "max", z: "max" } },
+        child: { part: "strap", align: { y: "max", z: "min" } },
+      },
+      {
+        parent: {
+          part: "frame",
+          align: { z: "max" },
+          offset: { y: -e.chamber },
+        },
+        child: { part: "cylinder", align: { z: "min" } },
+      },
+      placeAlongGun<Dimension>("barrel", bore, breech),
+      {
+        // Its top is the line of aim's front end.
+        parent: {
+          part: "frame",
+          align: { z: "max" },
+          offset: { y: e.bore, z: { dimension: "sightRadius" } },
+        },
+        child: { part: "front-sight", align: { y: "max", z: "max" } },
       },
     ],
     joints: [
       ...hold.joints,
       {
+        // @todo The trigger moves nothing. The compiler has no joint that holds
+        // another; one then keeps the drawn hammer until the trigger moves, and
+        // the cylinder where the hammer turned it.
         id: "hammer",
         kind: "hinge",
         at: {
@@ -142,12 +244,11 @@ export function declareRevolver(
         kind: "knob",
         at: {
           part: "cylinder",
-          align: { y: "min" },
-          axes: "model",
+          align: { z: "min" },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         travel: 360,
-        carries: ["cylinder"],
+        carries: ["cylinder", ...loaded.map(({ id: part }) => part)],
         rides: null,
         follows: { type: "stroke", id: "hammer", travel: turned(1) },
       },
@@ -166,7 +267,7 @@ export function declareRevolver(
     ],
     sites: [
       ...hold.sites,
-      ...declareHandgunSights({ dimension: "sightRadius" }, e.cylinder, "surface"),
+      ...declareHandgunSights({ dimension: "sightRadius" }, e.cylinder, e.bore),
       ...(
         [
           "chamber1",
@@ -188,18 +289,16 @@ export function declareRevolver(
           kind: "socket",
           at: {
             part: "cylinder",
-            contact: "cylinder",
-            turn: { y: turned(k) },
-            reach: { z: e.chamber },
+            align: { z: "min" },
+            offset: chamberAt(k),
+            facing: { out: { x: 0, y: 0, z: -1 } },
           },
+          depth: e.cylinder,
         }),
       ),
     ],
     physics: {
-      mass:
-        rounds > 0
-          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
-          : { dimension: "mass" },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
       acoustic: "metal",
     },

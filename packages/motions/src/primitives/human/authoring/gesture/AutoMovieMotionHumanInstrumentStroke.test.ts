@@ -11,7 +11,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanInstrumentStroke,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionHumanVariation,
@@ -28,7 +28,9 @@ import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IM
 import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { toolCaseContact } from "../../../../executable/cases/internal/toolCaseContact";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 /** The bodies every played case runs on, by their fixture names. */
@@ -36,11 +38,7 @@ const BODIES = ["m-average", "f-small"] as const;
 
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke.test.ts",
-  line: 38,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanInstrumentStroke", () => {
   test("beatFigure meets each ictus on its beat with the holding hand's baton tip, high and inward where the figure says, for either hand and any body", (): void => {
@@ -107,6 +105,36 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
     keeps({ wider: [typeof slow === "number" && typeof quick === "number" ? slow > quick : [slow, quick], true] }, []);
   });
 
+  test("beatFigure lays its ictuses the stated size apart on any body, and refuses a figure past the arm", (): void => {
+    // The two ictuses lie one size apart sideways and one in height.
+    keeps({}, BODIES.flatMap((name) => [0.1, 0.2].map((size): playHumanOperand.IProps => ({
+      name: `instrument-beat-figure-size-${name}-${size * 100}`,
+      location,
+      performers: [{ subject: "a", body: name }],
+      props: [baton("right")],
+      ...figure("right", 90, { size }),
+      promises: [{
+        type: "travel", point: { type: "site", prop: "baton", site: "tip" }, from: "beat.1", to: "beat.2",
+        minimum: size * Math.SQRT2 - SITE, maximum: size * Math.SQRT2 + SITE,
+      }],
+    }))));
+    const far: IAutoMovieMotionFrameTarget = {
+      type: "offset", of: { type: "link", link: "chest" },
+      transform: { position: { x: 0, y: 0, z: 3 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    };
+    assert.match(playHumanOperand.refusals({
+      name: "instrument-beat-figure-past-the-arm", location, props: [baton("right")],
+      ...figure("right", 90, { frame: { left: far, right: far } }),
+    })[0] ?? "played", / reach /);
+  });
+
+  test("stickStroke returns in the seconds of its own raise and fall, and refuses a height past the arm", (): void => {
+    for (const name of BODIES) {
+      assert.deepEqual(drummed(name, "right", 0.1), [], name);
+      assert.notDeepEqual(drummed(name, "right", 3), [], name);
+    }
+  });
+
   test("bowHair draws the held bow's hair across the string by the hair it takes, for a down and an up bow and any body", (): void => {
     const bowSites = motionSession().model.product(bowModel(), { type: "affordances" });
     assert.ok(bowSites.success);
@@ -121,7 +149,7 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
         name: `instrument-bow-${name}-${direction}`,
         location,
         performers: [{ subject: "a", body: name }],
-        props: [violin(), bow()],
+        props: [violin(name), bow()],
         phases: BOWED,
         declare: () => [
           AutoMovieMotionHumanCustody.prepareCarry({ prop: "bow", sides: ["right"], start: "start", end: "end" }),
@@ -179,7 +207,11 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
                 location,
                 subject: drumModel,
                 frame: {
-                  position: { x: hand === "right" ? -0.15 : 0.15, y: 0.9 - headPoint.y, z: 0.45 },
+                  position: {
+                    x: (hand === "right" ? -1 : 1) * STAGE[name].drum.x,
+                    y: STAGE[name].drum.y - headPoint.y,
+                    z: STAGE[name].drum.z,
+                  },
                   rotation: AutoMovieGeometryQuaternion.identity(),
                 },
                 fixed: true,
@@ -198,6 +230,8 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
         }),
         promises: [
           { type: "order", instants: ["ready", "contact1", "recover"] },
+          lasts("start", "ready", 0.25), lasts("ready", "contact1", 0.15),
+          lasts("contact1", "recover", 0.15), lasts("recover", "end", 0.3),
           { type: "apart", a: face, b: head, during: { type: "at", instants: ["ready", "recover"] }, minimum: low - SITE, maximum: high + SITE },
           { type: "meet", a: face, b: head, during: { type: "at", instants: ["contact1"] } },
           { type: "contact", part: `${hand}Hand`, kind: "grip", with: "stick", open: true, during: { type: "at", instants: ["ready", "contact1", "recover"] } },
@@ -206,6 +240,54 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
     }))));
   });
 });
+
+/**
+ * One stroke of a held stick on a drum's head.
+ *
+ * @param height The raised height, metres.
+ * @returns The findings.
+ */
+function drummed(name: keyof typeof STAGE, hand: AutoMovieHumanSide, height: number): string[] {
+  const model = AutoMovieArchetypeSideDrum.create({ location, id: "drum" });
+  const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height, raise: 0.25, fall: 0.15 });
+  return playHumanOperand.feature({
+    name: `instrument-stick-raised-${name}-${hand}`,
+    location,
+    performers: [{ subject: "a", body: name }],
+    placement: {
+      model,
+      site: "head",
+      place: (head) => ({
+        props: [
+          AutoMovieMotionHumanObject.prop({
+            id: "drum", location, subject: model, fixed: true,
+            frame: {
+              position: { x: (hand === "right" ? -1 : 1) * STAGE[name].drum.x, y: STAGE[name].drum.y - head.y, z: STAGE[name].drum.z },
+              rotation: AutoMovieGeometryQuaternion.identity(),
+            },
+          }),
+          stick(hand),
+        ],
+      }),
+    },
+    composition: playHumanOperand.compose({
+      location, phases: stroke.clock,
+      declare: () => [
+        AutoMovieMotionHumanCustody.prepareCarry({ prop: "stick", sides: [hand], start: "start", end: "end" }),
+        stroke.operation,
+      ],
+    }),
+    // An absent rebound takes the fall's seconds and an absent recovery the raise's.
+    promises: [
+      lasts("contact1", "recover", 0.15), lasts("recover", "end", 0.25),
+      // The stick is back at its height as the recovery begins.
+      {
+        type: "apart", a: { type: "site", prop: "stick", site: "face" }, b: { type: "site", prop: "drum", site: "head" },
+        during: { type: "at", instants: ["recover"] }, minimum: height - SITE, maximum: height + SITE,
+      },
+    ],
+  });
+}
 
 /** Both hands. */
 const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
@@ -219,17 +301,17 @@ const ICTUSES: IAutoMovieMotionHumanInstrumentStroke.IBeatFigure["ictuses"] = [
   { inward: -0.5, up: 0 },
 ];
 
-/** Conducting frames in front of the left and right shoulders. */
+/** Conducting frames for the baton's tip, a forearm and a baton ahead of the shoulders. */
 const CONDUCT_FRAME: AutoMovieMotionHumanInstrumentStroke.IBeatFigure["frame"] = {
   left: {
     type: "offset",
     of: { type: "link", link: "chest" },
-    transform: { position: { x: 0.22, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    transform: { position: { x: 0.22, y: 0, z: 0.55 }, rotation: AutoMovieGeometryQuaternion.identity() },
   },
   right: {
     type: "offset",
     of: { type: "link", link: "chest" },
-    transform: { position: { x: -0.22, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    transform: { position: { x: -0.22, y: 0, z: 0.55 }, rotation: AutoMovieGeometryQuaternion.identity() },
   },
 };
 
@@ -247,14 +329,18 @@ const VARIED: IAutoMovieMotionHumanVariation.IRange = {
   novice: 0.12,
   elite: 0.2,
   unit: "m",
-  source: { type: "provisional", missing: "a case input, not a law" },
+  source: { type: "derived", formula: "the two ends that this case states", from: [] },
 };
 
 /** The drum's batter head. */
 const HEAD = { type: "site", entity: "drum", site: "head" } as const;
 
 /** A bar of the figure beaten with the baton held in a hand, at a tempo. */
-function figure(hand: AutoMovieHumanSide, bpm: number): Pick<playHumanOperand.IProps, "phases" | "declare"> {
+function figure(
+  hand: AutoMovieHumanSide,
+  bpm: number,
+  changed: Partial<Pick<AutoMovieMotionHumanInstrumentStroke.IBeatFigure, "size" | "frame">> = {},
+): Pick<playHumanOperand.IProps, "phases" | "declare"> {
   const { clock, operation } = AutoMovieMotionHumanInstrumentStroke.beatFigure({
     baton: "baton",
     ictuses: ICTUSES,
@@ -264,6 +350,7 @@ function figure(hand: AutoMovieHumanSide, bpm: number): Pick<playHumanOperand.IP
     size: 0.2,
     rise: 0.25,
     lead: 0.75,
+    ...changed,
   });
   return {
     phases: clock,
@@ -333,13 +420,19 @@ function held(
   };
 }
 
-/** A violin fixed at the chin. */
-function violin(): IAutoMovieMotionPerformance.IProp {
+/** Where the instruments stand for each body: under the chin, and a hand below the elbow clear of the hip. */
+const STAGE = {
+  "m-average": { violin: { x: 0.15, y: 1.42, z: 0.2 }, drum: { x: 0.15, y: 0.9, z: 0.45 } },
+  "f-small": { violin: { x: 0.13, y: 1.23, z: 0.18 }, drum: { x: 0.18, y: 0.8, z: 0.46 } },
+} as const;
+
+/** A violin fixed under the chin of a body. */
+function violin(body: keyof typeof STAGE): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "violin",
     location,
     subject: AutoMovieArchetypeViolin.create({ location, id: "violin", scroll: 0.09, mass: 0.45 }),
-    frame: { position: { x: 0.15, y: 1.42, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    frame: { position: STAGE[body].violin, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
   });
 }

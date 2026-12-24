@@ -1,0 +1,112 @@
+import type {
+  IAutoMovieModelProducts,
+  IAutoMovieRigAxis,
+  IAutoMovieRigFreedom,
+  IAutoMovieRigJoint,
+  IAutoMovieRigJointBall,
+  IAutoMovieRigLoose,
+} from "@automovie/interface";
+
+import type { IOpenRig } from "./IOpenRig";
+import type { IRigFinding } from "./IRigFinding";
+import { rigFinding } from "./rigFinding";
+
+/**
+ * Lay what a declaration states for its rig over what follows from its parts.
+ *
+ * Each stated member of a coordinate replaces the made one. Its range may become
+ * narrower and never wider, because the measured one stands at the joint. A site, an end,
+ * a material or a loose part replaces the made one of its id, and a joint that a stated
+ * loose part names leaves the made one. Everything else is added.
+ */
+export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["statedRig"], report: IRigFinding[]): IOpenRig {
+  if (stated === null) return made;
+  const { coordinates, sites, ends, materials, couplings, loose, ...others } = stated;
+  const swinging: ReadonlySet<string> = new Set((loose ?? []).flatMap((part) => part.type === "joints" ? part.joints : []));
+  const joints: Map<string, IAutoMovieRigJoint> = new Map((made.joints ?? []).map((joint) => [joint.id, joint]));
+  for (const [index, { coordinate, ...freedom }] of (coordinates ?? []).entries()) {
+    const segments: readonly (string | number)[] = ["entity", "rig", "coordinates", index];
+    const joint: IAutoMovieRigJoint | undefined = joints.get(coordinate.of);
+    const names: readonly string[] = joint === undefined ? [] : axesOf(joint);
+    const axis: string | undefined = coordinate.axis ?? (names.length === 1 ? names[0] : undefined);
+    if (joint === undefined || axis === undefined || !names.includes(axis)) {
+      report.push(rigFinding({
+        kind: "reference",
+        segments: [...segments, "coordinate"],
+        value: coordinate.axis === undefined ? coordinate.of : `${coordinate.of}.${coordinate.axis}`,
+        expected: joint === undefined ? "A joint of the model" : `One of the axes ${names.join(", ")}`,
+        reason: joint === undefined
+          ? `The model has no joint "${coordinate.of}" here.`
+          : `"${coordinate.of}" has no such coordinate that can move.`,
+        fix: "Name a coordinate that the model has, or leave the statement out under the same condition as its joint.",
+        feasible: { kind: "alternatives", values: joint === undefined ? [...joints.keys()] : names },
+      }));
+      continue;
+    }
+    const wide: IAutoMovieRigFreedom = freedomOf(joint, axis);
+    if (
+      freedom.range !== undefined && wide.range !== null &&
+      (freedom.range === null || freedom.range.least < wide.range.least || freedom.range.most > wide.range.most)
+    )
+      report.push(rigFinding({
+        kind: "range",
+        segments: [...segments, "range"],
+        value: freedom.range === null ? null : [freedom.range.least, freedom.range.most],
+        expected: `A range within ${wide.range.least} to ${wide.range.most}`,
+        reason: `The joint "${coordinate.of}" states its measured range itself, and this one is wider.`,
+        fix: "Narrow this range, or correct the measured one at the joint.",
+      }));
+    joints.set(joint.id, withFreedom(joint, axis, freedom));
+  }
+  return {
+    ...made,
+    ...others,
+    joints: [...joints.values()],
+    couplings: [...(made.couplings ?? []), ...(couplings ?? [])],
+    sites: replace(made.sites ?? [], sites ?? []),
+    ends: replace(made.ends, ends ?? []),
+    materials: replace(made.materials ?? [], materials ?? []),
+    ...(made.loose === undefined && loose === undefined
+      ? {}
+      : { loose: replace((made.loose ?? []).flatMap(rest), loose ?? []) }),
+  };
+
+  /** A made group of joints without those that a stated one names. */
+  function rest(part: IAutoMovieRigLoose): readonly IAutoMovieRigLoose[] {
+    if (part.type !== "joints") return [part];
+    const joints: readonly string[] = part.joints.filter((joint) => !swinging.has(joint));
+    return joints.length === 0 ? [] : [{ ...part, joints }];
+  }
+}
+
+function axesOf(joint: IAutoMovieRigJoint): readonly string[] {
+  return joint.motion.type === "ball" ? ["x", "y", "twist"] : joint.motion.axes.map((axis) => axis.id);
+}
+
+function freedomOf(joint: IAutoMovieRigJoint, axis: string): IAutoMovieRigFreedom {
+  return joint.motion.type === "ball"
+    ? joint.motion[axis as keyof Pick<IAutoMovieRigJointBall, "x" | "y" | "twist">]
+    : joint.motion.axes.find((one) => one.id === axis)!;
+}
+
+function withFreedom(joint: IAutoMovieRigJoint, axis: string, freedom: Partial<IAutoMovieRigFreedom>): IAutoMovieRigJoint {
+  return {
+    ...joint,
+    motion: joint.motion.type === "ball"
+      ? { ...joint.motion, [axis]: { ...freedomOf(joint, axis), ...freedom } }
+      : {
+        ...joint.motion,
+        axes: joint.motion.axes.map((one): IAutoMovieRigAxis => one.id === axis ? { ...one, ...freedom } : one),
+      },
+  };
+}
+
+/** Put each new member at the place of the old one of its id, or behind all. */
+function replace<Member extends Readonly<Record<"id", string>>>(
+  old: readonly Member[],
+  fresh: readonly Member[],
+): readonly Member[] {
+  const members: Map<string, Member> = new Map(old.map((member) => [member.id, member]));
+  for (const member of fresh) members.set(member.id, member);
+  return [...members.values()];
+}

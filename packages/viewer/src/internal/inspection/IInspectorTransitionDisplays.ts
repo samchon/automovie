@@ -1,3 +1,4 @@
+import type { IAutoMovieFilmColorLayer } from "@automovie/interface";
 import type { AutoMovieRenderTransitionDisplays } from "@automovie/render";
 import type * as THREE from "three";
 
@@ -15,10 +16,10 @@ export interface IInspectorTransitionDisplays<TRenderer> {
   /** Copy the canvas picture the last draw left into `slot`. */
   hold(renderer: TRenderer, slot: number): void;
 
-  /** Composite the held layers onto the canvas by their weights. */
+  /** Composite the held layers and plain colours onto the canvas by their weights. */
   composite(
     renderer: TRenderer,
-    layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+    layers: readonly (AutoMovieRenderTransitionDisplays.IHeldLayer | IAutoMovieFilmColorLayer)[],
     transparent: boolean,
   ): void;
 

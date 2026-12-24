@@ -40,9 +40,26 @@ it("uploads two subjects on one clock and disposes their projections", () => {
   assert.equal(scene.children.length,0);
 });
 
-it("refuses duplicate subjects and translucent coverage before sampling", () => {
+it("draws a garment in the whole material its finish states", () => {
+  const sheer: IAutoMovieGarmentLayer = layer("sheer");
+  sheer.finish.baseColor.a = 0.5;
+  const lined: IAutoMovieGarmentLayer = {
+    ...layer("lined"),
+    finish: { ...layer("lined").finish, doubleSided: false, opacity: 0.8,
+      sheen: { color: { r: 1, g: 0.5, b: 0, a: null, hex: null }, roughness: 0.4 },
+      normalTexture: "weave" },
+  };
+  const [first, second] = AutoMovieRenderGarment.prepare([sheer, lined])(0);
+  assert.equal(first!.material!.opacity, 0.5);
+  assert.equal(first!.material!.doubleSided, true);
+  assert.deepEqual(second!.material, {
+    name: null, emissive: null, baseColorTexture: null, ...lined.finish,
+  });
+});
+
+it("refuses duplicate subjects and a finish out of range before sampling", () => {
   const a = layer("same");
   assert.throws(() => AutoMovieRenderGarment.prepare([a, layer("same")]), /Invalid garment binding/);
-  a.finish.baseColor.a = 0.5;
-  assert.throws(() => AutoMovieRenderGarment.prepare([a]), /opaque garment finish/);
+  a.finish.baseColor.a = 1.5;
+  assert.throws(() => AutoMovieRenderGarment.prepare([a]), /Invalid garment finish/);
 });

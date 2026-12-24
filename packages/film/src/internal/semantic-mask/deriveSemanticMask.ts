@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IClaim } from "./IClaim";
-import type { IDeriveSemanticMaskSlots } from "./IDeriveSemanticMaskSlots";
 import { SEMANTIC_MASK_PROTOCOL } from "./SEMANTIC_MASK_PROTOCOL";
 import { SEMANTIC_MASK_VERSION } from "./SEMANTIC_MASK_VERSION";
 import { admitSemanticMaskCapacity } from "./admitSemanticMaskCapacity";
@@ -46,22 +45,21 @@ export function deriveSemanticMask(
       };
     claimed.add(claim.id);
   }
-  const capacity = admitSemanticMaskCapacity(claims.length);
+  const capacity = admitSemanticMaskCapacity(claims.length + [
+    ...(subject.instanceSets ?? []).map(({ count }): number => count),
+    ...(subject.formations ?? []).map(({ count, heroes }): number => count - heroes.length),
+  ].reduce((sum, members): number => sum + members, 0));
   if (!capacity.success) return capacity;
-  const slots: IDeriveSemanticMaskSlots = collectSlotClaims(
-    subject,
-    claims.length,
-  );
   const entries: IAutoMovieSemanticMaskEntry[] = allocate([
     ...claims,
-    ...slots.claims,
+    ...collectSlotClaims(subject),
   ]);
   const payload: Omit<IAutoMovieSemanticMask, "digest"> = {
     version: SEMANTIC_MASK_VERSION as IAutoMovieSemanticMask["version"],
     protocol: SEMANTIC_MASK_PROTOCOL as IAutoMovieSemanticMask["protocol"],
     background: "#000000",
     entries,
-    unaddressed: slots.unaddressed,
+    unaddressed: [],
   };
   return {
     success: true,

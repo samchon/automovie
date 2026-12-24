@@ -1,20 +1,16 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanBase as Base } from "../locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry as Entry } from "./AutoMovieMotionHumanEntry";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/navigation/AutoMovieMotionHumanEntry.test.ts",
-  line: 14,
-  column: 3,
-};
+const location = here();
 
 function performanceWith(require: IAutoMovieMotionHumanBase.IEntryRequirement): IAutoMovieMotionPerformance {
   return {

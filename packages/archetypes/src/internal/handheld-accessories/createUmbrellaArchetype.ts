@@ -45,7 +45,7 @@ export function createUmbrellaArchetype(
   params: AutoMovieArchetypeUmbrella.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeUmbrella.Affordance> {
-  const open: boolean = params.open === true;
+  const open: boolean = params.open;
   const form: Form = open ? declareCanopy() : declareFurled();
   const gripDiameter = { dimension: "gripDiameter" } as const;
   const fixed: Partial<Record<string, number>> = {};
@@ -83,7 +83,7 @@ export function createUmbrellaArchetype(
       },
       choices: {
         model: {
-          value: params.model ?? (seed === undefined ? "classic" : undefined),
+          value: params.model,
           options: {
             classic: {
               figures: open
@@ -189,6 +189,7 @@ function declareCanopy(): Form {
           height: UMBRELLA_CANOPY,
         },
         color: CLOTH,
+        // Authored, against the other parts: folded cloth beside the shaft.
         density: 0.1,
       },
     ],

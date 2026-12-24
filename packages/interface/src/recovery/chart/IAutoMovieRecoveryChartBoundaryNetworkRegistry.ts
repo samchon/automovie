@@ -80,12 +80,6 @@ export namespace IAutoMovieRecoveryChartBoundaryNetworkRegistry {
     pair: (a: string, b: string) => string;
 
     /**
-     * Canonical deterministic key for an undirected pair of numeric vertex
-     * indices.
-     */
-    indexed: (a: number, b: number) => string;
-
-    /**
      * Deterministic identity ordering used to orient shared edges; it does not
      * compare physical coordinates.
      */

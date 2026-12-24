@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderAnalysisOverlayObject } from "../../scene/inspection/IAutoMovieRenderAnalysisOverlayObject";
 import { analysisRampColor } from "../render-modes/analysisRampColor";
+import { markSceneHelper } from "../render-modes/markSceneHelper";
 import type { IBuildAnalysisOverlayObjectColor } from "./IBuildAnalysisOverlayObjectColor";
 import type { IBuildAnalysisOverlayObjectProps } from "./IBuildAnalysisOverlayObjectProps";
 import type { IBuildAnalysisOverlayObjectPropsDomain } from "./IBuildAnalysisOverlayObjectPropsDomain";
@@ -18,7 +19,8 @@ import type { IBuildAnalysisOverlayObjectPropsDomain } from "./IBuildAnalysisOve
  * recomputed, so a run without a drawable field is refused rather than drawn.
  * The ramp spans the drawn samples unless the caller pins a domain, so two
  * instants of one study can share one scale. A field whose values are all
- * equal is drawn at the middle of the ramp.
+ * equal is drawn at the middle of the ramp. A point keeps its size in pixels at
+ * every distance unless the caller states one in metres.
  *
  * @param props The run, the metric key, and the optional point size, ramp
  *   domain and borrowed material.
@@ -55,7 +57,7 @@ export function buildAnalysisOverlay(
     throw new Error(
       `analysis run "${run.id}" measured "${props.metric}" but recorded no spatial samples of it, so there is no field to draw`,
     );
-  const size: number = props.size ?? 0.1;
+  const size: number = props.size ?? DEFAULT_POINT_PIXELS;
   if (size <= 0)
     throw new Error(
       `an analysis overlay point size must be above zero, but was ${size}`,
@@ -106,7 +108,7 @@ export function buildAnalysisOverlay(
     new THREE.PointsMaterial({
       size,
       vertexColors: true,
-      sizeAttenuation: true,
+      sizeAttenuation: props.size !== undefined,
     });
   const object: THREE.Points<
     THREE.BufferGeometry<
@@ -116,6 +118,7 @@ export function buildAnalysisOverlay(
     THREE.PointsMaterial,
     THREE.Object3DEventMap
   > = new THREE.Points(geometry, material);
+  markSceneHelper(object);
   object.name = `analysis:${run.id}:${props.metric}`;
   object.userData.autoMovieAnalysis = {
     run: run.id,
@@ -137,3 +140,6 @@ export function buildAnalysisOverlay(
     range: (): IBuildAnalysisOverlayObjectPropsDomain => ({ min, max }),
   };
 }
+
+/** Width in pixels of a point whose size the caller leaves open. */
+const DEFAULT_POINT_PIXELS: number = 6;

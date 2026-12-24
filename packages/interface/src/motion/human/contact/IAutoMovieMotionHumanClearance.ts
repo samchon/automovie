@@ -5,7 +5,12 @@ import type { IAutoMovieMotionHumanClearanceObstacles } from "./IAutoMovieMotion
 import type { IAutoMovieMotionHumanClearanceOwn } from "./IAutoMovieMotionHumanClearanceOwn";
 import type { IAutoMovieMotionHumanClearancePerformer } from "./IAutoMovieMotionHumanClearancePerformer";
 
-/** What body parts must not pass through, and how far they are from it. */
+/**
+ * What body parts must not pass through, and how far they are from it.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export namespace IAutoMovieMotionHumanClearance {
   /** What a part must clear: its own body, any entity, another performer, or the scene's obstacles. */
   export type ISubject =

@@ -4,8 +4,8 @@ import type { IAutoMovieHalfSpacePlane } from "./IAutoMovieHalfSpacePlane";
  * A convex cell represented by intersecting half-spaces, meant to be bounded.
  *
  * A logical space's volume is the union of its cells. Validation requires at
- * least four planes, finite components/offsets and finite computed normal
- * lengths above 1e-12, but does not prove boundedness, nonemptiness or positive
+ * least four planes, finite components/offsets and normals
+ * that can be normalized, but does not prove boundedness, nonemptiness or positive
  * volume. Convex-cell vertex enumeration collects
  * retained triple intersections rather than proving closure: an unbounded cell
  * can have no corners or an incomplete finite corner set, which can understate

@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryEventCurveArc,
 } from "@automovie/interface";
 
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 import { readRecoveryEventCurveControls } from "./readRecoveryEventCurveControls";
 
@@ -17,7 +18,11 @@ export function evaluateRecoveryEventCurve(
     (u: number, i: number): boolean =>
       i + 1 < q.length && t >= u && t <= q[i + 1]!,
   );
-  if (index < 0) throw new Error("Parameter is outside the declared arc");
+  if (index < 0)
+    throw new RecoveryRefusal(
+      "invalid-input",
+      "Parameter is outside the declared arc",
+    );
   const local: number =
     t === q[index]
       ? 0

@@ -8,6 +8,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * body beside the frame's middle, halfway between the saddle and the bars. The
  * bicycle's trajectory owns its path, speed, stops and wheel roll; the athlete
  * keeps that station beside it and steps with it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBikeGuide {
   /** Subject id of the bicycle. */

@@ -38,6 +38,16 @@ export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = wo
     soles[side] = points;
     return points;
   }
+  /** The vertices of the foot itself, which give its sole the breadth the sockets on its midline lack. */
+  function foot(side: "Left" | "Right"): Vector[] {
+    const bone = side === "Left" ? "leftFoot" : "rightFoot";
+    const carrier = joints.get(bone);
+    const segment = (rig?.segments ?? rig?.geometry ?? rig?.profile)?.segments.find((item) => item.bone === bone);
+    if (!carrier || !segment) return [];
+    const world = Rigid.prepareCompose(carrier);
+    return segment.shapes.flatMap((shape) => shape.kind === "hull"
+      ? shape.points.map(Rigid.preparePoint(world(shape.transform))) : []);
+  }
   function flexion(a: string, b: string, c: string): number | null {
     const first = point(a), middle = point(b), last = point(c);
     if (!first || !middle || !last) return null;
@@ -78,5 +88,5 @@ export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = wo
     const invMass = 1 / profile.mass;
     return { x: sx * invMass, y: sy * invMass, z: sz * invMass };
   }
-  return { joints, point, site, sockets, flexion, trunk, pitch, centre };
+  return { joints, point, site, sockets, foot, flexion, trunk, pitch, centre };
 }

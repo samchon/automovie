@@ -11,4 +11,5 @@ export const PET_BOWL_BANDS: Readonly<
 > = {
   bowl: {},
   foodScoop: {},
+  foodBag: {},
 };

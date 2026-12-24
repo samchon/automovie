@@ -2,6 +2,9 @@
  * The independent right-foot damper pedal performance of a seated pianist. The
  * pianoPedal law admits the fixed articulated piano, the seated supports, the
  * timed strokes and the foot's reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPianoPedal {
   /**

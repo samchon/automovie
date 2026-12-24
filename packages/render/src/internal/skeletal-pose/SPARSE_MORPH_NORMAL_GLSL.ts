@@ -10,7 +10,7 @@ if ( automovieMorphHasNorm != 0 ) {
 	vec3 automovieMorphNormDelta = vec3( 0.0 );
 	for ( int automovieMorphNormEntry = automovieMorphNormStart; automovieMorphNormEntry < automovieMorphNormEnd; ++ automovieMorphNormEntry ) {
 		vec4 automovieMorphNormData = automovieFetchMorphDelta( automovieMorphNormEntries, automovieMorphNormEntrySize, automovieMorphNormEntry );
-		float automovieMorphNormWeight = automovieReadMorphInfluence( int( automovieMorphNormData.w + 0.5 ) );
+		float automovieMorphNormWeight = automovieReadMorphInfluence( automovieReadMorphNormTarget( automovieMorphNormData.w ) );
 		if ( automovieMorphNormWeight != 0.0 ) {
 			automovieMorphNormDelta += automovieMorphNormData.xyz * automovieMorphNormWeight;
 		}

@@ -3,7 +3,7 @@ import type { IAutoMovieDecodedFrame } from "../capture/IAutoMovieDecodedFrame";
 /**
  * A decoded stream admitted against exact half-open frame intervals.
  * AutoMovieRenderDelivery.auditDecodedFrames uses positive rational time-base ticks and BigInt
- * cross products to establish frame i covers [i/fps, (i+1)/fps); repeatedImages
+ * cross products to establish frame i covers [i/fps, (i+1)/fps) to the nearest tick; repeatedImages
  * lists later indices of adjacent equal MD5 values, without judging motion
  * quality.
  */

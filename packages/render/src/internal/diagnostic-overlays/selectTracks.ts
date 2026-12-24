@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import type { ITrack } from "./ITrack";
-import { MAXIMUM_TRACKS } from "./MAXIMUM_TRACKS";
 
 /** Resolve the shallowest match of each pattern and share overlapping paths. */
 export function selectTracks(
@@ -41,10 +40,6 @@ export function selectTracks(
           previous: undefined,
           segments: [],
         });
-      if (selected.size > MAXIMUM_TRACKS)
-        throw new Error(
-          "A trail can select at most " + MAXIMUM_TRACKS + " scene paths",
-        );
     }
     if (!matches)
       throw new Error('Trail pattern "' + pattern + '" matches no object');

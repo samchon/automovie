@@ -37,6 +37,7 @@ export function prepareGltfBatch(
   interruption: () => IAutoMovieExportError | null,
   defer: (evaluate: () => void) => void,
   retain: (plan: IAutoMovieFilmDeliveryPlan, identities: IDeliveryDocument[]) => void,
+  names: "source" | "none",
 ): IGltfBatch<IGltfAsset> {
   const request: IAutoMovieExportRequest = report.request;
   const identities: IDeliveryDocument[] = [];
@@ -46,6 +47,7 @@ export function prepareGltfBatch(
     report.capture!.production!.segments.length > 1;
   const evaluation: IGltfEvaluation = {
     editorial: request.type === "production",
+    names,
     interruption,
     bakes: [],
     defaults: [],
@@ -66,7 +68,7 @@ export function prepareGltfBatch(
       evaluation,
     );
     documents.push({ prefix: "", value });
-    identify(value, evaluation.targets[0]?.bindings[0]?.entryId ?? (request.type === "model" ? request.model : request.scene), 0);
+    identify(value, evaluation.targets[0]?.tracks[0]?.binding.entryId ?? (request.type === "model" ? request.model : request.scene), 0);
     evaluate(() => {});
     for (const [id, bind] of resources) pending.set(id, [bind]);
     return { documents };
@@ -218,10 +220,9 @@ export function prepareGltfBatch(
       if (group) group.push(bind);
       else pending.set(id, [bind]);
     }
-    const camera: string | null = findings.find((
-      item: IAutoMovieExportOutcome,
-    ): boolean =>
-      item.feature === "camera" && item.source[3] === binding.camera)?.destination?.pointer ?? null;
+    const camera: string | null = binding.camera === null
+      ? null
+      : value.cameraNodes.get(binding.camera) ?? null;
     collect.push((): void => {
       for (const item of findings) {
         const destination: IAutoMovieExportOutcome.IDestination | null = item.destination;
@@ -366,7 +367,7 @@ export function prepareGltfBatch(
         clips, release: () => generation.release(),
       },
       influences: evaluation.influences.map(({ study }) => study),
-      bindings: evaluation.targets.flatMap((target) => target.bindings),
+      bindings: evaluation.targets.flatMap(({ tracks }) => tracks.map(({ binding }) => binding)),
       resources: documents.flatMap(({ value }, i) => staticResources(value, identities[i]!)),
     });
     if (result.success) retain(result.value, identities);

@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionOutlineJet,
-  IAutoMovieViewHermite,
-  IAutoMovieViewPart,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { create } from "./create";
+import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 /** Two knots one unit apart at 0.5, the first carrying `jet`. */
 function pair(

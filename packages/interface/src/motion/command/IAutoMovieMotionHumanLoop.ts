@@ -3,6 +3,10 @@ import type { IAutoMovieMotionRootPolicy } from "./IAutoMovieMotionRootPolicy";
 /**
  * Repeat a whole action, as an idle, a groove or a pacing loop does. To repeat
  * only a range of its phases, use the binding's `cycle`.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanLoop {
   /**
@@ -17,9 +21,9 @@ export interface IAutoMovieMotionHumanLoop {
   /**
    * How the end of a pass meets the start of the next. `spread` distributes what
    * is left between the two poses over the whole pass, so angle and rate meet at
-   * the seam while planted feet stay where they are. It is refused where a joint
-   * would leave its range or a foot would enter the floor. `none` leaves the
-   * poses as authored.
+   * the seam while planted feet stay where they are. The body then keeps its
+   * joint ranges and stays out of the floor by the laws of any other motion.
+   * `none` leaves the poses as authored.
    */
   readonly closure: "spread" | "none";
 

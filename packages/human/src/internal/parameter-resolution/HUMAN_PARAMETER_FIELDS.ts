@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
+import { readHumanHairDesign } from "../hair-style/readHumanHairDesign";
+import { HUMAN_PARAMETER_DENTITION } from "./HUMAN_PARAMETER_DENTITION";
 import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
+import { HUMAN_PARAMETER_SKIN_MARK } from "./HUMAN_PARAMETER_SKIN_MARK";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
@@ -117,6 +120,8 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       lowerLipProtrusion: { type: "range", min: -10, max: 20, optional: true },
       bitragionBreadth: { type: "range", min: 90, max: 200, optional: true },
       nasalBridgeLength: { type: "range", min: 20, max: 80, optional: true },
+      exocanthionBelowNasion: { type: "range", min: -10, max: 30, optional: true },
+      interpupillaryDistance: { type: "range", min: 40, max: 90, optional: true },
       tragionTopOfHead: { type: "range", min: 80, max: 180, optional: true },
       upperFacialHeight: { type: "range", min: 40, max: 120, optional: true },
       upperLipHeight: { type: "range", min: 8, max: 40, optional: true },
@@ -129,6 +134,15 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
             palpebralFissureLength: { type: "range", min: 10, max: 50 },
             palpebralFissureHeight: { type: "range", min: 3, max: 20 },
           }),
+          eyeGlobe: {
+            type: "group", optional: true, fields: {
+              diameter: { type: "range", min: 15, max: 32, optional: true },
+              axialLength: { type: "range", min: 15, max: 36, optional: true },
+              cornealRadius: { type: "range", min: 5, max: 12, optional: true },
+              irisDiameter: { type: "range", min: 7, max: 16, optional: true },
+              pupilDiameter: { type: "range", min: 1, max: 9, optional: true },
+            },
+          },
           intercanthalWidth: { type: "range", min: 10, max: 60 },
           nose: {
             type: "group", fields: {
@@ -142,6 +156,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               width: { type: "range", min: 15, max: 90 },
               upperVermilionHeight: { type: "range", min: 1, max: 25 },
               lowerVermilionHeight: { type: "range", min: 1, max: 25 },
+              dentition: { type: "group", optional: true, fields: HUMAN_PARAMETER_DENTITION },
             },
           },
         },
@@ -170,6 +185,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           handBreadth: { type: "range", min: 20, max: 160 },
           palmLength: { type: "range", min: 20, max: 200 },
           thumbLength: { type: "range", min: 10, max: 150 },
+          indexFingerLength: { type: "range", min: 10, max: 160, optional: true },
+          ringFingerLength: { type: "range", min: 10, max: 160, optional: true },
+          littleFingerLength: { type: "range", min: 10, max: 160, optional: true },
         }), optional: true,
       },
       feet: {
@@ -204,12 +222,23 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               density: { type: "range", min: 0, max: 10 }, diameterMm: { type: "range", min: 3, max: 10 }, severity: { type: "range", min: 0, max: 1 },
             },
           },
+          marks: {
+            type: "group", optional: true, fields: {
+              freckle: HUMAN_PARAMETER_SKIN_MARK, lentigo: HUMAN_PARAMETER_SKIN_MARK, mole: HUMAN_PARAMETER_SKIN_MARK,
+              blemish: HUMAN_PARAMETER_SKIN_MARK, scar: HUMAN_PARAMETER_SKIN_MARK, angioma: HUMAN_PARAMETER_SKIN_MARK,
+              cafeAuLait: HUMAN_PARAMETER_SKIN_MARK, portWine: HUMAN_PARAMETER_SKIN_MARK, vitiligo: HUMAN_PARAMETER_SKIN_MARK,
+              melasma: HUMAN_PARAMETER_SKIN_MARK, mottling: HUMAN_PARAMETER_SKIN_MARK,
+            },
+          },
+          flush: { type: "range", min: 0, max: 1, optional: true },
+          eyeShade: { type: "range", min: 0, max: 1, optional: true },
+          pores: { type: "range", min: 0, max: 1, optional: true },
         },
       },
       hair: {
         type: "group", fields: {
           style: {
-            type: "choice", values: { crop: true, short: true, bob: true },
+            type: "variant", values: { crop: true, short: true, bob: true }, read: readHumanHairDesign,
           },
           color: HUMAN_PARAMETER_HAIR_COLOR,
           length: { type: "range", min: 0, max: 1500 },
@@ -219,6 +248,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           hairline: {
             type: "choice", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true },
           },
+          density: { type: "range", min: 10, max: 400, optional: true },
+          lift: { type: "range", min: 0, max: 40, optional: true },
+          recession: { type: "range", min: -20, max: 60, optional: true },
         },
       },
       browPair: humanParameterPair({

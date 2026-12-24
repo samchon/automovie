@@ -3,7 +3,12 @@ import type { IAutoMovieMotionContactFreedom } from "../../../contact/IAutoMovie
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanGymnastics } from "../activity/IAutoMovieMotionHumanGymnastics";
 
-/** A hammer thrower's heel-ball turns with a held or mimed handle. */
+/**
+ * A hammer thrower's heel-ball turns with a held or mimed handle.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanHammerTurn {
   /** The lead foot that turns from its heel to its ball. */
   pivot: AutoMovieHumanSide;

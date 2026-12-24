@@ -62,6 +62,16 @@ export namespace AutoMovieArchetypeDragged {
    * across it (a log's diameter, a plough's share width), `height` of the
    * coupling or the frame, sledge `bedLength`, a plough's `handleHeight` and `handleSpread`, and
    * `mass` in kilograms.
+   *
+   * What the load is built of, each of them authored until its author states it:
+   *
+   * - Of a plough: `shareLength` and `shareDepth`, how long and thick its share
+   *   is; `mouldboardLength` and `mouldboardHeight`; `beamRise`, the height at
+   *   which the beam and the handles meet the standard; `beamDiameter` and
+   *   `handleDiameter`.
+   * - Of a harrow: `barWidth` and `barHeight`, the section of its frame's bars,
+   *   and `tineDiameter`.
+   * - Of a sledge: `runnerWidth` and `runnerHeight`, and `bedThickness`.
    */
   export type Dimension =
     | "length"
@@ -70,7 +80,45 @@ export namespace AutoMovieArchetypeDragged {
     | "height"
     | "handleHeight"
     | "handleSpread"
+    | PloughDimension
+    | HarrowDimension
+    | SledgeDimension
     | "mass";
+
+  /** What a plough is built of, metres. */
+  export type PloughDimension =
+    | "shareLength"
+    | "shareDepth"
+    | "mouldboardLength"
+    | "mouldboardHeight"
+    | "beamRise"
+    | "beamDiameter"
+    | "handleDiameter";
+
+  /** What a harrow is built of, metres. */
+  export type HarrowDimension = "barWidth" | "barHeight" | "tineDiameter";
+
+  /** What a sledge is built of, metres. */
+  export type SledgeDimension = "runnerWidth" | "runnerHeight" | "bedThickness";
+
+  /** How many tines a harrow has. */
+  export interface ITines {
+    /**
+     * Bars along the harrow, each with its own tines.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    bars: number;
+
+    /**
+     * Tines in each bar.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    each: number;
+  }
 
   /** Every dimension, in declaration order. */
   export const DIMENSIONS: readonly Dimension[] = DRAGGED_DIMENSIONS;
@@ -84,9 +132,22 @@ export namespace AutoMovieArchetypeDragged {
     width: number;
   } & (
     | { kind: "log" }
-    | { kind: "harrow"; height: number }
-    | { kind: "sledge"; height: number; bedLength: number }
-    | { kind: "plough"; height: number; handleHeight: number; handleSpread: number }
+    | ({
+        kind: "harrow";
+        height: number;
+
+        /** The harrow's tines; five bars of four when absent. */
+        tines?: ITines;
+      } & Partial<Record<HarrowDimension, number>>)
+    | ({ kind: "sledge"; height: number; bedLength: number } & Partial<
+        Record<SledgeDimension, number>
+      >)
+    | ({
+        kind: "plough";
+        height: number;
+        handleHeight: number;
+        handleSpread: number;
+      } & Partial<Record<PloughDimension, number>>)
   );
 
   /** Each dimension's unit. */

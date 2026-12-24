@@ -12,6 +12,9 @@
  * `CYCLE` seconds unless `seconds` and `cycles` fix it. The circle's radius and
  * the cycle's length are provisional staging values, since no measurement of
  * the drill was read.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanChiSau {
   /** Parameters. */

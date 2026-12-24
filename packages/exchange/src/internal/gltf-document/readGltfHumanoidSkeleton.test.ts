@@ -23,7 +23,7 @@ test("keeps the first slot claimant and folds only helpers below the mapped root
     .createNode("helper")
     .setTranslation([1, 0, 0])
     .setRotation([0, 0, 1, 0]);
-  const spine: Node = document.createNode("spine_01").setTranslation([2, 0, 0]);
+  const spine: Node = document.createNode("Spine").setTranslation([2, 0, 0]);
   const later: Node = document.createNode("Spine").setTranslation([99, 0, 0]);
   armature.addChild(hips);
   hips.addChild(helper).addChild(later);
@@ -162,9 +162,9 @@ test("refuses revisiting an unmapped ancestor and maps its acyclic twin", (): vo
 void test("maps an imported spine chain and arm to their nearest mapped parents", (): void => {
   const document: Document = new Document();
   const hips: Node = document.createNode("pelvis");
-  const spine: Node = document.createNode("spine_01");
-  const chest: Node = document.createNode("spine_02");
-  const upper: Node = document.createNode("spine_03");
+  const spine: Node = document.createNode("Spine");
+  const chest: Node = document.createNode("Spine1");
+  const upper: Node = document.createNode("Spine2");
   const helper: Node = document.createNode("extra brace");
   const arm: Node = document.createNode("mixamorig:Left-arm");
   const inherited: Node = document.createNode("constructor");

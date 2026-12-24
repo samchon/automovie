@@ -7,14 +7,17 @@ import type {
 import type { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/AutoMoviePhysicsGarmentFabric";
 import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
+import { GARMENT_STITCH } from "../garment-newton/GARMENT_STITCH";
 import type { IGarmentLoad } from "../garment-newton/IGarmentLoad";
 import type { IGarmentPin } from "../garment-newton/IGarmentPin";
 import type { IGarmentTerm } from "../garment-newton/IGarmentTerm";
+import { listGarmentTies } from "../garment-newton/listGarmentTies";
 import { pinGarmentParticles } from "../garment-newton/pinGarmentParticles";
 import { prepareGarmentIncrement } from "../garment-newton/prepareGarmentIncrement";
 import { prepareGarmentRelaxation } from "../garment-newton/prepareGarmentRelaxation";
 import { prepareGarmentSystem } from "../garment-newton/prepareGarmentSystem";
 import { resistGarmentSliding } from "../garment-newton/resistGarmentSliding";
+import { tieGarmentParticles } from "../garment-newton/tieGarmentParticles";
 import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { measureGarmentEdges } from "../garment-wear/measureGarmentEdges";
 
@@ -39,6 +42,8 @@ export function prepareGarmentMotion(props: {
   topology: IAutoMovieGarmentTopology;
   potential: Fabric.IPotential;
   fabric: IAutoMovieGarmentSupport["fabric"];
+  /** Ids of the closures that stay shut. */
+  fastened?: readonly string[];
   /** Cloth positions clear of every surface. */
   start: Float64Array;
   /** The surfaces at the start. */
@@ -63,7 +68,11 @@ export function prepareGarmentMotion(props: {
     /** Forget the velocities at both ends, as a cloth led to rest does. */
     resting?: boolean;
     terms?: readonly IGarmentTerm[];
-  }) => ReturnType<ReturnType<typeof prepareGarmentRelaxation>["solve"]>;
+  }) => ReturnType<ReturnType<typeof prepareGarmentRelaxation>["solve"]> & {
+    /** Largest tensile strain of a face at the end of the step, and the one that the cloth may reach. */
+    strain: number;
+    stretch: number;
+  };
 } {
   const { topology, potential, fabric, surfaces, gravity, friction, interval, steps } = props;
   const { masses } = topology;
@@ -86,13 +95,14 @@ export function prepareGarmentMotion(props: {
   const system = prepareGarmentSystem(still);
   const increment = prepareGarmentIncrement({ potential, cloth, masses, still, interval, add: system.add });
   const relaxation = prepareGarmentRelaxation({
-    increment, system, contacts, potential, still, activation: GARMENT_ACTIVATION, interval,
+    increment, system, contacts, potential, masses, still, activation: GARMENT_ACTIVATION, interval,
   });
   const { goal } = relaxation;
   const velocities: Float64Array = new Float64Array(size);
   const before: Float64Array = new Float64Array(size);
   let pins: readonly IGarmentPin[] = [];
   const pin = pinGarmentParticles(cloth, masses, () => pins);
+  const tie = tieGarmentParticles(cloth, listGarmentTies(topology, props.fastened), (): number => square * GARMENT_STITCH);
   const slide = resistGarmentSliding({ positions: contacts.positions, count, interval });
   return {
     positions: cloth,
@@ -110,7 +120,7 @@ export function prepareGarmentMotion(props: {
         free[i + 2] = cloth[i + 2]! + interval * velocities[i + 2]! + square * gravity.z;
       }
       slide.begin(relaxation.loads(), goal, friction);
-      const all: readonly IGarmentTerm[] = [pin, slide, ...terms];
+      const all: readonly IGarmentTerm[] = [pin, slide, tie, ...terms];
       const settles = (from: Float64Array, to: Float64Array, balanced: boolean): boolean => {
         if (!balanced) return false;
         let way: number = 0;
@@ -127,16 +137,22 @@ export function prepareGarmentMotion(props: {
         });
       };
       let result = relaxation.solve(all, settles, steps);
+      let strain: number = Math.max(...potential.tension(cloth));
       while (result.done) {
         potential.hold(cloth);
-        if (Math.max(...potential.tension(cloth)) <= potential.stretch) break;
+        if (strain <= potential.stretch) break;
         // The limit has given too little so far.
-        const next: typeof result = relaxation.solve(all, settles, steps - result.iterations);
-        result = { ...next, iterations: result.iterations + next.iterations };
+        const left: number = steps - result.iterations;
+        if (left === 0) result = { ...result, done: false };
+        else {
+          const next: typeof result = relaxation.solve(all, settles, left);
+          result = { ...next, iterations: result.iterations + next.iterations };
+          strain = Math.max(...potential.tension(cloth));
+        }
       }
       for (let i: number = 0; i < size; ++i)
         velocities[i] = resting ? 0 : (cloth[i]! - before[i]!) / interval;
-      return result;
+      return { ...result, strain, stretch: potential.stretch };
     },
   };
 }

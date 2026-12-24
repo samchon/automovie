@@ -18,7 +18,7 @@ Check success even when a pose comes back. A refused articulation can return the
 
 Declare the subject ID, model and initial placement. Mount the same compiled model in the renderer and apply the sampled prop placement.
 
-Keep the original model's controls available. Verify that the moving part and its contact stay together so the hand follows a sliding drawer's pull.
+Keep the original model's controls available. Verify that the moving part and its contact stay together, so that whatever grips a sliding drawer follows its pull.
 
 [Measure](inspection.md#measures) clearance and contact through the full travel. Seek into the hold and back to the start. Compare the visible contacts with continuous playback.
 

@@ -1,22 +1,45 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
-import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { rodPart } from "../device-parts/rodPart";
+import { roundPart } from "../device-parts/roundPart";
+import { sprungClamp } from "../device-parts/sprungClamp";
+import { CAMERA_STAND_BUILD } from "./CAMERA_STAND_BUILD";
 import { CAMERA_STAND_UNITS } from "./CAMERA_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeCameraStand.Dimension;
 
-/** Head travel, degrees; authored, not measured. */
-const PAN = 180;
-const TILT_UP = 45;
-const TILT_DOWN = 60;
+const COMMON = [
+  "spread",
+  "hubHeight",
+  "legDiameter",
+  "columnDiameter",
+  "columnHeight",
+  "columnTravel",
+  "overlap",
+  "plateWidth",
+  "plateDepth",
+  "plateThickness",
+  "clampHeight",
+  "clampTravel",
+  "switchDiameter",
+  "switchTravel",
+  "panTravel",
+  "tiltDown",
+  "tiltUp",
+  "mass",
+] as const;
 
 /**
- * A telescoping tripod with a phone or camera plate on a pan and tilt head,
- * facing `+Z`, optionally ringed by a light.
+ * A telescoping tripod with a sprung clamp for a phone or small camera on a pan
+ * and tilt head, facing `+Z`. The ring light stands on the same head, the clamp
+ * on a post in its middle.
  */
 export function createCameraStandArchetype(
   params: AutoMovieArchetypeCameraStand.IParams,
@@ -25,148 +48,260 @@ export function createCameraStandArchetype(
   AutoMovieArchetypeCameraStand.Affordance,
   Dimension
 > {
-  const spread = { dimension: "spread" } as const;
-  const hubHeight = { dimension: "hubHeight" } as const;
-  const legDiameter = { dimension: "legDiameter" } as const;
-  const columnDiameter = { dimension: "columnDiameter" } as const;
-  const columnHeight = { dimension: "columnHeight" } as const;
-  const columnTravel = { dimension: "columnTravel" } as const;
-  const overlap = { dimension: "overlap" } as const;
-  const plateWidth = { dimension: "plateWidth" } as const;
-  const plateDepth = { dimension: "plateDepth" } as const;
-  const plateThickness = { dimension: "plateThickness" } as const;
-  const switchDiameter = { dimension: "switchDiameter" } as const;
-  const switchTravel = { dimension: "switchTravel" } as const;
-  const ringDiameter = { dimension: "ringDiameter" } as const;
-  const ringThickness = { dimension: "ringThickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const common = [
-    "spread",
-    "hubHeight",
-    "legDiameter",
-    "columnDiameter",
-    "columnHeight",
-    "columnTravel",
-    "overlap",
-    "plateWidth",
-    "plateDepth",
-    "plateThickness",
-    "switchDiameter",
-    "switchTravel",
-    "mass",
-  ] as const;
+  const hubHeight = quantity<Dimension>("hubHeight");
+  const legDiameter = quantity<Dimension>("legDiameter");
+  const columnDiameter = quantity<Dimension>("columnDiameter");
+  const columnHeight = quantity<Dimension>("columnHeight");
+  const overlap = quantity<Dimension>("overlap");
+  const plateThickness = quantity<Dimension>("plateThickness");
+  const clampHeight = quantity<Dimension>("clampHeight");
+  const clampTravel = quantity<Dimension>("clampTravel");
+  const switchDiameter = quantity<Dimension>("switchDiameter");
+  const ringDiameter = quantity<Dimension>("ringDiameter");
+  const ringThickness = quantity<Dimension>("ringThickness");
   const ringed = params.kind === "ringLightStand";
-  const draw = authoredKindDraw<Dimension, AutoMovieArchetypeCameraStand.Kind>(
-    "cameraStand",
-    CAMERA_STAND_UNITS,
-    { tripod: common, ringLightStand: [...common, "ringDiameter", "ringThickness"] },
-    params.kind,
-    params,
-    seed,
-    [
-      {
-        terms: { columnHeight: 1, overlap: -2, hubHeight: -1 },
-        minimum: 0,
-        reason: "The sleeve keeps its overlap above the hub.",
-      },
-      {
-        terms: { columnTravel: -1, overlap: 1 },
-        minimum: 0,
-        reason: "The raised column keeps its overlap in the sleeve.",
-      },
-    ],
+
+  const build = { ...CAMERA_STAND_BUILD, ...params.build };
+  const { leg } = build;
+  const sleeveRadius = scaled(build.sleeve / 2, columnDiameter);
+  const bore = scaled(build.bore / 2, columnDiameter);
+  const pivot = scaled(leg.pivot, columnDiameter);
+  const rodRadius = scaled(leg.rod / 2, legDiameter);
+  /** A share of the way down a leg, from its pivot to the middle of its foot. */
+  const down = (share: number) => ({
+    part: null,
+    offset: {
+      y: sum(scaled(1 - share, hubHeight), scaled(share, rodRadius)),
+      z: sum(
+        scaled(1 - share, pivot),
+        scaled(share / 2, quantity<Dimension>("spread")),
+      ),
+    },
+  });
+  const collarY = difference(columnHeight, overlap);
+  const headTop = { part: "head", align: { y: "max" } } as const;
+  const clamp = sprungClamp<Dimension>(
+    {
+      width: quantity<Dimension>("plateWidth"),
+      depth: quantity<Dimension>("plateDepth"),
+      thickness: plateThickness,
+      opening: clampHeight,
+      travel: clampTravel,
+    },
+    // Half the phone stands under the ring's middle.
+    ringed
+      ? { part: "ring", offset: { z: scaled(0.5, clampHeight) }, turn: { x: -90 } }
+      : headTop,
+    build.clampColor,
+    ringed ? "max" : "min",
   );
-  const headY = add(columnHeight, mul(0.5, columnDiameter));
-  const plateTop = add(headY, plateThickness);
-  const collarY = sub(columnHeight, overlap);
+  const upright = {
+    out: { x: 0, y: 0, z: 1 },
+    along: { x: 0, y: 1, z: 0 },
+  } as const;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "cameraStand",
     name: ringed ? "ring light stand" : "camera tripod",
-    draw,
+    draw: authoredKindDraw<Dimension, AutoMovieArchetypeCameraStand.Kind>(
+      "cameraStand",
+      CAMERA_STAND_UNITS,
+      {
+        tripod: COMMON,
+        ringLightStand: [...COMMON, "ringDiameter", "ringThickness"],
+      },
+      params.kind,
+      params,
+      seed,
+      [
+        {
+          terms: {
+            columnHeight: 1,
+            overlap: -2,
+            switchDiameter: -1.5,
+            hubHeight: -1,
+          },
+          minimum: 0,
+          reason: "The sleeve has room above the hub for its grip and switch.",
+        },
+        {
+          terms: { overlap: 1, columnTravel: -1 },
+          minimum: 0,
+          reason: "The raised column stays in its sleeve.",
+        },
+        {
+          terms: { switchDiameter: build.knob, switchTravel: -1 },
+          minimum: 0,
+          reason: "The pressed switch stays proud of the sleeve.",
+        },
+        {
+          terms: { spread: 0.5, columnDiameter: -leg.pivot },
+          minimum: 0,
+          reason: "The feet stand further out than the legs' pivots.",
+        },
+      ],
+    ),
+    // The clamp stands inside the ring, shut and drawn open.
+    relations: ringed
+      ? [
+          {
+            type: "apart",
+            things: ["lowerJaw", "upperJaw", "clampBack"],
+            from: ["ring"],
+          },
+        ]
+      : [],
     stands: true,
     parts: [
       {
         id: "leg",
         shape: {
           type: "strut",
-          radius: mul(0.5, legDiameter),
-          from: { part: null, offset: { y: hubHeight } },
-          to: { part: null, offset: { y: mul(0.5, legDiameter) }, reach: { z: mul(0.5, spread) } },
+          radius: scaled(0.5, legDiameter),
+          from: down(0),
+          to: down(leg.upper),
           round: true,
         },
-        color: "#2b2b2e",
+        color: build.legColor,
       },
       {
-        id: "sleeve",
-        shape: {
-          type: "tube",
-          segments: 20,
-          stations: [
-            { y: hubHeight, outer: mul(0.6, columnDiameter), inner: mul(0.5, columnDiameter) },
-            { y: collarY, outer: mul(0.6, columnDiameter), inner: mul(0.5, columnDiameter) },
-          ],
-        },
-        color: "#3a3d42",
-      },
-      {
-        id: "column",
+        id: "legRod",
         shape: {
           type: "strut",
-          radius: mul(0.45, columnDiameter),
-          from: { part: null, offset: { y: sub(collarY, overlap) } },
-          to: { part: null, offset: { y: columnHeight } },
+          radius: rodRadius,
+          from: down(leg.lower),
+          to: down(1),
+          round: true,
         },
-        color: "#55595f",
+        color: build.tubeColor,
       },
+      roundPart(
+        "hub",
+        sum(pivot, scaled(0.5, legDiameter)),
+        legDiameter,
+        build.hubColor,
+      ),
+      roundPart(
+        "sleeve",
+        sleeveRadius,
+        difference(collarY, hubHeight),
+        build.hubColor,
+        bore,
+      ),
+      rodPart(
+        "column",
+        scaled(0.5, columnDiameter),
+        { y: difference(collarY, overlap) },
+        { y: columnHeight },
+        build.tubeColor,
+        false,
+      ),
       {
         id: "head",
-        shape: { type: "sphere", radius: mul(0.5, columnDiameter) },
-        color: "#2b2b2e",
+        shape: { type: "sphere", radius: scaled(0.5, columnDiameter) },
+        color: build.legColor,
       },
-      boxPart("plate", plateWidth, plateThickness, plateDepth, "#1c1c1f"),
-      boxPart("powerKnob", switchDiameter, switchDiameter, mul(0.3, switchDiameter), "#8a8f96"),
+      ...clamp.parts,
+      roundPart(
+        "powerKnob",
+        scaled(0.5, switchDiameter),
+        scaled(build.knob, switchDiameter),
+        build.knobColor,
+      ),
       ...(ringed
         ? [
             {
               id: "ring",
               shape: {
                 type: "torus" as const,
-                radius: mul<Dimension>(0.5, ringDiameter),
-                tube: mul<Dimension>(0.5, ringThickness),
+                radius: scaled(0.5, ringDiameter),
+                tube: scaled(0.5, ringThickness),
                 segments: 40,
               },
-              color: "#f2efe4",
+              color: build.ringColor,
+            },
+            {
+              id: "clampPost",
+              shape: {
+                type: "strut" as const,
+                radius: scaled(build.post / 2, columnDiameter),
+                from: headTop,
+                to: { part: "lowerJaw", align: { y: "min" as const } },
+                round: false,
+              },
+              color: build.legColor,
             },
           ]
         : []),
     ],
     repeats: [
-      { parts: ["leg"], at: { part: null, turn: { y: 180 } }, course: { type: "circle" }, count: 3 },
+      {
+        parts: ["leg", "legRod"],
+        at: { part: null, turn: { y: 180 } },
+        course: { type: "circle" },
+        count: 3,
+        joints: [
+          {
+            id: "legFold",
+            kind: "hinge",
+            at: {
+              part: null,
+              offset: { y: hubHeight, z: pivot },
+              facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+            travel: leg.fold,
+            carries: ["leg"],
+            rides: null,
+          },
+          {
+            id: "legSection",
+            kind: "slider",
+            at: {
+              part: "legRod",
+              facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+            },
+            travel: scaled(leg.draw, hubHeight),
+            carries: ["legRod"],
+            rides: "legFold",
+          },
+        ],
+      },
     ],
     connections: [
+      placeAt("sleeve", { y: hubHeight }),
+      placeAt("hub", { y: difference(hubHeight, scaled(0.5, legDiameter)) }),
       placeAt("head", { y: columnHeight }),
-      placeAt("plate", { y: headY }, { y: "min" }),
+      // The ring lies about its own Y and stands on its edge.
+      ...(ringed
+        ? [
+            {
+              parent: { ...headTop, turn: { x: 90 } },
+              child: { part: "ring", align: { z: "max" as const } },
+            },
+          ]
+        : []),
+      ...clamp.connections,
       placeAt(
         "powerKnob",
-        { y: sub(collarY, mul(0.5, switchDiameter)), z: add(mul(0.6, columnDiameter), mul(0.15, switchDiameter)) },
+        {
+          y: difference(
+            difference(collarY, overlap),
+            scaled(0.75, switchDiameter),
+          ),
+          z: sleeveRadius,
+        },
+        undefined,
+        { x: 90 },
       ),
-      ...(ringed
-        ? [placeAt<Dimension>("ring", { y: add(plateTop, mul(0.5, ringDiameter)) }, undefined, { x: 90 })]
-        : []),
     ],
     joints: [
       {
         id: "height",
         kind: "slider",
-        at: {
-          part: "column",
-          axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        travel: columnTravel,
-        carries: ["column", "head"],
+        at: { part: "column", axes: "model", facing: upright },
+        travel: quantity<Dimension>("columnTravel"),
+        carries: ["column"],
         rides: null,
       },
       {
@@ -177,9 +312,9 @@ export function createCameraStandArchetype(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: PAN,
-        reverse: PAN,
-        carries: [],
+        travel: quantity<Dimension>("panTravel"),
+        reverse: quantity<Dimension>("panTravel"),
+        carries: ["head"],
         rides: "height",
       },
       {
@@ -190,20 +325,38 @@ export function createCameraStandArchetype(
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: TILT_DOWN,
-        reverse: TILT_UP,
-        carries: ringed ? ["plate", "ring"] : ["plate"],
+        travel: quantity<Dimension>("tiltDown"),
+        reverse: quantity<Dimension>("tiltUp"),
+        carries: [
+          "lowerJaw",
+          "clampBack",
+          ...(ringed ? ["ring", "clampPost"] : []),
+        ],
         rides: "pan",
+      },
+      {
+        id: "clampOpening",
+        kind: "slider",
+        at: {
+          part: "upperJaw",
+          align: { y: "max" },
+          axes: "model",
+          facing: upright,
+        },
+        travel: clampTravel,
+        carries: ["upperJaw"],
+        rides: "tilt",
       },
       {
         id: "powerSwitch",
         kind: "button",
         at: {
           part: "powerKnob",
-          align: { z: "max" },
+          align: { y: "max" },
+          axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: switchTravel,
+        travel: quantity<Dimension>("switchTravel"),
         carries: ["powerKnob"],
         rides: null,
       },
@@ -213,19 +366,22 @@ export function createCameraStandArchetype(
         id: "mountSocket",
         kind: "socket",
         at: {
-          part: "plate",
+          part: "lowerJaw",
           align: { y: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
+        rides: "tilt",
       },
       {
         id: "lensTarget",
         kind: "socket",
         at: {
-          part: "plate",
-          align: { y: "max", z: "max" },
+          part: "lowerJaw",
+          align: { y: "max" },
+          offset: { y: scaled(0.5, clampHeight) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
+        rides: "tilt",
       },
       {
         id: "heightCollar",
@@ -234,13 +390,18 @@ export function createCameraStandArchetype(
         at: {
           part: "sleeve",
           align: { y: "max" },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          offset: { y: scaled(-0.5, overlap) },
+          facing: upright,
         },
         grip: "power",
-        aperture: mul(1.2, columnDiameter),
+        aperture: scaled(2, sleeveRadius),
         length: overlap,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

@@ -12,6 +12,7 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
+import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadJointsOf } from "./humanHeadJointsOf";
 
 interface IPlaced {
@@ -86,6 +87,17 @@ describe("humanHeadJointsOf", () => {
       assert.equal(front[1], centre[1]);
       assert.equal(front[2], centre[2]);
     }
+    const apart: IPlaced = place((params): void => { params.head!.interpupillaryDistance = 62; });
+    near(apart.joints.eyes.left.centre[2], 31, "left by the pupils");
+    near(apart.joints.eyes.right.centre[2], -31, "right by the pupils");
+  });
+
+  test("hangs the eyes under the person's own nasion", () => {
+    const { n } = humanHeadMidlineOf(measures, head);
+    near(n - joints.eyes.left.centre[1], 6.2 / 232 * head.height, "men's share of the head");
+    const own: IPlaced = place((params): void => { params.head!.exocanthionBelowNasion = 3; });
+    near(n - own.joints.eyes.left.centre[1], 3, "own drop");
+    assert.deepEqual(own.joints.tragion, joints.tragion);
   });
 
   test("moves only the joints that read a changed measure", () => {

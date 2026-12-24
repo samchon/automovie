@@ -1,6 +1,5 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 
-import { ASPECT_TOLERANCE } from "./ASPECT_TOLERANCE";
 import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
 import type { IInspectionUnderlaySize } from "./IInspectionUnderlaySize";
 import { formatInspectionFour } from "./formatInspectionFour";
@@ -18,10 +17,13 @@ import { wrapInspectionAngle } from "./wrapInspectionAngle";
  *   (-180°, 180°]. The plane is the image's width and height times `s`, turned
  *   by `θ` about P0's pixel, which lands on `W0`.
  * - The corner form is unturned, and its rectangle must keep the image's aspect
- *   ratio: a width-to-depth ratio more than 1% from the image's width-to-height
- *   ratio throws naming both ratios and the pin form, because it would stretch
- *   the image along one axis, far below what a reader notices yet enough to
- *   misplace a mark. Its scale is the rectangle's width over the image's.
+ *   shape: an image's sides are whole pixels, so its true size is `W + a` by
+ *   `H + b` pixels with `|a|, |b| <= 1/2`. A rectangle `X` by `Z` metres has
+ *   that shape for some `a` and `b` exactly when
+ *   `|W Z - H X| = |b X - a Z| <= (X + Z) / 2`. Any other rectangle would
+ *   stretch the image by more than rounding explains and throws, naming both
+ *   sizes, the depth that fits and the pin form. Its scale is the rectangle's
+ *   width over the image's.
  *
  * It also throws for a texture with no pixel size yet, whose image is missing.
  */
@@ -37,11 +39,9 @@ export function placeInspectionUnderlay(
   if (underlay.kind === "corners") {
     const across: number = underlay.max.x - underlay.min.x;
     const deep: number = underlay.max.z - underlay.min.z;
-    const ratio: number = across / deep;
-    const image: number = width / height;
-    if (Math.abs(ratio / image - 1) > ASPECT_TOLERANCE)
+    if (Math.abs(width * deep - height * across) > (across + deep) / 2)
       throw new Error(
-        `Inspection underlay "${underlay.name}" spans a ${across} by ${deep} m rectangle, width over depth ${formatInspectionFour(ratio)}, over an image of ${width} by ${height} pixels, width over height ${formatInspectionFour(image)}; the ratios differ by more than 1%, which stretches the image. Place it by two pins instead, as name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`,
+        `Inspection underlay "${underlay.name}" spans a ${across} by ${deep} m rectangle, width over depth ${formatInspectionFour(across / deep)}, over an image of ${width} by ${height} pixels, width over height ${formatInspectionFour(width / height)}; they differ by more than half a pixel of rounding on each side, which stretches the image. A depth of ${formatInspectionFour((across * height) / width)} m keeps its shape at this width. Or place it by two pins instead, as name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`,
       );
     return {
       width: across,

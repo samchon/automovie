@@ -4,14 +4,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import { sheetOf } from "../yielding-parts/sheetOf";
 
 /**
  * A staff on its foot with a square panel hung from a crossbar, or a round one,
- * mounted ahead of it. The head's back lies on the staff's front.
+ * mounted ahead of it. The head's back lies on the staff's front. A banner whose
+ * cloth was measured hangs limp from its seam along the crossbar.
  */
 export function declareScenicStandard(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeScenicStandard.Dimension>,
-  params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind">,
+  params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind"> &
+    Pick<AutoMovieArchetypeScenicStandard.IBannerParams, "sheet">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicStandard.Affordance,
   AutoMovieArchetypeScenicStandard.Dimension
@@ -62,6 +65,7 @@ export function declareScenicStandard(
                 height: headSpan,
                 depth: faceDepth,
               },
+              ...sheetOf(params.sheet, "y", ["seam"]),
             },
           ] as const)
         : ([
@@ -106,6 +110,21 @@ export function declareScenicStandard(
         aperture: shaftDiameter,
         length: clear,
       },
+      ...(banner
+        ? ([
+            {
+              id: "seam",
+              kind: "surface",
+              at: {
+                part: "panel",
+                align: { y: "max", z: "min" },
+                facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+              },
+              width: headSpan,
+              depth: shaftDiameter,
+            },
+          ] as const)
+        : []),
       {
         id: "face",
         kind: "surface",

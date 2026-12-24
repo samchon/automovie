@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { BEAN_BAG_SLUMP } from "../../internal/floor-cushion/BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
 import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
@@ -38,8 +40,8 @@ export namespace AutoMovieArchetypeFloorCushion {
    * - `backBolster`: the front of the bean bag's bolster above the seat, square
    *   to its sloping face.
    *
-   * The form is the cushion's unloaded one. How far a sitter sinks into the
-   * filling is not stated, since a model has no field for it.
+   * The form is the cushion's unloaded one. How far the seat sinks under a
+   * sitter is what `squeeze` in {@link ICommonParams} states.
    */
   export type Affordance = "seat" | "edgeGrip" | "backBolster";
 
@@ -81,7 +83,7 @@ export namespace AutoMovieArchetypeFloorCushion {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FLOOR_CUSHION_UNITS;
 
-  /** Source position, scene ID and mass shared by every kind. */
+  /** What every kind states. */
   export interface ICommonParams {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -91,6 +93,12 @@ export namespace AutoMovieArchetypeFloorCushion {
 
     /** Scene object ID, defaulting to `floorCushion`. */
     id?: string;
+
+    /**
+     * How deep an indenter sank into the seat at each load. Without it the
+     * cushion is rigid. A bean bag's bolster and the carry handles stay rigid.
+     */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /** Authored layout of a zabuton. */
@@ -115,7 +123,25 @@ export namespace AutoMovieArchetypeFloorCushion {
       Record<BeanBagDimension, number> {
     /** Selects the bean bag. */
     kind: "beanBag";
+
+    /**
+     * The settled bag's outline from the floor, `up` 0, to its flat top, `up` 1;
+     * `SLUMP` when absent. A bag with little filling spreads lower down.
+     */
+    slump?: readonly ISlump[];
   }
+
+  /** One height of a settled bag. */
+  export interface ISlump {
+    /** Share of the seat height, greater than the one before. */
+    up: number;
+
+    /** Share of the largest radius. */
+    out: number;
+  }
+
+  /** The stock outline of a well filled bag: all of it is authored. */
+  export const SLUMP: readonly ISlump[] = BEAN_BAG_SLUMP;
 
   /** Source location, required kind and the authored layout of that kind. */
   export type IParams = IZabutonParams | IPoufParams | IBeanBagParams;

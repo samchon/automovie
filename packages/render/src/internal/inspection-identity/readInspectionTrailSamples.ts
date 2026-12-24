@@ -8,8 +8,7 @@ import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionT
  * seek in time order and leave the scene at the final sample. Missing,
  * replaced or unmeasurable objects and changes in ancestor identity split
  * segments. A segment can describe stationary sampled origins. An empty or
- * invalid time set, more than 1,201 samples or 64 selected paths, an
- * unmatched path or a failed seek rejects.
+ * invalid time set, an unmatched path or a failed seek rejects.
  */
 export function readInspectionTrailSamples(
   props: AutoMovieRenderInspection.ISampleTrailsProps,

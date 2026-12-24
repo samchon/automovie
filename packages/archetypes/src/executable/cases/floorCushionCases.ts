@@ -187,6 +187,64 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "floor-cushion-zabuton-larger": {
+    create: () =>
+      zabuton({ width: 0.7, length: 0.75, thickness: 0.12, seam: 0.02 }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "width"),
+      spanPromise("y", "thickness"),
+      spanPromise("z", "length"),
+      seatAt("thickness"),
+    ],
+  },
+  "floor-cushion-pouf-smaller": {
+    create: () =>
+      pouf({ diameter: 0.42, height: 0.45, edgeRadius: 0.06, handleReach: 0.07 }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("y", "height", ["body"]),
+      spanPromise("x", "diameter", ["body"]),
+      seatAt("height"),
+      ...handle,
+    ],
+  },
+  "floor-cushion-bean-bag-larger": {
+    create: () =>
+      beanBag({ diameter: 1.1, height: 0.38, bolsterHeight: 0.6, mass: 8 }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("y", "height", ["body"]),
+      spanPromise("x", "diameter", ["body"]),
+      seatAt("height"),
+      ...handle,
+    ],
+  },
+  "floor-cushion-half-empty-bean-bag": {
+    create: () =>
+      AutoMovieArchetypeFloorCushion.create({
+        location: { file: FILE, line: 216, column: 7 },
+        kind: "beanBag",
+        ...REFERENCE.beanBag,
+        height: 0.22,
+        bolsterHeight: 0.3,
+        mass: 3,
+        slump: [{ up: 0, out: 0.95 }, { up: 0.3, out: 1 }, { up: 0.75, out: 0.8 }, { up: 1, out: 0.5 }],
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("y", "height", ["body"]),
+      spanPromise("x", "diameter", ["body"]),
+      seatAt("height"),
+      {
+        name: "the seat is as wide as the stated top",
+        read: { type: "size", site: "seat", of: "width" },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+      },
+    ],
+  },
   "floor-cushion-zabuton-seam-too-tall": refused(() =>
     zabuton({ seam: 0.09 }),
   ),

@@ -9,6 +9,11 @@ import { createHash, type Hash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import type { IRenderReport } from "../../render/IRenderReport";
+import type { IRenderReportReading } from "../../render/IRenderReportReading";
+import { readRenderReport } from "../../render/readRenderReport";
+import { PRODUCTION_FILES } from "../layout/PRODUCTION_FILES";
+
 /**
  * Verify the promoted movie beside its report using the digest of the staged
  * bytes audited before publication. Required controls carry the same digest. A
@@ -28,36 +33,43 @@ export async function inspectProductionCheckDelivery(
 > {
   const evidence: string = check.report;
   const reportPath: string = path.resolve(root, evidence);
-  let report: IRenderReport;
-  try {
-    report = JSON.parse(await fs.readFile(reportPath, "utf8")) as IRenderReport;
-  } catch (error) {
-    if (error instanceof SyntaxError)
-      return {
-        state: "unobserved",
-        message: `Rerender ${check.subject} to replace its malformed render report.`,
-        evidence,
-      };
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return {
-      state: "not-run",
-      message: `Render ${check.subject} and inspect its latest report.`,
-      evidence,
-    };
-  }
-  if (report?.subject !== check.subject)
+  const reading: IRenderReportReading = await readRenderReport(
+    reportPath,
+    path.basename(evidence),
+  );
+  if (!reading.success)
+    return reading.type === "missing"
+      ? {
+          state: "not-run",
+          message: `Render ${check.subject} and inspect its latest report.`,
+          evidence,
+        }
+      : {
+          state: "unobserved",
+          message: `Rerender ${check.subject}: ${reading.reason}.`,
+          evidence,
+        };
+  const { report }: IRenderReportReading.ISuccess = reading;
+  if (report.subject !== check.subject)
     return {
       state: "unobserved",
       message: `The report does not describe ${check.subject}.`,
       evidence,
     };
-  if (report.status === "blocked" || report.status === "failed") {
-    const previous: string[] = [];
-    for (const file of ["film.mp4", "film.mov"]) {
-      const candidate: string = path.resolve(path.dirname(reportPath), file);
+  if (
+    report.status !== "published" ||
+    report.video === null ||
+    report.source === null
+  ) {
+    let previous: string | null = null;
+    if (report.output !== null) {
+      const former: string = path.resolve(
+        path.dirname(reportPath),
+        report.output,
+      );
       try {
-        if ((await fs.stat(candidate)).isFile())
-          previous.push(path.relative(root, candidate));
+        if ((await fs.stat(former)).isFile())
+          previous = path.relative(root, former);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
@@ -66,27 +78,10 @@ export async function inspectProductionCheckDelivery(
       state: "failed",
       message:
         `Latest render ${report.status}. ${report.failure?.message ?? "Inspect the render report."}` +
-        (previous.length === 0
-          ? ""
-          : ` Previous output: ${previous.join(", ")}.`),
+        (previous === null ? "" : ` Previous output: ${previous}.`),
       evidence,
     };
   }
-  const auditedHash: string | undefined = report.source?.sha256;
-  if (
-    report.status !== "published" ||
-    typeof report.video !== "string" ||
-    report.video.length === 0 ||
-    report.video !== path.basename(report.video) ||
-    typeof report.source?.file !== "string" ||
-    !report.source.file.trim() ||
-    !validDigest(auditedHash)
-  )
-    return {
-      state: "unobserved",
-      message: "The report lacks a bound publication.",
-      evidence,
-    };
   const directory: string = path.dirname(reportPath);
   const file: string = path.join(directory, report.video);
   let hash: string;
@@ -100,7 +95,7 @@ export async function inspectProductionCheckDelivery(
       evidence,
     };
   }
-  if (hash !== auditedHash)
+  if (hash !== report.source.sha256)
     return {
       state: "stale",
       message: `The bytes of ${report.video} differ from its published report.`,
@@ -110,33 +105,15 @@ export async function inspectProductionCheckDelivery(
   const match: string = `Published bytes match ${path.relative(root, file)}.`;
   if (check.controls === undefined || check.controls.length === 0)
     return { state: "passed", message: match, evidence };
-  const frames:
-    | readonly Pick<
-        IAutoMovieDrawnVideoResult["frames"][number],
-        "index" | "seconds"
-      >[]
-    | undefined = report.frames;
-  const expected:
-    | Pick<
-        IAutoMovieDeliveryContentAudit.IPropsExpected,
-        "frameRate" | "frameCount"
-      >
-    | undefined = report.delivery?.expected;
+  const { frames }: IRenderReportReading.IReport = report;
+  const expected: IAutoMovieDeliveryContentAudit.IPropsExpected | undefined =
+    report.delivery?.expected;
   if (
-    !Array.isArray(frames) ||
     frames.length === 0 ||
     frames.length !== expected?.frameCount ||
     frames.some(
-      (
-        frame: Pick<
-          IAutoMovieDrawnVideoResult["frames"][number],
-          "index" | "seconds"
-        >,
-        index: number,
-      ): boolean =>
-        frame?.index !== index ||
-        typeof frame.seconds !== "number" ||
-        frame.seconds < 0,
+      ({ index }: IRenderReport["frames"][number], order: number): boolean =>
+        index !== order,
     )
   )
     return {
@@ -144,7 +121,11 @@ export async function inspectProductionCheckDelivery(
       message: `Rerender ${check.subject} to record the frame indices and times for its required controls.`,
       evidence,
     };
-  const recordPath: string = path.join(directory, "controls", "record.json");
+  const recordPath: string = path.join(
+    directory,
+    PRODUCTION_FILES.controls,
+    PRODUCTION_FILES.record,
+  );
   const controlEvidence: string = path.relative(root, recordPath);
   const controls: Pick<
     IAutoMovieProductionCheck.IResult,
@@ -161,38 +142,6 @@ export async function inspectProductionCheckDelivery(
   return controls.state === "passed"
     ? { state: "passed", message: `${match} ${controls.message}`, evidence }
     : controls;
-}
-
-/**
- * Fields the existing render report publishes for its file and attempt.
- */
-interface IRenderReport {
-  readonly subject: string;
-  readonly status: "published" | "blocked" | "failed";
-  readonly video: string | null;
-  readonly source: IRenderReportSource | null;
-  readonly frames?: readonly Pick<
-    IAutoMovieDrawnVideoResult["frames"][number],
-    "index" | "seconds"
-  >[];
-  readonly delivery?: IRenderReportDelivery | null;
-  readonly failure?: IRenderReportFailure;
-}
-
-interface IRenderReportDelivery {
-  readonly expected?: Pick<
-    IAutoMovieDeliveryContentAudit.IPropsExpected,
-    "frameRate" | "frameCount"
-  >;
-}
-
-interface IRenderReportSource {
-  readonly file: string;
-  readonly sha256: string;
-}
-
-interface IRenderReportFailure {
-  readonly message?: string;
 }
 
 async function inspectControlRecord(

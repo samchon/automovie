@@ -1,9 +1,4 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionComposedEnd,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -13,6 +8,9 @@ import type { CreateConstructionComposedEndV2 } from "./CreateConstructionCompos
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
 import type { ICreateConstructionComposedEndNext } from "./ICreateConstructionComposedEndNext";
+import type {
+  IAutoMovieConstructionComposedEnd,
+} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
 
 export function createConstructionComposedEnd(
   input: IAutoMovieConstructionComposedEnd.IInput,

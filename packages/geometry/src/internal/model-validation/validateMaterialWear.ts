@@ -6,11 +6,11 @@ import type {
 import { validateColor } from "../validation-diagnostics/validateColor";
 
 /**
- * Admit one material's wear record: a safe-integer seed within [0, 2⁵³ − 1],
- * at least one of `edge` and `grime`, and in each present layer a linear
- * colour, a roughness within [0, 1], a width above zero and an amount within
- * (0, 1]. An absent record is left alone; findings are reported at each
- * field's own path.
+ * Admit one material's wear record: a safe-integer seed within [0, 2³² − 1],
+ * an angle between 0 and 180 degrees, at least one of `edge` and `grime`, and in
+ * each present layer a linear colour, a roughness within [0, 1], a width above
+ * zero and an amount within (0, 1]. An absent record is left alone; findings are
+ * reported at each field's own path.
  *
  * @param wear The `wear` field.
  * @param path Diagnostic path of the field.
@@ -28,6 +28,13 @@ export function validateMaterialWear(
       `${path}.seed`,
       "wear seed must be a safe integer within [0, 4294967295]",
       wear.seed,
+    );
+  if (wear.angle <= 0 || wear.angle >= 180)
+    collector.push(
+      "range",
+      `${path}.angle`,
+      "wear angle must lie between 0 and 180 degrees",
+      wear.angle,
     );
   if (wear.edge === undefined && wear.grime === undefined)
     collector.push(

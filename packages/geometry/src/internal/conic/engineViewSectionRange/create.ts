@@ -1,14 +1,12 @@
 import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
-import type {
-  IAutoMovieSource,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
 
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 import { fault } from "../engineViewSectionConic/fault";
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
+import type { IAutoMovieSource } from "../../../geometry/construction/IAutoMovieSource";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /** Admitted common-shoulder reach, with each quarter's departure. */
 export function create(

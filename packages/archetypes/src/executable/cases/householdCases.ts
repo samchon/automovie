@@ -56,6 +56,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
+        pull: "pull100",
       }),
     promises: [
       ON_FLOOR,
@@ -73,7 +74,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "it is 23 cm deep",
-        read: { type: "extent", parts: ["body"], along: "z" },
+        read: { type: "extent", parts: ["body", "lid"], along: "z" },
         equals: 0.23,
         within: 1e-9,
       },
@@ -134,9 +135,13 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
         ...CONTAINER_INPUTS.bag.suitcase,
-        load: 27.8,
+        model: "lufthansa",
+        pull: "pull100",
+        mass: 3,
+        load: 29.1,
+        grossLimit: AutoMovieArchetypeBag.GROSS_LIMITS.iataPiece,
       }),
-    refused: true,
+    refused: "The packed bag stays within its gross limit.",
   },
   "household-tote-overloaded-refused": {
     create: () =>
@@ -147,9 +152,40 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
         ...CONTAINER_INPUTS.bag.tote,
+        mass: 0.4,
         load: 16.1,
+        grossLimit: 16.4,
       }),
-    refused: true,
+    refused: "The packed bag stays within its gross limit.",
+  },
+  "household-rucksack-heavy": {
+    create: () =>
+      AutoMovieArchetypeBag.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 163,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.bag.backpack,
+        mass: 1.5,
+        load: 20,
+        handleLength: 0.1,
+        handleClearance: 0.04,
+      }),
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the packed rucksack weighs itself and its load",
+        read: { type: "mass" },
+        equals: 21.5,
+        within: 1e-9,
+      },
+      {
+        name: "its loop is as long as the author gave",
+        read: { type: "size", site: "handle", of: "length" },
+        equals: { read: { type: "dimension", id: "handleLength" } },
+      },
+    ],
   },
   "household-ashtray": {
     create: () =>
@@ -270,10 +306,33 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "household-hardcover-with-its-cover-open": {
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 310, column: 19 }, width: 0.17, length: 0.24, thickness: 0.04, leaf: 0.00012, cover: 0.003, mass: 0.9 }),
+    state: { cover: 180 },
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the open cover lies beside the pages",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" }, times: 2 },
+        within: 1e-9,
+      },
+      {
+        name: "the pages lie as thick as the book less its front cover",
+        read: { type: "extent", parts: ["backCover", "back", "leaf", "front"], along: "y" },
+        equals: 0.037,
+        within: 1e-9,
+      },
+    ],
+  },
+  "household-book-of-covers-alone-refused": {
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 330, column: 19 }, ...STATIONERY_INPUTS.book, cover: 0.013 }),
+    refused: "Pages lie between the two covers.",
+  },
   "household-book-overopened-refused": {
     create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 221, column: 19 },  ...STATIONERY_INPUTS.book }),
     state: { hinge: 181 },
-    refused: true,
+    refused: "Coordinate outside travel on hinge",
   },
   "household-table-lamp": {
     create: () =>

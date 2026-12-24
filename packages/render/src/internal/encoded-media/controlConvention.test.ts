@@ -1,12 +1,17 @@
 import type {
   IAutoMovieControlRecord,
   IAutoMovieDrawnSurfacePoint,
+  IAutoMovieInspectionPass,
+  IAutoMovieLandmarkSet,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import { controlConvention } from "./controlConvention";
+
+const POSE: IAutoMovieInspectionPass = describeRenderPasses().find(({ id }) => id === "pose")!;
 
 /** Landmarks at `indices` on one synthetic skin. */
 function bind(...indices: number[]): IAutoMovieWholeBodyLandmark[] {
@@ -26,8 +31,8 @@ describe("controlConvention", (): void => {
     function wholeBody(
       landmarks?: IAutoMovieWholeBodyLandmark[],
     ): IAutoMovieControlRecord.IConvention {
-      return controlConvention("pose", null, {
-        pose: "coco-wholebody",
+      return controlConvention(POSE, {
+        values: { keypoints: "coco-wholebody" },
         ...(landmarks === undefined ? {} : { landmarks }),
       });
     }
@@ -53,13 +58,26 @@ describe("controlConvention", (): void => {
     assert.deepEqual(wholeBody(bind(22, 90, 18)), convention(true, true));
   });
 
+  test("records the subject's landmark set that the page drew", (): void => {
+    const set: IAutoMovieLandmarkSet = {
+      id: "arm-1",
+      label: "Arm",
+      points: [{ id: "base", source: [{ type: "joint", joint: "base", weight: 1 }] }],
+      layers: [[{ type: "disc", at: "base", radius: 4, color: [1, 1, 1] }]],
+    };
+    assert.deepEqual(
+      controlConvention(POSE, { values: { keypoints: "arm-1" }, landmarkSet: set }),
+      { pass: "pose", kind: "landmarks", set },
+    );
+  });
+
   test("keeps the other pose presets free of landmark flags", (): void => {
     assert.deepEqual(
-      controlConvention("pose", null, { landmarks: bind(17, 40) }),
+      controlConvention(POSE, { values: { keypoints: "coco18" }, landmarks: bind(17, 40) }),
       { pass: "pose", kind: "coco18", face: true, hands: true },
     );
     assert.deepEqual(
-      controlConvention("pose", null, { pose: "bone-segments" }),
+      controlConvention(POSE, { values: { keypoints: "bone-segments" } }),
       { pass: "pose", kind: "bone-segments" },
     );
   });

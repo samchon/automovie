@@ -27,7 +27,7 @@ export function declareWatchCrown(left: boolean): {
   site: Node<IAutoMovieModelSite<Affordance>>;
 } {
   const diameter = quantity("crownDiameter");
-  const reach = scaled(0.75, diameter);
+  const reach = quantity("crownReach");
   const sign = left ? -1 : 1;
   const face = left ? "min" : "max";
   const facing = {

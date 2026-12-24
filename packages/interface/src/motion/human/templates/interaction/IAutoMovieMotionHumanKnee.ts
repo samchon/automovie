@@ -13,6 +13,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * `impact` uses the round kick's chamber timing and `recovered` follows its
  * recoil (Gavagan and Sayers 2017). Skill and seed vary both durations. A
  * target of kind `none` is refused on `at`. Supply a performer, prop or point.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanKnee {
   /** Parameters. */

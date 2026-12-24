@@ -22,7 +22,10 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
       return explainRefusal(one.refused, built.errors);
     const publication = requireArchetypeFixture(built);
     const state = Object.fromEntries(
-      Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [id, [value]]),
+      Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [
+        id,
+        typeof value === "number" ? [value] : value,
+      ]),
     );
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
       tables: requestedTables(one.promises ?? []),

@@ -2,11 +2,9 @@ import type { IAutoMovieDialogueLine } from "./IAutoMovieDialogueLine";
 
 /**
  * The script tree's authored beat leaf holds direction, dialogue and caption
- * and joins the flat beat list one to one by beat id. performShot defaults
- * compiled identity to shot: plus that beat, while an explicit caller shotId
- * may differ.
+ * and joins the flat beat list one to one by beat id.
  *
- * `validateScriptTree` refuses a `beat` that names no script beat or one
+ * The tree check refuses a `beat` that names no script beat or one
  * another beat node already claims, a negative dialogue anchor, and, when a
  * tree is present, a script beat no beat node refines. Project validation also
  * requires a non-empty `direction` and, when present, a non-blank `caption`.

@@ -90,8 +90,8 @@ function pane(
  * Spectacles standing on their rims' lower edge, the front at Z zero and a
  * hinged temple back from each end of it.
  *
- * Each temple runs straight to two thirds of its depth and then bends down
- * behind the ear. The bend also lets a folded temple pass under the hinge of the
+ * Each temple runs straight to its bend and then falls to its tip behind the
+ * ear. The bend also lets a folded temple pass under the hinge of the
  * other side.
  */
 export function createSpectaclesArchetype(
@@ -103,15 +103,15 @@ export function createSpectaclesArchetype(
   const depth = quantity("depth");
   const thickness = quantity("thickness");
   const bridge = quantity("bridge");
-  const style = params.style ?? "eyeglasses";
+  const style = params.style;
   const halfHeight = scaled(0.5, height);
   const half = scaled(0.5, thickness);
   const halfBridge = scaled(0.5, bridge);
   const halfRim = scaled(0.25, difference(width, bridge));
   const rimCentre = sum(halfBridge, halfRim);
   const side = difference(scaled(0.5, width), half);
-  const line = scaled(0.7, height);
-  const tip = scaled(0.3, height);
+  const line = quantity("templeHeight");
+  const tip = quantity("tipHeight");
   const rimOutline = pane(halfRim, halfHeight, thickness);
   const lensOutline = pane(
     difference(halfRim, thickness),
@@ -127,7 +127,7 @@ export function createSpectaclesArchetype(
     id: params.id ?? "wearable",
     location: params.location,
     name: "spectacles",
-    draw: drawSpectacles(params, style, seed),
+    draw: drawSpectacles(params, seed),
     parts: [
       ...SIDES.flatMap(
         ({ sign, back, rim, lens, pad, end, temple }) =>
@@ -152,7 +152,7 @@ export function createSpectaclesArchetype(
               id: pad,
               shape: {
                 type: "ellipsoid",
-                radii: { x: half, y: thickness, z: half },
+                radii: { x: half, y: scaled(0.5, quantity("padHeight")), z: half },
                 latitudes: 6,
                 longitudes: 8,
               },
@@ -185,7 +185,7 @@ export function createSpectaclesArchetype(
                 type: "loft",
                 outer: [
                   { z: scaled(-back, thickness), y: line },
-                  { z: scaled(-0.65, depth), y: line },
+                  { z: scaled(-1, quantity("templeBend")), y: line },
                   { z: scaled(-1, depth), y: tip },
                 ].map(({ z, y }) =>
                   chamferedSection("xy", z, half, half, scaled(0.2, thickness), {
@@ -226,7 +226,7 @@ export function createSpectaclesArchetype(
             part: null,
             offset: {
               x: scaled(sign, sum(halfBridge, half)),
-              y: scaled(0.4, height),
+              y: quantity("noseHeight"),
               z: scaled(-1, half),
             },
           },
@@ -234,6 +234,20 @@ export function createSpectaclesArchetype(
         },
       ],
     ),
+    relations: [
+      { type: "above", things: ["leftTemple", "rightTemple"] },
+      // Folded alone, each temple passes the other side's hinge and temple.
+      {
+        type: "apart",
+        things: ["leftTemple"],
+        from: ["rightTempleEnd", "rightTemple"],
+      },
+      {
+        type: "apart",
+        things: ["rightTemple"],
+        from: ["leftTempleEnd", "leftTemple"],
+      },
+    ],
     joints: SIDES.map(
       ({ sign, back, temple, hinge }): Node<
         IAutoMovieModelJoint<Affordance>
@@ -275,7 +289,7 @@ export function createSpectaclesArchetype(
         kind: "socket",
         at: {
           part: null,
-          offset: { y: scaled(0.4, height) },
+          offset: { y: quantity("noseHeight") },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
@@ -338,7 +352,8 @@ export function createSpectaclesArchetype(
               grip: "precision",
               aperture: thickness,
             },
-            arm(templeSite, line, scaled(-0.4, depth)),
+            // A hand takes the straight run, a little before its bend.
+            arm(templeSite, line, scaled(-0.6, quantity("templeBend"))),
             arm(tipSite, tip, scaled(-1, depth)),
           ];
         },

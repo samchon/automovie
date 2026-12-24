@@ -1,0 +1,21 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanRigFrame } from "../IHumanRigFrame";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+
+/** Skin of one person's trunk or limb in the space of the joints, in millimetres. */
+export interface IHumanLimbTube {
+  readonly reach: IHumanLimbForm.IReach;
+  /** Mean radius of the skin where the limb joins the trunk, which sizes the join. */
+  readonly girdle: number;
+  /** Section at a place in bones. */
+  frame(place: number): IHumanRigFrame;
+  /** Skin at a place, in a direction in degrees. */
+  at(place: number, direction: number): AutoMovieVector3Tuple;
+  /** Place whose section holds a point, or null beyond the ends. */
+  placeOf(point: AutoMovieVector3Tuple): number | null;
+  /** Direction of a point round the bones at its place, in degrees, and its unit way out from them. */
+  bearing(point: AutoMovieVector3Tuple, place: number): { readonly direction: number; readonly out: AutoMovieVector3Tuple };
+  /** How far a point stands out of the skin in the section of its place. */
+  over(point: AutoMovieVector3Tuple, place: number): number;
+}

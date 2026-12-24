@@ -1,7 +1,7 @@
 import { integerIndex } from "../properties/integerIndex";
 import { object } from "../properties/object";
 import { positiveInteger } from "../properties/positiveInteger";
-import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
+import { ACCESSOR_COMPONENTS } from "./ACCESSOR_COMPONENTS";
 import { accessorElementByteLength } from "./accessorElementByteLength";
 import { validateSubViewRange } from "./validateSubViewRange";
 
@@ -9,7 +9,7 @@ import { validateSubViewRange } from "./validateSubViewRange";
  * Admits packed sparse accessor ranges within validated views.
  *
  * Present metadata needs unsigned indices and a positive count within the
- * accessor. Skin and motion readers reject sparse storage.
+ * accessor. `readAccessor` checks the order of the indices.
  */
 export function validateSparseAccessor(
   accessor: Record<string, unknown>,
@@ -59,7 +59,7 @@ export function validateSparseAccessor(
     bufferViews,
     indices.bufferView as number,
     (indices.byteOffset as number | undefined) ?? 0,
-    count * COMPONENT_BYTES.get(indices.componentType as number)!,
+    count * ACCESSOR_COMPONENTS.get(indices.componentType as number)!.bytes,
     `accessors[${index}].sparse.indices`,
   );
   validateSubViewRange(

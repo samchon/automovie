@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieHumanSkeleton,
   IAutoMovieMotionError,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePolygonBodyCue,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRenderLayer,
@@ -100,9 +100,9 @@ export namespace AutoMovieRenderHumanPolygon {
     head: IDrawingHead;
 
     /**
-     * Empty replacement sets for visual-only layers. A figure updates its face
-     * entry whenever its expression changes. Without this map a figure's solid
-     * face keeps its fitted joins and can still touch external objects.
+     * Empty replacement sets for visual-only layers. A figure adds its face at
+     * the first placement. Without this map a figure's solid face keeps its
+     * fitted joins and can still touch external objects.
      */
     readonly opaque: ReadonlyMap<THREE.Object3D, readonly never[]>;
 
@@ -158,7 +158,7 @@ export namespace AutoMovieRenderHumanPolygon {
      * audit's limit) as a resting contact and a deeper one as an error.
      * Omitted, every pair of the drawing's parts is compared with no give.
      */
-    profile?: IAutoMoviePhysicalProfile;
+    profile?: IAutoMovieCompilerModel.IPolygonContactProfile;
   }
 
   /** An owned drawing with its admitted source-clock presentation. */
@@ -204,7 +204,7 @@ export namespace AutoMovieRenderHumanPolygon {
     /** RGB overrides by emitted bone. */
     partColors?: Readonly<Record<string, number>>;
     /** The evaluated body's contact profile, as in {@link IBuildOptions}. */
-    profile?: IAutoMoviePhysicalProfile;
+    profile?: IAutoMovieCompilerModel.IPolygonContactProfile;
   }
 
   /** A posed polygon figure and its owned face/drawing lifecycle. */
@@ -215,7 +215,10 @@ export namespace AutoMovieRenderHumanPolygon {
     readonly drawing: IDrawing;
   /** Requested face fields outside the cartoon's supported subset. */
     unsupported: readonly string[];
-  /** Apply an evaluated pose and the face for a head pose and expression. */
+  /**
+   * Apply an evaluated pose and the face for a head pose and expression.
+   * Without `head.eyes` the pupils follow the placed eye joints.
+   */
     place(
       output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
@@ -298,9 +301,9 @@ export namespace AutoMovieRenderHumanPolygon {
    * ({@link AutoMovieRenderHumanPolygon.build}) built once from the evaluator's neutral output,
    * and a face ({@link AutoMovieRenderHumanCartoon.buildFace}) on its actual head front.
    *
-   * `place` applies a pose to the existing rigid groups. Changes in jaw or
-   * expression replace the fitted marks and release the previous geometry.
-   * Gaze updates the existing pupils.
+   * `place` applies a pose to the existing rigid groups and writes the changed
+   * marks of the existing face. A head pose without `eyes` takes the gaze of
+   * the placed `leftEye` and `rightEye` joints.
    *
    * The optional body profile supplies its original joins. Each fitted mark
    * is excluded from contact with the head and the other marks.

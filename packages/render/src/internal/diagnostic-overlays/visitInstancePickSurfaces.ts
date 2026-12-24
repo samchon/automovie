@@ -101,9 +101,11 @@ export function visitInstancePickSurfaces(
     if (!admit(box.copy(bounds).applyMatrix4(world))) continue;
     // A withdrawn slot has zero scale and contributes no triangle.
     if (local.determinant() === 0) continue;
-    const prefix: string = explicit === undefined
-      ? instanceSlotPath(root, slots[index] ?? index)
-      : joinInspectionPath(root, `member/${explicit[index]!}`);
+    const member: number | string =
+      explicit === undefined ? (slots[index] ?? index) : explicit[index]!;
+    const prefix: string = typeof member === "number"
+      ? instanceSlotPath(root, member)
+      : joinInspectionPath(root, `member/${member}`);
     for (const [i, range] of ranges.entries()) {
       const path: string = joinInspectionPath(prefix, `part/${names[i]!}`);
       if (wanted !== undefined && !wanted.has(path)) continue;
@@ -120,7 +122,7 @@ export function visitInstancePickSurfaces(
         world,
       );
       if (surface !== null)
-        visit(surface, { source, mesh, index, start: range.start, world });
+        visit(surface, { source, mesh, index, member, start: range.start, world });
     }
   }
   return "visited";

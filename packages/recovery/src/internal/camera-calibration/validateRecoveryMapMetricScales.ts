@@ -7,23 +7,23 @@ export function validateRecoveryMapMetricScales(
 ): void {
   if (cameraScales.length < 1)
     throw new Error(
-      "camera-feasible: matching positive original scales required",
+      "camera-map: matching positive original scales required",
     );
   for (let axis: number = 0; axis < cameraScales.length; axis++)
     if (cameraScales[axis]! <= 0)
       throw new Error(
-        "camera-feasible: matching positive original scales required",
+        "camera-map: matching positive original scales required",
       );
   for (let point: number = 0; point < pointScales.length; point++) {
     const row: readonly number[] = pointScales[point]!;
     if (row.length !== 3)
       throw new Error(
-        "camera-feasible: matching positive original scales required",
+        "camera-map: matching positive original scales required",
       );
     for (let axis: number = 0; axis < 3; axis++)
       if (row[axis]! <= 0)
         throw new Error(
-          "camera-feasible: matching positive original scales required",
+          "camera-map: matching positive original scales required",
         );
   }
 }

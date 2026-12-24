@@ -15,11 +15,23 @@ import {
 } from "@automovie/interface";
 
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { prepareBodyPoints } from "./geometry-actor-reader/prepareBodyPoints";
+import { placeBodyInFrame } from "./geometry-sight/placeBodyInFrame";
 
 /**
- * Project unique requested actor root points through the sampled camera and
- * delivery crop at shot-local seconds; report depth/frame counts and margins,
- * with occlusionMeasured=false.
+ * Project the requested actors through the sampled camera and delivery crop at
+ * shot-local seconds.
+ *
+ * The root counts and `minimumRootPointMargin` speak of each actor's root
+ * point. `fullyInFrameSubjects`, `partlyInFrameSubjects` and
+ * `outsideFrameSubjects` speak of whole bodies, every drawn vertex in its pose,
+ * so an actor whose head is cut off is counted as partly in the picture.
+ * `minimumBodyMargin` is the least distance of any vertex in front of the
+ * camera from the edge of the picture, in halves of the picture, negative
+ * outside. It is left out when no vertex is in front of the camera.
+ *
+ * `occlusionMeasured` is false, because a body behind another is found from
+ * drawn pixels by the camera inspection, not from projected points.
  */
 export function measureGeometryCamera(
   props: IAutoMovieGeometryMeasurementInput,
@@ -114,6 +126,29 @@ export function measureGeometryCamera(
     },
   );
 
+  const bodies: ReturnType<typeof placeBodyInFrame>[] = [];
+  for (const subject of subjects) {
+    const found = reader.find(subject, request.shot);
+    if (!found.success) return found;
+    const spatial = reader.prepareSpatial(found.value)(request.time);
+    if (!spatial.success) return spatial;
+    bodies.push(
+      placeBodyInFrame(
+        prepareBodyPoints(found.value)(spatial.value).map(
+          (point: IAutoMovieVector3): IAutoMovieProjectToNdc.IResult =>
+            projectToNdc(resolvedCamera, point, halfY, aspect, crop),
+        ),
+        camera,
+      ),
+    );
+  }
+  const countBodies = (frame: (typeof bodies)[number]["frame"]): number =>
+    bodies.filter((body): boolean => body.frame === frame).length;
+  const minimumBodyMargin: number = bodies.reduce(
+    (margin: number, body): number => Math.min(margin, body.margin),
+    Number.POSITIVE_INFINITY,
+  );
+
   const inDepth: typeof samples = samples.filter(
     ({ projection }: (typeof samples)[number]): boolean =>
       projection.depth >= camera.near && projection.depth <= camera.far,
@@ -150,6 +185,12 @@ export function measureGeometryCamera(
         clippedOrBehindRootPoints: samples.length - inDepth.length,
         outsideFrameRootPoints: inDepth.length - inFrame.length,
         minimumRootPointMargin,
+        fullyInFrameSubjects: countBodies("inside"),
+        partlyInFrameSubjects: countBodies("across"),
+        outsideFrameSubjects: countBodies("outside"),
+        ...(minimumBodyMargin === Number.POSITIVE_INFINITY
+          ? {}
+          : { minimumBodyMargin }),
         maxAllowedOcclusionRatio: contract.camera.maxOcclusionRatio,
         occlusionMeasured: false,
         sampledTime: request.time,

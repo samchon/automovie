@@ -1,4 +1,5 @@
 import { SceneTrack, type ITake } from "@automovie/gallery";
+import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -88,7 +89,7 @@ describe("FigureProjection", () => {
       textiles: [
         {
           subject: "rope",
-          part: "line",
+          replaces: [{ subject: "rope", part: "line" }],
           topology: { indices: [], uvs: [] },
           status: "solved",
           frames: [
@@ -111,7 +112,7 @@ describe("FigureProjection", () => {
     };
 
     const view = FigureProjection.camera("three-quarter");
-    const sample = FigureProjection.prepare(take, view)(0);
+    const sample = FigureProjection.prepare(take, view, AutoMovieRenderFrameGrid)(0);
     assert.equal(sample.hips.length, 1);
     assert.deepEqual(sample.hips[0], [0.2 + 0.5, 0.9 - 0.1, 0.1 + 0.25]);
     assert.deepEqual(

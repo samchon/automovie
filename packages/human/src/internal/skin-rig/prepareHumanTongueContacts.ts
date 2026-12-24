@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryConvexHullOperations,
   type AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryRigOperations as Rig,
@@ -17,10 +16,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "./HUMAN_VISEME_TONGUE_CONTACTS";
-import type { IHumanTongueHullGuard } from "./IHumanTongueHullGuard";
-import type { IHumanTongueHullGuardResult } from "./IHumanTongueHullGuardResult";
 import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
 import type { IHumanVisemeTongueContact } from "./IHumanVisemeTongueContact";
 import type { IPreparedMeshBuffers } from "./archive/IPreparedMeshBuffers";
@@ -31,7 +27,6 @@ import { humanSpeechLining } from "./humanSpeechLining";
 import { humanVisemeTongueLandmarks } from "./humanVisemeTongueLandmarks";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
-import { prepareHumanTongueHullGuard } from "./prepareHumanTongueHullGuard";
 import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 
 /**
@@ -60,10 +55,6 @@ export function prepareHumanTongueContacts(
   tongue: IAutoMovieMesh,
   project: AutoMovieGeometryImplicitSkinning.IMeshPlacement,
   radius: number,
-  onHullGuard?: (
-    viseme: AutoMovieViseme,
-    result: IHumanTongueHullGuardResult,
-  ) => void,
 ): void {
   const lining: IAutoMovieMesh = humanSpeechLining(prepared);
   const {
@@ -167,34 +158,8 @@ export function prepareHumanTongueContacts(
   const liningQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
     lining.positions,
     lining.indices!,
-    undefined,
     true,
   );
-  // Build 3-piece procedural tongue convex-hull broad-phase guard once at rest
-  // (google/GNM 786bc242b0c3 convex_hull.py:124-215) to screen dental/palate
-  // clearance without weakening fitHumanTongueContact's concave-lining solver.
-  const tongueHullGuard: IHumanTongueHullGuard = prepareHumanTongueHullGuard(
-    tonguePositions,
-    mouth.tongue,
-  );
-  const lowerTeethRest: ArrayLike<number> | undefined =
-    lower === undefined
-      ? undefined
-      : (readPreparedMeshBuffers(lower)?.positions ?? lower.positions);
-  const teethSampleIndices: Int32Array | null =
-    lowerTeethRest !== undefined && lowerTeethRest.length >= 9
-      ? AutoMovieGeometryConvexHullOperations.furthestPointSample(
-          lowerTeethRest instanceof Float64Array ||
-            lowerTeethRest instanceof Float32Array
-            ? lowerTeethRest
-            : Float64Array.from(lowerTeethRest),
-          Math.min(32, (lowerTeethRest.length / 3) | 0),
-        )
-      : null;
-  const teethSampleScratch: Float64Array | null =
-    teethSampleIndices === null
-      ? null
-      : new Float64Array(3 * teethSampleIndices.length);
   const targets: IAutoMovieMeshMorphTarget[] = [...(tongue.targets ?? [])];
   for (const [viseme, contact] of Object.entries(
     HUMAN_VISEME_TONGUE_CONTACTS,
@@ -211,7 +176,8 @@ export function prepareHumanTongueContacts(
     );
     // The reader borrows one output buffer. Retain the rigid jaw sample
     // before reading the same mesh with the articulated helper chain.
-    carried.set(articulate({ ...pose, helpers: [] }, bones, index));
+    const base = (pose.helpers ?? []).filter(({ bone }) => bone === "tongueBase");
+    carried.set(articulate({ ...pose, helpers: base }, bones, index));
     const teethPosed: Float64Array | undefined =
       contact.place === "edge" ? incisors?.(pose, bones, name) : undefined;
     const tonguePosed: Float64Array = articulate(pose, bones, index, project);
@@ -232,25 +198,6 @@ export function prepareHumanTongueContacts(
       query: liningQuery.query,
       isAdmissible: liningQuery.isAdmissible,
     });
-    if (
-      teethPosed !== undefined &&
-      teethSampleIndices !== null &&
-      teethSampleScratch !== null
-    ) {
-      for (let k: number = 0; k < teethSampleIndices.length; ++k) {
-        const sOff: number = 3 * teethSampleIndices[k]!;
-        const dOff: number = 3 * k;
-        teethSampleScratch[dOff] = teethPosed[sOff]!;
-        teethSampleScratch[dOff + 1] = teethPosed[sOff + 1]!;
-        teethSampleScratch[dOff + 2] = teethPosed[sOff + 2]!;
-      }
-      const guardResult: IHumanTongueHullGuardResult = tongueHullGuard.evaluate(
-        tonguePosed,
-        teethSampleScratch,
-        HUMAN_MOUTH_CLOSED / 1000,
-      );
-      onHullGuard?.(viseme, guardResult);
-    }
     if (index < 0) targets.push(fitted);
     else targets[index] = fitted;
   }

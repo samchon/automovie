@@ -28,20 +28,19 @@ export function prepareBlinks(
     return cadences.find((window) => second >= window.start && second <= window.end)?.waiting ?? 0;
   }
   const blinks: IBlink[] = [];
-  for (const [i, { index, start, end, rate, coupled }] of eyes.entries()) {
+  for (const [i, { index, start, end, rate, coupled, doubled, held }] of eyes.entries()) {
     const path: readonly (string | number)[] = ["performers", performer, "layers", index];
     if (seed === undefined)
       return motionFailure("motion.layer", "reference", performer, "a performer with a declared seed",
         `The blinks of ${performer} are drawn, and the performer has no seed.`, ["performers", performer, "seed"]);
-    if (rate !== undefined && rate >= scheduleBlinks.FASTEST)
+    if (rate !== undefined && rate * (1 + doubled) >= scheduleBlinks.FASTEST)
       return motionFailure("motion.layer", "parameter", rate, "a blink rate that leaves the eyes open between blinks",
         `${rate} blinks a minute leave no time between two blinks.`, [...path, "blinkRate"]);
     if (eyes.slice(0, i).some((other) => start < other.end && other.start < end))
       return motionFailure("motion.layer", "conflict", index, "one source of blinks at a time",
         `Two layers of ${performer} blink over the same seconds.`, path);
     blinks.push(...scheduleBlinks({
-      start, end, rate, phrases, waiting,
-      shifts: coupled ? shifts : [],
+      start, end, rate, coupled, doubled, held, shifts, phrases, waiting,
       seed: Random.deriveSeed(String(seed), performer, "eyes", String(index)),
       closed: (blink) => Math.max(authored(blink.start), authored(blink.closed), authored(blink.end)) > 0.5,
     }));

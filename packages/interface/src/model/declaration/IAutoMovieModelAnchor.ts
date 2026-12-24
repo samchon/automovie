@@ -74,7 +74,11 @@ export interface IAutoMovieModelAnchor {
    */
   limb?: IAutoMovieModelAnchor.ILimb;
 
-  /** A joint or site whose frame is the starting frame. */
+  /**
+   * A joint or site whose frame is the starting frame. Beside a `part` that is an
+   * `assembly`, a name this model does not declare is one of the assembled
+   * model's, at rest.
+   */
   contact?: string;
 
   /**

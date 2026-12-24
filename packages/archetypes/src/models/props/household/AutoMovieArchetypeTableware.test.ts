@@ -36,8 +36,13 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   near(archetypeExtent(sidePlate.reader, "y").size, 0.02, "sidePlate height");
   near(sidePlate.model.properties!.mass, 0.41, "sidePlate mass");
   const plateTop = stationerySite(sidePlate.model, "top");
-  near(plateTop.frame.translation.y, 0.02, "sidePlate top height");
+  near(plateTop.frame.translation.y, 0.004, "sidePlate floor height");
   assert.ok((plateTop.extent?.length ?? 0) >= 3, "sidePlate top extent");
+  near(
+    Math.max(...plateTop.extent!.map(({ x }) => x)),
+    0.06,
+    "sidePlate floor reaches as far as its foot",
+  );
   near(
     stationerySite(sidePlate.model, "leftRim").frame.translation.x,
     0.1,
@@ -50,7 +55,7 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   );
   near(
     stationerySite(sidePlate.model, "underside").width!,
-    0.2,
+    0.12,
     "sidePlate underside width",
   );
 
@@ -82,12 +87,12 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   near(platter.model.properties!.mass, 0.965, "platter mass");
   near(
     stationerySite(platter.model, "underside").width!,
-    0.338,
+    0.338 - 0.3 * 0.24,
     "platter underside width",
   );
   near(
     stationerySite(platter.model, "underside").depth!,
-    0.24,
+    0.7 * 0.24,
     "platter underside depth",
   );
 
@@ -100,12 +105,12 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   near(saucer.model.properties!.mass, 0.106, "saucer mass");
   near(
     stationerySite(saucer.model, "top").frame.translation.y,
-    0.014,
-    "saucer top height",
+    0.004,
+    "saucer floor height",
   );
 });
 
-test("refuses conflicting, cross-kind, out-of-band and unseeded tableware inputs", (): void => {
+test("refuses conflicting, cross-kind, sizeless and unseeded tableware inputs", (): void => {
   const override = compiler.model.compile(
     AutoMovieArchetypeTableware.create({
       location,
@@ -134,16 +139,16 @@ test("refuses conflicting, cross-kind, out-of-band and unseeded tableware inputs
     "cross-kind refusal names length",
   );
 
-  const outOfBand = compiler.model.compile(
+  const flat = compiler.model.compile(
     AutoMovieArchetypeTableware.create({
       location,
       kind: "saucer",
-      diameter: 0.2,
+      diameter: 0,
     }),
   );
-  assert.ok(!outOfBand.success, "saucer diameter outside recorded band");
+  assert.ok(!flat.success, "saucer without a diameter");
   assert.ok(
-    outOfBand.errors.some(({ segments }) => segments.includes("diameter")),
+    flat.errors.some(({ segments }) => segments.includes("diameter")),
     "saucer refusal names diameter",
   );
 

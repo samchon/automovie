@@ -79,6 +79,38 @@ test("refuses a chunk past the end of the file with the pad byte it counts", ():
   );
 });
 
+test("mixes three channels only by the caller's weights", (): void => {
+  const bytes: Uint8Array = stereoWave();
+  const view: DataView = new DataView(bytes.buffer);
+  view.setUint16(22, 3, true);
+  view.setUint32(28, 48000, true);
+  view.setUint16(32, 6, true);
+  assert.throws(
+    (): ReturnType<typeof decodeWaveAudio> => decodeWaveAudio({ bytes, path: "three.wav", sampleRate: 8000 }),
+    /three\.wav" \[matrix\] holds 3 channels/u,
+  );
+  const decoded: IAutoMovieDecodedProductionAudioAsset = decodeWaveAudio({
+    bytes, path: "three.wav", sampleRate: 8000, matrix: [[0, 0.5, 1]],
+  });
+  assert.deepEqual(decoded.samples, Float32Array.of(-1, (1.5 * 32767) / 32768));
+  assert.deepEqual(decoded.sourceFormat.layout, {
+    kind: "multichannel", speakers: [null, null, null], source: "undeclared", mask: null,
+  });
+});
+
+test("reads samples of 24 bits", (): void => {
+  const bytes: Uint8Array = stereoWave();
+  const view: DataView = new DataView(bytes.buffer);
+  view.setUint16(22, 1, true);
+  view.setUint32(28, 24000, true);
+  view.setUint16(32, 3, true);
+  view.setUint16(34, 24, true);
+  bytes.set([0, 0, 0x80, 0, 0, 0x40, 1, 0, 0, 0xff, 0xff, 0x7f], 44);
+  const decoded: IAutoMovieDecodedProductionAudioAsset = decodeWaveAudio({ bytes, path: "deep.wav", sampleRate: 8000 });
+  assert.equal(decoded.sourceFormat.encoding, "pcm-s24le");
+  assert.deepEqual(decoded.samples, Float32Array.of(-1, 0.5, 2 ** -23, 1 - 2 ** -23));
+});
+
 function stereoWave(): Uint8Array {
   const samples: readonly number[] = [-32768, 0, -32768, 32767, 32767, 32767];
   const bytes: Uint8Array = new Uint8Array(44 + samples.length * 2);

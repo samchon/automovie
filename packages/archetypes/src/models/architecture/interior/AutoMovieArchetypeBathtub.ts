@@ -32,9 +32,7 @@ export namespace AutoMovieArchetypeBathtub {
    *
    * - `rim`: the apron top's outer edge at the `rim` height, a ledge the bath's
    *   `length` long with `+Y` up and `+X` along it, where a hand steadies the
-   *   bather.
-   * - `edge`: the same outer edge as `rim`, the edge a step over the apron clears
-   *   on the way in or out.
+   *   bather and which a step in or out clears.
    * - `top`: the apron's top face at rim height, an unrotated surface frame at
    *   its middle, the bath's `length` along `X` by the apron's thickness along
    *   `Z`, where a bather sits to swing the legs over.
@@ -52,12 +50,11 @@ export namespace AutoMovieArchetypeBathtub {
   export type Affordance =
     | "bottom"
     | "rim"
-    | "edge"
     | "top"
     | "seat"
     | "backrest";
 
-  /** The dimensions the author may fix inside the producer's bands. */
+  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
   export type Dimension =
     | "length"
     | "mass"
@@ -71,6 +68,11 @@ export namespace AutoMovieArchetypeBathtub {
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
+    /**
+     * `published`, when absent, is the bath of the read sheet. `specimen` is one
+     * the author measured, who then states every dimension.
+     */
+    source?: "published" | "specimen";
     /** Rim to well floor, including freeboard above the overflow. */
     wellDepth: number;
     /** A unique scene identifier, defaulting to the saved family name. */

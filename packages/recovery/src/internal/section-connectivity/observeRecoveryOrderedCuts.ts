@@ -1,14 +1,11 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOrderedContour,
   IAutoMovieRecoveryOrderedCuts,
   IAutoMovieRecoveryOrderedLineage,
-  IAutoMovieRecoverySavedSectionCutsBinding,
-  IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -17,11 +14,10 @@ import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
-import { prepareCutExact } from "../mesh-observations/prepareCutExact";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
-import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
-import { bindRecoverySavedSectionCuts } from "./bindRecoverySavedSectionCuts";
 import { isRecoverySavedFrame } from "./isRecoverySavedFrame";
+import { prepareRecoverySavedCuts } from "./prepareRecoverySavedCuts";
 
 /**
  * Reobserve named saved section planes in the original registered millimetre
@@ -46,13 +42,6 @@ export function observeRecoveryOrderedCuts(
     u: [...frame.u],
     v: [...frame.v],
   };
-  if (
-    ![frame.n, frame.u, frame.v].every(
-      (v: Readonly<AutoMovieVector3Tuple>): boolean =>
-        Math.abs(Math.hypot(...v) - 1) < 1e-10,
-    )
-  )
-    throw new Error("Ordered lineage requires an orthonormal frame");
   if (input.originalTriangleIds.length !== input.triangles.length)
     throw new Error("Original face mapping is not a complete injection");
   const inverse: Map<number, number> = new Map();
@@ -82,23 +71,8 @@ export function observeRecoveryOrderedCuts(
     }
     return { success: true, value: mapped };
   }
-  const heights: number[] = input.verticesMm.map(
-    (p: Readonly<AutoMovieVector3Tuple>): number =>
-      p[0] * frame.n[0] + p[1] * frame.n[1] + p[2] * frame.n[2],
-  );
-  const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
-    createRecoveryScalarIndex(input.triangles, heights);
-  const cut: (
-    plane: IAutoMoviePlaneFrame,
-    level: number,
-    candidates?: readonly number[],
-    select?: (triangle: number) => boolean,
-  ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(
-    prepared.mesh,
-    heights,
-    true,
-    true,
-  );
+  const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
+  const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame, true);
   const value: IAutoMovieRecoveryOrderedCuts = {
     name: input.name,
     sourceIdentity: input.sourceIdentity,
@@ -130,19 +104,6 @@ export function observeRecoveryOrderedCuts(
         `Saved ordered cut ${saved.coordinateMm} has a duplicate plane or foreign source/frame binding`,
       )]);
     seen.add(saved.coordinateMm);
-    const plane: IAutoMoviePlaneFrame = {
-      ...frame,
-      origin: [
-        frame.n[0] * saved.coordinateMm,
-        frame.n[1] * saved.coordinateMm,
-        frame.n[2] * saved.coordinateMm,
-      ],
-    };
-    const raw: IAutoMovieMeshPlaneContour[] = cut(
-      plane,
-      saved.coordinateMm,
-      index.cut(saved.coordinateMm),
-    );
     const sourceLineage: IAutoMovieRecoverySourceLineage[] = [];
     for (const row of saved.sourceLineage) {
       const source: ReturnType<typeof local> = local(row.sourceTriangleIds);
@@ -158,13 +119,7 @@ export function observeRecoveryOrderedCuts(
         ...(exact === undefined ? {} : { exactSourceTriangleIds: exact.value }),
       });
     }
-    const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-      bindRecoverySavedSectionCuts({
-        saved: { ...saved, sourceLineage },
-        contours: raw,
-        prepared,
-        checkpoint: (): undefined => undefined,
-      });
+    const { bound, contours: raw }: ReturnType<typeof cut> = cut({ ...saved, sourceLineage }, (): undefined => undefined);
     if (!bound.success) return refuse(bound.errors);
     const section = bound.value;
     if (section === null)

@@ -57,11 +57,11 @@ export function createRecoverySceneNumericalFixture(): IRecoverySceneFixture {
         view: (typeof views)[number],
         at: number,
       ): IAutoMovieRecoveryImageFeaturesExtraction.IResult => ({
-        rawCorners: identities[at]!.length,
+        extractor: "analytic-identities",
+        rawResponses: identities[at]!.length,
         validCandidates: identities[at]!.length,
         selectedBeforeDescriptor: identities[at]!.length,
         zeroDescriptors: 0,
-        invalidSupportDescriptors: 0,
         points: identities[at]!.map(
           (
             identity: number,

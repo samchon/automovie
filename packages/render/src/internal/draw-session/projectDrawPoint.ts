@@ -6,7 +6,7 @@ import * as THREE from "three";
 
 /** Use the delivery camera placed for this point, including its own clip depth. */
 export function projectDrawPoint(
-  camera: THREE.PerspectiveCamera,
+  camera: THREE.Camera,
   origin: THREE.Vector3,
 ): IAutoMovieInspectionTrail.IProjection {
   const clip: THREE.Vector4 = new THREE.Vector4(origin.x, origin.y, origin.z, 1)

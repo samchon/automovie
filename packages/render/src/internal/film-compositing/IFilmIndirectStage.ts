@@ -1,7 +1,5 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
-import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmProbeBake } from "./IFilmProbeBake";
 
@@ -59,23 +57,16 @@ export interface IFilmIndirectStage {
   readonly normal: THREE.MeshNormalMaterial;
 
   /**
-   * Cached view-space normal materials patched for formation cycles,
-   * dual-quaternion or eight-slot skinning, and CSR sparse morph targets,
-   * keyed by cycle, deformation mode, mask layout and concurrent slot.
+   * Cached view-space normal materials with a mesh's vertex deformations,
+   * keyed by those deformations, mask layout and concurrent slot.
    * Retain the last two layer bindings. Equal shutter samples within a layer
    * share a binding, while any change in membership starts a new one.
    * Incomplete preparation releases all partially rebound materials.
    */
-  readonly normalVariants: Map<
-    IAutoMovieRenderFormationCycle | null,
-    Map<string, THREE.MeshNormalMaterial>
-  >;
+  readonly normalVariants: Map<string, THREE.MeshNormalMaterial>;
 
   /** The last layer binding, used to retire variants absent twice in a row. */
   lastNormalVariants: Set<THREE.MeshNormalMaterial>;
-
-  /** Stage-local numeric identifiers for bound leaf-flutter instances. */
-  readonly leafIds: Map<ILeafFlutter, number>;
 
   /** The horizon search program. */
   readonly occlusion: THREE.RawShaderMaterial;

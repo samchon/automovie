@@ -37,3 +37,38 @@ test("a tai chi push keeps both palms open across the forward and returning weig
   assert.deepEqual(binding?.groups?.hands?.map((part) =>
     part.type === "handShape" && part.props.shape), ["flat", "flat"]);
 });
+
+test("every kind brings its own form by its name and mirrors with the stepping foot", () => {
+  const kinds = [
+    "horseStance", "chokuZuki", "taiChiPush", "frontStance", "karateStanceTransfer", "taiChiTransfer",
+    "taekwondoStanceReset", "muayThaiStanceReset", "capoeiraGinga", "sumoShiko", "wingChunStance",
+  ] as const;
+  for (const kind of kinds)
+    for (const lead of ["left", "right"] as const) {
+      const { binding } = Forms.martialArt({ kind, lead });
+      const names = binding?.timing?.phases.map((phase) => phase.name) ?? [];
+      assert.deepEqual(names.slice(0, 4), ["shift", "step", "raised", "ready"], kind);
+      assert.deepEqual(names.slice(-3), ["relax", "lowered", "returned"], kind);
+      assert.equal(new Set(names).size, names.length, kind);
+      const stance = binding?.operands?.stance;
+      assert.ok(stance?.type === "support");
+      const known: ReadonlySet<string> = new Set([...names, "end"]);
+      assert.ok(stance.props.keys?.every((key) => known.has(key.time)), kind);
+      const arms = binding?.groups?.hands?.map((part) => {
+        assert.ok(part.type === "reachArm");
+        assert.ok(part.props.stages.every((stage) => stage.start === undefined || known.has(stage.start)), kind);
+        return part.props.side;
+      });
+      assert.deepEqual(arms, lead === "left" ? ["left", "right"] : ["right", "left"]);
+    }
+});
+
+test("a series alternates as many punches as it is given, at the given pace", () => {
+  const { binding } = Forms.martialArt({ kind: "chokuZuki", count: 2, seconds: { beat: 0.3, hold: 0.1 } });
+  assert.deepEqual(binding?.timing?.phases.slice(3, 7), [
+    { name: "ready", length: 0.3 },
+    { name: "stroke1", length: 0.1, still: true },
+    { name: "draw1", length: 0.3 },
+    { name: "stroke2", length: 0.1, still: true },
+  ]);
+});

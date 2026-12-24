@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHeap";
 
@@ -23,9 +24,6 @@ export function prepareRecoveryAnnularChart(
     return refuseRecoveryAdmission("$input", { vertices: input.verticesMm.length, keys: input.vertexKeys.length, before: input.before.length, after: input.after.length },
       "One key per vertex and two complete boundary cycles of at least three vertices.",
       "A private annulus needs two nonempty complete boundary cycles", "Supply the registered annular source mesh and both boundary cycles.");
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
-  }
   const incident: number[][] = Array.from(
     { length: input.verticesMm.length },
     (): number[] => [],
@@ -34,7 +32,7 @@ export function prepareRecoveryAnnularChart(
       { length: input.verticesMm.length },
       (): Map<number, number> => new Map(),
     );
-  const edges: Map<string, IRecoveryAnnularChartEdgesEntryItem[]> = new Map();
+  const edges: Map<number, IRecoveryAnnularChartEdgesEntryItem[]> = new Map();
   for (const [face, triangle] of input.triangles.entries()) {
     if (
         new Set(triangle).size !== 3 ||
@@ -49,7 +47,7 @@ export function prepareRecoveryAnnularChart(
     for (let k: number = 0; k < 3; k++) {
       const a: number = triangle[k]!,
           b: number = triangle[(k + 1) % 3]!,
-          key: string = edgeKey(a, b),
+          key: number = keyRecoveryMeshEdge(a, b),
           p: Readonly<AutoMovieVector3Tuple> = input.verticesMm[a]!,
           q: Readonly<AutoMovieVector3Tuple> = input.verticesMm[b]!;
       const distance: number = Math.hypot(
@@ -69,9 +67,9 @@ export function prepareRecoveryAnnularChart(
       edges.set(key, rows);
     }
   }
-  for (const [edge, rows] of edges)
+  for (const rows of edges.values())
     if (rows.length > 2 || (rows.length === 2 && rows[0]!.a !== rows[1]!.b))
-      return refuseRecoveryAdmission("$input.triangles", { edge, rows },
+      return refuseRecoveryAdmission("$input.triangles", { rows },
         "At most two oppositely oriented incident faces per interior edge.",
         "A private annular chart must have coherent manifold edge incidence", "Correct face orientation or split the nonmanifold source sheet.");
   const boundary: Set<number> = new Set([...input.before, ...input.after]);
@@ -85,7 +83,7 @@ export function prepareRecoveryAnnularChart(
       const a: number = cycle[i]!,
         b: number = cycle[(i + 1) % cycle.length]!,
         rows: IRecoveryAnnularChartRowsRow[] | undefined = edges.get(
-          edgeKey(a, b),
+          keyRecoveryMeshEdge(a, b),
         );
       if (rows?.length !== 1 || rows[0]!.a !== a || rows[0]!.b !== b)
         return refuseRecoveryAdmission(`$input.${side}[${i}]`, { from: a, to: b },
@@ -116,7 +114,7 @@ export function prepareRecoveryAnnularChart(
     for (const [next, length] of adjacency[current.vertex]!) {
       if (
         (boundary.has(next) && next !== target) ||
-        edges.get(edgeKey(current.vertex, next))!.length !== 2
+        edges.get(keyRecoveryMeshEdge(current.vertex, next))!.length !== 2
       )
         continue;
       const candidate: number = current.distance + length;
@@ -139,8 +137,8 @@ export function prepareRecoveryAnnularChart(
     seam.push(id);
   }
   seam.reverse();
-  const seamEdges: Set<string> = new Set(
-    seam.slice(1).map((id: number, i: number): string => edgeKey(seam[i]!, id)),
+  const seamEdges: Set<number> = new Set(
+    seam.slice(1).map((id: number, i: number): number => keyRecoveryMeshEdge(seam[i]!, id)),
   );
   const labels: Map<number, Map<number, 0 | 1>> = new Map();
   for (let i: number = 0; i < seam.length; i++) {
@@ -153,7 +151,7 @@ export function prepareRecoveryAnnularChart(
       ),
       seeds: Map<number, 0 | 1> = new Map();
     for (const neighbor of adjacency[vertex]!.keys()) {
-      const key: string = edgeKey(vertex, neighbor),
+      const key: number = keyRecoveryMeshEdge(vertex, neighbor),
         rows: IRecoveryAnnularChartRowsRow[] = edges.get(key)!;
       if (!seamEdges.has(key)) {
         if (rows.length === 2) {
@@ -202,7 +200,7 @@ export function prepareRecoveryAnnularChart(
   }
   const bottom: number[] = rotate(input.before, start),
     top: number[] = [target, ...rotate(input.after, target).slice(1).reverse()];
-  const firstFace: number = edges.get(edgeKey(bottom[0]!, bottom[1]!))![0]!
+  const firstFace: number = edges.get(keyRecoveryMeshEdge(bottom[0]!, bottom[1]!))![0]!
       .face,
     left: 0 | 1 = labels.get(start)!.get(firstFace)!;
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = [...input.verticesMm],
@@ -234,16 +232,16 @@ export function prepareRecoveryAnnularChart(
     [...top, duplicate.get(target)!],
     [...seam],
   ];
-  const generatedEdges: Set<string> = new Set(
-    triangles.flatMap((triangle: readonly [number, number, number]): string[] =>
-      triangle.map((id: number, k: number): string =>
-        edgeKey(id, triangle[(k + 1) % 3]!),
+  const generatedEdges: Set<number> = new Set(
+    triangles.flatMap((triangle: readonly [number, number, number]): number[] =>
+      triangle.map((id: number, k: number): number =>
+        keyRecoveryMeshEdge(id, triangle[(k + 1) % 3]!),
       ),
     ),
   );
   for (const side of sides)
     for (let i: number = 1; i < side.length; i++)
-      if (!generatedEdges.has(edgeKey(side[i - 1]!, side[i]!)))
+      if (!generatedEdges.has(keyRecoveryMeshEdge(side[i - 1]!, side[i]!)))
         throw new Error(
           "Cut annulus side does not follow its actual triangle fan",
         );

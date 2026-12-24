@@ -1,6 +1,5 @@
 export * from "./AutoMovieRenderFormation";
 export * from "./AutoMovieRenderFormationCycle";
-export * from "./AutoMovieRenderFormationCyclePatchKey";
 export * from "./AutoMovieRenderFormationCycleSamples";
 export * from "./AutoMovieRenderInstanceSet";
 export type * from "./IAutoMovieRenderBakeFormationCycleProps";

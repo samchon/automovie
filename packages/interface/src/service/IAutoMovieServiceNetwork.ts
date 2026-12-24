@@ -1,3 +1,4 @@
+import type { IAutoMovieServiceMedium } from "./IAutoMovieServiceMedium";
 import type { IAutoMovieServiceNode } from "./IAutoMovieServiceNode";
 import type { IAutoMovieServicePenetration } from "./IAutoMovieServicePenetration";
 import type { IAutoMovieServiceSegment } from "./IAutoMovieServiceSegment";
@@ -8,7 +9,7 @@ import type { IAutoMovieWetZone } from "./IAutoMovieWetZone";
  * The distribution networks a built environment is served by, as one graph.
  *
  * Typed ports, two-port segments, junctions and boundary sleeves share one
- * graph across disciplines. Discipline rules select medium and unit;
+ * graph for everything it carries. The media are declared beside the systems;
  * quantitative flow, circuit and pressure models remain separate and are not
  * supplied by this graph alone.
  *
@@ -19,8 +20,8 @@ import type { IAutoMovieWetZone } from "./IAutoMovieWetZone";
  * measured service performance.
  *
  * This record sits beside architecture and cites its environment by stable id.
- * The exported `lowerWetZoneDrainage` can compose declared plumbing inlets and
- * drainage outlets into an independent fluid domain, but currently has test
+ * The exported `lowerWetZoneDrainage` can compose declared liquid inlets and
+ * outlets into an independent fluid domain, but currently has test
  * callers rather than a production wet-zone binding phase; declaring this graph
  * alone starts no water simulation.
  */
@@ -36,6 +37,9 @@ export interface IAutoMovieServiceNetwork {
 
   /** Id of the `IAutoMovieBuiltEnvironment` this network serves. */
   environment: string;
+
+  /** What the systems carry, each medium once. */
+  media: IAutoMovieServiceMedium[];
 
   /** Independently rooted distribution systems, each carrying one medium. */
   systems: IAutoMovieServiceSystem[];

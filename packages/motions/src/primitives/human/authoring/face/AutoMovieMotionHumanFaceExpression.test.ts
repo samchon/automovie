@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionFacialMixPolicy,
   IAutoMovieMotionHumanOperand,
@@ -12,15 +11,13 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
+import { unlikeHumans } from "../../../../internal/test/motions/unlikeHumans";
 import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanFaceExpression } from "./AutoMovieMotionHumanFaceExpression";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression.test.ts",
-  line: 18,
-  column: 3,
-};
+const location = here();
 
 const smile: IAutoMovieExpressionRecipe = {
   name: "smile",
@@ -170,5 +167,37 @@ describe("AutoMovieMotionHumanFaceExpression", () => {
       bases: [{ type: "recipe", recipe: smile, weight: 0.5 }, { type: "recipe", recipe: wink, weight: 1 }],
       channels: {},
     });
+  });
+
+  test("composed recipes add up channel by channel on any face, stop at 1, and are named inside in a conflict", () => {
+    const lift: IAutoMovieExpressionRecipe = { name: "lift", bases: [], channels: { mouthSmileLeft: 0.5, browInnerUp: 0.4 } };
+    const composed = (share: number): IAutoMovieMotionHumanPartExpression<string> => AutoMovieMotionHumanFaceExpression.expression({
+      face: {
+        type: "envelope", onset: "rise", hold: "show", offset: "leave", end: "end",
+        target: AutoMovieMotionHumanFaceExpression.composeFace({
+          name: "tease", recipes: [{ recipe: smile, weight: share }, { recipe: lift, weight: 1 }],
+        }),
+      },
+    });
+    for (const [person, body] of unlikeHumans.BODIES) {
+      // Half the smile is 0.4 of its corner of the mouth, a whole one 0.8.
+      for (const [share, left] of [[0.5, 0.9], [1, 1]] as const) {
+        const read = prepare(unlikeHumans.performer(body)(location, "a", [visit([composed(share)])]));
+        for (const second of [2.5, 1, 2.5]) {
+          const height = second === 1 ? 0 : 1;
+          assert.ok(Math.abs(weight(read(second), "mouthSmileLeft")! - left * height) < 1e-9, person);
+          assert.ok(Math.abs(weight(read(second), "mouthSmileRight")! - 0.8 * share * height) < 1e-9, person);
+          assert.ok(Math.abs(weight(read(second), "browInnerUp")! - 0.4 * height) < 1e-9, person);
+        }
+      }
+      const both = motionSession().motion.author.prepare(performance(unlikeHumans.performer(body)(location, "a", [visit([
+        composed(1),
+        AutoMovieMotionHumanFaceExpression.expression({ face: { type: "envelope",
+          target: { name: "frown", bases: [], channels: { browInnerUp: 0.3 } },
+          onset: "rise", hold: "show", offset: "leave", end: "end" } }),
+      ])])));
+      if (both.success) assert.fail("Both expressions were admitted.");
+      assert.ok(both.errors.some((error) => /browInnerUp/.test(error.reason)), JSON.stringify(both.errors));
+    }
   });
 });

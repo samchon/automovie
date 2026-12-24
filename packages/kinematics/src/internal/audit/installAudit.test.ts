@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRomTolerance as ROM_TOLERANCE,
   AutoMovieGeometryTransform as T,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
@@ -280,13 +281,16 @@ test("an adjacent event preserves real slip without amplifying a rounded foot po
 
 test("a rounded mass observation at an adjacent event uses the same support secant", () => {
   const next = 0.5 + Number.EPSILON / 2;
-  for (const distance of [Number.EPSILON, 1e-6]) {
+  // The mass is one metre up and 5 cm inside the right foot, with neighbours half a
+  // second away. A jump d turns it back by 8 d and presses 8 d / g beyond d itself.
+  const falling = 0.05 / (1 + 8 / 9.80665);
+  for (const distance of [Number.EPSILON, 1e-6, falling * 0.99, falling * 1.01]) {
     const reader = take((t) => person(0.95 + (t === next ? distance : 0)), feet,
       [{ ...action, instants: [{ name: "beat", filmSecond: next }] }]);
     const result = audit(reader).humanVerdicts(reader, rate);
     assert.ok(result.success);
     const balance = result.value.findings.find((f) => f.check === "balance");
-    assert.equal(!!balance, distance > Number.EPSILON, JSON.stringify(balance));
+    assert.equal(!!balance, distance > falling, JSON.stringify(balance));
     if (balance) assert.equal(balance.time, next);
   }
 });
@@ -331,7 +335,7 @@ test("raw maximum preserves sub-tolerance evidence and the report grades ROM ind
   const excess = report.value.findings.find((row) => row.check === "range");
   assert.equal(excess?.instance, 2);
   assert.equal(excess?.time, 0.5);
-  assert.equal(excess?.limit, 0.01);
+  assert.equal(excess?.limit, ROM_TOLERANCE);
   assert.ok(!motion.humanVerdicts(reader, rate, { start: -1, end: 1 }).success);
 });
 
@@ -916,8 +920,32 @@ test("a momentary touch measures the secant over the foot that keeps bearing", (
     const thrown = audit(moving).humanVerdicts(moving, rate);
     assert.ok(thrown.success);
     const found = thrown.value.findings.find((f) => f.check === "balance");
-    assert.ok(found?.time === at && Math.abs(found.value - (4 * Math.sqrt(1 / 9.80665) - 1)) < 1e-12);
+    // A body that opens the interval at speed has to be caught by its feet. One
+    // that crosses them at a constant speed presses straight down on them.
+    if (at === 0) assert.ok(found?.time === at && Math.abs(found.value - (4 * Math.sqrt(1 / 9.80665) - 1)) < 1e-12);
+    else assert.equal(found, undefined);
   }
+});
+
+test("a body between two feet falls when its acceleration moves the pressure past them", () => {
+  const contacts = [feet[0]!, { ...feet[1]!, start: 0.5, end: 0.5 }];
+  for (const share of [0.99, 1.01]) {
+    // The mass is one metre up and midway, so it presses share metres behind itself.
+    const reader = take((t) => person(share * 9.80665 * (t - 0.5) ** 2 / 2), contacts);
+    const result = audit(reader).humanVerdicts(reader, rate);
+    assert.ok(result.success);
+    const found = result.value.findings.find((f) => f.check === "balance");
+    if (share < 1) assert.equal(found, undefined);
+    else assert.ok(found?.time === 0.5 && Math.abs(found.value - 0.01) < 1e-9 && found.where === "centre of pressure");
+  }
+});
+
+test("a body that falls faster than gravity over its feet leaves its balance unresolved", () => {
+  const contacts = [feet[0]!, { ...feet[1]!, start: 0.5, end: 0.5 }];
+  const reader = take((t) => ({ ...person(), frames: [joint("hips", 0, 3 - 10 * (t - 0.5) ** 2 / 2), joint("leftFoot", -1), joint("rightFoot", 1)] }), contacts);
+  const result = audit(reader).humanVerdicts(reader, rate);
+  assert.ok(result.success);
+  assert.ok(result.value.errors?.some((e) => e.axis === "balance"), JSON.stringify(result.value));
 });
 
 test("the ground still measures a free foot after the body is lifted onto a bar", () => {

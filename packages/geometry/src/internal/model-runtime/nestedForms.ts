@@ -5,9 +5,12 @@ import { primitiveForm } from "../model-form/primitiveForm";
 import { identity } from "../rigid-transforms/transform";
 import type { IModelRecord } from "./IModelRecord";
 
-/** Preserve the child's rest geometry. Its mass properties are already resolved separately. */
-export function nestedForms(child: IModelRecord): IModelForm[] {
-  if (!child.model.parts.length || child.model.spans.length || child.model.fractures.length)
+/**
+ * Preserve the child's rest geometry. Its mass properties are already resolved separately.
+ * An envelope is only measured at rest, so its lines and fractures do not matter.
+ */
+export function nestedForms(child: IModelRecord, envelope?: true): IModelForm[] {
+  if (!child.model.parts.length || (!envelope && (child.model.spans.length || child.model.fractures.length)))
     throw new RangeError("An assembly requires rigid members without independent lines or fractures");
   return child.model.parts.map((part: IAutoMovieModelPart): IModelForm => {
     const { geometry } = part;

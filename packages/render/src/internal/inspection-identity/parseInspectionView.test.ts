@@ -28,7 +28,11 @@ describe("parseInspectionView", (): void => {
     assert.throws(() => parseInspectionView("film@ortho"), /film/iu);
     assert.throws(() => parseInspectionView("1,1,1:1,1,1"), /coincide|point|view/iu);
     assert.throws(() => parseInspectionView("0,1,4:0,1,0@up=0,0,-1"), /line of sight/iu);
+    for (const clip of ["0,1", "2,1", "1", "1,2,3", "a,2", ""])
+      assert.throws(() => parseInspectionView(`0,1,4:0,1,0@clip=${clip}`), /two positive depths/u);
     assert.throws(() => parseInspectionView("front@focus=a@flagged"), /focus|flagged/iu);
+    assert.throws(() => parseInspectionView("front%2"), /at position 5 /u);
+    assert.throws(() => parseInspectionView("front@focus=%2"), /at position 0 /u);
   });
 
   test("carries a view grammar error through its throwing adapter", (): void => {

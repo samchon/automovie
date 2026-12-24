@@ -10,6 +10,7 @@ import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
 import { deliveryContent } from "./deliveryContent";
 import { staticResources } from "./staticResources";
+import { createGltfNames } from "./createGltfNames";
 import { planGltfAttribute } from "./planGltfAttribute";
 import { planGltfLayout } from "./planGltfLayout";
 import { writeGltf } from "./writeGltf";
@@ -31,7 +32,8 @@ function triangle(name: string): IGltfAsset {
       baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1,
     } }],
     images: [], cameras: [], lights: [], skins: [], animations: [],
-    textures: [], samplers: [], required: new Set(),
+    textures: [], samplers: [], required: new Set(), movable: new Map(), cameraNodes: new Map(),
+    meshNames: [], name: createGltfNames("source"),
   };
 }
 

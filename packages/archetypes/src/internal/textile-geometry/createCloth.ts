@@ -112,7 +112,7 @@ export function createCloth(
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#b8322a",
-        mass: { operator: "*", left: { operator: "*", left: arealMass, right: width }, right: length },
+        massPer: { squareMetre: arealMass, across: "y" },
       },
     ],
     connections: [

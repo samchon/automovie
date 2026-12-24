@@ -23,12 +23,12 @@ export function tessellateSurface(
   const pieces: IAutoMovieVector3[][] =
     AutoMovieGeometrySpace.footprintConvexPieces(footprint);
   if (pieces.length === 0) return null;
-  if (surface.height?.kind === "graded") {
+  if (surface.height.kind === "graded") {
     const { ground, triangles }: IGroundDrawing =
       drawing ?? prepareGroundTriangles(surface.height);
     return tessellateGround(ground, triangles, [{ pieces, drawn: true }])[0]!;
   }
-  if (surface.height?.kind !== "heightfield")
+  if (surface.height.kind !== "heightfield")
     return tessellatePolygons(surface, pieces);
 
   const rule: IAutoMovieHeightRule.IHeightfield = surface.height;

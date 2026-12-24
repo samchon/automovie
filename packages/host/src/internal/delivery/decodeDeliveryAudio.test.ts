@@ -94,17 +94,18 @@ describe("decodeDeliveryAudio", () => {
     );
   });
 
-  test("refuses more than 1 MiB of PCM ahead of the frame log", async () => {
+  test("refuses more PCM ahead of the frame log than the memory budget", async () => {
     const run: typeof runFfmpeg = script([
-      { stdout: Buffer.alloc(1024 * 1024) },
+      { stdout: Buffer.alloc(16) },
       { stdout: Buffer.alloc(1) },
     ]);
     assert.deepEqual(
-      await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined),
+      await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined, undefined, 16),
       {
         success: false,
         type: "uncovered",
-        reason: "The decoded audio sample format was not established",
+        reason:
+          "FFmpeg wrote 17 bytes of sound without naming its sample format; at most 16 bytes are kept in memory",
       },
     );
   });

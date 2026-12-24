@@ -1,9 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieContourSlit64,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineContourSlit64";
+import type { IAutoMovieContourSlit64 } from "../curve/IAutoMovieContourSlit64";
 
 /** Continuous closest-segment slit construction for declared contour walks. */
 export namespace AutoMovieGeometryContourSlit64 {

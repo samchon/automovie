@@ -5,6 +5,8 @@ import { smoothstep5 } from "../skin-rig/smoothstep5";
 import type { IHumanFaceUnitTargetInput } from "./IHumanFaceUnitTargetInput";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
+import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
+import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 
 /**
  * Carry MakeHuman's 52 `faceunits01` and 15 `visemes02` targets from HM08 onto
@@ -114,7 +116,15 @@ export function prepareHumanFaceUnitTargets(
     region.subdivision,
     binding,
     followers,
-    region.spline,
+    prepareHumanFaceUnitTransfer(
+      region.units.positions,
+      region.laid,
+      // Both diagonals of a quad, so that a mirrored face moves mirrored.
+      [
+        ...fanHumanFacePolygons(region.units),
+        ...fanHumanFacePolygons(region.units, 1),
+      ],
+    ),
     coincident,
     undefined,
     keep,

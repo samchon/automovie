@@ -1,6 +1,5 @@
-import { buildWall as internalBuildWall } from "../internal/mesh-building/buildWall";
 import { displaceSurface as internalDisplaceSurface } from "../internal/mesh-building/displaceSurface";
-import { extrudeProfile as internalExtrudeProfile } from "../internal/mesh-building/extrudeProfile";
+import { extrudePlanarRegion as internalExtrudePlanarRegion } from "../internal/planar-region/extrudePlanarRegion";
 import { mergeMeshParts as internalMergeMeshParts } from "../internal/mesh-building/mergeMeshParts";
 import { mergeMeshes as internalMergeMeshes } from "../internal/mesh-building/mergeMeshes";
 import { roundedRectangleProfile as internalRoundedRectangleProfile } from "../internal/mesh-building/roundedRectangleProfile";
@@ -24,51 +23,6 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
   export const revolveMeridians = internalRevolveMeridians;
   /** Revolve a meridian around Y in profile order with one vertex per pole. */
   export const revolveProfile = internalRevolveProfile;
-  /**
-   * Build a rectangular wall in local XY, depth along Z, with rectangular door
-   * and window openings cut through it.
-   *
-   * The wall is partitioned at every opening edge, the cells an opening covers
-   * are dropped, and each standing cell emits only the faces no standing
-   * neighbour hides. Openings are therefore real holes in beauty, depth, normal
-   * and mask passes rather than metadata over an uncut wall, and the standing
-   * wall is a closed 2-manifold: a union of one box per cell would leave an
-   * interior face between every adjacent pair, an edge shared by four triangles
-   * that `validateMeshTopology`, and so `validateModel`, refuses, plus
-   * triangles no camera reaches that a budget still counts.
-   *
-   * Wall extents, opening origins and opening far edges are canonicalized to
-   * cells of the shared mesh weld lattice, `AutoMovieGeometryMeshWeldGrid`, by the
-   * same rounding `weldMeshCorners` applies to output coordinates. Two authored
-   * edges in one cell are one edge: touching openings and an opening at a wall
-   * end therefore share an exact cut instead of leaving a sub-cell column or
-   * overlap. Every cell corner is computed once from its canonical lattice
-   * coordinate, so the face two adjacent cells share reads the same pair of
-   * doubles from both sides and welds exactly. The result is centred on the
-   * wall and spans the canonical extents; it carries flat per-face normals and
-   * no texture coordinates, because which cell a point belongs to depends on
-   * the opening list, and an atlas laid on that lattice would shift whenever an
-   * opening moves.
-   *
-   * All openings are admitted and canonicalized before the lattice is built, so
-   * a refusal never leaves a partial mesh. Refused: a non-finite or nonpositive
-   * wall size or one below one weld cell; an opening with a repeated id, a
-   * non-finite origin, a nonpositive size below one weld cell, or a rectangle
-   * outside the wall after canonicalization; two overlapping openings after
-   * canonicalization; openings meeting only at a corner, which would pinch the
-   * wall to a line that needs a general boolean this kernel does not have; and
-   * openings that remove the whole wall. Opening records are only read.
-   *
-   * @param props.width Wall width along X in metres.
-   * @param props.height Wall height along Y in metres.
-   * @param props.depth Wall thickness along Z in metres.
-   * @param props.openings Rectangles to cut, in wall-local metres from the
-   *   bottom-left corner.
-   * @returns A closed mesh with flat normals and no UVs, or a layout finding
-   *   with no mesh.
-   */
-  export const buildWall = internalBuildWall;
-
   /**
    * Displace a subdivided surface along its normals by one height per vertex,
    * the relief that is finer than a cage can carry, such as an engraved groove
@@ -103,25 +57,22 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
   export const displaceSurface = internalDisplaceSurface;
 
   /**
-   * Extrude a convex XY profile along local Z into a closed triangle mesh
-   * spanning `-depth / 2` to `+depth / 2`.
+   * Extrude a planar region of any outline, with any holes, along local Z into a
+   * closed triangle mesh from `-depth / 2` to `+depth / 2`.
    *
-   * The profile must be strictly convex: every point must be a hull corner, so
-   * a concave, collinear, repeated or interior point is refused, as are fewer
-   * than three non-collinear points and a nonpositive depth. The corners are
-   * re-ordered counter-clockwise from the hull's lowest-X corner. Coordinates
-   * are metres; the input profile is only read.
+   * The outline may be concave and either ring may wind either way. Coordinates
+   * are metres and the region is only read. Each cap and each side has its own
+   * corners, so the edges are sharp, and the texture coordinates are metres: a
+   * cap's are its own XY, a side's run along its ring and across the depth.
    *
-   * The result carries area-weighted vertex normals from `meshOf` and no
-   * texture coordinates. Its side ring is one strip of shared vertices closed
-   * with a modular index, so the vertex that starts the ring also ends it and
-   * no single U could be both zero and the perimeter.
+   * A wall with doors and windows of any outline is this operation on each part
+   * that {@link AutoMovieGeometryPlanarAreaOperations.subtractPlanarRegions}
+   * leaves of the wall.
    *
-   * @param props.profile Convex outline in local XY metres.
-   * @param props.depth Positive extrusion depth along local Z, in metres.
-   * @returns A closed mesh with normals and no UVs.
+   * @returns The closed mesh, or a finding that names the ring which crosses
+   *   itself, has no area or leaves the outline, or a depth that is not positive.
    */
-  export const extrudeProfile = internalExtrudeProfile;
+  export const extrudePlanarRegion = internalExtrudePlanarRegion;
 
   /**
    * Place rigid members, merge them, and report the index range each one owns.
@@ -159,7 +110,7 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
    * welded by position belongs to four triangles rather than two, which
    * `validateMeshTopology` reads as non-manifold. A subtraction along a direction the section
    * does not run in, such as a niche stopping partway into a wall, is not
-   * offered at all, and `buildWall` refuses the pinched case by name.
+   * offered at all.
    *
    * Normals and texture coordinates survive only when every member carries
    * them. A merged buffer is read by vertex index, so a member without
@@ -207,7 +158,6 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
      * Equal angular intervals per quarter circle.
      *
      * @minimum 1
-     * @maximum 4096
      * @multipleOf 1
      */
     segments: number;
@@ -218,7 +168,7 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
    *
    * Each tangent point occurs once, including where a straight side vanishes.
    * Zero radius gives four corners. The ring omits its closing copy.
-   * Pass it to {@link extrudeProfile} or map XY to XZ for a support face.
+   * Pass it to {@link extrudePlanarRegion} or map XY to XZ for a support face.
    *
    * Chords cut inside each arc by at most
    * `radius * (1 - cos(pi / (4 * segments)))` metres. Keep the outer bounds
@@ -226,7 +176,7 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
    *
    * @throws Error for invalid dimensions or segment counts, or when the
    *   sampled corners lose strict convexity at floating-point precision
-   *   or cannot occupy distinct cells on the 1 nm mesh weld grid.
+   *   or lie within the distance a mesh of this size welds.
    */
   export const roundedRectangleProfile = internalRoundedRectangleProfile;
 

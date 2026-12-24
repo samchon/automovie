@@ -1,0 +1,103 @@
+import type {
+  IAutoMovieResolvedFrameFixed, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedEvent, IAutoMovieStagedMotion,
+  IAutoMovieStagedSampleBody, IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { contactPlace } from "./contactPlace";
+import { declaredContact } from "./declaredContact";
+import { nearestSolid } from "./nearestSolid";
+
+function frame(x: number, y: number, z: number): IAutoMovieRigidTransform {
+  return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+}
+
+function side(body: number, at: IAutoMovieRigidTransform): IAutoMovieResolvedFrameFixed {
+  return { type: "fixed", body, link: body === -1 ? -1 : 0, site: -1, transform: at };
+}
+
+function relation(id: string, a: number, b: number): IAutoMovieStagedMotion["relations"][number] {
+  return {
+    statement: { path: [id], passes: [] }, interval: { start: 0, end: 9 }, a: side(a, frame(0, 0, 0)), b: side(b, frame(0, 0, 0)),
+    lead: -1, point: -1, force: -1, moment: -1,
+  };
+}
+
+function touch(second: number, bodies: readonly number[], number: number, fields: Partial<IAutoMovieStagedEvent> = {}): IAutoMovieStagedEvent {
+  return {
+    kind: "begin", second, statement: { path: ["touch"], passes: [] }, bodies: Int32Array.from(bodies), relation: number,
+    normal: null, point: null, impulse: null, speed: null, ...fields,
+  };
+}
+
+const cup: { readonly id: string; readonly body: number } = { id: "cup", body: 0 };
+const table: { readonly id: string; readonly body: number } = { id: "table", body: 1 };
+
+test("a declared contact is answered by its own pair and by the nearest one of several", (): void => {
+  const motion: Pick<IAutoMovieStagedMotion, "bodies" | "events" | "relations"> = {
+    bodies: [], relations: [relation("stand", 0, 1), relation("finger", 2, 0)],
+    events: [touch(1, [2, 0], 1), touch(1.8, [0, 1], 0), touch(2.2, [0, 1], 0), touch(2.2, [0, 1], 0, { kind: "end" }), touch(3, [0, 1], -1)],
+  };
+  assert.equal(declaredContact(motion, null, [cup, table], 2, { start: 1, end: 3 }), motion.events[1]);
+  assert.equal(declaredContact(motion, null, [cup, table], 2.1, { start: 1, end: 3 }), motion.events[2]);
+  assert.equal(declaredContact(motion, null, [table, cup], 1.8, { start: 1.8, end: 1.8 }), motion.events[1]);
+  // The finger touches the cup in this window, and that is no contact of the pair.
+  const other: ReturnType<typeof declaredContact> = declaredContact(motion, null, [cup, table], 1, { start: 0.9, end: 1.1 });
+  assert.ok(typeof other === "string" && other.includes("cup and table") && other.includes("1.8 s"));
+});
+
+test("a contact that never came says what its relation missed, and a subject without a body is named", (): void => {
+  const motion: Pick<IAutoMovieStagedMotion, "bodies" | "events" | "relations"> =
+    { bodies: [], relations: [relation("stand", 0, 1)], events: [] };
+  const report: NonNullable<Parameters<typeof declaredContact>[1]> = { statements: [{
+    statement: { path: ["stand"], passes: [] }, location: { file: "a.ts", line: 1, column: 1 }, unread: [], assumed: [], removed: null,
+    answers: [{ interval: { start: 0, end: 0 }, part: null, worst: 0, outcome: { type: "nearest", remains: { value: 0.3, unit: "m" }, against: [] } }],
+  }] };
+  const missed: ReturnType<typeof declaredContact> = declaredContact(motion, report, [cup, table], 2, { start: 1, end: 3 });
+  assert.ok(typeof missed === "string" && missed.includes("no contact of cup and table") && missed.includes("0.3 m"));
+  const unknown: ReturnType<typeof declaredContact> = declaredContact(motion, report, [cup, { id: "rain", body: null }], 2, { start: 1, end: 3 });
+  assert.ok(typeof unknown === "string" && unknown.includes("rain") && !unknown.includes("cup"));
+});
+
+test("a touch closes with the difference of both velocities at its point, and an impact with its own speed", (): void => {
+  function present(at: IAutoMovieVector3, velocity: readonly number[]): IAutoMovieStagedSampleBody {
+    return { type: "present", frames: Float64Array.of(at.x, at.y, at.z, 0, 0, 0, 1), velocities: Float64Array.from(velocity),
+      values: new Float64Array(), rates: null, loose: [], cells: [] };
+  }
+  const relations: IAutoMovieStagedMotion["relations"] = [relation("wheel", 0, -1), relation("clap", 0, 1)];
+  // A wheel of radius 0.5 m that rolls with 1 m/s has a still lowest point.
+  const wheel: IAutoMovieStagedSampleBody = present({ x: 0, y: 0.5, z: 0 }, [1, 0, 0, 0, 0, -360 / Math.PI]);
+  const rolled: ReturnType<typeof contactPlace> =
+    contactPlace({ relations }, { bodies: [wheel] }, touch(1, [0], 0, { point: { x: 0, y: 0, z: 0 } }));
+  assert.ok(rolled && Math.abs(rolled.speed) < 1e-12);
+  const clap: ReturnType<typeof contactPlace> = contactPlace({ relations },
+    { bodies: [present({ x: 1, y: 2, z: 3 }, [2, 0, 0, 0, 0, 0]), present({ x: 1, y: 2, z: 3 }, [-1, 0, 0, 0, 0, 0])] }, touch(1, [0, 1], 1));
+  assert.deepEqual(clap, { point: { x: 1, y: 2, z: 3 }, speed: 3 });
+  const landing: ReturnType<typeof contactPlace> =
+    contactPlace({ relations }, { bodies: [wheel] }, touch(1, [0], 0, { kind: "impact", point: { x: 0, y: 0, z: 0 }, speed: 4.95 }));
+  assert.equal(landing!.speed, 4.95);
+  assert.equal(contactPlace({ relations }, { bodies: [{ type: "absent" }] }, touch(1, [0], 0)), null);
+});
+
+test("the solid nearest to a touch is found wherever its link stands", (): void => {
+  const declared: IAutoMovieRig = {
+    type: "rig", id: "boot", location: { file: "rigs.ts", line: 1, column: 1 }, materials: [{ id: "rubber" }, { id: "leather" }],
+    links: [
+      { id: "shaft", mass: null, solids: [{ kind: "sphere", id: "top", material: "leather", radius: 0.1, transform: frame(0, 0, 0) }] },
+      { id: "sole", mass: null, solids: [{ kind: "sphere", id: "bottom", material: "rubber", radius: 0.1, transform: frame(0, 0, 0.2) }] },
+    ],
+    joints: [{ id: "sole", parent: "shaft", child: "sole", frame: frame(0, -0.4, 0),
+      motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] } }],
+  };
+  const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: declared });
+  assert.ok(rig.success);
+  const find: ReturnType<typeof nearestSolid> = nearestSolid(rig.value);
+  const upright: { readonly frames: Float64Array } = { frames: Float64Array.of(0, 1, 0, 0, 0, 0, 1, 0, 0.6, 0, 0, 0, 0, 1) };
+  assert.equal(find(upright, { x: 0, y: 0.5, z: 0.2 })?.material, "rubber");
+  assert.equal(find(upright, { x: 0, y: 1.2, z: 0 })?.material, "leather");
+  // Turned by half a turn about x, the lower solid stands behind the axis.
+  const turned: { readonly frames: Float64Array } = { frames: Float64Array.of(0, 5, 0, 0, 0, 0, 1, 0, 0.6, 0, 1, 0, 0, 0) };
+  assert.equal(find(turned, { x: 0, y: 0.6, z: -0.2 })?.id, "bottom");
+});

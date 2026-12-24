@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCubicBezierControls3, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
+import type { AutoMovieCubicBezierControls3 } from "@automovie/interface";
 
 import { partition } from "./partition";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /** An arch whose inner controls sit 3 mm off its chord along X. */
 const arch: AutoMovieCubicBezierControls3 = [

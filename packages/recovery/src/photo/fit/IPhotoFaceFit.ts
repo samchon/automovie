@@ -1,12 +1,8 @@
 import type { IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
-import type { IPhotoFaceEstimate } from "./IPhotoFaceEstimate";
-import type { IPhotoFaceFindings } from "./IPhotoFaceFindings";
+import type { IPhotoPartFit } from "../IPhotoPartFit";
 
 /** The editable head, the fields observations changed and how they were read. */
-export interface IPhotoFaceFit extends IPhotoFaceFindings {
+export interface IPhotoFaceFit extends IPhotoPartFit<"lips"> {
   head: IAutoMovieHumanHeadIdentity;
-
-  /** Changed fields in fit order. */
-  estimates: IPhotoFaceEstimate[];
 }

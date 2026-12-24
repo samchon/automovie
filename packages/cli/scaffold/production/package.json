@@ -18,6 +18,7 @@
     "capture": "automovie capture --module src/subjects.ts",
     "check": "automovie check",
     "review": "automovie review",
+    "evidence": "evidence check",
     "physics": "automovie physics",
     "motion:take": "automovie motion-take",
     "candidate": "automovie candidate"
@@ -25,8 +26,9 @@
   "dependencies": {
     "@automovie/archetypes": "catalog:automovie",
     "@automovie/compiler": "catalog:automovie",
-    "@automovie/human": "catalog:automovie",
     "@automovie/exchange": "catalog:automovie",
+    "@automovie/film": "catalog:automovie",
+    "@automovie/human": "catalog:automovie",
     "@automovie/interface": "catalog:automovie",
     "@automovie/motions": "catalog:automovie",
     "@automovie/recovery": "catalog:automovie",
@@ -39,10 +41,12 @@
   },
   "devDependencies": {
     "automovie": "catalog:automovie",
+    "@automovie/evidence": "catalog:automovie",
     "@automovie/host": "catalog:automovie",
     "@nestia/e2e": "catalog:",
     "@ttsc/lint": "catalog:",
     "@types/node": "catalog:",
+    "@wrtnlabs/evidence": "catalog:",
     "ttsc": "catalog:",
     "typescript": "catalog:",
     "@types/three": "catalog:",

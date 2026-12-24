@@ -8,9 +8,10 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeTransitBus.create({
         location: {
           file: "src/executable/cases/transitBusCases.ts",
-          line: 7,
-          column: 19,
+          line: 8,
+          column: 7,
         },
+        aisleWidth: 0.59,
       }),
     promises: [
       {
@@ -62,6 +63,7 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
           line: 60,
           column: 7,
         },
+        aisleWidth: 0.59,
       }),
     state: { frontDoor: 0.45 },
     promises: [
@@ -92,9 +94,10 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeTransitBus.create({
         location: {
           file: "src/executable/cases/transitBusCases.ts",
-          line: 93,
+          line: 94,
           column: 7,
         },
+        aisleWidth: 0.59,
       }),
     state: { rearDoor: 0.45 },
     promises: [

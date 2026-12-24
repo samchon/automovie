@@ -58,12 +58,14 @@ export namespace AutoMovieArchetypeAppliance {
    * The affordance ids, by kind:
    *
    * - Refrigerator: `fridgeDoor`, `freezerDoor` (hinges), `fridgeHandle`,
-   *   `freezerHandle` (handles riding them), `shelf1` to `shelf4`
-   *   (stack-tops);
-   * - Cooker: `top` (stack-top, the hob), `zone1` to `zone4` (stack-tops);
-   * - Microwave: `door` (hinge without travel), `floor`, `top` (stack-tops);
-   * - WashingMachine: `door` and its riding `doorHandle`, fixed `drumAperture`,
-   *   `loadOpening`, `drumEntry`, and `drumSeat`, and `top` (stack-top).
+   *   `freezerHandle` (handles riding them), `shelf1` and on (stack-tops);
+   * - Cooker: `top` (stack-top, the hob), `zone1` and on (stack-tops), `knob1`
+   *   and on (knobs), `ovenDoor` (hinge) and its riding `ovenHandle`, `oven`
+   *   (cavity) and `rack` (stack-top);
+   * - Microwave: `door` (hinge), `floor`, `top` (stack-tops);
+   * - WashingMachine: `door` and its riding `doorHandle`, `drum` (crank), `dial`
+   *   (knob), fixed `drumAperture`, `loadOpening`, `drumEntry`, and `drumSeat`,
+   *   and `top` (stack-top).
    */
   export type Affordance =
     | "fridgeDoor"
@@ -73,11 +75,18 @@ export namespace AutoMovieArchetypeAppliance {
     | `shelf${number}`
     | "top"
     | `zone${number}`
+    | `knob${number}`
+    | "oven"
+    | "ovenDoor"
+    | "ovenHandle"
+    | "rack"
+    | "dial"
     | "door"
     | "floor"
     | "doorHandle"
     | "drumAperture"
     | "loadOpening"
+    | "drum"
     | "drumEntry"
     | "drumSeat";
 
@@ -89,9 +98,12 @@ export namespace AutoMovieArchetypeAppliance {
    * - `pullHeight`: a fridge door's handle above the floor.
    * - `cavityHeight`, `cavityWidth`, `cavityDepth`: a microwave's cavity.
    * - `door`: a washing machine's door diameter.
+   * - `drumFlat`, `drumDepth`: a washing machine's eight-sided drum, from its axis
+   *   square to a side inside, and along the axis inside.
+   * - `lipRadius`: the clear radius of the rubber lip round its opening.
    * - `mass`: kilograms.
    */
-  export type Dimension =
+  export type FreeDimension =
     | "height"
     | "width"
     | "depth"
@@ -100,23 +112,68 @@ export namespace AutoMovieArchetypeAppliance {
     | "cavityWidth"
     | "cavityDepth"
     | "door"
+    | "drumFlat"
+    | "drumDepth"
+    | "lipRadius"
     | "mass";
+
+  /** Every dimension, each of which an author may state. */
+  export type Dimension = FreeDimension;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     APPLIANCE_UNITS;
 
+  /** What each kind is made to, beside its measurements. */
+  export interface IBuild {
+    /** A fridge-freezer. */
+    refrigerator: AutoMovieArchetypeRefrigerator.IBuild;
+
+    /** A range. */
+    cooker: AutoMovieArchetypeRange.IBuild;
+
+    /** A microwave. */
+    microwave: AutoMovieArchetypeMicrowave.IBuild;
+
+    /** A washing machine. */
+    washingMachine: AutoMovieArchetypeWashingMachine.IBuild;
+  }
+
+  /** The build each kind takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = {
+    refrigerator: AutoMovieArchetypeRefrigerator.BUILD,
+    cooker: AutoMovieArchetypeRange.BUILD,
+    microwave: AutoMovieArchetypeMicrowave.BUILD,
+    washingMachine: AutoMovieArchetypeWashingMachine.BUILD,
+  };
+
+  /** The parameters of any kind. */
+  export type IParams = { [K in Kind]: IKindParams<K> }[Kind];
+
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * One kind's parameters: any free dimension fixed to a value inside its band,
+   * or every one of a specimen's.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IKindParams<K extends Kind> extends Partial<
+    Record<FreeDimension, number>
+  > {
+    /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
+
     /** Which appliance. */
-    kind: Kind;
+    kind: K;
 
     /** The model's id, unique in a scene; `appliance` when absent. */
     id?: string;
+
+    /**
+     * Whether the sizes are the published ones or a specimen's of the author's
+     * own, who then states every one; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What this appliance is made to, over its kind's {@link BUILD}. */
+    build?: Partial<IBuild[K]>;
   }
 
   /** The band of each free dimension, by kind. */

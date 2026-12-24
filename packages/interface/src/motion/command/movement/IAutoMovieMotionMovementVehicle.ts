@@ -2,7 +2,13 @@ import type { IAutoMovieCompilerReference } from "../../../compiler";
 import type { IAutoMovieMotionGuide } from "./IAutoMovieMotionGuide";
 import type { IAutoMovieMotionTravel } from "./IAutoMovieMotionTravel";
 
-/** A vehicle whose wheels, tracks, forks or hull answer to the way it goes. */
+/**
+ * A vehicle whose wheels, tracks, forks or hull answer to the way it goes.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionMovementVehicle {
   /** The vehicle. */
   readonly type: "vehicle";

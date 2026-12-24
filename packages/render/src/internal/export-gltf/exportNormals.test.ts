@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { type GLTF, GLTFLoader } from "#three-addon/loaders/GLTFLoader";
+import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryBicubicAtlasOperations, AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import { AutoMovieExport } from "@automovie/exchange";

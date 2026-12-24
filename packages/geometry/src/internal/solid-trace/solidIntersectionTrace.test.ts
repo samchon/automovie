@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { solidIntersectionTrace } from "./solidIntersectionTrace";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 test("solidIntersectionTrace returns every lean intersection to its first point at the independent perimeter", (): void => {
   const r: number = 10;
@@ -59,7 +57,7 @@ test("solidIntersectionTrace returns every lean intersection to its first point 
     const traced: IAutoMovieSolidIntersection.IResult =
       solidIntersectionTrace({
         part: post(lean),
-        host: plane,
+        host: { type: "surface", surface: plane },
         seed: { s: 0, phi: Math.PI / 2, y: 0, theta: r },
         parameter: { kind: "arc" },
         count: 12,

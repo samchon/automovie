@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderSceneObject } from "../../scene/assembly/IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { SHADOW_FILTERS } from "../environment-lighting/SHADOW_FILTERS";
 import { applySceneEnvironment } from "../environment-lighting/applySceneEnvironment";
 import { applySceneFog } from "../environment-lighting/applySceneFog";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
@@ -16,6 +17,7 @@ import { buildLight } from "../environment-lighting/buildLight";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
+import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
 import { buildCamera } from "./buildCamera";
 import { buildSceneSpace } from "./buildSceneSpace";
@@ -34,22 +36,16 @@ import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
  * Cameras and the four light kinds (point, area, directional and spot) map onto
  * their `three.js` equivalents.
  *
- * **The first `scene.nodes.length` top-level children ARE the designed nodes,
- * in design order.** Both mask passes read that: the index ramp colours the
- * Nth child with the Nth colour, and the stable semantic palette resolves a
- * designed node to `root.children[index]` (see
- * `AutoMovieRenderSemanticMask.apply`). Anything this function adds of its own
- * goes after them, and a host that prepends a child of its own breaks the
- * second one exactly as it always broke the first.
+ * Each node's group is named and bound to its node, so a mask finds it in any
+ * order of the scene's children (see `AutoMovieRenderSemanticMask.bindNode`).
  *
  * A scene carrying a `space` also gets its structural ground (#1173): the
  * standable surfaces become real meshes under one `AutoMovieRenderSpaceGroupName` group (see
  * AutoMovieRenderSceneSpace.buildObject), so guide passes describe a
  * world instead of actors floating in a void. Their ordinary material writes
  * no beauty colour or depth, because a semantic support declaration is not
- * evidence that physical floor geometry exists. The group follows the nodes
- * and lights so the whole ground reads as one mask colour rather than one per
- * surface.
+ * evidence that physical floor geometry exists. The whole ground
+ * reads as one mask colour rather than one per surface.
  *
  * An optional frame of soft props follows the designed scene objects. Its
  * returned handle updates plain surfaces at later times and releases the
@@ -71,6 +67,7 @@ export function buildScene(
   > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
     lights: scene.lights,
     shadows: scene.environment?.shadows ?? null,
+    filters: SHADOW_FILTERS,
   });
   if (!shadowProfile.success)
     throw new Error(
@@ -82,38 +79,23 @@ export function buildScene(
     const built: IAutoMovieRenderModelObject | undefined = getModelObject(
       node.model,
     );
-    // Caller data that cannot resolve is an error, not a skip (#1051): both
-    // mask passes read a designed node off its top-level child INDEX, so a
-    // silently dropped node would shift every later node one place over and a
-    // mask consumer would attribute pixels to the wrong node.
+    // Caller data that cannot resolve is an error, not a skip (#1051): the
+    // picture would miss a designed node without saying so.
     if (built === undefined)
       throw new Error(
         `scene node "${node.id}" references model "${node.model}", which getModelObject could not resolve`,
       );
     const nodeGroup: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
-    // Named, so a consumer can find a node's group by its scene id instead of
-    // by position among `root.children`. The two agree today only because this
-    // loop appends in design order, which a host that prepends anything of its
-    // own silently breaks.
     nodeGroup.name = node.id;
+    SCENE_NODE_IDS.set(nodeGroup, node.id);
     applySceneObjectTransform(nodeGroup, node.transform);
-    if (
-      node.motion !== null ||
-      node.pose !== null ||
-      built.bones.size > 0 ||
-      built.visemeTargets === true
-    )
-      nodeGroup.userData.automovieTransformTimeVarying = true;
     nodeGroup.add(built.object);
     // Static posing (node.pose) is done by the caller via `applyPose`, since it
     // needs the model's skeleton, which buildScene does not resolve here.
     root.add(nodeGroup);
   }
 
-  // Lights stay top-level children, after the nodes, so the designed nodes keep
-  // the leading run of `root.children` that both mask passes read them off. The
-  // id map is built alongside so a shot's `lightMotions` can find one without
-  // depending on where it landed.
+  // A shot's `lightMotions` finds a light by its id.
   const lights: Map<string, THREE.Light> = new Map<string, THREE.Light>();
   for (const light of scene.lights) {
     const object: THREE.Light = buildLight(light);
@@ -128,8 +110,7 @@ export function buildScene(
     root.add(spaceGroup);
   }
 
-  // The atmosphere is a scene property, not an object: it takes no top-level
-  // child, so the mask palette's child indices are untouched by declaring it.
+  // The atmosphere is a scene property, not an object.
   applySceneFog(root, scene.fog);
   applySceneMedium(root, scene.medium);
   applySceneEnvironment(root, scene.environment, environmentTexture);

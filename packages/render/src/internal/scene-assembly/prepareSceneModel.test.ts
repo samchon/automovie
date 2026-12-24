@@ -3,7 +3,7 @@ import { readRenderRig } from "../skeletal-pose/readRenderRig";
 import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { Vector3 } from "three";
+import { type Material, Vector3 } from "three";
 
 import type {
   IAutoMovieMesh,
@@ -15,6 +15,8 @@ import type {
 
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
+import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { buildSceneModel } from "./buildSceneModel";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
@@ -149,6 +151,85 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     assert.throws(() => template.instantiate(), /disposed/);
   });
 
+  test("a sample moves the joints its visemes, its expression and its gaze are bound to, and a pose only its own", (): void => {
+    const rest: IAutoMovieTransform = { ...IDENTITY, translation: { x: 0, y: 0.1, z: 0 } };
+    const { model, skeleton } = fixtureModel();
+    const template = prepareSceneModel({
+      ...model,
+      skeleton: {
+        ...skeleton,
+        bones: [
+          ...skeleton.bones,
+          { bone: "jaw", parent: "hips", constraint: null, rest },
+          { bone: "leftEye", parent: "hips", constraint: null, rest },
+        ],
+      },
+      visemeJoints: [{ viseme: "aa", joint: "jaw", flexion: 20, abduction: 0, twist: 0 }],
+      expressionJoints: [{ channel: "jawLeft", joint: "jaw", flexion: 0, abduction: 0, twist: 4 }],
+      lookAt: { type: "bone", horizontalInner: 30, horizontalOuter: 30, verticalDown: 30, verticalUp: 30 },
+    });
+    const instance = template.instantiate();
+    const pose: IAutoMoviePose = {
+      skeleton: skeleton.id,
+      root: null,
+      joints: [{ bone: "leftUpperArm", flexion: 45, abduction: 0, twist: 0 }],
+    };
+    function turn(bone: "jaw" | "leftEye" | "leftUpperArm"): number {
+      return 2 * Math.acos(Math.min(1, Math.abs(instance.model.bones.get(bone)!.quaternion.w))) * 180 / Math.PI;
+    }
+    const near = (value: number, expected: number): void => assert.ok(Math.abs(value - expected) < 1e-4, `${value}`);
+
+    instance.applySample({ pose, expression: null, visemes: { aa: 1 } });
+    near(turn("jaw"), 20);
+    near(turn("leftUpperArm"), 45);
+    near(turn("leftEye"), 0);
+
+    // A soft voice opens the jaw less, and a gaze turns the eye.
+    instance.applySample({
+      pose,
+      expression: { preset: "neutral", intensity: 1, blendshapes: [{ channel: "eyeLookDownLeft", weight: 1 }] },
+      visemes: { aa: 1 },
+      voiceEffort: 0.5,
+    });
+    near(turn("jaw"), 10);
+    near(turn("leftEye"), 30);
+
+    instance.applySample({
+      pose, expression: { preset: "neutral", intensity: 1, blendshapes: [{ channel: "jawLeft", weight: 1 }] },
+    });
+    near(turn("jaw"), 4);
+    near(turn("leftEye"), 0);
+
+    instance.applyPose(pose);
+    near(turn("jaw"), 0);
+    near(turn("leftUpperArm"), 45);
+    instance.dispose();
+    assert.throws(() => instance.applySample({ pose, expression: null }), /disposed/);
+    template.dispose();
+  });
+
+  test("draws a model placed once as one placed many times", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const template = prepareSceneModel(model);
+    const instance = template.instantiate();
+    const built = buildSceneModel(model);
+    const read = (part: PosedSkinnedMesh): unknown[] =>
+      [part, ...part.children.filter(isMorphRegionMesh)].map((piece): unknown => ({
+        attributes: Object.entries(piece.geometry.attributes).map(([name, { array }]): unknown => [name, [...array]]),
+        bones: piece.skeleton.bones.map(({ name }): string => name),
+        material: (piece.material as Material).customProgramCacheKey(),
+        shadow: piece.customDepthMaterial?.customProgramCacheKey(),
+        deformations: readVertexDeformations(piece),
+      }));
+    assert.deepEqual(
+      read(built.parts.get("tube") as PosedSkinnedMesh),
+      read(instance.model.parts.get("tube") as PosedSkinnedMesh),
+    );
+    assert.equal(built.object.userData.automovieMorphBytes, template.morphBytes);
+    instance.dispose();
+    template.dispose();
+  });
+
   test("shares each morph region's geometry across instances, bound to each instance's skeleton", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const template = prepareSceneModel(model);
@@ -168,7 +249,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
       assert.notStrictEqual(piece, second[k]);
       assert.strictEqual(piece.skeleton, first[0]!.skeleton);
       assert.strictEqual(second[k]!.skeleton, second[0]!.skeleton);
-      assert.equal(piece.userData.automovieDualQuaternionSkinning, true);
+      assert.ok(readVertexDeformations(piece).includes(DUAL_QUATERNION_DEFORMATION));
     });
     assert.notStrictEqual(first[0]!.skeleton, second[0]!.skeleton);
 
@@ -275,7 +356,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
       bMesh.skeleton.dispose();
     }
 
-    // Eight-slot skin weights normalize across both skinWeight and skinWeight1.
+    // A wider skin normalizes over all its influences, the largest ones first.
     const mesh8: IAutoMovieMesh = {
       ...basePart.geometry.mesh,
       skin: {
@@ -301,17 +382,15 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     try {
       const m8 = inst8.model.parts.get("body") as PosedSkinnedMesh;
       const w0 = m8.geometry.getAttribute("skinWeight");
-      const w1 = m8.geometry.getAttribute("skinWeight1");
       // Vertex 0 (all zeros) falls back to slot 0 = 1.
       assert.equal(w0.getX(0), 1);
-      assert.equal(w1.getX(0), 0);
       // Vertex 1 (sum = 4) normalizes each 1 -> 0.25.
       assert.ok(Math.abs(w0.getX(1) - 0.25) < 1e-6);
-      assert.ok(Math.abs(w1.getX(1) - 0.25) < 1e-6);
-      // Vertex 2 (sum = 8) normalizes (2,2,0,0 | 4,0,0,0) -> (0.25,0.25,0,0 | 0.5,0,0,0).
-      assert.ok(Math.abs(w0.getX(2) - 0.25) < 1e-6);
+      assert.ok(Math.abs(w0.getW(1) - 0.25) < 1e-6);
+      // Vertex 2 (sum = 8) normalizes (2, 2, 4) -> (0.5, 0.25, 0.25).
+      assert.ok(Math.abs(w0.getX(2) - 0.5) < 1e-6);
       assert.ok(Math.abs(w0.getY(2) - 0.25) < 1e-6);
-      assert.ok(Math.abs(w1.getX(2) - 0.5) < 1e-6);
+      assert.ok(Math.abs(w0.getZ(2) - 0.25) < 1e-6);
     } finally {
       inst8.dispose();
       prep8.dispose();

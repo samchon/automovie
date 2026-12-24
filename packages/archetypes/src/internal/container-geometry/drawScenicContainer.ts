@@ -1,13 +1,19 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
 
-/** The dimensions of one scenic container. */
+/**
+ * The dimensions of one scenic container: the author's, or for a crate those of
+ * the published one unless its `sizes` are a specimen's.
+ */
 export function drawScenicContainer(
   kind: AutoMovieArchetypeScenicContainer.Kind,
-  params: Omit<AutoMovieArchetypeScenicContainer.IParams, "kind">,
+  params: AutoMovieArchetypeScenicContainer.IBase & {
+    sizes?: "published" | "specimen";
+  },
   seed: number | undefined,
 ): IAutoMovieModelDraw<AutoMovieArchetypeScenicContainer.Dimension> {
   return {
@@ -28,7 +34,15 @@ export function drawScenicContainer(
           coilBasket: { bands: SCENIC_CONTAINER_BANDS.coilBasket },
           woodenFishBasket: { bands: SCENIC_CONTAINER_BANDS.woodenFishBasket },
           plankCoffer: { bands: SCENIC_CONTAINER_BANDS.plankCoffer },
-          moldedCrate: { bands: SCENIC_CONTAINER_BANDS.moldedCrate },
+          moldedCrate: {
+            choices: {
+              sizes: specimenChoice(
+                params.sizes,
+                SCENIC_CONTAINER_BANDS.moldedCrate,
+                SCENIC_CONTAINER_UNITS,
+              ),
+            },
+          },
           cargoPod: { bands: SCENIC_CONTAINER_BANDS.cargoPod },
         },
       },

@@ -1,4 +1,3 @@
-import type { AutoMovieAnalysisDomain } from "./AutoMovieAnalysisDomain";
 import type { IAutoMovieAnalysisOutcome } from "./IAutoMovieAnalysisOutcome";
 import type { IAutoMovieAnalysisSolver } from "./IAutoMovieAnalysisSolver";
 
@@ -14,8 +13,8 @@ export namespace IAutoMovieSealAnalysisRun {
     /** Stable run identity; non-blank. */
     id: string;
 
-    /** Domain the run answers for. */
-    domain: AutoMovieAnalysisDomain;
+    /** What the run analyses, in the words of its solver; non-blank. */
+    domain: string;
 
     /** Open subject label; non-blank. */
     subject: string;

@@ -4,6 +4,10 @@ import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance
  * Test the struck region of a placed action.
  *
  * Refuse an action that misses the performer.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanAgainstStrikes {
   readonly type: "strikes";

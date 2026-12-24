@@ -23,7 +23,7 @@ On a fresh checkout or after a scaffold change, refresh the workspace from the A
 pnpm automovie create examples --workspace --name automovie-examples --force
 ```
 
-To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `series/<name>`. Run the checkout's CLI from `examples/`. This command bypasses the examples wrapper and leaves the member's `tsconfig.json` unchanged.
+To add missing scaffold files to a member, set `$member` to its path from `examples/`. Run the checkout's CLI from `examples/`. This command bypasses the examples wrapper and leaves the member's `tsconfig.json` unchanged.
 
 ```powershell
 & ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `
@@ -33,6 +33,7 @@ To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `
 Check that the member's `tsconfig.json` extends the workspace's `tsconfig.sdk.json`. Verify that the [refresh](../project/SKILL.md#what-a-production-owns) preserved existing SDK links and production files. Compare each selected member with the [starter manifest](../../../packages/cli/scaffold/production/package.json). Report migrations outside the commission's authority before running affected cases.
 
 - Match the `automovie` catalog links for the host, exchange and each SDK dependency to this checkout and its manifest name.
+- Keep `resolve: { dedupe: ["three"] }` in the member's `vite.config.ts`. A linked checkout resolves its own copy of Three, which only a deduplicated page replaces with the production's.
 - Declare `"@automovie/host": "catalog:automovie"` in member `devDependencies`. Migrate obsolete imports, callers and dependencies to the installed public SDK for each [owning package](../project/SKILL.md#packages). Check the promised behavior through the production.
 
 In `examples/`, run `pnpm install` once after all migrations, then `pnpm peers check`. Verify the lockfile's catalog and member links. In each selected member, check that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.

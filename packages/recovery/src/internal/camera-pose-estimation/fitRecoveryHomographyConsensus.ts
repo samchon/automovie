@@ -8,9 +8,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  isRecoveryCameraNumericalRefusal,
-} from "../camera-constraints/isRecoveryCameraNumericalRefusal";
 import { fitRecoveryHomography } from "../image-calibration/fitRecoveryHomography";
 import {
   measureRecoveryHomographyErrors,
@@ -24,6 +21,8 @@ import {
 import {
   scoreRecoveryCameraResiduals,
 } from "../image-calibration/scoreRecoveryCameraResiduals";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
  * Test a homography explanation over the existing epipolar inlier
@@ -38,9 +37,12 @@ export function fitRecoveryHomographyConsensus(
     completed: number,
     total: number,
   ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
-): IAutoMovieResult<IAutoMovieRecoveryHomographyConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
-  if (first.length !== second.length || first.length < 4)
-    throw new Error(
+): IAutoMovieResult<IAutoMovieRecoveryHomographyConsensusFitting.IResult, IAutoMovieRecoveryError.ICancelled, null> {
+  if (first.length !== second.length)
+    throw new Error("camera-homography: paired points required");
+  if (first.length < 4)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
       "camera-homography: four or more final epipolar inliers required",
     );
   const forbiddenSupport: number = Math.ceil(
@@ -99,7 +101,7 @@ export function fitRecoveryHomographyConsensus(
         policy.maximumHomographyTransferPx,
       );
     } catch (error: unknown) {
-      if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+      if (readRecoverySolverRefusal(error) === null) throw error;
       numericalRefusals++;
       continue;
     }
@@ -151,7 +153,7 @@ export function fitRecoveryHomographyConsensus(
         candidateScore = next;
         if (unchanged) break;
       } catch (error: unknown) {
-        if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+        if (readRecoverySolverRefusal(error) === null) throw error;
         refitRefusals++;
         break;
       }

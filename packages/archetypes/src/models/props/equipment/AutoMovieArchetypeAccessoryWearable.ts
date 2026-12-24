@@ -3,9 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
+import { BELT_KEEPER } from "../../../internal/accessory-wearable/BELT_KEEPER";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
 import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
 
@@ -45,6 +47,8 @@ export namespace AutoMovieArchetypeAccessoryWearable {
    *
    * - `buckle`: the frame, pinched across its width.
    * - `pin`: the free end of the buckle's pin.
+   * - `pinHinge`: on the open belt, the turn that lifts the pin off the frame and
+   *   back over the strap.
    * - `tongueTip`: the strap's free end.
    * - `strapLoops`: the keeper, entered by the tongue.
    * - `waistWear`: the waist's place, inside the fastened belt or under the open
@@ -53,6 +57,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   export type Affordance =
     | "buckle"
     | "pin"
+    | "pinHinge"
     | "tongueTip"
     | "strapLoops"
     | "waistWear";
@@ -61,10 +66,16 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   export type StrapDimension = "width" | "buckleWidth" | "thickness" | "mass";
 
   /**
-   * Every measurement: an open belt adds its whole `length`, a fastened one the
-   * `breadth` and `depth` of the room inside it.
+   * Every measurement: an open belt adds its whole `length` and its pin's
+   * `pinTravel` in degrees, a fastened one the `breadth` and `depth` of the room
+   * inside it.
    */
-  export type Dimension = StrapDimension | "length" | "breadth" | "depth";
+  export type Dimension =
+    | StrapDimension
+    | "length"
+    | "pinTravel"
+    | "breadth"
+    | "depth";
 
   interface IBase extends Record<StrapDimension, number> {
     /** Source position of the authored model declaration. */
@@ -81,6 +92,16 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** From the tongue's tip to the buckle's far side, metres. */
     length: number;
+
+    /** How far the buckle's pin turns up from the frame, degrees. */
+    pinTravel: number;
+
+    /**
+     * What was measured of the strap's leather, the warp values along its
+     * length. Without it the strap is rigid. With it the strap hangs limp from
+     * the buckle.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** The fastened belt's parameters. */
@@ -93,7 +114,22 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** Room inside from front to back, metres. */
     depth: number;
+
+    /** The loop that holds the tongue; {@link KEEPER} when absent. */
+    keeper?: IKeeper;
   }
+
+  /** The loop of a fastened belt, as shares of the strap's thickness. */
+  export interface IKeeper {
+    /** Its width along the strap. */
+    width: number;
+
+    /** How far it stands over the strap's layers. */
+    height: number;
+  }
+
+  /** The keeper of a fastened belt where the author states none. */
+  export const KEEPER: Readonly<IKeeper> = BELT_KEEPER;
 
   /** Parameters of either form. */
   export type IParams = IBeltParams | IFastenedBeltParams;
@@ -123,6 +159,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
       width: 0.035,
       buckleWidth: 0.05,
       thickness: 0.004,
+      pinTravel: 120,
       mass: 0.2,
     },
     fastenedBelt: {

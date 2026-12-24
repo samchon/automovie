@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieConicFieldJet,
-  IAutoMovieViewChain,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 /** Drop the station derivatives of station-jet inputs. */
 export function primal(

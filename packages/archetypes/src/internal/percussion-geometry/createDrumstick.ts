@@ -1,21 +1,24 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 
 /**
- * A scenic wooden drumstick along +Y, with its butt at the origin. The overall
- * length and shaft diameter follow the Vic Firth American Classic 5A
- * (https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish).
- * The shoulder, spherical bead, grip placement and 50 g mass are scenic
- * estimates. `face` is the bead's tangent point on +Z. The grip frame is offset
- * by the same amount, so the line to the face follows the stick and the shaft
- * clears the head when the bead lands.
+ * A wooden drumstick along +Y, with its butt at the origin.
+ *
+ * The caller authors the shoulder, the bead, the grip's place and the mass, and
+ * may state the length and the diameter of another stick than the 5A. `face` is
+ * the bead's tangent point on +Z. The hand closes round the shaft itself.
+ *
+ * @reference Vic Firth, American Classic 5A,
+ *   https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish:
+ *   the overall length, 16 in, and the shaft's diameter, 0.565 in.
  */
 export function createDrumstick(
   params: AutoMovieArchetypeInstrument.ICreateDrumstickParams,
 ): IAutoMovieModelDeclaration<"grip" | "face", never> {
-  const length: number = 0.4064;
-  const diameter: number = 0.014351;
+  const length: number = params.length ?? 16 * AutoMovieArchetypeUnits.INCH;
+  const diameter: number = params.diameter ?? 0.565 * AutoMovieArchetypeUnits.INCH;
   const { bead } = params;
   const color: string = "#c58b54";
   return {
@@ -53,6 +56,8 @@ export function createDrumstick(
         child: { part: "bead", align: { y: "max" } },
       },
     ],
+    // The neck parts the bead from the shaft.
+    relations: [{ type: "apart", things: ["bead"], from: ["shaft"] }],
     sites: [
       {
         id: "grip",
@@ -61,7 +66,7 @@ export function createDrumstick(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: params.grip, z: bead },
+          offset: { y: params.grip },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",

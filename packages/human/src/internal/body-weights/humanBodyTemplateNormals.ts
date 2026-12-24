@@ -1,7 +1,7 @@
 /** Share the registered donor's area-weighted normals across both transfers. */
 export function humanBodyTemplateNormals(
   positions: Float64Array,
-  indices: readonly number[],
+  indices: ArrayLike<number>,
 ): Float64Array {
   // Unit vertex normals weighted by area, as libigl's `per_vertex_normals`
   // gives by default.

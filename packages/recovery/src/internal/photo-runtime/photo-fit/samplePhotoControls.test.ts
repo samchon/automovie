@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { samplePhotoControls } from "../../../../build/samplePhotoControls";
+import { BODY_CONTROL_DESIGN } from "../../photo-training/BODY_CONTROL_DESIGN";
+import { samplePhotoControls } from "../../photo-training/samplePhotoControls";
 
 describe("synthetic photo controls", () => {
-  const { training, boundary, validation } = samplePhotoControls();
+  const { training, boundary, validation } = samplePhotoControls(BODY_CONTROL_DESIGN);
 
   it("matches independent Joe–Kuo direction and Gray-order vectors", () => {
     // SciPy 1.18.1 qmc.Sobol(6, scramble=False, bits=14).random_base2(14)
@@ -42,7 +43,7 @@ describe("synthetic photo controls", () => {
         }
         assert.equal(bins.size, block.length);
       }
-    assert.deepEqual(samplePhotoControls(), { training, boundary, validation });
+    assert.deepEqual(samplePhotoControls(BODY_CONTROL_DESIGN), { training, boundary, validation });
   });
 
   it("covers every corner and pairs every face with its opposite", () => {
@@ -66,5 +67,18 @@ describe("synthetic photo controls", () => {
       assert.equal(faces[2 * axis]!.size, 80);
       assert.deepEqual(faces[2 * axis], faces[2 * axis + 1]);
     }
+  });
+
+  it("takes its digits and corners from another design and refuses unaligned blocks", () => {
+    const small = samplePhotoControls({ axes: 3, training: 16, validation: 8, pairs: 2 });
+    assert.deepEqual([small.training.length, small.validation.length, small.boundary.length], [16, 8, 8 + 12]);
+    // 30 points need five digits. Each aligned block fills every stratum once.
+    for (const block of [small.training, small.validation])
+      for (let axis: number = 0; axis < 3; ++axis)
+        assert.equal(new Set(block.map((row) => Math.floor(row[axis]! * block.length))).size, block.length);
+    assert.ok([...small.training, ...small.validation].every((row) =>
+      row.every((x) => Number.isInteger(x * 32 - 0.5))));
+    assert.throws(() => samplePhotoControls({ ...BODY_CONTROL_DESIGN, training: 100 }), /aligned/);
+    assert.throws(() => samplePhotoControls({ ...BODY_CONTROL_DESIGN, axes: 7 }), /controls/);
   });
 });

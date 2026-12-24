@@ -2,10 +2,14 @@
  * Counts and numerical cost estimates derived by fluidDomainBudget from one
  * fluid domain.
  *
- * No step is integrated. validateFluidDomain checks record budgets of 65,536
- * cells, 100,000 maximum steps, 32 emitters and 4,096 particles per emitter,
- * and rejects a computed Courant value above one. measureRenderSimulation reads
- * cells and sprayParticleCap for bound water bodies.
+ * No step is integrated. validateFluidDomain rejects a computed Courant value
+ * above one. measureInventorySimulation reads cells and sprayParticleCap for
+ * bound water bodies.
+ *
+ * @todo validateFluidDomain also refuses more than 65,536 cells, 100,000 steps,
+ *   32 emitters and 4,096 particles per emitter. Once it compares these
+ *   measured counts with one memory and time budget the production states, that
+ *   budget replaces the four numbers.
  */
 export interface IAutoMovieFluidBudget {
   /** Id of the measured domain. */

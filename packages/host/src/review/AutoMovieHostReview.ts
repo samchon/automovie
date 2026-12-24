@@ -13,6 +13,8 @@ export namespace AutoMovieHostReview {
     seconds: number;
     /** The output directory, or null to use the default. */
     out: string | null;
+    /** Longest silence while waiting for the page and its controls, milliseconds. */
+    timeout?: number;
   }
 
   /** File-bound mark, rebind or replay options. */
@@ -39,6 +41,12 @@ export namespace AutoMovieHostReview {
      * earlier mark's points again.
      */
     pick?: string;
+    /**
+     * The view the points lie in, as the `views` request key spells one.
+     * Absent, a rebind takes the earlier mark's, and a new mark takes `film`,
+     * the picture that was delivered.
+     */
+    view?: string;
     /**
      * The subject module a pick is drawn from. Absent, a rebind takes the
      * earlier mark's; a new mark with `pick` needs it.
@@ -137,13 +145,15 @@ export namespace AutoMovieHostReview {
     capture?: IPickCapture;
   }
 
-  /** A single film-view pick requested by a mark. */
+  /** A single pick requested by a mark. */
   export interface IPickCaptureInput {
     module: string;
     props: string | null;
     out: string;
     subject: string;
     seconds: number;
+    /** The view the points lie in. */
+    view: string;
     points: string;
   }
 
@@ -171,6 +181,14 @@ export namespace AutoMovieHostReview {
 
     /** Wall-clock seconds observed after Play is pressed. */
     seconds: number;
+
+    /**
+     * Milliseconds the page may be silent while it loads, and then before each
+     * control appears. Each progress report of the page starts them again.
+     *
+     * @default 600_000
+     */
+    timeout?: number;
 
     /** Folder the video is written into. */
     out: string;

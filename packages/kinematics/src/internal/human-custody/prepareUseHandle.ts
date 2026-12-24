@@ -24,7 +24,7 @@ import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { CoupledGripManifold } from "./CoupledGripManifold";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { ICoupledGripKey } from "./ICoupledGripKey";
-import type { ISpunFrameKey } from "./ISpunFrameKey";
+import type { IFrameKey } from "./IFrameKey";
 import { handleWraps } from "./handleWraps";
 import { solveCoupledGrip } from "./solveCoupledGrip";
 import { transverseWrap } from "./transverseWrap";
@@ -35,9 +35,9 @@ export function prepareUseHandle(
   entry: Frame, handle: Frame, grip: Frame, tip: Frame | undefined,
   use: IAutoMovieMotionHumanGraspUse.IUse, symmetry: "round" | "half" | "none" | undefined,
   diameter: number | null | undefined,
-  keys?: readonly ISpunFrameKey[],
+  keys?: readonly IFrameKey[],
   context?: ICustodyAction,
-  extraFrames?: readonly ISpunFrameKey[],
+  extraFrames?: readonly IFrameKey[],
 ): IAutoMovieResult<{
   handle: Frame;
   pose: IAutoMoviePose;

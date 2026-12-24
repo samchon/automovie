@@ -1,40 +1,79 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
-import { GATE_WING_FOOT } from "./GATE_WING_FOOT";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeGate.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+const LEFT = {
+  name: "left",
+  joint: "leftWing",
+  sign: 1,
+  inner: "min",
+  outer: "max",
+} as const;
+
+const RIGHT = {
+  name: "right",
+  joint: "rightWing",
+  sign: -1,
+  inner: "max",
+  outer: "min",
+} as const;
+
+/** The arm across the lane and the two that hang beside it. */
+const ARMS = [
+  { id: "arm", turn: 0 },
+  { id: "arm-hanging-1", turn: 120 },
+  { id: "arm-hanging-2", turn: 240 },
+] as const;
 
 /**
- * Cabinets beside a lane: one at `-X` with an arm for a turnstile, or one on
- * either side with a wing each for a speed gate, the wings meeting mid-lane.
+ * Cabinets beside a lane: one at `-X` with a hub of three arms for a turnstile,
+ * or one on either side with a wing each for a speed gate.
+ *
+ * The hub leans half a right angle out of the cabinet and down, and each arm
+ * leans as far from the hub's axis, so one lies level across the lane while the
+ * other two hang. A wing turns on a post beside its cabinet's face, so that it
+ * stands open beside the face and not in it.
  */
 export function declareGate(
   params: AutoMovieArchetypeGate.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGate.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeGate.Affordance,
-  AutoMovieArchetypeGate.Dimension
-> {
+  draw: IAutoMovieModelDraw<Dimension>,
+  { hub, wing, cabinetColor, metalColor, wingColor }: AutoMovieArchetypeGate.IBuild,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeGate.Affordance, Dimension> {
   const { kind, lane, id = "gate", location } = params;
-  const passage = { dimension: "passage" } as const;
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const length = { dimension: "length" } as const;
-  const barrier = { dimension: "barrier" } as const;
-  const reach = { dimension: "reach" } as const;
-  const arm = { dimension: "arm" } as const;
-  const wing = { dimension: "wing" } as const;
-  const mass = { dimension: "mass" } as const;
+  const passage = quantity<Dimension>("passage");
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const length = quantity<Dimension>("length");
+  const barrier = quantity<Dimension>("barrier");
   const turnstile: boolean = kind === "turnstile";
-  const sides = (
-    [
-      { name: "left", sign: 1, inner: "min", outer: "max" },
-      { name: "right", sign: -1, inner: "max", outer: "min" },
-    ] as const
-  ).filter(({ name }) => !turnstile || name === "right");
+  const sides = turnstile ? [RIGHT] : [LEFT, RIGHT];
   const label: string = turnstile ? "turnstile" : "speed gate";
+  // From the lane's middle to a wing's axis, and from there to its free edge.
+  const axis = difference<Dimension>(scaled(0.5, passage), wing.post / 2);
+  const leaf = difference<Dimension>(axis, wing.gap / 2);
+  const tall = difference<Dimension>(barrier, wing.foot);
+  const face = scaled<Dimension>(-0.5, passage);
+  /** How far a disc of the hub's radius, leaning half a right angle, reaches. */
+  const rim: number = hub.radius * Math.SQRT1_2;
+  const hubEnd = {
+    part: "hub",
+    align: { y: "max" },
+    axes: "model",
+    facing: { out: { x: 1, y: -1, z: 0 }, along: { x: 1, y: 1, z: 0 } },
+  } as const;
   return {
     type: "model",
     id,
@@ -42,70 +81,135 @@ export function declareGate(
     name: lane === undefined ? label : `${label} ${lane} mm`,
     draw,
     parts: [
-      ...sides.map(({ name }) => ({
-        id: `cabinet-${name}`,
-        color: "#b9bec4",
-        shape: { type: "box" as const, width, height, depth: length },
-      })),
+      ...sides.map(
+        ({ name }): Node<IAutoMovieModelElement> => ({
+          id: `cabinet-${name}`,
+          color: cabinetColor,
+          shape: { type: "box", width, height, depth: length },
+        }),
+      ),
       ...(turnstile
         ? [
             {
-              id: "arm",
-              color: "#55595f",
+              id: "hub",
+              color: metalColor,
               shape: {
                 type: "strut" as const,
-                radius: { operator: "*" as const, left: 0.5, right: arm },
+                radius: hub.radius,
+                // Starts with its leaning end's rim on the cabinet's face, so
+                // it leaves no gap and stays below the cabinet's top.
                 from: {
-                  part: "cabinet-right",
-                  align: { x: "max" as const, y: "min" as const },
-                  offset: { y: barrier },
+                  part: null,
+                  offset: {
+                    x: difference<Dimension>(face, rim),
+                    y: sum<Dimension>(barrier, hub.reach + rim),
+                  },
                 },
                 to: {
-                  part: "cabinet-right",
-                  align: { x: "max" as const, y: "min" as const },
-                  offset: { x: reach, y: barrier },
+                  part: null,
+                  offset: { x: sum<Dimension>(face, hub.reach), y: barrier },
                 },
               },
             },
-          ]
-        : sides.map(({ name }) => ({
-            id: `wing-${name}`,
-            color: "#d6e6ef",
-            shape: {
-              type: "box" as const,
-              width: { operator: "*" as const, left: 0.5, right: passage },
-              height: {
-                operator: "-" as const,
-                left: barrier,
-                right: GATE_WING_FOOT,
-              },
-              depth: wing,
-            },
-          }))),
-    ],
-    connections: sides.flatMap(({ name, sign, inner, outer }) => [
-      {
-        parent: {
-          part: null,
-          offset: {
-            x: { operator: "*" as const, left: sign * 0.5, right: passage },
-          },
-        },
-        child: { part: `cabinet-${name}`, align: { x: inner, y: "min" as const } },
-      },
-      ...(turnstile
-        ? []
-        : [
             {
-              parent: {
-                part: `cabinet-${name}`,
-                align: { x: inner, y: "min" as const },
-                offset: { y: GATE_WING_FOOT },
-              },
-              child: { part: `wing-${name}`, align: { x: outer, y: "min" as const } },
+              id: "hub-head",
+              color: metalColor,
+              shape: { type: "sphere" as const, radius: hub.radius },
             },
-          ]),
-    ]),
+            ...ARMS.map(
+              ({ id: arm, turn }): Node<IAutoMovieModelElement> => ({
+                id: arm,
+                color: metalColor,
+                shape: {
+                  type: "strut",
+                  radius: scaled(0.5, quantity("arm")),
+                  from: { part: "hub-head" },
+                  to: {
+                    part: "hub-head",
+                    turn: { y: turn, z: -45 },
+                    reach: { y: difference(quantity("reach"), hub.reach) },
+                  },
+                },
+              }),
+            ),
+          ]
+        : sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
+            {
+              id: `post-${name}`,
+              color: metalColor,
+              shape: { type: "cylinder", radius: wing.post / 2, height: tall },
+            },
+            {
+              id: `wing-${name}`,
+              color: wingColor,
+              shape: {
+                type: "box",
+                width: leaf,
+                height: tall,
+                depth: quantity("wing"),
+              },
+            },
+          ])),
+    ],
+    connections: [
+      ...sides.map(
+        ({ name, sign, inner }): Node<IAutoMovieModelConnection> => ({
+          parent: { part: null, offset: { x: scaled(0.5 * sign, passage) } },
+          child: { part: `cabinet-${name}`, align: { x: inner, y: "min" } },
+        }),
+      ),
+      ...(turnstile
+        ? [{ parent: hubEnd, child: { part: "hub-head" } }]
+        : sides.flatMap(
+            ({ name, sign, outer }): Node<IAutoMovieModelConnection>[] => [
+              {
+                parent: {
+                  part: null,
+                  offset: { x: scaled(sign, axis), y: wing.foot },
+                },
+                child: { part: `post-${name}`, align: { y: "min" } },
+              },
+              {
+                parent: { part: `post-${name}`, align: { y: "min" } },
+                child: { part: `wing-${name}`, align: { x: outer, y: "min" } },
+              },
+            ],
+          )),
+    ],
+    joints: turnstile
+      ? [
+          {
+            id: "barrierArm",
+            kind: "hinge",
+            at: hubEnd,
+            travel: hub.turn,
+            carries: ["hub", "hub-head", ...ARMS.map((arm) => arm.id)],
+            rides: null,
+          },
+        ]
+      : sides.map(
+          ({
+            name,
+            joint,
+            sign,
+          }): Node<
+            IAutoMovieModelJoint<AutoMovieArchetypeGate.Affordance>
+          > => ({
+            id: joint,
+            kind: "hinge",
+            at: {
+              part: `post-${name}`,
+              facing: {
+                out: { x: 0, y: sign, z: 0 },
+                along: { x: -sign, y: 0, z: 0 },
+              },
+            },
+            travel: wing.swing,
+            reverse: wing.swing,
+            carries: [`post-${name}`, `wing-${name}`],
+            rides: null,
+          }),
+        ),
     sites: [
       {
         id: "passage",
@@ -121,7 +225,29 @@ export function declareGate(
         width,
         depth: length,
       },
+      ...(turnstile
+        ? [
+            {
+              id: "armBar" as const,
+              kind: "bar" as const,
+              symmetry: "round" as const,
+              // The outer half, clear of the hub.
+              at: {
+                part: "arm",
+                axes: "model" as const,
+                facing: { out: { x: 0, y: 1, z: 0 }, along: "y" as const },
+              },
+              to: { part: "arm", align: { y: "max" as const } },
+              grip: "power" as const,
+              aperture: quantity<Dimension>("arm"),
+            },
+          ]
+        : []),
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

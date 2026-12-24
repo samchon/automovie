@@ -1,12 +1,13 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGesture,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { sided } from "../../../../internal/social-act/sided";
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanGesture } from "./AutoMovieMotionHumanGesture";
 import { analyticHuman } from "../../../../internal/test/motions/analyticHuman";
 import {
@@ -15,16 +16,13 @@ import {
   readPerformance,
 } from "../../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../../internal/test/motions/movementRig";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { F_SMALL } from "../../../../internal/test/people/F_SMALL";
 import { M_AVERAGE } from "../../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 const SITE: IAutoMovieMotionFrameTarget = {
   type: "world",
@@ -110,9 +108,34 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       retract: 0.35,
     });
     const prep = paced.clock.phases[0]?.length;
-    assert.ok(typeof prep === "object" && prep.type === "transport");
-    assert.deepEqual(prep.pace, pace);
+    assert.ok(typeof prep === "object" && prep.type === "longest");
+    for (const travel of prep.of) assert.ok(typeof travel === "object" && travel.type === "transport" && travel.pace === pace);
     assert.equal(paced.clock.phases[3]?.length, 0.35);
+  });
+
+  test("a gesture of both hands lasts until the farther hand arrives", (): void => {
+    const near: IAutoMovieMotionFrameTarget = { type: "site", site: "chest" };
+    const both = { hold: 0.4, count: 3, cycle: 0.5 };
+    for (const [stroke, targets] of [
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "palmsUp", left: near, right: SITE, hold: 0.4 }), [near, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "shrug", left: near, right: SITE, hold: 0.4, angles: {} }), [near, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "palmsTogether", site: SITE, hold: 0.4 }), [SITE, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({
+        kind: "cheer", from: { left: near, right: SITE }, to: { left: SITE, right: near }, ...both,
+      }), [near, SITE]],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "clap", site: SITE, apart: 0.1, ...both }), null],
+      [AutoMovieMotionHumanGesture.prepareStroke({ kind: "rubHands", site: SITE, slide: 0.05, ...both }), null],
+    ] as const) {
+      const travel = stroke.clock.phases[0]?.length;
+      assert.ok(typeof travel === "object" && travel.type === "longest");
+      const reaches = travel.of.map((one) => {
+        assert.ok(typeof one === "object" && one.type === "transport" && typeof one.reach === "object" &&
+          one.reach.type === "effector");
+        return one.reach;
+      });
+      assert.deepEqual(reaches.map(({ side }) => side), ["left", "right"]);
+      if (targets) assert.deepEqual(reaches.map(({ target }) => target), targets);
+    }
   });
 
   test("fistPump mirrors authored lateral placement and neutral fist facing on left and right sides across bodies", (): void => {
@@ -205,7 +228,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
     const retract = stroke.clock.phases[3]?.length;
     assert.ok(typeof prep === "object" && prep.type === "transport");
     assert.ok(typeof retract === "object" && retract.type === "transport");
-    assert.equal(stroke.clock.phases[1]?.length, 0.8);
+    assert.deepEqual(stroke.clock.phases[1]?.length, { type: "paced", amount: 2, pace: { amount: 1, seconds: 0.4 } });
     assert.equal(stroke.clock.phases[2]?.length, 0.3);
   });
 
@@ -227,7 +250,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
         drop: 0.45,
       },
     });
-    assert.equal(stroke.clock.phases[1]?.length, 0);
+    assert.deepEqual(stroke.clock.phases[1]?.length, { type: "paced", amount: 0, pace: { amount: 1, seconds: 0.35 } });
     const action = AutoMovieMotionHumanEveryday.gesture(stroke);
     const prepared = motionSession().motion.author.prepare({
       type: "performance",
@@ -236,5 +259,69 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       performers: [humanPerformer(location, "a", [action])],
     });
     assert.equal(prepared.success, false);
+  });
+
+  test("a gesture with an emblem shapes every digit of its own and no coarse hand shape", (): void => {
+    const emblems = [
+      "thumbUp", "ok", "victory", "crossed", "count1", "count2", "count3", "count4", "count5", "snap", "quotes",
+    ] as const;
+    const signatures = new Set<string>();
+    for (const shape of emblems) {
+      const { operations } = AutoMovieMotionHumanGesture.prepareStroke({
+        kind: "stopPalm", side: "right", at: SITE, shape, approach: 0.35, hold: 0.35,
+      });
+      const sequences = operations.filter((op) => op.type === "handSequence");
+      assert.equal(sequences.length, 1, `${shape} produces one handSequence`);
+      assert.ok(operations.every((op) => op.type !== "handShape"), `${shape} falls back to a coarse handShape`);
+      signatures.add(JSON.stringify(sequences[0]!.props.keys));
+    }
+    assert.equal(signatures.size, emblems.length, "the emblems have distinct digits");
+  });
+
+  test("emblemPose carries the hand to its place in the shape of the emblem, on both hands", (): void => {
+    for (const side of ["left", "right"] as const) {
+      const place: IAutoMovieMotionFrameTarget = {
+        type: "world",
+        transform: {
+          position: { x: side === "left" ? 0.25 : -0.25, y: 1.3, z: 0.35 },
+          // The palm faces ahead and the fingers point up.
+          rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
+        },
+      };
+      const stroke = AutoMovieMotionHumanGesture.emblemPose({
+        side, at: place, emblem: "victory", hold: 0.4, approach: 0.5, retract: 0.5,
+      });
+      const held = { type: "between", from: "strokeStart", to: "retract" } as const;
+      const region = (name: "indexTip" | "middleTip" | "ringTip" | "palm" | "handBack") =>
+        ({ type: "region", region: sided(name, side) }) as const;
+      assert.deepEqual(playHumanOperand({
+        name: `gesture-emblem-pose-${side}`,
+        location,
+        phases: stroke.clock,
+        declare: () => stroke.operations,
+        promises: [
+          { type: "meet", a: region("palm"), b: { type: "world", point: place.transform.position }, during: held },
+          { type: "past", point: region("palm"), of: region("handBack"), along: { x: 0, y: 0, z: 1 }, during: held, minimum: 0.01 },
+          // The two fingers of the sign stand up and apart; the third is folded.
+          { type: "apart", a: region("indexTip"), b: region("middleTip"), during: held, minimum: 0.03 },
+          { type: "past", point: region("indexTip"), of: region("ringTip"), along: { x: 0, y: 1, z: 0 }, during: held, minimum: 0.04 },
+          {
+            type: "travel", point: { type: "joint", bone: `${side}Hand` }, from: { type: "film", bound: "start" },
+            to: { type: "film", bound: "end" }, maximum: 0.005,
+          },
+        ],
+      }), []);
+    }
+  });
+
+  test("an emblem shapes both hands of a gesture of two", (): void => {
+    const pair = { left: SITE, right: SITE };
+    const { operations } = AutoMovieMotionHumanGesture.prepareStroke({
+      kind: "cheer", from: pair, to: pair, count: 1, cycle: 0.35, shape: "quotes", approach: 0.35, hold: 0.35,
+    });
+    assert.deepEqual(
+      operations.filter((op) => op.type === "handSequence").map((op) => op.props.side),
+      ["left", "right"],
+    );
   });
 });

@@ -12,8 +12,8 @@ export interface IAutoMovieRenderDrawProps<Props = unknown> {
   /** Name of the subject to create, or null for the page's only subject. */
   subject: string | null;
 
-  /** Beauty samples per output pixel side, defaulting to two. */
-  supersample?: 1 | 2;
+  /** Beauty samples per output pixel side, a whole number, two when absent. */
+  supersample?: number;
 
   /** Data the subject module reads, as JSON, or null when it reads none. */
   props: Props;

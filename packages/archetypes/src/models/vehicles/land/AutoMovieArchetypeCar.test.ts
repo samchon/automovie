@@ -29,14 +29,25 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     assert.ok(Math.abs(wheel(low) - wheel(high) - 0.1) <= 1e-9);
   });
 
+  test("builds seats whose backs do not recline without a reclining hinge", () => {
+    const fixed = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 33, column: 68 },
+      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", recline: 0,
+    }, 3))).model;
+    assert.ok(fixed.affordances.some(({ id }) => id === "driverSeat"));
+    assert.ok(!fixed.affordances.some(({ id }) => id === "driverSeatBack"));
+  });
+
   test("requires both equipment measurements and refuses nonfinite values", () => {
     const invalid = build(0.2, Number.NaN, Number.POSITIVE_INFINITY);
     assert.ok(!invalid.success);
     for (const key of ["seatAft", "pedalPlane"])
       assert.ok(invalid.errors.some(({ segments }) => segments.includes(key)));
+    // Simulate an untyped caller that leaves both measurements out.
+    const params = { ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" } as const;
+    for (const key of ["seatAft", "pedalPlane"]) Reflect.deleteProperty(params, key);
     const missing = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 37, column: 44 },
-      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
-      seatAft: undefined, pedalPlane: undefined,
+      ...params,
     }, 3));
     assert.ok(!missing.success);
     for (const key of ["seatAft", "pedalPlane"])

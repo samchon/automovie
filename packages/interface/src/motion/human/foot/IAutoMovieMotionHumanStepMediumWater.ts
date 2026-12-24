@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** Water the body wades through. */
+/**
+ * Water the body wades through.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanStepMediumWater {
   /** The variant's tag. */
   type: "water";

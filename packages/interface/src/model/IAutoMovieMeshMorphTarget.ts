@@ -6,7 +6,7 @@ import type { IAutoMovieMorphTargetDriver } from "./IAutoMovieMorphTargetDriver"
  * targets with relative deltas).
  *
  * The weight comes from an expression, which writes it by name, or from
- * `driver`, which follows the pose. Deformed position is `p + sum(w_t *
+ * `driver`, which follows the pose or other weights. Deformed position is `p + sum(w_t *
  * positions_t)` and normal `n + sum(w_t * normals_t)`, then skinned.
  *
  * A target stores its deltas densely, one triple per mesh vertex, or sparsely
@@ -45,9 +45,9 @@ export interface IAutoMovieMeshMorphTarget {
   normals: number[] | Float32Array | null;
 
   /**
-   * Pose-driven weight; `null` or omission leaves the weight to expressions. A
+   * Driven weight; `null` or omission leaves the weight to expressions. A
    * driven target cannot share its name with an expression preset or ARKit
-   * channel, ignoring case, because the expression and the pose
+   * channel, ignoring case, because the expression and the driver
    * would write different weights into the same slot.
    */
   driver?: IAutoMovieMorphTargetDriver | null;

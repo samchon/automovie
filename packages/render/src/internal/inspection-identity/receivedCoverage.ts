@@ -24,6 +24,12 @@ export function receivedCoverage(
     ...(rule.paths === undefined ? {} : { paths: rule.paths }),
   };
   return !touch.success
-    ? { ...identity, success: false, type: "unsupported", reason: touch.reason }
+    ? {
+        ...identity,
+        success: false,
+        type: "unsupported",
+        code: "contact-unobservable",
+        reason: touch.reason,
+      }
     : { ...identity, success: true };
 }

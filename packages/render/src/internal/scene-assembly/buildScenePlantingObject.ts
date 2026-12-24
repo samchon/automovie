@@ -86,7 +86,7 @@ export function buildScenePlantingObject(
       levels.map((level: Level): [string, Level] => [level.tier, level]),
     );
     levels = drawing.levels.map(
-      ({ tier, maxDistance, plan, ...geometries }): Level => {
+      ({ tier, minimumPixels, deadband, plan, ...geometries }): Level => {
         const old: Level | undefined = before.get(tier);
         const [wood, leaves] = (["wood", "leaves"] as const).map(
           (part): THREE.InstancedMesh => {
@@ -102,7 +102,7 @@ export function buildScenePlantingObject(
             return mesh;
           },
         ) as [THREE.InstancedMesh, THREE.InstancedMesh];
-        return { tier, maxDistance, plan, wood, leaves };
+        return { tier, minimumPixels, deadband, plan, wood, leaves };
       },
     );
     group.clear();

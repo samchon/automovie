@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
 import { solidMeshCreate } from "./solidMeshCreate";
 import { solidMeshIncidence } from "./solidMeshIncidence";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 function entries(map: Map<string, number>): [string, number][] {
   return [...map.entries()].sort(([a]: [string, number], [b]: [string, number]): number => (a < b ? -1 : a > b ? 1 : 0));

@@ -3,11 +3,11 @@ import type * as THREE from "three";
 
 import type { ISkinPose } from "./ISkinPose";
 import { SKIN_ENVELOPE_MINIMUM_ALIGNMENT } from "./SKIN_ENVELOPE_MINIMUM_ALIGNMENT";
-import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
+import { skinGpuRelativeError } from "./skinGpuRelativeError";
 
 /**
  * Adapt a Three.js skinned mesh's rest buffer attribute and posed palette to
@@ -88,7 +88,7 @@ export function computeSkinPoseEnvelope(
         jointStride: SKIN_JOINT_STRIDE,
         stretchStride: SKIN_STRETCH_STRIDE,
         minimumAlignment: SKIN_ENVELOPE_MINIMUM_ALIGNMENT,
-        relativeError: SKIN_GPU_RELATIVE_ERROR,
+        relativeError: skinGpuRelativeError(pose.skin?.widest ?? 0),
       },
       workspace.geometry,
     );

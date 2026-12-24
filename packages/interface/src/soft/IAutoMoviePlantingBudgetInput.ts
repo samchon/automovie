@@ -12,8 +12,8 @@ import type { IAutoMoviePlantingDomain } from "./IAutoMoviePlantingDomain";
  * performs no validation, no pairing check and no allocation proportional to
  * the reported population; unchecked products may overflow. Inputs are borrowed
  * unchanged and the fresh scalar result is caller-owned. validatePlantingDomain
- * uses the counts for admission and measureRenderSimulation uses
- * requested-member products for cost.
+ * uses the counts for admission and measureInventorySimulation
+ * uses them for cost.
  */
 export interface IAutoMoviePlantingBudgetInput {
   /**

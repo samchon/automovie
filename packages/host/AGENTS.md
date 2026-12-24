@@ -11,7 +11,7 @@
 
 Expose Node operations through the package root. Keep the [executable](src/executable/run.ts) compatible with the launcher's original argument vector. Resolve production paths from the supplied root and respect [production configuration](../../.agents/skills/project/SKILL.md#what-a-production-owns).
 
-Load only the selected operation in [dispatch](src/internal/command/runHostCommand.ts). Declare each tool or sibling package a command uses as an optional peer, and require it only for commands that use it.
+Declare each command once in the [command table](src/internal/command/HOST_COMMANDS.ts), with its options and defaults in the records that its parser and help read. Load a command's operation only when it runs. Declare each tool or sibling package a command uses as an optional peer, and require it only for commands that use it.
 
 Submit declarations in one batch to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership). Forward findings and failures unchanged, and retry only on a plan the compiler issues.
 
@@ -20,5 +20,3 @@ Fix drawing in `render`, never by adapting a host.
 ## Verify
 
 After changing the executable entry or its `./executable` export, also run the launcher's [loadProductionHost.test.ts](../cli/src/internal/command/loadProductionHost.test.ts).
-
-When moving or renaming a skin preparation function, update [verifyHumanPreparation.ts](verifyHumanPreparation.ts), which the CI preparation check bundles.

@@ -26,7 +26,7 @@ test("binds two vertices and colours per segment in pixel-width strokes", () => 
   line.material.dispose();
 });
 
-test("leads depth-tested line endpoints by two millimetres and gives x-ray strokes last order", () => {
+test("leads depth-tested line endpoints by half their width and gives x-ray strokes last order", () => {
   for (const xray of [false, true]) {
     const line = createInspectionStrokes(
       new Float32Array([0, 0, 0, 1, 0, 0]),
@@ -38,8 +38,8 @@ test("leads depth-tested line endpoints by two millimetres and gives x-ray strok
       xray ? [false, false, true, Number.MAX_SAFE_INTEGER] : [true, true, false, 0],
     );
     const { vertexShader } = compileMaterialShaderSource(line.material, line.material);
-    const leadStart = "start.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( start.xyz ) ) * 0.002000;";
-    const leadEnd = "end.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( end.xyz ) ) * 0.002000;";
+    const leadStart = "start.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( start.xyz ) ) * 1.500000 * ( 2.0 *";
+    const leadEnd = "end.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( end.xyz ) ) * 1.500000 * ( 2.0 *";
     if (xray) {
       assert.equal(vertexShader.includes(leadStart), false);
       assert.equal(vertexShader.includes(leadEnd), false);
@@ -47,6 +47,7 @@ test("leads depth-tested line endpoints by two millimetres and gives x-ray strok
       const placed = vertexShader.indexOf("vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );");
       const start = vertexShader.indexOf(leadStart);
       assert.ok(placed >= 0 && start > placed && vertexShader.indexOf(leadEnd) > start);
+      assert.ok(vertexShader.indexOf("gl_Position.z -=") > vertexShader.indexOf("gl_Position = clip;"));
     }
     line.geometry.dispose();
     line.material.dispose();

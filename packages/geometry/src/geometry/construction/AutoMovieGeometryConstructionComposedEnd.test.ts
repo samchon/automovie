@@ -4,13 +4,10 @@ import {
 import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieResult,
-  IAutoMovieConstructionComposedEnd,
-  IAutoMovieGeometryError,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieConstructionComposedEnd } from "./IAutoMovieConstructionComposedEnd";
 
 type V3 = [number, number, number];
 

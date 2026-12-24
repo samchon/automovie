@@ -1,0 +1,65 @@
+import type {
+  IAutoMovieResolvedDecision,
+  IAutoMovieResolvedRig,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import { readStaging } from "../internal/staging-reading/readStaging";
+
+/** Read a staging once, so that no later work looks up a name. */
+export namespace AutoMovieKinematicsStagingReading {
+  /** What is asked. */
+  export interface IProps {
+    /** The staging as it was declared. */
+    readonly staging: IAutoMovieStaging;
+
+    /**
+     * The admitted rig of each body, by the body's id. `null` stands for a rig
+     * that was refused. What names a part of it is then left out of the findings,
+     * and the rest of the staging is still examined.
+     */
+    readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>;
+
+    /**
+     * Groups that can be taken and passes that ran, once times and poses have
+     * decided them. Of the groups the first one is taken here, or one is drawn. Its
+     * statements then stand among the others. Absent, nothing is decided.
+     */
+    readonly decided?: readonly IAutoMovieResolvedDecision[];
+  }
+
+  /**
+   * Put numbers in place of names, unroll cycles, apply symmetries and state
+   * every rank.
+   *
+   * What the author wrote decides the result alone; no second and no place is
+   * known yet. A cycle that ends at a moment is unrolled for as many passes as
+   * its bounds can need, and the moments of passes that turn out not to run are
+   * dropped by the solve of the times. A repeated frame moves by the step of its
+   * cycle. A drawn deviation depends on the seed, the id and the pass, so it is
+   * the same after any edit elsewhere.
+   *
+   * The first moment is the begin and the second one the end. The others follow
+   * in the author's order, then by pass. An offset or a share of a time is a
+   * moment of its own that durations tie to its origin. A rank that is absent
+   * takes the default of its kind. A staging whose end is its begin is one still
+   * pose and no error.
+   *
+   * It refuses unknown and ambiguous names, a reference into a cycle without its
+   * pass, a body that nothing places, a body that exists twice, an edge of a group,
+   * and a statement that needs a value its rig does not state. It also refuses a
+   * moment that depends on itself, through what an event reads, a frame that is held
+   * at a later moment or a choice. A moment at which something is only called off is
+   * no such dependence, because an event reads what lies before it. A relation whose
+   * leader nothing decides is no fault: then neither side leads. All are returned
+   * together in the author's order. A field that no variant reads
+   * is an error too, so nothing is dropped in silence.
+   *
+   * The cost grows with the occurrences of the statements.
+   */
+  export function read(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging> {
+    return readStaging(props);
+  }
+}

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { validate } from "./validate";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const FRAME = { origin: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1] };
 const layer = (fields: object): IAutoMovieLoftChain.ILayer =>

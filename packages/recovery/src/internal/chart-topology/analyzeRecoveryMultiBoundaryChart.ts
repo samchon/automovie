@@ -1,10 +1,14 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMultiBoundaryChart,
   IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import {
   analyzeRecoveryMultiBoundarySurface,
 } from "./analyzeRecoveryMultiBoundarySurface";
@@ -17,11 +21,11 @@ import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHe
 export function analyzeRecoveryMultiBoundaryChart(
   input: IAutoMovieRecoveryMultiBoundaryChart.IInput,
 ): IAutoMovieRecoveryMultiBoundaryChart.IResult {
-  function fail(reason: string): never {
-    throw new Error(`Unsupported multi-boundary chart: ${reason}`);
-  }
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  function fail(reason: string, code: AutoMovieRecoveryRefusalCode): never {
+    throw new RecoveryRefusal(
+      code,
+      `Unsupported multi-boundary chart: ${reason}`,
+    );
   }
   const count: number = input.verticesMm.length;
   if (
@@ -31,7 +35,10 @@ export function analyzeRecoveryMultiBoundaryChart(
     new Set(input.vertexKeys).size !== count ||
     input.vertexKeys.some((key: string): boolean => !key.length)
   )
-    fail("positions and unique nonempty source keys are required");
+    fail(
+      "positions and unique nonempty source keys are required",
+      "invalid-input",
+    );
   function byKey(a: number, b: number): number {
     return input.vertexKeys[a]! < input.vertexKeys[b]!
       ? -1
@@ -43,12 +50,7 @@ export function analyzeRecoveryMultiBoundaryChart(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
   ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
-    return analyzeRecoveryMultiBoundarySurface(
-      vertices,
-      triangles,
-      fail,
-      edgeKey,
-    );
+    return analyzeRecoveryMultiBoundarySurface(vertices, triangles, fail);
   }
   const source: IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult =
     analyze(input.verticesMm, input.triangles);
@@ -60,22 +62,32 @@ export function analyzeRecoveryMultiBoundaryChart(
   )
     fail(
       "at least two complete boundaries on a genus-zero surface are required",
+      "topology",
     );
   const boundaryCycleOf: Map<number, number> = new Map(),
     cyclePerimeters: number[] = [],
     anchors: number[] = [];
   input.cycles.forEach((cycle: readonly number[], cycleId: number): void => {
     if (cycle.length < 3)
-      fail("a supplied boundary cycle needs at least three vertices");
+      fail(
+        "a supplied boundary cycle needs at least three vertices",
+        "invalid-input",
+      );
     for (let i: number = 0; i < cycle.length; i++) {
       const a: number = cycle[i]!,
         b: number = cycle[(i + 1) % cycle.length]!;
       if (a < 0 || a >= count || boundaryCycleOf.has(a))
-        fail("supplied boundary cycles repeat or intersect vertices");
+        fail(
+          "supplied boundary cycles repeat or intersect vertices",
+          "invalid-input",
+        );
       const rows: IRecoveryMultiBoundaryChartRow[] | undefined =
-        source.edges.get(edgeKey(a, b));
+        source.edges.get(keyRecoveryMeshEdge(a, b));
       if (rows?.length !== 1 || rows[0]!.a !== a || rows[0]!.b !== b)
-        fail("a supplied cycle disagrees with coherent boundary incidence");
+        fail(
+          "a supplied cycle disagrees with coherent boundary incidence",
+          "invalid-input",
+        );
       boundaryCycleOf.set(a, cycleId);
     }
     const anchor: number = cycle.reduce(
@@ -89,7 +101,8 @@ export function analyzeRecoveryMultiBoundaryChart(
       perimeter += source.adjacency[cycle[(at + i) % cycle.length]!]!.get(
         cycle[(at + i + 1) % cycle.length]!,
       )!;
-    if (perimeter <= 0) fail("a boundary perimeter is unrepresentable");
+    if (perimeter <= 0)
+      fail("a boundary perimeter is unrepresentable", "collapsed");
     cyclePerimeters.push(perimeter);
   });
   if (
@@ -99,7 +112,7 @@ export function analyzeRecoveryMultiBoundaryChart(
       0,
     )
   )
-    fail("supplied cycles omit a source boundary");
+    fail("supplied cycles omit a source boundary", "invalid-input");
   const root: number = input.cycles.reduce(
     (best: number, _: readonly number[], i: number): number =>
       cyclePerimeters[i]! > cyclePerimeters[best]! ||
@@ -111,7 +124,7 @@ export function analyzeRecoveryMultiBoundaryChart(
   );
   const connectedCycles: Set<number> = new Set([root]),
     connectedVertices: Set<number> = new Set(input.cycles[root]),
-    cut: Set<string> = new Set();
+    cut: Set<number> = new Set();
   while (connectedCycles.size < input.cycles.length) {
     const distance: Float64Array = new Float64Array(count).fill(Infinity),
       previous: Int32Array = new Int32Array(count).fill(-1),
@@ -138,12 +151,15 @@ export function analyzeRecoveryMultiBoundaryChart(
       for (const [next, length] of source.adjacency[current.vertex]!) {
         if (
           settled[next] ||
-          source.edges.get(edgeKey(current.vertex, next))!.length !== 2
+          source.edges.get(keyRecoveryMeshEdge(current.vertex, next))!.length !== 2
         )
           continue;
         const candidate: number = current.distance + length;
         if (candidate <= current.distance)
-          fail("an accumulated interior-edge path length is unrepresentable");
+          fail(
+            "an accumulated interior-edge path length is unrepresentable",
+            "collapsed",
+          );
         if (
           candidate < distance[next]! ||
           (candidate === distance[next] &&
@@ -157,19 +173,25 @@ export function analyzeRecoveryMultiBoundaryChart(
       }
     }
     if (target < 0)
-      fail("no interior-edge forest connects all boundary cycles");
+      fail(
+        "no interior-edge forest connects all boundary cycles",
+        "not-connected",
+      );
     const path: number[] = [target];
     let current: number = target;
     while (previous[current]! >= 0) {
       const from: number = previous[current]!;
-      cut.add(edgeKey(from, current));
+      cut.add(keyRecoveryMeshEdge(from, current));
       path.push(from);
       current = from;
       if (path.length > count)
-        fail("a shortest-path predecessor cycle is unsupported");
+        fail("a shortest-path predecessor cycle is unsupported", "internal");
     }
     if (!connectedVertices.has(current) || path.length < 2)
-      fail("a cut path does not join a new boundary to the existing tree");
+      fail(
+        "a cut path does not join a new boundary to the existing tree",
+        "internal",
+      );
     const cycle: number = boundaryCycleOf.get(target)!;
     connectedCycles.add(cycle);
     for (const vertex of input.cycles[cycle]!) connectedVertices.add(vertex);
@@ -241,7 +263,7 @@ export function analyzeRecoveryMultiBoundaryChart(
       ]),
     );
     for (const next of source.adjacency[vertex]!.keys()) {
-      const key: string = edgeKey(vertex, next),
+      const key: number = keyRecoveryMeshEdge(vertex, next),
         rows: IRecoveryMultiBoundaryChartRowsRow[] = source.edges.get(key)!;
       if (rows.length === 2 && !cut.has(key)) {
         neighbors.get(rows[0]!.face)!.push(rows[1]!.face);
@@ -250,22 +272,17 @@ export function analyzeRecoveryMultiBoundaryChart(
     }
     const ordered: number[] = [...source.incident[vertex]!].sort(compareFaces);
     let components: number = 0;
-    for (const first of ordered) {
-      if (remap[vertex]!.has(first)) continue;
+    for (const fan of walkRecoveryComponents(
+      ordered,
+      (face: number): number[] => neighbors.get(face)!,
+    )) {
       const id: number = components++ === 0 ? vertex : verticesMm.length;
       if (id === verticesMm.length) {
         verticesMm.push([...input.verticesMm[vertex]!]);
         vertexKeys.push(input.vertexKeys[vertex]!);
       }
-      fanFaces[id] = first;
-      const queue: number[] = [first];
-      remap[vertex]!.set(first, id);
-      for (let i: number = 0; i < queue.length; i++)
-        for (const next of neighbors.get(queue[i]!)!)
-          if (!remap[vertex]!.has(next)) {
-            remap[vertex]!.set(next, id);
-            queue.push(next);
-          }
+      fanFaces[id] = fan[0]!;
+      for (const face of fan) remap[vertex]!.set(face, id);
     }
   }
   const triangles: [number, number, number][] = input.triangles.map(
@@ -286,10 +303,11 @@ export function analyzeRecoveryMultiBoundaryChart(
     verticesMm.length - result.edges.size + triangles.length !== 1 ||
     duplicatedFanVertices !== cut.size + input.cycles.length - 1
   )
-    fail("the actual remapped topology is not one disk");
+    fail("the actual remapped topology is not one disk", "internal");
   if (result.cycles[0]!.length !== boundaryCycleOf.size + 2 * cut.size)
     fail(
       "the remapped boundary does not contain exactly the source boundaries and both cut banks",
+      "internal",
     );
   // Every corresponding triangle uses bit-identical coordinates in the same order.
   // This checks PL preservation without a tolerance or a geometric welding rule.
@@ -302,11 +320,14 @@ export function analyzeRecoveryMultiBoundaryChart(
             input.verticesMm[input.triangles[face]![k]!]![axis],
           )
         )
-          fail("fan remapping changed a source triangle coordinate");
+          fail(
+            "fan remapping changed a source triangle coordinate",
+            "internal",
+          );
       }
   const sourceAreaDifferenceMm2: number = result.areaMm2 - source.areaMm2;
   if (sourceAreaDifferenceMm2 !== 0)
-    fail("fan remapping changed measured source area");
+    fail("fan remapping changed measured source area", "internal");
   const cycle: number[] = result.cycles[0]!,
     anchor: number = cycle.reduce(
       (best: number, id: number): number =>

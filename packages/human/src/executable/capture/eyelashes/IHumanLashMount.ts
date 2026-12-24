@@ -20,11 +20,14 @@ export interface IHumanLashMount {
    * Show the authored pair in one representation. Geometry is rebuilt only
    * when a side's length or the representation changes.
    *
+   * @param seed Appearance seed that draws the white share of a mixture on
+   *   cards. Zero by default.
    * @returns The reader's outcome; failed sides draw nothing.
    */
   apply(
     pair: IAutoMovieHumanAppearance["lashPair"] | undefined,
-    representation: "tube" | "ribbon",
+    representation: "card" | "ribbon" | "tube",
+    seed?: number,
   ): IHumanLashOutcome;
 
   /** Pose the drawn lashes on the drawn skin as it stands. */

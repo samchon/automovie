@@ -1,0 +1,146 @@
+import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
+import { AutoMoviePhysicsFlightTiming } from "./AutoMoviePhysicsFlightTiming";
+import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
+
+describe("The time of a flight", (): void => {
+  const zero = { x: 0, y: 0, z: 0 }, still = { x: 0, y: 0, z: 0, w: 1 };
+  const vector = (x: number = 0, y: number = 0, z: number = 0): IAutoMovieVector3 => ({ x, y, z });
+  const tolerance = { distance: 0.001, angle: 0.1, time: 0.001 };
+  const at = (x: number, y: number, rate: number = 0): IAutoMovieStagedCurve => ({
+    kind: "place", width: 3, times: Float64Array.of(0, 10), coefficients: Float64Array.of(x, rate, 0, 0, y, 0, 0, 0, 0, 0, 0, 0),
+  });
+  const props = (mass: number, wishes: readonly AutoMoviePhysicsFlight.IWish[], change: Partial<AutoMoviePhysicsFlightTiming.IProps> = {}): AutoMoviePhysicsFlightTiming.IProps => ({
+    body: { body: 0, mass, solids: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(1, 1, 1, 0, 0, 0), inner: zero }] },
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance,
+    start: { place: zero, attitude: still, velocity: null, turning: null }, wishes, outside: null, begins: 0, ...change,
+  });
+  const time = (...given: Parameters<typeof props>): AutoMoviePhysicsFlightTiming.ITime => {
+    const result = AutoMoviePhysicsFlightTiming.time(props(...given));
+    assert.ok(result.success, result.success ? "" : result.errors[0].reason);
+    return result.value;
+  };
+  const refuse = (...given: Parameters<typeof props>): { readonly kind: string; readonly value: unknown } => {
+    const result = AutoMoviePhysicsFlightTiming.time(props(...given));
+    assert.ok(!result.success);
+    const [{ kind, value }] = result.errors;
+    return { kind, value };
+  };
+  const near = (actual: number, expected: number, error: number): void => assert.ok(Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
+  const place = (x: number, y: number = 0, rate: number = 0): AutoMoviePhysicsFlight.IWish => ({ type: "place", statement: 2, second: null, at: at(x, y, rate) });
+  /** Speed with which it leaves for a place, by the fall alone. */
+  const leave = (x: number, y: number, seconds: number): number => Math.hypot(x / seconds, y / seconds + 4.905 * seconds);
+
+  test("a height fixes it for every weight", (): void => {
+    for (const mass of [0.01, 900]) {
+      const { least, most, prefers } = time(mass, [{ type: "height", statement: 1, above: 1.22625 }, place(3)]);
+      for (const value of [least, most, prefers]) assert.ok(Math.abs(value - 1) < 1e-6);
+    }
+    // Onto something higher the fall is shorter, and off a table longer.
+    for (const [height, rise] of [[2, 1.5], [0.5, -3]] as const)
+      near(time(2, [{ type: "height", statement: 1, above: height }, place(3, rise)]).prefers, Math.sqrt((2 * height) / 9.81) + Math.sqrt((2 * (height - rise)) / 9.81), 1e-6);
+  });
+
+  test("a place alone prefers the slowest begin", (): void => {
+    // Over 4 metres on one level it leaves at 45 degrees with sqrt(4 * 9.81).
+    const { least, most, prefers } = time(2, [place(4)]);
+    assert.ok(Math.abs(prefers - Math.sqrt((2 * 4) / 9.81)) < 1e-6);
+    assert.deepEqual([least, most], [0, Infinity]);
+    for (const [x, y] of [[3, 2], [5, -4], [0, -2]] as const) {
+      const { prefers: best } = time(2, [place(x, y)]);
+      for (const other of [0.9, 0.99, 1.01, 1.1]) assert.ok(leave(x, y, best) < leave(x, y, other * best));
+    }
+  });
+
+  test("a bound on the speed gives the range of the flat way", (): void => {
+    for (const [x, y] of [[4, 0], [3, 2], [6, -1]] as const) {
+      const slowest = leave(x, y, time(2, [place(x, y)]).prefers);
+      const { least, most, prefers } = time(2, [{ type: "speed", statement: 1, least: 0, most: 1.3 * slowest }, place(x, y)]);
+      near(leave(x, y, least), 1.3 * slowest, 1e-6);
+      near(leave(x, y, most), 1.3 * slowest, 1e-6);
+      near(leave(x, y, prefers), slowest, 1e-6);
+      assert.ok(least < prefers && prefers < most);
+      // Between two speeds above the slowest there are two ranges, and the flat one is given.
+      const flat = time(2, [{ type: "speed", statement: 1, least: 1.1 * slowest, most: 1.3 * slowest }, place(x, y)]);
+      near(flat.least, least, 1e-9);
+      near(leave(x, y, flat.most), 1.1 * slowest, 1e-6);
+      assert.ok(flat.most < prefers);
+      assert.equal(flat.prefers, flat.most);
+    }
+  });
+
+  test("a direction leaves one time", (): void => {
+    for (const degrees of [20, 45, 70]) {
+      const angle = (degrees * Math.PI) / 180;
+      const { least, most, prefers } = time(2, [{ type: "direction", statement: 1, direction: vector(Math.cos(angle), Math.sin(angle)) }, place(4)]);
+      // On one level it falls by what it rises along the line.
+      near(prefers, Math.sqrt((8 * Math.tan(angle)) / 9.81), 1e-6);
+      assert.deepEqual([least, most], [prefers, prefers]);
+    }
+  });
+
+  test("a place that moves is met where it is by then", (): void => {
+    for (const rate of [2, -1.5])
+      for (const begins of [0, 3]) {
+        const speed: AutoMoviePhysicsFlight.IWish = { type: "speed", statement: 1, least: 12, most: 12 };
+        const { least } = time(2, [speed, place(5, 0, rate)], { begins });
+        near(leave(5 + rate * (begins + least), 0, least), 12, 1e-6);
+      }
+    // It runs away faster than the body can follow, and is reached where it stands after 10 s.
+    near(time(2, [{ type: "speed", statement: 1, least: 4, most: 4 }, place(5, 0, 9)], { gravity: zero }).prefers, 95 / 4, 1e-6);
+  });
+
+  test("a flight with each of its times has the stated speed", (): void => {
+    const wishes: readonly AutoMoviePhysicsFlight.IWish[] = [{ type: "speed", statement: 1, least: 0, most: 9 }, place(4, 1)];
+    const { least, most, prefers } = time(2, wishes);
+    for (const [end, fits] of [[least, true], [prefers, true], [most, true], [0.98 * least, false], [1.02 * most, false]] as const) {
+      const flight = AutoMoviePhysicsFlight.fly({
+        body: props(2, []).body, gravity: vector(0, -9.81), tolerance, interval: { start: 0, end }, outside: null, solids: [],
+        start: { place: zero, attitude: still, velocity: null, turning: zero },
+        wishes: [{ type: "speed", statement: 1, least: 0, most: 9 }, { type: "place", statement: 2, second: end, at: at(4, 1) }],
+      });
+      assert.equal(flight.success, fits);
+    }
+  });
+
+  test("through air it takes the time that its flight needs", (): void => {
+    const [radius, mass] = [0.12, 0.6];
+    const solids = [{ kind: "sphere", id: "ball", material: "leather", radius, transform: { position: zero, rotation: still } }] as const;
+    const hold = (kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve =>
+      ({ kind, width: values.length as 3 | 4, times: Float64Array.of(0, 20), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) });
+    const outside = AutoMoviePhysicsInfluencePreparing.prepare({
+      gravity: vector(0, -9.81), interval: { start: 0, end: 20 }, body: { body: 0, links: [{ mass, centre: zero, solids, flow: null, moves: null }] },
+      laws: [{
+        type: "fluid", statement: 9, during: { start: 0, end: 20 }, size: null, on: [0], bounded: false, density: 1.2, viscosity: 0, flow: zero,
+        surface: { type: "moves", move: { place: hold("place", [0, 0, 0]), attitude: hold("attitude", [0, 0, 0, 1]) } },
+      }],
+    });
+    assert.ok(outside.success);
+    const body: AutoMoviePhysicsFlight.IBody = { body: 0, mass, solids, shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.006, 0.006, 0.006, 0, 0, 0), inner: zero }] };
+    const wishes: readonly AutoMoviePhysicsFlight.IWish[] = [{ type: "height", statement: 1, above: 2.5 }, place(6)];
+    const { prefers } = time(mass, wishes, { body, outside: outside.value });
+    const flight = AutoMoviePhysicsFlight.fly({
+      body, gravity: vector(0, -9.81), tolerance, interval: { start: 0, end: prefers }, outside: outside.value, solids: [],
+      start: { place: zero, attitude: still, velocity: null, turning: zero }, wishes: [wishes[0], { type: "place", statement: 2, second: prefers, at: at(6, 0) }],
+    });
+    // Both wishes hold in one flight only for this time.
+    assert.ok(flight.success);
+    // Drag shortens the way up and lengthens the way down, so little of the sum changes.
+    near(prefers, 2 * Math.sqrt(5 / 9.81), 0.05);
+  });
+
+  test("what cannot be is refused with what is missing", (): void => {
+    const slow = refuse(2, [{ type: "speed", statement: 1, least: 0, most: 5 }, place(4)]);
+    assert.equal(slow.kind, "conflict");
+    near((slow.value as readonly number[])[2], Math.sqrt(4 * 9.81), 1e-6);
+    assert.equal(refuse(2, [{ type: "height", statement: 1, above: 1 }, place(3, 2)]).kind, "conflict");
+    // Without a weight a place alone has no slowest begin, and with a speed it is the way by the speed.
+    assert.equal(refuse(2, [place(4)], { gravity: zero }).kind, "missing");
+    near(time(2, [{ type: "speed", statement: 1, least: 8, most: 8 }, place(4)], { gravity: zero }).prefers, 0.5, 1e-9);
+    assert.equal(refuse(2, []).kind, "missing");
+    assert.equal(refuse(2, [{ type: "place", statement: 2, second: 1, at: at(4, 0) }]).kind, "missing");
+  });
+});

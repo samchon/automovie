@@ -1,0 +1,20 @@
+/** How one freedom comes to a target that is passed with a speed. */
+export interface IArrival {
+  /** Number of the body. */
+  readonly body: number;
+
+  /** Its root, or the number of a coordinate. */
+  readonly freedom: "root" | number;
+
+  /**
+   * Its way since its target before, in metres or degrees. A root has its shift and then its
+   * turn, both in the world.
+   */
+  readonly way: Float64Array;
+
+  /** Seconds that it has for it. */
+  readonly seconds: number;
+
+  /** The greatest rate along the way that its movement can end with, or `null` where it may set off later. */
+  readonly most: number | null;
+}

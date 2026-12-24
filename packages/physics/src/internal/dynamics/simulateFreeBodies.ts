@@ -131,7 +131,7 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         const material = materials.get(shape.material);
         if (!material || !material.id.trim() || !shape.id.trim() || shapeIds.has(shape.id) ||
             material.compliance !== 0 || material.restitution !== 0 ||
-            material.friction < 0 || material.friction > 1 || material.damping < 0)
+            material.friction < 0 || material.damping < 0)
           return refuse("body", path + ".profile.segments", "Require unique colliders with rigid inelastic materials.");
         if (shape.kind === "box" ? Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) <= 0
           : shape.kind === "hull" ? !shape.hull

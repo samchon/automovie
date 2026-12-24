@@ -3,8 +3,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 /**
  * Contracts of motion warping for any entity (`AutoMovieCoreMotionWarp`): an
  * authored path brought onto a target by a displacement map over a window,
- * after Witkin and Popović 1995, Unreal's Motion Warping and Unity's
- * `MatchTarget`.
+ * after Witkin and Popović 1995 and Unity's `MatchTarget`.
  */
 export namespace IAutoMovieMotionWarp {
   /**

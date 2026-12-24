@@ -2,12 +2,18 @@ import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable,
-  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieSetPieceSupport,
+  IAutoMovieModelPublication, IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRoutePlan,
+  IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { prepareSpaceObservationStations } from "../built-space-observation/prepareSpaceObservationStations";
 import { finiteInputs } from "../family/finiteInputs";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
+import { pathValues } from "../path-tree/pathValues";
+import { planRoute } from "../route-plan/planRoute";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
@@ -20,6 +26,8 @@ import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
 import { terrainDrawing } from "./terrainDrawing";
 import { openingClearances } from "./openingClearances";
+import { roomFaces } from "./roomFaces";
+import { sameImage } from "./sameImage";
 import { walkableRegions } from "./walkableRegions";
 
 export function installEnvironment(
@@ -81,6 +89,17 @@ export function installEnvironment(
       return environmentAttempt("environment.passage", () => context.service("environment.passage", firstBlock, input));
     },
   });
+  // A refused plan is a value here, since its error names a placement and no authored line.
+  const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof planRoute>,
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.route", keying: "content",
+    execute(context, { input }) {
+      const { scene: _, ...asked } = input;
+      const errors = finiteInputs("environment.route", asked);
+      if (errors.length) return { success: false, value: null, errors };
+      return environmentAttempt("environment.route", () => context.service("environment.route", planRoute, input));
+    },
+  });
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerEnvironment => {
     return {
       compile,
@@ -123,7 +142,7 @@ export function installEnvironment(
       },
       lights: (key) => read(key, (state) => {
         const images = state.sets.flatMap((set) => set.image ? [set.image] : []);
-        if (images.length > 1 && images.some((image) => JSON.stringify(image) !== JSON.stringify(images[0])))
+        if (images.some((image) => !sameImage(image, images[0]!)))
           throw new RangeError("Unfiltered image lighting is ambiguous");
         return state.lights.length || images.length ? { lights: state.lights, image: images[0] ?? null } : null;
       }),
@@ -141,6 +160,10 @@ export function installEnvironment(
         layer(state, spaceId);
         return state.patches.filter((p) => p.support.spaceId === spaceId && (!kind || p.support.kind === kind))
           .map((p) => p.support);
+      }),
+      roomFaces: ({ environment, spaceId }) => read(environment, (state) => {
+        layer(state, spaceId);
+        return roomFaces(state, spaceId);
       }),
       stations: ({ environment, spaceId }) => read(environment, (state) => {
         layer(state, spaceId);
@@ -166,13 +189,25 @@ export function installEnvironment(
         return request.run({}, (context) => navigation(context, { type: "content", input: selected.value }));
       },
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
+      route({ environment, ...asked }) {
+        const result = resolve(environment);
+        if (!result.success) return result;
+        const { patches, collisions } = result.value.state;
+        const keyOf = (spaceId: string, surfaceId: string): string => JSON.stringify([spaceId, surfaceId]);
+        const walkable: ReadonlySet<string> = new Set(patches.filter((patch) => patch.walkable)
+          .map(({ support }) => keyOf(support.spaceId, support.surfaceId)));
+        const scene = collisions.filter(({ geometry }) =>
+          geometry.kind !== "ground" || walkable.has(keyOf(geometry.spaceId, geometry.surfaceId)));
+        const plan = request.run({}, (context) => way(context, { type: "content", input: { ...asked, scene } }));
+        return plan.success ? plan.value : plan;
+      },
       fixture: ({ environment, path }) => read(environment, (state) => {
-        const fixture = state.fixtures.get(JSON.stringify(path));
+        const fixture = pathValue(state.fixtures, path);
         if (!fixture) throw new RangeError("Unknown fixture path");
         return fixture;
       }),
       track: ({ environment, path }) => read(environment, (state) => {
-        const track = state.tracks.get(JSON.stringify(path));
+        const track = pathValue(state.tracks, path);
         if (!track) throw new RangeError("Unknown track path");
         return track;
       }),
@@ -207,17 +242,18 @@ export function installEnvironment(
       if (!world.success) return world;
       // The data boundary clones buffers. Reattach the actual compiler-owned
       // publication handles to the detached occurrence rows after that boundary.
-      const models = new Map([...input.models.values()].map(({ publication }) =>
-        [JSON.stringify([publication.key, publication.model.id]), publication]));
+      const models: IPathTree<string, IAutoMovieModelPublication> = { next: new Map() };
+      for (const { publication } of pathValues(input.models))
+        pathNode(models, [publication.key, publication.model.id]).value = publication;
       const snapshot: IAutoMovieCompiledEnvironment = {
         ...structuredClone(state.layout), placements: state.layout.placements.map((placement) => {
           const model = placement.model;
           return { ...structuredClone(placement),
-            model: model ? models.get(JSON.stringify([model.key, model.model.id]))! : null };
+            model: model ? pathValue(models, [model.key, model.model.id])! : null };
         }),
       };
       const instances = state.instances.map(({ prototypes, ...set }) => ({ ...set, prototypes: prototypes.map(({ id, model }) =>
-        ({ id, model: models.get(JSON.stringify([model.key, model.model.id]))! })) }));
+        ({ id, model: pathValue(models, [model.key, model.model.id])! })) }));
       retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value });
       return { success: true, value: snapshot };
     }

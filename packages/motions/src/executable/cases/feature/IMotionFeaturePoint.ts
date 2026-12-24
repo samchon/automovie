@@ -11,11 +11,21 @@ export type IMotionFeaturePoint =
   | IMotionFeaturePoint.ISocket
   | IMotionFeaturePoint.IJoint
   | IMotionFeaturePoint.IRoot
+  | IMotionFeaturePoint.IMass
   | IMotionFeaturePoint.ISite
   | IMotionFeaturePoint.IWorld;
 
 /** The variants of {@link IMotionFeaturePoint}. */
 export namespace IMotionFeaturePoint {
+  /** A person's centre of mass. */
+  export interface IMass {
+    /** A centre of mass. */
+    type: "mass";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+  }
+
   /** A place on a person's skin, such as `mouth` or `indexPadRight`. */
   export interface IRegion {
     /** A body region. */
@@ -54,13 +64,14 @@ export namespace IMotionFeaturePoint {
 
   /**
    * The rig origin of a person's posture, which a destination such as a jump's
-   * `to` places. It faces nothing.
+   * `to` places, or the frame of a prop, which a stated prop pose places. It
+   * faces nothing.
    */
   export interface IRoot {
-    /** A posture root. */
+    /** A posture root or a prop's frame. */
     type: "root";
 
-    /** Whose; the first performer when absent. */
+    /** Whose, a performer or a prop; the first performer when absent. */
     subject?: string;
   }
 

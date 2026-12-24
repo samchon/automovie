@@ -13,4 +13,5 @@ export const TRAY_UNITS: Readonly<
   wall: "m",
   grip: "m",
   clearance: "m",
+  fold: "degrees",
 };

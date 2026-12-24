@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** Rotors along the body's +Y whose thrust carries the root's course. */
+/**
+ * Rotors along the body's +Y whose thrust carries the root's course.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionTravelRotors {
   /** The lifting rotors. */
   readonly type: "rotors";

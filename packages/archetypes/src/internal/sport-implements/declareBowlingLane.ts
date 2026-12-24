@@ -7,29 +7,37 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
 
+type Dimension = AutoMovieArchetypeBowlingLane.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
 /**
- * A ten-pin lane with the foul line at Z = 0, the approach along -Z and the
- * first pin 60 ft along +Z.
+ * A lane with the foul line at Z = 0, the approach along -Z and the first pin
+ * along +Z.
  */
 export function declareBowlingLane(
-  draw: IAutoMovieModelDraw<"width">,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeBowlingLane.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
-  const width = { dimension: "width" } as const;
-  const inch: number = AutoMovieArchetypeUnits.INCH;
-  const spacing: number = 12 * inch;
-  const head: number = 60 * spacing;
-  const length: number = head + 34.1875 * inch;
-  const approach: number = 15 * spacing;
-  const gutter: number = 9.25 * inch;
-  const sunk: number = -0.11;
-  const height: number = 0.08;
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeBowlingLane.Affordance,
+  Dimension
+> {
+  const width = quantity<Dimension>("width");
+  const spacing = quantity<Dimension>("spacing");
+  const head = quantity<Dimension>("headpin");
+  const length = sum(head, quantity<Dimension>("pit"));
+  const approach = quantity<Dimension>("approach");
+  const line = quantity<Dimension>("foulLine");
+  const gutter = quantity<Dimension>("gutter");
+  const height = quantity<Dimension>("slab");
   /** The lane with its two gutters. */
-  const across = ({ operator: "+", left: width, right: 2 * gutter } as const);
+  const across = sum(width, scaled(2, gutter));
   const gutters = [
     { name: "leftGutter", side: "max" },
     { name: "rightGutter", side: "min" },
@@ -54,17 +62,17 @@ export function declareBowlingLane(
       turn,
     },
   }));
-  /** The top of a pin's footing, level with the lane. */
+  /** The middle of a pin's spot on the lane, or a height above it. */
   const footing = (
     foot: { parent: string | null; turn: number },
-    offset: { y?: number } = {},
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, "width"> =>
+    above: IAutoMovieModelDeclaration.IBind<number, Dimension> = 0,
+  ): Node<IAutoMovieModelAnchor> =>
     foot.parent === null
-      ? { part: null, offset: { ...offset, z: head } }
+      ? { part: null, offset: { y: above, z: head } }
       : {
           part: foot.parent,
-          align: { y: "max" },
-          offset,
+          align: { y: "min" },
+          offset: { y: above },
           turn: { y: foot.turn },
           reach: { z: spacing },
         };
@@ -82,13 +90,13 @@ export function declareBowlingLane(
           type: "box",
           width: across,
           height,
-          depth: approach - inch,
+          depth: difference(approach, line),
         },
       },
       {
         id: "foulLine",
         color: "#24201e",
-        shape: { type: "box", width: across, height, depth: inch },
+        shape: { type: "box", width: across, height, depth: line },
       },
       {
         id: "lane",
@@ -96,21 +104,21 @@ export function declareBowlingLane(
         shape: { type: "box", width, height, depth: length },
       },
       ...gutters.map(
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "width"> => ({
+        ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
           color: "#51555b",
           shape: { type: "box", width: gutter, height, depth: length },
         }),
       ),
       ...pins.map(
-        ({ name, foot }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "width"> => ({
+        ({ name, foot }): Node<IAutoMovieModelElement> => ({
           id: name,
           color: "#7a5d39",
           shape: {
             type: "strut",
-            radius: 1.125 * inch,
-            from: footing(foot, { y: -0.001 }),
-            to: footing(foot),
+            radius: quantity<Dimension>("spot"),
+            from: footing(foot),
+            to: footing(foot, quantity<Dimension>("inlay")),
           },
         }),
       ),
@@ -129,11 +137,11 @@ export function declareBowlingLane(
         child: { part: "lane", align: { y: "max", z: "min" } },
       },
       ...gutters.map(
-        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, "width"> => ({
+        ({ name, side }): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: "lane",
             align: { x: side, y: "max", z: "min" },
-            offset: { y: sunk },
+            offset: { y: scaled(-1, quantity<Dimension>("gutterDrop")) },
           },
           child: {
             part: name,
@@ -146,7 +154,7 @@ export function declareBowlingLane(
       ...gutters.map(
         ({
           name,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>, "width"> => ({
+        }): Node<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>> => ({
           id: name,
           kind: "surface",
           at: { part: name, align: { y: "max" } },
@@ -186,13 +194,13 @@ export function declareBowlingLane(
       ...pins.map(
         ({
           name,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>, "width"> => ({
+        }): Node<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>> => ({
           id: name,
           kind: "socket",
           at: { part: name, align: { y: "max" } },
         }),
       ),
     ],
-    physics: { mass: params.mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

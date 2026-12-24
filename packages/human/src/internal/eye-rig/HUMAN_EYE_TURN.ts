@@ -1,22 +1,20 @@
 /**
  * How far the eye turns at the full gaze channels, degrees.
  *
- * Own. Provisional measurements on Epic's Unreal Engine 5.8 archetype
- * SKM_Face.dna. The rotations of
- * `FACIAL_L_Eye` and `FACIAL_R_Eye` at `CTRL_C_eye` `eyeLookDown*`,
- * `eyeLookUp*`, `eyeLookLeft*` and `eyeLookRight*` at one, decomposed on the
- * eye's clinical axes (flexion down, twist toward the model's left) and
- * averaged over the left eye and the mirrored right one; the two sides agree
- * within 0.2 degrees. The turn is linear in the control, so these are also
- * the gaze ranges and the eye's range of motion.
+ * The means of 261 healthy people aged 5 to 91 by the modified limbus test. The
+ * standard deviations are 8.0 down, 7.6 up, 6.8 out and 7.2 in. The means are
+ * both the gaze ranges and the eye's range of motion.
+ *
+ * @reference W. J. Lee et al., Eye 33, 2019, 1145-1151,
+ *   doi:10.1038/s41433-019-0376-4: the means and deviations.
  */
 export const HUMAN_EYE_TURN = {
   /** Flexion at `eyeLookDown*`, the gaze down. */
-  down: 39.89,
+  down: 47.1,
   /** Negated flexion at `eyeLookUp*`, the gaze up. */
-  up: 29.74,
+  up: 27.9,
   /** Twist away from the nose, the gaze out. */
-  outer: 42.35,
+  outer: 44.2,
   /** Twist toward the nose, the gaze in. */
-  inner: 37.59,
+  inner: 44.9,
 } as const;

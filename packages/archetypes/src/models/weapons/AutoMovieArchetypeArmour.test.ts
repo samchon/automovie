@@ -20,22 +20,22 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 describe("AutoMovieArchetypeArmour.bone", (): void => {
-  test("maps each armour kind to the body segment it covers, defaulting limbs to the left", (): void => {
-    const cases: readonly [AutoMovieArchetypeArmour.Kind, "left" | "right" | undefined, string][] = [
-      ["openHelmet", undefined, "head"],
-      ["closedHelmet", undefined, "head"],
-      ["brimmedHelmet", undefined, "head"],
-      ["cuirass", undefined, "chest"],
-      ["mail", undefined, "chest"],
-      ["gauntlet", undefined, "leftHand"],
-      ["gauntlet", "right", "rightHand"],
-      ["vambrace", undefined, "leftLowerArm"],
-      ["vambrace", "right", "rightLowerArm"],
-      ["greave", undefined, "leftLowerLeg"],
-      ["greave", "right", "rightLowerLeg"],
+  test("maps each armour kind to the body segment it covers, a limb's on its stated side", (): void => {
+    const cases: readonly [Parameters<typeof AutoMovieArchetypeArmour.bone>, string][] = [
+      [["openHelmet"], "head"],
+      [["closedHelmet"], "head"],
+      [["brimmedHelmet"], "head"],
+      [["cuirass"], "chest"],
+      [["mail"], "chest"],
+      [["gauntlet", "left"], "leftHand"],
+      [["gauntlet", "right"], "rightHand"],
+      [["vambrace", "left"], "leftLowerArm"],
+      [["vambrace", "right"], "rightLowerArm"],
+      [["greave", "left"], "leftLowerLeg"],
+      [["greave", "right"], "rightLowerLeg"],
     ];
-    for (const [kind, side, expected] of cases)
-      assert.equal(AutoMovieArchetypeArmour.bone(kind, side), expected, `${kind} ${side ?? "default"}`);
+    for (const [piece, expected] of cases)
+      assert.equal(AutoMovieArchetypeArmour.bone(...piece), expected, piece.join(" "));
   });
 });
 

@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
  * Withdraw and decline keep the prop with the giver into the next action. The
  * giver publishes `offered`, then `offerEnd` as the hold at the meeting ends,
  * and `release` at that instant in a transfer only.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHandoverAction {
   /** Parameters. */

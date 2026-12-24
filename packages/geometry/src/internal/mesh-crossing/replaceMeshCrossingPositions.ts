@@ -12,7 +12,7 @@ import { readMeshCrossingTriangles } from "./readMeshCrossingTriangles";
  */
 export function replaceMeshCrossingPositions(
   source: IMeshCrossingSnapshot,
-  positions: readonly number[],
+  positions: ArrayLike<number>,
 ): IMeshCrossingSnapshot {
   if (positions.length !== source.positionCount)
     throw new Error(

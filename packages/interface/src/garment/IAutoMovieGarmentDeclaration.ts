@@ -8,9 +8,11 @@ import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
 import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
-import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
+import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
+import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
+import type { IAutoMovieGarmentOverlay } from "./IAutoMovieGarmentOverlay";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
 
@@ -22,6 +24,9 @@ import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
  *
  * Draw each piece in its own chart, with local `+Y` up and the cloth to the
  * left of its stitch loop.
+ *
+ * @todo Waits for the engine to place cloth around a closed curve that any
+ *   wearer declares. Then that curve replaces the named parts here.
  */
 export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
   readonly type: "garment";
@@ -50,8 +55,17 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
   /** Seams between runs, named by piece and run. */
   readonly seams: readonly IAutoMovieGarmentSeam[];
 
+  /** Pieces sewn onto the face of another, such as patch pockets and belt loops. */
+  readonly overlays?: readonly IAutoMovieGarmentOverlay[];
+
+  /** Lines at which the cloth rests folded. Absent: every piece rests flat. */
+  readonly folds?: readonly IAutoMovieGarmentFold[];
+
   /** Buttons and zipper teeth that join after sewing. */
-  readonly closures?: readonly IAutoMovieGarmentClosure[];
+  readonly closures?: readonly IAutoMovieGarmentDeclaration.IClosure[];
+
+  /** Turned edges of openings and overlays. An edge that none names is cut. */
+  readonly finishes?: readonly IAutoMovieGarmentFinish[];
 
   /** Openings that a body part must pass. */
   readonly passages?: readonly IAutoMovieGarmentDeclaration.IPassage[];
@@ -73,8 +87,9 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
 
   /**
    * Largest distance between neighbouring vertices along the sewn outlines.
-   * Edges inside a piece reach up to 1.43 times as far. Absent keeps only the
-   * vertices that the outlines and seams need.
+   * Edges inside a piece are as long, and beside its outline they reach up to
+   * 1.87 times as far. Absent keeps only the vertices that the outlines and
+   * seams need.
    *
    * @exclusiveMinimum 0
    */
@@ -149,10 +164,17 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly y: Coordinate;
   }
 
-  /** A quadratic Bezier of one control point, or a cubic one of two. */
+  /**
+   * What bends a curve between its ends: the control point of a quadratic Bezier, both
+   * control points of a cubic one, or the point halfway along a cubic one whose ends
+   * leave in the same direction.
+   */
+  export type Bend = Point | readonly [Point, Point] | { readonly middle: Point };
+
+  /** A Bezier curve between two points. */
   export interface ICurve {
     readonly from: Point;
-    readonly bend: Point | readonly [Point, Point];
+    readonly bend: Bend;
     readonly to: Point;
   }
 
@@ -289,6 +311,12 @@ export namespace IAutoMovieGarmentDeclaration {
 
   /** Unknowns solved together, so that the stated lengths hold. */
   export interface IFitting {
+    /**
+     * Fit only under this condition. An unknown that no fitting takes up then keeps its
+     * starting value.
+     */
+    readonly when?: IPresence;
+
     /** @minItems 1 */
     readonly unknowns: readonly string[];
 
@@ -331,6 +359,28 @@ export namespace IAutoMovieGarmentDeclaration {
     /** Wedges cut out and sewn closed. The worn garment has none of their cloth. */
     readonly darts?: readonly IDart[];
 
+    /** Darts inside the piece, pointed at both ends, such as one at the waist of a dress. */
+    readonly innerDarts?: readonly IInnerDart[];
+
+    /**
+     * The garment's `spacing` for this piece, such as a finer one for a collar that has
+     * to roll over within a few centimetres. A seam takes the finest of the pieces it joins.
+     * Defaults to the garment's.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly spacing?: number;
+
+    /**
+     * Cloths that the piece is made of, joined to each other all over: a collar, a cuff
+     * or a button stand of two cloths with an interlining between them has three. It is
+     * as many times as heavy and as hard to stretch, and by the square of it as hard to
+     * bend. Absent: one.
+     *
+     * @minimum 1
+     */
+    readonly plies?: number;
+
     /** Where the flat piece stands before it is sewn. Required to wear the cut. */
     readonly placement?: IPlacement;
   }
@@ -351,11 +401,8 @@ export namespace IAutoMovieGarmentDeclaration {
     /** Corners of a straight run between its ends. */
     readonly through?: readonly Point[];
 
-    /**
-     * Control point of a quadratic Bezier between the ends, or both control
-     * points of a cubic one.
-     */
-    readonly bend?: Point | readonly [Point, Point];
+    /** What bends the run between its ends. */
+    readonly bend?: Bend;
 
     /**
      * Follow the part of this curve between the run's ends. Each end is the
@@ -391,8 +438,29 @@ export namespace IAutoMovieGarmentDeclaration {
   }
 
   /**
-   * A wedge cut out of one run and sewn closed. Its tip stands square to the
-   * mouth, so both legs are equally long.
+   * One side of a dart between its two ends. It is straight without `through`
+   * and `bend`, which exclude each other.
+   */
+  export interface ILeg {
+    /** Corners of the leg between its ends. */
+    readonly through?: readonly Point[];
+
+    /** What bends the leg between its ends. */
+    readonly bend?: Bend;
+
+    /**
+     * Equal steps of a bent leg, in the curve's own parameter. Required with
+     * `bend`.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly segments?: number;
+  }
+
+  /**
+   * A wedge cut out of one run and sewn closed. State the tip by `depth`, which
+   * stands it square to the mouth, or by `tip`.
    */
   export interface IDart {
     readonly run: string;
@@ -410,7 +478,44 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly intake: Coordinate;
 
     /** Positive distance from the run to the tip, into the piece. */
-    readonly depth: Coordinate;
+    readonly depth?: Coordinate;
+
+    /** The tip itself, before any mirror. */
+    readonly tip?: Point;
+
+    /**
+     * The leg from the mouth's first end along the run and the leg from its
+     * second end, both to the tip, before any mirror. Defaults to straight legs.
+     */
+    readonly legs?: readonly [ILeg, ILeg];
+
+    /**
+     * Signed excess of the first leg over the second in metres. Defaults to
+     * zero. `spread` takes whatever excess either leg has. It is spread evenly
+     * along them.
+     */
+    readonly ease?: number | "spread";
+  }
+
+  /** Cloth cut out between two legs that meet at both ends, and sewn closed. */
+  export interface IInnerDart {
+    /** @minLength 1 */
+    readonly id: string;
+
+    /** Cut the dart only under this condition. */
+    readonly when?: IPresence;
+
+    /** The first tip, before any mirror. */
+    readonly from: Point;
+
+    /** The second tip, before any mirror. */
+    readonly to: Point;
+
+    /** The two sides, both from the first tip to the second. */
+    readonly legs: readonly [ILeg, ILeg];
+
+    /** Signed excess of the first leg over the second, as on a dart of a run. */
+    readonly ease?: number | "spread";
   }
 
   /**
@@ -439,10 +544,49 @@ export namespace IAutoMovieGarmentDeclaration {
 
     /**
      * Turn about the pivot in degrees, by `y` about the garment's `Y` axis
-     * first and then by `z` about its `Z` axis. Without a turn the outer side
-     * faces `+Z`.
+     * first, then by `x` about its `X` axis and then by `z` about its `Z` axis.
+     * A negative `x` brings what hangs below the pivot forward. Without a turn
+     * the outer side faces `+Z`.
      */
-    readonly turn?: { readonly y?: Coordinate; readonly z?: Coordinate };
+    readonly turn?: { readonly x?: Coordinate; readonly y?: Coordinate; readonly z?: Coordinate };
+
+    /**
+     * The part of the body the piece is wrapped around, seams against seams, at
+     * the level and on the side that the placement states. On the trunk, the neck
+     * and the head the garment's `Y` axis is the middle of the piece. On an arm it
+     * is the line of the chart through the pivot, which lies on top of the arm with
+     * the chart's `-Y` toward the hand. A quarter of trousers goes around its leg
+     * below the pivot at the point of its fork, and around the hips above it. A hood
+     * goes around the head, or hangs folded from the nape. The strings on it name the
+     * same part with a `layer`. Absent: the piece stands flat.
+     */
+    readonly around?: Around;
+
+    /**
+     * Cloths of this garment that lie between the wrapped piece and the body.
+     * Defaults to zero.
+     *
+     * @type uint32
+     */
+    readonly layer?: number;
+  }
+
+  /** A part of the body that cloth goes round. */
+  export type Around = "trunk" | "neck" | "head" | "nape" | "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
+
+  /** Two places that meet at one button or zipper tooth. */
+  export interface IClosure {
+    readonly id: string;
+    readonly left: IClosureSite;
+    readonly right: IClosureSite;
+  }
+
+  /** A place on a piece that keeps a vertex of the cloth. */
+  export interface IClosureSite {
+    readonly panel: string;
+
+    /** Before any mirror. It reads the piece's own points, the figures and the unknowns. */
+    readonly point: Point;
   }
 
   export interface IRunName {
@@ -494,11 +638,38 @@ export namespace IAutoMovieGarmentDeclaration {
      * @exclusiveMinimum 0
      */
     readonly girth: number;
+
+    /**
+     * How far the opening's finished edge opens when it is pulled on. Absent:
+     * the section must pass the opening as it was cut.
+     */
+    readonly stretch?: IStretch;
+  }
+
+  /** Measured extension of a finished edge, such as ribbed knit or elastic. */
+  export interface IStretch {
+    /**
+     * Added length as a share of the relaxed length, from which the edge
+     * recovers.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly share: number;
+
+    /** The publication or test, with the force that it applied. */
+    readonly source: string;
   }
 
   /** An opening held at its level on the support. */
   export interface IHold {
     readonly opening: string;
+
+    /**
+     * Height of the opening above the support's point in metres, such as a
+     * waistband worn below the waist, below zero. It may read the figures and
+     * the unknowns. Absent: at the support's point.
+     */
+    readonly level?: Coordinate;
 
     /**
      * Depth of the cloth held with the opening, such as a cut-on waistband.

@@ -1,4 +1,5 @@
-import type { IAutoMoviePolarSector } from "@automovie/interface";
+import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
+
 
 /**
  * Read one sector's radius jet at share `xi` of its width: the quintic Hermite

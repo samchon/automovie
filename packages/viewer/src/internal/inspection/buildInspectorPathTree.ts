@@ -1,12 +1,13 @@
+import { AutoMovieRenderInspectionPath } from "@automovie/render";
+
 import type { IAutoMovieViewerInspectorPathNode } from "../../inspector/IAutoMovieViewerInspectorPathNode";
 
 /**
  * Build the outline tree of drawn object paths. Each `/`-separated prefix is one
- * node in first-seen order; a root selects its subtree with `<root>/**`, and the
- * empty path has no pattern.
+ * node in first-seen order.
  *
- * @param paths Drawn object paths.
- * @returns Root nodes, each marked drawn when its own path was listed.
+ * @param paths Drawn object paths; a path repeats for each object that has it.
+ * @returns Root nodes, each with the number of objects at its own path.
  */
 export function buildInspectorPathTree(
   paths: readonly string[],
@@ -28,8 +29,9 @@ export function buildInspectorPathTree(
         node = {
           name: names[depth]!,
           path: prefix,
-          pattern: prefix === "" ? null : depth === 0 ? `${prefix}/**` : prefix,
+          pattern: AutoMovieRenderInspectionPath.select(prefix, true),
           drawn: false,
+          objects: 0,
           children: [],
         };
         nodes.set(prefix, node);
@@ -38,6 +40,7 @@ export function buildInspectorPathTree(
       siblings = node.children;
     }
     node!.drawn = true;
+    node!.objects++;
   }
   return roots;
 }

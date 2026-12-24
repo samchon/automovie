@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IOpenRig } from "./IOpenRig";
+import type { IRigFinding } from "./IRigFinding";
+import { layStated } from "./layStated";
+
+const still = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+
+const made: IOpenRig = {
+  type: "rig", id: "lamp", ends: [], materials: [{ id: "tin", friction: 0.3 }, { id: "glass" }],
+  links: [{ id: "root", mass: null, solids: [] }, { id: "neck", mass: null, solids: [] }],
+  joints: [{
+    id: "neck", parent: "root", child: "neck", frame: still,
+    motion: {
+      type: "ball", axis: { x: 0, y: 1, z: 0 }, side: { x: 1, y: 0, z: 0 },
+      x: { range: { least: -60, most: 60 }, rest: 0 }, y: { range: null, rest: 0 }, twist: { range: { least: 0, most: 0 }, rest: 0 },
+    },
+  }],
+};
+
+describe("What a declaration states for its rig", (): void => {
+  test("replaces members of a coordinate and materials of the same name, and keeps the rest", (): void => {
+    const report: IRigFinding[] = [];
+    const rig = layStated(made, {
+      coordinates: [{ coordinate: { of: "neck", axis: "y" }, range: { least: -30, most: 45 }, rest: 10 }],
+      materials: [{ id: "tin", friction: 0.6 }, { id: "cork", friction: 0.8 }],
+    }, report);
+    assert.deepEqual(report, []);
+    const { motion } = rig.joints![0]!;
+    assert.ok(motion.type === "ball");
+    assert.deepEqual(motion.y, { range: { least: -30, most: 45 }, rest: 10 });
+    assert.deepEqual(motion.x, { range: { least: -60, most: 60 }, rest: 0 });
+    assert.deepEqual(rig.materials, [{ id: "tin", friction: 0.6 }, { id: "glass" }, { id: "cork", friction: 0.8 }]);
+    assert.equal(layStated(made, null, report), made);
+  });
+
+  test("takes a joint out of the made loose part when a stated one swings it", (): void => {
+    const swings: IOpenRig = { ...made, loose: [{ type: "joints", id: "root#springs", joints: ["neck", "stem"] }] };
+    const loose = (joints: readonly string[]) => layStated(swings, { loose: [{ type: "joints", id: "own", joints }] }, []).loose;
+    assert.deepEqual(loose(["neck"]), [
+      { type: "joints", id: "root#springs", joints: ["stem"] }, { type: "joints", id: "own", joints: ["neck"] },
+    ]);
+    assert.deepEqual(loose(["neck", "stem"]), [{ type: "joints", id: "own", joints: ["neck", "stem"] }]);
+    assert.deepEqual(layStated(swings, {}, []).loose, swings.loose);
+  });
+
+  test("refuses a coordinate that is not there and a range beyond the measured one, all at once", (): void => {
+    const report: IRigFinding[] = [];
+    layStated(made, { coordinates: [
+      { coordinate: { of: "shade" }, rest: 1 },
+      { coordinate: { of: "neck" }, rest: 1 },
+      { coordinate: { of: "neck", axis: "x" }, range: null },
+    ] }, report);
+    assert.deepEqual(report.map(({ kind, segments, feasible }) => [kind, segments.slice(3), feasible]), [
+      ["reference", [0, "coordinate"], { kind: "alternatives", values: ["neck"] }],
+      ["reference", [1, "coordinate"], { kind: "alternatives", values: ["x", "y", "twist"] }],
+      ["range", [2, "range"], undefined],
+    ]);
+  });
+});

@@ -2,7 +2,7 @@
   "compilerOptions": {
     "noEmit": true,
     "rootDir": "..",
-    "outDir": "../node_modules/.cache/tsc-sdk",
+    "outDir": "lib",
     "noResolve": true,
     "noLib": true,
     "types": ["*"],

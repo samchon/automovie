@@ -1,4 +1,9 @@
-/** A continuous axis: a range of one quantity. */
+/**
+ * A continuous axis: a range of one quantity.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieHumanLimbGoalAxisRange {
   /** The value the law prefers, in the axis's unit: the first one tried. */
   from: number;

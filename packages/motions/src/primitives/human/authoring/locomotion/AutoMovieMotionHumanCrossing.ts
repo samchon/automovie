@@ -49,6 +49,8 @@ export namespace AutoMovieMotionHumanCrossing {
    * @returns The crossing on a clock as long as it takes, which reaches
    *   `palmBearing`, `stepBearing` and `throughLanded` and ends standing.
    * @see https://londonparkour.com/tutorials/step-vault-02/
+   * @todo Waits for a travel that is planned from its contacts. Then each support names
+   *   a region of the top, and its place within it follows from the body's own way.
    */
   export function prepareVault(
     props: IVault,

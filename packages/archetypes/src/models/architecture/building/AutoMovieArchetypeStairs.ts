@@ -5,6 +5,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { STAIRS_BANDS } from "../../../internal/building-access/STAIRS_BANDS";
+import { STAIRS_BUILD } from "../../../internal/building-access/STAIRS_BUILD";
 import { STAIRS_CLEARANCE } from "../../../internal/building-access/STAIRS_CLEARANCE";
 import { STAIRS_EXTENSION } from "../../../internal/building-access/STAIRS_EXTENSION";
 import { STAIRS_LANDING } from "../../../internal/building-access/STAIRS_LANDING";
@@ -27,8 +28,8 @@ export namespace AutoMovieArchetypeStairs {
    * begins the landing. Each selected handrail exposes its sloped gripping
    * run.
    *
-   * @param params Riser count, rail sides, occupancy, ID and fixed dimensions.
-   *   The default has 12 risers and rails on both sides.
+   * @param params Riser count, tread, mass, rail sides, occupancy, ID and fixed
+   *   dimensions. Rails stand on both sides when none is named.
    * @param seed Compiler seed for free measurements and options. Supply all
    *   free inputs when no enclosing seed is available.
    * @returns A model declaration for the compiler.
@@ -58,7 +59,28 @@ export namespace AutoMovieArchetypeStairs {
   /** Level rail extension uphill beyond the final nosing, 0.305 m. */
   export const EXTENSION: number = STAIRS_EXTENSION;
 
-  /** Maximum landing depth along the flight, 48 in (1.2192 m). */
+  /** What a flight leaves its rails, metres. */
+  export interface IBuild {
+    /** From the flight's edge to the outside of its rail. */
+    clearance: number;
+
+    /** The rail's level run past the last nosing. */
+    extension: number;
+
+    /** Colour of the steps and landings, as `#rrggbb`. */
+    color: string;
+
+    /** Colour of their rails and posts, as `#rrggbb`. */
+    railColor: string;
+  }
+
+  /** The build a flight takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = STAIRS_BUILD;
+
+  /**
+   * The deepest landing a flight has where the author states no depth, 48 in
+   * (1.2192 m); a narrower flight's is as deep as it is wide.
+   */
   export const LANDING: number = STAIRS_LANDING;
 
   /**
@@ -84,7 +106,8 @@ export namespace AutoMovieArchetypeStairs {
    * In metres, `riser` is the step height, `tread` the nosing-to-nosing run,
    * `slant` the compiler-resolved hypotenuse of `riser` and `tread`, `width`
    * the occupancy-selected flight width, `railHeight` the vertical height above
-   * the nosings to the sloped bar's top, and `railDiameter` the bar diameter.
+   * the nosings to the sloped bar's top, `railDiameter` the bar diameter, and
+   * `landing` the depth of the level top along the flight.
    * `steps` counts the risers and `mass` is kilograms per riser.
    */
   export type Dimension = "slant"
@@ -94,6 +117,7 @@ export namespace AutoMovieArchetypeStairs {
     | "width"
     | "railHeight"
     | "railDiameter"
+    | "landing"
     | "mass";
 
   /** Metres for flight and rail lengths, kilograms per riser for `mass`. */
@@ -136,19 +160,22 @@ export namespace AutoMovieArchetypeStairs {
 
     /**
      * Integer number of risers, 2 through 20, including the final rise onto the
-     * landing. Defaults to 12.
+     * landing.
      *
      * @minimum 2
      * @maximum 20
      * @multipleOf 1
      */
-    steps?: number;
+    steps: number;
 
-    /** Rail sides while facing uphill. Defaults to `both`. */
-    rail?: Rail;
+    /** Rail sides while facing uphill. */
+    rail: Rail;
 
     /** Scene-unique model ID. Defaults to `stairs`. */
     id?: string;
+
+    /** What the flight leaves its rails, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
   /**

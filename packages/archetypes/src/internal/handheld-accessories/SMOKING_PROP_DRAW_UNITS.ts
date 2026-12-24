@@ -12,5 +12,12 @@ export const SMOKING_PROP_DRAW_UNITS: Readonly<
   diameter: "m",
   width: "m",
   filter: "m",
+  pinch: "",
+  wheelDiameter: "m",
+  wheelWidth: "m",
+  buttonDepth: "m",
+  buttonHeight: "m",
+  buttonTravel: "m",
+  flameHeight: "m",
   mass: "kg",
 };

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { check } from "./check";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 describe("check", () => {
   test("refuses a retained source whose point is not three components", () => {

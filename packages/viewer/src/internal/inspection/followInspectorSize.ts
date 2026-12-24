@@ -1,47 +1,119 @@
+import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type { IAutoMovieRenderDrawScene } from "@automovie/render";
+import type * as THREE from "three";
+
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
+import { fitDrawingBuffer } from "../display/fitDrawingBuffer";
 import type { IInspectorLive } from "./IInspectorLive";
+import { createInspectorTransition } from "./createInspectorTransition";
+import { disposeInspectorTransition } from "./disposeInspectorTransition";
+import { equalsInspectorSize } from "./equalsInspectorSize";
+import { layOutInspectorPictures } from "./layOutInspectorPictures";
+import { listInspectorPictures } from "./listInspectorPictures";
+import { nameInspectorPictures } from "./nameInspectorPictures";
 
 /**
- * Follow the host's drawing size.
+ * Follow the host's drawing size and the pictures a request asks for.
  *
- * When every side and the pixel ratio are positive and differ from the size the
- * renderer has, the renderer's drawing buffer is resized, the canvas's layout
- * is left to the page, and the mount is marked for a redraw.
+ * When either differs from what was last followed and each picture holds a
+ * pixel, the pictures are laid out again, the renderer's drawing buffer takes
+ * the size of one of them, the canvas's layout is left to the page, and the
+ * mount is marked for a redraw. The mount keeps the numbers of the buffer that
+ * was given, and every picture and target takes its size from them.
  *
- * @param now The mount's renderer and redraw state.
+ * @param now The mount's renderer, its pictures, their size and redraw state.
  * @param size The host's drawing size.
- * @returns Whether the size can be drawn at.
+ * @param request The request whose views and passes are shown.
+ * @returns Whether there is something to draw on.
+ * @throws {Error} When the host's pixel ratio is not above 0 and below infinity.
  */
 export function followInspectorSize(
   now: IFollowInspectorSizeMount,
   size: IAutoMovieViewerInspectorSceneHost.ISize,
+  request: IAutoMovieCapturePlanRequest,
 ): boolean {
-  const drawable: boolean = [size.width, size.height, size.pixelRatio].every(
-    (value: number): boolean => value > 0,
+  const asked: string = nameInspectorPictures(request);
+  if (now.asked === asked && equalsInspectorSize(now.size, size)) return true;
+  const shown: ReturnType<typeof listInspectorPictures> = listInspectorPictures(
+    request,
+    now.page !== null,
   );
-  if (
-    drawable &&
-    (now.size === undefined ||
-      now.size.width !== size.width ||
-      now.size.height !== size.height ||
-      now.size.pixelRatio !== size.pixelRatio)
-  ) {
-    now.renderer.setPixelRatio(size.pixelRatio);
-    now.renderer.setSize(size.width, size.height, false);
-    now.size = size;
-    now.dirty = true;
-  }
-  return drawable;
+  const { width, height, places }: ReturnType<typeof layOutInspectorPictures> =
+    layOutInspectorPictures({
+      area: size,
+      picture: now.instance,
+      rows: shown.views.length,
+      columns: shown.passes.length,
+      caption: size.caption ?? 0,
+    });
+  const drawing: ReturnType<typeof fitDrawingBuffer> = fitDrawingBuffer(
+    { width, height, pixelRatio: size.pixelRatio },
+    now.compositor?.getContext() ?? null,
+    (width: number, height: number, pixelRatio: number): void => {
+      now.renderer.setPixelRatio(pixelRatio);
+      now.renderer.setSize(width, height, false);
+    },
+  );
+  if (drawing === null) return false;
+  const { pixelRatio }: typeof drawing = drawing;
+  for (const { transition } of now.cells) disposeInspectorTransition(transition);
+  now.cells = shown.views.flatMap((view: string, order: number): ICell[] =>
+    shown.passes.map((pass: string, column: number): ICell => {
+      const { left, top } = places[order * shown.passes.length + column]!;
+      return {
+        ...{ view, order, pass, left, top },
+        corner: {
+          x: Math.round(left * pixelRatio),
+          y: Math.round(top * pixelRatio),
+        },
+        transition: createInspectorTransition(),
+        refined: false,
+        error: null,
+        undrawn: [],
+        written: null,
+      };
+    }),
+  );
+  now.sheet =
+    now.cells.length === 1
+      ? { ...drawing.device }
+      : {
+          width: Math.ceil(size.width * pixelRatio),
+          height: Math.ceil(size.height * pixelRatio),
+        };
+  now.asked = asked;
+  now.missing = shown.missing;
+  now.size = size;
+  now.drawing = drawing;
+  now.raster = { asked: 1, side: 1, ...drawing.device };
+  now.dirty = true;
+  return true;
 }
 
 /** The part of a mount `followInspectorSize` reads and keeps. */
 interface IFollowInspectorSizeMount extends Pick<
   IInspectorLive,
-  "size" | "dirty"
+  | "size"
+  | "drawing"
+  | "raster"
+  | "dirty"
+  | "cells"
+  | "asked"
+  | "missing"
+  | "sheet"
+  | "page"
 > {
+  /** The subject, whose raster gives a picture its aspect. */
+  readonly instance: Pick<IAutoMovieRenderDrawScene, "width" | "height">;
+
   /** The renderer whose drawing buffer follows the size. */
   readonly renderer: Pick<
     IAutoMovieViewerInspectorSceneHost.IRenderer,
     "setPixelRatio" | "setSize"
   >;
+
+  /** The same renderer when it is a WebGL one, whose context has limits. */
+  readonly compositor: Pick<THREE.WebGLRenderer, "getContext"> | null;
 }
+
+type ICell = IInspectorLive["cells"][number];

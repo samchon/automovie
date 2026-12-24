@@ -5,15 +5,16 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { PLANTING_MAX_ATTEMPTS } from "../planting-limits/PLANTING_MAX_ATTEMPTS";
-import { PLANTING_MAX_MEMBERS } from "../planting-limits/PLANTING_MAX_MEMBERS";
-
+import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
+import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
+import { countPointsApart } from "../poisson-disk/countPointsApart";
+import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 import { validatePlantingInteger } from "./validatePlantingInteger";
 import { validatePlantingNumeric } from "./validatePlantingNumeric";
 
 /**
- * Admit a typed cluster's region, positive scale intervals, safe seed and
- * bounded member and attempt counts.
+ * Admit a typed cluster's region, positive scale intervals and safe seed, and
+ * refuse more members than find a place at the spacing.
  */
 export function validatePlantingCluster(
   props: IAutoMovieValidatePlantingCluster.IProps,
@@ -28,7 +29,7 @@ export function validatePlantingCluster(
     "member count",
     cluster.count,
     1,
-    PLANTING_MAX_MEMBERS,
+    Infinity,
   );
   validatePlantingNumeric(
     out,
@@ -65,14 +66,6 @@ export function validatePlantingCluster(
     false,
     Infinity,
   );
-  validatePlantingInteger(
-    out,
-    `${root}.attempts`,
-    "placement attempts",
-    cluster.attempts,
-    1,
-    PLANTING_MAX_ATTEMPTS,
-  );
   for (const axis of ["x", "y", "z"] as const) {
     validatePlantingNumeric(
       out,
@@ -103,5 +96,35 @@ export function validatePlantingCluster(
     1,
   );
 
+  const validation: IAutoMovieConstraintValidation = out.toValidation();
+  if (!validation.success) return validation;
+  const { count, extent, minSpacing } = cluster;
+  const most: number = minSpacing === 0 ? Infinity : countPointsApart(2 * extent.x, 2 * extent.z, minSpacing);
+  if (count > most)
+    out.push(
+      "range",
+      `${root}.count`,
+      `the region holds at most ${most} members ${minSpacing} m apart, but ${count} are declared`,
+      count,
+      count - most,
+    );
+  else if (count * PLANTING_RECORD_BYTES > PROGRAM_HEAP_BYTES)
+    out.push(
+      "range",
+      `${root}.count`,
+      `${count} members take ${count * PLANTING_RECORD_BYTES} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
+      count,
+      count - PROGRAM_HEAP_BYTES / PLANTING_RECORD_BYTES,
+    );
+  if (minSpacing === 0 || !out.toValidation().success) return out.toValidation();
+  const { rejected } = arrangePlantingCluster(cluster);
+  if (rejected > 0)
+    out.push(
+      "range",
+      `${root}.count`,
+      `only ${count - rejected} of ${count} members find a place ${minSpacing} m apart in the region`,
+      count,
+      rejected,
+    );
   return out.toValidation();
 }

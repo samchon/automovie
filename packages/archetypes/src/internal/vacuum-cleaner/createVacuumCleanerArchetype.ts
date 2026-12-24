@@ -1,25 +1,35 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { VACUUM_CLEANER_UNITS } from "./VACUUM_CLEANER_UNITS";
 
 type Dimension = AutoMovieArchetypeVacuumCleaner.Dimension;
 type Affordance = AutoMovieArchetypeVacuumCleaner.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const BODY: string = "#8c2f39";
 const DARK: string = "#24272c";
+const SIDES: readonly { readonly name: "Left" | "Right"; readonly sign: 1 | -1 }[] =
+  [
+    { name: "Left", sign: 1 },
+    { name: "Right", sign: -1 },
+  ];
 
 /**
  * An upright vacuum cleaner: a floor head on two back wheels, and a wand with
- * its canister, loop handle and trigger that leans back on the neck hinge.
+ * its canister, loop handle and trigger that leans back on the neck hinge. The
+ * hinge stands over the head between two cheeks, and the canister hangs in
+ * front of the wand, so nothing meets the head when the wand leans.
  */
 export function createVacuumCleanerArchetype(
   params: AutoMovieArchetypeVacuumCleaner.IParams,
@@ -32,7 +42,9 @@ export function createVacuumCleanerArchetype(
   const wheelRadius = scaled(0.5, quantity<Dimension>("wheelDiameter"));
   const wheelWidth = quantity<Dimension>("wheelWidth");
   const wandLength = quantity<Dimension>("wandLength");
-  const wandRadius = scaled(0.5, quantity<Dimension>("wandDiameter"));
+  const wandDiameter = quantity<Dimension>("wandDiameter");
+  const wandRadius = scaled(0.5, wandDiameter);
+  const canisterRadius = scaled(0.5, quantity<Dimension>("canisterDiameter"));
   const canisterHeight = quantity<Dimension>("canisterHeight");
   const reach = quantity<Dimension>("handleReach");
   const diameter = quantity<Dimension>("handleDiameter");
@@ -40,50 +52,141 @@ export function createVacuumCleanerArchetype(
   const travel = quantity<Dimension>("triggerTravel");
   const halfWidth = scaled(0.5, headWidth);
   const halfDepth = scaled(0.5, headDepth);
+  const inset = scaled(0.1, headHeight);
+  const corner = scaled(0.15, headHeight);
+  const narrowed = difference<Dimension>(halfWidth, inset);
   const neck = scaled(-0.25, headDepth);
-  const top = sum<Dimension>(headHeight, wandLength);
+  const axis = sum<Dimension>(headHeight, wandRadius);
+  const top = sum<Dimension>(axis, wandLength);
   const rear = difference<Dimension>(neck, reach);
   const crown = sum<Dimension>(top, reach);
-  const wheelX = sum<Dimension>(halfWidth, scaled(0.5, wheelWidth));
+  const wheelX = sum<Dimension>(halfWidth, scaled(0.6, wheelWidth));
+  const knuckle = scaled(0.6, wandDiameter);
+  const canisterFoot = sum<Dimension>(headHeight, scaled(2, wandDiameter));
+  const wandFront = sum<Dimension>(neck, wandRadius);
   const triggerZ = difference<Dimension>(neck, scaled(0.25, reach));
   const under = difference<Dimension>(crown, radius);
-  const slab = (
-    y: IAutoMovieModelDeclaration.IBind<number, Dimension>,
-    front: IAutoMovieModelDeclaration.IBind<number, Dimension>,
-  ) => [
-    { x: scaled(-1, halfWidth), y, z: scaled(-1, halfDepth) },
-    { x: halfWidth, y, z: scaled(-1, halfDepth) },
-    { x: halfWidth, y, z: front },
-    { x: scaled(-1, halfWidth), y, z: front },
-  ];
-  const wheel = (
-    side: "left" | "right",
-    sign: number,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
-    id: side === "left" ? "wheelLeft" : "wheelRight",
-    shape: {
-      type: "strut",
-      radius: wheelRadius,
-      from: {
-        part: null,
-        offset: {
-          x: scaled(sign, halfWidth),
-          y: wheelRadius,
-          z: neck,
+  const housingFoot = difference<Dimension>(under, scaled(2, travel));
+  const housingTop = difference<Dimension>(crown, scaled(0.5, radius));
+  const triggerFoot = difference<Dimension>(under, scaled(3, travel));
+  const sideParts: Node<IAutoMovieModelElement>[] = SIDES.flatMap(
+    ({ name, sign }): Node<IAutoMovieModelElement>[] => [
+      {
+        id: `wheel${name}`,
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            {
+              y: 0,
+              outer: scaled(0.9, wheelRadius),
+              inner: scaled(0.25, wheelRadius),
+            },
+            {
+              y: scaled(0.1, wheelWidth),
+              outer: wheelRadius,
+              inner: scaled(0.25, wheelRadius),
+            },
+            {
+              y: scaled(0.9, wheelWidth),
+              outer: wheelRadius,
+              inner: scaled(0.25, wheelRadius),
+            },
+            {
+              y: wheelWidth,
+              outer: scaled(0.9, wheelRadius),
+              inner: scaled(0.25, wheelRadius),
+            },
+          ],
+        },
+        color: DARK,
+        surface: "rubber",
+      },
+      {
+        id: `axle${name}`,
+        shape: {
+          type: "strut",
+          radius: scaled(0.2, wheelRadius),
+          from: {
+            part: null,
+            offset: {
+              x: scaled(0.8 * sign, halfWidth),
+              y: wheelRadius,
+              z: neck,
+            },
+          },
+          to: {
+            part: null,
+            offset: {
+              x: scaled(sign, sum<Dimension>(halfWidth, scaled(1.1, wheelWidth))),
+              y: wheelRadius,
+              z: neck,
+            },
+          },
+        },
+        color: "#aeb4bb",
+        surface: "steel",
+      },
+      {
+        id: `neck${name}`,
+        shape: {
+          type: "box",
+          width: scaled(0.5, wandDiameter),
+          height: wandDiameter,
+          depth: wandDiameter,
+        },
+        color: BODY,
+        surface: "plastic",
+      },
+      {
+        id: `triggerHousing${name}`,
+        shape: {
+          type: "box",
+          width: scaled(0.1, diameter),
+          height: difference(housingTop, housingFoot),
+          depth: scaled(0.3, reach),
+        },
+        color: DARK,
+        surface: "plastic",
+      },
+    ],
+  );
+  const sideConnections: Node<IAutoMovieModelConnection>[] = SIDES.flatMap(
+    ({ name, sign }): Node<IAutoMovieModelConnection>[] => [
+      {
+        parent: {
+          part: null,
+          offset: { x: scaled(sign, wheelX), y: wheelRadius, z: neck },
+          turn: { z: -90 },
+        },
+        child: { part: `wheel${name}`, align: { y: "center" } },
+      },
+      {
+        parent: {
+          part: null,
+          offset: { x: scaled(sign, knuckle), y: headHeight, z: neck },
+        },
+        child: {
+          part: `neck${name}`,
+          align: { x: sign === 1 ? "min" : "max", y: "min" },
         },
       },
-      to: {
-        part: null,
-        offset: {
-          x: scaled(sign, sum<Dimension>(halfWidth, wheelWidth)),
-          y: wheelRadius,
-          z: neck,
+      {
+        parent: {
+          part: null,
+          offset: {
+            x: scaled(0.27 * sign, diameter),
+            y: housingFoot,
+            z: triggerZ,
+          },
+        },
+        child: {
+          part: `triggerHousing${name}`,
+          align: { x: sign === 1 ? "min" : "max", y: "min" },
         },
       },
-    },
-    color: DARK,
-    surface: "rubber",
-  });
+    ],
+  );
   return {
     type: "model",
     location,
@@ -111,9 +214,29 @@ export function createVacuumCleanerArchetype(
       }),
       constraints: [
         {
-          terms: { wandLength: 1, canisterHeight: -1, wandDiameter: -1 },
+          terms: { headWidth: 1, headHeight: -1 },
+          minimum: 0,
+          reason: "The floor head is wider than it is tall.",
+        },
+        {
+          terms: { headDepth: 0.25, wandDiameter: -0.5, headHeight: -0.1 },
+          minimum: 0,
+          reason: "The neck stands on the floor head.",
+        },
+        {
+          terms: { headHeight: 1, wheelDiameter: -0.6 },
+          minimum: 0,
+          reason: "The axle runs through the head.",
+        },
+        {
+          terms: { wandLength: 1, canisterHeight: -1, wandDiameter: -1.5 },
           minimum: 0,
           reason: "The canister hangs on the wand.",
+        },
+        {
+          terms: { wandLength: 1, handleReach: -3 },
+          minimum: 0,
+          reason: "The leaned handle stays above the floor.",
         },
         {
           terms: { handleReach: 1, handleDiameter: -1 },
@@ -121,9 +244,9 @@ export function createVacuumCleanerArchetype(
           reason: "A whole hand fits along the loop's top.",
         },
         {
-          terms: { handleDiameter: 0.5, triggerTravel: -1 },
-          minimum: 0,
-          reason: "The trigger travels into the bar.",
+          terms: { handleReach: 1, handleDiameter: -1, triggerTravel: -3 },
+          minimum: 0.035,
+          reason: "Fingers pass under the trigger.",
         },
       ],
     },
@@ -133,21 +256,65 @@ export function createVacuumCleanerArchetype(
         shape: {
           type: "loft",
           outer: [
-            slab(0, halfDepth),
-            slab(headHeight, scaled(0.5, halfDepth)),
+            chamferedSection<Dimension>(
+              "xz",
+              0,
+              narrowed,
+              difference(halfDepth, inset),
+              corner,
+            ),
+            chamferedSection<Dimension>(
+              "xz",
+              inset,
+              halfWidth,
+              halfDepth,
+              corner,
+            ),
+            chamferedSection<Dimension>(
+              "xz",
+              scaled(0.5, headHeight),
+              halfWidth,
+              halfDepth,
+              corner,
+            ),
+            // The top runs from the back's edge to half way to the front.
+            chamferedSection<Dimension>(
+              "xz",
+              headHeight,
+              narrowed,
+              difference(scaled(0.75, halfDepth), scaled(0.5, inset)),
+              corner,
+              {
+                x: 0,
+                other: difference(scaled(0.5, inset), scaled(0.25, halfDepth)),
+              },
+            ),
           ],
         },
         color: BODY,
         surface: "plastic",
       },
-      wheel("left", 1),
-      wheel("right", -1),
+      ...sideParts,
+      {
+        id: "knuckle",
+        shape: {
+          type: "strut",
+          radius: wandRadius,
+          from: {
+            part: null,
+            offset: { x: scaled(-1, knuckle), y: axis, z: neck },
+          },
+          to: { part: null, offset: { x: knuckle, y: axis, z: neck } },
+        },
+        color: DARK,
+        surface: "plastic",
+      },
       {
         id: "wand",
         shape: {
           type: "strut",
           radius: wandRadius,
-          from: { part: null, offset: { y: headHeight, z: neck } },
+          from: { part: null, offset: { y: axis, z: neck } },
           to: { part: null, offset: { y: top, z: neck } },
         },
         color: "#aeb4bb",
@@ -156,11 +323,27 @@ export function createVacuumCleanerArchetype(
       {
         id: "canister",
         shape: {
-          type: "cylinder",
-          radius: scaled(0.5, quantity<Dimension>("canisterDiameter")),
-          height: canisterHeight,
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: scaled(0.9, canisterRadius) },
+            { y: scaled(0.05, canisterHeight), outer: canisterRadius },
+            { y: scaled(0.95, canisterHeight), outer: canisterRadius },
+            { y: canisterHeight, outer: scaled(0.9, canisterRadius) },
+          ],
         },
         color: BODY,
+        surface: "plastic",
+      },
+      {
+        id: "canisterMount",
+        shape: {
+          type: "box",
+          width: scaled(0.8, wandDiameter),
+          height: scaled(0.5, canisterHeight),
+          depth: sum(wandRadius, scaled(0.5, canisterRadius)),
+        },
+        color: DARK,
         surface: "plastic",
       },
       {
@@ -197,16 +380,30 @@ export function createVacuumCleanerArchetype(
         parent: { part: null },
         child: { part: "floorHead", align: { y: "min" } },
       },
+      ...sideConnections,
       {
         parent: {
           part: null,
-          offset: { y: sum(headHeight, scaled(2, wandRadius)), z: neck },
+          offset: { y: canisterFoot, z: sum(wandFront, canisterRadius) },
         },
         child: { part: "canister", align: { y: "min" } },
       },
       {
-        parent: { part: null, offset: { y: under, z: triggerZ } },
-        child: { part: "trigger", align: { y: "max" } },
+        parent: {
+          part: null,
+          offset: {
+            y: sum(canisterFoot, scaled(0.5, canisterHeight)),
+            z: neck,
+          },
+        },
+        child: {
+          part: "canisterMount",
+          align: { y: "center", z: "min" },
+        },
+      },
+      {
+        parent: { part: null, offset: { y: triggerFoot, z: triggerZ } },
+        child: { part: "trigger", align: { y: "min" } },
       },
     ],
     joints: [
@@ -227,11 +424,19 @@ export function createVacuumCleanerArchetype(
         kind: "hinge",
         at: {
           part: null,
-          offset: { y: headHeight, z: neck },
+          offset: { y: axis, z: neck },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: 70,
-        carries: ["wand", "canister", "handle"],
+        carries: [
+          "knuckle",
+          "wand",
+          "canister",
+          "canisterMount",
+          "handle",
+          "triggerHousingLeft",
+          "triggerHousingRight",
+        ],
         rides: null,
       },
       {
@@ -239,7 +444,7 @@ export function createVacuumCleanerArchetype(
         kind: "trigger",
         at: {
           part: null,
-          offset: { y: difference(under, scaled(2, travel)), z: triggerZ },
+          offset: { y: triggerFoot, z: triggerZ },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel,
@@ -248,6 +453,17 @@ export function createVacuumCleanerArchetype(
       },
     ],
     sites: [
+      {
+        id: "powerTriggerPad",
+        kind: "surface",
+        at: {
+          part: "trigger",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        width: scaled(0.25, reach),
+        depth: radius,
+      },
       {
         id: "handle",
         kind: "handle",
@@ -272,8 +488,8 @@ export function createVacuumCleanerArchetype(
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: headWidth,
-        depth: headDepth,
+        width: difference(headWidth, scaled(2, inset)),
+        depth: difference(headDepth, scaled(2, inset)),
         rides: null,
       },
     ],

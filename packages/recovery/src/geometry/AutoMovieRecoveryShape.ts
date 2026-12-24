@@ -1,5 +1,6 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
@@ -52,6 +53,12 @@ import {
   prepareRecoveryImageSupports,
 } from "../internal/image-observations/prepareRecoveryImageSupports";
 import {
+  keyRecoveryMeshEdge,
+} from "../internal/mesh-topology/keyRecoveryMeshEdge";
+import {
+  readRecoveryMeshEdge,
+} from "../internal/mesh-topology/readRecoveryMeshEdge";
+import {
   bindRecoverySavedSectionCuts,
 } from "../internal/section-connectivity/bindRecoverySavedSectionCuts";
 import {
@@ -83,20 +90,14 @@ export namespace AutoMovieRecoveryShape {
    *
    * Reports directed incidence, edge lengths and area in square millimetres.
    * Invalid geometry, disconnected faces or ambiguous links call the failure
-   * handler.
+   * handler with the reason and its code.
    */
   export function analyzeMultiBoundarySurface(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
-    fail: (reason: string) => never,
-    edgeKey: (a: number, b: number) => string,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
-    return analyzeRecoveryMultiBoundarySurface(
-      vertices,
-      triangles,
-      fail,
-      edgeKey,
-    );
+    return analyzeRecoveryMultiBoundarySurface(vertices, triangles, fail);
   }
 
   /**
@@ -136,20 +137,19 @@ export namespace AutoMovieRecoveryShape {
   export function collectContourFaceSupport(
     points: IAutoMovieRecoveryContourFaceSupportCollection.IPoints,
     vertexFaces: ReadonlyMap<number, ReadonlySet<number>>,
-    faceEdges: ReadonlyMap<string, ReadonlySet<number>>,
-    edgeKey: (a: number, b: number) => string,
+    faceEdges: ReadonlyMap<number, ReadonlySet<number>>,
   ): Set<number> {
     return collectRecoveryContourFaceSupport(
       points,
       vertexFaces,
       faceEdges,
-      edgeKey,
     );
   }
 
   /**
    * Extract cubic contour observations from a registered source mesh in
-   * millimetres at automatic stations and critical brackets. An optional
+   * millimetres at the caller's step and wherever the shape changes. A height
+   * of change has two sections in one plane, listed in `levels`. An optional
    * section limit keeps a sorted prefix and reports the omitted coverage. A
    * lineage callback receives copied source face addresses, including local
    * failures and isolated contacts. Progress or lineage failure propagates.
@@ -163,7 +163,7 @@ export namespace AutoMovieRecoveryShape {
     ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryMeshSections,
-    | IAutoMovieRecoveryError.IInterruption
+    | IAutoMovieRecoveryError.ICancelled
     | IAutoMovieRecoveryError.IAdmission
     | IAutoMovieRecoveryError.IUndecided,
     IAutoMovieRecoveryMeshSections | null
@@ -199,7 +199,7 @@ export namespace AutoMovieRecoveryShape {
     input: IAutoMovieRecoverySectionObservation.IInput,
   ): IAutoMovieResult<
     IAutoMovieRecoverySectionObservation.IResult,
-    IAutoMovieRecoveryError.IInterruption,
+    IAutoMovieRecoveryError.ICancelled,
     null
   > {
     return observeRecoverySection(input);
@@ -215,23 +215,23 @@ export namespace AutoMovieRecoveryShape {
     input: IAutoMovieRecoverySourceSlabsObservation.IInput,
   ): IAutoMovieResult<
     IAutoMovieRecoverySlabObservation[],
-    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission,
     IAutoMovieRecoverySlabObservation[] | null
   > {
     return observeRecoverySourceSlabs(input);
   }
 
   /**
-   * Observe distal extrema and critical brackets from the original faces
-   * supporting a supplied closed loop. Positions and levels are millimetres.
-   * Report finite extremum ties and qualified tips separately. A source maximum
-   * without a finite outward bound throws.
+   * Follow the source from each closed loop toward higher or lower heights, and
+   * observe where it ends and which critical vertices it passes. Positions and
+   * levels are millimetres. Report finite extremum ties and qualified tips
+   * separately. A source end without a finite outward bound is refused.
    */
   export function observeSourceTerminals(
     input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
   ): IAutoMovieResult<
     IAutoMovieRecoverySourceTerminal[],
-    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission,
     IAutoMovieRecoverySourceTerminal[] | null
   > {
     return observeRecoverySourceTerminals(input);
@@ -251,15 +251,14 @@ export namespace AutoMovieRecoveryShape {
   }
 
   /**
-   * Replace eligible critical sweep levels with neighboring brackets. Levels
-   * and step use millimetres. Return the selected brackets and source vertices
-   * that remain unsupported. Flat or unresolved local topology retains a
-   * diagnostic.
+   * Put one cut below and one above each critical height, in the middle to the
+   * neighbouring heights. All use millimetres. Return the brackets and the
+   * source vertices that remain unsupported because their faces do not form one
+   * closed fan or no height lies next to them.
    */
   export function prepareCriticalBrackets(
     criticals: IAutoMovieMeshCriticalVertex[],
     heights: readonly number[],
-    stepMm: number,
     levels: Set<number>,
     diagnostics: string[],
     topologyGaps: IAutoMovieRecoveryMeshSections["topologyGaps"],
@@ -267,7 +266,6 @@ export namespace AutoMovieRecoveryShape {
     return prepareRecoveryCriticalBrackets(
       criticals,
       heights,
-      stepMm,
       levels,
       diagnostics,
       topologyGaps,
@@ -278,11 +276,12 @@ export namespace AutoMovieRecoveryShape {
    * Choose a stable starting occurrence on an oriented private disk boundary
    * and measure its four physical perimeter quarters. Positions and measured
    * offsets use millimetres. Use the supplied corner threshold in degrees and
-   * preserve the boundary's coherent direction.
+   * preserve the boundary's coherent direction. A boundary without such
+   * quarters calls the failure handler with the reason and its code.
    */
   export function prepareDiskBoundary(
     input: IAutoMovieRecoveryDiskChart.IInput,
-    fail: (reason: string) => never,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   ): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
     return prepareRecoveryDiskBoundary(input, fail);
   }
@@ -290,14 +289,29 @@ export namespace AutoMovieRecoveryShape {
   /**
    * Prepare a common row domain for admitted calibrated silhouette supports.
    * Keep each supplied measured row inside the common millimetre interval. A
-   * view's missing stations interpolate only within its measured domain. Reject
-   * invalid views, a deficient shared interval or an exceeded row budget.
+   * view's missing stations interpolate only within its measured domain. A
+   * height whose edge the picture cuts is left out. Reject invalid views, rows
+   * with several runs, a missing shared interval or an exceeded row budget.
    */
   export function prepareImageSupports(
     observation: IAutoMovieRecoveryImageObservation,
     limits: IAutoMovieRecoveryImageSupportsPreparation.ILimits,
   ): IAutoMovieResult<IAutoMovieRecoveryImageSupportsPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return prepareRecoveryImageSupports(observation, limits);
+  }
+
+  /**
+   * Number an undirected mesh edge. The edge maps of the prepared incidence and
+   * of the chart topology use this number. It is exact below 94 million
+   * vertices and does not depend on the vertex count.
+   */
+  export function keyMeshEdge(a: number, b: number): number {
+    return keyRecoveryMeshEdge(a, b);
+  }
+
+  /** The two vertices of a numbered mesh edge, the smaller one first. */
+  export function readMeshEdge(key: number): [number, number] {
+    return readRecoveryMeshEdge(key);
   }
 
   /**

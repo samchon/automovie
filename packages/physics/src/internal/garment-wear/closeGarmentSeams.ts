@@ -8,14 +8,15 @@ const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 /**
  * Join the copies of each sewn vertex, stitch by stitch.
  *
- * GarmentCode d449629979 (MIT), `pygarment/meshgen/boxmeshgen.py`,
- * `_stitch_vertices`: walk the stitches in their order and put the two vertices
- * of each pair at their mean, each being either a piece's own vertex or what
+ * Walk the stitches in their order and put the two vertices of each pair at their
+ * mean, each being either a piece's own vertex or what
  * earlier stitches have joined. The last piece to join a corner therefore weighs
  * as much as all the others. A pair that is one vertex already stays.
  *
  * @param positions World `XYZ` triples per draw vertex.
  * @returns World `XYZ` triples per sewn particle.
+ * @reference GarmentCode d449629979 (MIT), `pygarment/meshgen/boxmeshgen.py`,
+ *   `_stitch_vertices`.
  */
 export function closeGarmentSeams(
   { seams, particles, masses }: Pick<IAutoMovieGarmentTopology, "seams" | "particles" | "masses">,

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidSurface, IAutoMovieSolidTraceLaw } from "@automovie/interface";
 
 import { solidTraceLawOf } from "./solidTraceLawOf";
 import { solidTraceSolveAdvance } from "./solidTraceSolveAdvance";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const R: number = 2;
 /* A vertical cylinder of radius R: u is height, v the phase about +Z. */

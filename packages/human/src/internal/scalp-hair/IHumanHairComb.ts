@@ -1,44 +1,21 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-/** One root to comb and the extent of its guide. */
+/** Combs the hairs of one parted head to either side of the face. */
 export interface IHumanHairComb {
-  /** Root ordinal in the equal-area sequence. */
-  readonly index: number;
-
-  /** Root on the skin, figure metres. */
-  readonly position: AutoMovieVector3Tuple;
-
-  /** Unit outward skin normal at the root. */
-  readonly normal: AutoMovieVector3Tuple;
-
   /**
-   * Length of the guide, metres.
+   * Comb one hair and cut it.
    *
-   * @exclusiveMinimum 0
+   * @param root Index of the follicle.
+   * @param side Side of the part, 1 to the right and -1 to the left.
+   * @param end Height of its cut over the centre of the head, metres.
+   * @param reach Distance of the style's surface from the axis of the head, metres.
+   * @param length Length of a hair that ends over the cut, null for a full one, metres.
+   * @param path Points from the centre of the head, filled from root to tip.
    */
-  readonly length: number;
-
-  /**
-   * Mean of that length over the cut, metres.
-   *
-   * @exclusiveMinimum 0
-   */
-  readonly mean: number;
-
-  /**
-   * Steps over the length.
-   *
-   * @type uint32
-   * @minimum 1
-   */
-  readonly steps: number;
-
-  /**
-   * Steps to comb from the root. Past `steps` the guide runs on as it fell at
-   * its end.
-   *
-   * @type uint32
-   * @minimum 1
-   */
-  readonly extent: number;
+  readonly comb: (
+    root: number,
+    side: number,
+    end: number,
+    reach: number,
+    length: number | null,
+    path: Float64Array,
+  ) => void;
 }

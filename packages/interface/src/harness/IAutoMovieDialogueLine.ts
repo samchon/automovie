@@ -7,7 +7,7 @@
  * prints the speaker in capitals and, when anchored, `[t=<anchor>s]` before the
  * text. Viseme joins read the production dialogue records instead, and no
  * cut-timing pass reads this type. Project validation requires a non-empty
- * speaker and text, and both it and `validateScriptTree` refuse a negative
+ * speaker and text, and both it and the tree check refuse a negative
  * anchor.
  */
 export interface IAutoMovieDialogueLine {

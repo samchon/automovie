@@ -1,9 +1,8 @@
 import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type { IAutoMovieRecoveryHomographyErrorsMeasurement } from "@automovie/interface";
 
-import {
-  isRecoveryCameraNumericalRefusal,
-} from "../camera-constraints/isRecoveryCameraNumericalRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+
 
 /**
  * Measure the RMS of forward and backward pixel transfer distances for
@@ -26,7 +25,7 @@ export function measureRecoveryHomographyErrors(
         forward = AutoMovieGeometryMatrix3.apply(model.matrix, [...point, 1]);
         backward = AutoMovieGeometryMatrix3.apply(model.inverse, [...other, 1]);
       } catch (error: unknown) {
-        if (!isRecoveryCameraNumericalRefusal(error)) throw error;
+        if (readRecoverySolverRefusal(error) === null) throw error;
         return null;
       }
       if (forward[2] === 0 || backward[2] === 0) return null;

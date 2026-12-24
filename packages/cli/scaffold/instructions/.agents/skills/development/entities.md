@@ -8,17 +8,19 @@ Use coarse forms to check movement, timing and framing. Distinguish subjects wit
 
 Stage every subject a direct render must show. For a generated film, describe unstaged subjects in the diffusion prompt.
 
-### People
+### Performers
 
 <!-- @reference Installed Human declarations and polygon figure rendering in @automovie/render. -->
 
-Declare each person's body parameters and use the shared Human skeleton for both coarse and detailed representations. Unless commissioned otherwise, draw a polygon man with `AutoMovieRenderHumanPolygon.createFigure` from `@automovie/render`. Its cartoon face shows facing and gaze. Reserve `build` for a faceless silhouette or a custom face.
+Declare each performer's body and rig once and use them for both coarse and detailed representations. Choose an [archetype](../3d-modeling/archetypes.md) for an animal or a machine.
 
-Omit clothing, modeled faces, skin and unrecorded changes of build from the coarse body. Fit worn and held [objects](#objects) under [rigging](../3d-modeling/rigging.md#attachments).
+For a person, declare the body parameters. Unless commissioned otherwise, draw a polygon man with `AutoMovieRenderHumanPolygon.createFigure` from `@automovie/render`. Its cartoon face shows facing and gaze. Reserve `build` for a faceless silhouette or a custom face.
+
+Omit clothing, tack, modeled faces, skin and unrecorded changes of build from the coarse body. Fit worn and held [objects](#objects) under [rigging](../3d-modeling/rigging.md#attachments).
 
 ### Objects
 
-Choose an [archetype](../3d-modeling/archetypes.md) for each staged object, animal or vehicle.
+Choose an [archetype](../3d-modeling/archetypes.md) for each staged prop.
 
 ## Atmosphere, effects and cloth
 

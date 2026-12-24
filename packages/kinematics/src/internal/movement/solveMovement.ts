@@ -62,7 +62,7 @@ export function solveMovement(
       frames: ["gripLeft", "gripRight"].map((name) => ({
         type: "site", performer: movement.performer, path: [name],
       })),
-    }));
+    }), readPerformance);
   if (movement.type === "clothDressing") {
     const seat = movement.supports.find((support) => support.owner === "wearer")?.anchor;
     let wearer = seat && "entity" in seat ? seat.entity : undefined;
@@ -74,10 +74,11 @@ export function solveMovement(
     return bindCloth(request, occurrence, movement, wearer ? readPerformance?.({
       keypoints: [wearer],
       measures: [{ subject: wearer, names: [movement.garment === "shirt" ? "handBreadth" : "footBreadth"] }],
-    }) : undefined);
+    }) : undefined, readPerformance);
   }
   if (movement.type === "clothFollow")
-    return bindCloth(request, occurrence, movement, readPerformance?.());
+    return bindCloth(request, occurrence, movement,
+      readPerformance?.(movement.cloth.type === "layer" ? { shapes: [movement.wearer] } : undefined));
   if (movement.type === "line" || movement.type === "hitch")
     return bindLine(request, occurrence, movement, readPerformance?.());
   if (movement.type === "recurring")

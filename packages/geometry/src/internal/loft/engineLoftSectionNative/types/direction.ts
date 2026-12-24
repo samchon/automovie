@@ -1,13 +1,10 @@
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { Direction } from "../Direction";
 
 import { towards } from "../towards";
+import type { IAutoMovieViewConic } from "../../../../geometry/loft/IAutoMovieViewConic";
 
 const cartesian = AutoMovieGeometryLoftSectionNativeOperations.cartesian;
 

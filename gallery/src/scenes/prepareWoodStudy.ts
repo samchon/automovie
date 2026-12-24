@@ -1,9 +1,6 @@
 import { AutoMovieArchetypeEnvironment } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import {
-  AutoMovieGeometryRandom,
-  AutoMovieGeometryTransform,
-} from "@automovie/geometry";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieInstanceSetDesign,
@@ -27,11 +24,6 @@ export function prepareWoodStudy(
   study: IWoodStudy,
   compiler?: AutoMovieCompiler,
 ): prepareWoodStudy.IPlaced {
-  const terrain = AutoMovieArchetypeEnvironment.terrain(
-    LOCATION,
-    study.terrain,
-    AutoMovieGeometryRandom.deriveNumericSeed(study.seed, `${study.id}/terrain`),
-  );
   const declaration = AutoMovieArchetypeEnvironment.create({
     id: study.id,
     location: LOCATION,
@@ -40,7 +32,7 @@ export function prepareWoodStudy(
       position: { ...study.origin },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
-    entries: [{ type: "place", id: "terrain", location: LOCATION, content: terrain }],
+    entries: [{ type: "place", id: "terrain", location: LOCATION, content: study.terrain }],
   });
   const owned = compiler === undefined;
   const session = compiler ?? new AutoMovieCompiler();

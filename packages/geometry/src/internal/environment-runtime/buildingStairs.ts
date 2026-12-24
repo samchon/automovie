@@ -61,7 +61,7 @@ export function buildingStairs(
     let first: number = 0;
     if (headroom !== undefined)
       while (first + 1 < count && (first + 1) * rise / count + headroom <= lower.height) ++first;
-    return { from, to, full, cut: first ? footprint(length * first / count) : full, emit };
+    return { id: "stairs/" + id, from, to, spaces: { from: ends[0]!.spaceId, to: ends[1]!.spaceId }, full, cut: first ? footprint(length * first / count) : full, emit };
 
     function footprint(start: number): V[] {
       return [plan({ x: -width / 2, y: 0, z: start }), plan({ x: width / 2, y: 0, z: start }),
@@ -87,14 +87,13 @@ export function buildingStairs(
         record.models.push(scene);
         record.elements.push({ id: element, kind: "tread", parent: record.id, model: scene.id, space: from,
           transform: of(base.position, base.rotation) });
-        const anchor = { x: 0, y, z: a };
-        const patch = environmentPatch(owner, owner, { id: name, kind: "floor", anchor, material: finish.material,
+        const patch = environmentPatch(owner, owner, { id: name, kind: "floor", height: { kind: "constant", value: y }, material: finish.material,
           polygon: [{ x: -width / 2, y, z: a }, { x: width / 2, y, z: a },
             { x: width / 2, y, z: b }, { x: -width / 2, y, z: b }] }, base, true);
         const height: number = (i < first ? lower!.height : rise + upper!.height) - y;
         rows.push({ ...patch, headroom: height });
         sections.push({ kind: "tread", width, height, surfaceId: patch.support.surfaceId, spaceId: owner,
-          availableStart: null, points: [point({ x: 0, y: rise * i / count, z: a }), point(anchor), point({ x: 0, y, z: b })] });
+          availableStart: null, points: [point({ x: 0, y: rise * i / count, z: a }), point({ x: 0, y, z: a }), point({ x: 0, y, z: b })] });
       }
       builder.space(owner, key, rows);
       routeLink(state, owner, ends[0]!, ends[1]!, sections);

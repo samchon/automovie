@@ -20,7 +20,7 @@ export interface IRenderCameraOcclusionMasksProps {
   /**
    * Original delivery camera with the delivery aspect and crop realized.
    */
-  camera: THREE.PerspectiveCamera;
+  camera: THREE.Camera;
 
   /**
    * Delivered raster width in native samples.
@@ -40,7 +40,7 @@ export interface IRenderCameraOcclusionMasksProps {
   /**
    * Native Draw samples along a side of each delivered pixel.
    */
-  factor: 1 | 2;
+  factor: number;
 
   /**
    * Depth bits of the delivered canvas, which the scratch target must match.

@@ -14,9 +14,12 @@ import type {
 
 import type { IExportCatalog } from "./IExportCatalog";
 import type { IExportSelection } from "./IExportSelection";
+import { SCENE_FIELDS } from "./SCENE_FIELDS";
 import { collectExportResources } from "./collectExportResources";
 import { exportError } from "./exportError";
 import { indexExportRecords } from "./indexExportRecords";
+import { listPlacementJoints } from "./listPlacementJoints";
+import { reportExportFields } from "./reportExportFields";
 
 /** Keep scoped IDs for delivery and check the separate flat playback namespace. */
 export function inspectExportSubjects(
@@ -75,18 +78,11 @@ export function inspectExportSubjects(
         claim(node.id, "placement");
         nodes.set(node.id, node);
         const prefix: string = AutoMovieGeometryProductionModelOperations.placementNodePrefix(node.id);
-        for (const joint of props.get(node.model)?.articulation?.nodes ?? [])
-          claim(prefix + joint.id, "prop joint of " + node.id);
-        const skeleton: IAutoMovieModel["skeleton"] | undefined = models.get(
-          node.model,
-        )?.skeleton;
-        if (skeleton !== undefined && skeleton !== null) {
-          claim(prefix + AutoMovieGeometryProductionModelOperations.motionRootNodeId, "root of " + node.id);
-          for (const bone of skeleton.bones)
-            claim(prefix + bone.bone, "bone of " + node.id);
-          for (const helper of skeleton.helpers ?? [])
-            claim(prefix + helper.bone, "helper of " + node.id);
-        }
+        for (const { name, kind } of listPlacementJoints(
+          models.get(node.model),
+          props.get(node.model),
+        ))
+          claim(prefix + name, `${kind} of ${node.id}`);
       }
       for (const camera of scene.cameras) claim(camera.id, "camera");
       for (const light of scene.lights) claim(light.id, "light");
@@ -98,15 +94,9 @@ export function inspectExportSubjects(
         }
       } else {
         for (const node of scene.nodes) visit(node, null);
-        for (const feature of ["fog", "medium"] as const)
-          if (scene[feature] !== undefined && scene[feature] !== null)
-            outcomes.push({
-              source: ["scene", id, feature],
-              feature,
-              status: "unsupported",
-              destination: null,
-              evidence: [{ type: "unknown", metric: null, reason: "No portable volume law." }],
-            });
+        outcomes.push(
+          ...reportExportFields(scene, SCENE_FIELDS, ["scene", id]),
+        );
       }
 
       function claim(key: string, owner: string): void {
@@ -136,6 +126,7 @@ export function inspectExportSubjects(
     generation.resources,
     errors,
     catalog,
+    request.detail,
   );
 
   function missing(path: string, id: string): void {

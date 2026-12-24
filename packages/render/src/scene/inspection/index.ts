@@ -1,6 +1,7 @@
 export * from "./AutoMovieRenderInspection";
 export * from "./AutoMovieRenderInspectionCamera";
 export * from "./AutoMovieRenderInspectionDepthLead";
+export * from "./AutoMovieRenderInspectionEffect";
 export * from "./AutoMovieRenderInspectionGeometry";
 export * from "./AutoMovieRenderInspectionKeys";
 export * from "./AutoMovieRenderInspectionKinds";
@@ -25,6 +26,8 @@ export type * from "./IAutoMovieRenderInspectionPath";
 export type * from "./IAutoMovieRenderMaterialOverlayShading";
 export type * from "./IAutoMovieRenderMaterialOverlayShape";
 export type * from "./IAutoMovieRenderObservePlacedSceneCheck";
+export type * from "./IAutoMovieRenderPickDescriber";
+export type * from "./IAutoMovieRenderSectionLayer";
 export * from "./IAutoMovieRenderSectionRenderer";
 export type * from "./IAutoMovieRenderSelectPlacedChecksContinuity";
 export type * from "./IAutoMovieRenderSelectPlacedChecksCustody";

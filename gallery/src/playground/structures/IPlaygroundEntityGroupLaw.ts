@@ -1,11 +1,15 @@
-import type { IPlaygroundComposition } from "./IPlaygroundComposition";
 import type {
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionSpacingDriven,
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic } from "@automovie/motions";
+import type {
+  AutoMovieMotionFlock,
+  AutoMovieMotionQuadrupedGait,
+  AutoMovieMotionRail,
+  AutoMovieMotionTraffic,
+} from "@automovie/motions";
 
 type Flock = Omit<AutoMovieMotionFlock.IFlock, "goal" | "obstacles">;
 
@@ -64,6 +68,6 @@ interface ITrafficLanes {
 }
 
 interface ITowTrajectory {
-  gait: IPlaygroundComposition.Gait;
+  gait: AutoMovieMotionQuadrupedGait.ITable;
   trajectory: IAutoMovieMotionTrajectory.ITrajectory;
 }

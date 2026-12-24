@@ -1,0 +1,76 @@
+import type { AutoMovieVector2Tuple, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { ISubmergible } from "./ISubmergible";
+import { commonArea } from "./commonArea";
+import { cutOutline } from "./cutOutline";
+import { submergeSolid } from "./submergeSolid";
+
+const PLAIN = { id: "one", material: "any", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
+
+function submerge(solid: IAutoMovieRigSolid): ISubmergible {
+  const found: ISubmergible | null = submergeSolid(solid);
+  if (!found) throw new Error("The solid has no inside.");
+  return found;
+}
+
+const near = (value: number, wanted: number, slack: number = 1e-12): void => assert.ok(Math.abs(value - wanted) <= slack, `${value} instead of ${wanted}`);
+
+describe("The volume of a solid below a plane", (): void => {
+  test("a box of 2 by 4 by 6 m", (): void => {
+    const box: ISubmergible = submerge({ ...PLAIN, kind: "box", halfExtents: { x: 1, y: 2, z: 3 } });
+    for (const depth of [0, 0.5, 1, 3, 4]) near(box.below(2 - depth, 0, 1, 0)[0], 12 * depth, 1e-9);
+    near(box.below(-9, 0, 0, 1)[0], 48, 1e-9);
+    near(box.surface, 88, 1e-9);
+  });
+
+  test("a ball has the volume of its cap", (): void => {
+    const ball: ISubmergible = submerge({ ...PLAIN, kind: "sphere", radius: 0.5 });
+    for (const depth of [0, 0.2, 0.5, 1]) near(ball.below(0.5 - depth, 1, 0, 0)[0], (Math.PI * depth ** 2 * (1.5 - depth)) / 3);
+  });
+
+  test("a corner that points down has a share as the cube of its depth", (): void => {
+    const points: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 3, z: 0 }, { x: -1, y: 3, z: 1 }, { x: 0, y: 3, z: -2 }];
+    const corner: ISubmergible = submerge({ ...PLAIN, kind: "hull", points });
+    for (const depth of [0.3, 1.5, 3]) near(corner.below(-depth, 0, 1, 0)[0], corner.whole[0] * (depth / 3) * (depth / 3) ** 2, 1e-12);
+  });
+
+  test("a cylinder lies between two prisms", (): void => {
+    const tin: ISubmergible = submerge({ ...PLAIN, kind: "cylinder", radius: 1, halfLength: 2 });
+    const [least, most] = tin.below(0, 1, 0, 0);
+    assert.ok(least <= 2 * Math.PI && most >= 2 * Math.PI && most - least < 0.02 * Math.PI);
+  });
+
+  test("a closed mesh that is not convex counts what is missing in its corner", (): void => {
+    const outline: readonly AutoMovieVector2Tuple[] = [[0, 0], [3, 0], [3, 1], [1, 1], [1, 4], [0, 4]];
+    const positions: number[] = [0, 1].flatMap((z) => outline.flatMap(([x, y]) => [x, y, z]));
+    const indices: number[] = [];
+    for (const triangle of cutOutline(outline)!) {
+      const [a, b, c] = triangle.map(([x, y]) => outline.findIndex((one) => one[0] === x && one[1] === y));
+      indices.push(a!, c!, b!, 6 + a!, 6 + b!, 6 + c!);
+    }
+    outline.forEach((_, side) => {
+      const next: number = (side + 1) % 6;
+      indices.push(side, next, 6 + next, side, 6 + next, 6 + side);
+    });
+    const mesh = { ...PLAIN, kind: "mesh", positions: Float64Array.from(positions), indices: Uint32Array.from(indices) } as const;
+    const bend: ISubmergible = submerge({ ...mesh, closed: true });
+    near(bend.whole[0], 6);
+    near(bend.below(-0.5, 0, 1, 0)[0], 1.5);
+    near(bend.below(-2, 0, 1, 0)[0], 4);
+    assert.equal(submergeSolid({ ...mesh, closed: false }), null);
+  });
+});
+
+describe("The area that two outlines share", (): void => {
+  const square: readonly AutoMovieVector2Tuple[] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+  const moved = (move: (corner: AutoMovieVector2Tuple) => AutoMovieVector2Tuple) => commonArea(cutOutline(square.map(move))!, cutOutline(square)!);
+
+  test("a square that is shifted or turned on its own size", (): void => {
+    for (const shift of [0, 0.25, 0.9]) near(moved(([x, y]) => [x + shift, y]), 1 - shift);
+    assert.equal(moved(([x, y]) => [x + 2, y]), 0);
+    const half: number = Math.SQRT1_2;
+    near(moved(([x, y]) => [half * (x - y), half * (x + y)]), 2 * (Math.SQRT2 - 1));
+  });
+});

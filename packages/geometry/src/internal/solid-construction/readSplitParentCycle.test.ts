@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { readSplitParentCycle } from "./readSplitParentCycle";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("readSplitParentCycle", () => {
   const turn: number = 2 * Math.PI;

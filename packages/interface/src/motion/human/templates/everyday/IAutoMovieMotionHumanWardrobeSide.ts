@@ -1,7 +1,12 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanWardrobe } from "./IAutoMovieMotionHumanWardrobe";
 
-/** Thread or clear one sleeve, or move the zip, on one side. */
+/**
+ * Thread or clear one sleeve, or move the zip, on one side.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanWardrobeSide {
   /** The mode. */
   kind: IAutoMovieMotionHumanWardrobe.Sided;

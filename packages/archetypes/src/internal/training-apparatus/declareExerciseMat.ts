@@ -4,8 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
-/** A foam mat lying flat on the floor, its length along Z. */
+/** A foam mat lying flat on the floor, its length along Z, or rolled up along X. */
 export function declareExerciseMat(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeExerciseMat.Dimension>,
   params: AutoMovieArchetypeExerciseMat.IParams,
@@ -17,7 +19,14 @@ export function declareExerciseMat(
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
   const mass = { dimension: "mass" } as const;
-  const { kind, size } = params;
+  const roll = quantity<AutoMovieArchetypeExerciseMat.Dimension>("roll");
+  const { kind, size, rolled, squeeze } = params;
+  const round = {
+    outer: scaled(0.5, roll),
+    ...(rolled?.core === undefined
+      ? {}
+      : { inner: scaled(0.5, quantity<AutoMovieArchetypeExerciseMat.Dimension>("core")) }),
+  };
   return {
     type: "model", location: params.location, id: params.id ?? "exerciseMat",
     name: size === undefined ? `${kind} mat` : `${kind} mat ${size}`,
@@ -26,13 +35,31 @@ export function declareExerciseMat(
       {
         id: "mat",
         color: kind === "yoga" ? "#6a5acd" : "#2c2f33",
-        shape: { type: "box", width, height: thickness, depth: length },
+        shape: rolled === undefined
+          ? { type: "box", width, height: thickness, depth: length }
+          : { type: "tube", stations: [{ y: 0, ...round }, { y: width, ...round }], segments: 32 },
+        ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "mat", align: { y: "min" } } },
+      rolled === undefined
+        ? { parent: { part: null }, child: { part: "mat", align: { y: "min" } } }
+        : {
+            parent: { part: null, offset: { y: scaled(0.5, roll) }, turn: { z: -90 } },
+            child: { part: "mat", align: { y: "center" } },
+          },
     ],
-    sites: [
+    sites: rolled !== undefined ? [
+      {
+        id: "roll",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: null, offset: { y: scaled(0.5, roll) } },
+        grip: "power",
+        aperture: roll,
+        length: width,
+      },
+    ] : [
       {
         id: "surface",
         kind: "surface",

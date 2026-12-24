@@ -4,21 +4,26 @@ import type { IAutoMovieCompilerInspection, IAutoMovieInspectionDiagnostics } fr
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionGeometryReadings } from "../collision-inspection/ICollisionGeometryReadings";
+import type { ICollisionPartSurface } from "../collision-inspection/ICollisionPartSurface";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
 import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ICollisionMotionReuse } from "./ICollisionMotionReuse";
+import type { IHeldMotionStart } from "./IHeldMotionStart";
 import type { ILayerState } from "./ILayerState";
 import type { IOutcome } from "./IOutcome";
 import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
+import { admitHeldMotionStart } from "./admitHeldMotionStart";
 import { bisectCollisionMotion } from "./bisectCollisionMotion";
 import { candidates } from "./candidates";
 import { findMotionCandidatePairs } from "./findMotionCandidatePairs";
+import { isPosedAt } from "./isPosedAt";
 import { readInstant } from "./readInstant";
 import { witnessAt } from "./witnessAt";
 
@@ -27,16 +32,21 @@ import { witnessAt } from "./witnessAt";
  * for crossings that neither placed frame shows, by bounded subdivision.
  *
  * Both endpoints are placed through the subject's own synchronous placement.
- * A pair is examined when it is external, neither endpoint confirms it, its
- * motion exceeds half the thinner part's thickness, and its conservative
- * swept bounds overlap: each endpoint box enlarged by half of the part's
- * largest feature displacement, which covers a rotation of up to half a turn.
- * The interval is bisected at placed instants until a midpoint confirms the
- * pair, every remaining span moves less than that half-thickness or leaves
- * the swept bounds apart, or a work limit is reached. The comparison budget
- * covers broad pair visits as well as their contact and witness queries.
+ * A pair is examined when it is external, neither endpoint confirms it, a
+ * part of it moves, and its conservative swept bounds overlap: each endpoint
+ * box enlarged by half of the part's largest displacement, which covers a
+ * rotation of up to half a turn. The interval is bisected at placed instants
+ * until a midpoint confirms the pair, every remaining span is proven free of
+ * a crossing, or a work limit is reached. What a limit leaves unproven is
+ * reported as not checked. The comparison budget covers broad pair visits as
+ * well as their contact and witness queries.
  * No interval crossing a cut or a declared break is examined. The drawn
  * instant is placed again before returning, so every host keeps drawing it.
+ *
+ * Without a comparison limit, a start that `reuse` holds from an earlier drawn
+ * second replaces the first placement. When `expired` ends the work, the layer
+ * is reported as not checked. The held start keeps the outcomes, so the next
+ * frame of the same instant goes on where this one stopped.
  *
  * @param props The span, its continuity, the placement and layer readers, the
  *   contact query and the work limits.
@@ -95,6 +105,7 @@ function readPlacedSceneCollisionMotion(
             required: obligation,
             success: false,
             type: status,
+            code: reason,
             reason,
           },
     );
@@ -119,8 +130,7 @@ function readPlacedSceneCollisionMotion(
   };
   const readings: ICollisionGeometryReadings =
     reuse?.readings ?? createVersionedGeometryReadings();
-  const unboundedParts: boolean =
-    budget.parts === undefined || budget.parts > 1e12;
+  const unboundedParts: boolean = typeof budget.parts !== "number";
   let activeMidpointIds: Set<string> | undefined;
   let collectActiveIds: ReadonlySet<string> | undefined;
   const collectPlaced: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
@@ -136,12 +146,26 @@ function readPlacedSceneCollisionMotion(
   const instants: Map<number, ICollisionMotionInstant> = new Map();
   let placed: ICollisionMotionInstant;
   let placedDirty: boolean = false;
+  // The first pair of a frame that stands still is examined whatever it takes,
+  // so every pair is reached after enough frames.
+  let patient: boolean = false;
+  let timedOut: boolean = false;
+  function stop(next?: AutoMovieRenderInspection.IPlacedSceneCollisionWork): boolean {
+    return !patient && props.expired?.(next) === true;
+  }
   function place(
     seconds: number,
     readMotion: boolean,
   ): ICollisionMotionInstant | "budget" {
-    if (budget.placements === 0) return "budget";
-    --budget.placements;
+    if (stop({ kind: "placement", count: 1 })) {
+      timedOut = true;
+      return "budget";
+    }
+    return spendCollisionWork(budget, "placements", 1)
+      ? visit(seconds, readMotion)
+      : "budget";
+  }
+  function visit(seconds: number, readMotion: boolean): ICollisionMotionInstant {
     placedDirty = true;
     props.place(seconds);
     collectActiveIds = readMotion ? activeMidpointIds : undefined;
@@ -179,6 +203,150 @@ function readPlacedSceneCollisionMotion(
     instants.set(seconds, instant);
     return instant;
   }
+  // Without a limit there is no visit to charge, so the search uses its tree.
+  const unboundedBudget: boolean = budget.comparisons === null;
+  const span: { held?: IHeldMotionStart } = {};
+  function begin(end: ICollisionMotionInstant): ICollisionMotionInstant | "budget" {
+    if (!unboundedBudget) return at(from);
+    const kept: IHeldMotionStart | null =
+      reuse?.heldStart === undefined ? null : admitHeldMotionStart(reuse.heldStart, from, end);
+    if (kept === null) {
+      patient = reuse?.still === true;
+      const instant: ICollisionMotionInstant | "budget" = at(from);
+      patient = false;
+      if (instant === "budget") return instant;
+      span.held = { instant, end, outcomes: new Map(), open: new Map() };
+    } else {
+      span.held = kept;
+      instants.set(from, kept.instant);
+    }
+    reuse?.onStart?.(span.held);
+    return span.held.instant;
+  }
+  /** Read the live surfaces of some parts while the scene stands at the state. */
+  function pose(state: ILayerState, ...parts: string[]): boolean {
+    const waiting: ICollisionPartSurface[] = [];
+    for (const id of parts) {
+      const surface: ICollisionPartSurface | undefined = state.collected.surfaces.get(id);
+      if (surface === undefined || surface.owns !== undefined) return false;
+      if (!isPosedAt(state, id)) waiting.push(surface);
+    }
+    if (waiting.length === 0) return true;
+    if (placed.seconds !== state.seconds) exact(state);
+    if (placed.seconds !== state.seconds) return false;
+    const vertices: number = waiting.reduce((sum, { vertices = 0 }) => sum + vertices, 0);
+    if (stop({ kind: "vertex", count: vertices })) {
+      timedOut = true;
+      return false;
+    }
+    for (const surface of waiting) surface.read();
+    for (const id of parts) state.posed.add(id);
+    return true;
+  }
+  /**
+   * Decide the pairs of a layer that nothing has decided yet: all rigid pairs
+   * first, which needs no placement, then the deforming ones and then what is
+   * left by placing the instants between.
+   *
+   * @returns False when the time ended before every pair was decided.
+   */
+  function settle(
+    first: ILayerState,
+    last: ILayerState,
+    pairs: readonly (readonly [string, string])[],
+    { outcomes, open }: Pick<IHeldMotionStart, "outcomes" | "open">,
+    keyOf: (a: string, b: string) => string,
+  ): boolean {
+    let done: number = 0;
+    function next(): boolean {
+      patient = false;
+      if (done === 0 && reuse?.still === true) patient = true;
+      else if (stop()) return false;
+      ++done;
+      return true;
+    }
+    function decide(a: string, b: string, outcome: IOutcome): void {
+      outcomes.set(keyOf(a, b), outcome);
+      open.delete(keyOf(a, b));
+    }
+    const surfaces = (id: string): readonly [ICollisionPartSurface | undefined, ICollisionPartSurface | undefined] =>
+      [first.collected.surfaces.get(id), last.collected.surfaces.get(id)];
+    const waiting = (way: "deforming" | "between"): (readonly [string, string])[] =>
+      pairs.filter(([a, b]) => open.get(keyOf(a, b)) === way);
+    try {
+      for (const [a, b] of pairs) {
+        if (outcomes.has(keyOf(a, b)) || open.has(keyOf(a, b))) continue;
+        if (!next()) return false;
+        const [a0, a1] = surfaces(a);
+        const [b0, b1] = surfaces(b);
+        if (isRigidPairSeparatedOverSpan(a0, a1, b0, b1, true))
+          outcomes.set(keyOf(a, b), { kind: "clear" });
+        else if (
+          a0 !== undefined && a1 !== undefined && b0 !== undefined && b1 !== undefined &&
+          a0.owns === undefined && b0.owns === undefined &&
+          (a0.rigidSnapshot === undefined || b0.rigidSnapshot === undefined)
+        )
+          open.set(keyOf(a, b), "deforming");
+        else open.set(keyOf(a, b), "between");
+      }
+      const deforming: (readonly [string, string])[] = waiting("deforming");
+      // With no clock one visit to each end serves every deforming pair.
+      const visits: readonly (readonly (readonly [string, string])[])[] =
+        props.expired === undefined ? [deforming] : deforming.map((pair) => [pair]);
+      for (const visit of visits) {
+        if (visit.length === 0) continue;
+        if (!next()) return false;
+        const parts: string[] = [...new Set(visit.flat())];
+        const ready: boolean = pose(first, ...parts) && pose(last, ...parts);
+        if (timedOut) return false;
+        for (const pair of visit) {
+          const [a, b] = pair;
+          const [a0, a1] = surfaces(a);
+          const [b0, b1] = surfaces(b);
+          if (ready && isDeformingPairSeparatedOverSpan(a0, a1, b0, b1, 0))
+            decide(a, b, { kind: "clear" });
+          else open.set(keyOf(a, b), "between");
+        }
+      }
+      const between: (readonly [string, string])[] = waiting("between");
+      if (between.length > 0) activeMidpointIds ??= new Set();
+      for (const id of between.flat()) activeMidpointIds!.add(id);
+      for (const [a, b] of between) {
+        if (!next()) return false;
+        const outcome: IOutcome = examine(first, last, a, b);
+        if (timedOut) return false;
+        decide(a, b, outcome);
+      }
+      return true;
+    } finally {
+      patient = false;
+      timedOut = false;
+    }
+  }
+  /** Decide one pair by its ends and, when both are free, by the instants between. */
+  function examine(first: ILayerState, last: ILayerState, a: string, b: string): IOutcome {
+    // Read each end while the scene stands there, for the proofs between them.
+    if (unboundedBudget) pose(first, a, b);
+    const beginning: IAtOutcome = witnessAt(first, a, b, budget, exact, inspection);
+    // Contact at an instant itself is left to the check of the placed frame.
+    if (beginning.kind === "witness") return { kind: "clear" };
+    if (unboundedBudget) pose(last, a, b);
+    const finish: IAtOutcome = witnessAt(last, a, b, budget, exact, inspection);
+    if (finish.kind === "witness") return { kind: "clear" };
+    if (beginning.kind === "limit") return beginning;
+    if (finish.kind === "limit") return finish;
+    return bisectCollisionMotion(
+      {
+        id: first.layerId, a, b, at, exact, budget, depth: props.limits.depth,
+        pose: (state: ILayerState): void => {
+          if (unboundedBudget) pose(state, a, b);
+        },
+      },
+      from,
+      to,
+      inspection,
+    );
+  }
   const limited: Map<string, string> = new Map();
   try {
     const end: ICollisionMotionInstant = (placed = readInstant(
@@ -190,7 +358,7 @@ function readPlacedSceneCollisionMotion(
       collectEnd,
       reuse?.settledEnd,
       undefined,
-      reuse?.previousInstant,
+      reuse?.previousInstant ?? reuse?.poses,
     ));
     instants.set(to, end);
     reuse?.onEndInstant?.(end);
@@ -201,9 +369,9 @@ function readPlacedSceneCollisionMotion(
             instants.set(from, reuse.previousInstant!);
             return reuse.previousInstant!;
           })()
-        : at(from);
+        : begin(end);
     if (start === "budget") {
-      layerRow("deferred", "motion-placement-limit");
+      layerRow("deferred", timedOut ? "time-limit" : "motion-placement-limit");
       return { findings, coverage };
     }
     for (const [id, last] of end.layers) {
@@ -215,142 +383,33 @@ function readPlacedSceneCollisionMotion(
       }
       if (first.collected.boundsDeferred || last.collected.boundsDeferred)
         limited.set(id, "motion-posed-vertex-limit");
-      const unboundedBudget: boolean = budget.comparisons > 1e12;
-      const useSurfaceCheck: boolean =
-        budget.posedVertices > 1e12 && budget.surfaceTriangles > 1e12;
-      const prunedIndices: Set<number> = new Set();
-      const deformingCandidates: {
-        readonly index: number;
-        readonly a: string;
-        readonly b: string;
-      }[] = [];
-
-      const iterable: Iterable<readonly [string, string] | "budget"> =
-        unboundedBudget
-          ? (() => {
-              const pairList: readonly (readonly [string, string])[] =
-                findMotionCandidatePairs(first, last);
-              for (let index: number = 0; index < pairList.length; ++index) {
-                const [ca, cb] = pairList[index]!;
-                const sA0:
-                  | AutoMovieRenderInspectionGeometry.IPartSurface
-                  | undefined = first.collected.surfaces.get(ca);
-                const sA1:
-                  | AutoMovieRenderInspectionGeometry.IPartSurface
-                  | undefined = last.collected.surfaces.get(ca);
-                const sB0:
-                  | AutoMovieRenderInspectionGeometry.IPartSurface
-                  | undefined = first.collected.surfaces.get(cb);
-                const sB1:
-                  | AutoMovieRenderInspectionGeometry.IPartSurface
-                  | undefined = last.collected.surfaces.get(cb);
-                if (
-                  isRigidPairSeparatedOverSpan(
-                    sA0,
-                    sA1,
-                    sB0,
-                    sB1,
-                    useSurfaceCheck,
-                  )
-                ) {
-                  prunedIndices.add(index);
-                } else if (
-                  useSurfaceCheck &&
-                  sA0 !== undefined &&
-                  sA1 !== undefined &&
-                  sB0 !== undefined &&
-                  sB1 !== undefined &&
-                  sA0.owns === undefined &&
-                  sB0.owns === undefined &&
-                  (sA0.rigidSnapshot === undefined ||
-                    sB0.rigidSnapshot === undefined)
-                ) {
-                  deformingCandidates.push({ index, a: ca, b: cb });
-                } else {
-                  activeMidpointIds ??= new Set();
-                  activeMidpointIds.add(ca);
-                  activeMidpointIds.add(cb);
-                }
-              }
-
-              // Capture live deforming/skinned endpoint surfaces at their exact
-              // instants before testing Tight-Inclusion CCD over `[from, to]`.
-              if (deformingCandidates.length > 0) {
-                const needFromRead: boolean = deformingCandidates.some(
-                  ({ a, b }): boolean =>
-                    first.collected.surfaces.get(a)?.snapshot !== true ||
-                    first.collected.surfaces.get(b)?.snapshot !== true,
-                );
-                if (needFromRead && placed.seconds !== first.seconds)
-                  exact(first);
-                if (!needFromRead || placed.seconds === first.seconds) {
-                  for (const { a, b } of deformingCandidates) {
-                    first.collected.surfaces.get(a)?.read();
-                    first.collected.surfaces.get(b)?.read();
-                  }
-                }
-                const needToRead: boolean = deformingCandidates.some(
-                  ({ a, b }): boolean =>
-                    last.collected.surfaces.get(a)?.snapshot !== true ||
-                    last.collected.surfaces.get(b)?.snapshot !== true,
-                );
-                if (needToRead && placed.seconds !== last.seconds) exact(last);
-                if (!needToRead || placed.seconds === last.seconds) {
-                  for (const { a, b } of deformingCandidates) {
-                    last.collected.surfaces.get(a)?.read();
-                    last.collected.surfaces.get(b)?.read();
-                  }
-                }
-                for (const { index, a, b } of deformingCandidates) {
-                  if (
-                    isDeformingPairSeparatedOverSpan(
-                      first.collected.surfaces.get(a),
-                      last.collected.surfaces.get(a),
-                      first.collected.surfaces.get(b),
-                      last.collected.surfaces.get(b),
-                      0,
-                    )
-                  ) {
-                    prunedIndices.add(index);
-                  } else {
-                    activeMidpointIds ??= new Set();
-                    activeMidpointIds.add(a);
-                    activeMidpointIds.add(b);
-                  }
-                }
-              }
-              return pairList;
-            })()
-          : candidates(first, last, budget);
-
-      let candidateIndex: number = 0;
-      for (const candidate of iterable) {
-        const currentIndex: number = candidateIndex++;
-        if (candidate === "budget") {
-          limited.set(id, "motion-comparison-limit");
-          break;
+      const found: Pick<IHeldMotionStart, "outcomes" | "open"> =
+        span.held ?? { outcomes: new Map(), open: new Map() };
+      const { outcomes } = found;
+      const keyOf = (a: string, b: string): string => JSON.stringify([id, "motion", a, b]);
+      let pairs: (readonly [string, string])[] = [];
+      if (unboundedBudget) {
+        pairs = [...findMotionCandidatePairs(first, last)];
+        if (!settle(first, last, pairs, found, keyOf)) limited.set(id, "time-limit");
+      } else
+        for (const candidate of candidates(first, last, budget)) {
+          if (candidate === "budget") {
+            limited.set(id, "motion-comparison-limit");
+            break;
+          }
+          const [a, b] = candidate;
+          pairs.push(candidate);
+          const outcome: IOutcome = examine(first, last, a, b);
+          if (timedOut) {
+            limited.set(id, "time-limit");
+            break;
+          }
+          outcomes.set(keyOf(a, b), outcome);
         }
-        const [a, b] = candidate;
-        const paths: readonly string[] = [a, b];
-        const key: string = JSON.stringify([id, "motion", ...paths]);
-        const begin: IAtOutcome = witnessAt(first, a, b, budget, exact, inspection);
-        if (begin.kind === "witness") continue;
-        const finish: IAtOutcome = witnessAt(last, a, b, budget, exact, inspection);
-        if (finish.kind === "witness") continue;
-        const outcome: IOutcome =
-          begin.kind === "limit"
-            ? begin
-            : finish.kind === "limit"
-              ? finish
-              : prunedIndices.has(currentIndex)
-                ? { kind: "clear" }
-                : bisectCollisionMotion(
-                    { id, a, b, at, exact, budget, depth: props.limits.depth },
-                    from,
-                    to,
-                    inspection,
-                  );
-        if (outcome.kind === "clear") continue;
+      for (const paths of pairs) {
+        const key: string = keyOf(...paths);
+        const outcome: IOutcome | undefined = outcomes.get(key);
+        if (outcome === undefined || outcome.kind === "clear") continue;
         if (outcome.kind === "limit") {
           if (!limited.has(id)) limited.set(id, outcome.reason);
           row(key, id, "deferred", outcome.reason, paths);
@@ -378,9 +437,9 @@ function readPlacedSceneCollisionMotion(
     if (placedDirty) props.place(to);
     if (props.spent !== undefined)
       for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
-        const limit: number | undefined = props.limits[kind];
-        const left: number | undefined = budget[kind];
-        if (limit !== undefined && left !== undefined)
+        const limit: number | null | undefined = props.limits[kind];
+        const left: number | null | undefined = budget[kind];
+        if (typeof limit === "number" && typeof left === "number")
           props.spent[kind] = limit - left;
       }
   }

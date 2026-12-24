@@ -1,9 +1,10 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
 import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
 
 /**
- * Constructs a compact camera with fixed body geometry and separate viewing and
- * handling contacts.
+ * Constructs a compact camera with a shutter key that presses, a glass lens in
+ * its barrel and separate viewing and handling contacts.
  */
 export namespace AutoMovieArchetypeCamera {
   /**
@@ -13,7 +14,8 @@ export namespace AutoMovieArchetypeCamera {
    * from the far `+X` edge. The rear `screen` faces `-Z`. The lens frame is
    * at the recorded overall depth.
    *
-   * @param params Source, optional scene id and catalogue selection.
+   * @param params Source, optional scene id, a catalogue selection or the
+   *   author's own sizes, and the build.
    * @param seed Draw a complete row when the selection is open.
    * @returns An upright device declaration.
    */
@@ -51,22 +53,84 @@ export namespace AutoMovieArchetypeCamera {
    * - `lens`: the lens's front, at the recorded overall depth, a working
    *   surface whose `+Y` points out along `+Z`.
    * - `screen`: the rear screen on the `-Z` face, a surface whose `+Y` points out
-   *   along `-Z`, 60% of the `width` across and 80% of the `height` tall, read
-   *   with its `+X` toward `-X`.
-   * - `button`: the shutter button on top of the grip bar, an unrotated button
-   *   the right index finger presses.
+   *   along `-Z`, as large as the build's `display`, read with its `+X` toward
+   *   `-X`.
+   * - `button`: the shutter key in the top of the grip bar, an unrotated button
+   *   the right index finger presses down into the bar.
+   * - `viewfinder`: the window over the screen that the eye looks into, framed
+   *   like `screen`; present only on a camera built with one.
    */
-  export type Affordance = "button" | "grip" | "lens" | "screen" | "support";
+  export type Affordance =
+    | "button"
+    | "grip"
+    | "lens"
+    | "screen"
+    | "support"
+    | "viewfinder";
+
+  /** A maker's camera or one of the author's own sizes. */
+  export type IParams = IPublishedParams | ISpecimenParams;
 
   /** Optional scene ID and a whole compact-camera catalogue entry. */
-  export interface IParams {
+  export interface IPublishedParams extends ICommonParams {
+    sizes?: "published";
+
+    /**
+     * Selects the paired body dimensions and mass. The X100VI is built with a
+     * viewfinder and the GR III without one; a camera left to the seed has none.
+     */
+    model?: Model;
+  }
+
+  /** A camera of the author's own sizes. */
+  export interface ISpecimenParams
+    extends ICommonParams,
+      Record<Dimension, number> {
+    sizes: "specimen";
+  }
+
+  /** What every camera takes. */
+  export interface ICommonParams {
     location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
-    /**
-     * Selects the paired body dimensions and mass.
-     */
-    model?: Model;
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a compact camera is made. */
+  export interface IBuild {
+    /** Depth of the piece between the round bar and the body, of the thickness. */
+    shoulder: number;
+
+    /**
+     * The barrel's diameter of the body's height, its glass of the barrel's
+     * diameter and how far the glass lies back, of the barrel's length.
+     */
+    lens: { diameter: number; glass: number; set: number };
+
+    /** The shutter key's diameter, depth and stroke, of the thickness. */
+    shutter: { diameter: number; depth: number; travel: number };
+
+    /** The rear screen, of the width and the height. */
+    display: { width: number; height: number };
+
+    /** The viewfinder's window through the body; null without one. */
+    viewfinder: IWindow | null;
+  }
+
+  /**
+   * A window: its middle's `x` from the body's middle toward `+X` of the width,
+   * its height `y` of the height, and its sizes of both.
+   */
+  export interface IWindow {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = CAMERA_BUILD;
 }

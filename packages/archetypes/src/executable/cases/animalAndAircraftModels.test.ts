@@ -194,6 +194,16 @@ describe("a grooming brush", (): void => {
     assert.equal(build(1, { length: 0.17, width: 0.085 }).success, false);
   });
 
+  test("is the author's own brush when it is a specimen, whose three sizes are all asked for", (): void => {
+    const own = { sizes: "specimen", length: 0.12, width: 0.06, bristle: 0.018 } as const;
+    const brush = requireArchetypeFixture(build(1, own));
+    const reader = requireArchetypeFixture(compiler.model.prepare(brush, { tables: ["extent"], sites: [] }));
+    near(archetypeExtent(reader, "z").size, own.length, "length", 1e-9);
+    near(archetypeExtent(reader, "x").size, own.width, "width", 1e-9);
+    near(archetypeExtent(reader, "y", ["bristles"]).size, own.bristle, "bristles", 1e-9);
+    assert.equal(build(1, { ...own, width: undefined }).success, false);
+  });
+
   test("stands its bristles on the floor under a 2 cm back, gripped on top", (): void => {
     const brush = requireArchetypeFixture(build(1, { bristle: 0.03 }));
     const reader = requireArchetypeFixture(compiler.model.prepare(brush, {

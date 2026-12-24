@@ -1,6 +1,10 @@
 /**
  * Give another entity a cue it answers with its own movement, such as a rider's
  * leg aid to a horse.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartCue<
   Instant extends string = string,

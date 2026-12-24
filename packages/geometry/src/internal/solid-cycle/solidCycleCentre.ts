@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+
 
 export function solidCycleCentre(
   cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,

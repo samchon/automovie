@@ -25,6 +25,37 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     assert.ok(refused.errors.some(({ segments }) => segments.includes("length")));
   });
 
+  test("narrows the blank to its tip and runs the line through a guide at the tip", (): void => {
+    const publication = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeSpinningRod.create({ ...FISHING_INPUTS.rod, tipDiameter: 0.003, guide: 0.012 }),
+    ));
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
+    const line = archetypeExtent(reader, "y", ["line-rod"]);
+    const last = archetypeExtent(reader, "y", ["guide-5"]);
+    const first = archetypeExtent(reader, "y", ["guide-0"]);
+    assert.ok(Math.abs(last.high - 2.1) <= 1e-12, "the last guide at the tip");
+    assert.ok(Math.abs(line.high - (last.low + last.high) / 2) <= 1e-9, "the line ends in it");
+    assert.ok(Math.abs(line.low - (first.low + first.high) / 2) <= 1e-9, "and starts in the first");
+    assert.ok(first.low > archetypeExtent(reader, "y", ["spool"]).high, "beyond the spool");
+    // The guides stand under the rod: the line passes the blank without touching it.
+    assert.ok(archetypeExtent(reader, "z", ["line-rod"]).high < archetypeExtent(reader, "z", ["rod"]).low);
+  });
+
+  test("turns the rotor round the spool as often as the line of one crank turn wraps it", (): void => {
+    for (const [spool, retrieve] of [[0.04, 0.75], [0.05, 0.6]] as const) {
+      const publication = requireArchetypeFixture(compiler.model.compile(
+        AutoMovieArchetypeSpinningRod.create({ ...FISHING_INPUTS.rod, spool, retrieve }),
+      ));
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
+      const turns: number = retrieve / (Math.PI * spool);
+      const axis = archetypeExtent(reader, "z", ["spool"]);
+      const middle: number = (axis.low + axis.high) / 2;
+      const rest = archetypeExtent(reader, "x", ["rotor"]);
+      const turned = archetypeExtent(reader, "z", ["rotor"], { crank: [90 / turns] });
+      assert.ok(Math.abs((rest.low + rest.high) / 2 - (middle - (turned.low + turned.high) / 2)) <= 1e-9, `${spool} a quarter turn`);
+    }
+  });
+
   test("hangs the reel just above the grip and swings the knob the given crank radius from the hub", (): void => {
     for (const crank of [0.045, 0.055]) {
       const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSpinningRod.create({ ...FISHING_INPUTS.rod, crank }, 4)));

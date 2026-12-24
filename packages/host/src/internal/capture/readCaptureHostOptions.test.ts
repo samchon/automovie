@@ -32,7 +32,7 @@ describe("readCaptureHostOptions", () => {
         readCaptureHostOptions(
           new Map([
             ["module", "subjects.ts"],
-            ["supersample", "4"],
+            ["supersample", "1.5"],
           ]),
         ),
       /supersample/u,
@@ -73,7 +73,6 @@ describe("readCaptureHostOptions", () => {
           ["subject", "clip"],
           ["video-sha256", digest],
           ["stream", "1"],
-          ["limit", "2"],
         ],
         {
           record: "record.json",
@@ -83,7 +82,6 @@ describe("readCaptureHostOptions", () => {
           pass: "beauty",
           fromFrame: 0,
           endFrame: 2,
-          limit: 2,
           source: { type: "video", fileSha256: digest, streamIndex: 1 },
         },
       ],
@@ -93,6 +91,25 @@ describe("readCaptureHostOptions", () => {
         readCaptureHostOptions(new Map(options)).retained,
         expected,
       );
+  });
+
+  test("leaves the range whole unless a positive limit is given", () => {
+    const lookup: ReadonlyArray<readonly [string, string]> = [
+      ["retained", "record.json"],
+      ["record-sha256", digest],
+      ["frames", "0:300"],
+      ["subject", "clip"],
+      ["projection-key", "key"],
+    ];
+    assert.equal(readCaptureHostOptions(new Map(lookup)).limit, null);
+    assert.equal(
+      readCaptureHostOptions(new Map([...lookup, ["limit", "100"]])).limit,
+      100,
+    );
+    assert.throws(
+      () => readCaptureHostOptions(new Map([...lookup, ["limit", "0"]])),
+      /--limit "0" is not a number of 1 or more/u,
+    );
   });
 
   test("keeps the review rate rational and retains the decisive frame intervals", () => {
@@ -144,9 +161,10 @@ describe("readCaptureHostOptions", () => {
         ],
         [
           [["module", "scene.ts"], ...review],
-          /^Capture --review-rate takes no --module$/u,
+          /exactly one of .*, found --module and --review-rate$/u,
         ],
-        [[...drawn, ["record-sha256", digest], ...review], /not both/u],
+        [[...drawn, ["record-sha256", digest], ...review], /found --retained and --review-rate$/u],
+        [[["frames", "0:1"]], /exactly one of .*, found none$/u],
         [
           [
             ["review-rate", "30/1/2"],
@@ -238,7 +256,7 @@ describe("readCaptureHostOptions", () => {
       ],
       [
         ["--file", "take.mp4", "--resume"],
-        /^Capture --resume applies only to a drawn subject's --module$/u,
+        /^Capture --file takes no --resume$/u,
       ],
       [
         [
@@ -254,11 +272,11 @@ describe("readCaptureHostOptions", () => {
           "camera",
           "--resume",
         ],
-        /^Capture --resume applies only to a drawn subject's --module$/u,
+        /^Capture --retained takes no --resume$/u,
       ],
       [
         ["--review-rate", "24", "--review-frames", "2:5", "--resume"],
-        /^Capture --resume applies only to a drawn subject's --module$/u,
+        /^Capture --review-rate takes no --resume$/u,
       ],
     ];
     for (const [args, reason] of cases)
@@ -291,29 +309,37 @@ describe("readCaptureHostOptions", () => {
     const cases: readonly [readonly string[], string][] = [
       [
         ["--file", "take.mp4", "--props", "props.json"],
-        "Capture --props applies only to a drawn subject's --module",
+        "Capture --file takes no --props",
       ],
       [
         ["--file", "take.mp4", "--backend", "software"],
-        "Capture --backend applies only to a drawn subject's --module",
+        "Capture --file takes no --backend",
       ],
       [
         ["--file", "take.mp4", "--timeout-ms", "5000"],
-        "Capture --timeout-ms applies only to a drawn subject's --module",
+        "Capture --file takes no --timeout-ms",
+      ],
+      [
+        ["--module", "scene.ts", "--world", "harbor"],
+        "Capture --world needs --world-root <role>=<path>",
       ],
       [
         ["--file", "take.mp4", "--world-root", "hero=hero/root"],
-        "Capture --world-root applies only to a drawn subject's --module",
+        "Capture --file takes no --world-root",
       ],
       [
         [...lookup, "--out", "media/lookup"],
         "Capture --retained takes no --out",
       ],
-      [[...lookup, "--file", "take.mp4"], "Capture --retained takes no --file"],
+      [
+        ["--module", "scene.ts", "--frames", "1:3"],
+        "Capture --module takes no --frames",
+      ],
+      [[...plan, "--limit", "3"], "Capture --review-rate takes no --limit"],
       [[...lookup, "--at", "1"], "Capture --retained takes no --at"],
       [
         [...lookup, "--backend", "software"],
-        "Capture --backend applies only to a drawn subject's --module",
+        "Capture --retained takes no --backend",
       ],
       [
         [...plan, "--subject", "exit"],
@@ -325,7 +351,7 @@ describe("readCaptureHostOptions", () => {
       ],
       [
         [...plan, "--props", "props.json"],
-        "Capture --props applies only to a drawn subject's --module",
+        "Capture --review-rate takes no --props",
       ],
     ];
     for (const [args, message] of cases)

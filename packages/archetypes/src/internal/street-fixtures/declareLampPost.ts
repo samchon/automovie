@@ -1,30 +1,31 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
-/** A round base, a shaft up to the mounting height and a luminaire on it. */
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+
+/**
+ * A round base, a shaft that tapers up to the mounting height and a luminaire
+ * on it.
+ */
 export function declareLampPost(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: { location: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLampPost.Affordance,
-  AutoMovieArchetypeStreetFixture.Dimension
+  Dimension
 > {
-  const height = { dimension: "height" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const base = { dimension: "base" } as const;
-  const baseHeight = { dimension: "baseHeight" } as const;
-  const head = { dimension: "head" } as const;
-  const headHeight = { dimension: "headHeight" } as const;
-  const mass = { dimension: "mass" } as const;
-  const shaft = { operator: "-", left: height, right: baseHeight } as const;
-  const radius = (right: typeof base | typeof diameter | typeof head) =>
-    ({ operator: "*", left: 0.5, right }) as const;
+  const baseHeight = quantity<Dimension>("baseHeight");
+  const diameter = quantity<Dimension>("diameter");
+  const shaft = difference(quantity<Dimension>("height"), baseHeight);
   const color: string = "#2f3236";
   return {
     type: "model",
@@ -32,21 +33,36 @@ export function declareLampPost(
     id: params.id ?? "lampPost",
     name: "lamp post",
     draw,
+    relations: [{ type: "on", things: ["shaft"], of: "base" }],
     parts: [
       {
         id: "base",
         color,
-        shape: { type: "cylinder", radius: radius(base), height: baseHeight },
+        shape: {
+          type: "cylinder",
+          radius: scaled(0.5, quantity<Dimension>("base")),
+          height: baseHeight,
+        },
       },
       {
         id: "shaft",
         color,
-        shape: { type: "cylinder", radius: radius(diameter), height: shaft },
+        shape: {
+          type: "loft",
+          outer: [
+            { y: 0, radius: scaled(0.5, diameter) },
+            { y: shaft, radius: scaled(0.5, quantity<Dimension>("top")) },
+          ],
+        },
       },
       {
         id: "luminaire",
         color: "#f4f1e0",
-        shape: { type: "cylinder", radius: radius(head), height: headHeight },
+        shape: {
+          type: "cylinder",
+          radius: scaled(0.5, quantity<Dimension>("head")),
+          height: quantity<Dimension>("headHeight"),
+        },
       },
     ],
     connections: [
@@ -74,6 +90,10 @@ export function declareLampPost(
         length: shaft,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

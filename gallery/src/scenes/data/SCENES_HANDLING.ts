@@ -1,20 +1,13 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
-import { AutoMovieMotionHumanPace } from "@automovie/motions";
+import type { AutoMovieHumanSide } from "@automovie/interface";
+import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanPace } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
-import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 import { TAKE_OFF } from "./TAKE_OFF";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, counter, object, person, scene, to }: typeof SceneBuild =
+const { act, counter, object, person, scene, to, world }: typeof SceneBuild =
   SceneBuild;
-
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
 
 function lookAt(x: number, y: number, z: number, hold = 0.4) {
   return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };
@@ -31,43 +24,6 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
     relax: 0.35,
   };
 }
-
-function overarmSwing(side: AutoMovieHumanSide) {
-  const sign = side === "left" ? 1 : -1;
-  return {
-    start: "start",
-    point: {
-      type: "proportional" as const,
-      of: { type: "site" as const, site: side === "left" ? "shoulderLeft" : "shoulderRight" },
-      axes: "heading" as const,
-      x: { metres: sign * 0.08 },
-      y: { shares: { forearm: 0.85 } },
-      z: { shares: { forearm: 0.7 } },
-    },
-    follow: { metres: 0.3 },
-    end: "end",
-  };
-}
-
-const OVERARM_APPROACH = [
-  { name: "deliver", length: 0.45, fixed: true, event: false },
-] as const;
-
-const SHOULDER_ORBIT = {
-  enter: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, 10, 0] as const, rightShoulder: [0, 10, 0] as const },
-  },
-  peak: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, -8, 0] as const, rightShoulder: [0, -8, 0] as const },
-  },
-  leave: {
-    duration: 0.4,
-    peak: 0.2,
-    angles: { leftShoulder: [0, 6, 0] as const, rightShoulder: [0, 6, 0] as const },
-  },
-};
 
 /** The lower end of the call button's travel band, in metres. */
 const BUTTON_TRAVEL: number = 0.001;
@@ -120,21 +76,16 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "low-table-scramble",
     [
       person("ath", "m1", 0, -3, 0, [
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [SHOULDER_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
         act("run", { to: to(0, 0.04), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
         act("scramble", {
+          knee: "right",
           on: { kind: "prop", subject: "table", point: "front" },
           durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
           lift: 0.12,
           insets: { palms: 0.7, knee: 0.25, feet: 0.15 },
         }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
         // Off the table to the floor 1.7 m on, at `TAKE_OFF`'s timing; the
         // 0.25 m apex is the scene's choice.
         act("aerialJump", {
@@ -149,7 +100,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           },
         }),
         act("land", { recover: TAKE_OFF.recover }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
     [{ ...object("table", "createTable", "coffee", 0, 0.65, 180, 0, { height: 0.425, mass: 14 }), fixed: true }],
@@ -169,12 +120,12 @@ export const SCENES_HANDLING: readonly IScene[] = [
       person("rec", "f1", 0, 0, 0, [
         act("typeText", { keyboard: "keyboard", text: "good morning" }),
         act("look", lookAt(0.3, 1.6, 1.6, 0.4)),
-        act("gestureNod", { count: 1 }),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("typeText", { keyboard: "keyboard", text: "checking in mr lee" }),
         act("look", lookAt(0.3, 1.6, 1.6, 0.25)),
-        act("gestureNod", { count: 1 }),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("typeText", { keyboard: "keyboard", text: "room twelve" }),
-        act("okSign"),
+        act("gestureOkSign", SCENE_GESTURES.sign),
       ]),
     ],
     [
@@ -228,7 +179,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("walk", { to: to(1.2, -0.6), face: 90 }),
         act("look", lookAt(2.6, 1.6, -0.6, 0.5)),
         act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
-        act("gestureNod", { count: 1 }),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("walk", { to: to(0, 0), face: 0 }),
         act("regrasp", {
           prop: "mug",
@@ -239,7 +190,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           },
           duration: 0.6,
         }),
-        act("gestureWave", { hand: "left", count: 1 }),
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }),
       ]),
     ],
     counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
@@ -260,21 +211,17 @@ export const SCENES_HANDLING: readonly IScene[] = [
     [
       person("attendant", "f1", 0, 0, 0, [
         act("look", lookAt(1.4, 1.6, 2.5, 0.4)),
-        act("gestureBeckon", { hand: "left" }),
+        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }),
         act("operate", pressButton("control")),
         act(
           "gesture",
-          galleryGestureStroke({
-            kind: "point",
-            target: point(1, 1, 0.35),
-            hand: "left",
-          }),
+          { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: point(1, 1, 0.35) }), side: "left" },
         ),
-        act("gestureNod", { count: 1 }),
-        act("gestureStopPalm", { hand: "left", hold: 0.4 }),
-        act("gestureBeckon", { hand: "left" }),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
+        act("stopPalm", { ...SCENE_GESTURES.stopPalm, side: "left", hold: 0.4 }),
+        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }),
         act("operate", pressButton("control")),
-        act("gestureWave", { hand: "left", count: 1 }),
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }),
       ]),
     ],
     [
@@ -306,14 +253,12 @@ export const SCENES_HANDLING: readonly IScene[] = [
       // cast until the film ends.
       person("partner", "f1", 0, 2, 0, [
         act("look", lookAt(-0.18, 1.05, 2.3, 0.4)),
-        act("gestureNod", { count: 1 }),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", lookAt(-0.18, 1.05, 2.3, 0.4)),
-        act("gestureWave", { hand: "left", count: 1 }),
-        act("thumbsUp", { hand: "left" }),
-        act("countOne", { hand: "left" }),
-        act("countTwo", { hand: "left" }),
-        act("countThree", { hand: "left" }),
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }),
+        act("gestureThumbsUp", { ...SCENE_GESTURES.sign, sides: ["left"] }),
+        act("enumerate", { ...SCENE_GESTURES.enumerate, side: "left" }),
         act(
           "stand",
           { hold: 0.8 },
@@ -330,17 +275,17 @@ export const SCENES_HANDLING: readonly IScene[] = [
         // The fallen remote lies close by her right hand, so she looks at its
         // inboard end, within the look's 60 degree turn from that near.
         act("look", lookAt(-0.11, 0.91, 2.3, 0.4)),
-        act("gestureNod", { count: 1 }),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
       ]),
       person("photographer", "m1", 0, 0, 0, [
         act("look", lookAt(0, 1.1, 2.3, 0.6)),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
 
         // A test exposure before the drop.
         act("operate", pressButton("shutter")),
         act("look", lookAt(-0.18, 1, 0.3, 0.4)),
-        act("okSign"),
-        act("gestureNod", { count: 1 }),
+        act("gestureOkSign", SCENE_GESTURES.sign),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("look", lookAt(0, 1.1, 2.3, 0.4)),
 
         // The wait ends about as the synced press begins: the chain goes on
@@ -358,7 +303,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
             },
           },
         ),
-        act("victorySign"),
+        act("gestureVictorySign", SCENE_GESTURES.victorySign),
       ]),
     ],
     [
@@ -395,9 +340,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
             target: { type: "site", entity: "basket", site: "inside" },
             elevation: 32,
           },
-          swing: overarmSwing("right"),
-          approach: OVERARM_APPROACH,
-          recover: 0.4,
+          style: "toss",
         }),
         act("pickUp", { prop: "bottle2", handle: "body", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act("throwObject", {
@@ -408,11 +351,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
             target: { type: "site", entity: "basket", site: "inside" },
             elevation: 32,
           },
-          swing: overarmSwing("left"),
-          approach: OVERARM_APPROACH,
-          recover: 0.4,
+          style: "toss",
         }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 1, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
       ]),
     ],
     [

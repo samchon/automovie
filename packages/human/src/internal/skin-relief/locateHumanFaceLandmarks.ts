@@ -6,6 +6,7 @@ import type {
 
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { traceHumanOpeningRim } from "../skin-rig/traceHumanOpeningRim";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "./unwrapHumanFacePoint";
 
@@ -14,8 +15,8 @@ import { unwrapHumanFacePoint } from "./unwrapHumanFacePoint";
  *
  * UMA measures its landmarks on its own head. The wearer's eye and mouth
  * heights give the scale and height of that head here. The wearer's own eye
- * centres, mouth corners, vermilion borders, subnasale and menton then replace
- * the registered ones. The brow, nose root, nostril wing, chin pad and forehead
+ * centres, outer eye corners, mouth corners, vermilion borders, subnasale and
+ * menton then replace the registered ones. The brow, nose root, nostril wing, chin pad and forehead
  * top stay registered, so they are approximate on an unusual face.
  *
  * A front-view landmark takes the foremost surface point behind it, as UMA's
@@ -26,7 +27,8 @@ import { unwrapHumanFacePoint } from "./unwrapHumanFacePoint";
  *   register by.
  */
 export function locateHumanFaceLandmarks(
-  skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "restBones"> & {
+  skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "restBones"> &
+    Partial<Pick<IAutoMovieHumanPreparedSkin, "coordinates" | "owners">> & {
     readonly mouth: Pick<
       IAutoMovieHumanOralAnatomy,
       "stomion" | "width" | "upper" | "lower" | "subnasale" | "menton"
@@ -114,11 +116,33 @@ export function locateHumanFaceLandmarks(
     return [unwrapHumanFacePoint({ axis, radius }, x, across / 1000), up];
   }
 
+  // Between open lids a ray passes to the back of the eye's pocket, so the
+  // fissure's own rim places the eye and its outer corner.
+  const { owners, coordinates }: typeof skin = skin;
+  const rim: number[] = owners === undefined || coordinates === undefined
+    ? []
+    : [...traceHumanOpeningRim(corners, (vertex: number): boolean =>
+        /^eye\.pocket(\.mirror)?$/u.test(owners[coordinates[3 * vertex]!]!)).keys()];
+  let foremost: number = -Infinity;
+  const lateral: [number, number] = [0, 0];
+  for (const vertex of rim) {
+    const x: number = positions[3 * vertex]!;
+    const z: number = positions[3 * vertex + 2]!;
+    const side: 0 | 1 = z < 0 ? 0 : 1;
+    foremost = Math.max(foremost, x);
+    lateral[side] = Math.max(lateral[side], Math.abs(unwrapHumanFacePoint({ axis, radius }, x, z)));
+  }
+  const open: boolean = lateral[0] > 0 && lateral[1] > 0;
+
   return {
     axis,
     radius,
-    eye: resolve(eyeX, eyeY),
-    eyeOuter: resolve(eyeX + scale * (UMA.eyeOuter - UMA.eye[0]), eyeY),
+    eye: open
+      ? [unwrapHumanFacePoint({ axis, radius }, foremost, eyeX / 1000), eyeY]
+      : resolve(eyeX, eyeY),
+    eyeOuter: open
+      ? [(lateral[0] + lateral[1]) / 2, eyeY]
+      : resolve(eyeX + scale * (UMA.eyeOuter - UMA.eye[0]), eyeY),
     eyeRadius: [scale * UMA.eyeRadius[0], scale * UMA.eyeRadius[1]],
     browPeak: resolve(
       eyeX + scale * (UMA.browPeak[0] - UMA.eye[0]),

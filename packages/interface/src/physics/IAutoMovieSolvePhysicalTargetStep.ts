@@ -1,14 +1,19 @@
 /**
  * Residual Jacobian and finite box bounds for one damped target-search
  * direction.
+ *
+ * @todo Waits for the engine's solvers to grow with the problem, to end at the
+ *   accuracy and the time that the caller states, and to take any contact
+ *   normal with a circular friction cone. Then those two values replace the
+ *   fixed counts, and a normal per contact replaces the vertical one.
  */
 export namespace IAutoMovieSolvePhysicalTargetStep {
   /**
    * Finite residual Jacobian and box-constrained coordinates for one damped
    * linear search direction.
    *
-   * Each column has errors.length rows and corresponds to one coordinate; at
-   * most 64 columns are allowed. Damping is positive in the Jacobian's
+   * Each column has errors.length rows and corresponds to one coordinate, in any
+   * number. Damping is positive in the Jacobian's
    * singular-value units. solvePhysicalTargetStep borrows arrays and returns a
    * new coordinate-delta vector; the nonlinear caller owns applying it,
    * clamping candidate coordinates and backtracking against actual residuals.
@@ -19,9 +24,7 @@ export namespace IAutoMovieSolvePhysicalTargetStep {
   export interface IInput {
     /**
      * Residual-derivative columns, one per coordinate and one entry per error
-     * row, with at most 64 columns.
-     *
-     * @maxItems 64
+     * row.
      */
     columns: readonly (readonly number[])[];
 

@@ -1,11 +1,17 @@
-/** Output of log-space tempered median landmark weight normalization. */
+/** Weights that divide squared pixel residuals by their variances. */
 export interface ILandmarkWeightNormalizationResult {
-  /** Normalized weights of length L; invalid or degenerate entries are 0. */
+  /**
+   * One weight for each landmark, in inverse squared pixels: the inverse of the
+   * variance of its position. A landmark that was left out has 0. A sum of
+   * weighted squares is then a chi-square and adds to other such sums as it is.
+   */
   readonly normalized: Float64Array;
-  /** Count of landmarks with valid coordinates and normal positive weights. */
+  /** Number of landmarks with a positive score. */
   readonly validCount: number;
-  /** Squared 2D bounding-box diagonal of valid landmarks, in px^2. */
+  /** Squared diagonal of the box around these landmarks, in squared pixels. */
   readonly diagSq: number;
-  /** True when zero valid landmarks or a degenerate bounding box prevented normalization. */
+  /** Error in pixels of a landmark with the middle score, or 0 if undecided. */
+  readonly errorPx: number;
+  /** True if no landmark is left or all of them lie in one point. */
   readonly degenerate: boolean;
 }

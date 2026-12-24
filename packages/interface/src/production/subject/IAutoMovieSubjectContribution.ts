@@ -1,7 +1,4 @@
 import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBuiltEnvironment";
-import type { IAutoMovieDesignEvidence } from "../../architecture/IAutoMovieDesignEvidence";
-import type { IAutoMovieDesignLineage } from "../../architecture/IAutoMovieDesignLineage";
-import type { IAutoMovieDesignReference } from "../../architecture/IAutoMovieDesignReference";
 import type { IAutoMovieShotActorProgram } from "../../authoring/IAutoMovieShotActorProgram";
 import type { IAutoMovieStageSetPiece } from "../../authoring/IAutoMovieStageSetPiece";
 import type { IAutoMovieFluidDomain } from "../../fluid/IAutoMovieFluidDomain";
@@ -23,6 +20,7 @@ import type { IAutoMovieWorldLandmark } from "../scene/IAutoMovieWorldLandmark";
 import type { IAutoMovieWorldRoute } from "../scene/IAutoMovieWorldRoute";
 import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
 import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
+import type { IAutoMovieProvenanceRecord } from "./IAutoMovieProvenanceRecord";
 
 /**
  * What one subject puts into the shot it appears in.
@@ -51,19 +49,10 @@ export interface IAutoMovieSubjectContribution {
   builtEnvironments?: readonly IAutoMovieBuiltEnvironment[];
 
   /**
-   * Observation documents the building source read, carried as provenance.
-   *
-   * A reading is not a design. These travel beside the building so
-   * `AutoMovieCoreArchitecture.validateDesignEvidence` can hold each citation
-   * against them, and they never become geometry on their own.
+   * Where the things this subject contributes came from: the documents its
+   * source read, the alternatives it rejected and what was made from what.
    */
-  designReferences?: readonly IAutoMovieDesignReference[];
-
-  /** Citations from authored design members back to those observations. */
-  designEvidence?: readonly IAutoMovieDesignEvidence[];
-
-  /** Phase, alternative and change-impact lineage over those same identities. */
-  designLineages?: readonly IAutoMovieDesignLineage[];
+  provenance?: readonly IAutoMovieProvenanceRecord[];
 
   /** Independent deterministic fluid domains this subject declares. */
   fluidDomains?: readonly IAutoMovieFluidDomain[];

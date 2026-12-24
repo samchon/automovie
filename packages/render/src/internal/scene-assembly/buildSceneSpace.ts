@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import { SPACE_GROUP_NAME } from "./SPACE_GROUP_NAME";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
 
@@ -13,7 +14,8 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
  * Build the structural ground of a space as one `Mesh` per standable surface,
  * grouped under `AutoMovieRenderSpaceGroupName`. Opaque authored surface colors are used
  * for beauty rendering; uncolored supports write neither color nor depth.
- * The meshes remain ordinary structural geometry for guide passes.
+ * The meshes remain ordinary structural geometry for guide passes, and take
+ * no part in shadows wherever they hang.
  *
  * Degenerate footprints contribute no mesh. Heightfield triangles use the
  * grounding height at their vertices; within a twisted bilinear cell they
@@ -55,6 +57,7 @@ export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
       ),
     );
     mesh.name = surface.id;
+    fixShadowRole(mesh, { cast: false, receive: false });
     group.add(mesh);
   });
   return group;

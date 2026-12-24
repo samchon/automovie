@@ -8,7 +8,7 @@ import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXE
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { ISkinContactBinding } from "./ISkinContactBinding";
 import type { ISkinContactRequest } from "./ISkinContactRequest";
-import { prepareSkinCorrectives } from "./prepareSkinCorrectives";
+import { prepareSkinOffsets } from "./prepareSkinOffsets";
 
 /**
  * Prepare a pure-geometry rest-pose implicit skin-contact and corrective
@@ -32,10 +32,9 @@ export function prepareSkinContact(
   const hasContact: boolean =
     mesh.contact !== undefined || mesh.skin?.strain !== undefined;
   const hasCorrectives: boolean = mesh.skin?.correctives !== undefined;
-  const vertexCount: number = mesh.positions.length / 3;
 
   let correctivesEvaluator:
-    | ReturnType<typeof prepareSkinCorrectives>
+    | ReturnType<typeof prepareSkinOffsets>
     | undefined;
   let contactProjector:
     | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
@@ -54,12 +53,12 @@ export function prepareSkinContact(
 
       let correctiveOffsets: Float64Array | undefined;
       if (hasCorrectives && mesh.skin?.correctives !== undefined) {
-        correctivesEvaluator ??= prepareSkinCorrectives(
-          mesh.skin.correctives,
+        correctivesEvaluator ??= prepareSkinOffsets(
+          mesh,
           restBones,
-          vertexCount,
+          skeleton.helpers,
         );
-        correctiveOffsets = correctivesEvaluator(bones);
+        correctiveOffsets = correctivesEvaluator(bones, helpers);
         for (let i: number = 0; i < outPositions.length; ++i)
           outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
       }

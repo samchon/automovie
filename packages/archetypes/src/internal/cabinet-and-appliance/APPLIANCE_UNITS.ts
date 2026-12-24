@@ -14,5 +14,8 @@ export const APPLIANCE_UNITS: Readonly<
   cavityWidth: "m",
   cavityDepth: "m",
   door: "m",
+  drumFlat: "m",
+  drumDepth: "m",
+  lipRadius: "m",
   mass: "kg",
 };

@@ -42,11 +42,30 @@ test("clips a physical triangle at the middle knot and integrates its area and c
   assert.ok(Math.abs(momentY / 4 - 2 / 3) < 1e-12);
 });
 
+test("keeps every rounded row inside the bounds of its triangle", (): void => {
+  for (let i: number = 1; i <= 200; i++) {
+    const x: number = 1000 + i / 7,
+      z: number = i / 3;
+    const result = requireRecoveryValue(collectRecoveryChartAreaObservations({
+      ...triangle,
+      verticesMm: [[x, 0, z], [x + 4, 0, z], [x, 2, z]],
+      u: [0, 1 / 3, 1],
+      maxObservations: undefined,
+    }));
+    for (const { pointMm } of result.observations) {
+      assert.equal(pointMm[2], z);
+      assert.ok(pointMm[0] >= x && pointMm[0] <= x + 4);
+    }
+  }
+});
+
 test("refuses the first child that would exceed the row budget and rejects reversed UV winding", (): void => {
   const limited = collectRecoveryChartAreaObservations({ ...triangle, maxObservations: 146 });
   assert.equal(limited.success, false);
   assert.match(limited.errors[0]!.reason, /area-observation budget exhausted/u);
   assert.deepEqual([limited.value?.observations.length, limited.value?.integratedAreaMm2], [98, 3]);
+  const unlimited = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...triangle, maxObservations: undefined }));
+  assert.equal(unlimited.observations.length, 147);
   const reversed = collectRecoveryChartAreaObservations({ ...triangle, triangles: [[0, 2, 1]] });
   assert.equal(reversed.success, false);
   assert.match(reversed.errors[0]!.reason, /UV and physical source triangles/u);

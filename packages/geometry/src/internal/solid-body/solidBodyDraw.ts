@@ -1,21 +1,19 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { ISolidMeshAppendCursor } from "../solid-mesh/ISolidMeshAppendCursor";
 import { solidMeshFace } from "../solid-mesh/solidMeshFace";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidBodyDraw(
   body: IAutoMovieSolidBody.IBody,
   profiler?: IRealizationProfiler,
-  readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
+  readings?: ReadonlyMap<IAutoMovieSolidSurface, ISolidGridReadings>,
   appendOnly: boolean = false,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[][], IAutoMovieSolidMesh.IDrawError> {
   const open: IAutoMovieSolidMesh.IOpen[][] = [];
@@ -64,7 +62,6 @@ export function solidBodyDraw(
             (): ReturnType<typeof solidMeshFace> =>
               solidMeshFace(body.mesh, faceInput, profiler, sampled, cursor),
           );
-    if (sampled !== undefined) readings?.delete(f.surface);
     if (profiler !== undefined) {
       profiler.record.counters.meshFacesDrawn += 1;
       const entry: IRealizationFamilyProfile = profiler.family(f.surface.name);

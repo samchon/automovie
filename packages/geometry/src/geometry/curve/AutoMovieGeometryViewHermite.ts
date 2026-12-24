@@ -3,11 +3,11 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieNaturalCubicSpline,
   IAutoMovieResult,
-  IAutoMovieViewHermite,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineViewHermite";
+import type { IAutoMovieViewHermite } from "../loft/IAutoMovieViewHermite";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 /**
  * Explicit C2 source jets and sufficient scalar-range filtering of shared

@@ -21,6 +21,7 @@ export function measureContinuity(
     return {
       success: false,
       type: "unsupported",
+      code: "source-transform-unavailable",
       reason:
         "An authoritative source transform, endpoint or holder was unavailable.",
     };
@@ -28,6 +29,7 @@ export function measureContinuity(
     return {
       success: false,
       type: "excluded",
+      code: "declared-discontinuity",
       reason: "The source declared a cut or intentional discontinuity.",
     };
   if (

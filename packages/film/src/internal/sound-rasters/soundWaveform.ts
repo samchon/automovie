@@ -10,10 +10,11 @@ export function soundWaveform(
   width: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform.width,
   height: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform
     .height,
+  channels: number = 2,
 ): IAutoMovieProductionSoundRaster {
-  assertRasterInput(pcm, width, height, "waveform");
+  assertRasterInput(pcm, width, height, "waveform", channels);
   const rgba: Uint8Array<ArrayBufferLike> = rasterBackground(width, height);
-  const frames: number = pcm.length / 2;
+  const frames: number = pcm.length / channels;
   const middle: number = Math.floor(height / 2);
   for (let x: number = 0; x < width; ++x) {
     const from: number = Math.floor((frames * x) / width);
@@ -22,12 +23,8 @@ export function soundWaveform(
       Math.floor((frames * (x + 1)) / width),
     );
     let amplitude: number = 0;
-    for (let sample: number = from; sample < Math.min(to, frames); ++sample)
-      amplitude = Math.max(
-        amplitude,
-        Math.abs(pcm[sample * 2]!),
-        Math.abs(pcm[sample * 2 + 1]!),
-      );
+    for (let at: number = from * channels; at < Math.min(to, frames) * channels; ++at)
+      amplitude = Math.max(amplitude, Math.abs(pcm[at]!));
     const radius: number = Math.round(amplitude * Math.max(0, height / 2 - 2));
     for (
       let y: number = Math.max(0, middle - radius);

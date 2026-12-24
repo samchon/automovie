@@ -5,21 +5,30 @@ import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 /** Constructs chests and filing cabinets with separately sliding drawers. */
 export namespace AutoMovieArchetypeDrawerUnit {
   /**
-   * Build a three-drawer chest or a four-drawer filing cabinet.
+   * Build a chest of drawers or a filing cabinet.
    *
    * Drawers start at `drawer1` at the bottom and move along model `+Z`. Each
-   * chest pull moves with its drawer. Both variants expose side `push` and
-   * upper `top` surfaces.
+   * pull moves with its drawer, and `slide1` onward, the middle member of
+   * its slides, half as far. Both variants expose side `push` and upper `top`
+   * surfaces.
    *
    * @example
-   *   const chest = AutoMovieArchetypeDrawerUnit.create({ kind: "chest" });
-   *   const open = chest.articulate({ drawer1: 0.15 }).value;
+   *   const chest = AutoMovieArchetypeDrawerUnit.create(
+   *     {
+   *       location,
+   *       kind: "chest",
+   *       model: "3832-E16",
+   *       drawers: 5,
+   *       height: 1.2,
+   *       mass: 45,
+   *     },
+   *   );
    *
-   * @param params Unit kind, optional scene ID and the applicable dimensions or
+   * @param params Unit kind, optional scene ID, sizes, count of drawers and
    *   chest slide model. Defaults to ID `storage`.
-   * @param seed Numeric seed for free dimensions and the chest slide model.
-   *   Omit it for band midpoints and the 12 inch chest slide.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Numeric seed for the chest's slide model. Without it a slide
+   *   left free is refused.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeDrawerUnit.IParams,
@@ -31,17 +40,39 @@ export namespace AutoMovieArchetypeDrawerUnit {
     return createDrawerUnitArchetype(params, seed);
   }
 
-  /**
-   * Width, height, depth and drawer travel in metres and empty mass in
-   * kilograms.
-   */
-  export type Dimension = "depth" | "height" | "mass" | "travel" | "width";
+  /** The storage family's sizes that a drawer unit has. */
+  export type Dimension = Extract<
+    AutoMovieArchetypeStorage.Dimension,
+    | "boxRoom"
+    | "depth"
+    | "height"
+    | "leaf"
+    | "mass"
+    | "panel"
+    | "pullClearance"
+    | "pullDiameter"
+    | "pullLength"
+    | "rearGap"
+    | "reveal"
+    | "slideHeight"
+    | "slideLength"
+    | "slideMember"
+    | "slideSpace"
+    | "travel"
+    | "wall"
+    | "width"
+  >;
 
   /**
-   * Side `push`, upper `top` and bottom-up `drawer1` onward. A chest also has
-   * one carried `pull` per drawer.
+   * Side `push`, upper `top` and bottom-up `drawer1` onward with its `slide1`,
+   * which follows it, and one carried `pull` per drawer.
    */
-  export type Affordance = "push" | "top" | `drawer${number}` | `pull${number}`;
+  export type Affordance =
+    | "push"
+    | "top"
+    | `drawer${number}`
+    | `slide${number}`
+    | `pull${number}`;
 
   /**
    * Selects a chest's slide option or a filing cabinet's full-suspension
@@ -51,38 +82,37 @@ export namespace AutoMovieArchetypeDrawerUnit {
 
   /**
    * Accuride 3832E choices providing 12, 14 or 16 inches of chest drawer
-   * travel.
+   * travel, or `specimen` with the author's own `travel`.
    */
-  export type Slide = "3832-E12" | "3832-E14" | "3832-E16";
+  export type Slide = "3832-E12" | "3832-E14" | "3832-E16" | "specimen";
 
-  /**
-   * Optional scene ID, body width, depth and height in metres, and mass in
-   * kilograms.
-   */
+  /** Optional scene ID, count of drawers and every size of the unit. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "width" | "depth" | "height" | "mass"
+    "location" | "id" | "drawers" | Dimension
   >;
 
   /**
-   * Builds a three-drawer chest with carried pull grips and
-   * catalogue-controlled travel.
+   * Builds a chest, of three drawers where the author states no other count,
+   * whose slides give the travel.
    */
   export interface IChestParams extends IBaseParams {
-    /** Selects the three-drawer chest. */
+    /** Selects the chest. */
     kind: "chest";
 
     /**
-     * Selects the Accuride slide and its travel. Defaults to the 12 inch slide
+     * Selects the Accuride slide and its travel. Required for a chest
      * without a seed.
      */
     model?: Slide;
   }
 
-  /** Builds the four-drawer HON 510 body. Its `travel` band equals 23.5 inches. */
-  export interface IFilingCabinetParams
-    extends IBaseParams, Pick<AutoMovieArchetypeStorage.IParams, "travel"> {
-    /** Selects the four-drawer filing cabinet. */
+  /**
+   * Builds a filing cabinet, of four drawers where the author states no other
+   * count, whose drawers come out by `travel`.
+   */
+  export interface IFilingCabinetParams extends IBaseParams {
+    /** Selects the filing cabinet. */
     kind: "filingCabinet";
   }
 

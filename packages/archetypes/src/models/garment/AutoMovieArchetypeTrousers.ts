@@ -76,13 +76,23 @@ export namespace AutoMovieArchetypeTrousers {
     readonly hem: number;
   }
 
+  /** The pairs of pockets, each named by its mouths. */
+  export interface IPockets {
+    /** Slanted mouths from the waistband to the side of the full seat. */
+    readonly front: boolean;
+    /** Level mouths behind the seat. */
+    readonly back: boolean;
+  }
+
   export interface IParams {
+    /** Pockets a hand can go into. */
+    readonly pockets: IPockets;
     /**
-     * Areal density in kg/m². Defaults to unit density.
+     * Areal density of the cloth in kg/m².
      *
      * @exclusiveMinimum 0
      */
-    readonly density?: number;
+    readonly density: number;
     /** Skin arcs at the supported waist. */
     readonly waist: string | IQuarters;
     /** Signed addition to each sewn waist arc. */
@@ -111,6 +121,19 @@ export namespace AutoMovieArchetypeTrousers {
     readonly band: number;
     /** Waist to full seat, between band and fork. */
     readonly depth: number;
+    /**
+     * Length of the skin down the side from the waist to the full seat. The outseam is
+     * as long there. Absent: the side's corner of the waist stands above the centre's by
+     * the block's average share of `depth`.
+     */
+    readonly side?: number;
+    /**
+     * Teeth or buttons of a fly that opens the straight upper part of the front's centre
+     * seam, as shares of the way up from the bend of the crotch to the waist, between 0
+     * and 1, each above the last. The dressing fastens them as `fly.0`, `fly.1` and so on,
+     * and the waist above them as `fly.waist`. Absent: the seam is sewn up to the waist.
+     */
+    readonly fly?: readonly number[];
     readonly left: ILeg;
     readonly right: ILeg;
     readonly allowance: IAllowance;
@@ -135,10 +158,14 @@ export namespace AutoMovieArchetypeTrousers {
   /**
    * Declare the trousers, each quarter from its own arcs.
    *
-   * The fork reaches as far as the crotch arcs ask, while the waist tilts with
-   * it. The back takes more of the leg's girth than the front, and both of its
+   * The forks go round the eased thigh, the waist tilts until the centre seams are as
+   * long as the crotch arcs, and the side stands as high as its own skin is long. The back takes more of the leg's girth than the front, and both of its
    * seams are as long as the front's. A dart adds its intake to the cut waist, so
    * the sewn waist keeps the arcs.
+   *
+   * Hands find the sites `waistbandFront`, `hemLeft`, `hemRight` and the pockets
+   * `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
+   * `pocketBackRight`.
    *
    * @param params The wearer's measures with the trousers' signed ease.
    * @returns The four quarters, darts and seam constraints for the cut.

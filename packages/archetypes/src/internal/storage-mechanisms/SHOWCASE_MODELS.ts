@@ -2,16 +2,16 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
 
 /**
- * Recorded Econoco Full Vision length and mass pairs in SI units.
- * The 48 inch model weighs 170 pounds and the 70 inch model weighs
- * 190 pounds. The 48 inch entry is the seedless default.
+ * Showcases by length and mass.
  *
- * @see https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf
+ * @reference Econoco, Showcases and Counters brochure, 2025, Full Vision cases,
+ *   https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf:
+ *   the length and the weight of both models.
  */
 export const SHOWCASE_MODELS: Readonly<
   Record<
-    AutoMovieArchetypeShowcase.Model,
-    Readonly<Record<AutoMovieArchetypeShowcase.Dimension, number>>
+    Exclude<AutoMovieArchetypeShowcase.Model, "specimen">,
+    Readonly<Record<"length" | "mass", number>>
   >
 > = {
   "PW/SC482": {

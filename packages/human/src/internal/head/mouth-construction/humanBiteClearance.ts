@@ -1,13 +1,12 @@
 import { AutoMovieGeometryPhysics, type AutoMovieGeometryPhysicsGjkTypes } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
-import { HUMAN_CROWN_SAMPLES } from "./HUMAN_CROWN_SAMPLES";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
-import { humanToothCrownRows } from "./humanToothCrownRows";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
@@ -91,62 +90,9 @@ interface IBoundedSolid {
   readonly maxZ: number;
 }
 
-const CROWN_ANGLES: Float64Array = Float64Array.from(
-  { length: HUMAN_CROWN_SAMPLES },
-  (_: unknown, i: number): number => (2 * Math.PI * i) / HUMAN_CROWN_SAMPLES,
-);
-
-const CROWN_COS: Float64Array = Float64Array.from(
-  { length: HUMAN_CROWN_SAMPLES },
-  (_: unknown, i: number): number => Math.cos(CROWN_ANGLES[i]!),
-);
-
-const CROWN_SIN: Float64Array = Float64Array.from(
-  { length: HUMAN_CROWN_SAMPLES },
-  (_: unknown, i: number): number => Math.sin(CROWN_ANGLES[i]!),
-);
-
-const CROWN_COS_ABS: Float64Array = Float64Array.from(
-  { length: HUMAN_CROWN_SAMPLES },
-  (_: unknown, i: number): number => Math.abs(CROWN_COS[i]!),
-);
-
-const CROWN_SIN_ABS: Float64Array = Float64Array.from(
-  { length: HUMAN_CROWN_SAMPLES },
-  (_: unknown, i: number): number => Math.abs(CROWN_SIN[i]!),
-);
-
-/**
- * Exact closed-form radial distance of a rational quadratic conic quarter with
- * axis-aligned tangents, half-extents `(a, b)`, and rational weight
- * `weight = rho / (1 - rho)` along a ray with direction cosines `(c, s) >= 0`.
- *
- * Solving `s * x(t) = c * y(t)` in `u = t / (1 - t) >= 0` reduces directly to
- * `u^2 + 2 * weight * (1 - k) * u - k = 0` with `k = (s * a) / (c * b)`.
- */
-function conicQuarterRadius(
-  a: number,
-  b: number,
-  weight: number,
-  c: number,
-  s: number,
-): number {
-  if (s === 0) return a;
-  if (c === 0) return b;
-  const k: number = (s * a) / (c * b);
-  const halfB: number = weight * (k - 1);
-  const u: number = halfB + Math.sqrt(halfB * halfB + k);
-  const denom: number = 1 + 2 * weight * u + u * u;
-  const x: number = (a * (1 + 2 * weight * u)) / denom;
-  const y: number = (b * (2 * weight * u + u * u)) / denom;
-  return Math.hypot(x, y);
-}
-
-/** Sample the conic crowns at the same angular resolution as their lofts. */
+/** Bound the crown by the readings of its sketches and its tip. */
 function hull(tooth: IAutoMovieHumanToothPlacement): IBoundedSolid {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
-  const w: number = crown.shoulder;
-  const weight: number = w / (1 - w);
   const points: IAutoMovieVector3[] = [];
   const shiftedPoints: IAutoMovieVector3[] = [];
   let minX: number = Infinity;
@@ -155,22 +101,8 @@ function hull(tooth: IAutoMovieHumanToothPlacement): IBoundedSolid {
   let maxY: number = -Infinity;
   let minZ: number = Infinity;
   let maxZ: number = -Infinity;
-  const nx: number = tooth.neck[0];
-  const ny: number = tooth.neck[1];
-  const nz: number = tooth.neck[2];
-  const ax: number = crown.axis[0];
-  const ay: number = crown.axis[1];
-  const az: number = crown.axis[2];
-  const ux: number = crown.u[0];
-  const uy: number = crown.u[1];
-  const uz: number = crown.u[2];
-  const vx: number = crown.v[0];
-  const vy: number = crown.v[1];
-  const vz: number = crown.v[2];
-  function append(height: number, u: number, v: number): void {
-    const x: number = (nx + height * ax + u * ux + v * vx) / 1000;
-    const y: number = (ny + height * ay + u * uy + v * vy) / 1000;
-    const z: number = (nz + height * az + u * uz + v * vz) / 1000;
+  function append(place: AutoMovieVector3Tuple): void {
+    const [x, y, z] = [place[0] / 1000, place[1] / 1000, place[2] / 1000];
     if (x < minX) minX = x;
     if (x > maxX) maxX = x;
     if (y < minY) minY = y;
@@ -180,27 +112,9 @@ function hull(tooth: IAutoMovieHumanToothPlacement): IBoundedSolid {
     points.push({ x, y, z });
     shiftedPoints.push({ x, y, z });
   }
-  append(tooth.crown.height, 0, 0);
-  const rows: [number, number, number, number][] = humanToothCrownRows(
-    crown,
-    tooth.crown.height,
-  );
-  for (let ri: number = 0; ri < rows.length; ++ri) {
-    const [height, half, labial, lingual]: [number, number, number, number] =
-      rows[ri]!;
-    for (let i: number = 0; i < HUMAN_CROWN_SAMPLES; ++i) {
-      const cosI: number = CROWN_COS[i]!;
-      const sinI: number = CROWN_SIN[i]!;
-      const radius: number = conicQuarterRadius(
-        half,
-        sinI >= 0 ? labial : lingual,
-        weight,
-        CROWN_COS_ABS[i]!,
-        CROWN_SIN_ABS[i]!,
-      );
-      append(height, radius * cosI, radius * sinI);
-    }
-  }
+  append(crown.tip);
+  for (const { above, outline } of crown.rows)
+    for (const reading of outline) append(crown.at(above, reading));
   return {
     solid: { points, radius: HUMAN_MOUTH_CLOSED / 1000 },
     shiftedPoints,

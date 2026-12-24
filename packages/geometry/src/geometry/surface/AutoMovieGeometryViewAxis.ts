@@ -1,12 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
-  IAutoMovieViewAxis,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineViewAxis";
+import type { IAutoMovieLoftSectionFrame } from "../loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
 
 /**
  * Source section planes of the view-to-section operator

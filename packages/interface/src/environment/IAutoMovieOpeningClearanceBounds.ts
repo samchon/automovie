@@ -7,6 +7,10 @@ import type { IAutoMovieOpeningClearance } from "./IAutoMovieOpeningClearance";
  * `AutoMovieCoreBuiltEnvironment.openingSweepEnvelope` gives, shares at
  * least one point with the piece's world box. The boxes can meet where the
  * leaf itself never passes, so the finding is a prompt to inspect.
+ *
+ * @todo Waits for the engine's one joint family with couplings between
+ *   coordinates. Then those joints replace this type, and a named state is a
+ *   set of joint values.
  */
 export interface IAutoMovieOpeningClearanceBounds
   extends IAutoMovieOpeningClearance.IBase {

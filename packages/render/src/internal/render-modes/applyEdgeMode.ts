@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
@@ -82,6 +83,8 @@ export function applyEdgeMode(
     for (const mesh of collectSceneMeshes(scene)) {
       const shell: RenderModeMesh = mesh.clone(false);
       shell.name = EDGE_SHELL_NAME;
+      // A shell of a morph region is drawn beside its part and is not the part.
+      delete shell.userData.automovieMorphRegion;
       shell.material = materialOf(mesh, edgeWidth);
       shells.push({ mesh, shell });
       mesh.parent!.add(shell);
@@ -92,6 +95,9 @@ export function applyEdgeMode(
   }
   return {
     mode: "outline",
+    effects:
+      AutoMovieRenderInspectionEffect.MATERIAL |
+      AutoMovieRenderInspectionEffect.ADDED,
     semantic: null,
     update: (): void => {
       for (const { mesh, shell } of shells) followEdgeShell(mesh, shell);

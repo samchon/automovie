@@ -1,0 +1,32 @@
+import type { IAutoMovieResolvedPart } from "@automovie/interface";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { carryingFrame } from "./carryingFrame";
+import { wholeBody } from "./wholeBody";
+
+type IUnknown = IAutoMovieResolvedPart.IUnknown;
+
+/**
+ * Add to what a statement reads the bodies that hold those in it, since a held root moves
+ * with every joint of its holder.
+ */
+export function heldReads(
+  { staging, pieces }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "pieces">,
+  unknowns: readonly IUnknown[],
+): readonly IUnknown[] {
+  const reads: IUnknown[] = [...unknowns];
+  const seen: Set<number> = new Set();
+  const open: number[] = unknowns.filter(({ root }): boolean => root).map(({ body }): number => body);
+  for (let body: number | undefined = open.pop(); body !== undefined; body = open.pop()) {
+    if (seen.has(body)) continue;
+    seen.add(body);
+    for (const { body: held, holder } of pieces) {
+      if (held !== body || holder < 0) continue;
+      const carrier: number = carryingFrame(staging, holder, body)?.body ?? -1;
+      if (carrier < 0 || seen.has(carrier)) continue;
+      reads.push(wholeBody(staging, carrier));
+      open.push(carrier);
+    }
+  }
+  return reads;
+}

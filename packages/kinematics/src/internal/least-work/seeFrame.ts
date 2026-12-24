@@ -1,0 +1,65 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStatement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import type { IPlaceState } from "./IPlaceState";
+import { poseStatement } from "./poseStatement";
+
+const OPEN = { type: "bounded" } as const;
+
+/**
+ * See one frame of a statement from another one at a second, or say what is missing.
+ *
+ * The same service answers that reads the statement itself, so both mean the same place. It
+ * is asked for all six numbers without a bound on any.
+ */
+export function seeFrame(
+  props: AutoMovieKinematicsBaseChecking.IProps,
+  number: number,
+  frames: readonly [from: IAutoMovieResolvedFrame, to: IAutoMovieResolvedFrame],
+  second: number,
+  side: AutoMovieCompilerSide,
+): IPlaceState | string {
+  const stood = poseStatement(props, number, second, side);
+  if (typeof stood === "string") return stood;
+  const { staging, schedule } = props;
+  const one: IAutoMovieResolvedStatement = staging.statements[number]!;
+  const { location, from, to } = one;
+  const asked: IAutoMovieResolvedStatement = {
+    ...one, frames, bodies: new Int32Array(0), sets: [], statements: new Int32Array(0), moments: Int32Array.of(from, to), coordinates: [],
+    statement: {
+      type: "goal", id: "seen", location, when: { type: "moment", at: { type: "instant", id: "seen" } },
+      aim: {
+        type: "frame", in: { type: "world" }, frame: { type: "world" },
+        hold: { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      },
+    },
+  };
+  const measured = AutoMovieKinematicsStatementMeasuring.measure({
+    staging: { ...staging, statements: [...staging.statements, asked] }, statement: staging.statements.length, ...stood, second, side,
+    seconds: schedule.seconds, ways: [], moved: [], solids: null, bases: null, unknowns: [],
+  });
+  if (!measured.success) return measured.errors[0]!.reason;
+  const { rows, drift } = measured.value;
+  if (drift === null) return "How fast the bodies move is not known.";
+
+  const { leftJacobian, turnOfVector } = AutoMovieGeometryRotationVectorOperations;
+  const [x, y, z] = [3, 4, 5].map((row: number): number => rows[row]!.value * AutoMovieGeometryMath.radians(1));
+  const turn: Float64Array = new Float64Array(4);
+  turnOfVector(x!, y!, z!, turn, 0);
+  // The turning speed is what the change of the rotation vector says after its Jacobian.
+  const speeds: Float64Array = new Float64Array(9);
+  leftJacobian(x!, y!, z!, speeds, 0);
+  const about = (axis: number): number => speeds[3 * axis]! * drift[3]! + speeds[3 * axis + 1]! * drift[4]! + speeds[3 * axis + 2]! * drift[5]!;
+  const vector = (of: (axis: number) => number): IAutoMovieVector3 => ({ x: of(0), y: of(1), z: of(2) });
+  return {
+    at: { position: vector((axis: number): number => rows[axis]!.value), rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! } },
+    velocity: { linear: vector((axis: number): number => drift[axis]!), angular: vector(about) },
+  };
+}

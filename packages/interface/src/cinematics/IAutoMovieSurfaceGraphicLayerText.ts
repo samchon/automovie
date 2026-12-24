@@ -20,6 +20,15 @@ export interface IAutoMovieSurfaceGraphicLayerText
   font?: string;
 
   /**
+   * Largest distance in metres between a glyph's outline and the chords drawn
+   * for it. A layer with a `font` states it and is refused without it; the
+   * system UI font has no outline here and ignores it.
+   *
+   * @exclusiveMinimum 0
+   */
+  tolerance?: number;
+
+  /**
    * The text to set; nonempty.
    *
    * @minLength 1

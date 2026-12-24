@@ -52,7 +52,27 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
     );
   });
 
-  test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+  test("lists every kind's own producer, which builds what the selector builds", (): void => {
+    assert.deepEqual(Object.keys(AutoMovieArchetypeInstrument.PRODUCERS), [...AutoMovieArchetypeInstrument.KINDS]);
+    const { uprightPiano, guitar, violin, sideDrum, bugle } = AutoMovieArchetypeInstrument.PRODUCERS;
+    const location = { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 58, column: 24 } as const;
+    assert.deepEqual(
+      inspectArchetypeKindSelection(
+        AutoMovieArchetypeInstrument.KINDS,
+        (kind, seed) => AutoMovieArchetypeInstrument.create({ location, ...INSTRUMENT_INPUTS[kind] }, seed),
+        {
+          uprightPiano: (seed) => uprightPiano({ location, ...INSTRUMENT_INPUTS.uprightPiano }, seed),
+          guitar: (seed) => guitar({ location, ...INSTRUMENT_INPUTS.guitar }, seed),
+          violin: (seed) => violin({ location, ...INSTRUMENT_INPUTS.violin }, seed),
+          sideDrum: (seed) => sideDrum({ location, ...INSTRUMENT_INPUTS.sideDrum }, seed),
+          bugle: (seed) => bugle({ location, ...INSTRUMENT_INPUTS.bugle }, seed),
+        },
+      ),
+      [],
+    );
+  });
+
+  test("refuses every kind's banded dimension beyond what it admits, naming it", (): void => {
     assert.deepEqual(
       inspectArchetypeKindRefusals(AutoMovieArchetypeInstrument.BANDS, (kind, dimensions) =>
         AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 52, column: 9 }, ...INSTRUMENT_INPUTS[kind], ...dimensions }, 1),
@@ -125,10 +145,12 @@ describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {
   ));
   const reader = requireArchetypeFixture(fixtureCompiler.model.prepare(cymbal, { tables: ["extent"], sites: [] }));
 
-  test("mounts a 16-inch crash plate on the mast's top of a tripod standing on the floor", (): void => {
+  test("mounts a 16-inch crash plate on the felt of a tripod's mast standing on the floor", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "x", ["plate"]).size - 16 * INCH) <= 1e-9);
-    // The plate's height is a scenic setting no source states; the mast carries it.
-    assert.ok(Math.abs(archetypeExtent(reader, "y", ["plate"]).low - archetypeExtent(reader, "y", ["mast"]).high) <= 1e-12);
+    // The plate's height is a scenic setting no source states; the mast carries it on its felt.
+    const felt = archetypeExtent(reader, "y", ["felt"]);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["plate"]).low - felt.high) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["mast"]).high - felt.low) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "y").low) <= 1e-12);
     assert.equal(cymbal.model.id, "crash");
   });
@@ -161,11 +183,11 @@ describe("AutoMovieArchetypeInstrument.createDrumstick", (): void => {
     assert.ok(Math.abs(stick.model.properties!.mass - 0.05) <= 1e-12);
   });
 
-  test("lands the bead's +Z tangent point, held at a grip offset by the same amount", (): void => {
+  test("lands the bead's +Z tangent point, held round the shaft's own axis", (): void => {
     const face = stick.model.affordances.find(({ id }) => id === "face")!.frame.translation;
     const grip = stick.model.affordances.find(({ id }) => id === "grip")!.frame.translation;
     assert.ok(Math.abs(face.z - archetypeExtent(reader, "z", ["bead"]).high) <= 1e-12);
-    assert.ok(Math.abs(grip.z - face.z) <= 1e-12);
+    assert.ok(Math.abs(grip.x) <= 1e-12 && Math.abs(grip.z) <= 1e-12);
     assert.ok(grip.y < face.y);
   });
 

@@ -2,6 +2,9 @@ import type { IAutoMovieProductionRoomTone } from "../scene/IAutoMovieProduction
 import type { IAutoMovieDialogueSpeakerBinding } from "../timeline/IAutoMovieDialogueSpeakerBinding";
 import type { IAutoMovieProductionSoundCue } from "./IAutoMovieProductionSoundCue";
 import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundPlan";
+import type { IAutoMovieSoundLayout } from "./IAutoMovieSoundLayout";
+import type { IAutoMovieSoundPlace } from "./IAutoMovieSoundPlace";
+import type { IAutoMovieSoundRoom } from "./IAutoMovieSoundRoom";
 
 /**
  * A film's adopted sound: its spoken lines with their receipts, its cues, the
@@ -13,6 +16,10 @@ import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundP
  * and cue ids are each unique within the film, because the report, ducking and
  * the viseme join key on them. A film that declares a sound list declares no
  * `delivery.audio.path`: the render refuses both.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
  */
 export interface IAutoMovieFilmSound {
   /**
@@ -42,6 +49,18 @@ export interface IAutoMovieFilmSound {
    * music at its cue gain.
    */
   scoreDucking?: IAutoMovieProductionSoundPlan["scoreDucking"];
+
+  /**
+   * Where the loudspeakers stand that the film is mixed for, one channel for
+   * each. Omitted: a stereo pair.
+   */
+  layout?: IAutoMovieSoundLayout;
+
+  /**
+   * The rooms in which the film's sounds reverberate. Omitted: every sound is
+   * dry, unless its recording carries a room.
+   */
+  rooms?: readonly IAutoMovieSoundRoom[];
 }
 
 /** Members of a film's sound list. */
@@ -68,6 +87,14 @@ export namespace IAutoMovieFilmSound {
     speaker?: string;
 
     /**
+     * The level of the acted voice in decibels above conversation; negative for
+     * a quieter one. The jaw opens further in the visemes of a louder voice. It
+     * leaves the recording's own level in the mix unchanged. Omitted: 0,
+     * conversation.
+     */
+    volume?: number;
+
+    /**
      * Film-global start frame, a nonnegative safe integer.
      *
      * @type int64
@@ -84,6 +111,37 @@ export namespace IAutoMovieFilmSound {
      * `IAutoMovieProductionTtsReceipt`.
      */
     receipt: string;
+
+    /**
+     * Seconds in which the line rises from silence at its start, against a click.
+     *
+     * @minimum 0
+     * @default 0.005
+     */
+    fadeInSeconds?: number;
+
+    /**
+     * Seconds in which the line falls to silence at its end.
+     *
+     * @minimum 0
+     * @default 0.005
+     */
+    fadeOutSeconds?: number;
+
+    /**
+     * Where the sound lies in the picture. Omitted: every full-range loudspeaker
+     * plays it alike, as for a voice or music without a place.
+     */
+    place?: IAutoMovieSoundPlace;
+
+    /**
+     * Id of the room in `rooms` whose reverberation the sound takes. Its level
+     * follows from the distance at which the sound has its own level,
+     * `place.referenceMeters`, and 1 m without one.
+     *
+     * Omitted: none, since a recording may already carry the room it was made in.
+     */
+    room?: string;
   }
 
   /**
@@ -124,5 +182,20 @@ export namespace IAutoMovieFilmSound {
 
     /** Mixing bus the cue plays on, the sound plan cue's bus. */
     bus: IAutoMovieProductionSoundCue["bus"];
+
+    /**
+     * Where the sound lies in the picture. Omitted: every full-range loudspeaker
+     * plays it alike, as for a voice or music without a place.
+     */
+    place?: IAutoMovieSoundPlace;
+
+    /**
+     * Id of the room in `rooms` whose reverberation the sound takes. Its level
+     * follows from the distance at which the sound has its own level,
+     * `place.referenceMeters`, and 1 m without one.
+     *
+     * Omitted: none, since a recording may already carry the room it was made in.
+     */
+    room?: string;
   }
 }

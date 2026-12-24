@@ -2,11 +2,10 @@
  * A contact point declared by another prop's model, accepted by `on-support`,
  * `attached` and `suspended` relations.
  *
- * The cited prop must differ from the citing one and be declared once, and
- * the affordance must be `stack-top` for support, `socket` for attachment or
- * `hook` for suspension. A measurable `stack-top` face receives finite
- * bearing probes; a missing extent, unusable area or edge-on face can leave
- * contact unmeasured. Contact relations may not cycle. The anchor composes
+ * The cited prop must differ from the citing one and be declared once.
+ * Its affordance may be of any kind. A rest is measured on the affordance's
+ * `extent`, else on its `width` by `depth`, else on the line of its `length`
+ * lifted by its `radius`, else on its point; an edge-on face stays unmeasured. Contact relations may not cycle. The anchor composes
  * the affordance and staged-piece frames, with the common TRS/shear limits,
  * even when the host declares no placement claims of its own.
  */

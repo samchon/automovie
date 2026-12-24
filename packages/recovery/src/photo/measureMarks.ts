@@ -4,17 +4,18 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { measurePhotoMarks } from "../internal/human-photo/measurePhotoMarks";
+import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
 import type { IPhotoMarks } from "./IPhotoMarks";
 
 /**
- * Convert confirmed marks to metric or relative readings. Incomplete reference
- * pairs are refused in view order. Incomplete spans, unknown edges and
- * clothing envelopes never supply anatomical widths.
+ * Convert a person's confirmed marks to metric or relative readings. Incomplete
+ * reference pairs are refused in view order. Incomplete spans, unknown edges and
+ * clothing envelopes never supply anatomical widths. `measureSubject` does the
+ * same for any other subject.
  */
 export function measureMarks(
   views: readonly IPhotoMarks[],
   stature?: number,
 ): IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission, null> {
-  return measurePhotoMarks(views, stature);
+  return measureRecoveryHumanPhoto(views, stature);
 }

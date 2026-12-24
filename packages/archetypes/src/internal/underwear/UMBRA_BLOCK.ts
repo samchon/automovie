@@ -1,18 +1,9 @@
 /**
- * The proportions of FreeSewing's briefs, the defaults of its options:
+ * What a cut leaves of the proportions of FreeSewing's briefs, the defaults of its options:
  * `designs/umbra/src/base.mjs` 656-789 of freesewing/freesewing `8a8de5a271`
  * (MIT), https://github.com/freesewing/freesewing.
  */
 export const UMBRA_BLOCK = {
-  /** What is left of a width and a height once the cloth stretches (61-63). */
-  scale: { x: 1 / 1.15, y: 1 / 1.05 },
-
-  /** Waistband level, from the seat to the hips (`rise`). */
-  rise: 0.75,
-
-  /** Width of the crotch at its narrowest, of the cross seam (`gussetWidth`). */
-  gusset: 0.12,
-
   /** Crotch seam, from the narrowest level to the back leg (`splitPosition`). */
   split: 0.11,
 
@@ -31,8 +22,8 @@ export const UMBRA_BLOCK = {
     back: { fall: -0.025, shape: 0.8 },
   },
 
-  /** The front leg's handles (249-252, `frontExposure` in 333-336). */
-  front: { side: 1 / 3, gusset: 0.7 },
+  /** The front leg's handle at the side (249-252). */
+  front: { side: 1 / 3 },
 
   /** The back leg. */
   back: {
@@ -46,13 +37,9 @@ export const UMBRA_BLOCK = {
     full: { x: 0.7, y: 0.3 },
 
     /**
-     * The middle drawn, weighed between the plain curve and full coverage, with
-     * its direction and its handles, at 15 % exposure (307-321, `backExposure`).
+     * The leg's direction in degrees and its handles, of the seat's width, at full
+     * coverage and on the plain curve. `backExposure` weighs the two (307-321).
      */
-    middle: {
-      plain: 2 * 0.15,
-      turn: 2 * 0.35 * 160,
-      handle: 2 * (0.15 * 0.1 + 0.35 * 0.5),
-    },
+    middle: { turn: 160, handle: { full: 0.5, plain: 0.1 } },
   },
 } as const;

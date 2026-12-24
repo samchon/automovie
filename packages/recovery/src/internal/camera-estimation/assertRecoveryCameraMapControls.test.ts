@@ -17,12 +17,12 @@ describe("assertRecoveryCameraMapControls", (): void => {
 
   test("admits each policy boundary that stays inside its interval", (): void => {
     const admitted: readonly Partial<IAutoMovieRecoveryCameraMapPolicy>[] = [
-      { minimumResectionInliers: 6 },
+      { minimumResectionInliers: 4 },
       { minimumResectionInlierFraction: 1 },
       { samplingSeed: 0 },
       { samplingSeed: 0xffffffff },
       { maximumDltNullRatio: 0 },
-      { minimumPointParallaxDegrees: 89.999 },
+      { minimumPointParallaxRadians: 1.5707 },
     ];
     for (const change of admitted)
       assert.ok(assertRecoveryCameraMapControls({ ...policy, ...change }, budget).success, JSON.stringify(change));
@@ -31,9 +31,9 @@ describe("assertRecoveryCameraMapControls", (): void => {
   test("refuses each policy value outside its interval", (): void => {
     const refused: readonly Partial<IAutoMovieRecoveryCameraMapPolicy>[] = [
       { maximumReprojectionErrorPx: 0 },
-      { minimumPointParallaxDegrees: 0 },
-      { minimumPointParallaxDegrees: 90 },
-      { minimumResectionInliers: 5 },
+      { minimumPointParallaxRadians: 0 },
+      { minimumPointParallaxRadians: Math.PI / 2 },
+      { minimumResectionInliers: 3 },
       { minimumResectionInlierFraction: 0 },
       { minimumResectionInlierFraction: 1.5 },
       { samplingConfidence: 0 },
@@ -43,7 +43,6 @@ describe("assertRecoveryCameraMapControls", (): void => {
       { minimumDesignSingularRatio: 1 },
       { maximumDltNullRatio: -0.1 },
       { maximumDltNullRatio: 1 },
-      { maximumRotationProjectionError: 0 },
       { lossScalePx: 0 },
     ];
     for (const change of refused)
@@ -51,7 +50,7 @@ describe("assertRecoveryCameraMapControls", (): void => {
   });
 
   test("refuses a nonpositive limit and a minimum above the resection cap", (): void => {
-    for (const limit of Object.keys(budget) as (keyof IAutoMovieRecoveryCameraMapBudget)[])
+    for (const limit of [...Object.keys(budget), "maxLinearEntries", "maxResidentLinearEntries"] as (keyof IAutoMovieRecoveryCameraMapBudget)[])
       assertRecoveryAdmissionFailure(assertRecoveryCameraMapControls(policy, { ...budget, [limit]: 0 }), /invalid map budget/u, limit);
     assert.ok(assertRecoveryCameraMapControls(policy, { ...budget, minimumResectionTrials: budget.maxResectionTrials }).success);
     assertRecoveryAdmissionFailure(assertRecoveryCameraMapControls(policy, { ...budget, minimumResectionTrials: budget.maxResectionTrials + 1 }),

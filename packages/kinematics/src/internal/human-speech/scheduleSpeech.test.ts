@@ -163,6 +163,14 @@ describe("spoken lines on the schedule", () => {
       .some(([, kind, path]) => kind === "reference" && path.endsWith("at")));
   });
 
+  test("lets a speaker without a place in the scene time an action by a word", () => {
+    const timing = placed([act("a", "nod", { at: cue("intro", "word", { performer: "narrator", index: 1 }) })],
+      [track("narrator", "intro", 1)]);
+    // The second word starts at frame 52 of a line that begins at frame 40, at 20 frames per second.
+    assert.ok(nclose(starts(timing).nod!, 1.6, 1e-12));
+    assert.deepEqual(timing.speech!.map(({ performer, start, end }) => [performer, start, end]), [["narrator", 1, 2]]);
+  });
+
   test("refuses lines one voice cannot speak and starts without a time", () => {
     function first(...input: Parameters<typeof schedule>): readonly [string, string, string] {
       return refused(...input)[0]!;

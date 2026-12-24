@@ -6,6 +6,10 @@ import type { IAutoMovieMotionLeggedTimingBinding } from "./IAutoMovieMotionLegg
  *
  * A fitted movement sharing this clock must bind its support to the same
  * declaration, including the owner scope.
+ *
+ * @todo Waits for the engine's one evaluator with typed inputs, outputs and
+ *   declared dependencies. Then ordinary channels of that evaluator replace
+ *   this type.
  */
 export interface IAutoMovieMotionLeggedTimingModel
   extends IAutoMovieMotionLeggedTimingBinding.ICourse {

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -20,6 +21,9 @@ import { placeEquineBeside } from "./placeEquineBeside";
 import { placeEquineFlank } from "./placeEquineFlank";
 import { placeEquineMouth } from "./placeEquineMouth";
 import { placeEquineRump } from "./placeEquineRump";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 
 /**
  * The driving harness: breast collar and neck strap, driving saddle with tugs,
@@ -39,8 +43,11 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
   const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 } as const;
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   // From the head's middle to the strap that lies on its side.
-  const beside: number = body.head.radius * d.withersHeight + radius;
+  const beside = sum(measureQuadruped(body.head.radius, d.withersHeight), radius);
   const last: number = segments - 1;
+  const { blinker: blinkerThickness, neckStrap, girth } = d.fit.harness;
+  /** The collar's facets below the neck strap on each side, at least one. */
+  const below: number = Math.max(1, Math.round(segments * neckStrap));
   const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
   const collar: IAutoMovieModelAnchor = {
     part: "leftForeHumerus",
@@ -52,34 +59,36 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
     ...UPRIGHT,
   };
   /**
-   * The girth's end: 60 degrees round the barrel from its side, above the
-   * barrel's middle. The section's angle runs from its `+X`, the equid's left,
+   * The girth's end, its stated angle round the barrel up from its widest
+   * point. The section's angle runs from its `+X`, the equid's left,
    * toward its local `+Z`, which points down; the girth's plane gives the place
    * along the trunk.
    */
   const billet = (sign: number): IAutoMovieModelAnchor => ({
     part: "trunk",
-    station: { at: 0.5, angle: sign > 0 ? -60 : -120 },
+    station: { at: 0.5, angle: sign > 0 ? -girth : girth - 180 },
   });
   const sides = EQUINE_HARNESS_SIDES.map(([side, sign]) => {
     const left: boolean = sign > 0;
     /** A width out to this side. */
     const out = (x: number): number =>
       sign * x;
+    /** Beside the head on this side. */
+    const aside = scaled(sign, beside);
     const toward = { x: sign, y: 0, z: 0 };
     /** A curved strap's end on this side, for one that begins on the left. */
     const endOf = (id: string): IAutoMovieModelAnchor => ({
       part: { path: [id], feature: left ? 0 : last },
       align: { y: left ? "min" : "max" },
     });
-    const bars: IBarRow[] = [
+    const bars: IAutoMovieModelDeclaration.IBind<IBarRow, string>[] = [
       {
-        // From 60 degrees round the collar, over the neck ahead of the withers.
+        // From its share of the collar, over the neck ahead of the withers.
         id: `neck-strap-${side}`,
         ...strap,
         radius,
         from: {
-          part: { path: ["collar"], feature: left ? segments / 3 - 1 : segments - segments / 3 },
+          part: { path: ["collar"], feature: left ? below - 1 : segments - below },
           align: { y: left ? "max" : "min" },
         },
         to: {
@@ -93,13 +102,13 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
         ...strap,
         radius,
         from: { ...poll, offset: { y: beside } },
-        to: { ...poll, offset: { x: out(beside) } },
+        to: { ...poll, offset: { x: aside } },
       },
       {
         id: `cheek-${side}`,
         ...strap,
         radius,
-        from: { ...poll, offset: { x: out(beside) } },
+        from: { ...poll, offset: { x: aside } },
         to: { part: `bit-${side}` },
       },
     ];
@@ -156,8 +165,11 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
       id: string,
       size: number,
       look: typeof strap | typeof metal,
-      parent: IAutoMovieModelAnchor,
-    ): { part: IAutoMovieModelElement; connection: IAutoMovieModelConnection } => ({
+      parent: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>,
+    ): {
+      part: IAutoMovieModelElement;
+      connection: IAutoMovieModelDeclaration.IBind<IAutoMovieModelConnection, string>;
+    } => ({
       part: { id, ...look, shape: { type: "sphere", radius: size } },
       connection: { parent, child: { part: id } },
     });
@@ -184,12 +196,12 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
         EQUINE_HARNESS_ENDS.bit[side],
         ring,
         metal,
-        placeEquineMouth(d, out(beside)),
+        placeEquineMouth(d, aside),
       ),
     ];
     return {
       parts: [
-        ...declareBars(bars),
+        ...declareBars<string>(bars),
         ...straps,
         ...balls.map(({ part }) => part),
         {
@@ -197,7 +209,7 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
           ...strap,
           shape: {
             type: "box",
-            width: 0.01,
+            width: blinkerThickness,
             height: blinker.height,
             depth: blinker.length,
           },

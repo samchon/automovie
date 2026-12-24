@@ -1,0 +1,180 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanHairShade } from "./IHumanHairShade";
+import type { IHumanHairStrands } from "./IHumanHairStrands";
+import { coarsenHumanHairGrid } from "./coarsenHumanHairGrid";
+import { easeHumanHair } from "./easeHumanHair";
+
+/**
+ * Bake how much light reaches every point of a cut through the hair over it.
+ *
+ * Ported from `densityGrid` in Humanoit's src/hair-studio/locks/optics.js and
+ * `bakeStrandLight` in its strand-light.js at 7c9c898 (MIT). Each hair leaves
+ * its length in a grid of 5 mm cells. A cone from every point outward and up
+ * then sums the hair it crosses at five widening distances. The slope of the
+ * same grid tilts the light at the edge of a lock.
+ *
+ * The source reads the grid in a shader for lights that move. Here the sky's
+ * part is baked, because an asset carries it to every renderer. The skin under
+ * the hair reads the same grid by `strandVisibility` in that repository's
+ * strand-shadow.js at ab8ca9cf. As there, the cones widen on skin that
+ * faces down, across which the hanging hair turns.
+ *
+ * @param strands Hair of the cut.
+ * @param centre Middle of the head, figure metres.
+ */
+export function shadeHumanHair(
+  strands: IHumanHairStrands,
+  centre: AutoMovieVector3Tuple,
+): IHumanHairShade {
+  const { positions, points, count, radii }: IHumanHairStrands = strands;
+  const low: number[] = [Infinity, Infinity, Infinity];
+  const high: number[] = [-Infinity, -Infinity, -Infinity];
+  for (let i: number = 0; i < positions.length; ++i) {
+    low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
+    high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
+  }
+  const cell: number = Math.max(
+    0.005, Math.max(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!) / 96,
+  );
+  const [w, h, l]: number[] = low.map((from: number, k: number): number =>
+    Math.ceil((high[k]! - from) / cell) + 4);
+  const [ox, oy, oz]: number[] = low.map((from: number): number => from - cell);
+  const plane: number = w! * h!;
+  const data: Float32Array = new Float32Array(plane * l!);
+  const scale: number = 1 / cell;
+  // The source's 20,000 hairs carry this width of shadow each.
+  const extinction: number = 0.000055 * 20_000 / count;
+  // A hair takes light in proportion to its width, less toward its tip as there.
+  let roots: number = 0;
+  for (let i: number = 0; i < count; ++i) roots += radii[points * i]! / count;
+  for (let i: number = 0; i < count; ++i)
+    for (let k: number = 1; k < points; ++k) {
+      const at: number = 3 * (points * i + k);
+      const x: number = (positions[at - 3]! - ox!) * scale;
+      const y: number = (positions[at - 2]! - oy!) * scale;
+      const z: number = (positions[at - 1]! - oz!) * scale;
+      const dx: number = (positions[at]! - ox!) * scale - x;
+      const dy: number = (positions[at + 1]! - oy!) * scale - y;
+      const dz: number = (positions[at + 2]! - oz!) * scale - z;
+      const share: number = extinction * (radii[points * i + k - 1]! + radii[points * i + k]!) / (2 * roots);
+      const length: number = Math.hypot(dx, dy, dz);
+      const steps: number = Math.ceil(length);
+      const amount: number = length * share * scale / steps;
+      for (let s: number = 0; s < steps; ++s) {
+        const t: number = (s + 0.5) / steps;
+        const a: number = x + t * dx;
+        const b: number = y + t * dy;
+        const c: number = z + t * dz;
+        const base: number = Math.floor(a) + w! * Math.floor(b) + plane * Math.floor(c);
+        const u: number = a - Math.floor(a);
+        const v: number = b - Math.floor(b);
+        const f: number = c - Math.floor(c);
+        for (let corner: number = 0; corner < 8; ++corner)
+          data[base + (corner & 1) + (corner & 2 ? w! : 0) + (corner & 4 ? plane : 0)]! += amount *
+            (corner & 1 ? u : 1 - u) * (corner & 2 ? v : 1 - v) * (corner & 4 ? f : 1 - f);
+      }
+    }
+
+  function sample(x: number, y: number, z: number): number {
+    if (x <= 0 || y <= 0 || z <= 0 || x >= w! - 1 || y >= h! - 1 || z >= l! - 1) return 0;
+    const base: number = Math.floor(x) + w! * Math.floor(y) + plane * Math.floor(z);
+    const u: number = x - Math.floor(x);
+    const v: number = y - Math.floor(y);
+    const f: number = z - Math.floor(z);
+    const near: number = (1 - v) * (data[base]! * (1 - u) + data[base + 1]! * u) +
+      v * (data[base + w!]! * (1 - u) + data[base + w! + 1]! * u);
+    const far: number = (1 - v) * (data[base + plane]! * (1 - u) + data[base + plane + 1]! * u) +
+      v * (data[base + plane + w!]! * (1 - u) + data[base + plane + w! + 1]! * u);
+    return near * (1 - f) + far * f;
+  }
+
+  const sky: Float32Array = new Float32Array(count * points);
+  const tilts: Float32Array = new Float32Array(3 * count * points);
+  for (let i: number = 0; i < sky.length; ++i) {
+    const px: number = positions[3 * i]!;
+    const py: number = positions[3 * i + 1]!;
+    const pz: number = positions[3 * i + 2]!;
+    const x: number = (px - ox!) * scale;
+    const y: number = (py - oy!) * scale;
+    const z: number = (pz - oz!) * scale;
+    const rx: number = px - centre[0];
+    const ry: number = Math.max(0, py - centre[1]);
+    const rz: number = pz - centre[2];
+    const up: number = ry + 0.55 * Math.hypot(rx, ry, rz) + 1e-7;
+    const norm: number = Math.hypot(rx, up, rz);
+    const dx: number = rx / norm;
+    const dy: number = up / norm;
+    const dz: number = rz / norm;
+    let depth: number = 0;
+    for (let ring: number = 0; ring < CONE.length; ring += 2) {
+      const reach: number = CONE[ring + 1]!;
+      depth += CONE[ring]! * sample(x + reach * dx, y + reach * dy, z + reach * dz);
+    }
+    sky[i] = Math.exp(-1.9 * STRENGTH * depth);
+    tilts[3 * i] = sample(x - 1, y, z) - sample(x + 1, y, z);
+    tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
+    tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
+  }
+
+  const wide: ReturnType<typeof coarsenHumanHairGrid> = coarsenHumanHairGrid(
+    data.map((depth: number): number => Math.min(FULL, depth)), [w!, h!, l!],
+  );
+
+  /** `strandVisibility` of the source, its light from the sky alone. */
+  function reach(point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number {
+    const step: number = Math.min(1, 0.0062 * scale);
+    const [nx, ny, nz]: AutoMovieVector3Tuple = normal;
+    const size: number = Math.hypot(nx, ny + 0.82, nz) || 1;
+    const x: number = (point[0] - ox!) * scale + 0.20 * step * nx;
+    const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
+    const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
+    // Below the jaw and the back of the head.
+    const spread: number = SPREAD * step * easeHumanHair(0.08, 0.60, -ny);
+    let depth: number = 1.7 * wide(
+      x + 3.5 * step * nx / size, y + 3.5 * step * (ny + 0.82) / size, z + 3.5 * step * nz / size,
+      3.5 * spread,
+    );
+    for (let ring: number = 0; ring < SKIN.length; ring += 2) {
+      const far: number = SKIN[ring + 1]!;
+      const away: number = far * step;
+      depth += SKIN[ring]! * wide(x + away * nx, y + away * ny, z + away * nz, far * spread);
+    }
+    // Light also comes in from the side, and the source lets four tenths through
+    // whatever lies over the skin. Skin between hairs on every side has none.
+    const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5 ? [0, nz, -ny] : [-nz, 0, nx];
+    const flat: number = Math.hypot(ax, ay, az);
+    let least: number = Infinity;
+    for (let turn: number = 0; turn < 8; ++turn) {
+      const c: number = Math.cos(turn * Math.PI / 4) / flat;
+      const s: number = Math.sin(turn * Math.PI / 4) / flat;
+      const dx: number = 0.5 * nx + 0.866 * (c * ax + s * (ny * az - nz * ay));
+      const dy: number = 0.5 * ny + 0.866 * (c * ay + s * (nz * ax - nx * az));
+      const dz: number = 0.5 * nz + 0.866 * (c * az + s * (nx * ay - ny * ax));
+      let side: number = 0;
+      for (let ring: number = 0; ring < SKIN.length; ring += 2) {
+        const away: number = SKIN[ring + 1]! * step;
+        side += SKIN[ring]! * wide(x + away * dx, y + away * dy, z + away * dz, 0);
+      }
+      least = Math.min(least, side);
+    }
+    return 0.4 * Math.exp(-2.9 * step * least) + 0.6 * Math.exp(-2.9 * step * depth);
+  }
+
+  return { sky, tilts, reach };
+}
+
+/** Weight and distance in steps of each sample over the skin, straight out of it. */
+const SKIN: readonly number[] = [1.46, 0.8, 2.4, 2.55, 2.75, 5.3];
+
+/** Greatest depth of a cell that the source's texture of eight bits holds. */
+const FULL: number = 2;
+
+/** Breadth of the source's cone over its length. */
+const SPREAD: number = 0.7;
+
+/** Weight and distance in cells of each ring of the cone. */
+const CONE: readonly number[] = [0.56, 0.32, 1, 1.12, 1.38, 2.35, 1.84, 3.9, 2.25, 6];
+
+/** Default depth of the source's shadow. */
+const STRENGTH: number = 0.65;

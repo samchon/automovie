@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieGeometryError,
-  IAutoMoviePolarSector,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineViewConic";
+import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
+import type { IAutoMovieViewConic } from "../loft/IAutoMovieViewConic";
 
 /**
  * Four rational conics with convex rational cubic G2 end approximations.

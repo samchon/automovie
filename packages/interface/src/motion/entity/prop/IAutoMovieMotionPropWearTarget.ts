@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
 
-/** A binding to a scene point, such as a chair's back. */
+/**
+ * A binding to a scene point, such as a chair's back.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
+ */
 export interface IAutoMovieMotionPropWearTarget
   extends IAutoMovieMotionPropWear.ISlack {
   /** Discriminant of a binding to a scene target. */

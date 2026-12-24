@@ -3,13 +3,13 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieNaturalCubicSpline,
   IAutoMovieResult,
-  IAutoMovieViewHermite,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { lowerFactor } from "./lowerFactor";
+import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 /** Admit normalized source jets and an optional scalar hull bound. */
 export function create(

@@ -140,18 +140,18 @@ test("other referenced views fix the scale of an envelope across stature edits",
   assert.ok(result.success);
   const first = result.value[0]!;
   assert.equal(first.scale, "stature");
-  assert.equal(first.statureSource, "measured");
+  assert.equal(first.scaleSource, "measured");
   assert.equal(first.upperBound, 50);
   assert.equal(first.residual, 2);
   assert.equal(first.rowResidual, 0);
   const supplied = compareMarks(views, model, 1664);
   assert.ok(supplied.success);
-  assert.equal(supplied.value[0]!.statureSource, "provided");
+  assert.equal(supplied.value[0]!.scaleSource, "provided");
   assert.equal(supplied.value[0]!.residual, 0);
   const relative = compareMarks([profile], model);
   assert.ok(relative.success);
   assert.equal(relative.value[0]!.scale, "relative");
-  assert.equal(relative.value[0]!.statureSource, undefined);
+  assert.equal(relative.value[0]!.scaleSource, undefined);
 });
 
 test("incomplete spans remain absent and invalid rows or scales cannot qualify a fit", () => {

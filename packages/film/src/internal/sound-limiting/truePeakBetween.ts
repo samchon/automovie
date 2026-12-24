@@ -14,7 +14,7 @@ import { TRUE_PEAK_THREE_QUARTER_PHASE } from "./TRUE_PEAK_THREE_QUARTER_PHASE";
  * @param samples Samples holding the window.
  * @param start Index of `x[n − 11]`.
  * @param stride Distance between consecutive samples of the channel: 1 for a
- *   mono run, 2 for one channel of interleaved stereo.
+ *   mono run, the number of channels for one of them in interleaved samples.
  * @returns The largest absolute interpolant, a linear amplitude.
  */
 export function truePeakBetween(

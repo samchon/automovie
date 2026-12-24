@@ -3,8 +3,11 @@ import { describe, test } from "vitest";
 import type { IAutoMovieLightBase, IAutoMovieLightShadow } from "@automovie/interface";
 import * as THREE from "three";
 
+import { readLightKind } from "../light-kinds/readLightKind";
 import { buildLight } from "./buildLight";
+import { readShadowLightSource } from "./readShadowLightSource";
 import { applySceneLightState } from "./applySceneLightState";
+import { FittedSunShadow } from "./FittedSunShadow";
 
 const base: IAutoMovieLightBase = {
   id: "key",
@@ -42,8 +45,14 @@ describe("buildLight", (): void => {
       assert.ok(aim.distanceTo(new THREE.Vector3(Math.sin(turn), -Math.cos(turn), 0)) < 1e-12);
       assert.ok(sun.shadow.camera.projectionMatrix.equals(expected.projectionMatrix));
     }
+    // Without bounds its maps follow the camera, and it stands against its light.
     applySceneLightState(sun, { ...lamp, shadow });
     parent.updateMatrixWorld(true);
+    assert.ok(sun.shadow instanceof FittedSunShadow);
+    assert.ok(sun.getWorldPosition(new THREE.Vector3()).distanceTo(new THREE.Vector3(-Math.sin(-0.7), Math.cos(-0.7), 0)) < 1e-12);
+    applySceneLightState(sun, { ...lamp, castShadow: false, shadow });
+    parent.updateMatrixWorld(true);
+    assert.equal(sun.shadow instanceof FittedSunShadow, false);
     assert.deepEqual(sun.position.toArray(), [0, 3, 0]);
     assert.deepEqual([sun.shadow.camera.left, sun.shadow.camera.right], [-5, 5]);
     sun.dispose();
@@ -76,6 +85,20 @@ describe("buildLight", (): void => {
     assert.equal(sun.castShadow, false);
     assert.ok(sun instanceof THREE.DirectionalLight);
     assert.deepEqual(sun.shadow.mapSize.toArray(), [512, 512]);
+  });
+
+  test("lets a panel cast through a black point light at its centre, which is no light of its own", (): void => {
+    const panel: THREE.Light = buildLight({ ...base, type: "area", width: 2, height: 0.5, castShadow: true, shadow });
+    const [caster] = panel.children;
+    assert.ok(caster instanceof THREE.PointLight && caster.castShadow);
+    // three.js draws a map of its own for no area light.
+    assert.equal(panel.castShadow, false);
+    assert.deepEqual([caster.intensity, caster.color.getHex(), caster.shadow.mapSize.x], [0, 0, 1024]);
+    assert.equal(readLightKind(caster), null);
+    assert.deepEqual(readShadowLightSource("panel", panel), { id: "panel", type: "area", castShadow: true });
+    applySceneLightState(panel, { ...base, type: "area", width: 2, height: 0.5 });
+    assert.equal(caster.castShadow, false);
+    assert.equal(panel.children.length, 1);
   });
 
   test("builds a panel at its extent without a target and installs the area lookup tables once", (): void => {

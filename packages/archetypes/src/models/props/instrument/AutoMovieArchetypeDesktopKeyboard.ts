@@ -1,15 +1,20 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
 import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
 import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {
   /**
-   * A full-size desktop keyboard with a level key field and a marked home row.
+   * A desktop keyboard whose main key block, five level rows of an ANSI US
+   * layout, stands centred across the board.
    *
-   * The base rests centered at the origin with its typing edge toward `+Z`.
+   * The base rests centered at the origin with its typing edge toward `+Z`. Each
+   * key's cap stands in an opening of the board and presses down. The function
+   * row, the arrow keys and a numeric keypad are not modelled.
    *
-   * @param params The manufacturer's model and optional model identifier.
+   * @param params A manufacturer's model or the author's own sizes, the margin,
+   *   the build and an optional model identifier.
    * @param seed The seed used to select a model when omitted.
    * @returns A model declaration with the selected keyboard layout.
    */
@@ -48,18 +53,66 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
+   * - Each other key (`AutoMovieArchetypeKeyboard.NamedKey`): that key's cap.
+   * - `aPress`, `digit1Press`, `enterPress` and so on
+   *   (`AutoMovieArchetypeKeyboard.Press`): the joint that presses the key; the
+   *   key's site goes down with it.
    */
-  export type Affordance = "homeRow" | "keys" | AutoMovieArchetypeKeyboard.Key;
+  export type Affordance =
+    | "homeRow"
+    | "keys"
+    | AutoMovieArchetypeKeyboard.Key
+    | AutoMovieArchetypeKeyboard.NamedKey
+    | AutoMovieArchetypeKeyboard.Press;
 
-  /** The constructor input. */
-  export interface IParams {
+  /** A maker's keyboard or one of the author's own sizes. */
+  export type IParams = IPublishedParams | ISpecimenParams;
+
+  /** A manufacturer's keyboard. */
+  export interface IPublishedParams extends ICommonParams {
+    sizes?: "published";
+
+    /** The manufacturer model, selected with the seed when omitted. */
+    model?: Model;
+  }
+
+  /** A keyboard of the author's own sizes, metres and kilograms. */
+  export interface ISpecimenParams
+    extends ICommonParams,
+      Record<"width" | "depth" | "height" | "mass", number> {
+    sizes: "specimen";
+  }
+
+  /** What every keyboard takes. */
+  export interface ICommonParams {
     location: IAutoMovieCompilerLocation;
     /** Front and side key field inset in metres. */
     margin: number;
     /** The identifier the scene uses. */
     id?: string;
 
-    /** The manufacturer model, selected with the seed when omitted. */
-    model?: Model;
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a keyboard is made, in shares of its height unless stated. */
+  export interface IBuild {
+    /** The plate under the keys. */
+    floor: number;
+
+    /** How far the caps stand over the board. */
+    proud: number;
+
+    /**
+     * A key's stroke. The caps leave half a stroke of room over the floor below
+     * it, so a floor and a stroke too thick for the height are refused.
+     */
+    press: number;
+
+    /** The gap between two caps, of the key pitch. */
+    gap: number;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = DESKTOP_KEYBOARD_BUILD;
 }

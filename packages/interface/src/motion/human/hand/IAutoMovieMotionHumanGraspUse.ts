@@ -1,6 +1,5 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanActionContext } from "../action/IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanGraspUseLegacyRegion } from "./IAutoMovieMotionHumanGraspUseLegacyRegion";
 import type { IAutoMovieMotionHumanGraspUsePlace } from "./IAutoMovieMotionHumanGraspUsePlace";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
@@ -14,17 +13,18 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * So a grasp taken for a use must also hold in one more key pose of the grasp's
  * choice: the tool presented ahead of the shoulder on
  * the line of its use.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanGraspUse {
   /**
-   * A place as authored: tagged, the bare words `ahead` or `mouth`, or an
-   * untagged region record.
+   * A place as authored: tagged, or the bare words `ahead` or `mouth`.
    */
   export type PlaceInput =
     | IAutoMovieMotionHumanGraspUsePlace
     | "ahead"
-    | "mouth"
-    | IAutoMovieMotionHumanGraspUseLegacyRegion;
+    | "mouth";
 
   /** The use a tool is taken up for. */
   export interface IUse {

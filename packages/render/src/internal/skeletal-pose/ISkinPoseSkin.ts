@@ -1,34 +1,28 @@
 import type * as THREE from "three";
 
+import type { ISkinRest } from "../scene-assembly/ISkinRest";
+import type { ISkinInfluences } from "./ISkinInfluences";
+
 /**
- * The skin attributes a cached pose read, their versions, and the joint slots
- * some vertex weights.
+ * The influences a cached pose blends, with the attributes, the texture and
+ * the versions they were read from.
  */
-export interface ISkinPoseSkin {
-  /** The joint index attribute (slots 0..3). */
-  readonly indices: THREE.BufferAttribute;
+export interface ISkinPoseSkin extends ISkinInfluences {
+  /** The joint index attribute. */
+  readonly skinIndex: THREE.BufferAttribute;
 
   /** Its version when read. */
-  readonly indicesVersion: number;
+  readonly skinIndexVersion: number;
 
-  /** The joint weight attribute (slots 0..3). */
-  readonly weights: THREE.BufferAttribute;
+  /** The joint weight attribute. */
+  readonly skinWeight: THREE.BufferAttribute;
 
   /** Its version when read. */
-  readonly weightsVersion: number;
+  readonly skinWeightVersion: number;
 
-  /** Optional second joint index attribute (slots 4..7, glTF JOINTS_1). */
-  readonly indices1: THREE.BufferAttribute | null;
+  /** The influences beyond the attributes, if there are any. */
+  readonly rest: ISkinRest | undefined;
 
-  /** Its version when read, or -1 when absent. */
-  readonly indices1Version: number;
-
-  /** Optional second joint weight attribute (slots 4..7, glTF WEIGHTS_1). */
-  readonly weights1: THREE.BufferAttribute | null;
-
-  /** Its version when read, or -1 when absent. */
-  readonly weights1Version: number;
-
-  /** The weighted joint slots, ascending. */
-  readonly used: Int32Array;
+  /** The version of their texture when read, or -1 when absent. */
+  readonly restVersion: number;
 }

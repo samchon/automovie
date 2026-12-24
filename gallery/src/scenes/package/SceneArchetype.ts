@@ -8,6 +8,8 @@ import type {
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { fittedBone } from "./fittedBone";
+import { wornSurface } from "./wornSurface";
 
 /**
  * Builds the archetype a composition places, from `@automovie/archetypes`
@@ -92,10 +94,12 @@ export namespace SceneArchetype {
 
   /**
    * The archetype of a placed object as a take draws it: a fitted piece built
-   * to the measure the take records for its wearer (`ITake.IFigure.measure`).
+   * to the measure the take records for its wearer (`ITake.IFigure.measure`),
+   * over the pieces listed before it on the same bone.
    *
    * @param object The placed object.
    * @param figures The take's figures.
+   * @param objects Every placed object, in the composition's order.
    * @returns The model its producer builds.
    * @throws {Error} When the model cannot be built, or the take records no
    *   measure for a fitted piece's wearer.
@@ -103,18 +107,20 @@ export namespace SceneArchetype {
   export function drawn(
     object: IPlaygroundComposition.IObject,
     figures: readonly IMeasuredArchetype[],
+    objects: readonly IPlaygroundComposition.IObject[],
     compiler?: AutoMovieCompiler,
   ): Model {
-    return model(
-      object,
-      fits(object)
-        ? figures.find(
-            (figure): boolean =>
-              figure.subject === object.worn.subject,
-          )?.measure
-        : undefined,
-      compiler,
-    );
+    if (!fits(object)) return model(object, undefined, compiler);
+    const { subject } = object.worn;
+    const bone = fittedBone(object, object.worn).value;
+    let measure: Readonly<IAutoMovieBodyMeasure> | undefined =
+      figures.find((figure): boolean => figure.subject === subject)?.measure;
+    for (const beneath of objects) {
+      if (beneath.subject === object.subject || measure === undefined) break;
+      if (!fits(beneath) || beneath.worn.subject !== subject || fittedBone(beneath, beneath.worn).value !== bone) continue;
+      measure = wornSurface(measure, model(beneath, measure, compiler).dimensions);
+    }
+    return model(object, measure, compiler);
   }
 
   interface IFittedCostume {

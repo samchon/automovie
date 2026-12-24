@@ -10,5 +10,11 @@ export const SWITCH_UNITS: Readonly<
   size: "m",
   width: "m",
   travel: "m",
+  tilt: "degrees",
+  faceDepth: "m",
+  plateDepth: "m",
+  margin: "m",
   mass: "kg",
+  tiltLean: "degrees",
+  tiltDip: "m",
 };

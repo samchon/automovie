@@ -1,26 +1,21 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { authoredDraw } from "../device-parts/authoredDraw";
 import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 import { declareLoadingTower } from "./declareLoadingTower";
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
 
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-  minimum: number = 0,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
+/** Authored: the running gear of a tower whose author states no measure of it. */
+const WHEEL_LAWS = {
+  wheelbase: scaled<Dimension>(0.5, quantity("depth")),
+  hubRadius: scaled<Dimension>(0.24, quantity("wheelRadius")),
+  hubReach: scaled<Dimension>(0.3, quantity("wheelWidth")),
+} as const;
 
 /** Declare a fictional timber loading tower. */
 export function createLoadingTowerArchetype(
@@ -30,32 +25,36 @@ export function createLoadingTowerArchetype(
   AutoMovieArchetypeLoadingTower.Affordance,
   Dimension
 > {
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.width !== undefined) fixed.width = params.width;
-  if (params.depth !== undefined) fixed.depth = params.depth;
-  if (params.platformHeight !== undefined)
-    fixed.platformHeight = params.platformHeight;
-  if (params.gangwayDepth !== undefined)
-    fixed.gangwayDepth = params.gangwayDepth;
-  if (params.mass !== undefined) fixed.mass = params.mass;
-  return declareLoadingTower(params.location, params.id, {
-    family: "loading tower",
-    units: LOADING_TOWER_UNITS,
-    seed,
-    fixed,
-    limits: {
-      width: positiveLimit("m", "Author-supplied loading tower width", 0.24),
-      depth: positiveLimit("m", "Author-supplied loading tower depth"),
-      platformHeight: positiveLimit(
-        "m",
-        "Author-supplied loading tower platform height above boarding",
-        0.35,
-      ),
-      gangwayDepth: positiveLimit(
-        "m",
-        "Author-supplied loading tower gangway depth",
-      ),
-      mass: positiveLimit("kg", "Author-supplied loading tower mass"),
-    },
-  });
+  const { location, id, ...fixed } = params;
+  return declareLoadingTower(
+    location,
+    id,
+    authoredDraw<Dimension>("loading tower", LOADING_TOWER_UNITS, fixed, seed, [
+      {
+        terms: { wheelRadius: 1, hubRadius: -1 },
+        minimum: 0,
+        reason: "The hub is no wider than its wheel.",
+      },
+      {
+        terms: { width: 1, thickness: -2, doorWidth: -1 },
+        minimum: 0,
+        reason: "The doorway opens between the side walls.",
+      },
+      {
+        terms: { platformHeight: 1, boardingHeight: -1, thickness: -1 },
+        minimum: 0,
+        reason: "The platform lies over the boarding floor.",
+      },
+      {
+        terms: { boardingHeight: 1, thickness: -1 },
+        minimum: 0,
+        reason: "The boarding floor lies above the ground.",
+      },
+      {
+        terms: { wheelbase: 1, wheelRadius: -2 },
+        minimum: 0,
+        reason: "The wheels of one side stand apart.",
+      },
+    ], undefined, openLaws<Dimension>(params, WHEEL_LAWS)),
+  );
 }

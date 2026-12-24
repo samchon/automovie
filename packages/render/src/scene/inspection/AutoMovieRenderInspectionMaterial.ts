@@ -1,10 +1,8 @@
-import type {
-  AutoMovieInspectionShade,
-  IAutoMovieInspectionColorAssignment,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionColorAssignment } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { colorInspectionObjects } from "../../internal/diagnostic-overlays/colorInspectionObjects";
+import type { IAutoMovieRenderPass } from "../viewer/IAutoMovieRenderPass";
 
 /** Public operations for Auto Movie Render Inspection Material. */
 export namespace AutoMovieRenderInspectionMaterial {
@@ -26,17 +24,19 @@ export namespace AutoMovieRenderInspectionMaterial {
   export interface IColorObjectsProps {
     /** Drawn meshes and their inspection paths. */
     meshes: readonly IColorObjectsMesh[];
-    /** Shade currently used to draw the picture. */
-    shade: AutoMovieInspectionShade;
+    /** Id of the pass the picture is drawn in. */
+    shade: string;
+    /** The passes the subject adds; none when absent. */
+    passes?: readonly IAutoMovieRenderPass[];
     /** Request colour assignments, last matching entry taking precedence. */
     color: readonly IAutoMovieInspectionColorAssignment[];
   }
   /**
    * Shade each mesh a request colour pattern matches and return the call that
-   * gives each mesh its own material back. The last matching entry wins. Beauty
-   * uses an unlit colour; clay uses the colour lit as clay. Both preserve
-   * skinning, morphing, formation cycles and dual-quaternion skin. Other shades
-   * encode quantities, so a colour match throws rather than hiding that data.
+   * gives each mesh its own material back. The last matching entry wins. The
+   * pass makes the material, which keeps skinning, morphing, formation cycles
+   * and dual-quaternion skin. A pass whose colours encode a quantity makes none,
+   * so a colour match throws rather than hiding that data.
    */
   export function colorObjects(
     props: AutoMovieRenderInspectionMaterial.IColorObjectsProps,

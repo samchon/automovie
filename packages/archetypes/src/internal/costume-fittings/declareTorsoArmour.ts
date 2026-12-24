@@ -1,10 +1,21 @@
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
-import { ARMOUR_TORSO_COVER } from "./ARMOUR_TORSO_COVER";
 import type { IArmourShell } from "./IArmourShell";
 
-/** Front, back and sides leave the neck and arms open. */
-export function declareTorsoArmour(mail: boolean, fitted: boolean): IArmourShell {
-  const { neck, shoulder, arm, spread } = ARMOUR_TORSO_COVER;
+/**
+ * Front, back and sides leave the neck and arms open. A cuirass's breast swings
+ * from the edge of the left side, and a mail shirt has no opening.
+ *
+ * @todo No band bends closed and no sheet of links yields. Once a joint can be
+ *   held by a strap, straps close the breast to the back at the shoulders and
+ *   the right side; once cloth bears links, a sheet replaces the mail panels.
+ */
+export function declareTorsoArmour(
+  mail: boolean,
+  fitted: boolean,
+  build: AutoMovieArchetypeArmour.IBuild,
+): IArmourShell {
+  const { neck, shoulder, arm, spread } = build.torso;
   const share = (of: IArmourShell.Length, factor: number): IArmourShell.Length =>
     ({ operator: "*", left: factor, right: of });
   const height = { dimension: "height" } as const;
@@ -93,5 +104,16 @@ export function declareTorsoArmour(mail: boolean, fitted: boolean): IArmourShell
         }),
       ),
     ],
+    joints: mail
+      ? undefined
+      : [
+          {
+            id: "open",
+            kind: "hinge",
+            at: { part: "left", align: { x: "max", z: "max" } },
+            travel: build.opening.cuirass,
+            carries: ["front", "front-left-shoulder", "front-right-shoulder"],
+          },
+        ],
   };
 }

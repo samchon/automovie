@@ -1,8 +1,9 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { planarCross } from "../planar-intersection/planarCross";
-import { PLANAR_EPSILON } from "./PLANAR_EPSILON";
+import { flatDoubledArea } from "../planar-area/flatDoubledArea";
+import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
+import { planarRounding } from "../planar-area/planarRounding";
+import { planarSide } from "../planar-outline/planarSide";
 import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
 
 /**
@@ -10,28 +11,31 @@ import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
  * corner doubling back along its edge, or a self-crossing; null when simple.
  */
 export function planarRingFailure(
-  ring: readonly IAutoMoviePlanarPoint[],
+  ring: readonly IAutoMovieVector2[],
   label: string,
 ): string | null {
   if (ring.length < 3) return `${label} needs at least three points`;
   const size: number = ring.length;
+  const rounding: number = planarRounding(ring, "x", "y");
   for (let index: number = 0; index < size; ++index) {
-    const point: IAutoMoviePlanarPoint = ring[index]!;
-    const next: IAutoMoviePlanarPoint = ring[(index + 1) % size]!;
-    if (Math.hypot(next.x - point.x, next.y - point.y) <= PLANAR_EPSILON)
+    const point: IAutoMovieVector2 = ring[index]!;
+    const next: IAutoMovieVector2 = ring[(index + 1) % size]!;
+    if (Math.hypot(next.x - point.x, next.y - point.y) <= rounding)
       return `${label}[${index}] repeats the point beside it`;
   }
   // Preserve the established procedural diagnostic order: an area-free ring
   // is rejected before topology is classified. A nonzero-area self-crossing
   // ring still reaches the explicit crossing diagnosis below.
-  if (Math.abs(measurePlanarArea(ring)) <= PLANAR_EPSILON)
+  if (
+    Math.abs(measureDoubledPlanarArea(ring)) <= flatDoubledArea(ring, "x", "y")
+  )
     return `${label} encloses no area`;
   for (let index: number = 0; index < size; ++index) {
-    const previous: IAutoMoviePlanarPoint = ring[(index + size - 1) % size]!;
-    const point: IAutoMoviePlanarPoint = ring[index]!;
-    const next: IAutoMoviePlanarPoint = ring[(index + 1) % size]!;
+    const previous: IAutoMovieVector2 = ring[(index + size - 1) % size]!;
+    const point: IAutoMovieVector2 = ring[index]!;
+    const next: IAutoMovieVector2 = ring[(index + 1) % size]!;
     if (
-      Math.abs(planarCross(previous, point, next)) <= PLANAR_EPSILON &&
+      planarSide(previous, point, next) === 0 &&
       (point.x - previous.x) * (next.x - point.x) +
         (point.y - previous.y) * (next.y - point.y) <
         0

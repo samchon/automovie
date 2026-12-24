@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieQuarters,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
 
 import { bare } from "./bare";
 import { diagonals } from "./diagonals";
 import { length } from "./length";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import type { IAutoMovieQuarters } from "../../../geometry/construction/IAutoMovieQuarters";
 
 /** Prepare the source section and its diagonal and girth observations. */
 export function of(

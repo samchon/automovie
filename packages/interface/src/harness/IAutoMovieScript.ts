@@ -6,12 +6,9 @@ import type { IAutoMovieScriptNode } from "./IAutoMovieScriptNode";
  * The script: the plan every later stage works from, naming who appears and the
  * ordered beats each shot realizes.
  *
- * Stages join on cast-node and beat ids, refusing repeated keys before lookup.
- * performShot defaults shot identity to shot:<beat>, while an explicit shotId
- * overrides it. The historical production script store refuses blank headers,
- * no beats, invalid/repeated cast or beat ids, case-colliding beat ids and
- * invalid optional trees; these structural checks do not grade the screenplay's
- * prose or automatically build one shot per beat.
+ * Stages join on cast-node and beat ids, so no id repeats, also without regard
+ * to case. The structure neither grades the screenplay's prose nor builds one
+ * shot per beat by itself.
  */
 export interface IAutoMovieScript {
   /**

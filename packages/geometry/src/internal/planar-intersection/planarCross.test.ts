@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { planarCross } from "./planarCross";
 
-const p = (x: number, y: number): IAutoMoviePlanarPoint => ({ x, y });
+const p = (x: number, y: number): IAutoMovieVector2 => ({ x, y });
 
 describe("planarCross", () => {
   test("gives twice the signed area of the triangle and zero for collinear points", () => {

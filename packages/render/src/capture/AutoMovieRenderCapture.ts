@@ -22,11 +22,15 @@ import type {
   IAutoMovieRunCaptureProps,
   IAutoMovieRunVideoCaptureProps,
 } from "@automovie/interface";
+import type * as THREE from "three";
 
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
 import { compareRounds as compareRoundsInternal } from "../internal/capture-host/compareRounds";
 import { compareWorldRoots as compareWorldRootsInternal } from "../internal/capture-host/compareWorldRoots";
+import { formatCaptureAddress } from "../internal/capture-host/formatCaptureAddress";
+import { formatCapturePlanInspection } from "../internal/capture-host/formatCapturePlanInspection";
 import { formatCapturePlanRequest } from "../internal/capture-host/formatCapturePlanRequest";
+import { parseCaptureAddress } from "../internal/capture-host/parseCaptureAddress";
 import { parseCapturePlanRequest } from "../internal/capture-host/parseCapturePlanRequest";
 import { planCaptureArtifactUrl } from "../internal/capture-host/planCaptureArtifactUrl";
 import { planCaptureReviewFrames } from "../internal/capture-host/planCaptureReviewFrames";
@@ -34,6 +38,7 @@ import { planCaptureVideoFrames } from "../internal/capture-host/planCaptureVide
 import { planRenderCapture } from "../internal/capture-host/planRenderCapture";
 import { readCaptureArguments } from "../internal/capture-host/readCaptureArguments";
 import { readCapturePart } from "../internal/capture-host/readCapturePart";
+import { readPicturePoints as readPicturePointsInternal } from "../internal/capture-host/readPicturePoints";
 import { resolveCaptureCue } from "../internal/capture-host/resolveCaptureCue";
 import { run as runInternal } from "../internal/capture-host/run";
 import { runVideo as runVideoInternal } from "../internal/capture-host/runVideo";
@@ -122,10 +127,32 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
+   * Write a request as the query of an address, without a leading `?`. The
+   * grammar's own marks stay readable, and `parsePlanAddress` reads the text
+   * back to an equal request.
+   */
+  export function formatPlanAddress(
+    request: IAutoMovieCapturePlanRequest,
+  ): string {
+    return formatCaptureAddress(request);
+  }
+
+  /**
+   * Read a request from the query of an address, with or without its leading
+   * `?`, refusing what `parsePlanRequest` refuses.
+   */
+  export function parsePlanAddress(
+    text: string,
+  ): IAutoMovieCapturePlanRequest {
+    return parseCaptureAddress(text);
+  }
+
+  /**
    * Admit a capture request and assign its sheet cells before drawing.
    *
-   * Order cells by stage, selection, time, view and pass. Name times to the
-   * millisecond and refuse name collisions. Refuse unavailable views, unmatched
+   * Order cells by stage, selection, time, view and pass. Name a time
+   * by its frame, or by its exact second between frames, and refuse name
+   * collisions. Refuse unavailable views, unmatched
    * marks or sweeps, out-of-bounds times and invalid build-up stages.
    *
    * Hide absent parts at each stage. Stage colours affect beauty and clay.
@@ -166,25 +193,67 @@ export namespace AutoMovieRenderCapture {
     frameRate: readonly [number, number];
     /** First and last native indices, both included. */
     frames: readonly [number, number];
-    /** Keep every native frame in these inclusive decisive intervals. */
+    /**
+     * Keep every native frame in these inclusive decisive intervals: the frames
+     * beside a cut, a contact, a cue, and a change of light or material, which
+     * no movement shows.
+     */
     decisive?: readonly (readonly [number, number])[];
+    /**
+     * Longest time between two chosen frames, in seconds as a fraction. By
+     * default two seconds with {@link movement} and a tenth without it.
+     */
+    largestGap?: readonly [number, number];
+    /** Choose the frames by the way the drawn objects go on the picture. */
+    movement?: IReviewMovement;
+  }
+
+  /** What stands where on one picture, by an object's own name. */
+  export type IPicturePoints = ReadonlyMap<
+    string,
+    readonly (readonly [number, number])[]
+  >;
+
+  /** The movement a review must not miss. */
+  export interface IReviewMovement {
+    /**
+     * Points of each object on the picture of a native frame, in parts of the
+     * picture's height; {@link readPicturePoints} reads them from a placed
+     * scene. Asked in ascending order.
+     */
+    picture: (frame: number) => IPicturePoints;
+    /**
+     * Longest way of a point between two chosen frames, as a part of the
+     * picture's height; a fiftieth by default.
+     */
+    share?: number;
+    /** Most pictures wanted; the share is raised until the plan has no more. */
+    most?: number;
   }
 
   /** Native indices and planned cadence for the requested interval. */
   export interface INativeReviewFramePlan {
-    /** A source below ten frames per second cannot meet the review cadence. */
+    /** Whether the source has frames enough for a gap its caller stated. */
     type: "planned" | "source-rate-below-review";
     /** Endpoints and selected native indices in strictly ascending order. */
     frames: readonly number[];
     /** Largest gap in seconds as an exact fraction, or null for a single frame. */
     largestGap: readonly [number, number] | null;
+    /**
+     * The share of the picture's height the plan was made with, and the longest
+     * way of a point between two neighbouring native frames, which no choice of
+     * frames can divide.
+     */
+    movement?: { share: number; largestStep: number };
   }
 
   /**
-   * Choose native review frames at intervals of at most 0.1 seconds.
+   * Choose the native frames a review looks at.
    *
-   * Keep both endpoints and all decisive frames. A slower grid retains every
-   * sample and reports the cadence shortfall.
+   * Keep both endpoints and all decisive frames. With the movement of the
+   * picture given, choose the others so that nothing moves farther than a share
+   * of its height unseen; without it, at a constant gap. A stated gap shorter
+   * than one frame retains every sample and is reported.
    */
   export function planReviewFrames(
     props: AutoMovieRenderCapture.INativeReviewFramePlanProps,
@@ -193,16 +262,62 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
+   * Read where the drawn objects of a placed scene stand on the picture, for
+   * {@link IReviewMovement.picture}. Nothing is drawn.
+   *
+   * @param scene The scene at the frame's time, its matrices current.
+   * @param camera The camera at that time.
+   * @param aspect Width of the picture over its height.
+   */
+  export function readPicturePoints(
+    scene: THREE.Object3D,
+    camera: THREE.Camera,
+    aspect: number,
+  ): IPicturePoints {
+    return readPicturePointsInternal(scene, camera, aspect);
+  }
+
+  /**
    * Plan exact FFmpeg frame selection without constant-rate resampling.
    *
-   * Write 8-bit RGB stills as `s00000.png` and onward in ascending index order.
+   * Write stills of the stream's own depth under the file names the plan
+   * returns: 8 bits a sample, or 16 for a deeper stream. Write the plan's
+   * `script`, when it has one, before the run.
    * Default to the first video stream. With `presentation`, report each selected
    * frame's original PTS. Refuse an empty list or invalid frame or stream index.
    */
   export function planVideoFrames(
     props: IAutoMoviePlanVideoFramesProps,
-  ): string[] {
+  ): AutoMovieRenderCapture.IVideoFramesPlan {
     return planCaptureVideoFrames(props);
+  }
+
+  /** An FFmpeg extraction and the stills it writes. */
+  export interface IVideoFramesPlan {
+    /** The arguments FFmpeg runs with. */
+    arguments: string[];
+
+    /**
+     * File name of each distinct requested frame's still inside the folder, by
+     * native frame index in ascending order.
+     */
+    files: ReadonlyMap<number, string>;
+
+    /**
+     * The filter file the arguments name, to be written before FFmpeg runs and
+     * removed after. Absent when the filter is among the arguments.
+     */
+    script?: { path: string; text: string };
+  }
+
+  /**
+   * Write what a request inspects besides the pass of each still, as the keys
+   * of the inspection grammar.
+   */
+  export function formatPlanInspection(
+    request: IAutoMovieCapturePlanRequest,
+  ): [key: string, value: string][] {
+    return formatCapturePlanInspection(request);
   }
 
   /**
@@ -266,7 +381,8 @@ export namespace AutoMovieRenderCapture {
   /**
    * Require a ready page with the commissioned duration and frame rate.
    *
-   * The frame count must equal the integer product `durationSeconds * fps`.
+   * The frame count must be that of the encoded grid at the exact rate, where
+   * a shortened last interval has a frame of its own.
    *
    * @param host Values read from the capture page.
    * @param expected The commissioned duration and rate.

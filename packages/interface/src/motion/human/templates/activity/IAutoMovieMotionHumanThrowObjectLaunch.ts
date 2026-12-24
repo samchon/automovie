@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 
-/** A thrown object's flight as a catcher reads it. */
+/**
+ * A thrown object's flight as a catcher reads it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanThrowObjectLaunch {
   /** A launch: where and when the object leaves the hand and at what velocity. */
   export interface ILaunch {

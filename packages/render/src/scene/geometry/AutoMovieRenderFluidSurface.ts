@@ -15,12 +15,14 @@ import type { IAutoMovieRenderFluidSurfaceObject } from "./IAutoMovieRenderFluid
 /** Public operations for Auto Movie Render Fluid Surface. */
 export namespace AutoMovieRenderFluidSurface {
   /**
-   * Project one engine-derived spray sample into a point cloud.
+   * Project one engine-derived spray sample into drops.
    *
-   * Each update writes positions, sizes and age ratios directly into owned
-   * Float32 buffers and reuses compatible storage. For packed positions, the
-   * upload also finds the box centre for the point cloud's culling sphere.
-   * The point cloud borrows a supplied material and owns its default material.
+   * Each particle is one instance of a sphere at its position, with its
+   * declared size as the diameter, so guide passes, shadows and masks treat the
+   * drops as any other instanced mesh. The object borrows a supplied material
+   * and owns its default material. A supplied shader can read each drop's age
+   * ratio from the instanced attribute `aAge`, to fade or shrink it over its
+   * life.
    */
   export function buildSprayObject(
     props: IBuildFluidSprayObjectProps,
@@ -45,12 +47,12 @@ export namespace AutoMovieRenderFluidSurface {
     return buildFluidSurface(props);
   }
 
-  /** Inputs for projecting one spray sample into a point cloud. */
+  /** Inputs for projecting one spray sample into drops. */
   export interface IBuildSprayProps {
     /** The engine-derived spray sample with its bounded particles. */
     sample: IAutoMovieFluidSpraySample;
-    /** Point material; a default the object owns is created when absent. */
-    material?: THREE.PointsMaterial;
+    /** Drop material; a default the object owns is created when absent. */
+    material?: THREE.Material;
   }
 
   /** Inputs for projecting one free surface into a mesh. */

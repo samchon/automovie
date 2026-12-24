@@ -6,6 +6,7 @@ import type {
 
 import { STICK_BUILD_BANDS } from "../../../internal/sport-implements/STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "../../../internal/sport-implements/STICK_BUILD_UNITS";
+import { STICK_REFERENCE } from "../../../internal/sport-implements/STICK_REFERENCE";
 import { createStickArchetype } from "../../../internal/sport-implements/createStickArchetype";
 import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
@@ -57,27 +58,97 @@ export namespace AutoMovieArchetypeStick {
    * - `blade`: the striking face, its `+Y` out of it.
    * - `pocket`, `scoop`: the lacrosse ball's rest socket and the front edge of
    *   the head.
+   * - `lace0` to `lace11`: where a crosse's limp mesh is laced to its rim.
    */
-  export type Affordance = "grip" | "blade" | "pocket" | "scoop";
+  export type Affordance =
+    | "grip"
+    | "blade"
+    | "pocket"
+    | "scoop"
+    | `lace${number}`;
 
   /**
    * The free dimensions, metres unless stated:
    *
    * - `length`: from the striking end's bottom to the shaft's or handle's top.
    * - `head`: an ice hockey blade's height, a field hockey head's height, a
-   *   cricket bat blade's length.
-   * - `reach`: an ice hockey blade's length from the heel.
+   *   cricket bat blade's length, a crosse's head from scoop to throat.
+   * - `reach`: an ice hockey blade's length from the heel to the toe.
    * - `width`, `depth`: an ice hockey shaft's section, a field hockey stick's
-   *   diameter, a cricket bat blade's width and depth.
+   *   breadth and thickness at the head, a cricket bat blade's width and greatest
+   *   thickness, the inside width of a crosse's head and its shaft's diameter.
    * - `mass`: kilograms.
+   * - `bladeThickness`: an ice hockey blade's.
+   * - `curve`: how far an ice hockey blade's toe ends ahead of the line it leaves
+   *   the heel along.
+   * - `lie`: the angle between an ice hockey stick's blade and shaft, degrees. A
+   *   stick marked 5 has 135, and each number more has 2 less.
+   * - `neck`: how far an ice hockey stick's heel is moulded up the shaft.
+   * - `toeLength`: a field hockey head from the heel's side to the toe's.
+   * - `edge`: how thick a field hockey stick or a cricket bat stands at its sides.
+   * - `ridge`: the breadth of a field hockey stick's back or a cricket bat's
+   *   spine.
+   * - `handleDiameter`: a field hockey stick's or a cricket bat's.
+   * - `gripLength`: a field hockey stick's round handle, down from its top.
+   * - `swell`: how far over its toe a cricket bat is thickest.
+   * - `toeDepth`, `shoulderDepth`: a cricket bat's thickness at its toe and where
+   *   its shoulders begin.
+   * - `shoulder`: how far a cricket bat's shoulders draw in to the handle.
+   * - `camber`, `crown`: how far a cricket bat's face falls back at its sides, and
+   *   the breadth of its flat middle.
+   * - `bow`: how far a cricket bat's face lies behind its toe where it is thickest.
+   * - `rim`: the radius of a crosse's rim.
+   * - `string`: the radius of a crosse's strings.
+   * - `pocketDepth`: how far a crosse's pocket hangs behind its rim.
+   * - `ballDiameter`: the ball that a crosse carries.
+   * - what is {@link Derived} from them.
    */
   export type Dimension =
+    | Derived
     | "length"
     | "head"
     | "reach"
     | "width"
     | "depth"
-    | "mass";
+    | "mass"
+    | "bladeThickness"
+    | "curve"
+    | "lie"
+    | "neck"
+    | "toeLength"
+    | "edge"
+    | "ridge"
+    | "handleDiameter"
+    | "gripLength"
+    | "swell"
+    | "toeDepth"
+    | "shoulder"
+    | "shoulderDepth"
+    | "camber"
+    | "crown"
+    | "bow"
+    | "rim"
+    | "string"
+    | "pocketDepth"
+    | "ballDiameter";
+
+  /**
+   * What follows: how far an ice hockey stick's shaft leans, degrees; the widest
+   * way across a field hockey stick, which passes the Rules' ring; and how a
+   * crosse's strings run to its pocket and hold a ball over their meeting point.
+   */
+  export type Derived =
+    | "lean"
+    | "across"
+    | "gauge"
+    | "rimReach"
+    | "stringRun"
+    | "ballSeat";
+
+  /** What a free dimension is, by kind, where the author states none. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = STICK_REFERENCE;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -85,8 +156,8 @@ export namespace AutoMovieArchetypeStick {
   > = STICK_BUILD_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any free dimension stated in place of its
+   * reference or band.
    */
   export type IParams =
     | ({ kind: "iceHockey" } & AutoMovieArchetypeIceHockeyStick.IParams)
@@ -94,7 +165,9 @@ export namespace AutoMovieArchetypeStick {
     | ({ kind: "lacrosse" } & AutoMovieArchetypeLacrosseCrosse.IParams)
     | ({ kind: "cricketBat" } & AutoMovieArchetypeCricketBat.IParams);
 
-  export interface IMeasurements extends Partial<Record<Dimension, number>> {
+  /** The sizes an author may state, and the model's id. */
+  export interface IMeasurements
+    extends Partial<Record<Exclude<Dimension, Derived>, number>> {
     id?: string;
   }
 

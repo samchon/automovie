@@ -1,4 +1,4 @@
-import { importProductionCheckEntry } from "#production-check-entry";
+import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
 import { pathToFileURL } from "node:url";
 
 import { withProductionImports } from "./withProductionImports";

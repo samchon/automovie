@@ -1,11 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidFoot,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { SOLID_FOOT_STEPS } from "../../internal/solid-join/SOLID_FOOT_STEPS";
 import { solidFootOf } from "../../internal/solid-join/solidFootOf";
+import type { IAutoMovieSolidFoot } from "./IAutoMovieSolidFoot";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * A stationary surface foot of a world point, found locally by Newton on

@@ -103,4 +103,18 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
   assert.equal(Math.abs(signed), 30);
   assert.equal(section.winding, signed > 0 ? "ccw" : "cw");
   assert.equal(prepareGarmentSection({ ...wearer, indices: indices.slice(3) })(center).success, false);
+  // A second limb at the same level leaves the section round the centre as it was.
+  const both = {
+    joints: {},
+    positions: [...positions, ...positions.map((value, i) => i % 3 === 0 ? value + 10 : value)],
+    indices: [...indices.map((i) => i + 8), ...indices],
+  };
+  assert.deepEqual(prepareGarmentSection(both)(center), measured);
+  const beside = prepareGarmentSection(both)({ ...center, x: 10 });
+  assert.ok(beside.success);
+  assert.deepEqual(beside.value.points, section.points);
+  assert.equal(prepareGarmentSection(both)({ ...center, x: 5 }).success, false);
+  // Two shells round one centre leave the section undecided.
+  const nested = { ...both, positions: [...positions, ...positions.map((value, i) => i % 3 === 1 ? value : value / 2)] };
+  assert.equal(prepareGarmentSection(nested)(center).success, false);
 });

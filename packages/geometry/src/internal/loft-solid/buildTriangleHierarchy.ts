@@ -9,45 +9,96 @@ export function buildTriangleHierarchy(
     for (let a = 0; a < 3; ++a)
       centres[3 * k + a] = positions[3 * source[3 * k]! + a]!
         + positions[3 * source[3 * k + 1]! + a]! + positions[3 * source[3 * k + 2]! + a]!;
-  const order: number[] = Array.from({ length: count }, (_, k) => k);
-  const bounds: number[] = [];
-  const nodes: number[] = [];
+  const order: Int32Array = Int32Array.from({ length: count }, (_, k) => k);
+  // Every node but a leaf has two children, and a leaf keeps two triangles or
+  // more unless it is the only one.
+  const bounds: Float64Array = new Float64Array(6 * Math.max(1, count));
+  const nodes: Int32Array = new Int32Array(2 * Math.max(1, count));
+  let made: number = 0;
   function split(from: number, to: number): number {
-    const node: number = nodes.length / 2;
-    nodes.push(0, 0);
-    const box: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-    const middle: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-    for (let i = from; i < to; ++i)
-      for (let a = 0; a < 3; ++a) {
-        const c: number = centres[3 * order[i]! + a]!;
-        middle[a] = Math.min(middle[a]!, c);
-        middle[a + 3] = Math.max(middle[a + 3]!, c);
-        for (let k = 0; k < 3; ++k) {
-          const x: number = positions[3 * source[3 * order[i]! + k]! + a]!;
-          box[a] = Math.min(box[a]!, x);
-          box[a + 3] = Math.max(box[a + 3]!, x);
-        }
-      }
-    bounds.push(...box);
+    const node: number = made++;
+    const box: number = 6 * node;
     if (to - from <= 4) {
       nodes[2 * node] = from;
       nodes[2 * node + 1] = from - to;
+      for (let a = 0; a < 3; ++a) {
+        let low: number = Infinity;
+        let high: number = -Infinity;
+        for (let i = from; i < to; ++i)
+          for (let k = 0; k < 3; ++k) {
+            const x: number = positions[3 * source[3 * order[i]! + k]! + a]!;
+            low = Math.min(low, x);
+            high = Math.max(high, x);
+          }
+        bounds[box + a] = low;
+        bounds[box + a + 3] = high;
+      }
       return node;
     }
-    const spans: number[] = [0, 1, 2].map((a) => middle[a + 3]! - middle[a]!);
-    const axis: number = spans.indexOf(Math.max(...spans));
-    const part: number[] = order.slice(from, to)
-      .sort((p, q) => centres[3 * p + axis]! - centres[3 * q + axis]! || p - q);
-    for (let i = from; i < to; ++i) order[i] = part[i - from]!;
+    let axis: number = 0;
+    let widest: number = -1;
+    for (let a = 0; a < 3; ++a) {
+      let low: number = Infinity;
+      let high: number = -Infinity;
+      for (let i = from; i < to; ++i) {
+        const c: number = centres[3 * order[i]! + a]!;
+        if (c < low) low = c;
+        if (c > high) high = c;
+      }
+      if (high - low > widest) {
+        axis = a;
+        widest = high - low;
+      }
+    }
     const half: number = (from + to) >> 1;
-    nodes[2 * node] = split(from, half);
-    nodes[2 * node + 1] = split(half, to);
+    part(order, centres, axis, from, to - 1, half);
+    const first: number = split(from, half);
+    const second: number = split(half, to);
+    nodes[2 * node] = first;
+    nodes[2 * node + 1] = second;
+    for (let a = 0; a < 3; ++a) {
+      bounds[box + a] = Math.min(bounds[6 * first + a]!, bounds[6 * second + a]!);
+      bounds[box + a + 3] = Math.max(bounds[6 * first + a + 3]!, bounds[6 * second + a + 3]!);
+    }
     return node;
   }
   split(0, count);
-  return {
-    triangles: Int32Array.from(order.flatMap((k) => [source[3 * k]!, source[3 * k + 1]!, source[3 * k + 2]!])),
-    bounds: Float64Array.from(bounds),
-    nodes: Int32Array.from(nodes),
-  };
+  const triangles: Int32Array = new Int32Array(3 * count);
+  for (let i = 0; i < count; ++i)
+    for (let k = 0; k < 3; ++k) triangles[3 * i + k] = source[3 * order[i]! + k]!;
+  return { triangles, bounds: bounds.slice(0, 6 * made), nodes: nodes.slice(0, 2 * made) };
+}
+
+/**
+ * Move the triangles with the smaller centres before one place and the others
+ * behind it (Hoare's selection). Equal centres keep the order of their numbers.
+ */
+function part(
+  order: Int32Array, centres: Float64Array, axis: number, from: number, to: number, place: number,
+): void {
+  let [low, high] = [from, to];
+  while (low < high) {
+    const pivot: number = order[(low + high) >> 1]!;
+    const middle: number = centres[3 * pivot + axis]!;
+    let [i, j] = [low, high];
+    while (i <= j) {
+      for (;;) {
+        const c: number = centres[3 * order[i]! + axis]!;
+        if (c > middle || c === middle && order[i]! >= pivot) break;
+        ++i;
+      }
+      for (;;) {
+        const c: number = centres[3 * order[j]! + axis]!;
+        if (c < middle || c === middle && order[j]! <= pivot) break;
+        --j;
+      }
+      if (i > j) break;
+      const held: number = order[i]!;
+      order[i++] = order[j]!;
+      order[j--] = held;
+    }
+    if (place <= j) high = j;
+    else if (place >= i) low = i;
+    else return;
+  }
 }

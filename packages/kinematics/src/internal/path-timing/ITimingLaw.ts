@@ -1,0 +1,21 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { ITimingPieces } from "./ITimingPieces";
+
+/** A pace whose whole course follows from its duration. */
+export interface ITimingLaw {
+  /** Least seconds that the law itself can have, 0 when any do. */
+  readonly least: number;
+
+  /** Greatest seconds that the law itself can have, or `null`. */
+  readonly most: number | null;
+
+  /** Whether another duration is the same course at another scale of time. */
+  readonly scales: boolean;
+
+  /** Its course for a duration between both. */
+  readonly draw: (duration: number) => Pick<ITimingPieces, "times" | "coefficients">;
+
+  /** The refusal of a duration above `most`. */
+  readonly refuse: (duration: number) => IAutoMovieStagingResult<never>;
+}

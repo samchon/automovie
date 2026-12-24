@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPartCustodyBend,
   IAutoMovieMotionHumanPartCustodyCarry,
@@ -16,6 +17,10 @@ import type {
   IAutoMovieMotionHumanPartCustodyStrike,
   IAutoMovieMotionHumanPartCustodyTool,
   IAutoMovieMotionHumanPartCustodyTransfer,
+  IAutoMovieMotionHumanPartFreeHand,
+  IAutoMovieMotionHumanPartHoldsProp,
+  IAutoMovieMotionHumanPartMoveHeld,
+  IAutoMovieMotionHumanPartWithdraw,
 } from "@automovie/interface";
 
 /**
@@ -124,6 +129,9 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param props The prop, the hand, the change and the interval.
    * @returns The new grip on the prop.
+   * @todo Waits for digits that find a new hold while the prop stays in the hand,
+   *   and for an exchange between the hands. The compiler solves a `twist` alone,
+   *   in which hand and prop turn as one, and refuses the other changes.
    */
   export function regrip<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanCustody.IRegrip<Instant>, "phases">,
@@ -254,5 +262,67 @@ export namespace AutoMovieMotionHumanCustody {
     props: IAutoMovieMotionHumanCustody.ITool,
   ): IAutoMovieMotionHumanPartCustodyTool {
     return { type: "custodyTool", props };
+  }
+
+  /**
+   * Do one thing with a hand that holds a prop as the action is entered, and
+   * another with a hand that does not.
+   *
+   * @param props The hand, the prop and the operation for each case. Without
+   *   `otherwise` a hand that does not hold the prop does nothing.
+   * @returns The choice, which the compiler makes at the entry.
+   */
+  export function holdsProp<Instant extends string>(
+    props: Omit<IAutoMovieMotionHumanPartHoldsProp<Instant>, "type">,
+  ): IAutoMovieMotionHumanPartHoldsProp<Instant> {
+    return { type: "holdsProp", ...props };
+  }
+
+  /**
+   * Do something only with a hand that holds nothing as the action is entered.
+   *
+   * @param side The hand.
+   * @param operation What it does when it is free. A hand that holds something
+   *   keeps its hold instead.
+   * @returns The condition, which the compiler reads at the entry.
+   */
+  export function freeHand<Instant extends string>(
+    side: AutoMovieHumanSide,
+    operation: IAutoMovieMotionHumanPartFreeHand<Instant>["operation"],
+  ): IAutoMovieMotionHumanPartFreeHand<Instant> {
+    return { type: "freeHand", side, operation };
+  }
+
+  /**
+   * Move a prop that some hand holds as the action is entered.
+   *
+   * Use {@link move} when the author names the hand that leads.
+   *
+   * @param held The performer, the prop, the input a missing hold is refused on
+   *   and the hand that has to hold it, either one when absent.
+   * @param props The prop's poses, their frame and the other hand's optional
+   *   grip.
+   * @returns The movement, led by the hand that holds the prop.
+   */
+  export function moveHeld<Instant extends string>(
+    held: IAutoMovieMotionHumanPartMoveHeld.IHeld<Instant>,
+    props: IAutoMovieMotionHumanPartMoveHeld.IProps<Instant>,
+  ): IAutoMovieMotionHumanPartMoveHeld<Instant> {
+    return { type: "moveHeld", held, props };
+  }
+
+  /**
+   * Draw a gripped prop out of what carries it, along the carrier's own slide.
+   *
+   * @param props The prop, the carrier with its socket and opening, the hand and
+   *   the instants the draw starts and leaves the opening.
+   * @returns The guided draw, after which the hand has the prop.
+   * @todo Waits for a prop that travels along the slide of what carries it while a
+   *   hand holds it. The compiler reads this declaration and solves no draw yet.
+   */
+  export function withdraw<Instant extends string>(
+    props: IAutoMovieMotionHumanPartWithdraw.IProps<Instant>,
+  ): IAutoMovieMotionHumanPartWithdraw<Instant> {
+    return { type: "withdraw", props };
   }
 }

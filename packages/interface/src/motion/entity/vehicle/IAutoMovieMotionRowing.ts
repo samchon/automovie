@@ -8,6 +8,9 @@
  * square again before the catch. Where two handles overlap, the upper hand
  * passes over the other without touching it (British Rowing, The Perfect
  * Stroke, "Crossover"). A stroke its oars' joints cannot reach is refused.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export interface IAutoMovieMotionRowing {
   /**

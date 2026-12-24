@@ -2,33 +2,30 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "../../../templates/carrier/AutoMovieMotionHumanCar";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-
-interface ICarrierStage {
-  entry?: Omit<Parameters<typeof AutoMovieMotionHumanCar.getIn>[0], "seat" | "through">;
-}
 
 /**
  * A person gets into a car through its open door: the leg nearer the car goes
  * in first, the pelvis lands on the seat and the other leg follows, and they end
  * seated.
  */
-export function carrierFeatures(stage: ICarrierStage = {}): readonly IMotionFeatureCase[] {
-  const entry = stage.entry ?? DEFAULT_ENTRY;
+export function carrierFeatures(): readonly IMotionFeatureCase[] {
+  const entry = ENTRY;
   return [
     {
       name: "carrier-car-get-in",
-      location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 19, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average", at: BESIDE_DOOR, yaw: 90 },
       ],
       props: [car()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "getIn",
-        location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 26, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanCar.getIn({
           ...entry,
           seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"),
@@ -47,7 +44,7 @@ export function carrierFeatures(stage: ICarrierStage = {}): readonly IMotionFeat
 function car(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "car",
-    location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 44, column: 5 },
+    location: here(),
     subject: sedan(),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
@@ -61,8 +58,9 @@ function car(): IAutoMovieMotionPerformance.IProp {
 function sedan() {
   return AutoMovieArchetypeCar.create(
     {
-      location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 55, column: 41 },
+      location: here(),
       kind: "sedan",
+      drive: "left",
       steeringDiameter: 0.37,
       steeringAngle: 22,
       pedalTravel: 0.05,
@@ -71,6 +69,7 @@ function sedan() {
       bumpTravel: 0.075,
       droopTravel: 0.08,
       seatHeight: 0.28,
+      hipAboveSeat: 0.0975,
       pedalPlane: 60,
       seatAft: 0.85,
       frontOverhang: 0.9,
@@ -90,8 +89,9 @@ function sedan() {
 /** The floor point beside the driver's door, facing the car. */
 const BESIDE_DOOR = { x: 0.75, y: 0, z: -0.2 };
 
-const DEFAULT_ENTRY: NonNullable<ICarrierStage["entry"]> = {
+const ENTRY: Omit<Parameters<typeof AutoMovieMotionHumanCar.getIn>[0], "seat" | "through"> = {
   gap: 0.02,
+  first: "foot",
   approach: { type: "site", entity: "car", site: "driverSeat" },
   settling: 0.25,
   transfer: 1.8,

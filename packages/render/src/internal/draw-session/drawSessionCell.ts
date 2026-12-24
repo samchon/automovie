@@ -53,6 +53,7 @@ export async function drawSessionCell(
     ...(result.droppedLabels === undefined
       ? {}
       : { droppedLabels: result.droppedLabels }),
+    ...(result.undrawn === undefined ? {} : { undrawn: result.undrawn }),
     ...(result.picks === undefined ? {} : { picks: result.picks }),
   };
 }

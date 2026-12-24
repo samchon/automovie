@@ -64,9 +64,9 @@ export namespace IAutoMovieRecoveryFeatureChartCutsSubdivide {
 
     /**
      * Crease-edge registry after required edge subdivision, retaining original
-     * feature ownership.
+     * feature ownership, under the number of each edge.
      */
-    expanded: Map<string, IAutoMovieRecoveryIndexedCrease>;
+    expanded: Map<number, IAutoMovieRecoveryIndexedCrease>;
 
     /**
      * Topology of the subdivided observation mesh before chart-local

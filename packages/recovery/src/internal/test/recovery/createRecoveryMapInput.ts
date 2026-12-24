@@ -9,7 +9,6 @@ export function createRecoveryMapInput(
     schema: "automovie-recovery-camera-map-input-v1",
     objectId: "independent-analytic-triad",
     rigidity: "asserted-fixed-scene",
-    cohort: "analytic",
     views: [0, 1, 2].map(
       (at: number): IAutoMovieRecoveryCameraMapInput["views"][number] => ({
         id: `view-${at}`,
@@ -31,8 +30,6 @@ export function createRecoveryMapInput(
       }),
     ),
     seedPolicy: {
-      family: "harris-gradient-calibrated-eight-point",
-      minimumCornerResponse: 10,
       suppressionRobustness: 0.9,
       descriptorDistanceRatio: 0.7,
       maximumSampsonErrorPx: 2,
@@ -53,7 +50,6 @@ export function createRecoveryMapInput(
       maxPixels: 640 * 480 * 2,
       maxCandidates: 5000,
       maxFeatures: 64,
-      maxPyramidLevels: 1,
       maxDescriptorPairs: 4096,
       maxRansacTrials: 256,
       minimumRansacTrials: 32,
@@ -63,14 +59,13 @@ export function createRecoveryMapInput(
     },
     policy: {
       maximumReprojectionErrorPx: 2,
-      minimumPointParallaxDegrees: 1,
+      minimumPointParallaxRadians: Math.PI / 180,
       minimumResectionInliers: 16,
       minimumResectionInlierFraction: 0.35,
       samplingConfidence: 0.999,
       samplingSeed: 19,
       minimumDesignSingularRatio: 1e-8,
       maximumDltNullRatio: 0.5,
-      maximumRotationProjectionError: 0.25,
       lossScalePx: 1,
     },
     budget: {
@@ -82,7 +77,6 @@ export function createRecoveryMapInput(
       minimumResectionTrials: 32,
       maxLocalRefinements: 8,
       maxRefinementIterations: 100,
-      maxLinearEntries: 12000,
       maxSingularSweeps: 64,
     },
   };

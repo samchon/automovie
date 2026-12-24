@@ -16,7 +16,7 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { mirrored } from "../vehicle-structures/mirrored";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_DOORS } from "./RAIL_CARRIAGE_DOORS";
-import { RAIL_CARRIAGE_ESTIMATES } from "./RAIL_CARRIAGE_ESTIMATES";
+import { RAIL_CARRIAGE_SIZES } from "./RAIL_CARRIAGE_SIZES";
 import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
 import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
@@ -26,9 +26,10 @@ type RailBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, RailDimension>;
 
 const { FOOT, INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
 const { coupler, doorHeight, wall, threshold, seatDepth, seatBack }:
-  typeof RAIL_CARRIAGE_ESTIMATES = RAIL_CARRIAGE_ESTIMATES;
+  typeof RAIL_CARRIAGE_SIZES = RAIL_CARRIAGE_SIZES;
 
 const DARK = { color: "#363d46" };
+/** Glazing, with its authored density against the body's, which is 1. */
 const GLASS = { color: "#526d7e", density: 0.4 };
 const SEAT = { color: "#326878" };
 const STEEL = { color: "#bfc8ce", surface: "steel" } as const;
@@ -118,12 +119,7 @@ export function createRailCarriageArchetype(
       family: "railCarriage",
       units: RAIL_CARRIAGE_UNITS,
       seed,
-      fixed:
-        params.seatHeight !== undefined
-          ? { seatHeight: params.seatHeight }
-          : seed === undefined
-            ? { seatHeight: 0.45 }
-            : {},
+      fixed: { seatHeight: params.seatHeight },
       bands: RAIL_CARRIAGE_BANDS,
     },
     parts: [
@@ -412,6 +408,9 @@ const GAUGE: number = 56.5 * INCH;
 const BOGIE: number = 26 * FOOT;
 const AXLE: number = 45 * INCH;
 
+/** Authored truck frame: its underside above the rail and its height, metres. */
+const TRUCK = { foot: 0.465, height: 0.23 } as const;
+
 /** The coupler, truck frame and bolster at each end. */
 function running(): IBoxRow[] {
   return ENDS.flatMap((end): IBoxRow[] => {
@@ -426,14 +425,18 @@ function running(): IBoxRow[] {
       },
       {
         id: `truck-${end}`,
-        size: [GAUGE, 0.23, 2.6],
-        on: { part: null, offset: { y: 0.465, z: bogie } },
+        size: [GAUGE, TRUCK.height, 2.6],
+        on: { part: null, offset: { y: TRUCK.foot, z: bogie } },
         by: { y: "min" },
         ...DARK,
       },
       {
         id: `bolster-${end}`,
-        size: [GAUGE, FLOOR - FLOOR_THICKNESS - 0.695, 0.44],
+        size: [
+          GAUGE,
+          FLOOR - FLOOR_THICKNESS - TRUCK.foot - TRUCK.height,
+          0.44,
+        ],
         on: { part: `truck-${end}`, align: { y: "max" } },
         by: { y: "min" },
         ...DARK,

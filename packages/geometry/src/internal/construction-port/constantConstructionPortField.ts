@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionPortField } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
+
 
 export function constantConstructionPortField(
   value: number,

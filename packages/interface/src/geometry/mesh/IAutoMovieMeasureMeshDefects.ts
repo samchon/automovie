@@ -1,17 +1,17 @@
 /**
- * Input buffers and measurement parameters for position-lattice incidence and
+ * Input buffers and measurement parameters for positional incidence and
  * optional triangle aspect classification.
  */
 export namespace IAutoMovieMeasureMeshDefects {
   /**
    * Borrowed packed XYZ positions and optional explicit triangle indices, using
-   * one coordinate frame and unit. Use finite weld-scaled coordinates and whole
+   * one coordinate frame and unit. Use finite coordinates and whole
    * in-range indices.
    *
-   * Lattice welding rounds each coordinate multiplied by the weld factor.
-   * Points on opposite sides of a rounding boundary stay separate.
-   * Lattice-collapsed triangles contribute no edges. The measure reports sliver
-   * aspect from the stored positions of triangles on distinct cells.
+   * A vertex within the weld distance of an earlier one along each axis stands
+   * at the same point. Triangles with fewer than three points contribute no
+   * edges. The measure reports sliver
+   * aspect from the stored positions of triangles on distinct points.
    *
    * The output is ordered by the first triangle carrying a defect. Within one
    * triangle, its own defect precedes its reported edges in stored corner
@@ -21,8 +21,7 @@ export namespace IAutoMovieMeasureMeshDefects {
    */
   export interface IMesh {
     /**
-     * Borrowed xyz components, three per vertex. Every coordinate must have a
-     * finite lattice product to describe a usable cell.
+     * Borrowed finite xyz components, three per vertex.
      */
     positions: ArrayLike<number>;
 
@@ -34,13 +33,14 @@ export namespace IAutoMovieMeasureMeshDefects {
   }
 
   /**
-   * Positional lattice resolution and an optional dimensionless triangle aspect
+   * Optional weld distance and dimensionless triangle aspect
    * threshold. Supply finite positive values.
    */
   export interface IOptions {
     /**
-     * Positive finite lattice cells per coordinate unit. Omission uses 1e9,
-     * corresponding to a nanometre grid for metre positions.
+     * Positive distance in the unit of the positions within which two vertices
+     * are one point. Omission uses the rounding of the positions themselves,
+     * 1e-12 of the largest coordinate.
      *
      * @exclusiveMinimum 0
      */
@@ -50,7 +50,7 @@ export namespace IAutoMovieMeasureMeshDefects {
      * Positive finite dimensionless longest-edge-to-altitude threshold.
      * Omission disables sliver classification.
      *
-     * For three distinct lattice cells, the threshold compares against the
+     * For three distinct points, the threshold compares against the
      * longest stored edge divided by its altitude. Collinear stored corners
      * yield an infinite aspect.
      *

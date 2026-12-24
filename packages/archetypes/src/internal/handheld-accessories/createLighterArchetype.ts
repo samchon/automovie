@@ -2,45 +2,51 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import type { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { boxPart } from "../device-parts/boxPart";
 import { drawSmoking } from "./drawSmoking";
 
-/** A pocket lighter standing on its base, its spark wheel across the top. */
+type Dimension = AutoMovieArchetypeSmoking.Dimension;
+
+/** An authored press of the gas button and the flame's place above it, metres. */
+const BUTTON_TRAVEL: number = 0.003;
+const FLAME_HEIGHT: number = 0.015;
+
+/**
+ * A pocket lighter standing on its base, its spark wheel across the top and its
+ * gas button behind the wheel, toward `-Z`.
+ */
 export function createLighterArchetype(
   params: AutoMovieArchetypeLighter.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeLighter.Affordance,
-  AutoMovieArchetypeSmoking.Dimension
-> {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "length" } as const;
-  const depth = { dimension: "diameter" } as const;
-  // The wheel's radius is a share of the case depth, and the body is what the
-  // wheel's diameter leaves of the height.
-  const wheel = { operator: "*", left: 0.3, right: depth } as const;
-  const body = {
-    operator: "-",
-    left: height,
-    right: { operator: "*", left: 2, right: wheel },
-  } as const;
-  const side = { operator: "*", left: 0.2, right: width } as const;
-  const axle = { operator: "*", left: 0.1, right: depth } as const;
-  const valve = { operator: "*", left: -0.25, right: depth } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeLighter.Affordance, Dimension> {
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("diameter");
+  const diameter = quantity<Dimension>("wheelDiameter");
+  const wheel = scaled<Dimension>(0.5, diameter);
+  // The body is what the wheel leaves of the height.
+  const body = difference<Dimension>(quantity("length"), diameter);
+  const side = scaled<Dimension>(0.5, quantity("wheelWidth"));
+  const axle = scaled<Dimension>(0.1, depth);
   const flame = {
-    y: {
-      operator: "+",
-      left: { operator: "*", left: 2, right: wheel },
-      right: 0.015,
-    },
-    z: { operator: "*", left: 0.3, right: depth },
+    y: sum<Dimension>(diameter, quantity("flameHeight")),
+    z: scaled<Dimension>(0.3, depth),
   } as const;
   const top = { part: "body", align: { y: "max" } } as const;
+  const pressed = { part: "valve", align: { y: "max" } } as const;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "lighter",
     name: params.model !== undefined ? `lighter ${params.model}` : "lighter",
-    draw: drawSmoking("lighter", params, seed),
+    draw: drawSmoking(
+      "lighter",
+      { buttonTravel: BUTTON_TRAVEL, flameHeight: FLAME_HEIGHT, ...params },
+      seed,
+    ),
     parts: [
       {
         id: "body",
@@ -54,19 +60,26 @@ export function createLighterArchetype(
           radius: wheel,
           from: {
             ...top,
-            offset: {
-              x: { operator: "*", left: -1, right: side },
-              y: wheel,
-              z: axle,
-            },
+            offset: { x: scaled<Dimension>(-1, side), y: wheel, z: axle },
           },
           to: { ...top, offset: { x: side, y: wheel, z: axle } },
         },
         color: "#8a8d91",
       },
+      boxPart<Dimension>(
+        "valve",
+        scaled(0.6, width),
+        quantity("buttonHeight"),
+        quantity("buttonDepth"),
+        "#2b2b2b",
+      ),
     ],
     connections: [
       { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
+      {
+        parent: { part: "body", align: { y: "max", z: "min" } },
+        child: { part: "valve", align: { y: "min", z: "min" } },
+      },
     ],
     joints: [
       {
@@ -83,9 +96,10 @@ export function createLighterArchetype(
       {
         id: "valve",
         kind: "button",
-        at: { ...top, offset: { z: valve } },
-        travel: 0.003,
-        carries: [],
+        at: pressed,
+        travel: quantity("buttonTravel"),
+        carries: ["valve"],
+        rides: null,
       },
     ],
     sites: [
@@ -101,6 +115,7 @@ export function createLighterArchetype(
         aperture: depth,
         length: body,
       },
+      { id: "valvePad", kind: "surface", at: pressed },
       {
         id: "flame",
         kind: "socket",
@@ -109,7 +124,7 @@ export function createLighterArchetype(
       },
     ],
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity("mass"),
       material: "composite",
       acoustic: "soft",
     },

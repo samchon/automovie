@@ -140,7 +140,7 @@ export function bindSway(
       for (const [link, sample] of angles) values[link] = sample(t);
       return { root: root(), travels: values, links: {} };
     }
-    bodies.push({ start, end, entity: structuredClone(entity), cycles: [], instants: [], root, pose,
+    bodies.push({ start, end, entity, cycles: [], instants: [], root, pose,
       frame: (type, id, time) => rig.frame(pose(time), type, id), rate: () => null });
   }
   return { type: "movement", occurrence, value: { success: true, value: { wind, bodies } } };

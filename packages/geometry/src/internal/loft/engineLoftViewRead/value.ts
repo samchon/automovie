@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewOutline,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { value as read } from "../../curve/engineViewOutlineRead/value";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /** Read an outline's finite station value, whatever its derivatives. */
 export function value(

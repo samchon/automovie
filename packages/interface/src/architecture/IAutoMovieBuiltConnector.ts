@@ -16,6 +16,9 @@ import type { IAutoMovieConnectorSteps } from "./IAutoMovieConnectorSteps";
  * climbs, what one step is, which further spaces it stops at, and where its car
  * stands, so later work reads exact values instead of re-deriving them from
  * modelled geometry.
+ *
+ * @todo Waits for the engine to read steps and slopes from any walkable
+ *   surface. Then that surface replaces the kind of connector here.
  */
 export interface IAutoMovieBuiltConnector {
   /** Stable connector identity. */

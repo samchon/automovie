@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { STYLUS_BANDS } from "../../../internal/digital-stylus/STYLUS_BANDS";
+import { STYLUS_MODELS } from "../../../internal/digital-stylus/STYLUS_MODELS";
 import { STYLUS_REFERENCE } from "../../../internal/digital-stylus/STYLUS_REFERENCE";
 import { STYLUS_UNITS } from "../../../internal/digital-stylus/STYLUS_UNITS";
 import { createStylusArchetype } from "../../../internal/digital-stylus/createStylusArchetype";
@@ -19,9 +20,11 @@ export namespace AutoMovieArchetypeStylus {
    * The round barrel runs from the eraser to a tapered nose. The side button
    * stands on the `+Y` side and sinks by `buttonTravel` when pressed.
    *
-   * @param params Source location, optional scene ID, the layout of the nose,
-   *   the eraser and the side button, and any measurement to fix.
-   * @param seed Compiler seed for the measurements `params` leaves out.
+   * The pen is one of {@link MODELS}, or of its author's own `sizes`.
+   *
+   * @param params Source location, optional scene ID, the pen, the layout of the
+   *   nose, the eraser and the side button, and any measurement to fix.
+   * @param seed Compiler seed for the pen and the travel `params` leaves out.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -42,14 +45,34 @@ export namespace AutoMovieArchetypeStylus {
    * - `tip`: the drawing point, facing `+Z`.
    * - `eraserEnd`: the erasing face at the other end, facing `-Z`.
    * - `sideButton`: the button on the barrel, pressed along `-Y`.
+   * - `sideButtonPad`: the button's top, which a finger presses, moving with it.
    */
-  export type Affordance = "grip" | "tip" | "eraserEnd" | "sideButton";
+  export type Affordance =
+    | "grip"
+    | "tip"
+    | "eraserEnd"
+    | "sideButton"
+    | "sideButtonPad";
 
   /**
-   * Measurements a seed draws from {@link BANDS}: the whole length, the barrel
-   * diameter and the button's travel in metres, and the mass in kilograms.
+   * A read pen, whose length, diameter and mass belong together:
+   *
+   * - `surfacePen`: Microsoft's Surface Pen.
+   * - `proPen2`: Wacom's Pro Pen 2.
    */
-  export type Drawn = "length" | "diameter" | "mass" | "buttonTravel";
+  export type Model = "surfacePen" | "proPen2";
+
+  /**
+   * Measurements one pen's maker publishes: the whole length and the barrel
+   * diameter in metres, and the mass in kilograms.
+   */
+  export type Published = "length" | "diameter" | "mass";
+
+  /**
+   * Measurements `params` may leave out: those of the pen, and the button's
+   * travel in metres, which a seed draws from {@link BANDS}.
+   */
+  export type Drawn = Published | "buttonTravel";
 
   /**
    * Layout the author states, in metres.
@@ -85,10 +108,24 @@ export namespace AutoMovieArchetypeStylus {
 
     /** Scene object ID, defaulting to `stylus`. */
     id?: string;
+
+    /**
+     * Where the length, diameter and mass come from: `published`, the default,
+     * takes them from a read pen, and `specimen` requires the author's own.
+     */
+    sizes?: "published" | "specimen";
+
+    /** The read pen, drawn from the seed when absent. A specimen has none. */
+    model?: Model;
   }
 
-  /** Measured ranges of the drawn measurements, each with its unit and source. */
-  export const BANDS: Readonly<Record<Drawn, IAutoMovieModelBand>> =
+  /** The published length, diameter and mass of each read pen. */
+  export const MODELS: Readonly<
+    Record<Model, { readonly figures: Readonly<Record<Published, number>> }>
+  > = STYLUS_MODELS;
+
+  /** The measured range of the button's travel, with its unit and source. */
+  export const BANDS: Readonly<Record<"buttonTravel", IAutoMovieModelBand>> =
     STYLUS_BANDS;
 
   /**

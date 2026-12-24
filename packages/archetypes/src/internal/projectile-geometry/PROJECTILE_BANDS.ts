@@ -10,9 +10,9 @@ import { PROJECTILE_M67_SOURCE } from "./PROJECTILE_M67_SOURCE";
 import { PROJECTILE_STONE_SOURCE } from "./PROJECTILE_STONE_SOURCE";
 
 /**
- * Cited non-provisional bands for projectile dimensions by kind. Dimensions
- * whose primary records omit a value are left unbanded and required as
- * explicit author inputs.
+ * Published ranges of a projectile's dimensions by kind.
+ *
+ * A dimension its records omit has no range, and the author must state it.
  */
 export const PROJECTILE_BANDS: Readonly<
   Record<

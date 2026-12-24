@@ -11,6 +11,9 @@ import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotio
  * A force input acting on a performer: an instantaneous impulse or a sustained
  * force over film time. The discriminated records preserve their different
  * physical units and clocks.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export type IAutoMovieMotionHumanForce =
   | IAutoMovieMotionHumanImpulse

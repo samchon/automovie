@@ -1,49 +1,41 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
+import { actPromises as See } from "../internal/actPromises";
+import { heldWineGlass } from "../internal/heldWineGlass";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Timing = Pick<AutoMovieMotionHumanTouch.ITouch, "approach" | "hold" | "withdraw">;
-
-interface ITouchStage {
-  approachWithdraw?: Pick<Timing, "approach" | "withdraw">;
-  timing?: Timing;
-  blownKiss?: Pick<Timing, "approach" | "hold">;
-  blownKissSend?: Timing & { to: IAutoMovieMotionFrameTarget };
-  partnerTouch?: Record<
-    "pat" | "tap",
-    Timing & { delay?: number; repeat?: AutoMovieMotionHumanTouch.IHand["repeat"] }
-  >;
-  five?: Timing & { width: number };
-}
 
 /**
  * A hand is laid on a place of a partner or of the performer's own body, stays
  * there from `ready` to `relax`, and the high five and the kiss meet at one
  * shared second.
  */
-export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureCase[] {
+export function touchFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...SELF_REGIONS.map(
       (region): IMotionFeatureCase => ({
         name: `touch-self-fingertips-${region}`,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 20, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         get composition() {
-          const timing = stage.approachWithdraw ?? DEFAULT_APPROACH_WITHDRAW;
           return stood(0.3).play({
             id: "touch",
-            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 24, column: 11 },
+            location: here(),
             ...AutoMovieMotionHumanTouch.touch({
-              ...timing,
-              hands: [{ side: "right", surface: "indexTip", target: { type: "site", site: region } }],
+              ...SELF,
+              hands: [{ side: "right", surface: "indexTip", shape: "point", target: { type: "site", site: region } }],
               hold: 0.15,
             }),
           });
@@ -55,9 +47,6 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
             a: { type: "region", subject: "a", region: "indexTipRight" },
             b: { type: "region", subject: "a", region },
             during: held("a", "touch"),
-            // The site rule lands the tip within its radius of the region, and
-            // the audit's contact skin allows a fingertip's pad beyond it.
-            within: SITE_RADIUS + PAD,
           },
         ],
       }),
@@ -65,17 +54,16 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
     ...(["right", "left"] as const).map(
       (dominant): IMotionFeatureCase => ({
         name: `touch-self-forehead-${dominant}-handed`,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 47, column: 9 },
+        location: here(),
         performers: [
           { subject: "a", body: "m-average", dominance: { hand: dominant } },
         ],
         get composition() {
-          const timing = stage.approachWithdraw ?? DEFAULT_APPROACH_WITHDRAW;
           return stood(0.3).play({
             id: "touch",
-            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 53, column: 11 },
+            location: here(),
             ...AutoMovieMotionHumanTouch.touch({
-              ...timing,
+              ...SELF,
               hands: [{ side: dominant, surface: "palm", target: { type: "site", site: "forehead" } }],
               hold: 0.4,
             }),
@@ -109,15 +97,14 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
     ),
     {
       name: "touch-self-forearm-presented",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 88, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        const timing = stage.approachWithdraw ?? DEFAULT_APPROACH_WITHDRAW;
         return stood(0.3).play({
           id: "touch",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 92, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanTouch.touch({
-            ...timing,
+            ...SELF,
             hands: [{ side: "right", surface: "palm", target: { type: "site", site: "forearmLeft" } }],
             hold: 0.4,
           }),
@@ -134,51 +121,79 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
       ],
     },
     {
-      name: "touch-hand-on-heart",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 110, column: 7 },
+      // A slap that is meant to miss: the palm stays this far before the cheek and never on it.
+      name: "touch-staged-miss",
+      location: here(),
+      performers: FACING_PAIR,
+      get composition() {
+        return [
+          stood(0.4).play({
+            id: "touch",
+            location: here(),
+            ...AutoMovieMotionHumanTouch.touch({
+              ...TIMING,
+              hands: [{
+                side: "right", surface: "palm", target: { type: "site", entity: "b", site: "cheekLeft" },
+                miss: { position: { x: 0, y: 0, z: MISS }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+              }],
+            }),
+          }),
+          AutoMovieMotionHumanChain.subject("b").play(STAND_4),
+        ];
+      },
+      promises: [
+        orderedHold("a", "touch"),
+        See.clearance(["a", "palmRight"], ["b", "cheekLeft"], held("a", "touch"), MISS),
+      ],
+    },
+    // The heart is on the left whichever hand goes there.
+    ...(["right", "left"] as const).map((side): IMotionFeatureCase => ({
+      name: side === "right" ? "touch-hand-on-heart" : "touch-hand-on-heart-left",
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        const timing = stage.timing ?? DEFAULT_TIMING;
         return stood(0.3).play({
           id: "handOnHeart",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 114, column: 9 },
-          ...AutoMovieMotionHumanTouch.handOnHeart(timing),
+          location: here(),
+          ...AutoMovieMotionHumanTouch.handOnHeart({ ...TIMING, side }),
         });
       },
       promises: [
         orderedHold("a", "handOnHeart"),
         {
           type: "meet",
-          a: { type: "region", subject: "a", region: "palmRight" },
+          a: { type: "region", subject: "a", region: side === "right" ? "palmRight" : "palmLeft" },
           b: { type: "region", subject: "a", region: "chestLeft" },
           during: held("a", "handOnHeart"),
+          flat: true,
         },
       ],
-    },
-    {
-      name: "touch-blown-kiss",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 129, column: 7 },
+    })),
+    ...(["right", "left"] as const).map((side): IMotionFeatureCase => ({
+      name: side === "right" ? "touch-blown-kiss" : "touch-blown-kiss-left",
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        const kiss = stage.blownKiss ?? DEFAULT_BLOWN_KISS;
-        const send = stage.blownKissSend ?? DEFAULT_BLOWN_KISS_SEND;
         return stood(0.3)
           .play({
             id: "blownKiss",
-            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 134, column: 11 },
-            ...AutoMovieMotionHumanTouch.blownKiss(kiss),
+            location: here(),
+            ...AutoMovieMotionHumanTouch.blownKiss({ approach: 0.4, hold: 0.25, side }),
           })
           .play({
             id: "blownKissSend",
-            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 139, column: 11 },
-            ...AutoMovieMotionHumanTouch.blownKissSend(send),
+            location: here(),
+            ...AutoMovieMotionHumanTouch.blownKissSend({
+              approach: 0.35, hold: 0.25, withdraw: 0.4, side,
+              to: { type: "world", transform: { position: SENT, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+            }),
           });
       },
       promises: [
         orderedHold("a", "blownKiss", "send"),
         {
           type: "meet",
-          a: { type: "region", subject: "a", region: "indexTipRight" },
+          a: { type: "region", subject: "a", region: side === "right" ? "indexPadRight" : "indexPadLeft" },
           b: { type: "region", subject: "a", region: "mouth" },
           during: held("a", "blownKiss", "send"),
         },
@@ -197,25 +212,32 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
         },
         {
           type: "apart",
-          a: { type: "region", subject: "a", region: "palmRight" },
+          a: { type: "region", subject: "a", region: side === "right" ? "palmRight" : "palmLeft" },
           b: { type: "region", subject: "a", region: "mouth" },
           during: held("a", "blownKissSend"),
           minimum: HAND_LENGTH,
         },
+        // The palm goes along the send's heading to its frame.
+        {
+          type: "meet",
+          a: { type: "socket", subject: "a", socket: side === "right" ? "palmRight" : "palmLeft" },
+          b: { type: "world", point: SENT },
+          during: held("a", "blownKissSend"),
+        },
       ],
-    },
+    })),
     ...PARTNER_TOUCHES.map(
       ({ name, region, kind, hand }): IMotionFeatureCase => ({
         name: `touch-partner-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 175, column: 9 },
+        location: here(),
         performers: FACING_PAIR,
         get composition() {
-          const spec = stage.partnerTouch?.[kind] ?? DEFAULT_PARTNER_TOUCH[kind];
+          const spec = PARTNERED[kind];
           return [
             stood(0.4)
               .play({
                 id: "touch",
-                location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 181, column: 15 },
+                location: here(),
                 ...AutoMovieMotionHumanTouch.touch({
                   approach: spec.approach,
                   hold: spec.hold,
@@ -233,35 +255,37 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
           ];
         },
         promises: [
-          orderedHold("a", "touch"),
+          // A touch that strokes calls the end of its hold `strokeEnd`.
+          orderedHold("a", "touch", kind === "pat" ? "strokeEnd" : "relax"),
           {
             type: "meet",
             a: { type: "region", subject: "a", region: hand },
             b: { type: "region", subject: "b", region },
-            during: {
-              type: "at",
-              instants: [
-                { type: "event", subject: "a", event: "ready", action: "touch" },
-                { type: "event", subject: "a", event: "relax", action: "touch" },
-              ],
-            },
+            during: kind === "tap" ? held("a", "touch") : { type: "at", instants: [0, 0.5, 1].map(patted) },
           },
+          // Between two pats the palm is off the shoulder, at the place the stroke goes to.
+          ...(kind === "tap" ? [] : [{
+            type: "apart" as const,
+            a: { type: "region" as const, subject: "a", region: hand },
+            b: { type: "region" as const, subject: "b", region },
+            during: { type: "at" as const, instants: [0.25, 0.75].map(patted) },
+            minimum: Math.hypot(PAT_AWAY.y, PAT_AWAY.z) - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          }]),
         ],
       }),
     ),
     {
       name: "touch-kiss-cheek",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 208, column: 7 },
+      location: here(),
       performers: FACING_PAIR,
       get composition() {
-        const timing = stage.timing ?? DEFAULT_TIMING;
         return [
           stood(0.4)
             .play({
               id: "kiss",
-              location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 214, column: 13 },
+              location: here(),
               ...AutoMovieMotionHumanTouch.kiss({
-                ...timing,
+                ...TIMING,
                 target: { type: "site", entity: "b", site: "cheekRight" },
               }),
             }),
@@ -281,22 +305,41 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
     ...(["high", "low", "fist"] as const).map(
       (kind): IMotionFeatureCase => ({
         name: `touch-high-five-${kind}`,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 232, column: 9 },
+        location: here(),
         performers: ARMS_LENGTH_PAIR,
         get composition() {
-          return highFive(kind, 0.3, 0.3, stage.five ?? DEFAULT_FIVE);
+          return highFive(kind, 0.3, 0.3);
         },
         promises: highFivePromises(kind),
       }),
     ),
     {
+      // Each lifts a glass, and the two rims clink at one second between the shoulders and the hips.
+      name: "touch-toast-glasses",
+      location: here(),
+      performers: ARMS_LENGTH_PAIR,
+      get props() { return ["a", "b"].map((subject) => heldWineGlass(subject, "right")); },
+      get composition() {
+        return highFive("toast", 0.3, 0.3);
+      },
+      promises: [
+        { type: "order", instants: [meeting("a"), rebound("a")] },
+        { type: "last", from: meeting("a"), to: meeting("b"), minimum: 0, maximum: 0 },
+        See.meets(See.siteOf("glass-a", "lip"), See.siteOf("glass-b", "lip"), See.at(meeting("a"))),
+        See.past(See.siteOf("glass-a", "lip"), See.joint("a", "hips"), See.UP, See.at(meeting("a"))),
+        ...(["a", "b"] as const).map((subject) => See.carries(subject, `glass-${subject}`, {
+          type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" },
+        })),
+      ],
+    },
+    {
       // The contact waits for the later partner: both fist bumps share one
       // second, and it falls after the second partner's 2 s stand.
       name: "touch-high-five-later-arrival",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 242, column: 7 },
+      location: here(),
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        return highFive("fist", 0.3, 2, stage.five ?? DEFAULT_FIVE);
+        return highFive("fist", 0.3, 2);
       },
       promises: [
         ...highFivePromises("fist"),
@@ -311,12 +354,11 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
   ];
 }
 
-/** Both partners lay hands or fists on each other at one shared second. */
+/** Both partners lay hands, fists or rims on each other at one shared second. */
 function highFive(
-  kind: "high" | "low" | "fist",
+  kind: "high" | "low" | "fist" | "toast",
   first: number,
   second: number,
-  five: NonNullable<ITouchStage["five"]>,
 ): IMotionFeatureCase["composition"] {
   const participants: AutoMovieMotionHumanTouch.IFive["participants"] = [
     { performer: "a", action: "highFive", role: "initiator", side: "right" },
@@ -326,16 +368,23 @@ function highFive(
     participants.map(({ performer, role }) => ({
       chain: AutoMovieMotionHumanChain.subject(performer).play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 272, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanEveryday.stand({ hold: role === "initiator" ? first : second }),
       }),
       playing: {
         id: "highFive" as const,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 277, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanTouch.highFive({
-          ...five,
-          participants, role,
-          kind: kind === "high" ? "highFive" : kind === "low" ? "lowFive" : "fistBump",
+          approach: 0.4,
+          hold: 0.2,
+          withdraw: 0.4,
+          width: 0.09,
+          participants: kind !== "toast" ? participants : [
+            { ...participants[0], glass: { prop: "glass-a", rim: "lip" } },
+            { ...participants[1], glass: { prop: "glass-b", rim: "lip" } },
+          ],
+          role,
+          kind: FIVES[kind],
         }),
       },
     })),
@@ -359,8 +408,38 @@ function highFivePromises(
       b: { type: "socket", subject: "b", socket: `${side}Right` },
       during: { type: "at", instants: [meeting("a")] },
     },
+    ...heightOf(kind, See.socket("a", `${side}Right`)),
   ];
 }
+
+const FIVES = { high: "highFive", low: "lowFive", fist: "fistBump", toast: "toast" } as const;
+
+/** Over the shoulders, about the hips, or between the two. */
+function heightOf(kind: "high" | "low" | "fist", hand: IMotionFeaturePoint): readonly IMotionFeaturePromise[] {
+  const met = See.at(meeting("a"));
+  const shoulder = See.joint("a", "rightUpperArm");
+  const hips = See.joint("a", "hips");
+  switch (kind) {
+    case "high": return [See.past(hand, shoulder, See.UP, met)];
+    case "low": return [See.past(["a", "sternum"], hand, See.UP, met)];
+    case "fist": return [See.past(shoulder, hand, See.UP, met), See.past(hand, hips, See.UP, met)];
+  }
+}
+
+/** A share of the way through the pats: down at every whole one of the two and up between. */
+function patted(share: number): IMotionFeatureCase.Instant {
+  return {
+    type: "share", share,
+    from: { type: "event", subject: "a", event: "ready", action: "touch" },
+    to: { type: "event", subject: "a", event: "strokeEnd", action: "touch" },
+  };
+}
+
+/** Metres of the staged miss, off the skin of the cheek. */
+const MISS: number = 0.06;
+
+/** Where a pat lifts to from the shoulder, metres in the world's axes. */
+const PAT_AWAY = { x: 0, y: 0.08, z: -0.05 } as const;
 
 /** An event of a partner's high five. */
 function meeting(subject: string): IMotionFeatureCase.IEvent {
@@ -396,7 +475,7 @@ function orderedHold(subject: string, action: string, leave: string = "relax"): 
 function stood(hold: number): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 341, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }
@@ -404,7 +483,7 @@ function stood(hold: number): AutoMovieMotionHumanChainCore {
 /** The partner who only stands while the first performer acts. */
 const STAND_4 = {
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 349, column: 3 },
+  location: here(),
   ...AutoMovieMotionHumanEveryday.stand({ hold: 4 }),
 } as const;
 
@@ -452,56 +531,32 @@ const SELF_REGIONS: readonly AutoMovieHumanoidRegion[] = [
   "shoulderRight",
 ];
 
-/** The radius the site rule lands the fingertip within, in metres. */
-const SITE_RADIUS: number = 0.06;
-
-/** The fingertip pad allowed beyond that radius, in metres. */
-const PAD: number = 0.01;
-
 /**
  * The other palm lies at least this far from the forehead, in metres: a hand's
  * length of the average man (about 0.19), rounded down.
  */
 const HAND_LENGTH: number = 0.15;
 
-const DEFAULT_APPROACH_WITHDRAW: NonNullable<ITouchStage["approachWithdraw"]> = {
-  approach: 0.4,
-  withdraw: 0.4,
-};
+/** The seconds in which a hand goes to a place of the own body and comes back. */
+const SELF = { approach: 0.4, withdraw: 0.4 };
 
-const DEFAULT_TIMING: Timing = {
-  approach: 0.45,
-  hold: 0.4,
-  withdraw: 0.45,
-};
+/** The seconds in which a hand or the lips go to a place, stay on it and come back. */
+const TIMING: Timing = { approach: 0.45, hold: 0.4, withdraw: 0.45 };
 
-const DEFAULT_BLOWN_KISS: NonNullable<ITouchStage["blownKiss"]> = {
-  approach: 0.4,
-  hold: 0.25,
-};
+/** Where the palm opens to, metres: ahead of the mouth and under the eyes. */
+const SENT: IAutoMovieVector3 = { x: 0, y: 1.5, z: 0.5 };
 
-const DEFAULT_BLOWN_KISS_SEND: NonNullable<ITouchStage["blownKissSend"]> = {
-  approach: 0.35,
-  hold: 0.25,
-  withdraw: 0.4,
-  to: {
-    type: "world",
-    transform: {
-      position: { x: -0.1, y: 1.5, z: 0.55 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-  },
-};
-
-const DEFAULT_PARTNER_TOUCH: NonNullable<ITouchStage["partnerTouch"]> = {
+/** A pat comes down twice on the shoulder, and a tap once. */
+const PARTNERED: Record<
+  "pat" | "tap", Timing & { delay?: number; repeat?: AutoMovieMotionHumanTouch.IHand["repeat"] }
+> = {
   pat: {
     approach: 0.4,
-    hold: 0.3,
+    hold: 0.7,
     withdraw: 0.4,
     delay: 0.15,
     repeat: {
       count: 2,
-      cycleSeconds: 0.35,
       stroke: {
         type: "between",
         from: {
@@ -514,18 +569,11 @@ const DEFAULT_PARTNER_TOUCH: NonNullable<ITouchStage["partnerTouch"]> = {
             type: "offset",
             of: { type: "site", entity: "b", site: "shoulderLeft" },
             axes: "world",
-            transform: { position: { x: 0, y: 0.08, z: -0.05 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            transform: { position: PAT_AWAY, rotation: { x: 0, y: 0, z: 0, w: 1 } },
           },
         },
       },
     },
   },
   tap: { approach: 0.35, hold: 0.2, withdraw: 0.35, delay: 0.15 },
-};
-
-const DEFAULT_FIVE: NonNullable<ITouchStage["five"]> = {
-  approach: 0.4,
-  hold: 0.2,
-  withdraw: 0.4,
-  width: 0.09,
 };

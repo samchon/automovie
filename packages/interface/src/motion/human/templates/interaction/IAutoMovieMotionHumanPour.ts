@@ -3,6 +3,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 /**
  * Authoring contracts for one staged liquid transfer between rigid props. The
  * pour law admits the geometry and the quantities before it plans the arm.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPour {
   /**

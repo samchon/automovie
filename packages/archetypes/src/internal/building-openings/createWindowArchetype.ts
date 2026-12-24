@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
-import { WINDOW_SASH } from "./WINDOW_SASH";
+import { WINDOW_BUILD } from "./WINDOW_BUILD";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
 import { declareWindow } from "./declareWindow";
 
@@ -27,6 +27,14 @@ export function createWindowArchetype(
     mass,
     fractureEnergy,
   } = params;
+  const build: AutoMovieArchetypeWindow.IBuild = {
+    ...WINDOW_BUILD,
+    ...params.build,
+  };
+  const { rail, handle } = build;
+  // Two sashes that share the opening have three rails across it.
+  const rails = (shared: AutoMovieArchetypeWindow.Kind): number =>
+    (params.kind === shared ? 3 : 2) * rail;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeWindow.Dimension> = {
     family: "window",
     units: WINDOW_UNITS,
@@ -44,19 +52,19 @@ export function createWindowArchetype(
     limits: {
       width: {
         required: true,
-        minimum: 2 * WINDOW_SASH.rail,
+        minimum: rails("sliding"),
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Opening width must exceed both sash stiles",
+        source: "Opening width must exceed the sashes' stiles",
       },
       height: {
         required: true,
-        minimum: 2 * WINDOW_SASH.rail,
+        minimum: rails("hung"),
         maximum: null,
         open: "minimum",
         unit: "m",
-        source: "Opening height must exceed both sash rails",
+        source: "Opening height must exceed the sashes' rails",
       },
       sillHeight: {
         required: true,
@@ -82,6 +90,24 @@ export function createWindowArchetype(
         source: "a pane breaks only under a positive impact energy",
       },
     },
+    constraints: [
+      // The handle's place is its author's height above the floor, as the sash's
+      // ends are. A hung sash carries its handle on its bottom rail instead.
+      ...(params.kind === "hung"
+        ? []
+        : [
+            {
+              terms: { handleHeight: 1, sillHeight: -1 },
+              minimum: handle.radius,
+              reason: "The handle stands above the sill.",
+            },
+            {
+              terms: { handleHeight: 1, sillHeight: -1, height: -1 },
+              maximum: -handle.radius,
+              reason: "The handle stands below the sash's top.",
+            },
+          ]),
+    ],
     choices: {
       kind: {
         value: params.kind,
@@ -129,5 +155,5 @@ export function createWindowArchetype(
       },
     },
   };
-  return declareWindow(params, draw);
+  return declareWindow(params, draw, build);
 }

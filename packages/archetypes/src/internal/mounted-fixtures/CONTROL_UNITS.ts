@@ -12,5 +12,11 @@ export const CONTROL_UNITS: Readonly<
   arm: "m",
   hub: "m",
   bore: "m",
+  rise: "degrees",
+  radius: "m",
+  head: "m",
+  proud: "m",
+  turn: "degrees",
+  reverse: "degrees",
   mass: "kg",
 };

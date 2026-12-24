@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryImageProfilesFitting } from "@automovie/interface";
 
+import { RecoveryExtentRefusal } from "./RecoveryExtentRefusal";
 import { fitRecoveryImageProfiles } from "./fitRecoveryImageProfiles";
 
 describe("fitRecoveryImageProfiles", (): void => {
@@ -36,7 +37,13 @@ describe("fitRecoveryImageProfiles", (): void => {
     // A radius falling from 100 to 0 mm puts its last control at 0.
     assert.throws(
       () => fitRecoveryImageProfiles(rows((yMm: number): number => 100 - yMm / 3), 1, 1e-10),
-      /unsupported-profile/u,
+      (error: unknown): boolean => {
+        assert.ok(error instanceof RecoveryExtentRefusal);
+        const { profile, lowerYMm, upperYMm, lowestMm } = error.extent;
+        assert.equal(profile, "radiusX");
+        close([lowerYMm, upperYMm, lowestMm], [0, 300, 0]);
+        return true;
+      },
     );
   });
 });

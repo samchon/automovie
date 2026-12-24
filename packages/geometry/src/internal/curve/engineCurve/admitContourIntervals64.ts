@@ -1,20 +1,19 @@
-import {
-  type IAutoMovieContourLoft64,
-  type IAutoMoviePlanContourSlabs64Props,
-} from "@automovie/interface";
+import { type IAutoMovieContourLoft64 } from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type { AdmitContourIntervals64Ring } from "./AdmitContourIntervals64Ring";
 import type { IAdmitContourIntervals64Group } from "./IAdmitContourIntervals64Group";
 import { admitContourBrackets64 } from "./admitContourBrackets64";
+import type {
+  IAutoMoviePlanContourSlabs64Props,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
 
 /** Admit explicit adjacent intervals, keeping independent usable groups. */
 export function admitContourIntervals64(
   props: IAutoMoviePlanContourSlabs64Props,
   sourceOrdinalBySlab?: Map<number, number>,
   slabs?: readonly (number | undefined)[],
-): Map<number, IAutoMovieContourLoft64.IInterval> | undefined {
-  if (props.intervals === undefined) return undefined;
+): Map<number, IAutoMovieContourLoft64.IInterval> {
   if (slabs === undefined) {
     const admitted: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
       props.slices,

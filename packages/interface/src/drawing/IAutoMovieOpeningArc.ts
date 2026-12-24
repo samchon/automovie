@@ -1,16 +1,16 @@
-import type { IAutoMoviePlanarPoint } from "../architecture/IAutoMoviePlanarPoint";
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 
 /**
  * The circle one bulged opening edge runs on, in the profile's planar frame.
  *
- * Produced by `AutoMovieCoreDrawing.autoMovieOpeningArc`. The arc starts at
+ * The arc starts at
  * the edge's `from` point, at angle `start` about `center`, and turns by the
  * signed `sweep` to reach the edge's `to` point; a negative sweep runs
  * clockwise.
  */
 export interface IAutoMovieOpeningArc {
   /** Centre of the arc's circle, in profile-frame metres. */
-  center: IAutoMoviePlanarPoint;
+  center: IAutoMovieVector2;
 
   /**
    * Radius of the arc's circle, in metres; always positive.

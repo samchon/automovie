@@ -1,4 +1,3 @@
-import type { AutoMovieAnalysisDomain } from "./AutoMovieAnalysisDomain";
 import type { IAutoMovieAnalysisOutcome } from "./IAutoMovieAnalysisOutcome";
 import type { IAutoMovieAnalysisSolver } from "./IAutoMovieAnalysisSolver";
 
@@ -20,8 +19,12 @@ export interface IAutoMovieAnalysisRun {
   /** Non-blank stable run identity; a report refuses two runs with one id. */
   id: string;
 
-  /** Domain this run answers for. */
-  domain: AutoMovieAnalysisDomain;
+  /**
+   * Non-blank name of what the run analyses, such as `daylight` or `thermal`,
+   * in the words of its {@link solver}. Any analysis can be recorded; one that
+   * no solver performed says so in {@link outcome}.
+   */
+  domain: string;
 
   /**
    * Non-blank open subject label, usually the logical space or boundary

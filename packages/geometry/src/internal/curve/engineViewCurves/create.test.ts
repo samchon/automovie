@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import { create } from "./create";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 function pair(value: number): IAutoMovieViewPart.IPair {
   const outline: IAutoMovieViewPart.IOutline = {

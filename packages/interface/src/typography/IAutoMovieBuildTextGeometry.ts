@@ -12,13 +12,12 @@ export namespace IAutoMovieBuildTextGeometry {
   export interface IProps extends IAutoMovieLayoutText.IProps {
     /**
      * Largest distance in metres between a glyph's quadratic arc and the chords
-     * replacing it; positive, default 0.05 mm. Each segment takes the fewest
-     * equal parameter steps whose chord error bound `|P0 − 2P1 + P2| / (4n²)`
-     * stays within it.
+     * replacing it; positive. Each segment takes the fewest equal parameter
+     * steps whose chord error bound `|P0 − 2P1 + P2| / (4n²)` stays within it.
      *
      * @exclusiveMinimum 0
      */
-    tolerance?: number;
+    tolerance: number;
   }
 
   /** Text extruded into raised lettering. */

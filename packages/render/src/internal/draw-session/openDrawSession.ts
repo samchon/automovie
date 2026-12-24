@@ -14,7 +14,9 @@ let NEXT_SESSION_ID: number = 0;
  * Inject the props, load the draw page, wait for its draw function and
  * describe its subject.
  *
- * Each bounded page operation gets the session timeout. When requested,
+ * Each bounded page operation gets the session timeout. With `progress` the
+ * page's own waits have no limit, and the silence of the page is timed instead.
+ * When requested,
  * report host requests and their successful completions. When the page stops
  * responding, the last receipt identifies the pending host operation. A
  * rejected open leaves page cleanup with the caller.
@@ -22,30 +24,44 @@ let NEXT_SESSION_ID: number = 0;
 export async function openDrawSession(
   props: AutoMovieRenderDrawSession.IOpenProps,
 ): Promise<IDrawSession> {
-  const { page, timeout, observe } = props;
+  const { page, timeout, observe, progress } = props;
+  // Playwright's own limit cannot be restarted; zero turns it off.
+  const limit: number = progress === undefined ? timeout : 0;
+  function bound<T>(what: string, task: Promise<T>): Promise<T> {
+    return progress === undefined
+      ? task
+      : boundDrawTask(timeout, what, task, progress);
+  }
   await page.addInitScript({
     content: `globalThis[${JSON.stringify(DRAW_GLOBALS.props)}] = ${JSON.stringify(props.props)};`,
   });
   await observeDrawActivity(
     observe,
     { stage: "navigate", budgetMilliseconds: timeout },
-    () => page.goto(props.url, { waitUntil: "load", timeout }),
+    () =>
+      bound(
+        `Loading ${props.url}`,
+        page.goto(props.url, { waitUntil: "load", timeout: limit }),
+      ),
   );
   try {
     await observeDrawActivity(
       observe,
       { stage: "wait-for-draw", budgetMilliseconds: timeout },
       () =>
-        page.waitForFunction(
-          (name: typeof DRAW_GLOBALS.draw): boolean =>
-            globalThis[name] !== undefined,
-          DRAW_GLOBALS.draw,
-          { timeout },
+        bound(
+          "Preparing the subject",
+          page.waitForFunction(
+            (name: typeof DRAW_GLOBALS.draw): boolean =>
+              globalThis[name] !== undefined,
+            DRAW_GLOBALS.draw,
+            { timeout: limit },
+          ),
         ),
     );
   } catch (error) {
     throw new Error(
-      `The page at ${props.url} installed no draw function within ${timeout / 1000} s`,
+      `The page at ${props.url} installed no draw function ${progress === undefined ? "within" : "and was silent for"} ${timeout / 1000} s`,
       { cause: error },
     );
   }
@@ -63,11 +79,13 @@ export async function openDrawSession(
             globalThis[arg.name]!.describe(),
           { kind: "describe", name: DRAW_GLOBALS.draw },
         ),
+        progress,
       ),
   );
   return {
     page,
     timeout,
+    ...(progress === undefined ? {} : { progress }),
     observe,
     subject: description.subject,
     renderer: description.renderer,

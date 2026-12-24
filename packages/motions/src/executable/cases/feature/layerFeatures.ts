@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSecondary } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanSecondary";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -12,7 +13,6 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { ACTING_LINE } from "./actingCase";
 
-const FILE = "packages/motions/src/executable/cases/feature/layerFeatures.ts";
 
 /**
  * What lives over a person's actions moves their body and leaves their feet and
@@ -68,9 +68,9 @@ export function layerFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "layer-laugh-holding",
-      location: { file: FILE, line: 65, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average", layers: [AutoMovieMotionHumanSecondary.affect([{
-        name: "laugh", time: { of: "hold" }, duration: 1.2, amplitude: 1,
+        name: "laugh", time: { type: "reference", of: "hold" }, duration: 1.2, amplitude: 1,
         pulses: [{
           angles: [
             { bone: "chest", x: 8 }, { bone: "leftShoulder", y: 5 }, { bone: "rightShoulder", y: 5 },
@@ -80,24 +80,24 @@ export function layerFeatures(): readonly IMotionFeatureCase[] {
       }])] }],
       props: [AutoMovieMotionHumanObject.prop({
         id: "load",
-        location: { file: FILE, line: 79, column: 15 },
+        location: here(),
         subject: AutoMovieArchetypeBox.create({
           width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true,
-          location: { file: FILE, line: 82, column: 18 },
+          location: here(),
         }, 1),
         frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.identity() },
       })],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "pickUp",
-          location: { file: FILE, line: 88, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({
             prop: "load", handle: "right", hand: "right", lift: 0.08, reach: 0.4, gripClosed: 0.14, liftOff: 0.25, lifted: 0.3,
           }),
         })
         .play({
           id: "hold",
-          location: { file: FILE, line: 95, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 1.2 }),
         }),
       promises: [
@@ -154,10 +154,10 @@ const PLANTED: readonly IMotionFeaturePromise[] = (["leftFoot", "rightFoot"] as 
 function standing(name: string): { name: string } & Pick<IMotionFeatureCase, "location" | "composition"> {
   const composition: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: FILE, line: 157, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanEveryday.stand({ hold: 8 }),
   });
-  return { name, location: { file: FILE, line: 160, column: 3 }, composition };
+  return { name, location: here(), composition };
 }
 
 /** A joint of the trunk is not where it was, by more than a still body drifts. */

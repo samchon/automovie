@@ -18,6 +18,9 @@ import type { IAutoMovieMotionHumanHandspring } from "../interaction/IAutoMovieM
  * First pass: no run-up, hurdle, springboard or flight onto the table; the body
  * is entered standing before the prop and lunges onto it, and whether the legs
  * clear the prop's edge is not checked.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanVault {
   /** Parameters. */

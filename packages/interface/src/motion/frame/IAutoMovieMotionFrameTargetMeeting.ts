@@ -6,6 +6,9 @@ import type { IAutoMovieMotionHumanMeeting } from "../human/templates/interactio
  * Every role of a meeting reads one place, whichever is planned first. The
  * frame's +Y leaves the role's contacting surface, and its +Z runs along the
  * fingers of a hand.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetMeeting {
   /** The variant. */

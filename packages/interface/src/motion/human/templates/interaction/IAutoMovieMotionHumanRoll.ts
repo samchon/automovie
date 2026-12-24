@@ -20,6 +20,9 @@
  * First pass: the hands do not plant on the floor at the start (the arms hold
  * the shins), the head is not kept off the floor by the hands in a backward
  * roll, and the floor's contact is read on joint centres, not the skin.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRoll {
   /** Parameters. */

@@ -4,9 +4,13 @@
 
 ## Partition by owner
 
-Replace `AGENTS.md` and `.agents/` exactly: remove each file under `.agents/` this version does not ship, then write the shipped ones. Write any other path only when it is missing.
+Never delete or overwrite what a user wrote. Record the digest of every instruction an installation writes. On the next one, replace or remove an instruction only while its text still matches the record, as package managers treat configuration files. Keep a changed one and list it in the output. Never touch a file no installation recorded.
 
-Remove before writing. On a case-insensitive file system, a page renamed only in letter case would otherwise be written and then deleted under its old name.
+<!-- @reference Debian Policy Manual, section 10.7.3: local changes must be preserved during an upgrade, and obsolete files without local changes removed. dpkg(1), --force-confold: a modified file stays when the shipped version changed. -->
+
+Write any other path only when it is missing.
+
+Ignore line endings when comparing, because Git can change them on checkout. Remove before writing. On a case-insensitive file system, a page renamed only in letter case would otherwise be written and then deleted under its old name.
 
 A workspace member's reinstall removes nothing.
 
@@ -15,6 +19,12 @@ A workspace member's reinstall removes nothing.
 Refuse a nonempty target without the force flag before writing anything. A refusal that leaves files behind makes the next run see a nonempty folder of its own making.
 
 A write failure after the first file stops the installation with the written files in place. List written, kept and removed files in code-unit order.
+
+## Members
+
+Take a member's folder from the user. List it in the workspace file only when no pattern there covers it, and read no folder name as a choice about the film.
+
+Derive a package name that no other member holds. When a folder name yields none, ask for one instead of inventing it.
 
 ## Additive completion
 

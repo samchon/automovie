@@ -1,6 +1,8 @@
 export type * from "./IAutoMovieCaptureDrawing";
 export type * from "./IAutoMovieCaptureRecordDrawnCell";
 export type * from "./IAutoMovieDrawCall";
+export type * from "./IAutoMovieDrawDepthCall";
+export type * from "./IAutoMovieDrawDepthResult";
 export type * from "./IAutoMovieDrawDescription";
 export type * from "./IAutoMovieDrawFlowCall";
 export type * from "./IAutoMovieDrawFlowResult";

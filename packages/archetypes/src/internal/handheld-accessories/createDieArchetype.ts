@@ -1,49 +1,112 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { authoredDraw } from "../device-parts/authoredDraw";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
+import { circleOutline } from "../device-parts/circleOutline";
+import { paintedMark } from "../device-parts/paintedMark";
 import { DIE } from "./DIE";
 import { declareTabletopSites } from "./declareTabletopSites";
+
+type Dimension = AutoMovieArchetypeDie.Dimension;
+
+/**
+ * The number on each side. Opposite sides add to seven, and one, two and three
+ * run counterclockwise about the corner they share.
+ */
+const NUMBERS = [
+  ["top", 1],
+  ["front", 2],
+  ["left", 3],
+  ["right", 4],
+  ["back", 5],
+  ["underside", 6],
+] as const;
+
+/** Where the pips of each number stand, in pip spacings from the middle. */
+const PIPS: Readonly<
+  Record<1 | 2 | 3 | 4 | 5 | 6, readonly (readonly [number, number])[]>
+> = {
+  1: [[0, 0]],
+  2: [[-1, -1], [1, 1]],
+  3: [[-1, -1], [0, 0], [1, 1]],
+  4: [[-1, -1], [1, -1], [1, 1], [-1, 1]],
+  5: [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]],
+  6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]],
+};
 
 /** A six-sided plastic die resting on one face. */
 export function createDieArchetype(
   params: AutoMovieArchetypeDie.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeDie.Affordance,
-  AutoMovieArchetypeDie.Dimension
-> {
-  const { side } = DIE;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeDie.Affordance, Dimension> {
+  const side = quantity<Dimension>("side");
+  const spacing = quantity<Dimension>("pipSpacing");
+  const fixed = { ...DIE, ...params.fixed, mass: params.mass };
+  const pips = NUMBERS.flatMap(([face, number]) =>
+    PIPS[number].map(([x, y], index) =>
+      paintedMark<Dimension>(
+        `pip-${number}-${index + 1}`,
+        "cube",
+        face,
+        circleOutline<Dimension>(scaled(0.5, quantity("pip")), {
+          x: scaled(x, spacing),
+          y: scaled(y, spacing),
+        }),
+        "#1b1b1b",
+      ),
+    ),
+  );
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "die",
     name: "die",
-    draw: {
-      family: "die",
-      fixed: { mass: params.mass },
-      units: { side: "m", mass: "kg" },
-      bands: {
-        side: { minimum: side, maximum: side, unit: "m", source: "Common 16 mm die (Dice, English Wikipedia)." },
-      },
-      limits: {
-        mass: {
-          unit: "kg", minimum: 0, maximum: null, open: "minimum",
-          required: true, source: "Weigh the individual die in kilograms.",
+    draw: authoredDraw<Dimension>(
+      "die",
+      { side: "m", edge: "m", pip: "m", pipSpacing: "m", mass: "kg" },
+      fixed,
+      undefined,
+      // Both divide the side: from a face's middle one spacing, half a pip and
+      // the bevel, and within a spacing one pip.
+      [
+        {
+          terms: { side: 0.5, edge: -1, pipSpacing: -1, pip: -0.5 },
+          minimum: 0,
+          reason: "The pips lie on the flat of a face.",
         },
-      },
-    },
+        {
+          terms: { pipSpacing: 1, pip: -1 },
+          minimum: 0,
+          reason: "Neighbouring pips stand apart.",
+        },
+      ],
+      undefined,
+      openLaws<Dimension>(fixed, {
+        edge: scaled(0.06, side),
+        pip: scaled(0.18, side),
+        pipSpacing: scaled(0.25, side),
+      }),
+    ),
     parts: [
-      {
-        id: "cube",
-        shape: { type: "box", width: side, height: side, depth: side },
-        color: "#f2f0ea",
-      },
+      bevelledBlock<Dimension>(
+        "cube",
+        { x: side, y: side, z: side },
+        quantity("edge"),
+        "#f2f0ea",
+      ),
+      ...pips.map((pip) => pip.part),
     ],
     connections: [
       {
         parent: { part: null },
         child: { part: "cube", align: { y: "min" } },
       },
+      ...pips.map((pip) => pip.connection),
     ],
-    sites: declareTabletopSites("cube", side),
-    physics: { mass: { dimension: "mass" }, material: "plastic" },
+    sites: declareTabletopSites<Dimension>("cube", side),
+    physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

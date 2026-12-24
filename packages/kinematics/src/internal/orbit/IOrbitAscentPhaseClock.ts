@@ -1,8 +1,5 @@
-import type { IOrbitAscentFlight } from "./IOrbitAscentFlight";
-
-/** An admitted interval with a pure state reader in seconds since its start. */
+/** The film seconds that one admitted phase of an ascent holds. */
 export interface IOrbitAscentPhaseClock {
   start: number;
   end: number;
-  read: (t: number) => IOrbitAscentFlight;
 }

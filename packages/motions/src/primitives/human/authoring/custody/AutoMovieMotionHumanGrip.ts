@@ -26,6 +26,9 @@ export namespace AutoMovieMotionHumanGrip {
    * @param props The contacted site, the hand, its turn on the site in degrees
    *   and the instants it arrives, leaves and is back.
    * @returns The contact, with `grip` and `release` events.
+   * @todo Waits for an arm solve that keeps the hand and its fingers outside the own
+   *   body and finds an elbow within the joints' ranges. The fingers can pass
+   *   through the hips today, and the back of the hand can miss a place behind them.
    */
   export function handBack<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanGrip.IHandBack<Instant>, "phases">,

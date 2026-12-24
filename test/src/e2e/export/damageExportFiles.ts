@@ -3,18 +3,23 @@ import assert from "node:assert/strict";
 
 /**
  * Damage one importer-visible property of either container while keeping
- * the file set valid glTF with the same names and binary layout.
+ * the names and the binary layout. Only the target `accessor`, which reads
+ * past the end of its buffer, makes the file set invalid glTF.
+ *
+ * @param asset Name of the document to damage, the first file if omitted.
  */
 export function damageExportFiles(
   files: readonly IAutoMovieExportFile[],
-  target: "bind" | "images" | "pointer" | "tangent" | "weights",
+  target: "accessor" | "bind" | "images" | "pointer" | "tangent" | "weights",
+  asset: string = files[0]!.name,
 ): IAutoMovieExportFile[] {
-  const main: IAutoMovieExportFile = files[0]!;
-  const glb: boolean = main.name === "scene.glb";
-  assert.ok(glb || main.name === "scene.gltf");
+  const main: IAutoMovieExportFile = files.find(({ name }): boolean => name === asset)!;
+  const folder: string = asset.slice(0, asset.lastIndexOf("/") + 1);
+  const glb: boolean = asset === folder + "scene.glb";
+  assert.ok(glb || asset === folder + "scene.gltf");
   let text: Uint8Array = main.bytes;
   let binary: Uint8Array<ArrayBuffer> | undefined = files.find(
-    (entry: IAutoMovieExportFile): boolean => entry.name === "scene.bin",
+    (entry: IAutoMovieExportFile): boolean => entry.name === folder + "scene.bin",
   )?.bytes.slice();
   if (glb) {
     const view: DataView = new DataView(
@@ -34,7 +39,13 @@ export function damageExportFiles(
     }
   }
   const json: IDocument = JSON.parse(new TextDecoder().decode(text));
-  if (target === "images") {
+  if (target === "accessor") {
+    const accessor: IDocument["accessors"][number] | undefined = json.accessors.find((
+      { bufferView }: IDocument["accessors"][number],
+    ): boolean => bufferView !== undefined);
+    assert.ok(accessor && binary);
+    accessor.count += binary.byteLength;
+  } else if (target === "images") {
     const material: Record<string, unknown> = json.materials[0]!.pbrMetallicRoughness;
     assert.ok(material.baseColorTexture && material.metallicRoughnessTexture);
     delete material.baseColorTexture;
@@ -73,9 +84,9 @@ export function damageExportFiles(
     }
   }
   // Keep the original document bytes when only buffer lanes change.
-  const document: Uint8Array = target === "images" || target === "pointer" || target === "weights"
-    ? new TextEncoder().encode(JSON.stringify(json))
-    : text;
+  const document: Uint8Array = target === "bind" || target === "tangent"
+    ? text
+    : new TextEncoder().encode(JSON.stringify(json));
   const result: IAutoMovieExportFile[] = files.map(
     (file: IAutoMovieExportFile): IAutoMovieExportFile =>
       file === main
@@ -83,7 +94,7 @@ export function damageExportFiles(
             ...file,
             bytes: glb ? packGlb(document, binary) : Uint8Array.from(document),
           }
-        : file.name === "scene.bin"
+        : file.name === folder + "scene.bin"
           ? { ...file, bytes: binary! }
           : file,
   );

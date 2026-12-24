@@ -1,13 +1,12 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { DRINKWARE_BANDS } from "../../../internal/tableware-geometry/DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "../../../internal/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE_MODELS";
+import { DRINKWARE_REFERENCE } from "../../../internal/tableware-geometry/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/createDrinkwareArchetype";
 
@@ -16,19 +15,23 @@ export namespace AutoMovieArchetypeDrinkware {
   /**
    * A drinking vessel with its grips, rim and opening.
    *
-   * The vessel stands at the origin with `+Y` up. Choose `body` for a grip on
-   * the body and `lip` for the rim on the `+Z` side. A mug or cup adds a hook
-   * on the `+X` handle bar. The hook follows the bar centre when the lower stub
-   * rests at the base. A wine glass adds a `stem` grip. A bottle adds `neck`
-   * and `mouth`. Grip aperture measures the bar or cylinder diameter. On a
-   * hook, length measures the clear loop height.
+   * The vessel stands at the origin with `+Y` up. A mug and a glass run straight
+   * from floor to rim, a cup opens to its rim, a wine glass opens to its belly
+   * and closes to its rim, and a bottle stands upright to its shoulder and
+   * closes to its neck. Choose `body` for a grip on the body and `lip` for the
+   * rim on the `+Z` side. A mug or cup adds a hook on the `+X` handle bar. A
+   * wine glass adds a `stem` grip. A bottle adds `neck` and `mouth`. Grip
+   * aperture measures the bar or cylinder diameter. On a hook, length measures
+   * the clear loop height.
    *
-   * The vessel is empty by default. Fill adds the modeled liquid mass in
-   * kilograms and selects the composite material. Empty mugs and cups use
-   * ceramic, water bottles use plastic, and the other empty vessels use glass.
+   * A vessel without a fill is empty. A fill puts the drink into the body as a
+   * part of its own, `fill` times `fullContents` heavy. It stands still: the
+   * author states its `level`, and it neither flows nor pours. Mugs and cups are
+   * of ceramic, water bottles of plastic and the other vessels of glass.
    *
-   * @param params The kind, optional catalogue record, fill and dimensions.
-   * @param seed Seed for omitted catalogue choices and band values. 
+   * @param params The kind, the empty mass, a beer bottle's catalogue record,
+   *   the fill and any other size.
+   * @param seed Picks a beer bottle's catalogue record where none is named.
    * @returns The vessel declaration with grips and optional breakage.
    */
   export function create(
@@ -99,7 +102,13 @@ export namespace AutoMovieArchetypeDrinkware {
    * The free dimensions, metres unless stated:
    *
    * - `height`: the rim above the base.
-   * - `diameter`: the body's outer diameter.
+   * - `diameter`: the body's outer diameter at its widest.
+   * - `floorDiameter`: a mug's, cup's, glass's or wine glass's bowl at its floor;
+   *   a mug's and a glass's follows `diameter` when absent.
+   * - `rimDiameter`: a mug's, glass's or wine glass's rim; a mug's and a glass's
+   *   follows `diameter` when absent.
+   * - `belly`: the share of the body's height up to a wine glass's widest place
+   *   or a bottle's shoulder, between zero and one.
    * - `handleDiameter`: the thickness of a mug's or a cup's handle bar.
    * - `handleOpening`: the gap between the body and the handle bar, which the
    *   fingers pass through.
@@ -111,13 +120,20 @@ export namespace AutoMovieArchetypeDrinkware {
    * - `neckDiameter`: a bottle's neck at its finish.
    * - `neckHeight`: a bottle's straight neck above its shoulder.
    * - `wall`: bottom, side and wine-glass foot thickness.
-   * - `fullContents`: mass of a full liquid charge, kilograms.
-   * - `mass`: the empty vessel, kilograms.
+   * - `fullContents`: mass of a full liquid charge, kilograms; stated for a filled
+   *   vessel.
+   * - `mass`: the empty vessel, kilograms; stated for every kind but a cup and a
+   *   catalogued beer bottle.
    * - `fill`: the share of the capacity filled, from zero to one.
+   * - `level`: where the drink's surface stands, as a share of the height inside
+   *   the body; a common level of the kind times `fill` when absent.
    */
   export type Dimension =
     | "height"
     | "diameter"
+    | "floorDiameter"
+    | "rimDiameter"
+    | "belly"
     | "handleDiameter"
     | "handleOpening"
     | "handleLoop"
@@ -129,16 +145,14 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wall"
     | "fullContents"
     | "mass"
-    | "fill";
+    | "fill"
+    | "level";
 
-  /** Each dimension's unit, which its band and any model's figure for it share. */
+  /** Each dimension's unit, which its reference and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DRINKWARE_UNITS;
 
-  /**
-   * The parameters: the kind, the fill, and any free dimension fixed to a value
-   * inside its band.
-   */
+  /** The parameters: the kind, the fill and any size other than the reference. */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
   }[Kind];
@@ -151,12 +165,6 @@ export namespace AutoMovieArchetypeDrinkware {
     kind: K;
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
-    /** Bottom, side and wine-glass foot thickness in metres. */
-    wall: number;
-    /** Required for a filled vessel. Mass of a full charge in kilograms. */
-    fullContents?: number;
-    /** Straight neck above the shoulder in metres, required for bottles. */
-    neckHeight?: number;
     /** An impact threshold measured on this beer bottle at this fill, joules. */
     fracture?: K extends "beerBottle" ? number : never;
 
@@ -167,11 +175,11 @@ export namespace AutoMovieArchetypeDrinkware {
     id?: string;
 
     /**
-     * Finite fraction of the full contents, from zero to one. Empty by default.
+     * Finite fraction of the full contents, from zero to one. Absent, the vessel
+     * is empty and publishes no fill.
      */
     fill?: number;
   }
-
 
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
@@ -225,8 +233,8 @@ export namespace AutoMovieArchetypeDrinkware {
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
   }> = DRINKWARE_MODELS;
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = DRINKWARE_BANDS;
+  /** What each kind measures where its author says nothing. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = DRINKWARE_REFERENCE;
 }

@@ -1,7 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -9,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
@@ -19,11 +19,7 @@ import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { M_TALL } from "../../../internal/test/people/M_TALL";
 import { AutoMovieMotionHumanReaction as Reaction } from "./AutoMovieMotionHumanReaction";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts",
-  line: 33,
-  column: 10,
-};
+const location = here();
 
 interface IStaging {
   body?: IMotionHumanPerson;
@@ -232,8 +228,9 @@ test("leanBack with recoil brakes from its impact angular velocity and steps cle
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const reader = prepared.value;
   const start = readPerformance(reader, 0).performers[0]!;
-  const after = readPerformance(reader, 0.001).performers[0]!;
-  assert.ok(after.angularVelocity && Math.abs(after.angularVelocity.x) > 0.5);
+  // Before the brake has taken anything off, the pelvis goes back at the asked 720 degrees a second.
+  const after = readPerformance(reader, 0.00001).performers[0]!;
+  assert.ok(after.angularVelocity && nclose(after.angularVelocity.x, -4 * Math.PI, 0.04 * Math.PI));
   assert.ok(positions(reader, cue(reader, "stroke"))[0]!.z < start.frames[0]!.world.translation.z - 0.05);
   const leftStart = start.frames[1]!.world.translation;
   const rightStart = start.frames[2]!.world.translation;
@@ -290,32 +287,41 @@ test("a duck lowers the hips and rises while a dive ends prone", () => {
   assert.equal(dive.actions[0]!.exitBase, "lying");
 });
 
-test("a right dodge brings both feet across after the lead lands", () => {
-  const reader = perform(Reaction.dodge({ length: 0.3, leadSeconds: 0.4, followSeconds: 0.4 }), {
-    frames: [site("soleLeft"), site("soleRight")],
-  });
-  const start = positions(reader, 0);
-  const lead = positions(reader, cue(reader, "follow"));
-  const end = positions(reader, reader.interval.end);
-  assert.equal(start.length, 2);
-  const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
-  assert.ok(nclose(lead[0]!.x, start[0]!.x, tolerance));
-  assert.ok(nclose(lead[1]!.x, start[1]!.x - 0.3, tolerance));
-  for (const [index, foot] of end.entries())
-    assert.ok(nclose(foot.x, start[index]!.x - 0.3, tolerance));
+test("a dodge to either side brings the foot of that side across first and the other after it", () => {
+  for (const [side, near, way] of [["left", 0, 1], ["right", 1, -1]] as const) {
+    const reader = perform(Reaction.dodge({ side, length: 0.3, leadSeconds: 0.4, followSeconds: 0.4 }), {
+      frames: [site("soleLeft"), site("soleRight")],
+    });
+    const start = positions(reader, 0);
+    const lead = positions(reader, cue(reader, "follow"));
+    const end = positions(reader, reader.interval.end);
+    assert.equal(start.length, 2);
+    const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+    assert.ok(nclose(lead[1 - near]!.x, start[1 - near]!.x, tolerance), side);
+    assert.ok(nclose(lead[near]!.x, start[near]!.x + 0.3 * way, tolerance), side);
+    for (const [index, foot] of end.entries())
+      assert.ok(nclose(foot.x, start[index]!.x + 0.3 * way, tolerance), side);
+  }
 });
 
-test("a slap from the left turns the face to the right and restores it", () => {
-  const reader = perform(Reaction.slapped({
-    target: { kind: "point", frame: "world", at: { x: 1, y: 1.6, z: 0 } },
-    yaw: 6, roll: 5, rise: 0.8, hold: 0.6, recover: 0.8,
-  }), { frames: [site("nose"), joint("head")] });
-  function facing(time: number): number {
-    const points = positions(reader, time);
-    return points[0]!.x - points[1]!.x;
+test("a head turns from the side it is slapped on, or to a target it follows, and comes back", () => {
+  const head = { yaw: 6, roll: 5, rise: 0.8, hold: 0.6, recover: 0.8 };
+  for (const from of [1, -1]) {
+    const target = { kind: "point", frame: "world", at: { x: from, y: 1.6, z: 0 } } as const;
+    for (const [play, way] of [
+      [Reaction.slapped({ ...head, target }), -from],
+      [Reaction.give({ ...head, target, part: "head", way: "away" }), -from],
+      [Reaction.give({ ...head, target, part: "head", way: "toward" }), from],
+    ] as const) {
+      const reader = perform(play, { frames: [site("nose"), joint("head")] });
+      const facing = (time: number): number => {
+        const points = positions(reader, time);
+        return points[0]!.x - points[1]!.x;
+      };
+      assert.ok((facing(cue(reader, "stroke")) - facing(0)) * way > 0.005);
+      assert.ok(nclose(facing(reader.interval.end), facing(0)));
+    }
   }
-  assert.ok(facing(cue(reader, "stroke")) < facing(0));
-  assert.ok(nclose(facing(reader.interval.end), facing(0)));
 });
 
 test("the startle covers with free hands and retains a weapon on the same clock", () => {
@@ -375,6 +381,7 @@ test("the startle covers with free hands and retains a weapon on the same clock"
     assert.equal(peak[1]!.y > peak[2]!.y, reader !== armed);
   }
   assert.ok(positions(full, 0.2)[2]!.z < positions(half, 0.2)[2]!.z);
+  assert.deepEqual(Object.keys(Reaction.flinch(pose).law.policy?.interrupts ?? {}), ["any"]);
   assert.ok(armed.custody.some(({ prop, site, interval }) =>
     prop === "sword" && site === "gripRight" && interval.start === 0 && nclose(interval.end, 0.6)));
 });

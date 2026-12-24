@@ -9,8 +9,10 @@ export const CLAY_WORKPIECE_UNITS: Readonly<
   baseDiameter: "m",
   bellyDiameter: "m",
   rimDiameter: "m",
+  floorDiameter: "m",
+  hollowDiameter: "m",
+  mouthDiameter: "m",
   height: "m",
-  wallThickness: "m",
   floorThickness: "m",
   mass: "kg",
 };

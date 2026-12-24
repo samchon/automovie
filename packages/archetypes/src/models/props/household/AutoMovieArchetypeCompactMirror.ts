@@ -5,8 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLAMSHELL_BUILD } from "../../../internal/compact-mirror/CLAMSHELL_BUILD";
 import { COMPACT_MIRROR_REFERENCE } from "../../../internal/compact-mirror/COMPACT_MIRROR_REFERENCE";
 import { COMPACT_MIRROR_UNITS } from "../../../internal/compact-mirror/COMPACT_MIRROR_UNITS";
+import { HAND_MIRROR_BUILD } from "../../../internal/compact-mirror/HAND_MIRROR_BUILD";
 import { createClamshellCompact } from "../../../internal/compact-mirror/createClamshellCompact";
 import { createHandMirror } from "../../../internal/compact-mirror/createHandMirror";
 
@@ -47,8 +49,8 @@ export namespace AutoMovieArchetypeCompactMirror {
   /**
    * Places and controls:
    *
-   * - `lidHinge`: a compact's lid hinge at its back edge.
-   * - `baseGrip`: a compact's pinch across its base.
+   * - `lidHinge`: a compact's lid hinge behind its back edge.
+   * - `baseGrip`: a compact's hold across its base from below.
    * - `lidTab`: a compact's tab that lifts the lid.
    * - `grip`: a hand mirror's handle.
    * - `face`: the reflecting surface, `+Y` out of the glass.
@@ -88,14 +90,14 @@ export namespace AutoMovieArchetypeCompactMirror {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     COMPACT_MIRROR_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clamshellCompact: {}, handMirror: {} };
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /** One layout of each kind, sourced as {@link REFERENCE} states. */
   export interface IReference {
-    /** One authored layout of the compact. */
+    /** One layout of the compact. */
     readonly clamshellCompact: Readonly<Record<CompactDimension, number>>;
 
     /** One authored layout of the hand mirror. */
@@ -103,10 +105,64 @@ export namespace AutoMovieArchetypeCompactMirror {
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each kind, for display and for callers without a measured
+   * specimen. The compact's diameter and thickness are a maker's; every other
+   * figure is authored. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = COMPACT_MIRROR_REFERENCE;
+
+  /** How a clamshell is made, in shares and degrees. */
+  export interface IClamshellBuild {
+    /** Chamfer round the case and radius of its knuckles, of the thickness. */
+    chamfer: number;
+
+    /** How far the lid opens, degrees. */
+    opening: number;
+
+    /** Width of the tab that lifts the lid, of the diameter. */
+    tab: number;
+
+    /** The hinge's three knuckles. */
+    knuckle: IKnuckle;
+
+    /** Colour of the case, as `#rrggbb`. */
+    caseColor: string;
+
+    /** Colour of the pan, as `#rrggbb`. */
+    panColor: string;
+
+    /** Colour of the mirror, as `#rrggbb`. */
+    glassColor: string;
+  }
+
+  /** One knuckle, in shares of the case's radius. */
+  export interface IKnuckle {
+    width: number;
+
+    /** The space between two of them. */
+    play: number;
+  }
+
+  /** How a hand mirror is made, in shares of its head's thickness. */
+  export interface IHandMirrorBuild {
+    /** Bevel round the frame's edges. */
+    bevel: number;
+
+    /** Thickness of the back, on which the glass lies. */
+    back: number;
+
+    /** Colour of the frame, the back and the handle, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the mirror, as `#rrggbb`. */
+    glassColor: string;
+  }
+
+  /** The builds of mirrors whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<{
+    clamshellCompact: IClamshellBuild;
+    handMirror: IHandMirrorBuild;
+  }> = { clamshellCompact: CLAMSHELL_BUILD, handMirror: HAND_MIRROR_BUILD };
 
   /** Either kind's parameters. */
   export type IParams = ICompactParams | IHandMirrorParams;
@@ -115,6 +171,9 @@ export namespace AutoMovieArchetypeCompactMirror {
   export interface ICompactParams extends Record<CompactDimension, number> {
     /** Selects the pocket compact. */
     kind: "clamshellCompact";
+
+    /** What the compact is made to, over {@link BUILDS}. */
+    build?: Partial<IClamshellBuild>;
 
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -128,6 +187,9 @@ export namespace AutoMovieArchetypeCompactMirror {
     extends Record<HandMirrorDimension, number> {
     /** Selects the hand mirror. */
     kind: "handMirror";
+
+    /** What the mirror is made to, over {@link BUILDS}. */
+    build?: Partial<IHandMirrorBuild>;
 
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;

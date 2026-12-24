@@ -1,19 +1,18 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import {
-  AutoMovieExport,
-  AutoMovieIngestExternalModel,
-} from "@automovie/exchange";
+import { AutoMovieIngestExternalModel } from "@automovie/exchange";
 import type {
-  IAutoMovieExportAdmission,
+  IAutoMovieExportDelivery,
+  IAutoMovieExportFile,
   IAutoMovieExportOutcome,
-  IAutoMovieExportPrepared,
-  IAutoMovieExportSource,
   IAutoMovieExternalModelInspection,
   IAutoMovieCompilerFinding,
   IAutoMovieModel,
   IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+
+import { deliverExport } from "./internal/deliverExport";
+import { modelExport } from "./internal/modelExport";
 
 /**
  * Deliver an asymmetric box through the installed SDK. Decode the binary
@@ -55,70 +54,20 @@ export async function test_sdk_export_static(): Promise<void> {
   assert.ok(scene.success);
   const model: IAutoMovieModel = scene.value;
   let releases: number = 0;
-  const admission: ReturnType<typeof AutoMovieExport.admit> =
-    AutoMovieExport.admit({
-      request: {
-        type: "model",
-        model: model.id,
-        revision: "box-v1",
-        evaluation: { type: "rest" },
-        target: {
-          format: "glb",
-          recipient: "glTF 2.0",
-          extensions: [],
-          influences: 4,
-        },
-        limits: { captureBytes: 1024, outputBytes: 1024 * 1024, samples: 1024 },
-        required: ["geometry"],
-        budgets: [
-          {
-            feature: "geometry",
-            metric: "position-m",
-            maximum: 1e-6,
-            coverage: "sampled",
-          },
-        ],
-        allow: [
-          {
-            feature: "geometry",
-            loss: "approximated",
-            source: ["model", model.id, "part", "solid"],
-          },
-        ],
+  const { files, report }: IAutoMovieExportDelivery = await deliverExport(modelExport({
+    model, format: "glb", recipient: "glTF 2.0",
+    generation: {
+      release: (): void => {
+        ++releases;
       },
-      source: {
-        acquire: (): IAutoMovieExportSource.IGeneration => ({
-          revision: "box-v1",
-          basis: "right-handed-y-up",
-          metersPerUnit: 1,
-          captureBytes: 0,
-          models: [model],
-          scenes: [],
-          production: null,
-          clips: [],
-          resources: [],
-          outcomes: [],
-          release: (): void => {
-            ++releases;
-          },
-        }),
-      },
-    });
-  assert.ok(admission.success);
-  const prepared: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> =
-    await admission.value.prepare();
-  assert.ok(prepared.success);
-  const planned: number = prepared.value.bytes;
-  const written: ReturnType<IAutoMovieExportPrepared["write"]> =
-    prepared.value.write();
+    },
+  }));
   assert.equal(releases, 1);
-  assert.ok(written.success);
-  assert.equal(written.value.files.length, 1);
-  const bytes: Uint8Array = written.value.files[0].bytes;
-  assert.equal(bytes.byteLength, planned);
+  assert.equal(files.length, 1);
+  const { name, bytes }: IAutoMovieExportFile = files[0]!;
   const inspected: IAutoMovieExternalModelInspection =
     AutoMovieIngestExternalModel.inspectBytes({
-      path: written.value.files[0].name,
+      path: name,
       bytes,
       profile: "gltf-static-v1",
     });
@@ -126,7 +75,7 @@ export async function test_sdk_export_static(): Promise<void> {
   assert.equal(inspected.counts.meshes, 1);
   assert.equal(inspected.counts.animations, 0);
   const outcome: IAutoMovieExportOutcome | undefined =
-    written.value.report.outcomes.find(
+    report.outcomes.find(
       (item: IAutoMovieExportOutcome): boolean => item.feature === "geometry",
     );
   assert.ok(outcome);

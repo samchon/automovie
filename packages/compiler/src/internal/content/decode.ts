@@ -116,10 +116,14 @@ export function decode(bytes: Uint8Array): unknown {
       }
       case 6: return text();
       case 7: {
-        const values: unknown[] = new Array(count());
-        for (let i: number = 0; i < values.length; ++i)
-          if (bytes[offset] === 0) ++offset;
-          else values[i] = read();
+        // The list grows as it is read. Nested lists could each claim all bytes that are left.
+        const values: unknown[] = [];
+        const size: number = count();
+        for (let i: number = 0; i < size; ++i)
+          if (bytes[offset] === 0) {
+            ++offset;
+            values.length = i + 1;
+          } else values.push(read());
         return values;
       }
       case 8: return binary();

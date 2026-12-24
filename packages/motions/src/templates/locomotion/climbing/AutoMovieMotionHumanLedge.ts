@@ -172,12 +172,7 @@ export namespace AutoMovieMotionHumanLedge {
       {
         family: "hang",
         decisive: "hanging",
-        interrupts: {
-          shimmy: [cut],
-          mantle: [cut],
-          climbUp: [cut],
-          dropDown: [cut],
-        },
+        interrupts: { any: [cut] },
       },
     );
   }
@@ -188,7 +183,7 @@ export namespace AutoMovieMotionHumanLedge {
    * The leading hand leaves at `leadRelease` and regrips at `leadGrip`.
    * The following hand stays on its old grip until `followRelease` and
    * regrips at `arrived`. The action ends hanging on the new pair.
-   * From `arrived`, cut to a hang, shimmy, mantle, climb-up or drop-down.
+   * From `arrived` any action may go on from the new grips.
    *
    * The staggered transfer uses the sequential hand movements studied by
    * Maselli et al. (2025, doi:10.1152/jn.00341.2024) as a contact-order reference.
@@ -230,13 +225,7 @@ export namespace AutoMovieMotionHumanLedge {
       {
         family: "shimmy",
         decisive: "arrived",
-        interrupts: {
-          hang: [cut],
-          shimmy: [cut],
-          mantle: [cut],
-          climbUp: [cut],
-          dropDown: [cut],
-        },
+        interrupts: { any: [cut] },
       },
     );
   }

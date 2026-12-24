@@ -4,18 +4,19 @@ import type {
   IAutoMoviePlanAlphaWrapProps,
   IAutoMoviePlanVideoEncodingProps,
   IAutoMovieProductionFrameRate,
-  IAutoMovieRenderAdapters,
-  IAutoMovieRenderAndSeeRequest,
-  IAutoMovieRenderAndSeeResult,
-  IAutoMovieRenderResult,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
+  IAutoMovieSequenceRenderAdapters,
+  IAutoMovieSequenceRenderAndSeeRequest,
+  IAutoMovieSequenceRenderAndSeeResult,
+  IAutoMovieSequenceRenderResult,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../draw/IAutoMovieRenderPreviewProps";
+import { DELIVERY_FORMATS as SHIPPED_FORMATS } from "../internal/encoded-media/DELIVERY_FORMATS";
 import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWrap";
 import { planVideoEncoding as planVideoEncodingInternal } from "../internal/video-rendering/planVideoEncoding";
 import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";
@@ -33,21 +34,21 @@ export namespace AutoMovieRenderVideo {
    * what was captured without guessing paths or sample times.
    */
   export function renderAndSee(
-    request: IAutoMovieRenderAndSeeRequest,
+    request: IAutoMovieSequenceRenderAndSeeRequest.IClip,
   ): Promise<
     IAutoMovieResult<
-      IAutoMovieRenderAndSeeResult,
+      IAutoMovieSequenceRenderAndSeeResult,
       IAutoMovieVideoEncodingError,
-      IAutoMovieRenderResult.ICapture | null
+      IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
     return renderAndSeeInternal(request);
   }
 
   /**
-   * Render a clip of `durationSeconds` into a video, deterministically: compute
-   * the frame schedule, capture each frame through the host adapter at its
-   * exact `t = i / fps`, then encode the sequence with the pinned ffmpeg args.
+   * Render a clip of `durationSeconds` into a video, deterministically: plan it
+   * as a sequence with one shot, capture each frame through the host adapter at
+   * its exact `t = i / fps`, then encode the frames with the pinned ffmpeg args.
    *
    * The schedule and effect order are deterministic; pixel and encoder output
    * depend on the supplied host. The host also owns file and task cleanup when
@@ -58,12 +59,12 @@ export namespace AutoMovieRenderVideo {
     durationSeconds: number,
     dir: string,
     outputPath: string,
-    adapters: IAutoMovieRenderAdapters,
+    adapters: IAutoMovieSequenceRenderAdapters,
   ): Promise<
     IAutoMovieResult<
-      IAutoMovieRenderResult,
+      IAutoMovieSequenceRenderResult,
       IAutoMovieVideoEncodingError,
-      IAutoMovieRenderResult.ICapture | null
+      IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
     return renderInternal(spec, durationSeconds, dir, outputPath, adapters);
@@ -131,29 +132,34 @@ export namespace AutoMovieRenderVideo {
   }
 
   /**
-   * Admit a drawn video's exact clock and raster and plan the one FFmpeg run
-   * that encodes its frames, with an optional soundtrack.
+   * Admit a drawn video's exact clock, raster and format and plan the one
+   * FFmpeg run that encodes its frames, with an optional soundtrack.
    *
-   * The frame count is `durationSeconds × fps` and must be a whole number from
-   * 1 to a million, so the clock has no partial frame to round. The raster must
-   * be positive and even on both sides, which the `yuv420p` chroma layout
-   * needs. The encoder and following audit share the exact rational rate
-   * selected for the commissioned numeric frame rate. The arguments are
-   * `ffmpegArgs` over the frame pattern in `frameDir` (BT.709 full-range
-   * samples tagged as sRGB, no B-frames), quiet below warnings, with the movie
-   * and video track timescales both set to the exact rate's numerator so a
-   * frame lasts its denominator in ticks and the movie clock never rounds the
-   * runtime, four encoder threads and the `medium` preset, `-frames:v` and `-t`
-   * pinned to the clock, and the video stream mapped explicitly; a soundtrack
-   * is the second input, padded with silence (`apad`) and cut at the clock as
-   * 48 kHz stereo AAC at 192 kb/s, and without one the output has no audio
-   * stream.
+   * The frame count is `durationSeconds × fps` and must be a whole number of at
+   * least one that a double holds exactly, so the clock has no partial frame to
+   * round. The plan holds the count and the rate alone. The raster must be
+   * positive and a whole number of the pixel format's colour samples, and the
+   * container, codec, encoder and pixel format must go together. The encoder
+   * and the following audit share the exact rational rate selected for the
+   * commissioned numeric frame rate.
    *
-   * Findings identify an invalid clock, raster or soundtrack path.
+   * The film is encoded as `spec.delivery` states, or without it as H.264 with
+   * stereo AAC in MP4. The movie clock never rounds the runtime, the picture is
+   * converted to the format's colour and tagged with it, and a soundtrack is
+   * padded with silence and cut at the clock; without one, or in a format
+   * without sound, the output has no audio stream.
+   *
+   * Findings identify an invalid clock, raster, format or soundtrack path.
    */
   export function planVideoEncoding(
     props: IAutoMoviePlanVideoEncodingProps,
   ): IAutoMovieResult<IAutoMovieVideoEncodingPlan, IAutoMovieVideoEncodingError, null> {
     return planVideoEncodingInternal(props);
   }
+
+  /**
+   * The delivery formats that ship, each to be named or to be copied and
+   * changed: `h264`, `hevc-pq`, `prores-hq` and `av1`.
+   */
+  export const DELIVERY_FORMATS: typeof SHIPPED_FORMATS = SHIPPED_FORMATS;
 }

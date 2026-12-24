@@ -1,0 +1,105 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
+import { POGO_STICK_UNITS } from "../../../internal/pogo-stick/POGO_STICK_UNITS";
+import { createPogoStickArchetype } from "../../../internal/pogo-stick/createPogoStickArchetype";
+
+/** Declares a pogo stick whose tip slides against its spring. */
+export namespace AutoMovieArchetypePogoStick {
+  /**
+   * Declare a pogo stick: a barrel with two footrests and a crossbar, and a
+   * shaft with a rubber foot that slides up inside the barrel.
+   *
+   * The model origin is the moving spring attachment, as a hop reads a body,
+   * so the foot stands `leg` below it. Place the origin at that height, not
+   * on the ground. The rider faces `+Z`. The spring is not drawn, and its
+   * stiffness belongs to the motion.
+   *
+   * @param params Source location, optional scene ID and the measurements.
+   * @param seed Compiler seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypePogoStick.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypePogoStick.Affordance,
+    AutoMovieArchetypePogoStick.Dimension
+  > {
+    return createPogoStickArchetype(params, seed);
+  }
+
+  /**
+   * Places and controls:
+   *
+   * - `tip`: the shaft's slide along `+Y`, from the unloaded foot up to
+   *   `compression`.
+   * - `leftGrip` and `rightGrip`: the crossbar's halves; `+X` is the rider's
+   *   left.
+   * - `leftPedal` and `rightPedal`: the footrests' upper faces.
+   */
+  export type Affordance = "tip" | "leftGrip" | "rightGrip" | "leftPedal" | "rightPedal";
+
+  /**
+   * The measurements, metres except where stated:
+   *
+   * - `leg`: the spring attachment above the ground with the spring unloaded.
+   * - `compression`: the farthest the tip slides into the barrel.
+   * - `stemLength`: the handle above the spring attachment.
+   * - `barrelDiameter`: the barrel and the stem above it.
+   * - `shaftDiameter`: the sliding shaft inside the barrel.
+   * - `boreDiameter`: the barrel's hollow the shaft slides in; an authored 1.1
+   *   times the shaft when absent.
+   * - `footHeight`: the rubber foot under the shaft.
+   * - `footDiameter`: the rubber foot across.
+   * - `handleWidth`: the crossbar from end to end.
+   * - `handleDiameter`: the crossbar across.
+   * - `gripLength`: what one hand takes of the crossbar, from its end inward; an
+   *   authored 0.275 of its width when absent.
+   * - `pedalLength`: one footrest outward from the barrel.
+   * - `pedalDepth`: a footrest from back to front.
+   * - `pedalThickness`: a footrest from top to bottom.
+   * - `mass`: the whole stick, kilograms.
+   */
+  export type Dimension =
+    | "leg"
+    | "compression"
+    | "stemLength"
+    | "barrelDiameter"
+    | "shaftDiameter"
+    | "boreDiameter"
+    | "footHeight"
+    | "footDiameter"
+    | "handleWidth"
+    | "handleDiameter"
+    | "gripLength"
+    | "pedalLength"
+    | "pedalDepth"
+    | "pedalThickness"
+    | "mass";
+
+  /** Source location, optional scene ID and the measurements. */
+  export interface IParams
+    extends Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
+      Partial<Record<"boreDiameter" | "gripLength", number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `pogoStick`. */
+    id?: string;
+  }
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    POGO_STICK_UNITS;
+
+  /** One authored layout to pass to {@link create}; it was not measured. */
+  export const REFERENCE: Readonly<
+    Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>
+  > =
+    POGO_STICK_REFERENCE;
+}

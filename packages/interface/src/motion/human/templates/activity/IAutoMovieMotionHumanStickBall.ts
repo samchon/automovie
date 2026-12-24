@@ -3,6 +3,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
 /**
  * A two-hand sports-stick action layered on the authored standing or moving
  * support.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStickBall {
   /**

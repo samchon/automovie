@@ -1,12 +1,13 @@
-import type { AutoMovieInspectionPosePreset } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { isBone } from "../three-kinds/isBone";
 import { isLine } from "../three-kinds/isLine";
 import type { IBoneLink } from "./IBoneLink";
 import type { IHiddenMesh } from "./IHiddenMesh";
+import { POSE_HIDDEN_MESHES } from "./POSE_HIDDEN_MESHES";
 import { POSE_OVERLAY_NAME } from "./POSE_OVERLAY_NAME";
 import type { RenderModeMesh } from "./RenderModeMesh";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
@@ -14,9 +15,8 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
- * Hide meshes over black; with `bone-segments` draw actual bone-to-child-bone
- * segments, with `coco18` or `coco-wholebody` leave the keypoints to the
- * inspection hosts' draw.
+ * Hide meshes over black; with `segments` draw actual bone-to-child-bone
+ * segments, without them leave the skeleton to what draws the applied scene.
  *
  * Segments are written in world metres from the real scene Bone hierarchy at
  * application, and again by the handle's `update()`, so an override kept across
@@ -30,7 +30,7 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  */
 export function applyPoseMode(
   scene: THREE.Scene,
-  preset: AutoMovieInspectionPosePreset = "bone-segments",
+  segments: boolean,
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const background:
@@ -46,14 +46,22 @@ export function applyPoseMode(
     },
   );
 
-  if (preset === "coco18" || preset === "coco-wholebody")
+  POSE_HIDDEN_MESHES.set(scene, hidden);
+
+  if (!segments)
     return {
       mode: "pose",
+      effects:
+        AutoMovieRenderInspectionEffect.MATERIAL |
+        AutoMovieRenderInspectionEffect.VISIBILITY,
       semantic: null,
       restore: restoreSceneRenderModeOnce((): void => {
         guardRenderModeRetirement(scene, {
           run: (): void => {
             restoreRenderModeState([
+              (): void => {
+                POSE_HIDDEN_MESHES.delete(scene);
+              },
               ...hidden.map(
                 ({ mesh, visible }: IHiddenMesh): (() => void) =>
                   (): void => {
@@ -110,12 +118,19 @@ export function applyPoseMode(
 
   return {
     mode: "pose",
+    effects:
+      AutoMovieRenderInspectionEffect.MATERIAL |
+      AutoMovieRenderInspectionEffect.VISIBILITY |
+      AutoMovieRenderInspectionEffect.ADDED,
     semantic: null,
     update: place,
     restore: restoreSceneRenderModeOnce((): void => {
       guardRenderModeRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
+            (): void => {
+              POSE_HIDDEN_MESHES.delete(scene);
+            },
             (): void => {
               scene.remove(overlay);
             },

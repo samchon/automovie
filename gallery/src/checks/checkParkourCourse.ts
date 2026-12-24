@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -7,6 +8,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanVerdicts,
   IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -113,6 +115,30 @@ export namespace checkParkourCourse {
    */
   export const KEY_ROUNDING: number = Math.sqrt(3) / (2 * SceneTrack.POSITION_SCALE);
 
+  /**
+   * The deepest pass of a runner's own parts into each other that an audit found.
+   *
+   * @param report The audit.
+   * @param subject The runner.
+   * @returns The deepest one, or null when the audit judged them and found none.
+   * @throws AssertionError When the audit could not judge the runner's own parts.
+   */
+  export function deepestTangle(
+    { findings, errors = [] }: Pick<IAutoMovieMotionHumanVerdicts.IReport, "findings" | "errors">,
+    subject: string,
+  ): IWitness | null {
+    // An error names the performer and the bound it leaves open; without one it leaves all open.
+    const open: string[] = errors
+      .filter(({ path, axis }): boolean => (!path || path === subject) && (!axis || axis === "tangle"))
+      .map(({ reason }): string => reason);
+    assert.equal(open.length, 0, `${subject}'s own parts are not judged: ${open.join(", ")}`);
+    let worst: IWitness | null = null;
+    for (const { check, subject: of, time, where, value } of findings)
+      if (of === subject && check === "tangle" && (worst === null || value > worst.value))
+        worst = { time, bone: where, other: "the own body", value };
+    return worst;
+  }
+
   /** One bone's least distance to a prop, performed and decoded at one time. */
   export interface ISideBySide {
     /** Performed colliders, metres. */
@@ -148,7 +174,7 @@ export namespace checkParkourCourse {
     );
     assert(obstacle, `${prop} is a fixed prop`);
     const body = readPerformance.bodyOf(played.composition, subject);
-    const place = readPerformance.prepareColliderPlacement(body, subject);
+    const place = readPerformance.prepareColliderPlacement(played.compiler, body, subject);
     const group: number = played.baked.timeline.tracks.findIndex(
       ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
     );
@@ -244,12 +270,12 @@ function measureRunner(
   subject: string,
   obstacles: readonly certifyTrackClearance.IObstacle[],
 ): checkParkourCourse.IRunner {
-  const { composition, performance, baked } = played;
+  const { composition, performance, baked, compiler } = played;
   const actions = readPerformance.actions(performance, subject, false);
   assert(actions.length > 0, `${subject} performs`);
   const body = readPerformance.bodyOf(composition, subject);
-  const colliderSegments = readPerformance.colliderSegments(body, subject);
-  const place = readPerformance.prepareColliderPlacement(body, subject, colliderSegments);
+  const colliderSegments = readPerformance.colliderSegments(compiler, body, subject);
+  const place = readPerformance.prepareColliderPlacement(compiler, body, subject, colliderSegments);
   const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, subject);
   const group: number = baked.timeline.tracks.findIndex(
     ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
@@ -258,21 +284,21 @@ function measureRunner(
 
   const times: number[] = sampleTimes(actions, performance.interval.end);
   const performed = searchPerformed(colliderSegments, place, bones, times, obstacles);
-  const tangle = searchTangle(composition, subject);
+  const tangle = searchTangle(compiler, composition, subject);
   const { key, between } = compareDecoded(baked.track, group, bones);
   const decoded: certifyTrackClearance.IResult = certifyTrackClearance.certify({
     track: baked.track,
     group,
     segments: colliderSegments,
-    place,
     obstacles,
     allowance: AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
   });
   return { subject, performed, tangle, key, between, decoded };
 }
 
-/** Query the compiler's `humanVerdicts` for self-collision on one runner with on-demand shapes/mass. */
+/** Ask the compiler's audit of the human for one runner's passes into the own body, with shapes and mass on demand. */
 function searchTangle(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   subject: string,
 ): checkParkourCourse.IWitness | null {
@@ -281,17 +307,11 @@ function searchTangle(
     keypoints: [subject],
     shapes: [subject],
     mass: [subject],
-  });
+  }, compiler);
   assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-  const audited = readPerformance.humanVerdicts(prepared.value.performance, checkParkourCourse.RATE);
+  const audited = readPerformance.humanVerdicts(compiler, prepared.value.performance, checkParkourCourse.RATE);
   assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
-  let worst: checkParkourCourse.IWitness | null = null;
-  for (const finding of audited.value.findings) {
-    if (finding.subject !== subject || finding.check !== "self") continue;
-    if (worst === null || finding.value > worst.value)
-      worst = { time: finding.time, bone: finding.where, other: "self", value: finding.value };
-  }
-  return worst;
+  return checkParkourCourse.deepestTangle(audited.value, subject);
 }
 
 /** A 120 Hz grid over the performance with every action event added. */

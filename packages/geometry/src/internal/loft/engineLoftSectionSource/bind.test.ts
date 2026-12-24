@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSourceFamily } from "@automovie/interface";
 
 import { bind } from "./bind";
+import type {
+  IAutoMovieLoftSectionSourceFamily,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const layer: IAutoMovieLoftChain.ILayer = { y: 3, coefficients: [1, 2], slopes: [0, 0] };
 const field: IAutoMovieLoftSectionSourceFamily = {

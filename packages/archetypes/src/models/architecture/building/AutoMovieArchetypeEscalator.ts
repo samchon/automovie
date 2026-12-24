@@ -24,8 +24,8 @@ export namespace AutoMovieArchetypeEscalator {
    * The lower comb line lies across `x` at `z = 0` and the step band rises
    * toward `+Z`. The model draws the fixed structure: landing plates, the step
    * band's coarse top surface and the two handrails. The steps that move are a
-   * separate rigid model, `AutoMovieArchetypeEscalator.tread`, which
-   * `AutoMovieMotionFixture.conveyor` carries along the step band.
+   * separate rigid model, `AutoMovieArchetypeEscalator.tread`, and `moving`
+   * clears their place in this one.
    *
    * The inclination and the speed rating are KONE's offered values. EN 115-1
    * allows 35 degrees only up to a 6 m rise at 0.5 m/s, and a rating above 0.5
@@ -56,8 +56,8 @@ export namespace AutoMovieArchetypeEscalator {
    * - `upperLanding`: the fixed floor plate past the upper comb at `y = rise`,
    *   the same `width` across and the landing depth along `+Z`, where a rider steps
    *   off.
-   * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, 0.1 m
-   *   outside the steps' edges at the `handrail` height, along the lower
+   * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, the
+   *   `railOffset` outside the steps' edges at the `handrail` height, along the lower
    *   horizontal run of steps. Each is a handle a hand grips in a power grip
    *   round its specified diameter, framed at the run's middle with `+Y` up and `+X` along
    *   `+Z`, the run's length long; any turn about it is the same grasp.
@@ -128,14 +128,20 @@ export namespace AutoMovieArchetypeEscalator {
     /** Storey rise in metres. */
     rise: number;
 
-    /** Inclination in degrees; 30 when absent. */
-    incline?: Incline;
+    /** Inclination in degrees. */
+    incline: Incline;
 
     /**
      * The step band speed in m/s the escalator is built for, which decides its
-     * transitions; 0.5 when absent.
+     * transitions.
      */
-    speed?: Speed;
+    speed: Speed;
+
+    /**
+     * Whether the steps are models of their own, each a `tread`. The fixed band
+     * then lies under them instead of in their place. Absent, it stands for them.
+     */
+    moving?: boolean;
   }
 
   /** Units recorded in the model's draw provenance. */

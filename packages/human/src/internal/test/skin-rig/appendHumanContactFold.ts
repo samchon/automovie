@@ -41,7 +41,9 @@ export function appendHumanContactFold(
   const { skin, indices }: IAutoMovieMesh = mesh;
   if (
     skin === null || indices === null || mesh.normals !== null || mesh.uvs !== null ||
-    !Array.isArray(skin.boneIndices) || !Array.isArray(skin.weights)
+    !Array.isArray(skin.boneIndices) || !Array.isArray(skin.weights) ||
+    !Array.isArray(mesh.positions) || !Array.isArray(indices) ||
+    (mesh.colors !== undefined && !Array.isArray(mesh.colors))
   )
     throw new Error("The fold extends an indexed body skinned with plain arrays.");
   const base: number = mesh.positions.length / 3;

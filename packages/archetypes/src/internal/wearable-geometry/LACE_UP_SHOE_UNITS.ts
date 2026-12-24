@@ -1,0 +1,33 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
+import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+
+/** Each dimension's unit. */
+export const LACE_UP_SHOE_UNITS: Readonly<
+  Record<AutoMovieArchetypeLaceUpShoe.Dimension, AutoMovieModelUnit>
+> = {
+  length: "m",
+  width: "m",
+  mass: "kg",
+  soleThickness: "m",
+  wall: "m",
+  collarHeight: "m",
+  instepHeight: "m",
+  toeHeight: "m",
+  railHeight: "m",
+  tongueThickness: "m",
+  eyeletBore: "m",
+  eyeletWire: "m",
+  heelSeat: "m",
+  heelWidth: "m",
+  heelDepth: "m",
+  ball: "m",
+  vamp: "m",
+  railWidth: "m",
+  railReach: "m",
+  tongueWidth: "m",
+  tongueLength: "m",
+  eyeletReach: "m",
+  eyeletBack: "m",
+  eyeletPitch: "m",
+};

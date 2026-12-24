@@ -21,10 +21,10 @@ export const HAIR_CLIP_LIMITS: IAutoMovieModelChoice<
       jawAngle: {
         required: true,
         minimum: 0,
-        maximum: 45,
-        open: "minimum",
+        maximum: 90,
+        open: "both",
         unit: "degrees",
-        source: "Each wing turns until the two meet over the hinge.",
+        source: "Each jaw opens by less than a right angle.",
       },
     },
   },

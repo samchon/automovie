@@ -1,43 +1,47 @@
-import type {
-  IAutoMovieModelAnchor,
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
+type Dimension = AutoMovieArchetypeCarryBasket.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
 const WICKER: string = "#b08d57";
 
-/** The middle of a wall's top edge. */
-const FRONT: IAutoMovieModelAnchor = {
-  part: "wallFront",
-  align: { y: "max" },
-};
-const BACK: IAutoMovieModelAnchor = { part: "wallBack", align: { y: "max" } };
+const WALLS = ["wallFront", "wallBack", "wallLeft", "wallRight"] as const;
 
-/** A deep basket under a carrying bar on two posts. */
+/** The bar's two posts, each beside the outer face of an end wall. */
+const POSTS = [
+  { id: "frontPost", wall: "wallFront", side: "max", out: 1 },
+  { id: "backPost", wall: "wallBack", side: "min", out: -1 },
+] as const;
+
+/**
+ * A deep basket under a carrying bar whose two posts turn on the end walls, so
+ * that the bar folds down to one side.
+ */
 export function createCarryBasketArchetype(
   params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCarryBasket.Affordance,
-  AutoMovieArchetypeCarryBasket.Dimension
+  Dimension
 > {
-  const well = declareTrayWell<AutoMovieArchetypeCarryBasket.Dimension>(WICKER);
-  const depth = { dimension: "depth" } as const;
-  const wall = { dimension: "wall" } as const;
-  const grip = { dimension: "grip" } as const;
-  const clearance = { dimension: "clearance" } as const;
-  const mass = { dimension: "mass" } as const;
-  const gripRadius = { operator: "*", left: 0.5, right: grip } as const;
-  const rise = { y: clearance } as const;
-  const clearBar = {
-    operator: "-",
-    left: depth,
-    right: { operator: "+", left: wall, right: grip },
-  } as const;
+  const well = declareTrayWell<Dimension>(WICKER);
+  const grip = quantity<Dimension>("grip");
+  const gripRadius = scaled(0.5, grip);
+  /** A post's axis at some height above the rim. */
+  const beside = (post: (typeof POSTS)[number], rise: Length) =>
+    ({
+      part: post.wall,
+      align: { y: "max", z: post.side },
+      offset: { y: rise, z: scaled(post.out, gripRadius) },
+    }) as const;
+  const top = quantity<Dimension>("clearance");
   return {
     type: "model",
     location: params.location,
@@ -46,38 +50,44 @@ export function createCarryBasketArchetype(
     draw: drawTray("basket", params, seed),
     parts: [
       ...well.parts,
-      {
-        id: "frontPost",
+      ...POSTS.map((post) => ({
+        id: post.id,
         shape: {
-          type: "strut",
+          type: "strut" as const,
           radius: gripRadius,
-          from: FRONT,
-          to: { ...FRONT, offset: rise },
+          // Its foot lies on the wall one diameter below the hinge.
+          from: beside(post, scaled(-1, grip)),
+          to: beside(post, top),
         },
         color: WICKER,
-      },
-      {
-        id: "backPost",
-        shape: {
-          type: "strut",
-          radius: gripRadius,
-          from: BACK,
-          to: { ...BACK, offset: rise },
-        },
-        color: WICKER,
-      },
+      })),
       {
         id: "handle",
         shape: {
           type: "strut",
           radius: gripRadius,
-          from: { ...BACK, offset: rise },
-          to: { ...FRONT, offset: rise },
+          from: beside(POSTS[1], top),
+          to: beside(POSTS[0], top),
         },
         color: WICKER,
       },
     ],
     connections: well.connections,
+    // Neither upright nor folded down does the bar meet the rim.
+    relations: [{ type: "apart", things: ["handle"], from: WALLS }],
+    joints: [
+      {
+        id: "fold",
+        kind: "hinge",
+        at: {
+          part: "wallFront",
+          align: { y: "max", z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        carries: [...POSTS.map(({ id }) => id), "handle"],
+        travel: quantity<Dimension>("fold"),
+      },
+    ],
     sites: [
       well.inside,
       {
@@ -91,9 +101,13 @@ export function createCarryBasketArchetype(
         },
         grip: "power",
         aperture: grip,
-        length: clearBar,
+        length: quantity<Dimension>("depth"),
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: params.material ?? "composite",
+      acoustic: "plastic",
+    },
   };
 }

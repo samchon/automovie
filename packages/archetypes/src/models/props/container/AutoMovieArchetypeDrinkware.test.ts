@@ -75,7 +75,8 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     const grips = prepare("carton", ["left", "right"]);
     const prepared = performance.now();
     near(read(original, "mouth").y, 0.997);
-    near(read(original, "body").y, 0.869);
+    // Half way up the upright wall, which ends at .75 of the body's .1376 m.
+    near(read(original, "body").y, 0.852);
     const initial = executions.length;
     assert.ok(initial > 0);
     const iterations = 128;
@@ -94,7 +95,7 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     const [before, unavailable, after] = original.batch([site("mouth"), site("neck"), site("body")]);
     near(requireArchetypeFixture(before).frame.translation.y, 0.997);
     assert.ok(!unavailable.success);
-    near(requireArchetypeFixture(after).frame.translation.y, 0.869);
+    near(requireArchetypeFixture(after).frame.translation.y, 0.852);
     assert.ok(!compiler.add(carton).success);
     near(read(grips, "left").x, 1.28);
     const editStart = performance.now();

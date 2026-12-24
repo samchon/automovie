@@ -5,26 +5,26 @@ import type { IAutoMovieSupportSectionVertex } from "../mesh/IAutoMovieSupportSe
 /** Preparation and reuse of fixed-direction convex section intersection. */
 export namespace IAutoMovieCreateSupportSectionQuery {
   /**
-   * Fixed oriented unit half-plane directions and minimum determinant magnitude
-   * for reusable section queries.
+   * Fixed oriented unit half-plane directions for reusable section queries.
    *
-   * At query time the cached seed is admitted only after current inequalities
-   * pass. If its reusable incidence cannot be established, the query enumerates
-   * the prepared pairs. Scale admission can avoid precomputing every
-   * coordinate, while uncertain arithmetic receives full preflight.
+   * Preparation sorts the directions by exact angle. Each query sweeps over them
+   * once, so its cost grows with the number of planes.
    */
   export interface IInput {
     /**
-     * Ordered dense finite unit XZ normals surrounding a bounded chart.
+     * Ordered dense finite unit normals, in the two coordinates of any plane,
+     * surrounding a bounded chart.
      * Preparation copies them. Supply a bounded plane population.
      */
     normals: readonly (readonly [number, number])[];
 
     /**
-     * Finite threshold strictly between zero and one. A feasible nonparallel
-     * tight pair with smaller absolute determinant refuses.
+     * Finite threshold strictly between zero and one, for a caller whose later
+     * work needs well separated planes: a corner with a nonparallel tight pair of
+     * smaller absolute determinant refuses. Omit it to accept corners of any
+     * angle.
      */
-    minimumDirectionSine: number;
+    minimumDirectionSine?: number;
   }
 
   /**

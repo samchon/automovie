@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionSourceBinding,
-} from "@automovie/interface";
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+
 
 /**
  * Snapshot a layer's compatibility values as a source binding.

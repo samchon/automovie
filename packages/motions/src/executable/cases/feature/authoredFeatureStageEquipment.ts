@@ -2,21 +2,18 @@ import {
   AutoMovieArchetypeCane,
   AutoMovieArchetypeCleaning,
   AutoMovieArchetypePourVessel,
+  AutoMovieArchetypeTableKnife,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieBody,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import type { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/authoredFeatureStageEquipment.ts",
-  line: 14,
-  column: 7,
-};
+const LOCATION = here();
 
 const ROPE_CROUCH: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: 0,
@@ -48,8 +45,8 @@ function headwearReady(region: "crown" | "noseBridge"): IAutoMovieMotionFrameTar
 }
 
 /**
- * Authored equipment, household, wardrobe, terrain and riding stage inputs for
- * the feature case suite, drawn from the gallery scenes and model declarations.
+ * Equipment, household, wardrobe, terrain and riding inputs of the feature cases. The sizes
+ * of the models and the seconds are authored choices.
  */
 export function authoredFeatureStageEquipment(): Pick<
   listMotionFeatureFamilies.IStaging,
@@ -192,7 +189,7 @@ export function authoredFeatureStageEquipment(): Pick<
         model: AutoMovieArchetypePourVessel.create({ location: LOCATION, kind: "cup" }, 1),
         lift: 0,
       },
-      knife: { body: rigidBody(0.18), lift: 0 },
+      knife: { model: AutoMovieArchetypeTableKnife.create({ location: LOCATION, model: "eichenlaub", gripDiameter: 0.0095 }, 1) },
       inhaler: { body: rigidBody(0.04), lift: 0 },
     },
     dress: {

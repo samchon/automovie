@@ -1,0 +1,180 @@
+import type { AutoMovieResolvedNumbers, IAutoMovieDirections, IAutoMovieResolvedFrame, IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieStagingApproach } from "@automovie/interface";
+
+import type { INamedParts } from "./INamedParts";
+import type { IReading } from "./IReading";
+import type { IReadingEntry } from "./IReadingEntry";
+import type { PlainStatement } from "./PlainStatement";
+import type { ReadingPath } from "./ReadingPath";
+import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
+import { addFinding } from "./addFinding";
+import { checkBounds } from "./checkBounds";
+import { checkHold } from "./checkHold";
+import { checkRange } from "./checkRange";
+import { checkRising } from "./checkRising";
+import { checkSolids } from "./checkSolids";
+import { checkValues } from "./checkValues";
+import { frameSite } from "./frameSite";
+import { mapStatement } from "./mapStatement";
+import { refuseName } from "./refuseName";
+import { warnEmptyPredicates } from "./warnEmptyPredicates";
+
+/** Test what more than one field of a statement decides. */
+export function checkStatement(reading: IReading, { segments }: IReadingEntry, statement: PlainStatement, parts: INamedParts): void {
+  const { report } = reading;
+  const { frames, coordinates } = parts;
+  mapStatement(statement, segments, ({ field: { type }, value, segments: place, owners }): unknown => {
+    if (type === "directions") checkHold(report, place, value as AutoMovieResolvedNumbers<IAutoMovieDirections>, statement.type === "relation");
+    if (type === "bounds") checkBounds(reading, place, value as object, owners[owners.length - 1]!);
+    return value;
+  });
+  switch (statement.type) {
+    case "instant":
+      statement.bounds?.forEach(({ least, most }, index: number): void => {
+        if (least !== undefined && most !== undefined) checkRange(report, [...segments, "bounds", index], { least, most });
+      });
+      if (statement.at?.type === "event") warnEmptyPredicates(report, [...segments, "at", "that"], statement.at.that);
+      break;
+    case "base": {
+      const { keys, root, correction, body } = statement;
+      if (keys.length === 0 && root === undefined) missing(["keys"], "A key at least, or a root", "The base states no value.");
+      if (root?.keys.length === 0) missing(["root", "keys"], "A key at least", "The root has no place.");
+      checkValues(reading, segments, statement, parts);
+      correction?.by?.forEach((one, index: number): void => own(["correction", "by", index, "body"], one.body, body));
+      correction?.costs?.forEach(({ coordinate }, index: number): void => own(["correction", "costs", index, "coordinate", "body"], coordinate.body, body));
+      break;
+    }
+    case "relation": {
+      const [a, b] = frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
+      if (a.type === "fixed" && b.type === "fixed" && a.body === b.body && a.link === b.link)
+        conflict(["b"], "A frame on another link", "Both frames are rigid in one link, or in the world, so nothing can hold between them.", "Name what it touches.");
+      if (statement.meet === "surfaces")
+        [a, b].forEach((frame, side: number): void => {
+          if (frameSite(reading, frame) === null)
+            conflict([side === 0 ? "a" : "b"], "A site", "Surfaces can only meet at sites, and this frame is none.", "Name a site, or let the frames meet.");
+        });
+      if (DIRECTION_NAMES.every((name): boolean => statement.hold?.[name]?.type === "open"))
+        conflict(["hold"], "One direction that is not open", "All directions are open, so nothing holds.", "Hold one, or remove the relation.");
+      for (const side of ["begin", "end"] as const)
+        if (statement[side]?.speed !== undefined && statement[side]?.speedTolerance === undefined)
+          missing([side, "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.");
+      if (statement.end?.approach !== undefined)
+        conflict(["end", "approach"], "No approach at an end", "Nothing comes to a relation that ends.", "State it at the begin.");
+      checkOwn(["begin", "approach"], statement.begin?.approach as IAutoMovieStagingApproach | undefined);
+      break;
+    }
+    case "goal": {
+      const { aim, approach, by } = statement;
+      if (aim.type === "frame") {
+        const { velocity, speedTolerance, turnTolerance } = aim;
+        const [, frame] = frames;
+        if (frames[0]?.type === "fixed" && frame?.type === "fixed" && frames[0].body === frame.body && frames[0].link === frame.link)
+          conflict(["aim", "frame"], "A frame that can move in the other one", "Both frames are rigid in one link, or in the world.", "Name the frame that shall be there.");
+        if (velocity?.linear !== undefined && speedTolerance === undefined) missing(["aim", "speedTolerance"], "The greatest error of the speed", "A speed is stated without its error.");
+        if (velocity?.angular !== undefined && turnTolerance === undefined) missing(["aim", "turnTolerance"], "The greatest error of the turning speed", "A turning speed is stated without its error.");
+      }
+      checkOwn(["approach"], approach as IAutoMovieStagingApproach | undefined);
+      if (by?.length === 0) missing(["by"], "A coordinate at least", "No coordinate may move for the goal.");
+      break;
+    }
+    case "path": {
+      const { course } = statement;
+      if (course.type === "rate") break;
+      if (frames[0]?.type === "fixed" && frames[0].body < 0) conflict(["course", "frame"], "A frame of a body", "The frame of the world follows no way.", "Name the frame that moves.");
+      const places: readonly unknown[] = course.type === "points" ? course.points : course.type === "route" ? course.pieces : course.places;
+      if (places.length === 0) missing(["course", course.type === "points" ? "points" : course.type === "route" ? "pieces" : "places"], "One at least", "The way leads nowhere.");
+      const last = course.type === "route" ? undefined : course.type === "points" ? course.points[course.points.length - 1] : course.places[course.places.length - 1];
+      if (statement.pace.type === "keyed" && last !== undefined && last.at === undefined)
+        missing(["pace"], "The moment of the last place", "The pace is keyed and nothing tells when the way ends.");
+      break;
+    }
+    case "keys":
+      if (statement.keys.length === 0) missing(["keys"], "A key at least", "Nothing is wanted.");
+      checkValues(reading, segments, statement, parts);
+      break;
+    case "influence":
+      if ((statement.law.type === "impulse") !== (statement.when.type === "moment"))
+        conflict(["when"], statement.law.type === "impulse" ? "A moment" : "An interval", `A ${statement.law.type} ${statement.law.type === "impulse" ? "acts at one moment" : "lasts"}.`, "State the other kind of window.");
+      break;
+    case "addition": {
+      if (statement.on.length === 0) missing(["on"], "A target at least", "The addition changes nothing.");
+      if (statement.follows !== undefined) checkRising(report, [...segments, "follows", "factors"], "at", statement.follows.factors.map(({ at }): number => at), 1);
+      if (statement.law.type === "wave" && statement.law.sines.length === 0) missing(["law", "sines"], "A sine at least", "The wave is empty.");
+      const ahead = coordinates[coordinates.length - 1];
+      if (statement.law.type === "lag" && coordinates.slice(0, statement.on.length).some((one): boolean => one !== ahead && one.body === ahead?.body && one.coordinates[0] === ahead.coordinates[0]))
+        conflict(["law", "of"], "Another coordinate than the target", "The target would trail behind itself.", "Name the one that is ahead.");
+      break;
+    }
+    case "manner": {
+      const { of = [] } = statement;
+      of.forEach((id: string, index: number): void => {
+        if (of.indexOf(id) < index)
+          addFinding(report, { kind: "duplicate", segments: [...segments, "of", index], value: id, expected: "Each statement once", reason: `"${id}" is named twice.`, fix: "Remove one." });
+      });
+      break;
+    }
+    case "meeting":
+      checkSolids(reading, segments, parts.sets[0]!, parts.sets[1]!);
+      break;
+    case "lock":
+      if (coordinates.length === 0) missing(["coordinates"], "A coordinate at least", "Nothing is locked.");
+      if (statement.while !== undefined) warnEmptyPredicates(report, [...segments, "while"], statement.while);
+      break;
+    case "replace": {
+      const { ends, begins } = statement;
+      begins.forEach(({ body }, index: number): void => {
+        const declared = reading.staging.bodies[reading.bodies.get(body)!]!;
+        for (const field of ["start", "exists"] as const)
+          if (declared[field] !== undefined) conflict(["begins", index, "body"], "A body that states no begin of its own", `"${body}" states its ${field} itself.`, `Remove ${field} from the body.`);
+        const at: IAutoMovieResolvedFrame = frames[index]!;
+        if (at.type !== "fixed" || at.body < 0 || !ends.includes(reading.staging.bodies[at.body]!.id))
+          conflict(["begins", index, "at"], "A frame of a body that ends", "The new body has to stand where one of the old ones was.", "Name a frame of a body in ends.");
+      });
+      break;
+    }
+    case "cut": case "shape": {
+      const rig: IAutoMovieResolvedRig | null | undefined = reading.rigs[reading.bodies.get(statement.body)!];
+      if (rig === null || rig === undefined) break;
+      const { loose = [] } = rig.rig;
+      const part: IAutoMovieRigLoose | undefined = loose.find(({ id }): boolean => id === statement.loose);
+      if (part === undefined || part.type === "joints") {
+        refuseName(report, [...segments, "loose"], statement.loose, `a loose part of "${statement.body}" made of points`, loose.flatMap(({ type, id }): readonly string[] => (type === "joints" ? [] : [id])));
+        break;
+      }
+      if (statement.type === "cut") {
+        if (statement.along.type === "line" && statement.along.places.length < 2) missing(["along", "places"], "Two places at least", "The cut leads nowhere.");
+        break;
+      }
+      if (statement.rest.length !== part.rest.length)
+        addFinding(report, {
+          kind: "range", segments: [...segments, "rest"], value: statement.rest.length, expected: `${part.rest.length} numbers`,
+          reason: `"${part.id}" has ${part.rest.length / 3} points.`, fix: "State a new place for each point of the part, in the same order.",
+        });
+      break;
+    }
+    case "condition":
+      warnEmptyPredicates(report, [...segments, "that"], statement.that);
+      break;
+  }
+
+  function checkOwn(place: ReadingPath, approach: IAutoMovieStagingApproach | undefined): void {
+    const seen: Set<string> = new Set<string>();
+    approach?.own?.forEach(({ coordinate: { body, of, axis } }, index: number): void => {
+      const name: string = `${body} ${of} ${axis ?? ""}`;
+      if (seen.has(name))
+        addFinding(report, { kind: "duplicate", segments: [...segments, ...place, "own", index, "coordinate"], value: of, expected: "Each coordinate once", reason: `"${of}" has two times of its own.`, fix: "Join both, with further movements in beside." });
+      seen.add(name);
+    });
+  }
+
+  function own(place: ReadingPath, body: string, expected: string): void {
+    if (body !== expected) conflict(place, `A coordinate of "${expected}"`, `The base moves "${expected}" and not "${body}".`, "Name a coordinate of the same body.");
+  }
+
+  function missing(place: ReadingPath, expected: string, reason: string): void {
+    addFinding(report, { kind: "missing", segments: [...segments, ...place], expected, reason, fix: "State it." });
+  }
+
+  function conflict(place: ReadingPath, expected: string, reason: string, fix: string): void {
+    addFinding(report, { kind: "conflict", segments: [...segments, ...place], expected, reason, fix });
+  }
+}

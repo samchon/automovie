@@ -1,8 +1,77 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
 import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
+
+const location = {
+  file: "src/executable/cases/tableCases.ts",
+  line: 18,
+  column: 1,
+} as const;
+
+type Change<T> = Partial<Omit<T, "location" | "kind">>;
+
+const dining = (
+  change: Change<AutoMovieArchetypeTable.IKindParams<"dining">> = {},
+) =>
+  AutoMovieArchetypeTable.create({
+    location,
+    kind: "dining",
+    mass: 34,
+    ...change,
+  });
+
+const bar = (
+  change: Change<AutoMovieArchetypeTable.IKindParams<"bar">> = {},
+) =>
+  AutoMovieArchetypeTable.create({
+    location,
+    kind: "bar",
+    length: 1.8,
+    mass: 79,
+    ...change,
+  });
+
+const altar = (
+  change: Change<AutoMovieArchetypeTable.IKindParams<"altar">> = {},
+) =>
+  AutoMovieArchetypeTable.create({
+    location,
+    kind: "altar",
+    mass: 145,
+    ...change,
+  });
+
+const pupilDesk = (
+  change: Change<AutoMovieArchetypeTable.IKindParams<"pupilDesk">> = {},
+) =>
+  AutoMovieArchetypeTable.create({
+    location,
+    kind: "pupilDesk",
+    size: "height29",
+    ...change,
+  });
+
+const console60 = (change: Change<AutoMovieArchetypeConsole.IParams> = {}) =>
+  AutoMovieArchetypeConsole.create({
+    location,
+    size: "60in",
+    mass: 85,
+    ...change,
+  });
+
+const lectern = (change: Change<AutoMovieArchetypeLectern.IParams> = {}) =>
+  AutoMovieArchetypeLectern.create({ location, mass: 22.5, ...change });
 
 const specimens = {
   dining: { kind: "dining", mass: 34 },
@@ -164,4 +233,203 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       ]),
     ],
   },
+
+  "table-dining-own-sizes": {
+    create: () =>
+      dining({
+        height: 0.7,
+        length: 2,
+        depth: 0.9,
+        top: 0.03,
+        leg: 0.07,
+        legInset: 0.1,
+        gripInset: 0.02,
+        gripOffset: 0.15,
+        mass: 40,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "length"),
+      spanPromise("y", "height"),
+      spanPromise("z", "depth"),
+      partReaches("leg-front-left", "x", "max", 0.935),
+      partReaches("leg-front-left", "z", "max", 0.385),
+      partReaches("leg-back-right", "y", "max", 0.67),
+      // Half the slab under its face, 0.25 m in from the front corner.
+      ...placedAt("frontLeftLift", { x: 0.98, y: 0.685, z: 0.2 }),
+      MASS_PROMISE,
+    ],
+  },
+  "table-bar-own-sizes": {
+    create: () =>
+      bar({
+        length: 3,
+        height: 1.1,
+        depth: 0.8,
+        knee: 0.35,
+        top: 0.05,
+        mass: 90,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("base", "z", "min", -0.4),
+      partReaches("base", "z", "max", 0.05),
+      partReaches("base", "y", "max", 1.05),
+      ...placedAt("front", { y: 1.1, z: 0.4 }),
+      MASS_PROMISE,
+    ],
+  },
+  "table-altar-own-sizes": {
+    create: () =>
+      altar({
+        length: 1.4,
+        height: 0.95,
+        depth: 0.7,
+        pedestalWidth: 0.3,
+        pedestalDepth: 0.4,
+        pedestalInset: 0.1,
+        panel: 0.03,
+        gripOffset: 0.2,
+        mass: 90,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("pedestal-left", "x", "max", 0.6),
+      partReaches("pedestal-left", "x", "min", 0.3),
+      partReaches("pedestal-right", "z", "max", 0.2),
+      ...placedAt("frontLeftLift", { x: 0.5, z: 0.32 }),
+      MASS_PROMISE,
+    ],
+  },
+  "table-pupil-desk-own-height": {
+    create: () => pupilDesk({ size: "specimen", height: 0.6, mass: 11 }),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("top", { y: 0.6 }),
+      MASS_PROMISE,
+    ],
+  },
+  "table-service-counter-own-length": {
+    create: () =>
+      AutoMovieArchetypeTable.create({
+        location,
+        kind: "serviceCounter",
+        size: "specimen",
+        length: 2.2,
+        mass: 110,
+      }),
+    promises: [RESTING_PROMISE, spanPromise("x", "length"), MASS_PROMISE],
+  },
+  ...refusalCases(dining, {
+    "table-leg-past-its-edge": [
+      { leg: 0.12 },
+      "Each leg stands under the top.",
+    ],
+    "table-shorter-than-its-legs": [
+      { length: 0.12 },
+      "The legs of the two ends stand apart.",
+    ],
+    "table-too-shallow-for-four-hands": [
+      { depth: 0.28 },
+      "The front and the rear grips of a side lie between its legs.",
+    ],
+    "table-perch-past-the-back": [
+      { perchDepth: 0.9 },
+      "A person perches on the top.",
+    ],
+    "table-dining-knee-room": [{ knee: 0.3 }, OTHER_KIND_REASON],
+  }),
+  ...refusalCases(bar, {
+    "table-bar-knee-room-through-the-base": [
+      { knee: 0.92 },
+      "The base is hollow behind the knee room.",
+    ],
+  }),
+  ...refusalCases(altar, {
+    "table-altar-wide-pedestals": [
+      { pedestalWidth: 1 },
+      "The two pedestals stand apart.",
+    ],
+  }),
+  ...refusalCases(pupilDesk, {
+    "table-pupil-desk-listed-height": [
+      { height: 0.6 },
+      "A selected option fixes this measurement.",
+    ],
+  }),
+
+  "console-own-sizes": {
+    create: () =>
+      console60({
+        size: "specimen",
+        width: 2.1,
+        height: 0.75,
+        depth: 1,
+        reach: 0.6,
+        slab: 0.04,
+        panel: 0.05,
+        mass: 110,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "width"),
+      spanPromise("y", "height"),
+      spanPromise("z", "depth"),
+      partReaches("equipment", "z", "max", 0.4),
+      partReaches("panel-left", "x", "min", 1),
+      partReaches("panel-right", "y", "max", 0.71),
+      ...placedAt("edge", { x: 0, y: 0.75, z: 1 }),
+      MASS_PROMISE,
+    ],
+  },
+  ...refusalCases(console60, {
+    "console-surface-over-the-bay": [
+      { reach: 0.9 },
+      "The bay behind the work surface is hollow.",
+    ],
+    "console-listed-width": [
+      { width: 2 },
+      "A selected option fixes this measurement.",
+    ],
+  }),
+
+  "lectern-own-sizes": {
+    create: () =>
+      lectern({
+        width: 0.7,
+        depth: 0.5,
+        height: 1.3,
+        slope: 30,
+        slab: 0.03,
+        panel: 0.02,
+        mass: 30,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "width"),
+      spanPromise("y", "height"),
+      {
+        name: "the reading surface lies on the cabinet's sloped top",
+        read: { type: "gap", from: ["cabinet"], to: ["surface"] },
+        equals: 0,
+        within: 1e-6,
+      },
+      // It falls 0.5 m times the sine of 30 degrees.
+      ...placedAt("front", { x: 0, y: 1.05 }),
+      {
+        name: "the reading surface falls toward the speaker by the slope",
+        read: { type: "angle", from: { site: "top", axis: "y" }, to: "y" },
+        equals: 30,
+        within: 1e-6,
+      },
+      MASS_PROMISE,
+    ],
+  },
+  ...refusalCases(lectern, {
+    "lectern-lower-than-its-slope": [
+      { height: 0.1 },
+      "The cabinet is hollow at its lower front.",
+    ],
+    "lectern-upright": [{ slope: 90 }, "Papers lie on the reading surface."],
+  }),
 };

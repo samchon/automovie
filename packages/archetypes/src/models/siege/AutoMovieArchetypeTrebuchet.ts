@@ -1,10 +1,9 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { SIEGE_BANDS } from "../../internal/siege-geometry/SIEGE_BANDS";
+import { SIEGE_ENGINE_REFERENCE } from "../../internal/siege-geometry/SIEGE_ENGINE_REFERENCE";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_UNITS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
 import type { AutoMovieArchetypeSiegeEngine } from "../weapons/AutoMovieArchetypeSiegeEngine";
@@ -18,9 +17,9 @@ export namespace AutoMovieArchetypeTrebuchet {
    * It stands on its timber base at the origin, the long end of its throwing
    * arm level toward `+Z`.
    *
-   * @param params The model's id and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, the middle of each band.
+   * @param params The frame's width, the windlass, the weights, the release and
+   *   any other size.
+   * @param seed No size is drawn from it.
    * @returns The model, or every finding about the parameters.
    */
   export function create(
@@ -43,7 +42,8 @@ export namespace AutoMovieArchetypeTrebuchet {
    *   long end, its reverse cocks it down.
    * - `counterweight`: the box on its pin at the short end, turning against the
    *   arm so it hangs plumb.
-   * - `pouch`: the stone's cradle at the long end, riding the arm.
+   * - `pouch`: the stone's cradle at the long end, riding the arm or a hung sling.
+   * - `sling`: a hung sling's hinge at the arm's tip.
    * - `pin`: the release pin pulled to loose the arm.
    * - `winch`: the windlass between the posts, turning by its ratio with the arm.
    * - `frame`: the base's top.
@@ -58,11 +58,10 @@ export namespace AutoMovieArchetypeTrebuchet {
     Record<Dimension, AutoMovieModelUnit>
   > = SIEGE_ENGINE_UNITS;
 
-  /** The band of each dimension. */
-  export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieModelBand>>
-  > = SIEGE_BANDS.trebuchet;
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    SIEGE_ENGINE_REFERENCE.trebuchet;
 
-  /** The model's id, and any dimension fixed to a value inside its band. */
+  /** The siege engine's parameters without its kind. */
   export type IParams = Omit<AutoMovieArchetypeSiegeEngine.IParams, "kind">;
 }

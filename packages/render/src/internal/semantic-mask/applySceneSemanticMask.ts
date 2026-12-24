@@ -3,10 +3,10 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderSemanticMask } from "../../scene/viewer/AutoMovieRenderSemanticMask";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/viewer/IAutoMovieRenderSemanticMaskHandle";
-import { INSTANCE_SET_PREFIX } from "../formation-instancing/INSTANCE_SET_PREFIX";
+import type { IHiddenSceneHelpers } from "../render-modes/IHiddenSceneHelpers";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
-import { isNonMeshRenderable } from "../render-modes/isNonMeshRenderable";
+import { hideSceneHelpers } from "../render-modes/hideSceneHelpers";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -37,19 +37,23 @@ export function applySceneSemanticMask(
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> =
     maskRoots(props);
   const unresolved: string[] = unresolvedOf(mask, roots);
-  const bySlot: Map<string, IAutoMovieSemanticMaskEntry> = new Map<
+  // The members of each set by slot, under the id of the entry that owns them.
+  const members: Map<string, Map<number, IAutoMovieSemanticMaskEntry>> = new Map<
     string,
-    IAutoMovieSemanticMaskEntry
+    Map<number, IAutoMovieSemanticMaskEntry>
   >();
-  for (const entry of mask.entries)
-    if (entry.slot !== null)
-      bySlot.set(`${entry.slot.instanceSet}#${entry.slot.index}`, entry);
+  for (const entry of mask.entries) {
+    if (entry.slot === null || entry.owner === null) continue;
+    const slots: Map<number, IAutoMovieSemanticMaskEntry> = members.get(entry.owner) ?? new Map();
+    slots.set(entry.slot.index, entry);
+    members.set(entry.owner, slots);
+  }
 
-  // Fog, image lighting/background and visible nonmesh helpers can overwrite a palette identity. Suspend their borrowed fields during installation and restore their actual original state for both direct and outer-pass callers.
+  // Fog, image lighting/background and visible helpers can overwrite a palette identity. Suspend their borrowed fields during installation and restore their actual original state for both direct and outer-pass callers.
   const fog: THREE.Scene["fog"] = scene.fog;
   const environment: THREE.Scene["environment"] = scene.environment;
   const background: THREE.Scene["background"] = scene.background;
-  const hidden: THREE.Object3D[] = [];
+  const helpers: IHiddenSceneHelpers = hideSceneHelpers(scene);
   const swaps: IMaterialSwap[] = [];
   const colors: IInstanceColorSnapshot[] = [];
   const created: THREE.Material[] = [];
@@ -81,9 +85,7 @@ export function applySceneSemanticMask(
       ...created.map((material: THREE.Material): (() => void) => (): void => {
         material.dispose();
       }),
-      ...hidden.map((object: THREE.Object3D): (() => void) => (): void => {
-        object.visible = true;
-      }),
+      helpers.restore,
       (): void => {
         scene.background = background;
       },
@@ -105,13 +107,6 @@ export function applySceneSemanticMask(
   try {
     scene.fog = null;
     scene.environment = null;
-    scene.traverse((object: THREE.Object3D): void => {
-      if (!object.visible) return;
-      if (isNonMeshRenderable(object)) {
-        hidden.push(object);
-        object.visible = false;
-      }
-    });
     scene.background = new THREE.Color(0x000000);
     scene.traverse((object: THREE.Object3D): void => {
       if (!isMesh(object)) return;
@@ -127,7 +122,8 @@ export function applySceneSemanticMask(
         return;
       }
       ++painted;
-      if (entry.kind !== "instance-set" || !isInstancedMesh(mesh)) {
+      const owned: Map<number, IAutoMovieSemanticMaskEntry> | undefined = members.get(entry.id);
+      if (owned === undefined || !isInstancedMesh(mesh)) {
         mesh.material = materialOf(mesh, entry.color);
         return;
       }
@@ -146,19 +142,21 @@ export function applySceneSemanticMask(
         attribute: previous,
         values: previous === null ? null : Float32Array.from(previous.array),
       });
-      const set: string = entry.id.slice(INSTANCE_SET_PREFIX.length);
       const paint: THREE.Color = new THREE.Color();
       slots.forEach((slot: number, index: number): void => {
-        const owned: IAutoMovieSemanticMaskEntry | undefined = bySlot.get(
-          `${set}#${slot}`,
-        );
-        paint.set(owned === undefined ? entry.color : owned.color);
+        paint.set(owned.get(slot)?.color ?? entry.color);
         instanced.setColorAt(index, paint);
       });
       instanced.instanceColor!.needsUpdate = true;
     });
 
-    return { painted, unaddressed, unresolved, restore };
+    return {
+      painted,
+      unaddressed,
+      unresolved,
+      omitted: helpers.omitted,
+      restore,
+    };
   } catch (error) {
     guardRenderModeRetirement(scene, {
       run: restoreState,

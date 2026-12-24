@@ -28,9 +28,11 @@ Classify every rule and parameter preset by its basis:
 | `Source` | Published measurement, equation or inspected open-source model. Cite its section, table, commit or DOI. |
 | `Derived` | Follows from inputs or neighbouring surfaces by closed-form geometry with no free coefficient |
 | `Own` | Measured in-house under a stated anatomical definition, with the measurement sweep recorded |
-| `ESTIMATE` | Engineering or geometric parameter chosen from inspection or bounded trials when no primary source gives the value. State its formula, role, bounds and limitation. |
+| `ESTIMATE` | Coefficient or preset value set by inspection or bounded trials when no primary source gives it. State its formula, role, bounds and limitation. |
 
-Record the classification and calculation beside each formula and preset. An `ESTIMATE` coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
+Record the classification and calculation beside each formula and preset. An `Own` measurement of one body gives that body's parameters, never a relation between bodies.
+
+Establish the relation an `ESTIMATE` coefficient belongs to before any [trial of its value](../../../../../.agents/skills/development/convention.md#design-and-implementation). If no value within its bounds holds over the parameter ranges, replace the relation. Otherwise the coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
 
 ## Formula maturity
 

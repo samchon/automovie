@@ -1,5 +1,4 @@
 export type * from "./AutoMovieAnalysisComparison";
-export type * from "./AutoMovieAnalysisDomain";
 export type * from "./AutoMovieAnalysisMetricStatus";
 export type * from "./IAutoMovieAcousticPartition";
 export type * from "./IAutoMovieAcousticReceiver";

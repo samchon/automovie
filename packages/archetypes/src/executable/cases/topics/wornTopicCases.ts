@@ -17,21 +17,21 @@ import { stageJacketCases } from "../stageJacketCases";
 import { watchStyleCases } from "../watchStyleCases";
 
 /** Garments and what a body wears or carries on it. */
-export const wornTopicCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...spectaclesHingeCases,
-  ...hatStyleCases,
-  ...watchStyleCases,
-  ...fingerRingCases,
-  ...handFanCases,
-  ...faceMaskCases,
-  ...headphonesCases,
-  ...earbudsCases,
-  ...hairTieCases,
-  ...hairClipCases,
-  ...jewelrySmallCases,
-  ...necktieCases,
-  ...dressGloveCases,
-  ...accessoryWearableCases,
-  ...stageJacketCases,
-  ...scarfCases,
-};
+export const wornTopicCases: readonly Readonly<Record<string, IArchetypeCase>>[] = [
+  spectaclesHingeCases,
+  hatStyleCases,
+  watchStyleCases,
+  fingerRingCases,
+  handFanCases,
+  faceMaskCases,
+  headphonesCases,
+  earbudsCases,
+  hairTieCases,
+  hairClipCases,
+  jewelrySmallCases,
+  necktieCases,
+  dressGloveCases,
+  accessoryWearableCases,
+  stageJacketCases,
+  scarfCases,
+];

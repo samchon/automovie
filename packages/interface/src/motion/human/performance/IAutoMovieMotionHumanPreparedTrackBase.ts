@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
 
-/** What every prepared track holds: its window and its weights. */
+/**
+ * What every prepared track holds: its window and its weights.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export interface IAutoMovieMotionHumanPreparedTrackBase {
   /** The action second it starts to write. */
   start: number;

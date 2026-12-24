@@ -1,42 +1,50 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
 import * as THREE from "three";
+import { describe, test } from "vitest";
 
-import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { SHADER_LINES } from "../shader-program/SHADER_LINES";
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
+import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
 import { applySubsurfaceShading } from "./applySubsurfaceShading";
-import { getSubsurfaceTexture } from "./getSubsurfaceTexture";
-import type { IApplySubsurfaceShadingImplementationRadius } from "./IApplySubsurfaceShadingImplementationRadius";
-import { SUBSURFACE_TARGET } from "./SUBSURFACE_TARGET";
 
 describe("applySubsurfaceShading", (): void => {
-  test("binds the per-channel radius and the shared table, and replaces the direct diffuse line", (): void => {
+  test("keeps a copy of the radii and shares the mode and the spread light", (): void => {
     const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial();
-    const radius: IApplySubsurfaceShadingImplementationRadius = { r: 0.004, g: 0.002, b: 0.001 };
-    applySubsurfaceShading(material, radius);
-    const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
-    assert.deepEqual(shader.uniforms.subsurfaceRadius.value.toArray(), [0.004, 0.002, 0.001]);
-    assert.equal(shader.uniforms.subsurfaceTable.value, getSubsurfaceTexture());
-    assert.match(shader.fragmentShader, /vec3 subsurfaceDiffuse\( const in float dotNL \)/u);
-    assert.equal(shader.fragmentShader.includes(SUBSURFACE_TARGET), false);
-    assert.equal(material.userData.autoMovieSubsurfaceTexture, getSubsurfaceTexture());
-  });
-
-  test("keeps a copy of the radius, so later edits to the declaration do not move the material", (): void => {
-    const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial();
-    const radius: IApplySubsurfaceShadingImplementationRadius = { r: 1, g: 2, b: 3 };
+    const radius = { r: 0.004, g: 0.002, b: 0.001 };
     applySubsurfaceShading(material, radius);
     radius.r = 9;
-    assert.deepEqual(material.userData.subsurfaceRadius, { r: 1, g: 2, b: 3 });
-    assert.deepEqual(compileMaterialShaderSource(material).uniforms.subsurfaceRadius.value.toArray(), [1, 2, 3]);
+    assert.deepEqual(material.userData.subsurfaceRadius, { r: 0.004, g: 0.002, b: 0.001 });
+    const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
+    assert.deepEqual(shader.uniforms.subsurfaceRadius.value.toArray(), [0.004, 0.002, 0.001]);
+    assert.equal(shader.uniforms.subsurfaceMode, SUBSURFACE_UNIFORMS.subsurfaceMode);
+    assert.equal(shader.uniforms.subsurfaceLight, SUBSURFACE_UNIFORMS.subsurfaceLight);
   });
 
-  test("replaces its own patch when applied again instead of stacking a second one", (): void => {
+  test("takes the colour before the lights and the spread light after them, once", (): void => {
     const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial();
     applySubsurfaceShading(material, { r: 1, g: 1, b: 1 });
     applySubsurfaceShading(material, { r: 2, g: 2, b: 2 });
-    const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
-    assert.equal(shader.fragmentShader.split("vec3 subsurfaceDiffuse(").length, 2);
-    assert.deepEqual(shader.uniforms.subsurfaceRadius.value.toArray(), [2, 2, 2]);
+    const { fragmentShader, uniforms }: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
+    assert.deepEqual(uniforms.subsurfaceRadius.value.toArray(), [2, 2, 2]);
+    const order: number[] = [
+      "vec3 subsurfaceColor = diffuseColor.rgb;",
+      "#include <lights_physical_fragment>",
+      SHADER_LINES.diffuseSum.text,
+      "totalDiffuse = subsurfaceTexel.rgb * subsurfaceColor;",
+      "gl_FragColor = vec4( totalDiffuse, 1.0 );",
+    ].map((text: string): number => {
+      assert.equal(fragmentShader.split(text).length, 2, text);
+      return fragmentShader.indexOf(text);
+    });
+    assert.deepEqual(order, [...order].sort((a: number, b: number): number => a - b));
+  });
+
+  test("refuses a program that lost the diffuse sum", (): void => {
+    const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial();
+    applySubsurfaceShading(material, { r: 1, g: 1, b: 1 });
+    assert.throws((): void => {
+      compileMaterialShaderSource(material, { vertexShader: "", fragmentShader: "void main() {}" });
+    }, /0 times.*diffuseSum/u);
   });
 });

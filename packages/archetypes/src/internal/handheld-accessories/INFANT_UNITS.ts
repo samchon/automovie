@@ -12,4 +12,6 @@ export const INFANT_UNITS: Readonly<
   depth: "m",
   headMass: "kg",
   mass: "kg",
+  back: "",
+  neck: "degrees",
 };

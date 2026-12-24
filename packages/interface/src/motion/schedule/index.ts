@@ -26,7 +26,6 @@ export type * from "./IAutoMovieMotionClockInstant";
 export type * from "./IAutoMovieMotionCoupling";
 export type * from "./IAutoMovieMotionCycle";
 export type * from "./IAutoMovieMotionDrive";
-export type * from "./IAutoMovieActionEvent";
 export type * from "./IAutoMovieMotionEvent";
 export type * from "./IAutoMovieMotionInfluence";
 export type * from "./IAutoMovieMotionInterval";

@@ -12,6 +12,12 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  * renderer satisfies it as it stands.
  */
 export interface IAutoMovieRenderFilmIndirectRenderer extends IAutoMovieRenderFilmResponseRenderer {
+  /**
+   * The limits of the renderer's context. A renderer that states none is asked
+   * for a grid of any size.
+   */
+  readonly capabilities?: Pick<THREE.WebGLCapabilities, "maxTextureSize">;
+
   /** The current clear colour, written into `target`. */
   getClearColor?(target: THREE.Color): THREE.Color;
 

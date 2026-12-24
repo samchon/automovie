@@ -1,60 +1,63 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import type { IAutoMovieFilmColorLayer } from "@automovie/interface";
+
 import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyCompositionImplementation";
 
-test("keeps the original layer for a full cut and for a fractional fade", () => {
-  const cut = { weight: 1, shot: "cut" };
-  const direct = resolveFilmBeautyCompositionImplementation([cut]);
-  assert.equal(direct.kind, "direct");
-  assert.ok(direct.kind === "direct" && direct.layer === cut);
+const WHITE: IAutoMovieFilmColorLayer["color"] = { r: 1, g: 1, b: 1, a: 1, hex: "#ffffff" };
 
-  for (const weight of [0, -0, 0.25]) {
-    const shot = { weight, shot: "fade" };
-    const fade = resolveFilmBeautyCompositionImplementation([shot]);
-    assert.equal(fade.kind, "fade");
-    assert.ok(fade.kind === "fade" && fade.layer === shot);
-    assert.ok(Object.is(fade.weight, weight));
-  }
+test("a full layer is the one source, and a fractional layer leaves the rest to black or to nothing", (): void => {
+  const cut = { weight: 1, shot: "cut" };
+  const [only, ...none] = resolveFilmBeautyCompositionImplementation([cut]).sources;
+  assert.ok(only!.type === "picture" && only.layer === cut);
+  assert.equal(none.length, 0);
+
+  for (const weight of [0, 0.25])
+    for (const [transparent, alpha] of [[false, 1], [true, 0]] as const) {
+      const shot = { weight, shot: "fade" };
+      const [picture, rest] = resolveFilmBeautyCompositionImplementation([shot], transparent).sources;
+      assert.ok(picture!.type === "picture" && picture.layer === shot);
+      assert.deepEqual(rest, {
+        type: "color", color: { r: 0, g: 0, b: 0, a: alpha, hex: "#000000" }, weight: 1 - weight,
+      });
+    }
 });
 
-test("retains dissolve order and reads alpha from the incoming layer", () => {
-  const outgoing = { weight: 0.75, shot: "outgoing" };
-  const incoming = { weight: 0.25, shot: "incoming" };
-  const composition = resolveFilmBeautyCompositionImplementation([
-    outgoing,
-    incoming,
-  ]);
-  assert.equal(composition.kind, "dissolve");
-  assert.ok(composition.kind === "dissolve");
-  assert.strictEqual(composition.outgoing, outgoing);
-  assert.strictEqual(composition.incoming, incoming);
-  assert.equal(composition.alpha, 0.25);
-
+test("keeps any number of pictures and colours in order at their own weights", (): void => {
+  const layers = [
+    { weight: 0.5, shot: "a" },
+    { type: "color" as const, color: WHITE, weight: 0.125 },
+    { weight: 0.25, shot: "b" },
+    { weight: 0.125, shot: "c" },
+  ];
+  const { sources } = resolveFilmBeautyCompositionImplementation<{ weight: number; shot: string }>(layers);
   assert.deepEqual(
-    resolveFilmBeautyCompositionImplementation([incoming, outgoing]),
-    { kind: "dissolve", outgoing: incoming, incoming: outgoing, alpha: 0.75 },
+    sources.map((source) => [source.type === "picture" ? source.layer.shot : source.color.hex, source.weight]),
+    [["a", 0.5], ["#ffffff", 0.125], ["b", 0.25], ["c", 0.125]],
   );
 });
 
-test("refuses unsupported counts, mismatched weights, and invalid endpoints", () => {
-  for (const layers of [[], [{ weight: 1 }, { weight: 0 }, { weight: 0 }]])
-    assert.throws(
-      () => resolveFilmBeautyCompositionImplementation(layers),
-      new RegExp(`but received ${layers.length}`),
-    );
+test("a colour alone is a picture of its own", (): void => {
+  assert.deepEqual(
+    resolveFilmBeautyCompositionImplementation([{ type: "color", color: WHITE, weight: 1 }]).sources,
+    [{ type: "color", color: WHITE, weight: 1 }],
+  );
+});
+
+test("admits a sum that differs from one only by the rounding of its terms", (): void => {
+  const third = { weight: 0.1 };
+  assert.equal(resolveFilmBeautyCompositionImplementation(Array.from({ length: 10 }, () => third)).sources.length, 10);
+});
+
+test("refuses an empty list, mismatched weights, and invalid weights", (): void => {
+  assert.throws(() => resolveFilmBeautyCompositionImplementation([]), /at least one layer/);
+  for (const layers of [[{ weight: 0.5 }, { weight: 0.25 }], [{ weight: 1 }, { weight: 0.5 }]])
+    assert.throws(() => resolveFilmBeautyCompositionImplementation(layers), /must sum to one/);
   assert.throws(
-    () => resolveFilmBeautyCompositionImplementation([{ weight: 0.5 }, { weight: 0.25 }]),
+    () => resolveFilmBeautyCompositionImplementation([{ type: "color", color: WHITE, weight: 0.5 }]),
     /must sum to one/,
   );
-  for (const weight of [
-    -Number.MIN_VALUE,
-    1 + Number.EPSILON,
-    1.5,
-    Number.NaN,
-    Infinity,
-    -Infinity,
-  ])
+  for (const weight of [-Number.MIN_VALUE, 1 + Number.EPSILON, 1.5, Number.NaN, Infinity, -Infinity])
     assert.throws(
       () => resolveFilmBeautyCompositionImplementation([{ weight: 0 }, { weight }]),
       /must be inside \[0, 1\]/,

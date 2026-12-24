@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
+import type { AutoMovieEvidenceProductionStage } from "../../../narrative/AutoMovieEvidenceProductionStage";
+import type { IStory } from "../../manuscript/IStory";
+import { findLayer } from "../../manuscript/findLayer";
 import { ProductionWorkflowFixture } from "../../test/evidence/ProductionWorkflowFixture";
 import { createOutlineClaims } from "./createOutlineClaims";
 
@@ -13,10 +16,10 @@ describe("createOutlineClaims", (): void => {
         "docs/contracts/story/principles/index.md",
         "# Index\n\n## Part {#part}\n",
       );
-      const props = ProductionWorkflowFixture.props(root, "long");
+      const story: IStory = ProductionWorkflowFixture.story(root, "long");
       assert.throws(
-        () => createOutlineClaims(props),
-        /Settings outline contracts must be installed as a pair/u,
+        () => createOutlineClaims(story, findLayer(story, "settings")),
+        /settings outline contracts must be installed as a pair/u,
       );
     });
   });
@@ -43,22 +46,30 @@ describe("createOutlineClaims", (): void => {
         "docs/body/settings/outline/index.md",
         "# Outline\n\n## Part 1 {#p1}\n\n### Room {#sets--room}\n",
       );
-      const props = ProductionWorkflowFixture.props(root, "long");
-      props.construction.index = "evidence";
-      props.construction.settings = "complete";
-      const indexOnly: IEvidenceClaim[] = createOutlineClaims(props);
+      const create = (
+        index: AutoMovieEvidenceProductionStage | undefined,
+        settings: AutoMovieEvidenceProductionStage,
+      ): IEvidenceClaim[] => {
+        const story: IStory = ProductionWorkflowFixture.story(root, "long", {
+          index,
+          settings,
+        });
+        return createOutlineClaims(story, findLayer(story, "settings"));
+      };
+      const indexOnly: IEvidenceClaim[] = create("evidence", "complete");
       assert.deepEqual(
         indexOnly.map((claim: IEvidenceClaim): boolean | undefined => claim.disabled),
         [false, false, true],
       );
 
-      props.construction.index = "complete";
-      props.construction.settings = "complete";
-      const allComplete: IEvidenceClaim[] = createOutlineClaims(props);
-      assert.deepEqual(
-        allComplete.map((claim: IEvidenceClaim): boolean | undefined => claim.disabled),
-        [true, true, true],
-      );
+      for (const [index, settings, disabled] of [
+        ["complete", "complete", [true, true, true]],
+        [undefined, "evidence", [false, false, false]],
+      ] as const)
+        assert.deepEqual(
+          create(index, settings).map((claim) => claim.disabled),
+          disabled,
+        );
     });
   });
 });

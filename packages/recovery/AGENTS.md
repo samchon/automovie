@@ -15,11 +15,11 @@ Return recovered geometry and editable parameters as data. Callers pass them to 
 
 ## Photos
 
-Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
+Bundle browser workers through [the asset build](scripts/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
 
 ## Face coefficient reproduction
 
-When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the MPFB2 loader](build/mpfb/loadMpfb.ts) pins. The check compares decoded weights, validation scores and source revisions without replacing the shipped file.
+When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the HM08 design](src/internal/photo-training/mpfb/HM08_BODY_DESIGN.ts) names. The check compares decoded weights, validation scores and source revisions without replacing the shipped file.
 
 ## Verify
 

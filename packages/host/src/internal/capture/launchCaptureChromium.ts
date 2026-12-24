@@ -1,13 +1,28 @@
+import { existsSync } from "node:fs";
+
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { planCaptureChromiumLaunch } from "./planCaptureChromiumLaunch";
 
-/** Launch a headless capture browser and read its version. */
+/**
+ * Launch a headless capture browser and read its version.
+ *
+ * Playwright names the full Chromium in `executablePath()`, not the headless
+ * shell that a headless launch starts, so its own build cannot be looked for
+ * beforehand. A failed launch without a named executable therefore always
+ * tells how to install one, beside Playwright's own cause.
+ *
+ * @throws When the named executable is no file, or the browser does not start.
+ */
 export async function launchCaptureChromium(
   props: AutoMovieHostCapture.ILaunchChromiumProps,
 ): Promise<AutoMovieHostCapture.IChromiumLaunch> {
   const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch(props.backend, props.env);
+  if (plan.executablePath !== undefined && !existsSync(plan.executablePath))
+    throw new Error(
+      `CHROME_PATH names no file: ${plan.executablePath}. Set it to a Chromium executable, or unset it and run ${INSTALL} in the production.`,
+    );
   let browser: IAutoMovieHostChromium.IBrowser;
   try {
     browser = await props.chromium.launch({
@@ -18,16 +33,13 @@ export async function launchCaptureChromium(
         : { executablePath: plan.executablePath }),
     });
   } catch (error) {
-    const message: string =
-      error instanceof Error ? error.message : String(error);
-    if (/executable doesn't exist|executable does not exist/iu.test(message))
-      throw new Error(
-        `No Chromium is installed for capture; run ${INSTALL} in the production, or set CHROME_PATH to a Chromium executable`,
-        { cause: error },
-      );
-    throw new Error(`Chromium did not start for the ${plan.name} backend`, {
-      cause: error,
-    });
+    throw new Error(
+      `Chromium did not start for the ${plan.name} backend` +
+        (plan.executablePath === undefined
+          ? `. If none is installed, run ${INSTALL} in the production, or set CHROME_PATH to a Chromium executable`
+          : ` from ${plan.executablePath}`),
+      { cause: error },
+    );
   }
   return { browser, backend: `${plan.name}; Chromium ${browser.version()}` };
 }

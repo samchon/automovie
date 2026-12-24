@@ -1,24 +1,28 @@
-import type {
-  IAutoMovieInspectionDiagnostics,
-  IAutoMovieInspectionTrail,
-  IAutoMoviePathFrame,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { Object3D } from "three";
 
 import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../scene/assembly/IAutoMovieRenderObservePlacedSceneNativeSupport";
+import type { IAutoMovieRenderTrailChannel } from "./IAutoMovieRenderTrailChannel";
 
-/** A subject's optional source reading for a selected, settled motion trail. */
+/**
+ * What a subject knows of its objects beside where they are: the quantities
+ * their owners read along a trail, and what holds one trail together.
+ */
 export interface IAutoMovieRenderMotionTrailSource {
   /**
-   * Read the production's existing authoring and support evidence for one
-   * placed object. Return undefined when it provides no source for that node.
-   * The sample borrows the placed scene. Read it synchronously without placing
-   * another pose or changing its objects.
+   * The quantities to read, each by the declaration, the compiler or the check
+   * that owns it. A trail refuses two of its path with one id.
    */
-  read(
+  readonly channels?: readonly IAutoMovieRenderTrailChannel[];
+
+  /**
+   * Tell what one trail describes at a sample. The sample borrows the placed
+   * scene. Read it synchronously without placing another pose or changing its
+   * objects.
+   */
+  continuity?(
     sample: IAutoMovieRenderMotionTrailSource.ISample,
-  ): IAutoMovieRenderMotionTrailSource.IObservation | undefined;
+  ): IAutoMovieRenderMotionTrailSource.IContinuity | undefined;
 }
 
 /** Data supplied across the shared placed trail provider. */
@@ -38,23 +42,13 @@ export namespace IAutoMovieRenderMotionTrailSource {
     readonly object: Object3D;
   }
 
-  /** The available authoritative channels at the sample. */
-  export interface IObservation {
+  /** Where one trail ends and the next begins. */
+  export interface IContinuity {
     /**
-     * Source-owned route and pace. Keep the same immutable descriptor for a
-     * route identity within one played occurrence. A new route starts a new
-     * observed segment. A route may contain from two to 1,201 finite points.
+     * What the object does while one trail lasts, such as the id of the path it
+     * is on. Another value starts another trail.
      */
-    readonly route?: IAutoMovieInspectionTrail.IAuthoredRoute;
-
-    /** Source path baseline at this time, when its producer makes one available. */
-    readonly baseline?: IAutoMoviePathFrame;
-
-    /** Source-owned gait phase in cycles, from zero inclusive to one exclusive. */
-    readonly phase?: number;
-
-    /** The selected object's actual local forward axis, when known to its owner. */
-    readonly forwardAxis?: IAutoMovieVector3;
+    readonly segment?: string;
 
     /**
      * Immutable identity shared by two placements of a role whose native
@@ -64,7 +58,12 @@ export namespace IAutoMovieRenderMotionTrailSource {
      */
     readonly compatibleRemount?: ICompatibleRemount;
 
-    /** Existing placed socket, support and its declared support-local anchor. */
+    /**
+     * The placed socket, the support it rests on and its declared support-local
+     * anchor. Another support starts another trail. The trail measures the
+     * socket on it at every sample and carries four channels: `support` with the
+     * support's path, `support.place`, `support.gap` and `support.slip`.
+     */
     readonly support?: NonNullable<
       IAutoMovieRenderObservePlacedSceneNativeSupport["sample"]
     >;

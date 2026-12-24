@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
-  IAutoMoviePlanSurfaceRigPatchesOutput,
   IAutoMovieResolvedBone,
   IAutoMovieRigSurfaceNetwork,
   IAutoMovieSubdivisionStencil,
@@ -10,12 +9,8 @@ import type {
   IAutoMovieSurfaceConstruction,
   IAutoMovieSurfaceCurveRig,
   IAutoMovieSurfaceNetwork,
-  IAutoMovieSurfacePoint,
-  IAutoMovieSurfaceRegistry,
   IAutoMovieSurfaceRig,
-  IAutoMovieSurfaceSample,
   IAutoMovieSweepBinding,
-  IAutoMovieSweepRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,6 +24,7 @@ import { solveSubdivisionLimit } from "../subdivision-limit/solveSubdivisionLimi
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
 import { SURFACE_NETWORK_FIT_LIMIT } from "./SURFACE_NETWORK_FIT_LIMIT";
 import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
+import { chooseSurfaceDivisions } from "./chooseSurfaceDivisions";
 import { collectSurfaceRigMetadata } from "./collectSurfaceRigMetadata";
 import { holdSurfaceGirths } from "./holdSurfaceGirths";
 import { planSurfaceRigPatches } from "./planSurfaceRigPatches";
@@ -36,10 +32,28 @@ import { prepareSurfaceConstruction } from "./prepareSurfaceConstruction";
 import { reachSurfaceCell } from "./reachSurfaceCell";
 import { registerSurfaceVertices } from "./registerSurfaceVertices";
 import { rigSurfaceCurve } from "./rigSurfaceCurve";
+import type {
+  IAutoMoviePlanSurfaceRigPatchesOutput,
+} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
+import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
-/** Compile a tier's rest cage and fixed topology for repeated posing. */
+/**
+ * Compile a tier's rest cage and fixed topology for repeated posing.
+ *
+ * @param divisions Cage segments along each segment that the tier states.
+ */
 export function rigSurfaceNetwork(
   props: IAutoMovieRigSurfaceNetwork.IProps,
+  divisions: number = props.deviation === undefined
+    ? 1
+    : chooseSurfaceDivisions(
+        props.deviation,
+        (n: number): IAutoMovieSurfaceCage =>
+          rigSurfaceNetwork({ network: props.network, tier: props.tier, fit: false }, n).cage,
+      ),
 ): IAutoMovieSurfaceRig {
   const { network, tier }: typeof props = props;
   const bindings: NonNullable<typeof props.bindings> = props.bindings ?? {};
@@ -107,12 +121,12 @@ export function rigSurfaceNetwork(
     counts: IAutoMovieSurfaceNetwork.ICounts,
     what: string,
   ): number {
-    const n: number = counts[tier];
-    if (n < 1)
+    const n: number | undefined = counts[tier];
+    if (n === undefined || !Number.isSafeInteger(n) || n < 1)
       throw new Error(
         `${what} needs a positive integer count at tier ${tier}`,
       );
-    return n;
+    return n * divisions;
   }
   const SCALE: number = powBinary64(10, SURFACE_NETWORK_KEY_DIGITS);
   function round(x: number): number {
@@ -324,14 +338,15 @@ export function rigSurfaceNetwork(
       (s: IAutoMovieSurfaceSample): number =>
         existing(s.key, `ring ${ring.name}`),
     );
-    if (ring.positions !== undefined) {
-      if (ring.positions.length !== members.length)
+    if (ring.hold?.type === "positions") {
+      const { positions }: IAutoMovieSurfaceNetwork.IRingPositions = ring.hold;
+      if (positions.length !== members.length)
         throw new Error(
-          `ring ${ring.name} has ${members.length} vertices but ${ring.positions.length} positions`,
+          `ring ${ring.name} has ${members.length} vertices but ${positions.length} positions`,
         );
       const bone: number = boneOf(bindings.rings?.[ring.name]);
       members.forEach((v: number, k: number): void => {
-        const p: IAutoMovieVector3 = ring.positions![k]!;
+        const p: IAutoMovieVector3 = positions[k]!;
         const write: (out: Float64Array, at: number) => void = riding(p, bone);
         pins.push((targets: Float64Array): void => write(targets, 3 * v));
         pinned[v] = true;
@@ -344,7 +359,7 @@ export function rigSurfaceNetwork(
     layout,
     faces,
     rings,
-    tier,
+    count,
   });
   const inspect: () => IAutoMovieSurfaceConstruction[] =
     prepareSurfaceConstruction({
@@ -422,6 +437,7 @@ export function rigSurfaceNetwork(
   }
   const cage: IAutoMovieSurfaceCage = {
     tier,
+    ...(props.deviation === undefined ? {} : { divisions }),
     cage: {
       positions: Array.from(restPositions),
       faces,
@@ -442,9 +458,7 @@ export function rigSurfaceNetwork(
     creases: metadata.creases,
     residual,
   };
-  const level = props.subdivisionLevel ?? 0;
-  if (level !== 0 && level !== 1 && level !== 2)
-    throw new Error("surface network subdivisionLevel must be 0, 1 or 2");
+  const level: number = props.subdivisionLevel ?? 0;
   const subdivision: IAutoMovieSubdivisionStencilTable | undefined =
     level === 0
       ? undefined
@@ -456,7 +470,7 @@ export function rigSurfaceNetwork(
             uvFaces: layout.uvFaces,
             creases: metadata.creases,
           },
-          levels: level === 1 ? 1 : 2,
+          levels: level,
           projectToLimit: true,
           semanticCageLoops: metadata.semanticLoops,
           semanticCageFaces: metadata.patchTags,

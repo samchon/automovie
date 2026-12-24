@@ -1,16 +1,16 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryHomographyFitting,
   IAutoMovieRecoveryImagePointsNormalization,
   IAutoMovieResult,
   IAutoMovieSingularDecomposition,
-  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import {
   normalizeRecoveryImagePoints,
 } from "../camera-calibration/normalizeRecoveryImagePoints";
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
@@ -60,13 +60,8 @@ export function fitRecoveryHomography(
       [0, 0, 0, -x, -y, -1, v * x, v * y, v],
     );
   }
-  const options: IAutoMovieSingularMatrixBudget = {
-    maxEntries: Math.max(81, rows.length * 9),
-    maxSweeps,
-    orthogonalityTolerance: 1e-12,
-  };
   const factors: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
+    decomposeRecoveryMatrix(rows, maxSweeps);
   const ratio: number = factors.singularValues[7]! / factors.singularValues[0]!;
   if (factors.singularValues[0] === 0 || ratio < minimumRatio)
     return refuse({ designSingularRatio: ratio, minimumRatio }, "camera-homography: rank-degenerate design");
@@ -93,9 +88,9 @@ export function fitRecoveryHomography(
     return refuse(norm, "camera-homography: nonrepresentable map");
   const matrix: number[] = raw.map((value: number): number => value / norm);
   const singular: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(
+    decomposeRecoveryMatrix(
       [matrix.slice(0, 3), matrix.slice(3, 6), matrix.slice(6, 9)],
-      options,
+      maxSweeps,
     );
   const inverseRatio: number = singular.singularValues[2]! /
     singular.singularValues[0]!;

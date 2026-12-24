@@ -1,17 +1,16 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLashDiagnostic";
-import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "../../../internal/skin-appearance/prepareHumanSkinAppearance";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
-import type { IHumanLashMount } from "../eyelashes/IHumanLashMount";
+import type { IHumanCaptureFinish } from "../IHumanCaptureFinish";
 import { HUMAN_APPEARANCE_LOOKS } from "../hair/HUMAN_APPEARANCE_LOOKS";
 import type { IHumanAppearanceLook } from "../hair/IHumanAppearanceLook";
-import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
+import { mountHumanCaptureFinish } from "../mountHumanCaptureFinish";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
+import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import { HUMAN_DRESSED_LASH_PAIR } from "./HUMAN_DRESSED_LASH_PAIR";
 import { HUMAN_DRESSED_PIGMENTATION } from "./HUMAN_DRESSED_PIGMENTATION";
@@ -44,7 +43,6 @@ export function buildHumanDressedMatrix(
     : undefined;
   if (author === undefined && pilot === undefined)
     throw new Error("Missing the dressed hair look.");
-  const start: number = performance.now();
   const readSource = prepareHumanDrawSource(mounts.textured?.sources);
   const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
     ? prepareHumanSkinAppearance(prepared)(
@@ -70,39 +68,23 @@ export function buildHumanDressedMatrix(
       layers.push(skin);
       skin.apply(paint);
     }
-    const appearance: IHumanAppearanceMount = mounts.appearance(
+    const finish: IHumanCaptureFinish = mountHumanCaptureFinish(
       prepared,
       instance,
-      readSource,
-    );
-    layers.push(appearance);
-    appearance.apply(
-      author === undefined ? pilot!.choice : author.appearance,
-    );
-    const lashes: IHumanLashMount = mounts.lashes(
-      prepared,
-      instance,
-      readSource,
-    );
-    layers.push(lashes);
-    const outcome: IHumanLashOutcome = lashes.apply(
       author === undefined
-        ? HUMAN_DRESSED_LASH_PAIR
-        : author.appearance?.lashPair,
-      "tube",
+        ? { ...pilot!.choice, lashPair: HUMAN_DRESSED_LASH_PAIR }
+        : author.appearance,
+      mounts,
+      readSource,
     );
-    // A capture record keeps only the message, so it names every fault.
-    if (!outcome.success)
-      throw new Error(`The dressed lashes were refused: ${outcome.diagnostics.map(
-        (diagnostic: IHumanLashDiagnostic): string => `${diagnostic.path}: ${diagnostic.reason}`,
-      ).join("; ")}.`, { cause: outcome.diagnostics });
-    console.info("human.skin.stage " + JSON.stringify({
-      phase: "dress",
-      milliseconds: performance.now() - start,
-      clipped: mounts.textured?.clipped ?? paint?.clipped ?? 0,
-      ...appearance.profile,
-      lashes: lashes.profile,
-    }));
+    layers.push(finish);
+    const clipped: number = mounts.textured?.clipped ?? paint?.clipped ?? 0;
+    // The garment mounts last, with the action scene.
+    tellHumanSkinStage(
+      input.person,
+      clipped === 0 ? "dress" : `dress: ${clipped} colours clipped`,
+      { done: layers.length, total: layers.length + 1 },
+    );
     const garment = (
       ...args: Parameters<IHumanDressedMounts["garment"]>
     ): { update(): void; dispose(): void } => {
@@ -115,8 +97,7 @@ export function buildHumanDressedMatrix(
       return {
         update(): void {
           fitted.update();
-          appearance.update();
-          lashes.update();
+          finish.update();
         },
         dispose(): void {
           fitted.dispose();

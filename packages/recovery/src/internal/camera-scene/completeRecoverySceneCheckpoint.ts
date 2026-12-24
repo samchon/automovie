@@ -3,10 +3,7 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCameraSceneBudget,
-  IAutoMovieRecoveryCheckpointReporting,
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryFeasibleJointOptions,
-  IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapJointResult,
   IAutoMovieRecoveryMapLandmark,
@@ -24,15 +21,16 @@ import type {
 
 import { refineRecoveryCameraMap } from "../camera-sparse-fit/refineRecoveryCameraMap";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
-import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
+import { checkRecoverySceneBudget } from "./checkRecoverySceneBudget";
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
 import { growRecoverySceneLandmarks } from "./growRecoverySceneLandmarks";
-import {
-  prepareRecoveryCheckpointReportCapacity,
-} from "./prepareRecoveryCheckpointReportCapacity";
-import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
 
-/** Complete a detached candidate scene seeded by active views zero and one. */
+/**
+ * Complete a detached candidate scene in the gauge of two registered views.
+ *
+ * @param anchors The view held at the origin, then the view held at the unit
+ *   baseline. Without them, the first two registered views.
+ */
 export function completeRecoverySceneCheckpoint(
   initialPoses: readonly (IAutoMovieRecoveryMapPose | null)[],
   initialLandmarks: readonly IAutoMovieRecoveryMapLandmark[],
@@ -48,8 +46,8 @@ export function completeRecoverySceneCheckpoint(
   onTrace?:
     | ((trace: IAutoMovieRecoverySceneCheckpointTrace) => void)
     | undefined,
-  feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
-  reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
+  withinPixelLimit?: boolean | undefined,
+  anchors?: readonly [number, number] | undefined,
 ): IAutoMovieResult<
   IAutoMovieRecoverySceneCheckpoint,
   IAutoMovieRecoveryError,
@@ -66,50 +64,40 @@ export function completeRecoverySceneCheckpoint(
             translation: [...pose.translation],
           },
   );
-  const active: number[] = poses.flatMap(
+  const registered: number[] = poses.flatMap(
     (pose: IAutoMovieRecoveryMapPose | null, at: number): number[] =>
       pose === null ? [] : [at],
   );
+  const [origin, partner]: readonly number[] = anchors ?? registered;
+  if (
+    origin === undefined || partner === undefined || origin === partner ||
+    !registered.includes(origin) || !registered.includes(partner)
+  )
+    throw new Error("camera-scene: two registered views must anchor the gauge");
+  // The fit holds the gauge on its first two cameras.
+  const active: number[] = [
+    origin,
+    partner,
+    ...registered.filter((view: number): boolean => view !== origin && view !== partner),
+  ];
   const indices: Map<number, number> = new Map(
     active.map((view: number, at: number): [number, number] => [view, at]),
   );
-  if (active[0] !== 0 || active[1] !== 1)
-    throw new Error("camera-scene: explicit seed must anchor active component");
-  const admission: ReturnType<typeof prepareRecoveryCheckpointReportCapacity> | undefined =
-    feasible === undefined || reportCapacity !== undefined
-      ? undefined
-      : prepareRecoveryCheckpointReportCapacity(
-          poses[0]!,
-          budget,
-          feasible,
-          work,
-        );
-  if (admission?.success === false) return admission;
-  const prepared: IAutoMovieRecoveryCheckpointReporting | undefined = admission?.value;
-  const method: IAutoMovieRecoveryFeasibleJointOptions | undefined =
-    prepared?.feasible ?? feasible;
-  const reporting: IAutoMovieRecoveryFeasibleReportCapacity | undefined =
-    method === undefined ? undefined : (reportCapacity ?? prepared!.reporting);
-  const execution: IAutoMovieRecoveryCameraSceneBudget =
-    reporting === undefined || reportCapacity !== undefined
-      ? budget
-      : {
-          ...budget,
-          maxResidentLinearEntries: reporting.sceneEntries,
-        };
   const grown: ReturnType<typeof growRecoverySceneLandmarks> = growRecoverySceneLandmarks(
     tracks,
     initialLandmarks,
     poses,
     charts,
     policy,
-    execution,
+    budget,
     work,
     checkpoint,
   );
   if (!grown.success) return grown;
   let proposal: IAutoMovieRecoverySceneGrowth = grown.value;
   let lastJoint: IAutoMovieRecoveryMapJointFit | null = null;
+  let lastErrorPx: number | null = null,
+    lastParallaxRadians: number | null = null;
   let pass: number = 0;
   function refuse(
     errors: readonly IAutoMovieRecoveryError[],
@@ -123,11 +111,12 @@ export function completeRecoverySceneCheckpoint(
         reasons: errors.map(({ reason }): string => reason),
         poses: [],
         landmarks: [],
+        refusedTracks: [],
         joint: lastJoint,
         proposedLandmarks: proposal.landmarks.length,
         proposedObservations: count,
-        maximumReprojectionErrorPx: null,
-        minimumPointParallaxDegrees: null,
+        maximumReprojectionErrorPx: lastErrorPx,
+        minimumPointParallaxRadians: lastParallaxRadians,
       },
     };
   }
@@ -143,22 +132,13 @@ export function completeRecoverySceneCheckpoint(
       proposal.landmarks.length,
       count,
       lastJoint,
+      proposal.refusedTracks,
     );
     if (proposed?.success === false) return refuse(proposed.errors, count);
-    const capacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
-      execution,
-      active.length,
-      count,
-      proposal.landmarks.length,
-    );
-    if (!capacity.success) return refuse(capacity.errors, count);
-    const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(
-      work,
-      execution,
-      "jointFits",
-      1,
-    );
-    if (!charged.success) return refuse(charged.errors, count);
+    const spent: ReturnType<typeof checkRecoverySceneBudget> =
+      checkRecoverySceneBudget(work, budget, "jointFits");
+    if (spent !== undefined) return refuse(spent.errors, count);
+    work.jointFits++;
     const compact: IAutoMovieRecoveryMapLandmark[] = proposal.landmarks.map(
       (
         landmark: IAutoMovieRecoveryMapLandmark,
@@ -193,20 +173,14 @@ export function completeRecoverySceneCheckpoint(
       compact,
       active.map((view: number): number[] => charts[view]!.matrix),
       policy,
-      execution,
-      (): ReturnType<typeof checkpoint> => {
-        const iteration: ReturnType<typeof spendRecoverySceneWork> =
-          spendRecoverySceneWork(work, execution, "jointIterationAttempts", 1);
-        return iteration.success ? checkpoint() : iteration;
-      },
-      (amount: number): ReturnType<typeof spendRecoverySceneWork> =>
-        spendRecoverySceneWork(work, execution, "linearWork", amount),
-      method,
-      reporting,
+      budget,
+      checkpoint,
+      withinPixelLimit,
     );
     if (!fit.success) return refuse(fit.errors, count);
     const refined: IAutoMovieRecoveryMapJointResult = fit.value;
     lastJoint = refined.report;
+    work.jointIterations += lastJoint.iterations;
     onTrace?.(
       structuredClone({
         phase: "after-joint",
@@ -221,6 +195,7 @@ export function completeRecoverySceneCheckpoint(
       proposal.landmarks.length,
       count,
       lastJoint,
+      proposal.refusedTracks,
     );
     if (reported?.success === false) return refuse(reported.errors, count);
     const nextPoses: (IAutoMovieRecoveryMapPose | null)[] = poses.map(
@@ -231,10 +206,10 @@ export function completeRecoverySceneCheckpoint(
     });
     const reasons: Set<string> = new Set();
     if (!lastJoint.converged) reasons.add("joint-not-converged");
-    if (Math.abs(Math.hypot(...nextPoses[1]!.translation) - 1) > 1e-10)
-      reasons.add("seed-gauge-drift");
     let maximumReprojectionErrorPx: number = 0,
-      minimumPointParallaxDegrees: number = Infinity;
+      minimumPointParallaxRadians: number = Infinity;
+    // A point on or behind a camera plane has no pixel distance.
+    let behind: boolean = false;
     const landmarks: IAutoMovieRecoverySceneLandmark[] = [];
     for (const landmark of refined.landmarks) {
       const observations: IAutoMovieRecoveryMapObservation[] =
@@ -258,29 +233,33 @@ export function completeRecoverySceneCheckpoint(
       measured.reasons.forEach((reason: string): void => {
         reasons.add(reason);
       });
+      if (measured.maximumReprojectionPx === null) behind = true;
+      else
+        maximumReprojectionErrorPx = Math.max(
+          maximumReprojectionErrorPx,
+          measured.maximumReprojectionPx,
+        );
+      if (measured.acuteParallaxRadians !== null)
+        minimumPointParallaxRadians = Math.min(
+          minimumPointParallaxRadians,
+          measured.acuteParallaxRadians,
+        );
       if (
         !measured.accepted ||
         measured.supportingViews === null ||
-        measured.acuteParallaxDegrees === null ||
-        measured.maximumReprojectionPx === null
+        measured.acuteParallaxRadians === null
       )
         continue;
-      maximumReprojectionErrorPx = Math.max(
-        maximumReprojectionErrorPx,
-        measured.maximumReprojectionPx,
-      );
-      minimumPointParallaxDegrees = Math.min(
-        minimumPointParallaxDegrees,
-        measured.acuteParallaxDegrees,
-      );
       landmarks.push({
         id: landmark.id,
         point: [...landmark.point],
         observations,
         supportingViews: measured.supportingViews,
-        acuteParallaxDegrees: measured.acuteParallaxDegrees,
+        acuteParallaxRadians: measured.acuteParallaxRadians,
       });
     }
+    lastErrorPx = behind ? null : maximumReprojectionErrorPx;
+    lastParallaxRadians = minimumPointParallaxRadians !== Infinity ? minimumPointParallaxRadians : null;
     if (landmarks.length !== refined.landmarks.length)
       reasons.add("final-point-qualification");
     if (reasons.size > 0)
@@ -296,7 +275,7 @@ export function completeRecoverySceneCheckpoint(
       nextPoses,
       charts,
       policy,
-      execution,
+      budget,
       work,
       checkpoint,
     );
@@ -310,11 +289,12 @@ export function completeRecoverySceneCheckpoint(
           reasons: [],
           poses: nextPoses,
           landmarks,
+          refusedTracks: completed.refusedTracks,
           joint: lastJoint,
           proposedLandmarks: landmarks.length,
           proposedObservations: count,
           maximumReprojectionErrorPx,
-          minimumPointParallaxDegrees,
+          minimumPointParallaxRadians,
         },
       };
     poses = nextPoses;

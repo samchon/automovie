@@ -5,7 +5,6 @@ import * as THREE from "three";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ITopologyInput } from "./ITopologyInput";
 import { extract } from "./extract";
-import { isClosed } from "./isClosed";
 
 const positions: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), 3);
 const tetrahedron: number[] = [0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2];
@@ -58,10 +57,36 @@ test("refuses a range off the triangle grid, an empty range, a foreign layout or
   assert.equal(extract(input(new THREE.BufferAttribute(new Uint16Array([0, 1, 9]), 1), 0, 3)), null);
 });
 
+/** Whether triangles close at the positions of a source, read afresh. */
+function closed(triangles: number[], source: THREE.BufferAttribute = positions): boolean | undefined {
+  const index: THREE.BufferAttribute = new THREE.BufferAttribute(new Uint16Array(triangles), 1);
+  return extract(input(index, 0, triangles.length, source))?.closed;
+}
+
 test("closes only a balanced shell of at least four faces, welding coincident corners", () => {
-  const bounds: THREE.Box3 = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 1, 1));
-  assert.equal(isClosed(positions, new Uint32Array(tetrahedron), bounds), true);
-  assert.equal(isClosed(positions, new Uint32Array(tetrahedron.slice(0, 9)), bounds), false);
+  assert.equal(closed(tetrahedron), true);
+  assert.equal(closed(tetrahedron.slice(0, 9)), false);
+  // Two faces back to back balance every edge and enclose nothing.
+  assert.equal(closed([0, 1, 2, 0, 2, 1]), false);
+  // A face turned over traverses its edges the wrong way.
+  assert.equal(closed([0, 1, 2, ...tetrahedron.slice(3)]), false);
   const doubled: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1]), 3);
-  assert.equal(isClosed(doubled, new Uint32Array([0, 2, 1, 0, 1, 4, 1, 2, 3, 0, 3, 2]), bounds), true);
+  assert.equal(closed([0, 2, 1, 0, 1, 4, 1, 2, 3, 0, 3, 2], doubled), true);
+});
+
+test("a new pose keeps the triangles of its index buffer and closes anew where its seam meets or parts", () => {
+  const seam: number[] = [0, 2, 1, 0, 1, 4, 1, 2, 3, 0, 3, 2];
+  const index: THREE.BufferAttribute = new THREE.BufferAttribute(new Uint16Array(seam), 1);
+  const source: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1]), 3);
+  const met: ICollisionTopology | null = extract(input(index, 0, 12, source));
+  source.setXYZ(4, 0, 0, 2);
+  const parted: ICollisionTopology | null = extract(input(index, 0, 12, source));
+  assert.deepEqual([met?.closed, parted?.closed], [true, false]);
+  assert.equal(parted?.triangles, met?.triangles);
+  assert.equal(parted?.bounds.max.z, 2);
+  index.setX(5, 3);
+  index.needsUpdate = true;
+  const joined: ICollisionTopology | null = extract(input(index, 0, 12, source));
+  assert.equal(joined?.closed, true);
+  assert.equal(joined?.triangles[5], 3);
 });

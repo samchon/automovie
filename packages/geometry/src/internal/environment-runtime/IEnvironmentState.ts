@@ -7,6 +7,9 @@ import type {
   IAutoMovieWallMount, IAutoMovieEnvironmentFinish, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPathTree } from "../path-tree/IPathTree";
+import type { IRoomFace } from "./IRoomFace";
+
 export interface IEnvironmentState {
   readonly layout: IAutoMovieCompiledEnvironment;
   readonly anchors: IAutoMovieEnvironmentAnchor[];
@@ -18,11 +21,12 @@ export interface IEnvironmentState {
   readonly terrain: IEnvironmentState.ITerrain[];
   readonly instances: IAutoMovieCompilerEnvironment.IInstances[];
   readonly props: IAutoMoviePropSpec[];
-  readonly fixtures: Map<string, IAutoMovieEnvironmentFixture>;
-  readonly tracks: Map<string, IAutoMovieEnvironmentTrack>;
+  readonly fixtures: IPathTree<string, IAutoMovieEnvironmentFixture>;
+  readonly tracks: IPathTree<string, IAutoMovieEnvironmentTrack>;
   readonly portals: IAutoMovieEnvironmentRouteGraph.IPortal[];
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];
   readonly buildings: IAutoMovieBuiltEnvironment[];
+  readonly rooms: { readonly spaceId: string; readonly faces: readonly IRoomFace[] }[];
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
 }

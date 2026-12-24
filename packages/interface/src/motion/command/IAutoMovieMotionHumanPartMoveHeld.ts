@@ -4,6 +4,10 @@ import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMo
  * Resolve the lead hand at entry only after the supporting stance is ready.
  *
  * The opposite hand can then support the prop on the active body layers.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartMoveHeld<
   Instant extends string = string,

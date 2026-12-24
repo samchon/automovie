@@ -3,38 +3,172 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
-import { PADEL_COURT_LENGTH } from "./PADEL_COURT_LENGTH";
-import { PADEL_COURT_NET } from "./PADEL_COURT_NET";
-import { PADEL_COURT_STEP } from "./PADEL_COURT_STEP";
-import { PADEL_COURT_WALL } from "./PADEL_COURT_WALL";
-import { PADEL_COURT_WIDTH } from "./PADEL_COURT_WIDTH";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypePadelCourt.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** One upright rectangle of fence, from its lower corner. */
+interface IFence {
+  name: string;
+  x: Bind<number>;
+  z: Bind<number>;
+  /** Degrees about the vertical: 0 runs along +X and -90 along +Z. */
+  turn: 0 | -90;
+  run: Bind<number>;
+  low: Bind<number>;
+  high: Bind<number>;
+}
+
+const GLASS: string = "#cfe3ea";
+const STEEL: string = "#20262b";
 
 /**
- * A net across the middle, a glass back wall at each end, and beside it on each
- * side a high panel and then a lower one.
+ * A net across the middle between its posts, a glass back wall at each end, and
+ * beside it on each side a high panel and then a lower one. A framed wire fence
+ * closes the rest but for an opening on each side of the net.
  */
 export function declarePadelCourt(
-  draw: IAutoMovieModelDraw<never>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePadelCourt.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypePadelCourt.Affordance, never> {
-  const sheet: number = 0.012;
-  const glass: string = "#cfe3ea";
-  const end: number = PADEL_COURT_LENGTH / 2;
-  const side: number = PADEL_COURT_WIDTH / 2;
-  // Each wall touches the playing area with the face turned toward it.
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypePadelCourt.Affordance,
+  Dimension
+> {
+  const width = quantity<Dimension>("width");
+  const net = quantity<Dimension>("net");
+  const netEnd = quantity<Dimension>("netEnd");
+  const band = quantity<Dimension>("netBand");
+  const twine = quantity<Dimension>("twine");
+  const post = quantity<Dimension>("post");
+  const wall = quantity<Dimension>("wall");
+  const step = quantity<Dimension>("step");
+  const panel = quantity<Dimension>("panel");
+  const sheet = quantity<Dimension>("sheet");
+  const fence = quantity<Dimension>("fence");
+  const endFence = quantity<Dimension>("endFence");
+  const wire = quantity<Dimension>("wire");
+  const frame = quantity<Dimension>("frame");
+  const end = scaled(0.5, quantity<Dimension>("length"));
+  const side = scaled(0.5, width);
+  const gap = scaled(0.5, quantity<Dimension>("openingWidth"));
+  // Where the walls end, from the middle, and what the fence closes from there on.
+  const walled = difference(end, scaled(2, panel));
+  const open = difference(walled, gap);
+
+  // Each wall touches the playing area with the face turned toward it. The left is
+  // the one of a player who faces the far end.
   const backs = [
-    { name: "nearBackWall", z: -end, face: "max" },
-    { name: "farBackWall", z: end, face: "min" },
+    { name: "nearBackWall", fence: "nearBackFence", toward: -1, face: "max" },
+    { name: "farBackWall", fence: "farBackFence", toward: 1, face: "min" },
   ] as const;
   const sides = [
-    { name: "nearLeft", x: -side, z: -end, inner: "max", back: "min", front: "max" },
-    { name: "nearRight", x: side, z: -end, inner: "min", back: "min", front: "max" },
-    { name: "farLeft", x: -side, z: end, inner: "max", back: "max", front: "min" },
-    { name: "farRight", x: side, z: end, inner: "min", back: "max", front: "min" },
+    { name: "nearLeft", across: 1, toward: -1, inner: "min", back: "min", front: "max" },
+    { name: "nearRight", across: -1, toward: -1, inner: "max", back: "min", front: "max" },
+    { name: "farLeft", across: 1, toward: 1, inner: "min", back: "max", front: "min" },
+    { name: "farRight", across: -1, toward: 1, inner: "max", back: "max", front: "min" },
   ] as const;
+
+  // The wires are two crossed layers, and their inner side is in line with the
+  // walls'.
+  const outside = sum(side, wire);
+  const rim = scaled(0.5, wire);
+  const fences: readonly IFence[] = [
+    ...backs.map(
+      ({ fence: name, toward }): IFence => ({
+        name,
+        x: scaled(-1, side),
+        z: scaled(toward, sum(end, wire)),
+        turn: 0,
+        run: width,
+        low: wall,
+        high: endFence,
+      }),
+    ),
+    ...sides.flatMap(({ name, across, toward }): IFence[] => {
+      const x = scaled(across, outside);
+      return [
+        {
+          name: `${name}HighFence`,
+          x,
+          z: toward === 1 ? difference(end, panel) : scaled(-1, end),
+          turn: -90,
+          run: panel,
+          low: wall,
+          high: endFence,
+        },
+        {
+          name: `${name}LowFence`,
+          x,
+          z: toward === 1 ? walled : difference(panel, end),
+          turn: -90,
+          run: panel,
+          low: step,
+          high: fence,
+        },
+        {
+          name: `${name}Fence`,
+          x,
+          z: toward === 1 ? gap : scaled(-1, walled),
+          turn: -90,
+          run: open,
+          low: 0,
+          high: fence,
+        },
+      ];
+    }),
+    ...([
+      ["leftLintelFence", 1],
+      ["rightLintelFence", -1],
+    ] as const).map(
+      ([name, across]): IFence => ({
+        name,
+        x: scaled(across, outside),
+        z: scaled(-1, gap),
+        turn: -90,
+        run: quantity<Dimension>("openingWidth"),
+        low: quantity<Dimension>("openingHeight"),
+        high: fence,
+      }),
+    ),
+  ];
+
+  // The frame's posts stand behind the walls and the fence, one at every joint.
+  const posts = sides.flatMap(({ name, across, toward }) => {
+    const x = scaled(across, sum(side, sheet));
+    return [
+      { name: `${name}CornerPost`, across, x, z: scaled(toward, end), tall: endFence },
+      { name: `${name}HighPost`, across, x, z: scaled(toward, difference(end, panel)), tall: endFence },
+      { name: `${name}LowPost`, across, x, z: scaled(toward, walled), tall: fence },
+      { name: `${name}OpeningPost`, across, x, z: scaled(toward, gap), tall: fence },
+    ];
+  });
+
+  // The net fills what its posts leave, and the band is its upper edge.
+  const reach = difference(side, post);
+  const hem = difference(net, band);
+  const endHem = difference(netEnd, band);
+  const halves = [
+    { name: "netMeshLeft", to: reach },
+    { name: "netMeshRight", to: scaled(-1, reach) },
+  ] as const;
+  /** The sagging edge from the net's right end over its middle to its left. */
+  const edge = (
+    ends: Bind<number>,
+    middle: Bind<number>,
+  ): readonly Bind<IAutoMovieVector2>[] => [
+    { x: scaled(-1, reach), y: ends },
+    { x: 0, y: middle },
+    { x: reach, y: ends },
+  ];
   return {
     type: "model",
     location: params.location,
@@ -43,62 +177,156 @@ export function declarePadelCourt(
     draw,
     parts: [
       {
+        // An undrawn panel that stops the ball and weighs behind the netting.
         id: "net",
         color: "#202020",
+        opacity: 0,
+        density: quantity<Dimension>("netDensity"),
         shape: {
-          type: "box",
-          width: PADEL_COURT_WIDTH,
-          height: PADEL_COURT_NET,
-          depth: 0.004,
+          type: "extrusion",
+          outer: [
+            { x: reach, y: 0 },
+            { x: scaled(-1, reach), y: 0 },
+            ...edge(endHem, hem),
+          ],
+          depth: twine,
         },
       },
-      ...backs.map(
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never> => ({
+      ...halves.map(
+        ({ name, to }): Node<IAutoMovieModelElement> => ({
           id: name,
-          color: glass,
+          color: "#202020",
           shape: {
-            type: "box",
-            width: PADEL_COURT_WIDTH,
-            height: PADEL_COURT_WALL,
-            depth: sheet,
+            type: "net",
+            corners: [
+              // The lowest string lies on the court.
+              { x: 0, y: scaled(0.5, twine) },
+              { x: to, y: scaled(0.5, twine) },
+              { x: to, y: endHem },
+              { x: 0, y: hem },
+            ],
+            pitch: quantity<Dimension>("netMesh"),
+            width: twine,
+            depth: twine,
           },
         }),
       ),
-      ...sides.flatMap(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never>[] => [
-        {
-          id: `${name}High`,
-          color: glass,
+      {
+        id: "netBand",
+        color: "#f7f7f7",
+        density: quantity<Dimension>("netDensity"),
+        shape: {
+          type: "extrusion",
+          outer: [
+            ...edge(endHem, hem),
+            { x: reach, y: netEnd },
+            { x: 0, y: net },
+            { x: scaled(-1, reach), y: netEnd },
+          ],
+          depth: quantity<Dimension>("netBandThickness"),
+        },
+      },
+      ...(["leftNetPost", "rightNetPost"] as const).map(
+        (id): Node<IAutoMovieModelElement> => ({
+          id,
+          color: STEEL,
           shape: {
             type: "box",
-            width: sheet,
-            height: PADEL_COURT_WALL,
-            depth: 2,
+            width: post,
+            height: quantity<Dimension>("postHeight"),
+            depth: post,
           },
+        }),
+      ),
+      ...backs.map(
+        ({ name }): Node<IAutoMovieModelElement> => ({
+          id: name,
+          color: GLASS,
+          shape: { type: "box", width, height: wall, depth: sheet },
+        }),
+      ),
+      ...sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
+        {
+          id: `${name}High`,
+          color: GLASS,
+          shape: { type: "box", width: sheet, height: wall, depth: panel },
         },
         {
           id: `${name}Low`,
-          color: glass,
-          shape: {
-            type: "box",
-            width: sheet,
-            height: PADEL_COURT_STEP,
-            depth: 2,
-          },
+          color: GLASS,
+          shape: { type: "box", width: sheet, height: step, depth: panel },
         },
       ]),
+      ...posts.map(
+        ({ name, tall }): Node<IAutoMovieModelElement> => ({
+          id: name,
+          color: STEEL,
+          shape: { type: "box", width: frame, height: tall, depth: frame },
+        }),
+      ),
+      ...fences.flatMap(({ name, run, low, high }): Node<IAutoMovieModelElement>[] => {
+        const rise = difference(high, low);
+        return [
+          {
+            // An undrawn panel that stops the ball and weighs behind the wires.
+            id: name,
+            color: STEEL,
+            opacity: 0,
+            density: quantity<Dimension>("fenceDensity"),
+            shape: { type: "box", width: run, height: rise, depth: scaled(2, wire) },
+          },
+          {
+            id: `${name}Mesh`,
+            color: STEEL,
+            shape: {
+              type: "net",
+              corners: [
+                // The outermost wires end with the fence, clear of the court and the walls.
+                { x: rim, y: rim },
+                { x: difference(run, rim), y: rim },
+                { x: difference(run, rim), y: difference(rise, rim) },
+                { x: rim, y: difference(rise, rim) },
+              ],
+              pitch: quantity<Dimension>("mesh"),
+              width: wire,
+              depth: wire,
+              lap: wire,
+            },
+          },
+        ];
+      }),
     ],
     connections: [
-      { parent: { part: null }, child: { part: "net", align: { y: "min" } } },
+      { parent: { part: null }, child: { part: "net" } },
+      ...halves.map(
+        ({ name }): Node<IAutoMovieModelConnection> => ({
+          parent: { part: null },
+          child: { part: name },
+        }),
+      ),
+      { parent: { part: null }, child: { part: "netBand" } },
+      {
+        // The posts' outer sides are the sides of the court.
+        parent: { part: null, offset: { x: side } },
+        child: { part: "leftNetPost", align: { x: "max", y: "min" } },
+      },
+      {
+        parent: { part: null, offset: { x: scaled(-1, side) } },
+        child: { part: "rightNetPost", align: { x: "min", y: "min" } },
+      },
       ...backs.map(
-        ({ name, z, face }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never> => ({
-          parent: { part: null, offset: { z } },
+        ({ name, toward, face }): Node<IAutoMovieModelConnection> => ({
+          parent: { part: null, offset: { z: scaled(toward, end) } },
           child: { part: name, align: { y: "min", z: face } },
         }),
       ),
       ...sides.flatMap(
-        ({ name, x, z, inner, back, front }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never>[] => [
+        ({ name, across, toward, inner, back, front }): Node<IAutoMovieModelConnection>[] => [
           {
-            parent: { part: null, offset: { x, z } },
+            parent: {
+              part: null,
+              offset: { x: scaled(across, side), z: scaled(toward, end) },
+            },
             child: {
               part: `${name}High`,
               align: { x: inner, y: "min", z: back },
@@ -117,12 +345,36 @@ export function declarePadelCourt(
           },
         ],
       ),
+      ...posts.map(
+        ({ name, across, x, z }): Node<IAutoMovieModelConnection> => ({
+          parent: { part: null, offset: { x, z } },
+          child: {
+            part: name,
+            align: { x: across === 1 ? "min" : "max", y: "min" },
+          },
+        }),
+      ),
+      ...fences.flatMap(({ name, x, z, turn, low }): Node<IAutoMovieModelConnection>[] => {
+        const parent = {
+          part: null,
+          offset: { x, y: low, z },
+          turn: { y: turn },
+        } as const;
+        return [
+          { parent, child: { part: name, align: { x: "min", y: "min" } } },
+          { parent, child: { part: `${name}Mesh` } },
+        ];
+      }),
     ],
     sites: [
-      { id: "net", kind: "socket", at: { part: "net", align: { y: "max" } } },
-      { id: "end", kind: "socket", at: { part: null, offset: { z: -end } } },
+      { id: "net", kind: "socket", at: { part: null, offset: { y: net } } },
+      {
+        id: "end",
+        kind: "socket",
+        at: { part: null, offset: { z: scaled(-1, end) } },
+      },
       { id: "far", kind: "socket", at: { part: null, offset: { z: end } } },
     ],
-    physics: { mass: params.mass, material: "glass" },
+    physics: { mass: quantity<Dimension>("mass"), material: "glass" },
   };
 }

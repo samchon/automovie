@@ -11,8 +11,7 @@ import type {
  * `minimumDistanceMm` is approximate and infeasibility uses an exact strict
  * comparison. Joint feasibility requires a separate fit.
  *
- * @throws On unordered bounds, negative IDs, nonpositive tolerance or an
- * invalid or exceeded term limit.
+ * @throws On unordered bounds, negative IDs or nonpositive tolerance.
  */
 export function computeReachableRecoveryChartBox(
   input: IAutoMovieAffineBoxBound.IInput,
@@ -21,13 +20,9 @@ export function computeReachableRecoveryChartBox(
     input.lowerMm.some(
       (x: number, k: number): boolean => x > input.upperMm[k]!,
     ) ||
-    input.toleranceMm <= 0 ||
-    input.maxTerms < 1 ||
-    input.terms.length > input.maxTerms
+    input.toleranceMm <= 0
   )
-    throw new Error(
-      "An ordered box, positive tolerance and bounded terms are required",
-    );
+    throw new Error("An ordered box and positive tolerance are required");
   type Dyadic = { n: bigint; e: number };
   function exact(x: number): Dyadic {
     const value: IAutoMovieBinary64Dyadic =

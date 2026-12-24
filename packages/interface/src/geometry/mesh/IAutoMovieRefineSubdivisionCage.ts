@@ -18,8 +18,14 @@ export namespace IAutoMovieRefineSubdivisionCage {
     /** Admitted control cage, only read. */
     readonly cage: IAutoMovieSubdivisionCage;
 
-    /** Number of uniform refinement steps, 1 or 2. */
-    readonly levels: 1 | 2;
+    /**
+     * Number of uniform refinement steps, a whole number of at least 1. Each
+     * step quadruples the quads and the rows of the table.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly levels: number;
 
     /**
      * Whether evaluated positions are Catmull-Clark limit positions; omitted

@@ -47,6 +47,106 @@ test("weighs each mortar as its piece and its bed", (): void => {
   }
 });
 
+test("runs a naval gun and its carriage back together by the authored recoil", (): void => {
+  const { recoil } = FIREARM_SIEGE_INPUTS.cannon.navalGun;
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeCannon.create({
+        location: LOCATION,
+        ...FIREARM_SIEGE_INPUTS.cannon.navalGun,
+      }, 1),
+    ),
+  );
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
+  // A truck rolls as it runs, so its rim's flats turn; its axle is its middle.
+  const middle = (part: string, run: number): number => {
+    const { low, high } = archetypeExtent(reader, "z", [part], {
+      recoil: [run],
+    });
+    return (low + high) / 2;
+  };
+  for (const part of ["tube", "carriage", "truck-fore-left", "truck-hind-right"])
+    near(middle(part, 0) - middle(part, recoil), recoil, `${part} runs back`);
+});
+
+test("stands every naval truck on the deck and rolls it back without slipping, at two carriage sizes", (): void => {
+  const reference = FIREARM_SIEGE_INPUTS.cannon.navalGun;
+  for (const [fore, hind] of [
+    [reference.frontWheelDiameter, reference.wheelDiameter],
+    [14 * INCH, 14 * INCH],
+  ] as const) {
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCannon.create({
+          location: LOCATION,
+          ...reference,
+          frontWheelDiameter: fore,
+          wheelDiameter: hind,
+        }, 1),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, {
+        tables: ["extent", "state"],
+        sites: [],
+      }),
+    );
+    const { state } = requireArchetypeFixture(
+      reader.read({ type: "state", state: { recoil: [reference.recoil] } }),
+    );
+    for (const [part, spin, diameter] of [
+      ["truck-fore-left", "foreLeftSpin", fore],
+      ["truck-fore-right", "foreRightSpin", fore],
+      ["truck-hind-left", "hindLeftSpin", hind],
+      ["truck-hind-right", "hindRightSpin", hind],
+    ] as const) {
+      const truck = archetypeExtent(reader, "y", [part]);
+      near(truck.low, 0, `${part} on the deck`);
+      near(
+        state[spin]![0]!,
+        (360 * reference.recoil) / (Math.PI * diameter),
+        `${part} rolls by the recoil`,
+      );
+    }
+  }
+});
+
+test("pans and tilts a swivel gun by its tiller within its stops, and lays a naval gun within its quoin's", (): void => {
+  const inputs = FIREARM_SIEGE_INPUTS.cannon;
+  for (const [params, joint, raised, lowered] of [
+    [inputs.swivelGun, "elevation", 30, -30],
+    [{ ...inputs.swivelGun, length: 0.7, mass: 30 }, "elevation", 30, -30],
+    [inputs.swivelGun, "traverse", 180, -180],
+    [inputs.navalGun, "elevation", 10, -5],
+  ] as const) {
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCannon.create({ location: LOCATION, ...params }, 1),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
+    );
+    const read = (travel: number) =>
+      reader.read({ type: "pose", state: { [joint]: [travel] } });
+    for (const stop of [raised, lowered])
+      assert.equal(read(stop).success, true, `${joint} reaches ${stop}`);
+    for (const beyond of [raised + 1, lowered - 1])
+      assert.equal(read(beyond).success, false, `${joint} stops at ${beyond}`);
+    if (joint === "elevation") {
+      const height = (travel: number, site: string): number =>
+        requireArchetypeFixture(read(travel)).affordances.find(
+          ({ id }) => id === site,
+        )!.frame.translation.y;
+      assert.ok(height(raised, "muzzle") > height(0, "muzzle"), "muzzle rises");
+      if (params.kind === "swivelGun")
+        assert.ok(height(raised, "tiller") < height(0, "tiller"), "tiller sinks");
+    }
+  }
+});
+
 describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   /** Its tube is 34.91 in from the trunnions to the muzzle's face (p. 19). */
   const TUBE: number = 34.91 * INCH;

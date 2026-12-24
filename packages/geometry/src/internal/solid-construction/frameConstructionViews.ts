@@ -2,7 +2,6 @@ import type {
   IAutoMovieConstructionAxis,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
@@ -12,6 +11,7 @@ import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionViewsKnots } from "./constructionViewsKnots";
 import { pointConstructionViews } from "./pointConstructionViews";
 import { vectorConstructionViews } from "./vectorConstructionViews";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
 
 export function frameConstructionViews(
   axis: IAutoMovieConstructionAxis,

@@ -8,29 +8,16 @@ import type { AutoMovieBodyHelperBone } from "./AutoMovieBodyHelperBone";
  * 55-bone humanoid vocabulary while proximal limb skin distributes twist
  * without collapse; a skin declares them in `IAutoMovieMeshSkin.rollHelpers`.
  *
- * The face helpers copy the MetaHuman face rig's tongue and eyelid joints; a
- * skeleton declares them in `IAutoMovieSkeleton.helpers` and a pose moves them
- * in `IAutoMoviePose.helpers`:
+ * The face helpers move the tongue and the eyelids. The base of the tongue
+ * slides with the jaw. On it rides a chain of root, body, blade and tip, whose
+ * body and blade carry a dorsum, an underside or margins of their own. Each lid turns about its eye. A skeleton declares
+ * them in `IAutoMovieSkeleton.helpers` and a pose moves them in
+ * `IAutoMoviePose.helpers`, as it does the twist and corrective helpers of the
+ * body ({@link AutoMovieBodyHelperBone}).
  *
- * | Helper | MetaHuman joint |
- * | --- | --- |
- * | `tongueRoot` | `FACIAL_C_Tongue1` |
- * | `tongueBody` | `FACIAL_C_Tongue2` |
- * | `tongueBodyDorsum` | `FACIAL_C_TongueUpper2` |
- * | `leftTongueBodyMargin`, `rightTongueBodyMargin` | `FACIAL_L_TongueSide2`, `FACIAL_R_TongueSide2` |
- * | `tongueBlade` | `FACIAL_C_Tongue3` |
- * | `tongueBladeDorsum` | `FACIAL_C_TongueUpper3` |
- * | `tongueBladeUnderside` | `FACIAL_C_TongueLower3` |
- * | `leftTongueBladeMargin`, `rightTongueBladeMargin` | `FACIAL_L_TongueSide3`, `FACIAL_R_TongueSide3` |
- * | `tongueTip` | `FACIAL_C_Tongue4` |
- * | `leftUpperLid`, `rightUpperLid` | `FACIAL_L_EyelidUpperA`, `FACIAL_R_EyelidUpperA` |
- * | `leftLowerLid`, `rightLowerLid` | `FACIAL_L_EyelidLowerA`, `FACIAL_R_EyelidLowerA` |
- *
- * The body helpers ({@link AutoMovieBodyHelperBone}) copy MetaHuman's body
- * twist and corrective joints the same way.
- *
- * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1),
- * `data/dna_files/Ada.dna`, joint definitions.
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export type AutoMovieSkinHelperBone =
   | AutoMovieBodyHelperBone
@@ -40,6 +27,7 @@ export type AutoMovieSkinHelperBone =
   | "rightUpperArmTwist"
   | "rightLowerArmTwist"
   | "rightUpperLegTwist"
+  | "tongueBase"
   | "tongueRoot"
   | "tongueBody"
   | "tongueBodyDorsum"

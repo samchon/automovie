@@ -30,7 +30,7 @@ import { applySparseMorphVertex } from "../skeletal-pose/applySparseMorphVertex"
 import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
-import { isSparseMorphMaterialHook } from "../skeletal-pose/isSparseMorphMaterialHook";
+import { isDrawBindingHook } from "../skeletal-pose/isDrawBindingHook";
 import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
@@ -255,7 +255,7 @@ describe("buildSparseMorphLayout", (): void => {
 
       // Material compiles with sparse morph + dual quaternion patches and stock admission accepts it.
       const mat: THREE.Material = partA.material as THREE.Material;
-      assert.equal(isSparseMorphMaterialHook(mat.onBeforeRender), true);
+      assert.equal(isDrawBindingHook(mat.onBeforeRender), true);
       assert.ok(mat.customProgramCacheKey().includes(SPARSE_MORPH_SHADER_KEY));
       assert.equal(supportsStockDisplayedMaterial(partA), true);
       assert.equal(supportsStockDisplayedMaterial(regionA), true);
@@ -357,7 +357,7 @@ describe("buildSparseMorphLayout", (): void => {
       assert.equal(disposedTextures, 0);
 
       // applyShape on instance A preserves sparse morph evaluation on the reshaped rest positions.
-      const shifted: number[] = mesh.positions.map((v: number, idx: number): number =>
+      const shifted: number[] = Array.from(mesh.positions, (v: number, idx: number): number =>
         idx % 3 === 0 ? v + 0.1 : v,
       );
       a.applyShape({ positions: new Map([["skin", shifted]]) });
@@ -493,6 +493,7 @@ describe("buildSparseMorphLayout", (): void => {
           baseColorTexture: null,
           wear: {
             seed: 7,
+            angle: 30,
             edge: {
               color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
               roughness: 0.85,
@@ -923,6 +924,86 @@ describe("buildSparseMorphLayout", (): void => {
       assert.ok(nclose(norm1.z, 1, 1e-4));
     } finally {
       layout.dispose();
+    }
+  });
+
+  test("sums any number of targets on one region and hands their influences to the shader", (): void => {
+    // Each of 40 vertices of a tube is moved by every fifth target of 1,000,
+    // and by targets on both sides of the count a 16-bit float names exactly.
+    for (const targetCount of [1000, 3000]) {
+      const vertexCount: number = 40;
+      let seed: number = 7;
+      const random = (): number => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647 - 0.5;
+      };
+      const expected: Float64Array = new Float64Array(6 * vertexCount);
+      const weights: number[] = [];
+      const targets: IAutoMovieMeshMorphTarget[] = Array.from(
+        { length: targetCount },
+        (_: unknown, t: number): IAutoMovieMeshMorphTarget => {
+          const weight: number = Math.fround(random());
+          weights.push(weight);
+          const indices: number[] = Array.from({ length: vertexCount / 5 }, (_v: unknown, i: number): number => 5 * i + (t % 5));
+          const positions: Float32Array = Float32Array.from({ length: 3 * indices.length }, (): number => 0.01 * random());
+          // A 16-bit float holds these normal steps exactly.
+          const normals: Float32Array = Float32Array.from({ length: 3 * indices.length }, (): number => Math.round(64 * random()) / 64);
+          indices.forEach((vertex: number, i: number): void => {
+            for (let axis: number = 0; axis < 3; ++axis) {
+              expected[6 * vertex + axis]! += weight * positions[3 * i + axis]!;
+              expected[6 * vertex + 3 + axis]! += weight * normals[3 * i + axis]!;
+            }
+          });
+          return { name: `t${t}`, indices, positions, normals };
+        },
+      );
+      const layout: ISparseMorphLayout = buildSparseMorphLayout(targets, vertexCount);
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      geometry.userData.automovieMorphLayout = layout;
+      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+      applySparseMorphMaterial(material);
+      const uniforms: ISparseMorphUniforms = readSparseMorphUniforms(material)!;
+      const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+      mesh.morphTargetInfluences = weights;
+      function draw(): void {
+        material.onBeforeRender(
+          { state: { useProgram: (): boolean => true } } as unknown as THREE.WebGLRenderer,
+          new THREE.Scene(), new THREE.Camera(), geometry, mesh, null as unknown as THREE.Group,
+        );
+      }
+      try {
+        for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
+          const moved: THREE.Vector3 = new THREE.Vector3();
+          evaluateSparseMorphPosition(layout, vertex, 0, 0, 0, weights, moved);
+          const turned: THREE.Vector3 = new THREE.Vector3();
+          evaluateSparseMorphNormal(layout, vertex, weights, turned);
+          for (let axis: number = 0; axis < 3; ++axis) {
+            assert.ok(nclose(moved.getComponent(axis), expected[6 * vertex + axis]!, 1e-7));
+            assert.ok(nclose(turned.getComponent(axis), expected[6 * vertex + 3 + axis]!, 1e-7));
+          }
+        }
+        draw();
+        const table: THREE.DataArrayTexture = uniforms.automovieMorphInfluenceTable.value;
+        const size: THREE.Vector2 = uniforms.automovieMorphInfluenceTableSize.value;
+        assert.ok(size.x * size.y >= targetCount && size.x <= 64);
+        assert.deepEqual([...(table.image.data as Float32Array).subarray(0, targetCount)], weights);
+        assert.equal(uniforms.automovieMorphNormByPattern.value, targetCount > 2049 ? 1 : 0);
+        // Unchanged influences are not uploaded again.
+        const version: number = table.version;
+        draw();
+        assert.equal(table.version, version);
+        weights[targetCount - 1] = 0.75;
+        draw();
+        assert.ok(table.version > version);
+        let freed: number = 0;
+        table.addEventListener("dispose", (): void => { ++freed; });
+        material.dispose();
+        assert.equal(freed, 1);
+      } finally {
+        layout.dispose();
+        geometry.dispose();
+        material.dispose();
+      }
     }
   });
 });

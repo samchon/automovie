@@ -56,6 +56,7 @@ function guide(
             step: BEAT,
             lower: BEAT,
             settle: BEAT,
+            hands: 0.5,
             rise: false,
             hold: 4 * BEAT,
             posture: {},

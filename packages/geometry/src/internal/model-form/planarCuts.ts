@@ -1,8 +1,8 @@
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 /** Intersections with a coordinate line. A vertex is counted by its rising side. */
 export function planarCuts(
-  points: readonly IAutoMovieProfilePoint[], along: "x" | "y", at: number,
+  points: readonly IAutoMovieVector2[], along: "x" | "y", at: number,
 ): number[] {
   const across = along === "x" ? "y" : "x";
   const cuts: number[] = [];

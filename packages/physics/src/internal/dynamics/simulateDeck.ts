@@ -61,7 +61,7 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
     const response = new Map<string, number>();
     const colliders = [...segment.shapes, ...segment.contactShapes ?? []].map((item) => {
       const material = materials.get(item.material);
-      if (!material || response.has(item.id) || material.friction < 0 || material.friction > 1 ||
+      if (!material || response.has(item.id) || material.friction < 0 ||
           material.restitution < 0 || material.restitution > 1 || material.compliance !== 0)
         throw new RangeError("Each deck collider needs a distinct identity and a rigid material.");
       response.set(item.id, material.restitution);

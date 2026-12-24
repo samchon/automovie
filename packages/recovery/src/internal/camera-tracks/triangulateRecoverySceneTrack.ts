@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
@@ -11,6 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /** Triangulate a track from observations in already registered views. */
 export function triangulateRecoverySceneTrack(
@@ -22,7 +25,6 @@ export function triangulateRecoverySceneTrack(
 ): IAutoMovieRecoverySceneTriangulation {
   if (
     observations.length < 2 ||
-    observations.length * 8 > budget.maxLinearEntries ||
     new Set(
       observations.map(
         (observation: IAutoMovieRecoveryMapObservation): number =>
@@ -59,21 +61,13 @@ export function triangulateRecoverySceneTrack(
   }
   let factors: IAutoMovieSingularDecomposition;
   try {
-    factors = AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
-      maxEntries: budget.maxLinearEntries,
-      maxSweeps: budget.maxSingularSweeps,
-      orthogonalityTolerance: 1e-12,
-    });
+    factors = decomposeRecoveryMatrix(rows, budget.maxSingularSweeps);
   } catch (error: unknown) {
-    if (
-      !(error instanceof Error) ||
-      error.name !== "Error" ||
-      !error.message.startsWith("singular-matrix:")
-    )
-      throw error;
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
     return {
       point: null,
-      reasons: [`point-design-refusal: ${error.message}`],
+      reasons: [`point-design-refusal: ${refusal.message}`],
     };
   }
   if (

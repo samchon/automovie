@@ -9,7 +9,9 @@ export namespace AutoMovieArchetypeEasel {
    * The easel stands at the origin, the canvas' painted face toward `-Z`, where
    * the painter stands. `canvas` is that face, its outward normal (`+Y` of the
    * frame) toward `-Z` and its `X` along world `+X`, `width` across and `depth`
-   * up, centred at `centre` above the floor.
+   * up, centred at `centre` above the floor. Two legs and a ledge carry it, and
+   * the third leg, hinged at the crossbar between their tops, stands behind:
+   * `fold` turns it in against them for carrying.
    *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
@@ -24,15 +26,21 @@ export namespace AutoMovieArchetypeEasel {
   }
 
   /**
-   * The affordance id `canvas`: the canvas' painted face toward `-Z`, where the
-   * painter stands, centred 1.35 m above the floor. Its `+Y` points out of the
-   * face along `-Z` and its `+X` along the model's `+X`; it is 0.5 m across and
-   * 0.6 m tall, the surface a brush's tip paints on.
+   * The affordance ids:
+   *
+   * - `canvas`: the canvas' painted face toward `-Z`, where the painter stands,
+   *   centred `centre` above the floor. Its `+Y` points out of the face along
+   *   `-Z` and its `+X` along the model's `+X`; it is `width` across and `height`
+   *   tall, the surface a brush's tip paints on.
+   * - `fold`: the third leg's hinge, from standing to lying along the others.
    */
-  export type Affordance = "canvas";
+  export type Affordance = "canvas" | "fold";
 
-  /** The canvas' width, height and centre height, and the mass. */
-  export type Dimension = "width" | "height" | "centre" | "mass";
+  /**
+   * The canvas' width, height and centre height, the mass, and the frame's
+   * sizes, which `ISize` states.
+   */
+  export type Dimension = keyof ISize | "folded";
 
   /** The scene id. */
   export interface IParams extends ISize {
@@ -57,5 +65,29 @@ export namespace AutoMovieArchetypeEasel {
 
     /** The easel's and canvas' mass together, kilograms. */
     mass: number;
+
+    /** The canvas' own share of that mass, kilograms; an authored 0.6. */
+    canvasMass?: number;
+
+    /** How far the front legs rise above the canvas, metres; an authored 0.2. */
+    rise?: number;
+
+    /**
+     * The side of the square bars and the diameter of the third leg, metres; an
+     * authored 0.03.
+     */
+    bar?: number;
+
+    /** The ledge from its front edge to the legs, metres; an authored 0.06. */
+    ledge?: number;
+
+    /**
+     * How far the third leg's foot stands behind the canvas' middle, metres; an
+     * authored 0.5.
+     */
+    back?: number;
+
+    /** The canvas' thickness on its stretcher, metres; an authored 0.02. */
+    depth?: number;
   }
 }

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewChain } from "@automovie/interface";
 
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { section } from "./section";
 import { valued } from "./valued";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 const E: number = Math.SQRT2 - 1;
 

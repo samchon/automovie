@@ -10,6 +10,10 @@ import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropL
  * A planned prop release at an action-local time in seconds, with world
  * position in metres and world velocity in metres per second. Optional
  * orientation and projectile attitude pass to performance flight evaluation.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieMotionPropLaunch {
   /**

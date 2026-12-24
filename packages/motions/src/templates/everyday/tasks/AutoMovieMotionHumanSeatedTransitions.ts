@@ -144,6 +144,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     movement: IAutoMovieMotionHumanOperand,
     decisive: string,
     down: string,
+    accepts?: IAutoMovieMotionHumanPlay["law"]["policy"]["accepts"],
   ): IAutoMovieMotionHumanPlay {
     return {
       name,
@@ -153,7 +154,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
         parts: [{ type: "inputs", name: "leg", over: ["base"] }],
         policy: {
           decisive, interrupts: { rise: cut(down), [name]: cut(down) },
-          ...(name === "crossAnkleOverKnee" ? { accepts: { sit: cut("seated") } } : {}),
+          ...(accepts === undefined ? {} : { accepts }),
         },
       },
       binding: { timing, groups: { leg: [movement] } },
@@ -175,15 +176,22 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
         type: "goal", start: "ankleContact", end: "ankleRelease",
         goal: { effector: { type: "shin", side: p.side, at: 1 }, target: p.knee, align: "contact" },
       }],
-    }), "ankleContact", "footDown");
+    }), "ankleContact", "footDown", { sit: cut("seated") });
   }
 
   /** Keep the ball planted and mark the first peak half a beat after entry. */
   export function seatedHeelBounce(p: IAutoMovieMotionHumanSeatedHeelBounce): IAutoMovieMotionHumanPlay {
+    const pace = { amount: p.cadence, seconds: 1 };
+    const lift = { type: "paced", amount: 0.5, pace } as const;
     return seated("seatedHeelBounce", {
       phases: [
-        { name: "lift", length: 0.5 / p.cadence, fixed: true, event: false },
-        { name: "heelPeak", length: { type: "at", time: p.count / p.cadence } },
+        { name: "lift", length: lift, fixed: true, event: false },
+        {
+          name: "heelPeak", fixed: true,
+          length: {
+            type: "split", of: { type: "paced", amount: p.count, pace }, lead: lift, exact: true, take: "rest",
+          },
+        },
       ],
       names: { end: "heelDown" },
     }, AutoMovieMotionHumanFoot.bounce({

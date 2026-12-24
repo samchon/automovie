@@ -6,7 +6,8 @@ import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import type { ISearchDirection } from "./ISearchDirection";
 import { readDrawnCollisionEdges } from "./readDrawnCollisionEdges";
 import { readSurfaceComponents } from "./readSurfaceComponents";
-import { spendTriangles } from "./spendTriangles";
+import { spendCollisionWork } from "./spendCollisionWork";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import { tolerance } from "./tolerance";
 import { witness } from "./witness";
 
@@ -19,27 +20,32 @@ export function searchDirection(
 ): CollisionWitnessOutcome {
   const { mover, source, posed, solid, allowance, budget, observeAllowed } = direction;
   const errorSum: number = posed.error + solid.error;
-  const hasReach: boolean = solid.bounds !== null;
-  const reachMinX: number = hasReach ? solid.bounds!.min.x - errorSum : 0;
-  const reachMinY: number = hasReach ? solid.bounds!.min.y - errorSum : 0;
-  const reachMinZ: number = hasReach ? solid.bounds!.min.z - errorSum : 0;
-  const reachMaxX: number = hasReach ? solid.bounds!.max.x + errorSum : 0;
-  const reachMaxY: number = hasReach ? solid.bounds!.max.y + errorSum : 0;
-  const reachMaxZ: number = hasReach ? solid.bounds!.max.z + errorSum : 0;
-  function spend(cost: number): boolean {
-    if (budget.comparisons === 0 || !spendTriangles(budget, cost)) return false;
-    --budget.comparisons;
-    return true;
-  }
-
   // When unlabelled, `allowance(mover, undefined, undefined)` is constant for
-  // the pair (negative only in `readAssemblyContacts`'s `-TOUCH` check).
-  // Named allowances in `allowanceLaw` are always non-negative.
+  // the pair (negative only where `readAssemblyContacts` looks for parts that
+  // stand no farther apart than a gap). Named allowances in `allowanceLaw` are
+  // always non-negative.
   const floorAllowance: number =
     posed.label === undefined && !solid.hasLabels
       ? allowance(mover, undefined, undefined)
       : 0;
   const outsideCutoff: boolean = floorAllowance >= 0;
+  /** The gap up to which a point outside the solid still counts, metres. */
+  const gap: number = Math.max(0, -floorAllowance);
+  const reach: number = errorSum + gap;
+  const hasReach: boolean = solid.bounds !== null;
+  const reachMinX: number = hasReach ? solid.bounds!.min.x - reach : 0;
+  const reachMinY: number = hasReach ? solid.bounds!.min.y - reach : 0;
+  const reachMinZ: number = hasReach ? solid.bounds!.min.z - reach : 0;
+  const reachMaxX: number = hasReach ? solid.bounds!.max.x + reach : 0;
+  const reachMaxY: number = hasReach ? solid.bounds!.max.y + reach : 0;
+  const reachMaxZ: number = hasReach ? solid.bounds!.max.z + reach : 0;
+  function spend(cost: number): boolean {
+    return (
+      affordsCollisionWork(budget, "comparisons", 1) &&
+      spendCollisionWork(budget, "surfaceTriangles", cost) &&
+      spendCollisionWork(budget, "comparisons", 1)
+    );
+  }
 
   // Dual-BVH separation + Jordan-Brouwer component check: if no triangle of
   // `posed` comes within `pad` of `solid`'s certified closed boundary, every
@@ -47,8 +53,7 @@ export function searchDirection(
   // Testing one representative vertex per component proves exterior clearance
   // in O(log T) instead of O(V * T + E * T).
   if (source.owns === undefined && solid.separateFrom !== undefined) {
-    const pad: number =
-      posed.error + solid.error + Math.max(0, -floorAllowance);
+    const pad: number = reach;
     const alreadySeparated: boolean =
       direction.separatedMargin !== undefined &&
       direction.separatedMargin >= pad;
@@ -128,13 +133,13 @@ export function searchDirection(
     if (source.owns !== undefined && !source.owns(start) && !source.owns(end))
       continue;
     if (!spend(0)) return { success: false, type: "budget" };
-    // Before the deepest point and its joints are known, only the bare
-    // tolerance can reject the edge: no window can be tighter than zero.
+    // Before the deepest point and its joints are known, only the gap and the
+    // bare tolerance can reject the edge: no window can be tighter than zero.
     const edgeTolerance: number = tolerance(errorSum, start, end);
     const deepest: IEdgeQueryResult = solid.deepest(
       start,
       end,
-      -edgeTolerance,
+      gap - edgeTolerance,
       budget,
       outsideVertex !== undefined && outsideVertex[a] === 1,
     );

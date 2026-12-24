@@ -36,6 +36,9 @@ import type { IAutoMovieMotionHumanWeaponTrack } from "./IAutoMovieMotionHumanWe
  * prop where the scene stands it and does not ride the body, and no reload is
  * planned. The recoil's size and times are provisional: no recoil-recovery
  * study was read (listed as research to do).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWeaponPresent {
   /** What every presenting action takes. */

@@ -12,7 +12,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieFilmObservation } from "../../../operations/AutoMovieFilmObservation";
-import { createSkeleton } from "../archetypes/createSkeleton";
+import { TEST_PERSON } from "../bodies/TEST_PERSON";
 import { createModel } from "./createModel";
 import {
   GEOMETRY_SELECTOR_TEST_WORLD as WORLD,
@@ -58,7 +58,7 @@ const WALK = {
 const PROP: IAutoMovieModel = { ...createModel(null), id: "prop" };
 
 const RIGGED: IAutoMovieModel = {
-  ...createModel(createSkeleton()),
+  ...createModel(TEST_PERSON.skeleton()),
   id: "rigged",
 };
 

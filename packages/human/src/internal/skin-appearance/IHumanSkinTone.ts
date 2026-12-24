@@ -10,4 +10,16 @@ export interface IHumanSkinTone {
 
   /** Glabrous palms and soles. */
   readonly palm: IHumanSkinReflectance;
+
+  /** Cheeks, nose and ears at their reddest. */
+  readonly flush: IHumanSkinReflectance;
+
+  /** Skin under the eye at its darkest. */
+  readonly shade: IHumanSkinReflectance;
+
+  /** Nail bed under its plate. */
+  readonly nail: IHumanSkinReflectance;
+
+  /** Free edge of a nail. */
+  readonly edge: IHumanSkinReflectance;
 }

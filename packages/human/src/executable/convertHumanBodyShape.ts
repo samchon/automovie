@@ -63,71 +63,18 @@ function constantsOf(
   const both: readonly IHumanHm08Measure[] = [woman, man];
   const mean = (...path: string[]): number =>
     round(both.reduce((sum, body) => sum + numberAt(body, path), 0) / both.length);
-  const pick = (
-    read: (...path: string[]) => number,
-    path: readonly string[],
-    names: readonly string[],
-  ): Record<string, number> =>
-    Object.fromEntries(names.map((name) => [name, read(...path, name)]));
-
-  const shape = (
-    name: string,
-    station: string,
-    doc: string,
-    surveyed?: number,
-  ): IConstant => ({
-    folder: "trunk/trunk-shapes",
-    name: `HUMAN_TRUNK_SHAPES_${name}`,
-    doc,
-    type: "IAutoMovieHumanTrunkShapes.IShape",
-    value: {
-      ...pick(
-        // A woman's breast is a mass of its own over this wall.
-        name === "BUST" ? (...path) => round(numberAt(man, path)) : mean,
-        ["shapes", station],
-        ["depthRatio", "frontShare", "middle", "squareFront", "squareBack"],
-      ),
-      ...(surveyed === undefined ? {} : { depthRatio: surveyed }),
-    },
-  });
-  const ratio = (top: string, bottom: string): number => round(both.reduce((sum, body) =>
-    sum + numberAt(body, ["shapes", top, "half"]) /
-      numberAt(body, ["shapes", bottom, "half"]), 0) / both.length);
   const scalar = (folder: string, name: string, doc: string, value: number): IConstant =>
     ({ folder, name, doc, type: "number", value });
   const toes: readonly string[] = ["1", "2", "3", "4", "5"];
   const toe = (index: string, ...path: string[]): number => mean("foot", "toes", index, ...path);
 
   return [
-    shape("CROTCH", "crotch", "At the crotch ring."),
-    // ANSUR II's means over women and men (NATICK/TR-15/007) of buttock
-    // depth over hip breadth, 0.658 and 0.710, and of waist depth over breadth,
-    // 0.709 and 0.727.
-    shape("BUTTOCK", "buttock",
-      "At the buttock point; the depth ratio is ANSUR II's.", 0.684),
-    shape("HIGH_HIP", "highHip", "At the high hip, midway between the buttock point and the waist."),
-    shape("WAIST", "waist",
-      "At the natural waist; the depth ratio is ANSUR II's.", 0.718),
-    shape("FOLD", "fold", "At the inframammary fold."),
-    shape("BUST", "bust", "At the bust point: the chest wall, the man's."),
-    shape("AXILLA", "axilla", "At the axilla."),
-    {
-      folder: "trunk/trunk-shapes",
-      name: "HUMAN_TRUNK_SHAPES_SHOULDER",
-      doc: "At the shoulder point, with the arms: the front, the back and the widest point's places as shares of stature, and the squareness.",
-      type: "IAutoMovieHumanTrunkShapes.IShoulder",
-      value: pick(mean, ["shapes", "shoulder"],
-        ["front", "back", "middle", "squareFront", "squareBack"]),
-    },
-    scalar("trunk/trunk-shapes", "HUMAN_TRUNK_SHAPES_AXILLA_WIDTH",
-      "Half width at the axilla over the bust's.", ratio("axilla", "bust")),
-    scalar("trunk/trunk-shapes", "HUMAN_TRUNK_SHAPES_CROTCH_WIDTH",
-      "Half width at the crotch over the buttock's.", ratio("crotch", "buttock")),
+    scalar("arm/shoulder-datum", "HUMAN_SHOULDER_DATUM_FORWARD",
+      "The shoulder point's widest place forward of the ankles' midpoint, per stature (negative: behind).",
+      mean("shapes", "shoulder", "middle")),
     scalar("body-anatomy/body-places", "HUMAN_BODY_PLACES_CERVICALE",
       "Cervicale's skin forward of the ankles' midpoint, per stature (negative: behind).",
       mean("cervicale")),
-    scalar("body-anatomy/body-places", "HUMAN_BODY_PLACES_PERINEUM",
-      "The perineum forward of the ankles' midpoint, per stature.", mean("perineum")),
     scalar("leg/leg-bones", "HUMAN_LEG_BONES_FORWARD",
       "The hip joint's centre forward of the ankles' midpoint, per stature (negative: behind): where the thigh's sections were measured about.",
       mean("hip")),

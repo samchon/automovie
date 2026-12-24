@@ -17,6 +17,10 @@ import type { IAutoMovieDrivenCurve } from "./IAutoMovieDrivenCurve";
  * curve point. Pointer output stays inside the sampled map and can affect later
  * drivers or limit findings rather than appearing in resolveFrame's return
  * value.
+ *
+ * @todo Waits for the engine to read one map of a driven channel, linear or a
+ *   curve, by its tag; then each form is its own interface, and a curve beside
+ *   ranges cannot be written.
  */
 export interface IAutoMovieDrivenDriver {
   /** Discriminator. */

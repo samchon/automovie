@@ -6,12 +6,16 @@ import {
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { powBinary64 } from "../../binary64/binary64Operations";
+import type { ISectionPlace } from "../../loft/ISectionPlace";
+import { placeSectionPoint } from "../../loft/placeSectionPoint";
+import { boundSupportRadius } from "./boundSupportRadius";
 
 /**
- * Approximate a convex Fourier support function as a closed X/Z Bézier curve.
+ * Approximate a convex Fourier support function as a closed planar Bézier curve.
  *
- * Takes 1 to 17 harmonic pairs in millimetres, the zeroth with positive cosine
- * and zero sine, over a power-of-two partition from 4 to 4096. The point is `h`
+ * Takes harmonic pairs in millimetres, the zeroth with positive cosine and zero
+ * sine, over a stated number of equal spans or the fewest that keep a stated
+ * distance. The point is `h`
  * along the normal plus `h'` along the tangent. Throws for invalid input,
  * unresolved positive curvature radius or overflow.
  */
@@ -20,13 +24,12 @@ export function generateSupportCurve64(
 ): IAutoMovieGenerateSupportCurve64.IResult {
   if (
     props.harmonics.length === 0 ||
-    props.harmonics.length > 17 ||
-    props.spans < 4 ||
-    props.spans > 4096 ||
-    (props.spans & (props.spans - 1)) !== 0
+    (typeof props.spans === "number"
+      ? props.spans < 3 || !Number.isSafeInteger(props.spans)
+      : props.spans.deviation <= 0)
   )
     throw new Error(
-      "Millimetre support harmonics and a bounded power-of-two partition required",
+      "Millimetre support harmonics and at least three whole spans or a positive deviation required",
     );
   const coefficients: IAutoMovieGenerateSupportCurve64.IHarmonic[] = [];
   for (const pair of props.harmonics) {
@@ -38,18 +41,13 @@ export function generateSupportCurve64(
     );
 
   const perimeter: number = 2 * Math.PI * coefficients[0]!.cosine;
-  const width: number = (2 * Math.PI) / props.spans;
-  const maximumSamples: number = 4096;
-  const errorFactor: number = (Math.SQRT2 * powBinary64(width, 4)) / 384;
-  let radiusRemainder: number = 0;
-  let error: number = coefficients[0]!.cosine * errorFactor;
+  // Bound of the curve's fourth derivative by the normal angle.
+  let fourth: number = coefficients[0]!.cosine;
   for (let n: number = 2; n < coefficients.length; ++n) {
     const amplitude: number = Math.hypot(
       coefficients[n]!.cosine,
       coefficients[n]!.sine,
     );
-    radiusRemainder +=
-      amplitude * ((Math.PI / maximumSamples) * n * Math.abs(1 - n * n));
     // In complex coordinates X=(h+i*h')*exp(i*theta), the two frequencies
     // contributed by harmonic n are n+1 and 1-n. Translation (n=1) vanishes.
     const majorantFactor: number =
@@ -57,45 +55,36 @@ export function generateSupportCurve64(
         (n +
         1) * powBinary64(Math.abs(1 - n), 4)) /
         2;
-    error += amplitude * (errorFactor * majorantFactor);
+    fourth += amplitude * majorantFactor;
   }
+  const spanCount: number =
+    typeof props.spans === "number"
+      ? props.spans
+      : Math.max(
+          3,
+          Math.ceil(
+            2 *
+              Math.PI *
+              Math.sqrt(
+                Math.sqrt((Math.SQRT2 / 384) * (fourth / props.spans.deviation)),
+              ),
+          ),
+        );
+  const width: number = (2 * Math.PI) / spanCount;
+  const error: number = fourth * ((Math.SQRT2 * powBinary64(width, 4)) / 384);
   // Detects overflow of this code's own qualification sums, not an invalid
   // input.
-  if (
-    perimeter === Infinity ||
-    error === Infinity ||
-    radiusRemainder === Infinity
-  )
+  if (perimeter === Infinity || error === Infinity)
     throw new Error("Support curve qualifications must remain finite");
-  let lower: number = -Infinity;
-  for (let count: number = 16; count <= maximumSamples; count *= 2) {
-    let minimum: number = Infinity;
-    for (let i: number = 0; i < count; ++i) {
-      const angle: number = (2 * Math.PI * i) / count;
-      let radius: number = coefficients[0]!.cosine;
-      for (let n: number = 2; n < coefficients.length; ++n) {
-        radius +=
-          (1 - n * n) *
-          (coefficients[n]!.cosine * Math.cos(n * angle) +
-            coefficients[n]!.sine * Math.sin(n * angle));
-        // Detects overflow of this code's own radius sum, not an invalid
-        // input.
-        if (AutoMovieGeometryMath.overflowsBinary64(radius))
-          throw new Error("Support curve qualifications must remain finite");
-      }
-      minimum = Math.min(minimum, radius);
-    }
-    lower = minimum - radiusRemainder * (maximumSamples / count);
-    if (lower > 0) break;
-  }
-  // The -Infinity start is this code's unresolved sentinel.
-  if (lower <= 0)
-    throw new Error(
-      "Positive curvature radius remains unresolved for this support family",
-    );
+  const lower: number = boundSupportRadius(coefficients);
+  const place: ISectionPlace = props.frame ?? {
+    origin: [0, 0, 0],
+    u: [1, 0, 0],
+    v: [0, 0, 1],
+  };
   const points: Readonly<AutoMovieVector3Tuple>[] = [];
   const tangents: Readonly<AutoMovieVector3Tuple>[] = [];
-  for (let i: number = 0; i < props.spans; ++i) {
+  for (let i: number = 0; i < spanCount; ++i) {
     const angle: number = width * i;
     let h: number = coefficients[0]!.cosine;
     let derivative: number = 0;
@@ -120,8 +109,16 @@ export function generateSupportCurve64(
     }
     const c: number = Math.cos(angle);
     const s: number = Math.sin(angle);
-    points.push([h * c - derivative * s, 0, h * s + derivative * c]);
-    tangents.push([-radius * s, 0, radius * c]);
+    points.push(
+      placeSectionPoint(place, h * c - derivative * s, h * s + derivative * c),
+    );
+    tangents.push(
+      placeSectionPoint(
+        { ...place, origin: [0, 0, 0] },
+        -radius * s,
+        radius * c,
+      ),
+    );
   }
   const handleScale: number = width / 3;
   const spans: AutoMovieCubicBezierControls3[] = points.map(
@@ -129,7 +126,7 @@ export function generateSupportCurve64(
       a: Readonly<AutoMovieVector3Tuple>,
       i: number,
     ): AutoMovieCubicBezierControls3 => {
-      const next: number = (i + 1) % props.spans;
+      const next: number = (i + 1) % spanCount;
       const b: Readonly<AutoMovieVector3Tuple> = points[next]!;
       const da: Readonly<AutoMovieVector3Tuple> = tangents[i]!;
       const db: Readonly<AutoMovieVector3Tuple> = tangents[next]!;
@@ -166,8 +163,8 @@ export function generateSupportCurve64(
       unit: "mm",
       phaseUnit: "turn",
       phaseIntervals: Array.from(
-        { length: props.spans },
-        (): number => 1 / props.spans,
+        { length: spanCount },
+        (): number => 1 / spanCount,
       ),
       spans,
     },

@@ -16,6 +16,10 @@ import type { IAutoMovieMotionMovementClothClosureZipper } from "./IAutoMovieMot
  * passes each button through its aperture, draws the slider along the teeth and
  * balances the impulse on the two panels. It refuses a stroke that cannot pass
  * and a cloth that has come apart.
+ *
+ * @todo Waits for the engine to draw an opening's rim along a chain of any rig,
+ *   and to attach cloth points at declared times. Then those goals and
+ *   attachments replace this type.
  */
 export interface IAutoMovieMotionMovementClothClosure {
   /** A garment's closures worked by hand. */
@@ -41,7 +45,8 @@ export interface IAutoMovieMotionMovementClothClosure {
   readonly mechanism: IAutoMovieMotionMovementClothClosure.IMechanism;
 
   /**
-   * The strokes in order. The garment is open before the first.
+   * The strokes in order. Before the first, the sites that the dressing fastened are
+   * shut and all others open.
    *
    * @minItems 1
    */

@@ -1,5 +1,6 @@
 import type { IAutoMovieHumanBodyAnatomy } from "../../human/body/IAutoMovieHumanBodyAnatomy";
-import type { IAutoMovieRecoveryHumanPhotoFieldEstimate } from "./IAutoMovieRecoveryHumanPhotoFieldEstimate";
+import type { AutoMovieRecoveryHumanPhotoField } from "./AutoMovieRecoveryHumanPhotoField";
+import type { IAutoMovieRecoveryPhotoEstimate } from "./IAutoMovieRecoveryPhotoEstimate";
 
 /** Editable body measures of one person, read from photos. */
 export interface IAutoMovieRecoveryHumanPhotoMeasurement {
@@ -10,11 +11,8 @@ export interface IAutoMovieRecoveryHumanPhotoMeasurement {
    */
   anatomy: IAutoMovieHumanBodyAnatomy;
 
-  /**
-   * Each measure photos can set, once, in `AutoMovieRecoveryHumanPhotoField`
-   * declaration order, with its readings and residuals.
-   */
-  fields: IAutoMovieRecoveryHumanPhotoFieldEstimate[];
+  /** Each measure photos can set, once, with its readings and residuals. */
+  fields: IAutoMovieRecoveryPhotoEstimate<AutoMovieRecoveryHumanPhotoField>[];
 
   /**
    * Every `IAutoMovieHumanBodyAnatomy` field `anatomy` omits, in its

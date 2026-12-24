@@ -8,6 +8,7 @@ import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
+import { editShader } from "../shader-program/editShader";
 
 /**
  * Give one lit material the film's indirect shading: the probes' one-bounce
@@ -67,13 +68,13 @@ export function applyFilmIndirectPatch(
     );
   addReadableVertexPatch(material, {
     key: "automovie-film-indirect",
+    uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          [
-            "#include <common>",
+      shader.fragmentShader = editShader(shader.fragmentShader, [
+        {
+          place: "common",
+          after: [
             "uniform sampler2D uFilmOcclusion;",
             "uniform float uFilmOcclusionOn;",
             "uniform vec2 uFilmResolution;",
@@ -111,23 +112,25 @@ export function applyFilmIndirectPatch(
             "\treturn total > 0.0 ? sum / total : vec3( 0.0 );",
             "}",
           ].join("\n"),
-        )
-        .replace(
-          "#include <aomap_fragment>",
-          [
+        },
+        {
+          place: "aomap_fragment",
+          before: [
             "if ( uFilmProbesOn > 0.5 ) {",
             "\tvec3 autoMovieWorldNormal = inverseTransformDirection( normal, viewMatrix );",
             "\tvec3 autoMovieWorldPosition = transpose( mat3( viewMatrix ) ) * ( - vViewPosition - viewMatrix[ 3 ].xyz );",
             "\treflectedLight.indirectDiffuse += autoMovieProbeIrradiance( autoMovieWorldPosition, autoMovieWorldNormal ) * BRDF_Lambert( material.diffuseColor );",
             "}",
-            "#include <aomap_fragment>",
+          ].join("\n"),
+          after: [
             "if ( uFilmOcclusionOn > 0.5 ) {",
             "\tfloat autoMovieFilmVisibility = texture2D( uFilmOcclusion, gl_FragCoord.xy / uFilmResolution ).r;",
             "\treflectedLight.indirectDiffuse *= autoMovieFilmVisibility;",
             "\treflectedLight.indirectSpecular *= autoMovieFilmVisibility;",
             "}",
-          ].join("\n\t"),
-        );
+          ].join("\n"),
+        },
+      ]);
     },
   });
   material.needsUpdate = true;

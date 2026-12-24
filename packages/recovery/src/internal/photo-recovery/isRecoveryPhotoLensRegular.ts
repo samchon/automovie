@@ -1,10 +1,10 @@
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
-import { boundRecoveryPhotoDistortion } from "./boundRecoveryPhotoDistortion";
+import { boundRecoveryPhotoSlope } from "./boundRecoveryPhotoSlope";
 
-/** A distortion perturbation with Lipschitz bound below one preserves injectivity. */
+/** A lens whose slope is bounded from below on a disk is injective there. */
 export function isRecoveryPhotoLensRegular(
   lens: IRecoveryPhotoLens,
   radius: number,
 ): boolean {
-  return boundRecoveryPhotoDistortion(lens, radius) < 1;
+  return boundRecoveryPhotoSlope(lens, radius) > 0;
 }

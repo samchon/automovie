@@ -20,17 +20,17 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * n = 60, limbs n = 7):
  * http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_04-2_12ochiai.pdf
  * . These share a species and geographic population, not paired individuals,
- * age cutoffs or sample dates. Ratios of the two studies' means define a
- * provisional control prototype, not measured individual allometry.
+ * age cutoffs or sample dates. Ratios of the two studies' means define the
+ * body, not measured individual allometry.
  *
  * The fourth limb bars, neck, short tail, skin radii and absolute standing
- * directions remain explicitly authored estimates. Head dimensions describe the
+ * directions are authored. Head dimensions describe the
  * cleaned skull; using them for a coarse capsule does not recover soft tissue.
  * @param cohort Whole adult sex and age reference; none is a juvenile's.
  */
 export function buildDeerBody(
   cohort: DeerCohortsName,
-): AutoMovieArchetypeQuadrupedBody.IBody {
+): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const m: Readonly<IDeerCohortsMeasures> = DEER_COHORTS_MEASURES[cohort];
   const bone: Readonly<IDeerCohortsSkeleton> = DEER_COHORTS_SKELETONS[cohort];
   const ofHeight = (share: number): number => share * m.withers;
@@ -38,12 +38,11 @@ export function buildDeerBody(
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
-      girth: m.girth,
       body: m.body,
       neck: ofHeight(DEER_BODY_CONSTRUCTION.neckLength),
       neckRadius: ofHeight(DEER_BODY_CONSTRUCTION.neckRadius),
       head: bone.head,
-      headDiameter: bone.headWidth,
+      headRadius: 0.5 * bone.headWidth,
       tail: ofHeight(DEER_BODY_CONSTRUCTION.tailLength),
     },
     fore: [bone.fore[0], bone.fore[1], bone.fore[2], distal],

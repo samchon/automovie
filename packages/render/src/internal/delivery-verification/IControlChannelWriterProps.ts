@@ -1,21 +1,23 @@
 import type {
-  AutoMovieGuidePass,
-  AutoMovieInspectionDepthPreset,
-  AutoMovieInspectionPosePreset,
+  IAutoMovieInspectionPass,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
+
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import type { IControlDepth } from "./IControlDepth";
 
 /** The `props` argument of `createControlChannelWriter`. */
 export interface IControlChannelWriterProps {
   /**
    * Admitted control passes, in request order.
    */
-  passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
+  passes: readonly IAutoMovieInspectionPass[];
 
   /**
-   * Folder the frame files are written into.
+   * The files of the picture the passes stand beside, one for each output
+   * frame. Each pass is written under these names with its tag.
    */
-  frameDir: string;
+  files: IAutoMovieRenderFrameSequence;
 
   /**
    * Store one file whole.
@@ -23,17 +25,25 @@ export interface IControlChannelWriterProps {
   write: (path: string, data: Uint8Array) => Promise<void>;
 
   /**
-   * The depth pass's normalization the channels were drawn with.
+   * Whether the passes are drawn over a transparent background and keep their
+   * coverage as alpha; opaque when absent.
    */
-  depth?: AutoMovieInspectionDepthPreset;
+  transparent?: boolean;
 
   /**
-   * What the pose pass drew.
+   * The ranges measured for the depth pass; the pass's settings hold when
+   * absent.
    */
-  pose?: AutoMovieInspectionPosePreset;
+  depth?: "relative" | IControlDepth;
 
   /**
-   * The whole-body landmarks the pose pass was given, whose indices tell its
+   * The settings the passes are drawn with by pass id, in the text of a
+   * request; the defaults of a pass that is left out.
+   */
+  settings?: Readonly<Record<string, string>>;
+
+  /**
+   * The points bound to skins that a pass was given, whose indices tell its
    * convention whether face points and toes were drawn.
    */
   landmarks?: readonly IAutoMovieWholeBodyLandmark[];

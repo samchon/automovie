@@ -82,8 +82,8 @@ describe("bindRecoverySavedFits", (): void => {
     const [bound] = requireRecoveryValue(bindRecoverySavedFits(input, cuts, [target]));
     assert.ok(bound !== undefined);
     assert.deepEqual(
-      [bound.status, bound.completedStages, bound.historicalAcceptedTraceVerified],
-      ["bound-exact-saved-cubic", ["replay-fit", "saved-geometry-equality", "accepted-sample-map", "saved-endpoint-jets"], false],
+      [bound.status, bound.completedStages],
+      ["bound-exact-saved-cubic", ["replay-fit", "saved-geometry-equality", "accepted-sample-map", "saved-endpoint-jets"]],
     );
     const raw = cuts.sections[0].contours[0].points;
     const samples: NonNullable<IAutoMovieRecoverySavedCurveBinding["samples"]> = bound.samples ?? [];
@@ -123,7 +123,7 @@ describe("bindRecoverySavedFits", (): void => {
     assert.equal(replayed.success, false);
     assert(replayed.value !== null);
     const [altered] = replayed.value;
-    assert.deepEqual([altered?.status, altered?.completedStages, altered?.historicalAcceptedTraceVerified], ["unavailable", ["replay-fit"], false]);
+    assert.deepEqual([altered?.status, altered?.completedStages], ["unavailable", ["replay-fit"]]);
     assert.match(altered?.diagnostic ?? "", /differ from the saved curve/u);
   });
 

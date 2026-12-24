@@ -8,6 +8,10 @@ import type { IAutoMovieMotionHumanMeeting } from "../templates/interaction/IAut
  * Every role of the meeting repeats it in its own act over the same film
  * window, so its cycles are equal shares of that window at the nominal
  * amplitude, with no performer's scatter: the joined hands move as one.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanRepeatMeeting {
   /** The variant's tag: `meeting`. */

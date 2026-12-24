@@ -1,16 +1,16 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryEpipolarMatrixFitting,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryImagePointsNormalization,
   IAutoMovieResult,
   IAutoMovieSingularDecomposition,
-  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import {
   normalizeRecoveryImagePoints,
 } from "../camera-calibration/normalizeRecoveryImagePoints";
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
@@ -65,26 +65,21 @@ export function fitRecoveryEpipolarMatrix(
       ];
     },
   );
-  const options: IAutoMovieSingularMatrixBudget = {
-    maxEntries: Math.max(81, 9 * rows.length),
-    maxSweeps,
-    orthogonalityTolerance: 1e-12,
-  };
   const decomposition: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
+    decomposeRecoveryMatrix(rows, maxSweeps);
   const ratio: number =
     decomposition.singularValues[7]! / decomposition.singularValues[0]!;
   if (decomposition.singularValues[0] === 0 || ratio < minimumRatio)
     return refuse({ designSingularRatio: ratio, minimumRatio }, "camera-design: rank-degenerate eight-point design");
   const homogeneous: number[] = decomposition.rightColumns[8]!;
   const rank: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(
+    decomposeRecoveryMatrix(
       [
         homogeneous.slice(0, 3),
         homogeneous.slice(3, 6),
         homogeneous.slice(6, 9),
       ],
-      options,
+      maxSweeps,
     );
   const rankTwo: number[] = new Array<number>(9).fill(0);
   for (let row: number = 0; row < 3; row++)

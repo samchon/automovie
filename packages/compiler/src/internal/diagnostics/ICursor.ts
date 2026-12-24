@@ -1,9 +1,9 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieCompilerOwner } from "@automovie/interface";
 
-import type { IRoot } from "../inputs";
+import type { IRoot } from "../records/inputs/IRoot";
 
 export interface ICursor {
-  readonly root?: IRoot;
+  readonly root?: Pick<IRoot, "locations" | "scopes">;
   readonly data: unknown;
   readonly scope: readonly IAutoMovieCompilerOwner[];
   readonly sources: readonly IAutoMovieCompilerLocation[];

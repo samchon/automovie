@@ -3,6 +3,9 @@ import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFr
 /**
  * The horizontal direction from the hips to a frame target's origin, or the
  * opposite direction when `away` is set.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanTrunkTarget {
   /** The variant. */

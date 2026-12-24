@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose, nrows, throwsError } from "@automovie/config";
 
 import type {
   IAutoMovieCaptureCell,
@@ -32,8 +32,8 @@ import {
 } from "../index";
 
 import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
+import { CAPTURE_GAP_MARK } from "../internal/capture-layout/CAPTURE_GAP_MARK";
 import { createCaptureMemory } from "../internal/test/render/capture/createCaptureMemory";
-import { nrows } from "../internal/test/render/nrows";
 import { requireVideoValue } from "../internal/test/requireVideoValue";
 
 describe("motion trails", (): void => {
@@ -63,59 +63,56 @@ describe("motion trails", (): void => {
       times: [1.25, 1.5, 1.75],
       positions: [1, 0.01, 0.25, 1.5, 0.02, 0.25, 1.75, 0, 0.5],
       stationary: false,
-      motion: {
-        route: {
-          id: "corner",
-          points: [
-            { x: 1, y: 0, z: 0.25 },
-            { x: 1.75, y: 0, z: 0.5 },
-          ],
-          requestedSpeed: 1,
-          effectiveSpeed: 0.75,
+      samples: [
+        {
+          time: { filmTime: 1.25, outputFrame: 30 },
+          entry: null,
+          projection: { status: "behind" },
         },
-        samples: [
-          {
-            time: { filmTime: 1.25, outputFrame: 30 },
-            entry: null,
-            projection: { status: "behind" },
+        {
+          time: {
+            filmTime: 1.5,
+            outputFrame: 36,
+            shot: { path: "turn", time: 0.625 },
           },
-          {
-            time: {
-              filmTime: 1.5,
-              outputFrame: 36,
-              shot: { path: "turn", time: 0.625 },
-            },
-            entry: 2,
-            baseline: {
-              time: 0.625,
+          entry: 2,
+          projection: {
+            status: "in-frame",
+            ndc: { x: 0.25, y: -0.5, z: 0.75 },
+          },
+        },
+        {
+          time: { filmTime: 1.75, outputFrame: 42 },
+          entry: null,
+          projection: { status: "unprojectable" },
+        },
+      ],
+      channels: [
+        {
+          type: "scalar",
+          id: "phase",
+          label: "Phase",
+          unit: "cycle",
+          values: [null, 0.375, null],
+          invalid: [1.75],
+        },
+        {
+          type: "frame",
+          id: "baseline",
+          label: "Place on the route",
+          unit: "m",
+          values: [
+            null,
+            {
               position: { x: 1.5, y: 0, z: 0.25 },
-              yawDeg: 90,
-              tangent: { x: 1, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
-            forward: { x: 1, y: 0, z: 0 },
-            phase: 0.375,
-            projection: {
-              status: "in-frame",
-              ndc: { x: 0.25, y: -0.5, z: 0.75 },
-            },
-            support: {
-              success: true,
-              path: "deck",
-              local: { x: 0.25, y: 0.005, z: -0.5 },
-              gap: 0.005,
-              slip: 0.02,
-            },
-          },
-          {
-            time: { filmTime: 1.75, outputFrame: 42 },
-            entry: null,
-            projection: { status: "unprojectable" },
-            support: { success: false },
-          },
-        ],
-      },
+            null,
+          ],
+        },
+      ],
     };
-    const { motion: _source, ...providerless } = trail;
+    const { samples: _clocks, ...providerless } = trail;
     let tracks: readonly IAutoMovieInspectionTrail[] | undefined;
     const times: number[] = [];
     const page: IAutoMovieRenderDrawPage = {
@@ -166,38 +163,30 @@ describe("motion trails", (): void => {
       );
       assert(AutoMovieGeometryCaptureRecord.comparison(motionless.record));
 
-      const excessiveTimes = Array.from({ length: 1_202 }, (_, at) => at / 60);
       for (const value of [
         [],
-        [{ ...trail, motion: undefined }],
+        [{ ...trail, samples: undefined }],
+        [{ ...trail, channels: undefined }],
         [{ ...trail, times: [1, 1.5, 1.75] }],
         [{ ...trail, positions: [1, 2, 3] }],
         [
           {
             ...trail,
-            motion: {
-              ...trail.motion,
-              route: { ...trail.motion!.route, effectiveSpeed: 0 },
-            },
+            channels: [{ ...trail.channels[0], values: [0.25, 0.375] }],
           },
         ],
         [
           {
             ...trail,
-            motion: {
-              ...trail.motion,
-              samples: [
-                {
-                  ...trail.motion!.samples[0],
-                  projection: { status: "behind", ndc: point },
-                },
-                ...trail.motion!.samples.slice(1),
-              ],
-            },
+            samples: [
+              {
+                ...trail.samples![0],
+                projection: { status: "behind", ndc: point },
+              },
+              ...trail.samples!.slice(1),
+            ],
           },
         ],
-        [{ ...trail, times: excessiveTimes }],
-        Array.from({ length: 65 }, (_, at) => ({ ...trail, path: String(at) })),
       ]) {
         const corrupt = {
           ...selected.record,
@@ -270,7 +259,9 @@ describe("motion trails", (): void => {
     ): Promise<IAutoMovieDrawResult>;
     function evaluate(
       task: unknown,
-      request: IAutoMovieRenderDrawPageRequest.IFlow,
+      request:
+        | IAutoMovieRenderDrawPageRequest.IFlow
+        | IAutoMovieRenderDrawPageRequest.IDepth,
     ): Promise<never>;
     async function evaluate(
       _task: unknown,
@@ -278,8 +269,9 @@ describe("motion trails", (): void => {
     ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult | void> {
       if (request.kind === "describe") return { subject, renderer: "fixture" };
       if (request.kind === "speak") return;
-      // A capture measures no flow.
-      if (request.kind === "flow") throw new Error("measured flow while capturing");
+      // A capture measures neither flow nor a shot's depth.
+      if (request.kind === "flow" || request.kind === "depth")
+        throw new Error(`measured ${request.kind} while capturing`);
       const filmTime: number = request.call.seconds;
       times.push(filmTime);
       return structuredClone({
@@ -331,7 +323,7 @@ describe("plan request keys", (): void => {
       ["cue", "seat.contact"],
       ["entry", "1"],
     ],
-    window: [["window", "5"]],
+    window: [["window", "0.1s"]],
     threshold: [["threshold", "25"]],
     views: [["views", "front;top@ortho"]],
     passes: [["passes", "clay,normal"]],
@@ -341,6 +333,7 @@ describe("plan request keys", (): void => {
       ["margin", "0.1"],
     ],
     stages: [["stages", "color"]],
+    reader: [["reader", "screen"]],
     longest: [["longest", "2576"]],
     pixels: [["pixels", "3588000"]],
     smallest: [["smallest", "256"]],
@@ -355,11 +348,13 @@ describe("plan request keys", (): void => {
     hide: [["hide", "prop"]],
     shade: [["shade", "faces"]],
     depth: [["depth", "relative"]],
+    outline: [["outline", "0.005"]],
     pose: [["pose", "bone-segments"]],
     surface: [["surface", "0"]],
     marks: [["marks", "curve/**"]],
     sliver: [["sliver", "6"]],
     section: [["section", "y:1.2"]],
+    layers: [["section", "y:1.2"], ["layers", "hero/**,prop"]],
     xray: [["xray", "1"]],
     stroke: [["stroke", "5"]],
     label: [["label", "hero/*"]],
@@ -1225,16 +1220,16 @@ describe("run order", (): void => {
     const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
       await capture("at=1,2&subject=duel");
     assert.deepEqual(drawn, [
-      "t001.000-film-beauty",
-      "t002.000-film-beauty",
+      "f10-film-beauty",
+      "f20-film-beauty",
     ]);
     assert.deepEqual(memory.log, [
       "mkdir out/duel",
       "readdir out/duel",
       "writeFile out/duel/record.json",
-      "writeFile out/duel/t001.000-film-beauty.png",
-      "writeFile out/duel/t002.000-film-beauty.png",
-      "writeFile out/duel/sheet-001.png",
+      "writeFile out/duel/f10-film-beauty.png",
+      "writeFile out/duel/f20-film-beauty.png",
+      "writeFile out/duel/sheet-1.png",
       "writeFile out/duel/record.json",
     ]);
 
@@ -1271,22 +1266,22 @@ describe("run order", (): void => {
           ["subject", "duel"],
           ["at", "1,2"],
         ],
-        ["sheet-001.png"],
+        ["sheet-1.png"],
         [
-          "t001.000-film-beauty.png",
-          "t002.000-film-beauty.png",
-          "sheet-001.png",
+          "f10-film-beauty.png",
+          "f20-film-beauty.png",
+          "sheet-1.png",
           "record.json",
         ],
         [
           [
-            "t001.000-film-beauty",
+            "f10-film-beauty",
             "drawn",
-            "sheet-001.png",
+            "sheet-1.png",
             0,
             0,
             [
-              "t001.000-film-beauty.png",
+              "f10-film-beauty.png",
               "memory",
               "0,1,4:0,1,0",
               "0,1,4:0,1,0@ortho=0.01",
@@ -1294,13 +1289,13 @@ describe("run order", (): void => {
             ],
           ],
           [
-            "t002.000-film-beauty",
+            "f20-film-beauty",
             "drawn",
-            "sheet-001.png",
+            "sheet-1.png",
             0,
             1,
             [
-              "t002.000-film-beauty.png",
+              "f20-film-beauty.png",
               "memory",
               "0,1,4:0,1,0",
               "0,1,4:0,1,0@ortho=0.01",
@@ -1340,9 +1335,9 @@ describe("run order", (): void => {
         a < b ? -1 : a > b ? 1 : 0,
       ),
       [
+        "out/duel/f5-film-beauty.png",
         "out/duel/record.json",
-        "out/duel/sheet-001.png",
-        "out/duel/t000.500-film-beauty.png",
+        "out/duel/sheet-1.png",
       ],
     );
 
@@ -1435,7 +1430,7 @@ describe("failed cells", (): void => {
    *    naming both rasters, in plan order and on their sheet positions.
    * 3. The sheet, three 64 by 36 cells with a two-line 15 px caption strip under
    *    each, since a caption with " not drawn" wraps at 15 characters, is 192 by
-   *    51; its second and third cells are the marked colour (96, 16, 16) and its
+   *    51; its second and third cells are the colour of a gap and its
    *    first is the drawn still.
    * 4. The record's file list holds only files that exist.
    *
@@ -1491,7 +1486,7 @@ describe("failed cells", (): void => {
     assert.deepEqual([...memory.files.keys()].sort((a: string, b: string): number =>
         a < b ? -1 : a > b ? 1 : 0,
       ),
-      ["out/record.json", "out/sheet-001.png", "out/t000.500-film-beauty.png"],
+      ["out/f5-film-beauty.png", "out/record.json", "out/sheet-1.png"],
     );
 
     // 2. Rows with causes.
@@ -1502,7 +1497,7 @@ describe("failed cells", (): void => {
         row.success ? row.backend : "no backend",
       ]),
       [
-        ["drawn", "t000.500-film-beauty.png", 0, null],
+        ["drawn", "f5-film-beauty.png", 0, null],
         ["failed", "the lamp is missing", 1, "no backend"],
         [
           "failed",
@@ -1516,7 +1511,7 @@ describe("failed cells", (): void => {
     // 3. Marked cells on the sheet.
     const sheet: IAutoMovieRasterImage =
       await AutoMovieRenderPicture.decodeRasterPng(
-        memory.files.get("out/sheet-001.png")!,
+        memory.files.get("out/sheet-1.png")!,
       );
     function at(x: number, y: number): number[] {
       return Array.from(
@@ -1527,13 +1522,16 @@ describe("failed cells", (): void => {
       );
     }
     assert.deepEqual([sheet.width, sheet.height, at(60, 30), at(124, 30), at(188, 30)],
-      [192, 51, [10, 220, 30], [96, 16, 16], [96, 16, 16]],
+      [192, 51, [10, 220, 30], [...CAPTURE_GAP_MARK], [...CAPTURE_GAP_MARK]],
     );
+    // The colour of a gap is no cell's own and not the empty sheet's.
+    assert.notDeepEqual([...CAPTURE_GAP_MARK], at(60, 30));
+    assert.notDeepEqual([...CAPTURE_GAP_MARK], at(4, 48));
 
     // 4. The file list.
     assert.deepEqual(record.files, [
-      "t000.500-film-beauty.png",
-      "sheet-001.png",
+      "f5-film-beauty.png",
+      "sheet-1.png",
       "record.json",
     ]);
   });
@@ -1720,7 +1718,9 @@ describe("video pairing", (): void => {
         const pattern: string = args.at(-1)!;
         for (const [k, n] of selected.entries())
           await memory.storage.writeFile(
-            pattern.replace("%05d", String(k).padStart(5, "0")),
+            pattern.replace(/%0(\d+)d/u, (_: string, width: string): string =>
+              String(k).padStart(Number(width), "0"),
+            ),
             await AutoMovieRenderPicture.encodeRasterPng(flat(n * 10)),
           );
       };
@@ -1802,12 +1802,12 @@ describe("video pairing", (): void => {
             : `${entry.current} unmatched`,
       ),
       [
-        "t000.000-file-beauty side-by-side",
-        "t000.500-file-beauty side-by-side",
-        "t000.900-file-beauty unmatched",
-        "t001.000-file-beauty side-by-side",
-        "t001.100-file-beauty unmatched",
-        "t001.500-file-beauty side-by-side",
+        "f0-file-beauty side-by-side",
+        "f5-file-beauty side-by-side",
+        "f9-file-beauty unmatched",
+        "f10-file-beauty side-by-side",
+        "f11-file-beauty unmatched",
+        "f15-file-beauty side-by-side",
       ],
     );
 
@@ -1822,7 +1822,7 @@ describe("video pairing", (): void => {
         "side-by-side",
         "side-by-side",
         "side-by-side",
-        "this capture did not draw it: clip.mp4 has no frame 15: ENOENT: no such file out/rounds/short/s00003.png",
+        "this capture did not draw it: clip.mp4 has no frame 15: ENOENT: no such file out/rounds/short/s3.png",
       ],
     );
 
@@ -1866,8 +1866,8 @@ describe("video pairing", (): void => {
         await video(`at=1&round=file-${round}&compare=${round}`, "", 20);
       assert.deepEqual(compared.comparison!.entries.map(pair),
         [
-          ["side-by-side", "t001.000-file-beauty", "t001.000-film-beauty"],
-          ["unmatched", null, "t001.000-film-depth"],
+          ["side-by-side", "f10-file-beauty", "f10-film-beauty"],
+          ["unmatched", null, "f10-film-depth"],
         ],
       );
     }
@@ -1876,8 +1876,8 @@ describe("video pairing", (): void => {
       await video("at=1&round=file-depth-only&compare=depth-only", "", 20);
     assert.deepEqual(incompatible.comparison!.entries.map(pair),
       [
-        ["unmatched", "t001.000-file-beauty", null],
-        ["unmatched", null, "t001.000-film-depth"],
+        ["unmatched", "f10-file-beauty", null],
+        ["unmatched", null, "f10-film-depth"],
       ],
     );
   });

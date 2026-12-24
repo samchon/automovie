@@ -77,7 +77,8 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
         maximum: 0.54,
         source: "catalogued spearheads",
         measure: (seed: number): number =>
-          archetypeExtent(spear("spear", seed).reader, "y", ["head"]).size,
+          archetypeExtent(spear("spear", seed).reader, "y", ["head", "socket"])
+            .size,
         tolerance: 1e-6,
       },
       {

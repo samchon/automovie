@@ -98,8 +98,8 @@ export function buildHumanCaptureLashMatrix(
           pair: lashPair === undefined ? null : [lashPair.left.length, lashPair.right.length, lashPair.left.color],
           setDetails: outcome.value.map((
             set: IHumanLashSet,
-          ): [string, number, number, number] =>
-            [set.side, set.rows[0].roots.length, set.rows[1].roots.length, set.rows[0].central]),
+          ): [string, number, number] =>
+            [set.side, set.rows[0].roots.length, set.rows[1].roots.length]),
           diagnostics: outcome.success ? [] : outcome.diagnostics,
           ...mount.profile,
           milliseconds: performance.now() - start,

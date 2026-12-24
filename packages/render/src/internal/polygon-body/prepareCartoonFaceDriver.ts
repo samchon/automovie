@@ -14,15 +14,15 @@ import { CARTOON_ACTION_UNITS } from "./CARTOON_ACTION_UNITS";
 import type { ICartoonFaceChannels } from "./ICartoonFaceChannels";
 import { cartoonCueFinding } from "./cartoonCueFinding";
 import { prepareCartoonFaceChannels } from "./prepareCartoonFaceChannels";
+import { projectCartoonGaze } from "./projectCartoonGaze";
 
 /**
  * Prepare independent cue and blink sampling in film seconds.
  *
  * Blink frequency follows the task means in Bentivoglio et al., Movement
  * Disorders 12(6), 1997, DOI 10.1002/mds.870120629. One seeded onset per mean interval preserves the
- * preset cadence. Closure and opening take 0.08 and 0.16 seconds. Forward
- * gaze follows VRM 1.0's world-to-head projection on Polygon Man's axes.
- * {@link https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm-1.0/lookAt.md#yaw-and-pitch-in-lookat-space}
+ * preset cadence. Closure and opening take 0.08 and 0.16 seconds.
+ * {@link projectCartoonGaze} turns the target's direction into the gaze.
  */
 export function prepareCartoonFaceDriver(
   props: AutoMovieRenderHumanCartoon.IFaceDriverProps,
@@ -184,13 +184,9 @@ export function prepareCartoonFaceDriver(
     if (target !== undefined) {
       const offset: Vector3 = new Vector3(target.x - head.position.x, target.y - head.position.y, target.z - head.position.z)
         .applyQuaternion(new Quaternion(head.rotation.x, head.rotation.y, head.rotation.z, head.rotation.w).invert());
-      if (offset.x >= 0) {
-        const gaze: AutoMovieRenderHumanCartoon.IEyeGaze = {
-          horizontal: Math.round(MathUtils.clamp(MathUtils.radToDeg(Math.atan2(offset.z, offset.x)), -30, 30) * 2) / 2,
-          vertical: Math.round(MathUtils.clamp(MathUtils.radToDeg(Math.atan2(offset.y, Math.hypot(offset.x, offset.z))), -20, 20) * 2) / 2,
-        };
-        headPose.eyes = { left: gaze, right: gaze };
-      }
+      const gaze: AutoMovieRenderHumanCartoon.IEyeGaze | undefined =
+        projectCartoonGaze(offset);
+      if (gaze !== undefined) headPose.eyes = { left: gaze, right: gaze };
     }
     return { head: headPose, expression: { units } };
   }

@@ -7,7 +7,7 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 export function test_e2e_motion_profile(): void {
   execFileSync(
     process.execPath,
-    ["--experimental-strip-types", "build/profileHost.mts"],
+    ["--experimental-strip-types", "scripts/profileHost.mts"],
     {
       cwd: path.join(repositoryRoot(), "website"),
       stdio: "inherit",

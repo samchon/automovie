@@ -6,6 +6,7 @@ import type {
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
+import type { IGltfUvSet } from "./IGltfUvSet";
 import { prepareGltfGeometry } from "./prepareGltfGeometry";
 
 /**
@@ -16,7 +17,7 @@ import { prepareGltfGeometry } from "./prepareGltfGeometry";
 export function placeGltfGeometry(
   buffer: IGltfBuffer,
   source: IAutoMovieGeometry,
-  slots: 4 | 8,
+  slots: number,
   address: string,
   cache: Map<IAutoMovieGeometry, IGltfGeometryBlock> | undefined,
 ): IGltfGeometry | IAutoMovieExportError {
@@ -81,7 +82,16 @@ export function placeGltfGeometry(
   return {
     ...geometry,
     meshes: new Map(),
-    tangent: undefined,
+    uvs: indices
+      ? new Map(
+          [...geometry.uvs].map(([number, set]): [number, IGltfUvSet] => [
+            number,
+            { ...set, accessor: set.accessor + indices },
+          ]),
+        )
+      : geometry.uvs,
+    coordinates: new Map(),
+    tangents: new Map(),
     attributes: rebase(geometry.attributes),
     indices: geometry.indices === undefined
       ? undefined

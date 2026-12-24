@@ -1,3 +1,5 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
+
 import { SCENES } from "../scenes/SCENES";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
@@ -7,9 +9,12 @@ import { checkBracedAidWalk } from "./checkBracedAidWalk";
 import { checkBreakaway } from "./checkBreakaway";
 import { checkChariotDrive } from "./checkChariotDrive";
 import { checkColumnToSquare } from "./checkColumnToSquare";
+import { checkDigitContacts } from "./checkDigitContacts";
 import { checkDrivingScrew } from "./checkDrivingScrew";
+import { checkEntityMotion } from "./checkEntityMotion";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
+import { checkHumanMotion } from "./checkHumanMotion";
 import { checkKickboxingRound } from "./checkKickboxingRound";
 import { checkKitchenStir } from "./checkKitchenStir";
 import { checkLowTableScramble } from "./checkLowTableScramble";
@@ -17,11 +22,9 @@ import { checkMartialForms } from "./checkMartialForms";
 import { checkMeeting } from "./checkMeeting";
 import { checkParkourCourse } from "./checkParkourCourse";
 import { checkPartnerContacts } from "./checkPartnerContacts";
-import { checkPlaygroundCues } from "./checkPlaygroundCues";
-import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import { checkPropGrips } from "./checkPropGrips";
 import { checkReadOrder } from "./checkReadOrder";
-import type { checkSceneTakes } from "./checkSceneTakes";
+import { checkSceneTakes } from "./checkSceneTakes";
 import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
 import { checkTextileScenes } from "./checkTextileScenes";
@@ -42,16 +45,14 @@ import { checkWheelService } from "./checkWheelService";
  */
 export namespace sceneChecks {
   /**
-   * The scenes whose every take must play: every scene with a composition but
-   * those marked `refusedUntil`, which `MARKED` sets aside.
+   * The scenes whose every take must play: every scene with a composition.
    *
    * A take changes only a scene's seed, bodies and skill, and a page plans
    * any of them on demand, so a take no check plays is first played by a
    * visitor.
    */
   export const PLAYED: readonly string[] = SCENES.filter(
-    (scene: IScene): boolean =>
-      scene.composition !== null && scene.refusedUntil === undefined,
+    (scene: IScene): boolean => scene.composition !== null,
   ).map((scene: IScene): string => scene.id);
 
   /**
@@ -119,7 +120,10 @@ export namespace sceneChecks {
     { name: "Rehearsed tug of war", readers: [checkTugOfWar], probe: null },
     { name: "Parkour course clearance", readers: checkParkourCourse.READERS, probe: null },
     { name: "Kitchen stir and spoon custody", readers: checkKitchenStir.READERS, probe: null },
-    { name: "Prop grips held without slip", readers: checkPropGrips.READERS, probe: null },
+    { name: "Grips held without slip", readers: checkPropGrips.READERS, probe: null },
+    { name: "Digits on what they pick up", readers: checkDigitContacts.READERS, probe: null },
+    { name: "Physical bounds of human motion", readers: checkHumanMotion.READERS, probe: null },
+    { name: "Entity motion without a jump", readers: checkEntityMotion.READERS, probe: null },
     { name: "Wardrobe footwear worn on the foot", readers: checkWardrobeFootwear.READERS, probe: null },
     { name: "Balance responses and bus braking", readers: [checkBalanceScene], probe: null },
     {
@@ -127,23 +131,56 @@ export namespace sceneChecks {
       readers: checkVehicleScenes.READERS,
       probe: checkVehicleScenes.probe,
     },
-    { name: "playground cue tracks", readers: [], probe: checkPlaygroundCues },
-    {
-      name: "playground schedule cuts",
-      readers: [],
-      probe: checkPlaygroundScheduleCuts,
-    },
   ];
 
   /**
-   * The scenes marked `refusedUntil`, set aside until the open issue their mark
-   * names lands a missing command. Neither `scenes` nor the bake plays them,
-   * and a named check's reading of one waits with it; `scenes` checks only
-   * that each mark still names an open issue.
+   * The published takes that no check is registered to read. A visitor can play such a
+   * take and nothing has judged it, so a unit test asks for none before anything plays.
+   *
+   * @param jobs The takes, every take of {@link PLAYED} by default.
+   * @param checks The registry.
+   * @returns The unread takes.
    */
-  export const MARKED: readonly string[] = SCENES.filter(
-    (scene: IScene): boolean => scene.refusedUntil !== undefined,
-  ).map((scene: IScene): string => scene.id);
+  export function unread(
+    jobs: readonly checkSceneTakes.ITakeJob[] = checkSceneTakes.list(PLAYED),
+    checks: readonly ICheck[] = CHECKS,
+  ): checkSceneTakes.ITakeJob[] {
+    return jobs.filter(({ id, index }: checkSceneTakes.ITakeJob): boolean =>
+      !checks.some(({ readers }: ICheck): boolean =>
+        readers.some(({ scene, takes }): boolean => scene === id && takes.includes(index))));
+  }
+
+  /** What the checks said of one take. */
+  export interface IInspection {
+    /** Every failure, one per line, or null when the take played and every reading held. */
+    failure: string | null;
+
+    /**
+     * The checks that judged the take's motion, by name. A played take that none
+     * of them judged is a failure.
+     *
+     * @todo The compiler audits only people. Once its audit reads the contacts,
+     *   custody and clearance of every subject of a take, it judges each take
+     *   and names what it could not decide, and this list is no longer needed.
+     */
+    readings: string[];
+  }
+
+  /**
+   * Judge one played take.
+   *
+   * @param compiler The session that played it, still open.
+   * @param job The take.
+   * @param result What playing it gave.
+   * @returns The failure {@link inspect} finds, or null.
+   */
+  export function judge(
+    compiler: AutoMovieCompiler,
+    job: checkSceneTakes.ITakeJob,
+    result: checkSceneTakes.IResult,
+  ): string | null {
+    return inspect(compiler, job, result).failure;
+  }
 
   /**
    * Judge one played take: why it did not play, or run every check's reading
@@ -151,45 +188,53 @@ export namespace sceneChecks {
    * every check the take breaks. A human take must also read the same at each
    * second whatever was read before it.
    *
+   * @param compiler The session that played it, still open.
    * @param job The take.
    * @param result What playing it gave.
-   * @returns Every failure, one per line, or null when the take played and
-   *   every reading held.
+   * @returns Every failure, and the checks that judged the take.
    */
-  export function judge(
+  export function inspect(
+    compiler: AutoMovieCompiler,
     job: checkSceneTakes.ITakeJob,
     result: checkSceneTakes.IResult,
-  ): string | null {
+  ): IInspection {
     if (result.success === false)
-      return result.errors.map(({ job, reason }) => `${job.id} "${job.label}": ${reason}`).join("\n");
+      return {
+        failure: result.errors.map(({ job, reason }) => `${job.id} "${job.label}": ${reason}`).join("\n"),
+        readings: [],
+      };
     const failures: string[] = [];
+    const readings: string[] = [];
     for (const { name, readers } of CHECKS)
       for (const reader of readers)
         if (reader.scene === job.id && reader.takes.includes(job.index))
           try {
             const { performance, ...played } = result.value;
             if ("readTrack" in reader) {
-              reader.readTrack(played);
+              if (reader.readTrack({ ...played, compiler }) !== 0) readings.push(name);
               continue;
             }
             if (performance === undefined)
               throw new Error("This contact check requires a human performance");
-            reader.read({ ...played, performance });
+            if (reader.read({ ...played, performance, compiler }) !== 0) readings.push(name);
           } catch (error: unknown) {
+            readings.push(name);
             failures.push(`${name}: ${reason(error)}`);
           }
     // Every human take is read in three orders, whether or not a named check
     // reads it. An entity study keeps no live reader past its track, so
-    // `checkReadOrder.test.ts` reads those studies from their own preparation.
+    // `checkReadOrder.cases.test.ts` reads those studies from their own preparation.
     const { performance, ...played } = result.value;
     if (performance !== undefined)
       try {
-        const order: string | null = checkReadOrder.read({ ...played, performance });
+        const order: string | null = checkReadOrder.read({ ...played, performance, compiler });
         if (order !== null) failures.push(`Read order: ${order}`);
       } catch (error: unknown) {
         failures.push(`Read order: ${reason(error)}`);
       }
-    return failures.length === 0 ? null : failures.join("\n");
+    if (readings.length === 0)
+      failures.push(`${job.id} "${job.label}": no check in sceneChecks.CHECKS judged anything of this take`);
+    return { failure: failures.length === 0 ? null : failures.join("\n"), readings };
   }
 
   /**

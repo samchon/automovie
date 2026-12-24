@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieConicArcField,
-  IAutoMoviePolarSector,
-} from "@automovie/interface";
 
 import { evaluate } from "../engineConicArcField/evaluate";
 import { weight } from "../engineConicArcField/weight";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { interiorGuide } from "./interiorGuide";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 
 /**
  * Read the conic point at a native parameter as a polar guide.

@@ -62,7 +62,8 @@ describe("summarizeCaptureFindings", (): void => {
       code: "far",
       paths: ["anna", "cup"],
     });
-    assert.equal(summaries[0]?.obligation, '["film","reach","anna"]');
+    assert.deepEqual(summaries[0]?.obligation, ["film", "reach", "anna"]);
+    assert.deepEqual(summaries[0]?.address, ["film", "reach", "anna", "far", "anna", "cup"]);
     assert.equal(summaries[0]?.worst, b.worst);
     assert.deepEqual(summaries[0]?.episodes, [a, b]);
     assert.deepEqual(summaries[1]?.identity.paths, ["cup", "anna"]);
@@ -79,6 +80,6 @@ describe("summarizeCaptureFindings", (): void => {
   });
 
   test("summarizes nothing from an audit without episodes", (): void => {
-    assert.equal(summarizeCaptureFindings(audit([])).size, 0);
+    assert.equal(summarizeCaptureFindings(audit([])).values().length, 0);
   });
 });

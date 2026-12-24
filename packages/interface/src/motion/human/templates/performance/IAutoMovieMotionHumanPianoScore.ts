@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanManipulate } from "../interaction/IAutoMovieM
  * A seated performance on a fixed upright keyboard. Notes specify fingering and
  * physical key travel times. The pianoScore law admits the prop, score timing
  * and hand assignments at placement.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPianoScore {
   /** Subject id of the fixed upright piano whose buttons are played. */

@@ -1,4 +1,4 @@
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
 import type { IAutoMovieMotionFrameTargetAimed } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -6,7 +6,10 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
-const { act, object, person, scene, seat }: typeof SceneBuild = SceneBuild;
+const { act, object, person, staged }: typeof SceneBuild = SceneBuild;
+
+/** How far along the track the butt stands, in metres: abreast of the rider about when the arrow leaves. */
+const BUTT: number = 15;
 
 /** Aim line from the drawing eye to the archery butt broadside of the rider's canter track. */
 const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
@@ -14,7 +17,7 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   at: { type: "link", link: "rightEye" },
   toward: {
     type: "world",
-    transform: { position: { x: 24, y: 1.5, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    transform: { position: { x: 24, y: 1.5, z: BUTT }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
   // Aimed frames align +Z with the roll guide's +Z; rotate -90 deg about +X so +Z points world up (+Y).
   roll: {
@@ -26,21 +29,21 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   },
 };
 
-/** Horse canter route starting once the rider is seated in the saddle. */
+/** Horse canter route starting once the seated rider holds the bow. */
 const CANTER_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
-  at: [{ of: "ma-mount", event: "end" }],
-  cruise: 1.8,
-  acceleration: 1.2,
-  deceleration: 1.2,
-  legs: [{ kind: "straight", length: 24 }],
+  at: [{ of: "ma-bow", event: "end" }],
+  cruise: 6,
+  acceleration: 2.5,
+  deceleration: 2.5,
+  legs: [{ kind: "straight", length: 42 }],
 };
 
 /**
- * Mounted archery: a rider takes up a horse bow, mounts into the saddle and
+ * Mounted archery: a rider in the saddle takes the horse bow from the hip and
  * canters past a target while drawing an arrow from a hip quiver, nocking,
  * drawing the bow and loosing on the move.
  */
-export const SCENE_MOUNTED_ARCHERY: IScene = scene(
+export const SCENE_MOUNTED_ARCHERY: IScene = staged(
   {
     id: "mounted-archery",
     title: "Mounted archery",
@@ -50,23 +53,35 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
     roles: { archer: "mounted archer" },
     needs: [],
     view: "three-quarter",
-    // The saddle's 0.675 m stirrup leathers are fitted to a rider 1.70 m tall.
-    bodySwap: false,
   },
   "mounted-archery",
-  [
-    person("archer", "f1", 0.6, -0.2, 0, [
-      act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0, reach: 0.4 }),
-      act(
-        "sitCarried",
-        { seat: seat("horse"), descent: 0.6, forward: 0.4, settle: 0.4, hold: 0.5 },
-        { anchor: "ma-mount" },
-      ),
+  { archer: "f1" },
+  ({ archer }) => ({ performers: [
+    person("archer", archer.body, 0, 0, 0, [
       act(
         "rideSeated",
-        { on: "horse", duration: 10.5, posture: "astride", share: 0 },
+        {
+          on: "horse",
+          seat: "seat",
+          feet: { left: "leftStirrup", right: "rightStirrup" },
+          duration: 10.5,
+          posture: "astride",
+          share: 0,
+        },
         {
           over: [
+            act(
+              "quiverDraw",
+              {
+                arrow: "bow",
+                hand: "left",
+                site: "grip",
+                lift: 0,
+                reach: 0.4,
+                gripClosed: 0.12,
+              },
+              { anchor: "ma-bow" },
+            ),
             act("quiverDraw", {
               arrow: "arrow",
               quiver: "quiver",
@@ -107,26 +122,38 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         },
       ),
     ]),
-  ],
-  [
+  ], objects: [
     {
       ...SceneBuild.horse("horse", 0, 0, 0, {
         seatSize: 0.4572,
-        stirrupDrop: 0.675,
+        // The leathers hang the irons below the seat by most of the rider's leg, so the knee stays bent.
+        stirrupDrop: 0.83 * (archer.measure.thigh + archer.measure.shank),
       }),
       gait: GALLERY_GAITS.equine,
       trajectory: CANTER_ROUTE,
     },
-    object("bow", "createBow", "horseBow", 0.82, 0.14, 0, 0.86, {
-      model: "warrior",
-      depth: 0.025,
-      nockHeight: 0.012,
-      riserLength: 0.25,
-    }),
+    {
+      ...object("bow", "createBow", "horseBow", 0, 0, 0, 0, {
+        model: "warrior",
+        depth: 0.025,
+        nockHeight: 0.012,
+        riserLength: 0.25,
+      }),
+      worn: {
+        subject: "archer",
+        bone: "hips",
+        offset: {
+          // Upright behind the left thigh, clear of the horse's barrel.
+          position: { x: 0.38, y: 0.1, z: -0.05 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    },
     {
       ...object("quiver", "createStageQuiver", undefined, 0, 0, 0, 0, {
         length: 0.5,
         diameter: 0.09,
+        wall: 0.003,
         slots: 12,
         mass: 0.65,
       }),
@@ -134,7 +161,8 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         subject: "archer",
         bone: "hips",
         offset: {
-          position: { x: -0.22, y: -0.35, z: 0.08 },
+          // Behind the right thigh, clear of the horse's barrel.
+          position: { x: -0.38, y: -0.35, z: -0.05 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },
@@ -149,11 +177,13 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         subject: "archer",
         bone: "hips",
         offset: {
-          position: { x: -0.22, y: -0.08, z: 0.08 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          // Point down on the quiver's floor: the nock stands the arrow's
+          // 0.78 m above it, on a bottom one wall thick.
+          position: { x: -0.38, y: 0.433, z: -0.05 },
+          rotation: { x: 1, y: 0, z: 0, w: 0 },
         },
       },
     },
-    { ...object("target", "createPell", undefined, 24, 12, -90, 0, { height: 1.83, diameter: 0.2, mass: 43 }), fixed: true },
-  ],
+    { ...object("target", "createPell", undefined, 24, BUTT, -90, 0, { height: 1.83, diameter: 0.2, mass: 43 }), fixed: true },
+  ] }),
 );

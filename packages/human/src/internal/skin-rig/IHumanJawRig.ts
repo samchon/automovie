@@ -12,11 +12,9 @@ export interface IHumanJawRig {
   /** The lower central incisors' edge at rest, metres. */
   incisor: AutoMovieVector3Tuple;
 
-  /** Registered condyle midpoint or transferred legacy facial joint, metres. */
-  facialJaw: AutoMovieVector3Tuple;
-
   /**
-   * Sagittal turn of the registered forward vector or transferred head, degrees.
+   * Sagittal turn, degrees: of the registered forward vector from +X, or of an
+   * unregistered head from the head of its jaw law, HM08's.
    *
    * @minimum -180
    * @maximum 180

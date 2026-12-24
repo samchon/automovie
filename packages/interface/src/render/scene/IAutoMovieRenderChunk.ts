@@ -64,7 +64,7 @@ export interface IAutoMovieRenderChunk {
    * chunk-local indices; present only when the plan requested guide passes. The
    * `beauty` pass's untagged paths coincide with {@link frames}' paths, because
    * it is the base capture, and tagged passes sit beside them, such as
-   * `frame_00000.depth.png`.
+   * `frame_000.depth.png`.
    */
   passOutputs?: IAutoMovieGuidePassOutput[];
 }

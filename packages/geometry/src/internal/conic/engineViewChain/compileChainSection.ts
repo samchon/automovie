@@ -1,12 +1,10 @@
 import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-import type { IAutoMovieViewChain } from "@automovie/interface";
-
-import { COMPILED_CHAIN_SECTIONS } from "./COMPILED_CHAIN_SECTIONS";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 /**
- * Pack each arc's data on the section's first read.
+ * Pack each arc's data for the readers of one section.
  *
  * Faulted and empty sections have no readable arcs and return `null`.
  */
@@ -14,9 +12,6 @@ export function compileChainSection(
   section: IAutoMovieViewChain.ISection,
 ): ICompiledChainSection | null {
   if (section.fault !== null) return null;
-  const cached: ICompiledChainSection | undefined =
-    COMPILED_CHAIN_SECTIONS.get(section);
-  if (cached !== undefined) return cached;
   const arcs: IAutoMovieViewChain.IArc[] = section.arcs;
   const count: number = arcs.length;
   if (count === 0) return null;
@@ -39,13 +34,11 @@ export function compileChainSection(
     const join: IAutoMovieViewChain.IJoin | undefined = joins[i];
     sidedJoin[i] = join !== undefined && join.before !== join.after ? 1 : 0;
   }
-  const compiled: ICompiledChainSection = {
+  return {
     count,
     first: spanStart[0]!,
     spanStart,
     arcs: packedArcs,
     sidedJoin,
   };
-  COMPILED_CHAIN_SECTIONS.set(section, compiled);
-  return compiled;
 }

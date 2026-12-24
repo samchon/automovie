@@ -13,6 +13,8 @@ import { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArche
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { liesOn } from "./internal/liesOn";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
 import { standsOnFloor } from "./internal/standsOnFloor";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -132,6 +134,53 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "furniture-load-tote-of-the-author": {
+    create: () => AutoMovieArchetypeLoad.create({
+      location: { file: "src/executable/cases/furnitureCases.ts", line: 137, column: 19 },
+      kind: "crate", length: 0.4, height: 0.22, depth: 0.3, mass: 1.6, load: 8,
+      build: { wall: 0.005, hole: { width: 0.1, height: 0.03, drop: 0.02 } },
+    }),
+    promises: [
+      { name: "the tote weighs itself and what it holds", read: { type: "mass" }, equals: 9.6, within: 1e-9 },
+      partReaches("end-left", "x", "max", 0.2),
+      partReaches("end-right", "x", "min", -0.2),
+      partReaches("side-front", "z", "max", 0.15),
+      partReaches("side-back", "z", "min", -0.15),
+      partReaches("crate", "y", "min", 0),
+      // The contents end under the holes.
+      partReaches("contents", "y", "min", 0.005),
+      partReaches("contents", "y", "max", 0.17),
+      {
+        name: "a finger under the lip passes through the end",
+        read: {
+          type: "crossings",
+          from: { at: { x: 0.25, y: 0.185, z: 0 } },
+          to: { at: { x: 0.18, y: 0.185, z: 0 } },
+        },
+        most: 0,
+      },
+      ...placedAt("left", { x: 0.2, y: 0.2, z: 0 }),
+      { name: "the hold is as wide as the hole", read: { type: "size", site: "left", of: "length" }, equals: 0.1 },
+      ...placedAt("top", { x: 0, y: 0.22, z: 0 }),
+    ],
+  },
+  "furniture-load-flat-long-sack": {
+    create: () => AutoMovieArchetypeLoad.create({
+      location: { file: "src/executable/cases/furnitureCases.ts", line: 166, column: 19 },
+      kind: "sack", length: 0.8, height: 0.12, depth: 0.5, mass: 40, edge: 0.05,
+    }),
+    promises: [
+      partReaches("sack", "x", "max", 0.4),
+      partReaches("sack", "y", "max", 0.12),
+      partReaches("sack", "y", "min", 0),
+      ...placedAt("left", { x: 0.4, y: 0.06, z: 0 }),
+      { name: "a hand takes the whole end", read: { type: "size", site: "left", of: "length" }, equals: 0.5 },
+    ],
+  },
+  "furniture-load-crate-lower-than-its-holes": {
+    create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 178, column: 19 }, ...LOAD_INPUTS.crate, height: 0.07 }),
+    refused: "The grip holes lie under the top lip and over the floor.",
+  },
   "furniture-bookcase": {
     create: () =>
       AutoMovieArchetypeBookcase.create(
@@ -146,29 +195,32 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         4,
       ),
     promises: [
-      ...[1, 2, 3, 4].map(
+      liesOn("shelf-1", "plinth"),
+      ...[2, 3, 4].map(
         (k: number): IArchetypePromise => ({
-          name: `shelf ${k + 1} stands one sixth of the height over shelf ${k} (BILLY)`,
+          name: `shelf ${k + 1} stands as far over shelf ${k} as the second over the first`,
           read: {
             type: "distance",
             from: { site: `shelf${k}` },
             to: { site: `shelf${k + 1}` },
             along: "y",
           },
-          equals: { read: { type: "dimension", id: "height" }, times: 1 / 6 },
+          equals: {
+            read: {
+              type: "distance",
+              from: { site: "shelf1" },
+              to: { site: "shelf2" },
+              along: "y",
+            },
+          },
           within: 1e-9,
         }),
       ),
       {
-        name: "the lowest shelf stands one sixth of the height over the floor (BILLY)",
-        read: {
-          type: "distance",
-          from: { at: { y: 0 } },
-          to: { site: "shelf1" },
-          along: "y",
-        },
-        equals: { read: { type: "dimension", id: "height" }, times: 1 / 6 },
-        within: 1e-9,
+        name: "the roof stands as far over the highest shelf as that over the next",
+        read: { type: "gap", from: ["shelf-5"], to: ["roof"] },
+        equals: { read: { type: "gap", from: ["shelf-4"], to: ["shelf-5"] } },
+        within: 1e-6,
       },
       ...[1, 2, 3, 4, 5].flatMap((k: number): IArchetypePromise[] => [
         {
@@ -235,6 +287,24 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         most: 0.603,
       },
     ],
+  },
+  "furniture-barrel-half-full-pail": {
+    create: () => AutoMovieArchetypeBarrel.create({
+      location: { file: "src/executable/cases/furnitureCases.ts", line: 300, column: 19 },
+      kind: "steelDrum", sizes: "specimen", diameter: 0.3, height: 0.36, mass: 1.5, wall: 0.0005,
+      contents: { mass: 12, depth: 0.17 },
+    }),
+    promises: [
+      ...barrelHandling(),
+      { name: "the pail weighs itself and what it holds", read: { type: "mass" }, equals: 13.5, within: 1e-9 },
+      partReaches("steelDrum", "x", "max", 0.15),
+      partReaches("contents", "y", "min", 0.0005),
+      partReaches("contents", "y", "max", 0.1705),
+    ],
+  },
+  "furniture-barrel-overfilled": {
+    create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 314, column: 19 }, ...LOAD_INPUTS.keg, contents: { mass: 50, depth: 0.7 } }, 3),
+    refused: true,
   },
   "furniture-safe-right-hinge": {
     create: () =>
@@ -353,19 +423,19 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         promises: [
           {
             name: `the ${model} case is ${inches} in wide`,
-            read: { type: "extent", parts: ["case"], along: "x" },
+            read: { type: "extent", along: "x" },
             equals: inches * INCH,
             within: 1e-9,
           },
           {
             name: `the ${model} case is 38 in tall`,
-            read: { type: "extent", parts: ["case"], along: "y" },
+            read: { type: "extent", along: "y" },
             equals: 38 * INCH,
             within: 1e-9,
           },
           {
             name: `the ${model} case is 20 in deep`,
-            read: { type: "extent", parts: ["case"], along: "z" },
+            read: { type: "extent", along: "z" },
             equals: 20 * INCH,
             within: 1e-9,
           },
@@ -373,7 +443,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
             name: `the ${model} counter edge runs along the top front`,
             read: {
               type: "distance",
-              from: { parts: ["case"], align: { x: "center", y: "max", z: "max" } },
+              from: { parts: ["top"], align: { x: "center", y: "max", z: "max" } },
               to: { site: "edge" },
             },
             equals: 0,
@@ -463,12 +533,30 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: `drawn, front ${k} stands one filing length out of the cabinet`,
         read: {
           type: "distance",
-          from: { parts: ["box-1"], align: { z: "min" } },
-          to: { parts: [`front-${k}`], align: { z: "max" } },
+          from: { parts: ["side-left"], align: { z: "max" } },
+          to: { parts: [`front-${k}`], align: { z: "min" } },
           along: "z",
         },
-        least: 23.5 * INCH,
+        equals: 23.5 * INCH,
+        within: 1e-6,
       },
+      ...(
+        [
+          ["track", "slide"],
+          ["slide", "runner"],
+        ] as const
+      ).map(
+        ([held, drawn]): IArchetypePromise => ({
+          name: `drawn, the ${drawn} of drawer ${k} still laps its ${held} by a third of its length`,
+          read: {
+            type: "distance",
+            from: { parts: [`${drawn}Left-${k}`], align: { z: "min" } },
+            to: { parts: [`${held}Left-${k}`], align: { z: "max" } },
+            along: "z",
+          },
+          least: 0.195,
+        }),
+      ),
     ]),
   },
   ...Object.fromEntries(
@@ -500,7 +588,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
             },
             {
               name: `a ${model} locker is ${depth} in deep (Lyon 5042)`,
-              read: { type: "extent", along: "z" },
+              read: { type: "extent", parts: ["back", "door"], along: "z" },
               equals: depth * INCH,
               within: 1e-9,
             },
@@ -665,14 +753,10 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the front ledge is the cabinet's top front edge",
-        read: {
-          type: "distance",
-          from: { parts: ["cabinet"], align: { y: "max", z: "max" } },
-          to: { site: "front" },
-        },
+        name: "the reading surface lies on the cabinet's sloped top",
+        read: { type: "gap", from: ["cabinet"], to: ["surface"] },
         equals: 0,
-        within: 1e-9,
+        within: 1e-6,
       },
       {
         name: "the reading plane reaches the full height at the back",
@@ -738,8 +822,10 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["back"], align: { y: "max" } },
           along: "y",
         },
+        // The back starts at the seat's underside, one shell below its top.
         equals: {
           read: { type: "extent", parts: ["back"], along: "y" },
+          plus: -0.02,
         },
         within: 1e-9,
       },
@@ -766,7 +852,6 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         most: { read: { type: "dimension", id: "width" }, times: 0.5 },
         within: 1e-9,
       },
-      liesOn("back", "seat"),
     ],
   },
 };

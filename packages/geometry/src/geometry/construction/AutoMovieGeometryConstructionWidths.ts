@@ -1,13 +1,13 @@
 import type {
   IAutoMovieConstructionWidth,
-  IAutoMovieConstructionWidths,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
 import { createConstructionWidths } from "../../internal/solid-construction/createConstructionWidths";
 import { tracedConstructionWidths } from "../../internal/solid-construction/tracedConstructionWidths";
+import type { IAutoMovieConstructionWidths } from "./IAutoMovieConstructionWidths";
+import type { IAutoMovieSolidJoin } from "../solid/IAutoMovieSolidJoin";
 
 /**
  * A join's width records as the kernel's width laws in millimetres

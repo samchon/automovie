@@ -24,17 +24,44 @@ describe("prepareSurfaceFrame", (): void => {
     assert.deepEqual(prepared.offsets.map(plain), [[-1, 1, 0], [2, 1, 0], [-1, -2, 0]]);
   });
 
-  test("refuses other than three points, a zero or perpendicular reference and overflowing differences", (): void => {
-    assert.throws(() => prepareSurfaceFrame(TRIANGLE.slice(0, 2)), /^Error: Surface preparation requires exactly three points\.$/);
+  test("frames four and more points on the plane that fits them best", (): void => {
+    const square: IAutoMovieVector3[] = [v(0, 0, 0), v(2, 0, 0), v(2, 2, 0), v(0, 2, 0)];
+    const near = (actual: number[], expected: number[]): void =>
+      assert.ok(actual.every((value: number, i: number): boolean => Math.abs(value - expected[i]!) <= 1e-12), `${actual} vs ${expected}`);
+    const prepared: IAutoMoviePreparedSurfaceFrame = prepareSurfaceFrame(square);
+    near(plain(prepared.frame.origin), [1, 1, 0]);
+    near(plain(prepared.frame.normal), [0, 0, 1]);
+    near(prepared.offsets.flatMap(plain), [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
+    // The reversed order is seen from below, and a reference overrules it.
+    near(plain(prepareSurfaceFrame([...square].reverse()).frame.normal), [0, 0, -1]);
+    near(plain(prepareSurfaceFrame([...square].reverse(), v(0, 0, 1)).frame.normal), [0, 0, 1]);
+    // Corners lifted in turn leave the middle plane, a tenth above the ground.
+    const warped: IAutoMoviePreparedSurfaceFrame = prepareSurfaceFrame(square.map((point: IAutoMovieVector3, i: number): IAutoMovieVector3 => ({ ...point, z: i % 2 === 0 ? 0 : 0.2 })));
+    near(plain(warped.frame.origin), [1, 1, 0.1]);
+    near(plain(warped.frame.normal), [0, 0, 1]);
+  });
+  test("asks for a reference when the order of many points has no winding, and refuses a line or a ball", (): void => {
+    // The crossed square encloses as much area one way as the other.
+    const crossed: IAutoMovieVector3[] = [v(0, 0, 0), v(2, 0, 0), v(0, 2, 0), v(2, 2, 0)];
+    assert.throws(() => prepareSurfaceFrame(crossed), /need a reference normal/);
+    assert.ok(Math.abs(prepareSurfaceFrame(crossed, v(0, 0, 1)).frame.normal.z - 1) <= 1e-12);
+    for (const points of [
+      [v(0, 0, 0), v(1, 1, 1), v(2, 2, 2), v(3, 3, 3)],
+      [v(1, 0, 0), v(-1, 0, 0), v(0, 1, 0), v(0, -1, 0), v(0, 0, 1), v(0, 0, -1)],
+    ])
+      assert.throws(() => prepareSurfaceFrame(points), /no single plane/);
+  });
+  test("refuses fewer than three points, a zero or perpendicular reference and overflowing differences", (): void => {
+    assert.throws(() => prepareSurfaceFrame(TRIANGLE.slice(0, 2)), /^Error: Surface preparation requires at least three points\.$/);
     assert.throws(() => prepareSurfaceFrame(TRIANGLE, v(0, 0, 0)), /^Error: Surface reference normal must be nonzero\.$/);
     assert.throws(() => prepareSurfaceFrame(TRIANGLE, v(1, 0, 0)), /^Error: Surface reference normal cannot select a normal sign\.$/);
     assert.throws(() => prepareSurfaceFrame([v(-1e308, 0, 0), v(1e308, 0, 0), v(0, 1, 0)]), /^Error: Surface point differences overflow\.$/);
   });
 
-  test("refuses every count but three, a repeated point, collinear points and a span past binary64", (): void => {
+  test("refuses every count below three, a repeated point, collinear points and a span past binary64", (): void => {
     const M: number = Number.MAX_VALUE;
     for (const points of [
-      ...[0, 1, 2, 4].map((n: number): IAutoMovieVector3[] => Array.from({ length: n }, (_: unknown, i: number): IAutoMovieVector3 => TRIANGLE[i % 3]!)),
+      ...[0, 1, 2].map((n: number): IAutoMovieVector3[] => Array.from({ length: n }, (_: unknown, i: number): IAutoMovieVector3 => TRIANGLE[i % 3]!)),
       [TRIANGLE[0]!, TRIANGLE[0]!, TRIANGLE[2]!],
       [v(0, 0, 0), v(1, 1, 1), v(2, 2, 2)],
       [v(-M, 0, 0), v(M, 0, 0), v(0, 1, 0)],

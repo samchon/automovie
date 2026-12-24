@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanObject } from "../../performance/IAutoMovieMo
  * A staged breakaway prop uses the contact already observed in a performance.
  * The author supplies the energy and momentum budget for the whole model.
  * A model supplies its own split and keeps its concrete type in the result.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPropFracture {
   /** The contact and model for one authored breakaway. */

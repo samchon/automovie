@@ -11,12 +11,12 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
-  IAutoMovieContourLoftCurves64,
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
 import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
 import { contourStripOracle as O } from "./contourStripOracle";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 const { rectangle, edges, aligned }: typeof B = B;
 
@@ -286,16 +286,19 @@ export function assertContourLoftBoundaryCore(): {
       AutoMovieGeometryCurve.tessellateContourLoft64({
         sections: prismSections,
         events: [],
+        intervals: [
+          { beforeMm: 0, afterMm: 3, groups: [{ before: [0], after: [0], supported: true, reason: null }] },
+          { beforeMm: 3, afterMm: 6, groups: [{ before: [0], after: [0], supported: true, reason: null }] },
+        ],
         chordToleranceMm: 0.25,
       });
     const triangles: O.Triangle[] = [];
     for (let i: number = 0; i < prism.mesh.indices!.length; i += 3)
       triangles.push(
-        prism.mesh
-          .indices!.slice(i, i + 3)
+        Array.from(prism.mesh.indices!.slice(i, i + 3))
           .map(
             (id: number): O.V =>
-              prism.mesh.positions.slice(id * 3, id * 3 + 3) as O.V,
+              Array.from(prism.mesh.positions.slice(id * 3, id * 3 + 3)) as O.V,
           ) as O.Triangle,
       );
     assert.ok(nclose(

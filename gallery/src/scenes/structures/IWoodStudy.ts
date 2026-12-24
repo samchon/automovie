@@ -1,4 +1,4 @@
-import type { IAutoMovieTerrainRecipe, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieEnvironmentTerrain, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * A still wood as data: its ground, the plants and rocks at its edge, the adult
@@ -14,11 +14,11 @@ export interface IWoodStudy {
   /** The environment seed, which places the trees and shapes the ground. */
   seed: number;
 
-  /** World place of the terrain recipe's plan origin. */
+  /** World place of the terrain's plan origin. */
   origin: IAutoMovieVector3;
 
   /** The ground and the trees planted on it. */
-  terrain: IAutoMovieTerrainRecipe;
+  terrain: IAutoMovieEnvironmentTerrain;
 
   /** The plants at the wood's edge. */
   plants: readonly IWoodStudy.IPlant[];

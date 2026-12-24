@@ -6,6 +6,9 @@ import type { IAutoMovieMotionHumanFlight } from "../locomotion/IAutoMovieMotion
  * (`AutoMovieMotionHumanAerial.dive`).
  *
  * Events: `takeoff`, `apex`, `waterEntry` (decisive), `end`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPlatformDive {
   /** Parameters. */

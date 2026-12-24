@@ -1,35 +1,29 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
-import { isPointLight } from "../three-kinds/isPointLight";
-import { isSpotLight } from "../three-kinds/isSpotLight";
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { readLightKind } from "../light-kinds/readLightKind";
 import { SHADOW_MAP_REQUESTS } from "./SHADOW_MAP_REQUESTS";
-import { anchorDirectionalShadow } from "./anchorDirectionalShadow";
+import { setShadowSource } from "./setShadowSource";
 
 /** Write a staged light's shadow casting and shadow map settings. */
 export function applyLightShadow(
   built: THREE.Light,
   light: IAutoMovieLight,
 ): void {
-  built.castShadow = light.castShadow ?? false;
-  const changed: boolean = isDirectionalLight(built) &&
-    anchorDirectionalShadow(built, light.shadow?.directional);
-  if (changed && light.shadow === undefined && isDirectionalLight(built))
-    built.shadow.camera.updateProjectionMatrix();
-  if (
-    light.shadow === undefined ||
-    !(
-      isDirectionalLight(built) ||
-      isPointLight(built) ||
-      isSpotLight(built)
-    )
-  )
+  const kind: ILightKind | null = readLightKind(built);
+  const cast: boolean = light.castShadow ?? false;
+  const caster: ILightKind.Caster | null = kind?.caster(built, cast) ?? null;
+  (caster ?? built).castShadow = cast;
+  if (kind === null || caster === null) return;
+  // The frame may give the light another shadow, so it comes first.
+  const changed: boolean = kind.frameShadow(built, light.shadow);
+  const { shadow }: ILightKind.Caster = caster;
+  setShadowSource(shadow, kind.sourceWidth(light.shadow?.sourceSize ?? 0, built));
+  if (light.shadow === undefined) {
+    if (changed) shadow.camera.updateProjectionMatrix();
     return;
-  const shadow:
-    | THREE.SpotLightShadow
-    | THREE.DirectionalLightShadow
-    | THREE.PointLightShadow = built.shadow;
+  }
   const requested: number = light.shadow.mapSize;
   if (SHADOW_MAP_REQUESTS.get(shadow) !== requested) {
     SHADOW_MAP_REQUESTS.set(shadow, requested);

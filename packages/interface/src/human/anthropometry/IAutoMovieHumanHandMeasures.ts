@@ -15,4 +15,9 @@ export interface IAutoMovieHumanHandMeasures {
 
   /** Length of the thumb from its metacarpophalangeal joint, mm. */
   thumb: number;
+
+  /** Lengths of the index, the ring and the little finger from the web to the tip where they were taken, mm. */
+  index?: number;
+  ring?: number;
+  little?: number;
 }

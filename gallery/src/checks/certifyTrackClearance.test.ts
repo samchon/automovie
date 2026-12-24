@@ -1,8 +1,6 @@
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { nclose } from "@automovie/config";
@@ -41,11 +39,6 @@ const SEGMENTS: IAutoMovieMotionHumanColliders.ISegment[] = [
   { bone: "leftFoot", offset: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, shapes: [FOOT] },
 ];
 
-function place(bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanColliders.IPlaced[] {
-  const foot = bones[AutoMovieGeometryBoneIndex.leftFoot]!;
-  return [{ bone: "leftFoot", pose: { position: foot.worldPosition, rotation: foot.worldRotation }, shapes: [FOOT] }];
-}
-
 /** A 0.2 m cube centred at a point on the floor plane. */
 function cube(x: number, z: number): certifyTrackClearance.IObstacle {
   return {
@@ -66,7 +59,6 @@ function certify(obstacle: certifyTrackClearance.IObstacle, finest?: number): ce
     track: TRACK,
     group: 0,
     segments: SEGMENTS,
-    place,
     obstacles: [obstacle],
     allowance: 0.002,
     ...(finest === undefined ? {} : { finest }),
@@ -135,14 +127,6 @@ describe("certifyTrackClearance", () => {
       track,
       group: 0,
       segments: [{ ...SEGMENTS[0]!, bone: "leftToes", shapes: [toe] }],
-      place: (bones) => {
-        const joint = bones[AutoMovieGeometryBoneIndex.leftToes]!;
-        return [{
-          bone: "leftToes",
-          pose: { position: joint.worldPosition, rotation: joint.worldRotation },
-          shapes: [toe],
-        }];
-      },
       obstacles: [cube(-1, 0)],
       allowance: 0.002,
     });
@@ -155,7 +139,6 @@ describe("certifyTrackClearance", () => {
         track: TRACK,
         group: 0,
         segments: [...SEGMENTS, { ...SEGMENTS[0]!, bone: "leftToes" }],
-        place,
         obstacles: [cube(-1, 0)],
         allowance: 0.002,
       }),

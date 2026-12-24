@@ -1,17 +1,26 @@
-import { STAGE_BLADE_LENGTH } from "./STAGE_BLADE_LENGTH";
-import type {
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
-import { STAGE_BLADE_GUARD_DEPTH } from "./STAGE_BLADE_GUARD_DEPTH";
-import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
-import { STAGE_FITTED_CARRIER_GAP } from "./STAGE_FITTED_CARRIER_GAP";
-import { STAGE_FITTED_CARRIER_WALL } from "./STAGE_FITTED_CARRIER_WALL";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
+import { STAGE_FITTED_CARRIER_LAWS } from "./STAGE_FITTED_CARRIER_LAWS";
+import { STAGE_FITTED_CARRIER_REFERENCE } from "./STAGE_FITTED_CARRIER_REFERENCE";
+import { STAGE_FITTED_CARRIER_UNITS } from "./STAGE_FITTED_CARRIER_UNITS";
+
+type Dimension = AutoMovieArchetypeStageFittedCarrier.Dimension;
+
+const dim = quantity<Dimension>;
 
 /**
- * A square channel on a closed base, as deep as the padded two-handed sword
- * reaches beyond its crossguard and one gap wider all round than its end cap.
+ * A flat channel on a closed base, as deep as the padded two-handed sword
+ * reaches beyond its crossguard and one gap wider all round than its blade. The
+ * blade's edges face `+Z` and `-Z`, so the narrow way is along X.
  */
 export function createStageFittedCarrierArchetype(
   params: AutoMovieArchetypeStageFittedCarrier.IParams,
@@ -19,46 +28,79 @@ export function createStageFittedCarrierArchetype(
   AutoMovieArchetypeStageFittedCarrier.Affordance,
   AutoMovieArchetypeStageFittedCarrier.Dimension
 > {
-  const { display } = params;
-  const { grip, cap } = STAGE_BLADE_PROFILES.longsword;
-  const wall: number = STAGE_FITTED_CARRIER_WALL;
-  const channel: number = (1 - grip - STAGE_BLADE_GUARD_DEPTH) * display;
-  const opening: number = 2 * (cap * display + STAGE_FITTED_CARRIER_GAP);
-  const outer: number = opening + 2 * wall;
+  const wall = dim("wall");
+  const display = dim("display");
+  const across = dim("openingDepth");
+  const outer = {
+    x: sum(across, scaled(2, wall)),
+    z: sum(dim("opening"), scaled(2, wall)),
+  };
+  const channel = difference(dim("length"), wall);
 
   return {
     type: "model", id: params.id ?? "stageFittedCarrier", location: params.location,
     name: "fitted padded display carrier",
-    draw: {
-      family: "stageFittedCarrier",
-      units: { display: "m", length: "m", opening: "m", mass: "kg" },
-      fixed: { display, mass: params.mass },
-      limits: {
-        display: { ...STAGE_BLADE_LENGTH, required: true },
-        mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", required: true,
-          source: "Weigh the empty carrier." },
+    draw: withReference<Dimension>(
+      {
+        family: "stageFittedCarrier",
+        units: STAGE_FITTED_CARRIER_UNITS,
+        fixed: params,
+        limits: {
+          ...authoredLimits<Dimension>(STAGE_FITTED_CARRIER_UNITS, {
+            display: "Authored length of the padded sword it holds.",
+            mass: "Weigh the empty carrier.",
+          }),
+          ...statedLimits<Dimension>(
+            params,
+            STAGE_FITTED_CARRIER_UNITS,
+            Object.fromEntries(
+              Object.keys(STAGE_FITTED_CARRIER_LAWS).map((key) => [
+                key,
+                `The carrier has a ${key}.`,
+              ]),
+            ),
+          ),
+        },
+        laws: openLaws<Dimension>(params, STAGE_FITTED_CARRIER_LAWS),
+        constraints: [
+          {
+            terms: {
+              display: 1,
+              gap: 1,
+              gripLength: -1,
+              guardThickness: -1,
+              length: -1,
+              wall: 1,
+            },
+            minimum: 0,
+            reason: "The seated sword's guard stays above the mouth.",
+          },
+          {
+            terms: { opening: 1, bladeWidth: -1 },
+            minimum: 0,
+            reason: "The blade goes into the channel.",
+          },
+          {
+            terms: { openingDepth: 1, bladeThickness: -1 },
+            minimum: 0,
+            reason: "The blade goes into the channel.",
+          },
+        ],
       },
-      laws: {
-        length: { operator: "+", left: wall, right: {
-          operator: "*", left: 1 - grip - STAGE_BLADE_GUARD_DEPTH, right: { dimension: "display" },
-        } },
-        opening: { operator: "+", left: 2 * STAGE_FITTED_CARRIER_GAP, right: {
-          operator: "*", left: 2 * cap, right: { dimension: "display" },
-        } },
-      },
-    },
+      STAGE_FITTED_CARRIER_REFERENCE,
+    ),
     parts: [
       {
         id: "base",
         color: "#49415c",
-        shape: { type: "box", width: outer, height: wall, depth: outer },
+        shape: { type: "box", width: outer.x, height: wall, depth: outer.z },
       },
       ...(["left-wall", "right-wall"] as const).map(
         (id) =>
           ({
             id,
             color: "#756688",
-            shape: { type: "box", width: wall, height: channel, depth: outer },
+            shape: { type: "box", width: wall, height: channel, depth: outer.z },
           }) as const,
       ),
       ...(["front-wall", "rear-wall"] as const).map(
@@ -68,7 +110,7 @@ export function createStageFittedCarrierArchetype(
             color: "#8a789c",
             shape: {
               type: "box",
-              width: opening,
+              width: across,
               height: channel,
               depth: wall,
             },
@@ -100,7 +142,7 @@ export function createStageFittedCarrierArchetype(
       },
       ...(
         [
-          ["opening", channel + display],
+          ["opening", sum(channel, display)],
           ["seated", display],
         ] as const
       ).map(
@@ -111,7 +153,7 @@ export function createStageFittedCarrierArchetype(
             at: {
               part: "base",
               align: { y: "max" },
-              offset: { y: above + STAGE_FITTED_CARRIER_GAP },
+              offset: { y: sum(above, dim("gap")) },
               facing: { out: { x: 0, y: -1, z: 0 } },
             },
           }) as const,
@@ -122,7 +164,7 @@ export function createStageFittedCarrierArchetype(
         at: {
           part: "right-wall",
           align: { x: "min", y: "max" },
-          offset: { y: -0.5 * outer },
+          offset: { y: scaled(-0.5, outer.z) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import { levelAtDistance } from "./levelAtDistance";
 import { soundPropagationProfileFindings } from "./soundPropagationProfileFindings";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -38,6 +39,9 @@ export function prepareSoundPropagation(
   if (props.distanceMeters < 0)
     range("distanceMeters", props.distanceMeters, "Nonnegative distance in metres",
       "sound propagation distance must be non-negative", "Supply the measured source-listener distance.");
+  if (props.referenceMeters !== undefined && props.referenceMeters <= 0)
+    range("referenceMeters", props.referenceMeters, "Positive distance in metres",
+      "sound propagation reference distance must be positive", "Declare the distance at which the source has its own level.");
   if (props.emissionFrame < 0)
     range("emissionFrame", props.emissionFrame, "An integer of at least zero",
       "sound propagation emission frame must be an integer at least 0", "Place the emission inside the film.");
@@ -57,7 +61,7 @@ export function prepareSoundPropagation(
   if (props.totalFrames > 0 && props.segmentEndFrame > props.totalFrames)
     range("segmentEndFrame", props.segmentEndFrame, "An exclusive frame at or before the end of the film",
       "sound propagation segment end lies outside the film", "Fit the segment within the film's frame count.");
-  const { profile }: IAutoMovieDeriveSoundPropagation.IProps = props;
+  const { profile, distanceMeters }: IAutoMovieDeriveSoundPropagation.IProps = props;
   errors.push(...(profileFindings ?? soundPropagationProfileFindings(profile)));
   if (errors.length !== 0) return { success: false, value: null, errors };
 
@@ -77,15 +81,20 @@ export function prepareSoundPropagation(
       ? "carried-across-cut"
       : "trimmed-at-segment"
     : "inside-segment";
-  const highFrequencyGain: number | null = profile.spectral.kind === "none"
-    ? null
-    : powBinary64(
-        10,
-        (-profile.spectral.absorptionDbPerMeter * props.distanceMeters) / 20,
-      );
+  function remaining(absorptionDbPerMeter: number): number {
+    return powBinary64(10, (-absorptionDbPerMeter * distanceMeters) / 20);
+  }
+  const { distanceGain: law, spectral }: typeof profile = profile;
   return { success: true, value: {
-    profile: profile.id, arrivalFrame, arrivalTimeSeconds: arrivalFrame / props.fps,
-    distanceGain: 1 / (1 + profile.distanceGain.coefficient * props.distanceMeters * props.distanceMeters),
-    highFrequencyGain, boundary,
+    profile: profile.id, arrivalFrame, // The mix starts at this time. The frame only addresses the edit.
+    arrivalTimeSeconds: props.emissionFrame / props.fps + delaySeconds,
+    distanceGain: levelAtDistance(law, distanceMeters, props.referenceMeters),
+    highFrequencyGain: spectral.kind === "broadband-high-frequency-v1"
+      ? remaining(spectral.absorptionDbPerMeter)
+      : null,
+    ...(spectral.kind === "octave-bands-v1"
+      ? { bandGains: spectral.bands.map(({ hz, absorptionDbPerMeter }) => ({ hz, gain: remaining(absorptionDbPerMeter) })) }
+      : {}),
+    boundary,
   } };
 }

@@ -12,5 +12,12 @@ export const HIGH_CHAIR_UNITS: Readonly<
   seatHeight: "m",
   seatWidth: "m",
   seatDepth: "m",
+  leg: "m",
+  shell: "m",
+  sideHeight: "m",
+  trayWidth: "m",
+  trayDepth: "m",
+  trayThickness: "m",
+  trayRoom: "m",
   mass: "kg",
 };

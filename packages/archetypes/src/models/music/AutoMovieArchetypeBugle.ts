@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { BUGLE_BUILD } from "../../internal/instrument-construction/BUGLE_BUILD";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
@@ -7,8 +8,9 @@ export namespace AutoMovieArchetypeBugle {
   /**
    * A bugle with a hand grip and lip socket.
    *
-   * The bugle lies on its side with the bell toward +X. The mouthpiece is the
-   * socket a wind performance meets.
+   * One tube runs from the mouthpiece forward, back beside itself and forward
+   * again into a flared, open bell. The bugle lies on its side with the bell
+   * toward +X. The mouthpiece is the socket a wind performance meets.
    *
    * @param params The source location, construction sizes and measured overrides.
    * @param seed The compiler seed for unresolved measured dimensions.
@@ -26,12 +28,13 @@ export namespace AutoMovieArchetypeBugle {
 
   /**
    * The dimensions the compiler resolves, in metres unless the draw
-   * records kilograms.
+   * records kilograms: `bell` is the bell's diameter and `length` the bugle's
+   * from the mouthpiece's rim to the bell's.
    */
   export type Dimension = "bell" | "length" | "mass";
 
   /**
-   * The affordance ids. The bugle lies flat with its two straight runs of tube
+   * The affordance ids. The bugle lies flat with its straight runs of tube
    * along `X`, the bell's run on `-Z` and the mouthpiece's run on `+Z`:
    *
    * - `grip`: the middle of the mouthpiece's run, where one hand holds the bugle
@@ -42,11 +45,59 @@ export namespace AutoMovieArchetypeBugle {
    */
   export type Affordance = "grip" | "mouthpiece";
 
-  /** Authored sizes in metres and mass in kilograms. */
+  /**
+   * Authored sizes in metres and mass in kilograms: `tube` is the tube's
+   * outside diameter and `flare` the bell's length.
+   */
   export type IParams = Record<Dimension, number> & {
     location: IAutoMovieCompilerLocation;
     id?: string;
     tube: number;
     flare: number;
+
+    /** The build; each part left out is {@link BUILD}'s. */
+    build?: Partial<IBuild>;
   };
+
+  /** The build of a bugle. */
+  export interface IBuild {
+    /** Bore of the tube, of its diameter. */
+    bore: number;
+
+    /**
+     * Distance between the bell's run and the run folded back beside it, of the
+     * bell's diameter.
+     */
+    fold: number;
+
+    /** Rows of the bell between the tube and the rim. */
+    bell: readonly IBellRow[];
+
+    /** The mouthpiece, in tube diameters. */
+    mouthpiece: IMouthpiece;
+  }
+
+  /** One row of the bell. */
+  export interface IBellRow {
+    /** Its place along the bell, from 0 at the tube to 1 at the rim. */
+    along: number;
+
+    /** How far it has opened, from 0 at the tube to 1 at the rim. */
+    open: number;
+  }
+
+  /** The mouthpiece, in tube diameters. */
+  export interface IMouthpiece {
+    /** Its length. */
+    length: number;
+
+    /** Diameter of its rim. */
+    wide: number;
+
+    /** Diameter of its cup at the rim. */
+    cup: number;
+  }
+
+  /** The authored build of a bugle whose author states none. */
+  export const BUILD: IBuild = BUGLE_BUILD;
 }

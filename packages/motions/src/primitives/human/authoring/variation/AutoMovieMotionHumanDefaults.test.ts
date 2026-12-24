@@ -1,18 +1,14 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanDefaults as Defaults } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanDefaults", () => {
   test("value, number and override declare default queries, scalar lengths and cited overrides", () => {
@@ -69,9 +65,5 @@ describe("AutoMovieMotionHumanDefaults", () => {
     assert.ok(action.program.type === "program");
     const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
-
-    const prepared = motionSession().motion.author.prepare(performance);
-    assert.equal(prepared.success, false);
-    assert.ok(prepared.errors.some((error) => error.kind === "service"));
   });
 });

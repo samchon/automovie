@@ -5,10 +5,14 @@ import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "./createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "./createHumanSkinTubeMesh";
 
-/** Height, half breadth and half depth of the trunk, whose ends nearly close. */
+/**
+ * Height, half breadth and half depth of the trunk, whose ends nearly close. As on the
+ * average woman it takes in the tops of the legs at the full width of the hips, and does
+ * not narrow between the chest and the shoulders. Stretch cloth would span a groove there.
+ */
 const TRUNK: readonly (readonly [number, number, number])[] = [
-  [0.81, 0.04, 0.02], [0.85, 0.13, 0.08], [0.9, 0.15, 0.095], [1.08, 0.115, 0.075],
-  [1.22, 0.155, 0.115], [1.31, 0.125, 0.08], [1.36, 0.19, 0.08], [1.42, 0.06, 0.055], [1.47, 0.05, 0.05],
+  [0.79, 0.04, 0.02], [0.8, 0.16, 0.09], [0.85, 0.158, 0.095], [0.9, 0.15, 0.095], [1.08, 0.115, 0.075],
+  [1.22, 0.155, 0.115], [1.31, 0.165, 0.085], [1.36, 0.19, 0.08], [1.42, 0.06, 0.055], [1.47, 0.05, 0.05],
   [1.55, 0.07, 0.07], [1.63, 0.06, 0.06], [1.64, 0.01, 0.01],
 ];
 
@@ -29,7 +33,7 @@ export function prepareHumanGarmentTube(): IAutoMovieHumanPreparedSkin {
     const y: number = positions[i + 1]!;
     const side: number = owner.endsWith(".mirror") ? -1 : 1;
     if (owner === "trunk") {
-      const level: number = 1.64 - (1.64 - y) * (1.64 - LEG.top[0]) / (1.64 - 0.86);
+      const level: number = 1.64 - (1.64 - y) * (1.64 - TRUNK[0]![0]) / (1.64 - 0.86);
       const above: number = Math.max(1, TRUNK.findIndex(([height]) => height >= level));
       const [low, high] = [TRUNK[above - 1]!, TRUNK[above]!];
       const share: number = (level - low[0]) / (high[0] - low[0]);

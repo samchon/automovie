@@ -12,6 +12,7 @@ import type {
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Action templates for dressing. */
 export namespace AutoMovieMotionHumanDressing {
@@ -59,7 +60,7 @@ export namespace AutoMovieMotionHumanDressing {
       name: "fasten",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: {
           decisive: "fastened",
@@ -77,7 +78,7 @@ export namespace AutoMovieMotionHumanDressing {
         },
         groups: {
           work: [hand === undefined
-            ? { type: "sided", by, left: stroke("left"), right: stroke("right") }
+            ? AutoMovieMotionHumanReach.side(by, stroke("left"), stroke("right"))
             : stroke(hand)],
         },
       },
@@ -123,7 +124,7 @@ export namespace AutoMovieMotionHumanDressing {
       name: "separatingZip",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: { decisive: finish },
       },

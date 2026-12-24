@@ -57,6 +57,52 @@ function saw(blade: number) {
 }
 
 describe("AutoMovieArchetypeHandSaw", (): void => {
+  test("draws the author's teeth on the edge of a blade that weighs and touches", (): void => {
+    const { kind: _kind, ...sawInputs } = TOOL_INPUTS.saw;
+    for (const own of [
+      {},
+      { teeth: 40, toothDepth: 0.006, sheet: 0.0015, gripLength: 0.1, length: 0.5, blade: 0.4 },
+    ]) {
+      const declaration = AutoMovieArchetypeHandSaw.create({
+        location: LOCATION,
+        ...sawInputs,
+        ...own,
+      });
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      );
+      const size = publication.model.dimensions;
+      for (const [name, value] of Object.entries(own))
+        if (name !== "teeth") assert.equal(size[name], value, name);
+      const teeth: number = own.teeth ?? 120;
+      assert.ok(
+        own.toothDepth !== undefined ||
+          Math.abs(size.toothDepth! - (0.8 * size.blade!) / teeth) <= 1e-12,
+        "a tooth is as deep as its pitch asks",
+      );
+      const drawn = declaration.parts.find(({ id }) => id === "teeth");
+      assert.ok(drawn?.shape.type === "extrusion" && drawn.drawn === true);
+      assert.equal(drawn.shape.outer.length, 2 * teeth + 3, "a tip and a gullet for each tooth");
+      assert.ok(
+        Math.abs(archetypeExtent(reader, "x", ["blade"]).size - size.sheet!) <= 1e-12,
+        "the blade's thickness",
+      );
+      assert.ok(publication.model.masses.blade! > publication.model.masses.handle!);
+    }
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeHandSaw.create({
+        location: LOCATION,
+        ...sawInputs,
+        toothDepth: sawInputs.bladeWidth,
+      }),
+    );
+    assert.ok(
+      !refused.success &&
+        refused.errors.some(({ reason }) => reason.includes("cut into the blade")),
+    );
+  });
+
   test("runs the blade from the heel to the authored length at the stated mass", (): void => {
     for (const size of [0.45, 0.525, 0.6]) {
       const { publication, reader, length, blade, mass } = saw(size);

@@ -1,10 +1,26 @@
 # Audio models
 
-Match the endpoint to the required language, performance and inputs, such as exact words, a voice reference, an existing delivery, a picture or a score plan.
+Follow [model choice](../../production/model-choice.md) for the role below. Check rights under [source choice](../acquisition.md#source-choice).
 
-Verify the exact release, its maintenance status and its language coverage in its documentation. Check code and weight licenses separately under [source choice](../acquisition.md#source-choice).
+<!-- @reference Every linked page was opened on 2026-12-23. -->
+
+The model facts below were checked on 2026-12-23.
 
 ## Speech
+
+| Need | Look for |
+| --- | --- |
+| A new voice from a description | Voice design, with the traits kept apart from the preview text |
+| An existing voice on new lines | Reference cloning in the required language |
+| Continued delivery | Continuation from reference audio with its transcript |
+| An exact reading | Pronunciation and duration controls |
+| An acted line | Delivery instructions, or an emotion reference apart from the voice reference |
+| An exchange | One request that binds each speaker to a voice and takes turns |
+| A performance already recorded | Voice conversion that keeps its timing |
+
+Check the language coverage of the exact checkpoint.
+
+A model that recognizes speech, or offers only its own speakers, cannot clone a reference.
 
 ### Voice cloning
 
@@ -28,13 +44,13 @@ Verify the exact release, its maintenance status and its language coverage in it
 
 [Fish Drama 3](https://huggingface.co/fishaudio/drama-3) generates multiple characters and long content with reference voices and local revisions. Its [direction guide](https://docs.fish.audio/features/text-to-speech/drama-3) distinguishes line delivery, momentary sounds and word-scoped changes. [S2-Pro](https://github.com/fishaudio/fish-speech) is a smaller previous generation.
 
-Drama 3's license file uses Fish Audio Community terms while model metadata still labels research terms. Inspect the downloaded revision. S2-Pro retains research terms.
+Drama 3 uses the Fish Audio Community License. S2-Pro retains the Fish Audio Research License.
 
 [Higgs TTS 3](https://huggingface.co/bosonai/higgs-tts-3-4b) offers conversational reference cloning and inline performance controls. Its custom license has a creator-use grant with attribution conditions, separate from hosted or product use.
 
 ### Emotion and continuation
 
-[IndexTTS-2.5](https://github.com/index-tts/index-tts) separates speaker and emotion references, with speed and pronunciation controls. Read its Bilibili Model Use License and check which duration controls the chosen release implements.
+[IndexTTS-2.5](https://github.com/index-tts/index-tts) separates speaker and emotion references, with speed and pronunciation controls. Its speed control scales the duration by a factor. The exact duration control described for IndexTTS-2 is not enabled in that release. Read its Bilibili Model Use License.
 
 [F5-TTS](https://github.com/SWivid/F5-TTS) uses flow matching for reference-and-transcript continuation. Its [inference guide](https://github.com/SWivid/F5-TTS/blob/main/src/f5_tts/infer/README.md) covers reference trimming, punctuation and number readings. Code is MIT, while official [weights](https://huggingface.co/SWivid/F5-TTS) use CC-BY-NC-4.0. Verify community checkpoints separately.
 
@@ -52,6 +68,14 @@ Drama 3's license file uses Fish Audio Community terms while model metadata stil
 
 ## Effects and ambience
 
+| Need | Look for |
+| --- | --- |
+| One effect | A text-to-sound model with a duration control |
+| A steady bed | Looping or continuation |
+| Sound for a finished picture | Video input |
+
+Count requested repetitions in the returned audio.
+
 [ElevenLabs Sound Effects](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) exposes duration, looping and prompt influence separately from the description. Verify requested repetitions in the returned audio.
 
 [Stable Audio 3](https://github.com/Stability-AI/stable-audio-3) generates effects and instrumental music under Stability's Community License. Its [prompt guide](https://stability.ai/guides/stable-audio-3-prompt-guide) covers sources, acoustic character, stems, audio variations and continuation.
@@ -61,6 +85,8 @@ Drama 3's license file uses Fish Audio Community terms while model metadata stil
 [MMAudio](https://github.com/hkchengrex/MMAudio) conditions sound on a video clip, optionally with text. Code is MIT and checkpoints CC-BY-NC-4.0.
 
 ## Music
+
+Look for the control the score needs, such as a section plan, tempo, duration, instrumental output, lyrics, stems or continuation. Check which request mode offers it.
 
 [ElevenLabs Music](https://elevenlabs.io/docs/api-reference/music/compose) accepts a single prompt or a structured composition plan. Controls for instrumental output and section durations depend on the request mode and model version.
 

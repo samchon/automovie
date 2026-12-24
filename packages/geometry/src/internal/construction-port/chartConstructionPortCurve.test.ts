@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstructionPortCurve,
-  IAutoMovieConstructionPortLoop,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
 import { chartConstructionPortCurve } from "./chartConstructionPortCurve";
 import { constructionPortAddress } from "./constructionPortAddress";
 import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
+import type {
+  IAutoMovieConstructionPortCurve,
+} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
 
 describe("chartConstructionPortCurve", () => {
   // Centre 250 mm at phase 1, semi-axes 125 mm and 0.5 rad.

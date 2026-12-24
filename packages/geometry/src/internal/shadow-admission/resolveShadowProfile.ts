@@ -1,6 +1,7 @@
 import type {
   IAutoMovieLight,
   IAutoMovieResolveShadowProfile,
+  IAutoMovieSceneShadows,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -12,20 +13,24 @@ export function resolveShadowProfile(
 ): IAutoMovieResolveShadowProfile.IResult {
   // A pass with no shadow policy draws no shadow map.
   const enabled: boolean = props.shadows?.enabled ?? false;
-  const type: "pcf" | "vsm" = props.shadows?.type ?? "pcf";
+  const type: IAutoMovieSceneShadows["type"] = props.shadows?.type ?? "pcf";
   const out: IAutoMovieViolationCollector =
     new AutoMovieGeometryViolationCollector();
-  if (enabled && type === "vsm")
+  const { filters }: IAutoMovieResolveShadowProfile.IProps = props;
+  if (enabled && filters !== undefined)
     props.lights.forEach(
       (
         light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">,
         index: number,
       ): void => {
-        if (light?.type === "point" && light.castShadow === true)
+        if (
+          light.castShadow === true &&
+          !(filters[light.type] ?? []).includes(type)
+        )
           out.push(
             "type",
             `$input.lights[${index}].castShadow`,
-            `Point light "${light.id}" cannot cast a VSM shadow in the supported WebGL profile; use PCF or disable its shadow.`,
+            `The renderer cannot draw the "${type}" shadow of the ${light.type} light "${light.id}"; it states ${(filters[light.type] ?? []).join(", ") || "no filter"} for that kind.`,
             light.castShadow,
           );
       },
@@ -36,14 +41,14 @@ export function resolveShadowProfile(
     casters: props.lights
       .filter(
         (light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">): boolean =>
-          enabled && light?.type !== "area" && light?.castShadow === true,
+          enabled && light?.castShadow === true,
       )
       .map(
         (
           light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">,
         ): { light: string; depthFaces: number; filterDraws: number } => ({
           light: light.id,
-          depthFaces: light.type === "point" ? 6 : 1,
+          depthFaces: light.type === "point" || light.type === "area" ? 6 : 1,
           filterDraws: type === "vsm" ? 2 : 0,
         }),
       ),

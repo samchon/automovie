@@ -18,20 +18,26 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
+import { prepareFilmCloth } from "../cloth-detail/prepareFilmCloth";
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
-import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
+import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
+import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
 import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import { listPerformanceMarks } from "../production-admission/listPerformanceMarks";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
+import { describeFilmEvent } from "./describeFilmEvent";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
+import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
-import { traceFilmPath } from "./traceFilmPath";
+
 
 /**
  * Wrap a named film for playback, capture and delivery through the same draw
@@ -76,7 +82,16 @@ export function selectFilmSubject<VerdictSource>(
           new Error("Event sound requires a retained playback production and eventSound: true."),
           "Invalid event sound and film disposal both failed",
         );
+      const { garments } = production;
+      if (garments !== undefined && reader === undefined)
+        refuseFilmMount(
+          production,
+          new Error("Garment levels require a retained playback production, which supplies the camera of every frame."),
+          "Garment admission and film disposal both failed",
+        );
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
+      let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
+        production.events;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
       if (reader !== undefined) {
@@ -85,6 +100,7 @@ export function selectFilmSubject<VerdictSource>(
           timeline = productionTimeline(reader.layout);
           const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
           if (cues.success) {
+            events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
             for (const event of cues.value) {
               if (!event.interaction) continue;
@@ -192,6 +208,8 @@ export function selectFilmSubject<VerdictSource>(
       const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
         prepareMarkFilmProduction(production);
       let allMarks: IAutoMovieRenderDrawScene["marks"];
+      const collisions: IFilmProductionCollisionCache =
+        createFilmProductionCollisionCache();
       const inspectPlaced = (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
       ): IAutoMovieInspectionDiagnostics => {
@@ -200,6 +218,7 @@ export function selectFilmSubject<VerdictSource>(
           name,
           production,
           geometry,
+          collisions,
           fps: film.fps,
           ...(verdicts === undefined ? {} : { verdicts }),
           ...(previewMotion === undefined ? {} : { previewMotion }),
@@ -217,7 +236,7 @@ export function selectFilmSubject<VerdictSource>(
         camera: production.camera,
         durationSeconds: film.durationSeconds,
         fps: film.fps,
-        width: film.width ?? 1280,
+        ...readFilmRaster(film),
         ...(production.delivery === undefined
           ? {}
           : { delivery: production.delivery }),
@@ -239,27 +258,20 @@ export function selectFilmSubject<VerdictSource>(
                 : { trailDiscontinuities: playback.discontinuities }),
             }),
         ...(playedCues === undefined ? {} : { playedCues }),
-        ...(production.actionEvents === undefined
+        ...(events === undefined ? {} : { events }),
+        ...(production.motionTrails === undefined
           ? {}
-          : { actionEvents: production.actionEvents }),
-        // Every film reads its trails through the source, so a selected trail
-        // keeps its exact clocks and projection for retained comparison even
-        // without path walks.
-        inspectMotionTrail: traceFilmPath(production.pathWalks ?? []),
-        height: film.height ?? 720,
+          : { motionTrails: production.motionTrails }),
         markKinds: [
           ...(production.markKinds ?? []),
-          ...(production.performance === undefined
-            ? []
-            : ["joint", "bone", "contact"]),
-          ...(production.performance?.maximumArrowLength === undefined
-            ? []
-            : ["contact/clamped"]),
-          ...(production.performance?.supports === undefined
-            ? []
-            : ["support/allocated", "support/shortfall"]),
+          ...listPerformanceMarks(production.performance).map(
+            ({ kind }): string => kind,
+          ),
         ],
         ...(production.views === undefined ? {} : { views: production.views }),
+        ...(production.passes === undefined
+          ? {}
+          : { passes: production.passes }),
         ...(optics === undefined
           ? {}
           : {
@@ -280,6 +292,24 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
+        ...(production.placedSteps === undefined
+          ? {}
+          : {
+              placedSteps: production.placedSteps.map(
+                (
+                  step: IAutoMovieRenderDrawScene.IPlacedStep,
+                ): IAutoMovieRenderDrawScene.IPlacedStep =>
+                  step.phase === "observe"
+                    ? step
+                    : {
+                        ...step,
+                        run: (
+                          renderer: THREE.WebGLRenderer,
+                          seconds: number,
+                        ): void => step.run(renderer, clamp(seconds)),
+                      },
+              ),
+            }),
         ...(readPerformance === undefined && inspection === undefined ? {} : {
           prepareInspection(mode: "preflight" | "draw"): void {
             if (readPerformance !== undefined) source(readPerformance);
@@ -293,8 +323,10 @@ export function selectFilmSubject<VerdictSource>(
         marks: (seconds: number): readonly IAutoMovieMark[] =>
           (allMarks ??= prepareMarks((): boolean => true))(seconds),
         prepareMarks,
-        seek: async (seconds: number): Promise<void> =>
-          production.seek(clamp(seconds)),
+        seek: async (seconds: number): Promise<void> => {
+          await production.ready?.(clamp(seconds));
+          production.seek(clamp(seconds));
+        },
         place: (seconds: number): void => production.seek(clamp(seconds)),
         ...(seekShot === undefined
           ? {}
@@ -303,22 +335,33 @@ export function selectFilmSubject<VerdictSource>(
                 shot: string,
                 time: number,
                 seconds: number,
-              ): Promise<void> => seekShot(shot, time, clamp(seconds)),
+              ): Promise<void> => {
+                await production.ready?.(clamp(seconds));
+                seekShot(shot, time, clamp(seconds));
+              },
             }),
-        dispose: (): void => {
-          FILM_COLLISION_CACHES.delete(production);
-          return production.dispose();
-        },
+        dispose: (): void => production.dispose(),
       };
       const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
         production.softPropsAt?.bind(production);
+      const cloth: ReturnType<typeof prepareFilmCloth> | undefined =
+        garments === undefined || reader === undefined
+          ? undefined
+          : prepareFilmCloth({
+              production: reader,
+              garments,
+              crop: readSceneDeliveryCrop(production.camera),
+              height: subject.height,
+            });
       const soft: IAutoMovieRenderDrawScene =
-        softPropsAt === undefined
+        softPropsAt === undefined && cloth === undefined
           ? subject
           : bindDrawSceneSoftProps(
               subject,
-              (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] =>
-                softPropsAt(clamp(seconds)),
+              (seconds, placed): readonly IAutoMovieRenderSoftPropFrame[] => [
+                ...(softPropsAt?.(clamp(seconds)) ?? []),
+                ...(cloth?.(clamp(seconds), placed) ?? []),
+              ],
             );
       const mounted: IAutoMovieRenderDrawScene =
         production.shotEffects === undefined

@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanCueTrack, IAutoMoviePerformanceReader } from 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanCue } from "./AutoMovieMotionHumanCue";
 
@@ -9,7 +10,7 @@ import { AutoMovieMotionHumanCue } from "./AutoMovieMotionHumanCue";
 function prepare(track: IAutoMovieMotionHumanCueTrack) {
   return motionSession().motion.author.prepare({
     type: "performance", id: "score",
-    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts", line: 10, column: 10 },
+    location: here(),
     performers: [],
     cues: { score: track },
   });
@@ -61,6 +62,7 @@ describe("AutoMovieMotionHumanCue", () => {
       listed(shifted),
       "downbeat@-1 beat@-1 beat@7 downbeat@15 beat@15",
     );
+    assert.deepEqual(placed(AutoMovieMotionHumanCue.beats({ bpm: 7.5, count: 3, start: -1, meter: 2 })), shifted);
     assert.deepEqual(
       ["beat", "downbeat"].map((name) => shifted.filter((cue) => cue.event === name)[1]?.filmSecond),
       [7, 15],
@@ -79,22 +81,22 @@ describe("AutoMovieMotionHumanCue", () => {
     assert.match(failed.errors[0]!.reason, /more cues than an array can/);
   });
 
-  test("reads an untyped saved section wave by distance or by second", () => {
+  test("reads a section wave by distance or by second", () => {
     assert.equal(
-      listed(placed(AutoMovieMotionHumanCue.sectionWave({ distances: [0, 2], start: 1, speed: 2 }))),
+      listed(placed(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 2 }))),
       "section@1 section@2",
     );
     assert.equal(
-      listed(placed(AutoMovieMotionHumanCue.sectionWave({ times: [1, 2] }))),
+      listed(placed(AutoMovieMotionHumanCue.sectionWave({ type: "seconds", times: [1, 2] }))),
       "section@1 section@2",
     );
   });
 
   test("times a section wave by its speed and refuses a section out of order, a speed that is not positive or no section", () => {
-    assert.equal(
-      listed(placed(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 4 }))),
-      "section@1 section@1.5",
-    );
+    const wave = { type: "metres", distances: [0, 2], start: 1, speed: 4 } as const;
+    const passed = placed(AutoMovieMotionHumanCue.sectionWave(wave));
+    assert.equal(listed(passed), "section@1 section@1.5");
+    assert.deepEqual(placed(AutoMovieMotionHumanCue.sectionWave(wave)), passed);
     const reversed = prepare(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 4, 2], start: 1, speed: 2 }));
     assert.ok(!reversed.success);
     refusedAt(reversed, "distances[2]");

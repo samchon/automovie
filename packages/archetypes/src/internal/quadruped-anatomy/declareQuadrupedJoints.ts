@@ -1,7 +1,6 @@
 import type { IAutoMovieModelJoint } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_PARENTS } from "./QUADRUPED_SKELETON_PARENTS";
@@ -9,16 +8,18 @@ import { rangesQuadrupedJoints } from "./rangesQuadrupedJoints";
 
 /**
  * A ball joint at the upper end of every bone but the trunk, under the bone's
- * own id. It twists about the bone and flexes about the animal's left.
+ * own id. It twists about the bone and flexes about the animal's left. An axis
+ * whose range the author states keeps that one, and the others the species'.
  */
 export function declareQuadrupedJoints({
   body,
   angles,
+  ranges: stated,
   carried,
   ears,
 }: IDeclareQuadrupedBodyProps): readonly IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] {
   const ranges: ReturnType<typeof rangesQuadrupedJoints> =
-    rangesQuadrupedJoints(angles ?? CANINE_JOINT_ANGLES);
+    rangesQuadrupedJoints(angles, body.head.ears !== undefined);
   const eared: boolean = ears === true || body.head.ears !== undefined;
   const face: Readonly<Partial<
     Record<AutoMovieArchetypeQuadrupedBody.Bone, boolean>>
@@ -34,14 +35,11 @@ export function declareQuadrupedJoints({
     ): IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] => {
       const parent: AutoMovieArchetypeQuadrupedBody.Bone | null =
         QUADRUPED_SKELETON_PARENTS[bone];
-      if (
-        parent === null ||
-        face[bone] === false
-      )
-        return [];
+      if (bone === "trunk" || face[bone] === false) return [];
       return [
         {
           ...ranges[bone],
+          ...stated?.[bone],
           id: bone,
           kind: "ball",
           at: { part: bone, align: { y: "min" } },

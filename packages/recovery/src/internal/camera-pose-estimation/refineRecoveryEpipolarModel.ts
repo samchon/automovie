@@ -4,20 +4,19 @@ import type {
   IAutoMovieRecoveryCameraPoseRefinement,
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryCameraResidualsScore,
-  IAutoMovieRecoveryEpipolarErrorsMeasurement,
   IAutoMovieRecoveryEpipolarModelRefinement,
 } from "@automovie/interface";
 
-import {
-  measureRecoveryEpipolarErrors,
-} from "../image-calibration/measureRecoveryEpipolarErrors";
-import {
-  scoreRecoveryCameraResiduals,
-} from "../image-calibration/scoreRecoveryCameraResiduals";
 import { refineRecoveryCameraPose } from "./refineRecoveryCameraPose";
+import { scoreRecoveryEpipolarMatrix } from "./scoreRecoveryEpipolarMatrix";
 import { selectRecoveryCameraPose } from "./selectRecoveryCameraPose";
 
-/** Refine a calibrated epipolar candidate under its pixel support policy. */
+/**
+ * Refine a calibrated epipolar candidate under its pixel support policy.
+ *
+ * The pose is refitted on its own support until the support stays or an earlier
+ * one returns. Five pairs are the fewest that fix the five unknowns.
+ */
 export function refineRecoveryEpipolarModel(
   matrix: readonly number[],
   initialScore: IAutoMovieRecoveryCameraResidualsScore.IResult,
@@ -30,106 +29,55 @@ export function refineRecoveryEpipolarModel(
 ): IAutoMovieRecoveryEpipolarModelRefinement.IResult {
   let score: IAutoMovieRecoveryCameraResidualsScore.IResult = initialScore;
   let fittedMatrix: number[] = matrix.slice();
-  const initial: IAutoMovieRecoveryCameraPoseSelection.IResult =
-    selectRecoveryCameraPose(
-      matrix,
-      score.indices.map(
-        (at: number): readonly [number, number] => firstPoints[at]!,
-      ),
-      score.indices.map(
-        (at: number): readonly [number, number] => secondPoints[at]!,
-      ),
-      first,
-      second,
-      policy.minimumDesignSingularRatio,
-      budget.maxSingularSweeps,
-    );
-  let pose: IRefineRecoveryEpipolarModelPose = {
+  const fits: IAutoMovieRecoveryCameraPoseRefinement.IResult[] = [];
+  function end(
+    refusal: IAutoMovieRecoveryEpipolarModelRefinement.IResult["refusal"],
+  ): IAutoMovieRecoveryEpipolarModelRefinement.IResult {
+    return { matrix: fittedMatrix, score, fits, converged: refusal === null, refusal };
+  }
+  function pick(points: readonly (readonly [number, number])[]): (readonly [number, number])[] {
+    return score.indices.map((at: number): readonly [number, number] => points[at]!);
+  }
+  if (score.indices.length < UNKNOWNS) return end("insufficient-refined-support");
+  const initial: IAutoMovieRecoveryCameraPoseSelection.IResult = selectRecoveryCameraPose(
+    matrix,
+    pick(firstPoints),
+    pick(secondPoints),
+    first,
+    second,
+    policy.minimumDesignSingularRatio,
+    budget.maxSingularSweeps,
+  );
+  let pose: IAutoMovieRecoveryCameraPoseRefinement.IInitial = {
     rotation: initial.rotation,
     translation: initial.translation,
   };
-  const fits: IAutoMovieRecoveryCameraPoseRefinement.IResult[] = [];
-  for (let refit: number = 0; refit < 3; refit++) {
-    if (score.indices.length < 8)
-      return {
-        matrix: fittedMatrix,
-        score,
-        fits,
-        converged: false,
-        refusal: "insufficient-refined-support",
-      };
-    const fit: IAutoMovieRecoveryCameraPoseRefinement.IResult =
-      refineRecoveryCameraPose(
-        pose,
-        score.indices.map(
-          (at: number): readonly [number, number] => firstPoints[at]!,
-        ),
-        score.indices.map(
-          (at: number): readonly [number, number] => secondPoints[at]!,
-        ),
-        first,
-        second,
-        {
-          lossScalePx: policy.refinementLossScalePx,
-          minimumDesignRatio: policy.minimumDesignSingularRatio,
-          maxIterations: budget.maxRefinementIterations,
-          maxSweeps: budget.maxSingularSweeps,
-        },
-      );
+  const seen: Set<string> = new Set();
+  for (let support: string = score.indices.join(); !seen.has(support); support = score.indices.join()) {
+    seen.add(support);
+    const fit: IAutoMovieRecoveryCameraPoseRefinement.IResult = refineRecoveryCameraPose(
+      pose,
+      pick(firstPoints),
+      pick(secondPoints),
+      first,
+      second,
+      {
+        lossScalePx: policy.refinementLossScalePx,
+        minimumDesignRatio: policy.minimumDesignSingularRatio,
+        maxIterations: budget.maxRefinementIterations,
+        maxSweeps: budget.maxSingularSweeps,
+      },
+    );
     fits.push(fit);
     fittedMatrix = fit.fundamental;
-    const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-      measureRecoveryEpipolarErrors(fittedMatrix, firstPoints, secondPoints);
-    const next: IAutoMovieRecoveryCameraResidualsScore.IResult =
-      scoreRecoveryCameraResiduals(
-        errors.map(
-          (error: (typeof errors)[number]): number | null =>
-            error?.signedSampsonPx ?? null,
-        ),
-        policy.maximumSampsonErrorPx,
-      );
-    const unchanged: boolean =
-      next.indices.length === score.indices.length &&
-      next.indices.every(
-        (value: number, at: number): boolean => value === score.indices[at],
-      );
-    score = next;
-    if (!fit.converged)
-      return {
-        matrix: fittedMatrix,
-        score,
-        fits,
-        converged: false,
-        refusal: "optimizer-termination",
-      };
-    if (score.indices.length < 8)
-      return {
-        matrix: fittedMatrix,
-        score,
-        fits,
-        converged: false,
-        refusal: "insufficient-refined-support",
-      };
-    if (unchanged)
-      return {
-        matrix: fittedMatrix,
-        score,
-        fits,
-        converged: true,
-        refusal: null,
-      };
+    score = scoreRecoveryEpipolarMatrix(fittedMatrix, firstPoints, secondPoints, policy.maximumSampsonErrorPx);
+    if (!fit.converged) return end("optimizer-termination");
+    if (score.indices.length < UNKNOWNS) return end("insufficient-refined-support");
+    if (score.indices.join() === support) return end(null);
     pose = { rotation: fit.rotation, translation: fit.translation };
   }
-  return {
-    matrix: fittedMatrix,
-    score,
-    fits,
-    converged: false,
-    refusal: "inlier-refit-budget",
-  };
+  return end("support-cycle");
 }
 
-interface IRefineRecoveryEpipolarModelPose {
-  rotation: number[];
-  translation: [number, number, number];
-}
+/** Three turns and the direction of the baseline. */
+const UNKNOWNS: number = 5;

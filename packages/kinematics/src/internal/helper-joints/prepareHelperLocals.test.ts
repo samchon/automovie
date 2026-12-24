@@ -54,15 +54,10 @@ describe("prepareHelperLocals with segment-twist helpers", (): void => {
   });
 
   test("unwinds the segment's own twist by what is left of the segment", (): void => {
-    for (const twist of [-150, -70, 25, 90, 170])
-      assert.ok(nclose(turned(0, posed([{ bone: "leftUpperArm", flexion: 0, abduction: 0, twist }])), -0.75 * twist, 1e-9));
-    // With a swing, the source's reading: four times the arc tangent of half the turn's.
-    for (const twist of [-70, 25]) {
-      const swing: number = Math.cos((45 * Math.PI) / 360);
-      const half: number = (twist * Math.PI) / 360;
-      const read: number = (4 * Math.atan2(swing * Math.sin(half), 1 + swing * Math.cos(half)) * 180) / Math.PI;
-      assert.ok(nclose(turned(0, posed([{ bone: "leftUpperArm", flexion: 45, abduction: 0, twist }])), -0.75 * read, 1e-9));
-    }
+    // However far the segment swings, it gives back its whole twist. The source's reading falls short there.
+    for (const flexion of [0, 45, 120])
+      for (const twist of [-150, -70, 25, 90, 170])
+        assert.ok(nclose(turned(0, posed([{ bone: "leftUpperArm", flexion, abduction: 0, twist }])), -0.75 * twist, 1e-9));
   });
 
   test("spreads the twist a segment carries for its end, at any bend", (): void => {

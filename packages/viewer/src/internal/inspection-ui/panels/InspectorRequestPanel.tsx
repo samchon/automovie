@@ -1,31 +1,32 @@
-import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import { AutoMovieRenderCapture } from "@automovie/render";
 import {
   useState,
-  type CSSProperties,
   type ChangeEvent,
   type Dispatch,
   type JSX,
   type SetStateAction,
 } from "react";
 
-import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
-import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
-import type { IAutoMovieViewerInspectorProps } from "../../../inspector/IAutoMovieViewerInspectorProps";
+import type { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
+import { formatInspectorOptions } from "../../inspection/formatInspectorOptions";
 
 /**
- * Copy or edit the address and, when the host supplies a command, copy its
- * capture command in the selected shell syntax.
+ * Copy or edit the address and, when the host offers a command, copy its
+ * capture command as the chosen offer writes it.
  *
  * The query field dispatches edits on blur or Enter. A refused edit keeps the
- * previous request. The command is read-only and initially uses POSIX syntax.
+ * previous request. The command is read-only and starts with the first offer.
  * Copying reports success in a live status region, or tells the reader to
  * select the text if clipboard access is unavailable.
  */
 export function InspectorRequestPanel(
   props: IProps,
 ): JSX.Element {
+  const { request, dispatch, captureOffers }: typeof props.context =
+    props.context;
   const [typed, setTyped] = useState<string | null>(null);
-  const [shell, setShell] = useState<"posix" | "powershell">("posix");
+  const [chosen, setChosen] = useState<string | null>(null);
   const [copied, setCopied]: [
     string | null,
     Dispatch<SetStateAction<string | null>>,
@@ -33,7 +34,7 @@ export function InspectorRequestPanel(
   function commit(): void {
     if (typed === null) return;
     setTyped(null);
-    props.dispatch({ type: "text", text: typed });
+    dispatch({ type: "text", text: typed });
   }
   // A page outside a secure context has no clipboard, and a page may be
   // refused it; either is reported with what to do instead.
@@ -57,26 +58,21 @@ export function InspectorRequestPanel(
     }
   }
   const address: string =
-    typed ?? AutoMovieViewerInspector.formatAddress(props.request);
-  const command: string | null = props.captureCommand
-    ? AutoMovieViewerInspector.formatCommand(props.request, {
-        command: props.captureCommand,
-        shell,
-      }).text
-    : null;
-  const row: CSSProperties = {
-    display: "flex",
-    gap: 4,
-    alignItems: "center",
-  };
+    typed ?? AutoMovieRenderCapture.formatPlanAddress(request);
+  const offer: AutoMovieViewerInspector.ICaptureCommandOffer | undefined =
+    captureOffers.find(
+      ({ id }: AutoMovieViewerInspector.ICaptureCommandOffer): boolean =>
+        id === chosen,
+    ) ?? captureOffers[0];
+  const command: AutoMovieViewerInspector.ICommandText | undefined =
+    offer?.format(formatInspectorOptions(request));
   return (
     <div>
-      <label style={{ display: "block", marginBottom: 6 }}>
+      <label className="am-line am-gap">
         Address
-        <span style={row}>
+        <span className="am-copy">
           <input
             aria-label="Request address"
-            style={{ flex: "1 1 auto", minWidth: 0, fontFamily: "monospace" }}
             value={address}
             onChange={(event: ChangeEvent<HTMLInputElement>): void =>
               setTyped(event.target.value)
@@ -94,68 +90,61 @@ export function InspectorRequestPanel(
           </button>
         </span>
       </label>
-      {command !== null && (
+      {offer === undefined || captureOffers.length < 2 ? null : (
+        <label className="am-line">
+          Shell{" "}
+          <select
+            aria-label="Command shell"
+            value={offer.id}
+            onChange={(event: ChangeEvent<HTMLSelectElement>): void =>
+              setChosen(event.target.value)
+            }
+          >
+            {captureOffers.map(
+              ({
+                id,
+                label,
+              }: AutoMovieViewerInspector.ICaptureCommandOffer): JSX.Element => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ),
+            )}
+          </select>
+        </label>
+      )}
+      {command === undefined ? null : (
         <>
-          <label style={{ display: "block" }}>
-            Shell{" "}
-            <select
-              aria-label="Command shell"
-              value={shell}
-              onChange={(event: ChangeEvent<HTMLSelectElement>): void =>
-                setShell(
-                  event.target.value === "powershell" ? "powershell" : "posix",
-                )
-              }
-            >
-              <option value="posix">POSIX</option>
-              <option value="powershell">PowerShell 7.3+</option>
-            </select>
-          </label>
-          <label style={{ display: "block" }}>
+          <label className="am-line">
             Capture command
-            <span style={row}>
+            <span className="am-copy">
               <input
                 aria-label="Capture command"
                 readOnly
-                style={{
-                  flex: "1 1 auto",
-                  minWidth: 0,
-                  fontFamily: "monospace",
-                }}
-                value={command}
+                value={command.text ?? ""}
               />
               <button
                 type="button"
-                onClick={(): void => void copy("command", command)}
+                disabled={command.text === null}
+                onClick={(): void => void copy("command", command.text ?? "")}
               >
                 Copy command
               </button>
             </span>
           </label>
+          {command.note === null ? null : (
+            <p role="note">{command.note}</p>
+          )}
         </>
       )}
       {/* The live region stays mounted and only its text changes, so each
           copy's note is announced. */}
-      <p role="status" style={{ margin: "4px 0 0", fontSize: 12 }}>
-        {copied ?? ""}
-      </p>
+      <p role="status">{copied ?? ""}</p>
     </div>
   );
 }
 
 interface IProps {
-  /**
-   * The request shown.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /**
-   * Where an edited text goes.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-
-  /**
-   * Executable and fixed arguments from the host for the optional command.
-   */
-  captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
 }

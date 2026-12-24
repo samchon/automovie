@@ -11,7 +11,6 @@ import type {
   IAutoMovieFitDigitDescent,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieJointPose,
-  IAutoMovieResolvedBone,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -26,6 +25,10 @@ import { captureJointPose } from "./captureJointPose";
  * upright axis and move the target laterally to first contact. The arm
  * solver consumes the updated rotation and target. The triangle survey
  * still checks the resulting placement after the arm meets its limits.
+ *
+ * @returns The digits, and `settle` for a palm that the arm turned otherwise:
+ *   it opens the digits against the head's side again and moves the palm's
+ *   place laterally to first contact.
  */
 export function fitHumanCaptureCheek(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -35,7 +38,10 @@ export function fitHumanCaptureCheek(
   palmar: THREE.Vector3,
   rotation: THREE.Quaternion,
   target: THREE.Vector3,
-): IAutoMovieJointPose[] {
+): {
+  digits: () => IAutoMovieJointPose[];
+  settle: (rotation: THREE.Quaternion, target: THREE.Vector3) => void;
+} {
   const { skeleton, jointAxes, restFrames, bodyMesh } = prepared;
   const bases: AutoMovieHumanoidBone[] = [
     "rightThumbMetacarpal",
@@ -61,8 +67,9 @@ export function fitHumanCaptureCheek(
     restFrames[bone]?.flexion?.neutral ?? 0,
   );
   start.push(restFrames.rightThumbMetacarpal?.abduction?.neutral ?? 0);
-  const descend: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent> =
-    AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent(start.length, {
+  /** Open the digits out of the plane through the palm. */
+  const open = (plane: THREE.Vector3): IAutoMovieJointPose[] =>
+    joints(AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent(start.length, {
       step: AutoMovieGeometryRomTolerance,
       project: (values: readonly number[]): number[] => {
         const bounded: IAutoMovieJointPose[] = joints(values).map(clamp);
@@ -81,14 +88,15 @@ export function fitHumanCaptureCheek(
         )
           if (/^right(Thumb|Index|Middle|Ring|Little)Distal$/.test(bone.bone))
             primary.push(Math.max(0, new THREE.Vector3().copy(bone.worldPosition)
-              .sub(palm).dot(palmar)));
+              .sub(palm).dot(plane)));
         return { primary, secondary: [] };
       },
       tolerance: (): number => 0,
-    });
-  const digits: IAutoMovieJointPose[] = joints(descend(start));
+    })(start));
+  let digits: IAutoMovieJointPose[] = open(palmar);
   const { skin, indices, positions } = viewPreparedMesh(bodyMesh);
-  if (skin === null || indices === null) return digits;
+  const unmeasured = { digits: () => digits, settle: (): void => {} };
+  if (skin === null || indices === null) return unmeasured;
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin,
     helpers: skeleton.helpers ?? [],
@@ -116,7 +124,7 @@ export function fitHumanCaptureCheek(
   for (let i: number = 0; i < indices.length; i += 3)
     if (onHead[vertexRegions[indices[i]!]!])
       head.push(indices[i]!, indices[i + 1]!, indices[i + 2]!);
-  if (!head.length || !hand.length) return digits;
+  if (!head.length || !hand.length) return unmeasured;
   const rays: ReturnType<typeof Ray.createMeshRayCaster> =
     Ray.createMeshRayCaster({
       positions,
@@ -125,11 +133,6 @@ export function fitHumanCaptureCheek(
       uvs: null,
       skin: null,
     });
-  const posed: IAutoMovieResolvedBone[] = resolve({
-    skeleton: skeleton.id,
-    root: null,
-    joints: digits,
-  });
   const stride: number = skin.influences ?? 4;
   const weights: Float32Array = new Float32Array(hand.length * stride);
   const boneIndices: Uint16Array = new Uint16Array(weights.length);
@@ -145,19 +148,23 @@ export function fitHumanCaptureCheek(
       boneIndices[i * stride + k] = skin.boneIndices[v * stride + k]!;
     }
   }
-  const opened: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto(
+  const opened: Float64Array = new Float64Array(points.length);
+  const place: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> = AutoMovieGeometrySkinning.prepareSkinMeshInto(
     {
       positions: points, indices: null, normals: null, uvs: null,
       skin: { ...skin, weights, boneIndices },
     },
     prepared.restBones,
     skeleton.helpers,
-  )(posed, new Float64Array(points.length));
+  );
+  function follow(): void {
+    place(resolve({ skeleton: skeleton.id, root: null, joints: digits }), opened);
+  }
   const point: THREE.Vector3 = new THREE.Vector3();
   const back: THREE.Vector3 = new THREE.Vector3();
   const front: THREE.Vector3 = new THREE.Vector3();
   const inward: number[] = [0, 0, -1];
-  function gap(turn: boolean): number {
+  function gap(rotation: THREE.Quaternion, target: THREE.Vector3, turn: boolean): number {
     let rear: number = Infinity;
     let forward: number = Infinity;
     let thumb: boolean = false;
@@ -194,14 +201,27 @@ export function fitHumanCaptureCheek(
       rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(0, 1, 0), yaw,
       ));
-      return gap(false);
+      return gap(rotation, target, false);
     }
     return Math.min(rear, forward);
   }
-  const clearance: number = gap(true);
   // Aim halfway into the survey's contact band, leaving equal clearance
   // for vertex sampling and separation before contact is lost.
-  if (Number.isFinite(clearance))
-    target.z += Tolerance.FILM_REFINEMENT / 2 - clearance;
-  return digits;
+  function settle(rotation: THREE.Quaternion, target: THREE.Vector3, turn: boolean): void {
+    const clearance: number = gap(rotation, target, turn);
+    if (Number.isFinite(clearance))
+      target.z += Tolerance.FILM_REFINEMENT / 2 - clearance;
+  }
+  follow();
+  settle(rotation, target, true);
+  return {
+    digits: () => digits,
+    settle: (turned, at): void => {
+      digits = open(
+        new THREE.Vector3(0, 0, -1).applyQuaternion(turned.clone().invert()),
+      );
+      follow();
+      settle(turned, at, false);
+    },
+  };
 }

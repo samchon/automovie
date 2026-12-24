@@ -24,7 +24,8 @@ export namespace AutoMovieGeometryConvexSupportLoft {
   /**
    * Generate an open lateral mesh from cubic support coefficients.
    *
-   * Sections intersect fixed oriented unit half-planes in XZ. Boundary events
+   * Sections intersect fixed oriented unit half-planes in their own plane, level
+   * at physical Y or carried by authored frames. Boundary events
    * mark changes in active constraints, not physical branches or cavities. Root
    * classification is binary64, refusing unresolved charts and exhausted
    * budgets. Normals come from the face equations; caps and interior are not

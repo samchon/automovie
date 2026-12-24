@@ -1,31 +1,28 @@
 /**
- * Independent finite ratios in [0.25, 4] for editing saved image-loft geometry.
+ * Independent positive ratios for editing saved image-loft geometry.
  * Width and depth scale about the X/Z frame origin, and height scales about the
  * first saved Y endpoint.
  */
 export interface IAutoMovieRecoveryDimensionScales {
   /**
-   * Finite X factor in [0.25, 4], applied about the supplied X origin.
+   * Positive X factor, applied about the supplied X origin.
    *
-   * @minimum 0.25
-   * @maximum 4
+   * @exclusiveMinimum 0
    */
   widthScale: number;
 
   /**
-   * Finite Z factor in [0.25, 4], applied about the supplied Z origin.
+   * Positive Z factor, applied about the supplied Z origin.
    *
-   * @minimum 0.25
-   * @maximum 4
+   * @exclusiveMinimum 0
    */
   depthScale: number;
 
   /**
-   * Finite Y factor in [0.25, 4], applied about the lower endpoint of the first
+   * Positive Y factor, applied about the lower endpoint of the first
    * saved span.
    *
-   * @minimum 0.25
-   * @maximum 4
+   * @exclusiveMinimum 0
    */
   heightScale: number;
 }

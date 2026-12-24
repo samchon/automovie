@@ -1,8 +1,8 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   IAutoMovieConstructionBandEdge,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /*
  * The host's end ring at a phase that runs at `rate` radians per radian of

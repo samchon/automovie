@@ -1,5 +1,8 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
@@ -45,7 +48,13 @@ interface IExchange {
   widen?: boolean;
 }
 
-/** Preserve the entered grip. Only the giver needs room beside the waist. */
+/**
+ * Preserve the entered grip. Only the giver needs room beside the waist.
+ *
+ * @todo Waits for the limb solver of `kinematics` to swing the elbow about the line
+ *   from the shoulder to the hand until the arm is clear of the body, its clothes
+ *   and the load. Then `stageElbow` and its ten degrees go.
+ */
 function standWithCarton(id: string, hold: number, stageElbow: boolean): AutoMovieMotionHumanChainCore.IProps {
   return {
     id, name: "stand", location,
@@ -147,7 +156,14 @@ interface IWitness {
   liftMetres: number;
 }
 
-/** Read the played occurrence and the left hand's custody of this carton. */
+/**
+ * Read the played occurrence and the left hand's custody of this carton.
+ *
+ * @todo Waits for `compiler.motion.audit` to follow each prop from carrier to
+ *   carrier, for any hand and any body: held, at rest or in flight at every
+ *   instant, without a jump, and in the order placed, released, closed and lifted.
+ *   Then only the height of the lift stays here.
+ */
 function transferWitness(
   performance: IAutoMoviePerformanceReader,
 ): IWitness {
@@ -195,8 +211,9 @@ function transferWitness(
   const raised = performance.prop(propId, { filmSecond: lifted });
   if (!resting.success) throw new Error(JSON.stringify(resting.errors));
   if (!raised.success) throw new Error(JSON.stringify(raised.errors));
-  if (AutoMovieGeometryVector3.distance(resting.value.position, counterMark) > 0.01)
-    throw new Error("The carton missed the counter mark by more than 0.01 m.");
+  const miss: number = AutoMovieGeometryVector3.distance(resting.value.position, counterMark);
+  if (miss > AutoMovieGeometryFilmToleranceOperations.FILM_SITE)
+    throw new Error(`The carton stands ${miss} m from the counter mark.`);
   return {
     placed, released, closed, lifted, join: pickup.interval.end,
     liftMetres: raised.value.position.y - resting.value.position.y,

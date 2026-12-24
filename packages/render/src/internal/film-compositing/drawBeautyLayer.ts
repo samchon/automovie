@@ -4,6 +4,7 @@ import type * as THREE from "three";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyProps } from "./IDrawBeautyProps";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
+import { drawBeautyDisplay } from "./drawBeautyDisplay";
 import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";
 import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
@@ -12,8 +13,9 @@ import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
  * Draw the placed layer onto the canvas through `camera`: the accumulated
  * frame of `sampled` through the response stage alone, or one sample of the
  * subject's optics and shading at `seconds` through the response stage inside
- * the indirect stage. Without optics the response stage draws the scene
- * straight to the canvas under the renderer's own curve.
+ * the indirect stage. Without optics the scene is drawn under the renderer's
+ * own curve into the display's multisampled frame, which is then copied to
+ * the canvas.
  */
 export function drawBeautyLayer(
   beauty: IDrawBeauty,
@@ -34,6 +36,9 @@ export function drawBeautyLayer(
       width: props.width,
       height: props.height,
       accumulated: sampled !== undefined,
+      ...(props.supersample === undefined
+        ? {}
+        : { supersample: props.supersample }),
       ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
     });
   }
@@ -57,7 +62,14 @@ export function drawBeautyLayer(
           height: props.height,
           sample: 0,
         },
-        respond,
+        optics === undefined
+          ? (): void =>
+              drawBeautyDisplay(
+                beauty.display,
+                { renderer, width: props.width, height: props.height },
+                respond,
+              )
+          : respond,
       );
   });
 }

@@ -1,66 +1,53 @@
 import type { IHumanLashRoot } from "./IHumanLashRoot";
-import { readHumanLashTangent } from "./readHumanLashTangent";
 
 /**
- * Write the frame of one bound lash on the current skin.
+ * Read a lash's root and the frame of its skin triangle.
  *
- * Root and tangent come from `readHumanLashTangent`. The outward axis is the
- * part normal to the tangent of the chord across the lid margin from its
- * posterior point to the root. The tarsal margin rolls with the lid, so the
- * chord follows a blink, a squint and any corrective on either edge. The
- * third axis is their cross product, signed out of the fissure.
+ * Ported from `attach` in HumanGenProc's crates/procedural/src/brows.rs at
+ * 63a1591e (MIT, Copyright (c) 2026 SamG-Coder and contributors).
  *
  * @param positions Skin positions, three per vertex, metres.
- * @param root The binding.
- * @param out Receives root, tangent, outward and away axes, three each.
- * @returns The chord's length normal to the tangent, metres, or zero when
- *   the tangent or the chord is degenerate.
+ * @param root The lash's place on the skin.
+ * @param out Receives the root, the first edge's direction, the normal's cross
+ *   product with it and the normal, three coordinates each.
+ * @returns Whether the triangle has a normal.
  */
 export function readHumanLashFrame(
   positions: ArrayLike<number>,
-  root: Pick<IHumanLashRoot, "edge" | "weight" | "posterior" | "posteriorWeight" | "away">,
+  root: Pick<IHumanLashRoot, "corners" | "weights">,
   out: Float64Array,
-): number {
-  if (!readHumanLashTangent(positions, root.edge, root.weight, out)) return 0;
-  const [p, q]: readonly [number, number] = root.posterior;
-  const w: number = root.posteriorWeight;
-  const vx: number = out[0]! -
-    (positions[3 *
-    p]! +
-    w * (positions[3 *
-    q]! -
-    positions[3 *
-    p]!));
-  const vy: number = out[1]! -
-    (positions[3 * p +
-    1]! +
-    w * (positions[3 * q +
-    1]! -
-    positions[3 * p +
-    1]!));
-  const vz: number = out[2]! -
-    (positions[3 * p +
-    2]! +
-    w * (positions[3 * q +
-    2]! -
-    positions[3 * p +
-    2]!));
-  const tx: number = out[3]!;
-  const ty: number = out[4]!;
-  const tz: number = out[5]!;
-  const along: number = vx * tx + vy * ty + vz * tz;
-  const fx: number = vx - along * tx;
-  const fy: number = vy - along * ty;
-  const fz: number = vz - along * tz;
-  const depth: number = Math.hypot(fx, fy, fz);
-  // Detect overflow from projecting the lid-margin chord.
-  if (depth <= 0 || depth === Infinity) return 0;
-  out[6] = fx / depth;
-  out[7] = fy / depth;
-  out[8] = fz / depth;
-  // t and f are orthonormal, so t x f is a unit vector.
-  out[9] = root.away * (ty * out[8]! - tz * out[7]!);
-  out[10] = root.away * (tz * out[6]! - tx * out[8]!);
-  out[11] = root.away * (tx * out[7]! - ty * out[6]!);
-  return depth;
+): boolean {
+  const [a, b, c]: number[] = root.corners.map((corner: number): number => 3 * corner);
+  const [wa, wb, wc]: IHumanLashRoot["weights"] = root.weights;
+  for (let k: number = 0; k < 3; ++k)
+    out[k] = wa * positions[a! + k]! + wb * positions[b! + k]! + wc * positions[c! + k]!;
+  let ux: number = positions[b!]! - positions[a!]!;
+  let uy: number = positions[b! + 1]! - positions[a! + 1]!;
+  let uz: number = positions[b! + 2]! - positions[a! + 2]!;
+  let size: number = Math.hypot(ux, uy, uz);
+  if (size === 0) return false;
+  ux /= size;
+  uy /= size;
+  uz /= size;
+  const x: number = positions[c!]! - positions[a!]!;
+  const y: number = positions[c! + 1]! - positions[a! + 1]!;
+  const z: number = positions[c! + 2]! - positions[a! + 2]!;
+  let nx: number = uy * z - uz * y;
+  let ny: number = uz * x - ux * z;
+  let nz: number = ux * y - uy * x;
+  size = Math.hypot(nx, ny, nz);
+  if (size === 0) return false;
+  nx /= size;
+  ny /= size;
+  nz /= size;
+  out[3] = ux;
+  out[4] = uy;
+  out[5] = uz;
+  out[6] = ny * uz - nz * uy;
+  out[7] = nz * ux - nx * uz;
+  out[8] = nx * uy - ny * ux;
+  out[9] = nx;
+  out[10] = ny;
+  out[11] = nz;
+  return true;
 }

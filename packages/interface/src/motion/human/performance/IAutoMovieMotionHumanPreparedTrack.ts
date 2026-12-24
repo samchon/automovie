@@ -8,7 +8,13 @@ import type { IAutoMovieMotionHumanPreparedPosture } from "./IAutoMovieMotionHum
 import type { IAutoMovieMotionHumanPreparedProp } from "./IAutoMovieMotionHumanPreparedProp";
 import type { IAutoMovieMotionHumanPreparedRoot } from "./IAutoMovieMotionHumanPreparedRoot";
 
-/** One prepared track of a motion, evaluated in list order. */
+/**
+ * One prepared track of a motion, evaluated in list order.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export type IAutoMovieMotionHumanPreparedTrack =
   | IAutoMovieMotionHumanPreparedRoot
   | IAutoMovieMotionHumanPreparedJoint

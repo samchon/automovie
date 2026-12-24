@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
+import { VIEWPOINT_MARGIN } from "./VIEWPOINT_MARGIN";
 
 /**
  * The eight views an inspection asks for by name: the six along the world
@@ -19,12 +20,11 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMo
  * | `three-quarter`      | Between +Z and +X, raised 20 degrees           | Front and side together          |
  * | `three-quarter-back` | Between -Z and -X, raised 20 degrees           | Back and the other side together |
  *
- * `distanceFactor` multiplies the distance at which the subject fills the
- * frame, 1.25 when omitted as in the turntable plan. It throws when the
- * factor is not positive.
+ * `distanceFactor` is the margin around the subject, 1.25 when omitted as in the
+ * turntable plan. It throws when the margin is not positive.
  */
 export function viewerNamedViewpoints(
-  distanceFactor: number = 1.25,
+  distanceFactor: number = VIEWPOINT_MARGIN,
 ): IAutoMovieRenderViewerViewpoint[] {
   if (distanceFactor <= 0)
     throw new RangeError(

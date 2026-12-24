@@ -15,6 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { mirrorFacing } from "../../../internal/play/mirrorFacing";
+import { COURT_REBOUND } from "../../../internal/sport/COURT_REBOUND";
+import { COURT_SHOTS } from "../../../internal/sport/COURT_SHOTS";
+import { COURT_STANCES } from "../../../internal/sport/COURT_STANCES";
+import { COURT_STROKES } from "../../../internal/sport/COURT_STROKES";
+import { courtShot } from "../../../internal/sport/courtShot";
+import { stretchedArm } from "../../../internal/sport/stretchedArm";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -86,17 +93,23 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /**
+   * Places on a rim, in turns from the hoop's +X by the front edge, its +Z: the front for a
+   * lone hand, and 45 degrees to either side of it for a pair. The author's choice.
+   */
+  export const RIM_PLACES = { alone: 0.25, left: 0.375, right: 0.125 } as const;
+
+  /**
    * Target the front rim arc with a hand during a dunk.
    *
-   * The opening's +Z points toward the court. A lone palm meets the front
-   * edge. Paired palms meet the edges 45 degrees either side, as on the
-   * stock hoop. The performer's left faces the hoop's negative X. The goal
-   * follows a moving rim.
+   * The opening's +Z points toward the court. The performer's left faces the hoop's
+   * negative X. The goal follows a moving rim.
    *
    * @param hoop The hoop's subject with a `rimOpening` site.
    * @param radius The radius in metres of the circle the hand targets.
    * @param side The hand to place.
    * @param hands The number of hands meeting the rim.
+   * @param share Another place on the ring, in turns from the hoop's +X by its +Z.
+   *   {@link RIM_PLACES} when absent.
    * @returns The live hand goal for the selected place on the ring.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-equipment-v1-0.pdf
    */
@@ -105,6 +118,7 @@ export namespace AutoMovieMotionHumanCourt {
     radius: number,
     side: AutoMovieHumanSide,
     hands: 1 | 2,
+    share: number = RIM_PLACES[hands === 1 ? "alone" : side],
   ): IAutoMovieMotionHumanEffectorGoal {
     return {
       effector: { type: "hand", side },
@@ -112,22 +126,33 @@ export namespace AutoMovieMotionHumanCourt {
         type: "ring",
         of: { type: "site", entity: hoop, site: "rimOpening" },
         radius,
-        share: hands === 1 ? 0.25 : side === "left" ? 0.375 : 0.125,
+        share,
       },
       track: "live",
     };
   }
 
 
-  /** Stage a planted stroke in seconds, stature shares and degrees. */
+  /** The pace and the posture of a planted skill of both hands; its own form's when a part is absent. */
   export interface IStroke {
-    prepare: number;
-    attack: number;
-    follow: number;
-    hold: number;
-    relax: number;
-    depth: number;
-    pitch: number;
+    /**
+     * Seconds of the preparation, of the stroke, of its follow-through, of the hold and of
+     * the way back. A chest pass takes 0.37, 0.24, 0.22, 0.3 and 0.34 and a contest 0.34,
+     * 0.55, 0.22, 0.24 and 0.34 when they are absent.
+     */
+    prepare?: number;
+    attack?: number;
+    follow?: number;
+    hold?: number;
+    relax?: number;
+
+    /** How far the hips sink, a share of the stature; 0.025 for a pass and 0.05 for a contest when absent. */
+    depth?: number;
+
+    /** Degrees the trunk leans forward; 6 for a pass and 7 for a contest when absent. */
+    pitch?: number;
+
+    /** Where the eyes go, which is also where a pass is aimed, in the world. */
     at: IAutoMovieVector3;
     manner?: IAutoMovieMotionManner;
   }
@@ -138,33 +163,55 @@ export namespace AutoMovieMotionHumanCourt {
     flightDuration: number;
     /**
      * Palm marks from the shoulder midpoint in arm lengths. X is additional
-     * outward clearance beyond the ball, Y is up and Z is forward.
+     * outward clearance beyond the ball, Y is up and Z is forward. From the chest
+     * straight ahead to long arms when absent.
      */
-    marks: Readonly<Record<"ready" | "stroke" | "strokeEnd", IAutoMovieVector3>>;
+    marks?: Readonly<Record<"ready" | "stroke" | "strokeEnd", IAutoMovieVector3>>;
+    /**
+     * Where the left palm (+Y) and its fingers (+Z) point between the shoulders'
+     * axes, mirrored for the right one. {@link PASS_PALM} when absent.
+     */
+    palm?: IAutoMovieMotionFrameTargetProportional.IFacing;
     /** A locomotion carrier supplies the support when passing on the move. */
     moving?: boolean;
   }
 
-  /** Extend the held ball along the midline, then spread both palms after launch. */
+  /** Palms that press the ball from its two sides with the fingers forward. */
+  export const PASS_PALM = {
+    y: { x: -1, y: 0, z: 0 }, z: { x: 0, y: 0, z: 1 },
+  } as const satisfies IAutoMovieMotionFrameTargetProportional.IFacing;
+
+  /**
+   * Pass the held ball from the chest with both hands, and let the palms follow it.
+   *
+   * Ball, target and flight are enough on any body.
+   *
+   * Events: `ready`, `strokeStart`, `release`, `strokeEnd` and `relax`.
+   *
+   * @param props The ball, the target, the seconds of its flight and any part of the form.
+   * @returns The pass, decisive as the ball leaves.
+   */
   export function chestPass(props: IChestPass): IAutoMovieMotionHumanPlay {
     const arms: Operand[] = [];
     for (const side of SIDES) {
-      const keys = props.marks;
+      const form = COURT_STROKES.chestPass;
+      const keys = props.marks ?? { ready: form.ready, stroke: form.stroke, strokeEnd: form.strokeEnd ?? form.stroke };
+      const facing = mirrorFacing(side, props.palm ?? PASS_PALM);
       function reach(held: boolean): Operand {
         return AutoMovieMotionHumanReach.arm({
           side, recourse: [], elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
           stages: [
-            { type: "goal", goal: palm(side, keys.ready, props.prop, held), start: "ready", end: "ready", touch: true },
-            { type: "goal", goal: palm(side, keys.stroke, props.prop, held), start: "stroke", end: "stroke", touch: true },
-            { type: "goal", goal: palm(side, keys.strokeEnd, props.prop, false), start: "strokeEnd", end: "relax" },
+            { type: "goal", goal: palm(side, keys.ready, facing, props.prop, held), start: "ready", end: "ready", touch: true },
+            { type: "goal", goal: palm(side, keys.stroke, facing, props.prop, held), start: "stroke", end: "stroke", touch: true },
+            { type: "goal", goal: palm(side, keys.strokeEnd, facing, props.prop, false), start: "strokeEnd", end: "relax" },
           ],
           back: "end",
         });
       }
       arms.push(
-        { type: "holdsProp", side, prop: props.prop, operation: reach(true), otherwise: reach(false) },
-        {
-          type: "holdsProp", side, prop: props.prop,
+        AutoMovieMotionHumanCustody.holdsProp({ side, prop: props.prop, operation: reach(true), otherwise: reach(false) }),
+        AutoMovieMotionHumanCustody.holdsProp({
+          side, prop: props.prop,
           operation: AutoMovieMotionHumanHand.sequence({
             side, start: "ready", keys: [{
               time: "stroke", stop: true,
@@ -173,67 +220,131 @@ export namespace AutoMovieMotionHumanCourt {
             }],
           }),
           otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
-        },
+        }),
       );
     }
     arms.push(AutoMovieMotionHumanCustody.prepareLaunch({
       prop: props.prop, sides: SIDES, holding: true, time: "stroke",
       aim: { type: "target", target: world(props.at), duration: props.flightDuration, tolerance: 0 },
     }));
-    return stroke("chestPass", props, arms, props.moving);
+    return stroke("chestPass", props, arms, {
+      relaxed: ["stand", "ballSport", "walk"], names: { stroke: "release" },
+      ...(props.moving === undefined ? {} : { moving: props.moving }),
+    });
   }
 
-  /** Shoulder-relative marks in arm lengths, with positive X outwards on either side. */
+  /**
+   * Shoulder-relative marks in arm lengths, with positive X outwards on either side. Each
+   * one is that of the raised hands of a contest when absent.
+   */
   export interface IContest extends IStroke {
-    elbow: IAutoMovieVector3;
-    ready: IAutoMovieVector3;
-    raised: IAutoMovieVector3;
+    /** Where the elbows point; out, down and a little ahead when absent. */
+    elbow?: IAutoMovieVector3;
+
+    /** The palms before they rise. */
+    ready?: IAutoMovieVector3;
+
+    /** The palms at their highest. */
+    raised?: IAutoMovieVector3;
+    /**
+     * Where the left palm (+Y) and its fingers (+Z) point from the shoulder,
+     * mirrored for the right one. {@link CONTEST_PALM} when absent.
+     */
+    palm?: IAutoMovieMotionFrameTargetProportional.IFacing;
   }
 
-  /** Contest a shot with open palms above the shoulders and both feet planted. */
+  /** An open palm held to the shooter with the fingers up. */
+  export const CONTEST_PALM = {
+    y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 },
+  } as const satisfies IAutoMovieMotionFrameTargetProportional.IFacing;
+
+  /**
+   * Contest a shot with open palms above the head and both feet planted.
+   *
+   * The place of the shot is enough on any body.
+   *
+   * Events: `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax`.
+   *
+   * @param props The place of the shot and any part of the form.
+   * @returns The contest, decisive as the hands are highest.
+   */
   export function highHandContest(props: IContest): IAutoMovieMotionHumanPlay {
+    const { elbow = { x: 0.35, y: -0.25, z: 0.15 } } = props;
+    const { ready: low = COURT_STROKES.highHandContest.ready, raised: high = COURT_STROKES.highHandContest.stroke } = props;
     return stroke("highHandContest", props, SIDES.map((side) =>
       AutoMovieMotionHumanReach.arm({
         side, recourse: [], shape: "flat",
         elbow: {
           type: "pole",
-          target: shoulderMark(side, props.elbow),
+          target: shoulderMark(side, elbow),
         },
         stages: [
-          { type: "goal", goal: raised(side, props.ready), start: "ready" },
-          { type: "goal", goal: raised(side, props.raised), start: "stroke", end: "relax" },
+          { type: "goal", goal: raised(side, low, props.palm), start: "ready" },
+          { type: "goal", goal: raised(side, high, props.palm), start: "stroke", end: "relax" },
         ],
         back: "end",
-      })));
+      })), { relaxed: ["any"] });
   }
 
-  /** Each release names the following recovery of the same hand. */
+  /** The ball, the hand and how often it bounces. */
   export interface IDribble {
     ball: string;
+
+    /** The hand that holds the ball as the action is entered. */
     hand: AutoMovieHumanSide;
+
+    /**
+     * Pushes to the floor.
+     *
+     * @type uint
+     * @minimum 1
+     */
     count: number;
-    period: number;
-    contact: number;
-    palm: IAutoMovieVector3;
-    stroke: number;
+
+    /** Seconds from one push to the next; 0.8 when absent. */
+    period?: number;
+
+    /** Seconds of it that the hand rides the ball; 0.3 when absent. */
+    contact?: number;
+
+    /**
+     * Metres from the ground under the hips, of which Y counts from the height of the hips,
+     * to the palm at its highest. A little outside the shoulder, half a thigh ahead and a
+     * fifth above the hips when absent.
+     */
+    palm?: IAutoMovieVector3;
+
+    /** Metres the hand rides the ball down; a fifth of the hips' height when absent. */
+    stroke?: number;
   }
 
-  /** Ride the descending ball and meet each rebound on the moving base. */
+  /**
+   * Bounce the held ball, ride it down and meet it again on the moving base.
+   *
+   * Events: `push1`, `release1`, `push2` and so on, and `held` as the last bounce comes back.
+   *
+   * @param props The ball, the hand, the count and any part of the form.
+   * @returns The dribble over the stance or the run it is played on.
+   */
   export function dribble(props: IDribble): IAutoMovieMotionHumanPlay {
-    const { hand: side, count, ball, period, contact, palm, stroke } = props;
+    const { hand: side, count, ball, period = 0.8, contact = 0.3, palm, stroke } = props;
+    const out: 1 | -1 = side === "left" ? 1 : -1;
     const pushes = Array.from({ length: count }, (_, index) => index + 1);
-    function ride(lowered: number): Goal {
+    const away = { type: "split", of: period, lead: contact, exact: true, take: "rest" } as const;
+    function ride(down: boolean): Goal {
       return {
         effector: { type: "hand", side, surface: "palm" },
         freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
         target: {
-          type: "offset",
-          of: {
-            type: "proportional", of: { type: "root" },
-            x: { metres: palm.x }, y: { shares: { hipHeight: 1 }, metres: palm.y - lowered },
-            z: { metres: palm.z },
+          type: "proportional", of: { type: "root" },
+          x: palm === undefined ? { shares: { shoulderHalfWidth: 1.15 * out } } : { metres: palm.x },
+          y: {
+            shares: { hipHeight: (palm === undefined ? 1.2 : 1) - (down && stroke === undefined ? 0.2 : 0) },
+            metres: (palm?.y ?? 0) - (down ? stroke ?? 0 : 0),
           },
-          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } },
+          z: palm === undefined ? { shares: { thigh: 0.5 } } : { metres: palm.z },
+          // The palm lies on top of the ball.
+          facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: 1 }, exact: "y" },
         },
         align: "frame", track: "live",
       };
@@ -241,7 +352,7 @@ export namespace AutoMovieMotionHumanCourt {
     return {
       name: "dribble",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "dribble", over: ["base"], chained: true }],
         policy: {
           decisive: "release1",
@@ -250,10 +361,10 @@ export namespace AutoMovieMotionHumanCourt {
       },
       binding: {
         timing: { phases: [
-          { name: "gather", length: period - contact, fixed: true, event: false },
+          { name: "gather", length: away, fixed: true, event: false },
           ...pushes.flatMap((i) => [
             { name: "push" + i, length: contact, fixed: true },
-            { name: "release" + i, length: period - contact, fixed: true },
+            { name: "release" + i, length: away, fixed: true },
           ]),
           { name: "held", length: contact, fixed: true },
         ] },
@@ -262,10 +373,10 @@ export namespace AutoMovieMotionHumanCourt {
             side,
             stages: [
               ...pushes.flatMap((i) => [
-                { type: "goal" as const, goal: ride(0), start: "push" + i },
-                { type: "goal" as const, goal: ride(stroke), start: "release" + i },
+                { type: "goal" as const, goal: ride(false), start: "push" + i },
+                { type: "goal" as const, goal: ride(true), start: "release" + i },
               ]),
-              { type: "goal", goal: ride(0), start: "held" },
+              { type: "goal", goal: ride(false), start: "held" },
             ],
           }),
           AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
@@ -282,20 +393,37 @@ export namespace AutoMovieMotionHumanCourt {
   export interface IGuard {
     opponent: string;
     protect: IAutoMovieMotionFrameTarget;
-    gap: number;
-    bias: number;
-    reactionLag: number;
-    gait: IAutoMovieMotionHumanBase.ITravel["gait"];
-    armSwing: number;
+
+    /** Metres to the attacker; the length of the defender's own arm and hand when absent. */
+    gap?: number;
+
+    /** Metres to the side of the line between them; on the line when absent. */
+    bias?: number;
+
+    /** Seconds the defender answers late; 0.18 when absent. */
+    reactionLag?: number;
+
+    /** The steps; a slow slide when absent. */
+    gait?: IAutoMovieMotionHumanBase.ITravel["gait"];
+
+    /** How far the arms swing, a share of a walk's; 0.5 when absent. */
+    armSwing?: number;
+
+    /** Seconds the defender keeps pace. */
     guarding: number;
-    contest: number;
-    recover: number;
+
+    /** Seconds of the contest after it and of the way back; 0.4 each when absent. */
+    contest?: number;
+    recover?: number;
+
+    /** A hand raised against the ball during the contest; none when absent. */
     hand?: { side: AutoMovieHumanSide; goal: Goal };
   }
 
   /** Pace the opponent and turn the head toward the moving chest. */
   export function guard(props: IGuard): IAutoMovieMotionHumanPlay {
     const attacker: IAutoMovieMotionFrameTarget = { type: "root", entity: props.opponent };
+    const { gap, bias = 0, reactionLag = 0.18, gait = { froude: 0.08 }, armSwing = 0.5, contest = 0.4, recover = 0.4 } = props;
     return {
       name: "guard",
       law: {
@@ -307,8 +435,8 @@ export namespace AutoMovieMotionHumanCourt {
       binding: {
         timing: { phases: [
           { name: "guarding", length: props.guarding, fixed: true, event: false },
-          { name: "contest", length: props.contest, fixed: true, event: false },
-          { name: "recover", length: props.recover, fixed: true, event: false },
+          { name: "contest", length: contest, fixed: true, event: false },
+          { name: "recover", length: recover, fixed: true, event: false },
         ] },
         operands: {
           slide: AutoMovieMotionHumanBase.travel({
@@ -317,17 +445,16 @@ export namespace AutoMovieMotionHumanCourt {
               type: "proportional", axes: "heading", toward: attacker,
               of: {
                 type: "proportional", of: attacker, axes: "heading", toward: props.protect,
-                x: { metres: props.bias }, z: { metres: props.gap },
+                x: { metres: bias }, z: gap === undefined ? { shares: { upperArm: 1, forearm: 1, hand: 1 } } : { metres: gap },
               },
             },
-            track: "pace", delay: props.reactionLag, facing: attacker,
-            armSwing: props.armSwing, gait: props.gait,
+            track: "pace", delay: reactionLag, facing: attacker, armSwing, gait,
           }),
         },
         groups: { contest: [
           AutoMovieMotionHumanLook.at({
             target: { type: "site", entity: props.opponent, site: "sternum" },
-            recruit: "auto", track: "live", delay: props.reactionLag,
+            recruit: "auto", track: "live", delay: reactionLag,
             start: "start", end: "end", fall: 0,
           }),
           ...(props.hand === undefined ? [] : [AutoMovieMotionHumanReach.arm({
@@ -342,13 +469,25 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** A live hand target on each side of a stationary crouch. */
   export interface IBoxOut {
-    hands: Readonly<Record<AutoMovieHumanSide, Goal>>;
+    /** Both hands; those of the stance's own form when absent. */
+    hands?: Readonly<Record<AutoMovieHumanSide, Goal>>;
+
+    /** Where the eyes go; the head is free for another action when absent. */
     at?: IAutoMovieVector3;
-    set: number;
-    hold: number;
-    relax: number;
-    depth: number;
-    pitch: number;
+
+    /**
+     * Seconds to sink, to stay and to rise again. When absent, a box-out takes 0.35, 1 and
+     * 0.35 and a ready stance 0.3, 1 and 0.35. With a `relax` of zero the player stays low.
+     */
+    set?: number;
+    hold?: number;
+    relax?: number;
+
+    /** How far the hips sink, a share of the stature; 0.12 to box out and 0.08 to be ready when absent. */
+    depth?: number;
+
+    /** Degrees the trunk leans forward; 18 to box out and 12 to be ready when absent. */
+    pitch?: number;
     manner?: IAutoMovieMotionManner;
   }
 
@@ -359,21 +498,31 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** Seal space behind the planted player with the authored lateral arm goals. */
   export function boxOut(props: IBoxOut): IAutoMovieMotionHumanPlay {
-    return stance("boxOut", props);
+    return stance("boxOut", props, {
+      ...cuts("ready", ["rebound", "jump", "layup", "stageCatch", "ready", "walk", "run", "guard", "ballSport"]),
+      ...cuts("relax", ["stand"]),
+    });
   }
 
   /** Maintain a crouched entry when no recovery time is requested. */
   export function ready(props: IReady): IAutoMovieMotionHumanPlay {
-    return stance("ready", props);
+    return stance("ready", props, cuts(0, ["any"]));
   }
 
-  /** One jump with authored push, apex and landing. */
+  /** One jump. Each part of its form replaces that of the named skill. */
   export interface IJump {
-    launch: IAutoMovieMotionHumanFlightCourse;
-    depth: number;
-    load: number;
-    gather: number;
-    recover: number;
+    /** The flight; straight up by two fifths of the leg's length when absent. */
+    launch?: IAutoMovieMotionHumanFlightCourse;
+
+    /** Degrees the knees bend for the spring; 48 for a layup and 58 for the other jumps when absent. */
+    depth?: number;
+
+    /** Seconds to sink, to spring and to come to rest after the landing; about 0.15, 0.19 and 0.34 when absent. */
+    load?: number;
+    gather?: number;
+    recover?: number;
+
+    /** Where the eyes go, in the world. */
     at: IAutoMovieVector3;
     manner?: IAutoMovieMotionManner;
   }
@@ -386,46 +535,88 @@ export namespace AutoMovieMotionHumanCourt {
     follow: Goal;
   }
 
-  /** Shares of the same flight before release, through follow and until landing. */
+  /** The held ball, its aim and any part of the form. */
   export interface IJumpShot extends IJump {
+    /** The ball, which one hand holds as the action is entered. That hand shoots and the other one guides. */
     prop: string;
     aim: IAutoMovieMotionHumanCustody.IAim;
-    air: readonly [number, number, number];
-    hands: Readonly<Record<AutoMovieHumanSide, { held: IShotArm; open: IShotArm }>>;
+
+    /** Shares of the flight before the release, through the follow and until the landing; 0.45, 0.25 and 0.3 when absent. */
+    air?: readonly [number, number, number];
+
+    /** Both arms, each for the case that it holds the ball and that it does not; those of the shot's form when absent. */
+    hands?: Readonly<Record<AutoMovieHumanSide, { held: IShotArm; open: IShotArm }>>;
   }
 
   /** A layup can spring off one foot and carry entry velocity through flight. */
   export interface ILayup extends IJumpShot {
+    /** The foot that springs, by custom the one opposite the shooting hand. */
     feet: AutoMovieHumanSide | "both";
   }
 
-  /** Shoot from a two-foot takeoff. */
+  /**
+   * Shoot at the basket from a jump off both feet.
+   *
+   * The holding hand lifts the ball over the forehead, sends it off near the top of the
+   * jump and turns over, while the other hand guides it from its side until it leaves.
+   * Ball, aim and the place to look at are enough on any body and with either hand.
+   *
+   * Events: `gather`, `takeoff`, `release` and `follow`.
+   *
+   * @param props The ball, the aim and any part of the form.
+   * @returns The shot, decisive at the release.
+   */
   export function jumpShot(props: IJumpShot): IAutoMovieMotionHumanPlay {
-    return shoot("jumpShot", props, "both");
+    return shoot("jumpShot", "jumpShot", props, "both");
   }
 
-  /** Lift the ball on the selected takeoff foot. */
+  /**
+   * Lay the ball up from a jump off one foot, with the free arm between it and a defender.
+   *
+   * Events: those of {@link jumpShot}.
+   *
+   * @param props The ball, the aim, the springing foot and any part of the form.
+   * @returns The layup, decisive at the release.
+   */
   export function layup(props: ILayup): IAutoMovieMotionHumanPlay {
-    return shoot("layup", props, props.feet);
+    return shoot("layup", "jump", props, props.feet);
   }
 
-  /** Yield both arms to a live catch or reach toward the named ball positions. */
+  /** When and where the hands take the ball. */
   export interface IRebound extends IJump {
-    grab: number;
-    arms: "yield" | Readonly<Record<AutoMovieHumanSide, { grab: Goal; secure: Goal }>>;
+    /** The share of the flight at which the hands close; 0.48 when absent. */
+    grab?: number;
+
+    /**
+     * Both hands at the grab and once the ball is secured. `yield` leaves the arms to a
+     * catch played over the jump. When absent, the hands rise overhead with room for a
+     * ball between them and pull it under the chin.
+     */
+    arms?: "yield" | Readonly<Record<AutoMovieHumanSide, { grab: Goal; secure: Goal }>>;
   }
 
-  /** Jump to the rebound while keeping the landing on the same trajectory. */
+  /**
+   * Jump for a ball off the board, take it overhead and land with it under the chin.
+   *
+   * Events: `gather`, `takeoff` and `grab`.
+   *
+   * @param props The place of the ball and any part of the form.
+   * @returns The jump, decisive at the grab.
+   */
   export function rebound(props: IRebound): IAutoMovieMotionHumanPlay {
-    const { arms } = props;
-    return jump("rebound", props, "both", "grab", [
-      ["flight", props.grab], ["grab", 1 - props.grab],
+    const { arms, grab = COURT_REBOUND.grab } = props;
+    const places = COURT_REBOUND.hands;
+    const hands = (side: AutoMovieHumanSide): { grab: Goal; secure: Goal } => arms === undefined || arms === "yield"
+      ? { grab: stretchedArm.goal(side, places.grab), secure: stretchedArm.goal(side, places.secure) }
+      : arms[side];
+    return jump("rebound", "rebound", { ...spring(COURT_REBOUND), ...props }, "both", "grab", [
+      ["flight", grab], ["grab", { after: grab }],
     ], arms === "yield" ? [] : SIDES.flatMap((side) => [
       AutoMovieMotionHumanReach.arm({
         side, recourse: [],
         stages: [
-          { type: "goal", goal: arms[side].grab, start: "grab" },
-          { type: "goal", goal: arms[side].secure, start: "touchdown" },
+          { type: "goal", goal: hands(side).grab, start: "grab" },
+          { type: "goal", goal: hands(side).secure, start: "touchdown" },
         ],
       }),
       AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
@@ -435,12 +626,21 @@ export namespace AutoMovieMotionHumanCourt {
 
 function shoot(
   name: "jumpShot" | "layup",
+  family: "jumpShot" | "jump",
   props: AutoMovieMotionHumanCourt.IJumpShot,
   feet: AutoMovieHumanSide | "both",
 ): IAutoMovieMotionHumanPlay {
   const actions: Operand[] = [];
+  const form = COURT_SHOTS[name];
+  const jumped = { ...spring(form), ...props };
+  const { air = form.air, hands } = props;
   for (const side of SIDES) {
-    function arm(key: AutoMovieMotionHumanCourt.IShotArm, touch: boolean): Operand {
+    function arm(key: AutoMovieMotionHumanCourt.IShotArm | undefined, touch: boolean): Operand {
+      if (key === undefined) return AutoMovieMotionHumanReach.arm({
+        side, recourse: [], elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
+        stages: courtShot(form, side, props.prop, touch),
+        ...(jumped.recover === 0 ? {} : { back: "end" }),
+      });
       return AutoMovieMotionHumanReach.arm({
         side, recourse: [],
         stages: [
@@ -449,35 +649,43 @@ function shoot(
           { type: "goal", goal: key.release, start: "release", ...(touch ? { touch: true as const } : {}) },
           { type: "goal", goal: key.follow, start: "follow" },
         ],
-        ...(props.recover === 0 ? {} : { back: "end" }),
+        ...(jumped.recover === 0 ? {} : { back: "end" }),
       });
     }
     actions.push(
-      {
-        type: "holdsProp", side, prop: props.prop,
-        operation: arm(props.hands[side].held, true), otherwise: arm(props.hands[side].open, false),
-      },
-      {
-        type: "holdsProp", side, prop: props.prop,
+      AutoMovieMotionHumanCustody.holdsProp({
+        side, prop: props.prop,
+        operation: arm(hands?.[side].held, true), otherwise: arm(hands?.[side].open, false),
+      }),
+      AutoMovieMotionHumanCustody.holdsProp({
+        side, prop: props.prop,
         operation: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "release" }),
         otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
-      },
+      }),
     );
   }
   actions.push(AutoMovieMotionHumanCustody.prepareLaunch({
     prop: props.prop, sides: SIDES, holding: true, time: "release", aim: props.aim,
   }));
-  return jump(name, props, feet, "release", [
-    ["flight", props.air[0]], ["release", props.air[1]], ["follow", props.air[2]],
+  return jump(name, family, jumped, feet, "release", [
+    ["flight", air[0]], ["release", air[1]], ["follow", air[2]],
   ], actions, false);
+}
+
+/** The parts of a jump that a form decides, straight up by a share of the leg's length. */
+type Spring = Required<Pick<AutoMovieMotionHumanCourt.IJump, "launch" | "depth" | "load" | "gather" | "recover">>;
+
+function spring(form: { depth: number; seconds: { load: number; gather: number; recover: number } }): Spring {
+  return { launch: { type: "course", apex: { type: "leg-length", share: 0.4 } }, depth: form.depth, ...form.seconds };
 }
 
 function jump(
   name: "jumpShot" | "layup" | "rebound",
-  props: AutoMovieMotionHumanCourt.IJump,
+  family: "jumpShot" | "jump" | "rebound",
+  props: AutoMovieMotionHumanCourt.IJump & Spring,
   feet: AutoMovieHumanSide | "both",
   decisive: "release" | "grab",
-  air: readonly (readonly [string, number])[],
+  air: readonly (readonly [string, number | { after: number }])[],
   actions: readonly Operand[],
   yields: boolean,
 ): IAutoMovieMotionHumanPlay {
@@ -485,6 +693,7 @@ function jump(
   const flight = AutoMovieMotionHumanFlight.arc({
     start: "flight", end: "touchdown", launch, landing: "feet",
   });
+  const whole = { type: "operation", operation: flight } as const;
   return {
     name,
     law: {
@@ -495,7 +704,7 @@ function jump(
         { type: "inputs", name: "arms", over: ["base", "body"], chained: true },
       ],
       policy: {
-        family: name === "layup" ? "jump" : name, decisive,
+        family, decisive,
         ...(recover === 0 ? {} : {
           interrupts: cuts("touchdown", [
             "stand", "walk", "run", "ballSport", "chestPass", "dribble", "guard", "ready",
@@ -512,7 +721,12 @@ function jump(
           { name: "gather", length: gather },
           ...air.map(([phase, share]): IAutoMovieMotionHumanPhases.IPhase => ({
             name: phase, fixed: true, event: phase !== "flight",
-            length: { type: "part", of: { type: "operation", operation: flight }, share },
+            length: typeof share === "number"
+              ? { type: "part", of: whole, share }
+              : {
+                  type: "split", of: whole, exact: true, take: "rest",
+                  lead: { type: "part", of: whole, share: share.after },
+                },
           })),
           { name: "touchdown", length: recover, event: false },
         ],
@@ -534,8 +748,14 @@ function jump(
   };
 }
 
-function stance(name: "boxOut" | "ready", props: AutoMovieMotionHumanCourt.IReady): IAutoMovieMotionHumanPlay {
-  const { set, hold, relax, depth, pitch, hands, opponent, at, manner } = props;
+function stance(
+  name: "boxOut" | "ready",
+  props: AutoMovieMotionHumanCourt.IReady,
+  interrupts: Record<string, IAutoMovieMotionHumanInterruptRow[]>,
+): IAutoMovieMotionHumanPlay {
+  const form = COURT_STANCES[name];
+  const { depth = form.depth, pitch = form.pitch, hands, opponent, at, manner } = props;
+  const { set = form.seconds.set, hold = form.seconds.hold, relax = form.seconds.relax } = props;
   const gaze: Operand[] = opponent !== undefined
     ? [watch({ type: "site", entity: opponent, site: "sternum" }, "live")]
     : at === undefined ? [] : [watch(world(at))];
@@ -543,15 +763,12 @@ function stance(name: "boxOut" | "ready", props: AutoMovieMotionHumanCourt.IRead
     name,
     law: {
       type: "human", timing: { type: "input" },
-      base: { type: "enteredStanding", props: {} },
+      base: AutoMovieMotionHumanBase.enteredStanding(),
       parts: [{ type: "inputs", name: "stance", over: ["base"], chained: true }],
       policy: {
         family: name, decisive: "ready",
         ...(gaze.length === 0 ? { yields: ["head"] as const } : {}),
-        interrupts: name === "ready" ? cuts(0, ["any"]) : {
-          ...cuts("ready", ["rebound", "jump", "layup", "stageCatch", "ready", "walk", "run", "guard", "ballSport"]),
-          ...cuts("relax", ["stand"]),
-        },
+        interrupts,
       },
     },
     binding: {
@@ -569,7 +786,7 @@ function stance(name: "boxOut" | "ready", props: AutoMovieMotionHumanCourt.IRead
         ...gaze,
         ...SIDES.map((side) => AutoMovieMotionHumanReach.arm({
           side, shape: "flat", recourse: [],
-          stages: [{ type: "goal", goal: hands[side], start: "ready", end: relax === 0 ? "end" : "relax" }],
+          stages: [{ type: "goal", goal: hands?.[side] ?? stretchedArm.goal(side, form.hand), start: "ready", end: relax === 0 ? "end" : "relax" }],
           ...(relax === 0 ? {} : { back: "end" }),
         })),
       ] },
@@ -581,20 +798,31 @@ function stroke(
   name: "chestPass" | "highHandContest",
   props: AutoMovieMotionHumanCourt.IStroke,
   arms: readonly Operand[],
-  moving?: boolean,
+  { relaxed, names, moving }: {
+    /** The actions that may take over once the arms relax. */
+    relaxed: readonly string[];
+
+    /** Other names of the stroke's instants. */
+    names?: Record<string, string>;
+
+    /** Whether a locomotion carrier supplies the support. */
+    moving?: boolean;
+  },
 ): IAutoMovieMotionHumanPlay {
-  const { prepare, attack, follow, hold, relax, depth, pitch, at, manner } = props;
+  const form = COURT_STROKES[name];
+  const { depth = form.depth, pitch = form.pitch, at, manner } = props;
+  const { prepare, attack, follow, hold, relax } = { ...form.seconds, ...props };
   return {
     name,
     law: {
       type: "human", timing: { type: "input" },
-      base: { type: "enteredStanding", props: {} },
+      base: AutoMovieMotionHumanBase.enteredStanding(),
       parts: [{ type: "inputs", name: "stroke", over: ["base"], chained: true }],
       policy: {
         decisive: "stroke",
         interrupts: {
           ...cuts("stroke", ["stageCatch"]),
-          ...cuts("relax", name === "chestPass" ? ["stand", "ballSport", "walk"] : ["any"]),
+          ...cuts("relax", relaxed),
         },
       },
     },
@@ -608,7 +836,7 @@ function stroke(
           { name: "strokeEnd", length: hold, still: true },
           { name: "relax", length: relax },
         ],
-        ...(name === "chestPass" ? { names: { stroke: "release" } } : {}),
+        ...(names === undefined ? {} : { names }),
         ...(manner === undefined ? {} : { manner }),
       },
       groups: { stroke: [
@@ -654,39 +882,42 @@ function shoulderMark(
   };
 }
 
-function raised(side: AutoMovieHumanSide, mark: IAutoMovieVector3): Goal {
+function raised(
+  side: AutoMovieHumanSide,
+  mark: IAutoMovieVector3,
+  palm: IAutoMovieMotionFrameTargetProportional.IFacing = AutoMovieMotionHumanCourt.CONTEST_PALM,
+): Goal {
   return {
     effector: { type: "hand", side },
     target: {
       ...shoulderMark(side, mark),
-      facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
+      facing: mirrorFacing(side, palm),
     },
     track: "live",
   };
 }
 
-function palm(side: AutoMovieHumanSide, key: IAutoMovieVector3, ball: string, held: boolean): Goal {
+function palm(
+  side: AutoMovieHumanSide,
+  key: IAutoMovieVector3,
+  facing: IAutoMovieMotionFrameTargetProportional.IFacing,
+  ball: string,
+  held: boolean,
+): Goal {
   const outward = side === "left" ? 1 : -1;
   const pose: IAutoMovieMotionFrameTarget = {
-    type: "offset",
+    type: "proportional",
     of: {
-      type: "proportional",
-      of: {
-        type: "between", axes: "root",
-        a: { type: "place", name: "shoulder", side: "left" },
-        b: { type: "place", name: "shoulder", side: "right" },
-      },
-      x: {
-        ...armLengths(key.x * outward),
-        ...(held ? {} : { radii: { [ball]: outward } }),
-      },
-      y: armLengths(key.y), z: armLengths(key.z),
+      type: "between", axes: "root",
+      a: { type: "place", name: "shoulder", side: "left" },
+      b: { type: "place", name: "shoulder", side: "right" },
     },
-    transform: {
-      position: { x: 0, y: 0, z: 0 },
-      // Quarter-turn local +Y toward the ball on each side.
-      rotation: { x: 0, y: 0, z: outward * Math.SQRT1_2, w: Math.SQRT1_2 },
+    x: {
+      ...armLengths(key.x * outward),
+      ...(held ? {} : { radii: { [ball]: outward } }),
     },
+    y: armLengths(key.y), z: armLengths(key.z),
+    facing,
   };
   return {
     effector: { type: "hand", side },

@@ -3,21 +3,24 @@ import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionJoin,
-  IAutoMovieConstructionPortCurve,
-  IAutoMovieConstructionSharedLoop,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSharedCurve,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidSharedCurve } from "../../geometry/solid/AutoMovieGeometrySolidSharedCurve";
 
 import { createConstructionWidths } from "./createConstructionWidths";
-import { readConstructionSeed } from "./readConstructionSeed";
+import type {
+  IAutoMovieConstructionSharedLoop,
+} from "../../geometry/construction/IAutoMovieConstructionSharedLoop";
+import type {
+  IAutoMovieConstructionPortCurve,
+} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSharedCurve } from "../../geometry/solid/IAutoMovieSolidSharedCurve";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -29,7 +32,7 @@ export function createConstructionSharedLoop(
   host: IAutoMovieSolidAtlas,
   face: number,
 ): IAutoMovieConstructionSharedLoop.IResult {
-  const seed = readConstructionSeed(node.seed);
+  const seed = node.seed;
   const loop: IAutoMovieConstructionJoin["loop"] = node.loop;
   if (loop === undefined)
     return refuse("shared loop", "the join declares no loop", "$input.loop", loop);
@@ -66,7 +69,7 @@ export function createConstructionSharedLoop(
   const made: IAutoMovieSolidSharedCurve.IResult =
     AutoMovieGeometrySolidSharedCurve.create({
       part,
-      host,
+      host: { type: "atlas", atlas: host },
       face,
       loop: curve.value.at,
       count: node.count,

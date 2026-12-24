@@ -1,7 +1,13 @@
 import type { AutoMovieMotionHumanActionKey } from "../action/AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanInterruptRow } from "../templates/interaction/IAutoMovieMotionHumanInterruptRow";
 
-/** Contracts of a law's declared cuts (`AutoMovieMotionHumanCut`). */
+/**
+ * Contracts of a law's declared cuts (`AutoMovieMotionHumanCut`).
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export namespace IAutoMovieMotionHumanCut {
   /**
    * One declared cut: the action it leads into (or `any`), and the interrupt
@@ -33,7 +39,8 @@ export namespace IAutoMovieMotionHumanCut {
 
     /**
      * The blend: seconds (0 or more), or a named blend the scene gives its
-     * seconds to; whatever the successor accepts when absent.
+     * seconds to; what the successor's rule states when absent. A cut before
+     * the end of the action that neither rule gives seconds is refused.
      */
     blend?: number | Blend;
   }

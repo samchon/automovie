@@ -23,4 +23,8 @@ export interface IDrawBeautyPlateProps {
    * Drawn raster height in pixels.
    */
   height: number;
+  /**
+   * Drawn pixels per side of an output pixel; one when absent.
+   */
+  supersample?: number;
 }

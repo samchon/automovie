@@ -1,11 +1,9 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentLightSet, IAutoMovieFlameCue, IAutoMovieMaterial,
-  IAutoMoviePracticalSurfaceTrack, IAutoMovieSurfaceGraphicTrack,
+  IAutoMovieCompilerEnvironment, IAutoMovieMaterial, IAutoMoviePracticalSurfaceTrack, IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { flameFindings } from "../lighting/flameFindings";
 import { practicalMaterials } from "./practicalMaterials";
 import { surfaceGraphics } from "./surfaceGraphics";
 
@@ -39,6 +37,17 @@ test("material and graphic keys share shot-local limits in arbitrary read order"
   }
 });
 
+test("tracks on different slots of one part run side by side", (): void => {
+  const both: ReturnType<typeof practicalMaterials> = practicalMaterials(
+    { practicalSurfaces: [{ ...material, slot: 0 }, { ...material, slot: 2 }] }, draws, 1);
+  assert.ok(both.success);
+  assert.deepEqual(both.value(0).map(({ slot }): unknown => slot), [0, 2]);
+  for (const slot of [undefined, 2])
+    assert.equal(practicalMaterials(
+      { practicalSurfaces: [{ ...material, slot: 2 }, { ...material, ...(slot === undefined ? {} : { slot }) }] },
+      draws, 1).success, false);
+});
+
 test("rejects missing and ambiguous bindings and out-of-range keys", (): void => {
   assert.equal(practicalMaterials({ practicalSurfaces: [material] }, [], 1).success, false);
   assert.equal(practicalMaterials({ practicalSurfaces: [material, material] }, draws, 1).success, false);
@@ -46,55 +55,4 @@ test("rejects missing and ambiguous bindings and out-of-range keys", (): void =>
   assert.equal(surfaceGraphics({ surfaceGraphics: [graphic] }, [], 1).success, false);
   assert.equal(surfaceGraphics({ surfaceGraphics: [graphic, graphic] }, draws, 1).success, false);
   assert.equal(surfaceGraphics({ surfaceGraphics: [graphic] }, draws, 0.5).success, false);
-});
-
-const cue: IAutoMovieFlameCue = {
-  id: "cue", node: "reader", emitter: "face", seed: 1, size: { kind: "ember", radius: 0.01 },
-};
-const emission: IAutoMovieFlameCue.IEmission = {
-  luminance: 100, color: { r: 1, g: 0, b: 0, a: null, hex: "#ff0000" },
-};
-
-test("refuses each unsupported flame law even when the emitter and emission resolve", (): void => {
-  const findings: ReturnType<typeof flameFindings> = flameFindings([
-    { ...cue, emission }, { ...cue, id: "wick", emission, size: { kind: "small", height: 0.03, radius: 0.005 } },
-    { ...cue, id: "fire", emission, size: { kind: "open", heatRelease: 32, diameter: 0.5 } },
-  ], draws, null, 1);
-  assert.deepEqual(findings.map((error) => [error.producer, error.kind, error.segments]), [
-    ["film.flame", "service", ["flames", 0]], ["film.flame", "service", ["flames", 1]],
-    ["film.flame", "service", ["flames", 2]],
-  ]);
-});
-
-test("locates independent cue faults before requesting a flame law", (): void => {
-  const findings: ReturnType<typeof flameFindings> = flameFindings([
-    { ...cue, emitter: "fire" },
-    { ...cue, node: "absent", seed: -1, emission, size: { kind: "small", height: 0, radius: -1 },
-      on: { start: 0.5, end: 1.5 } },
-  ], draws, null, 1);
-  assert.deepEqual(findings.map((error) => error.segments), [
-    ["flames", 0, "emitter"], ["flames", 0, "emission"],
-    ["flames", 1, "id"], ["flames", 1, "node"], ["flames", 1, "seed"],
-    ["flames", 1, "size", "height"], ["flames", 1, "size", "radius"], ["flames", 1, "on"],
-  ]);
-});
-
-test("a selected practical must match the emitter and cannot supply flicker from its rest value", (): void => {
-  const frame = draws[0]!.model.affordances![0]!.frame;
-  const lamp: IAutoMovieEnvironmentLightSet.IEmitter = {
-    light: { type: "point", id: "lamp", intensity: 2, range: 3, color: emission.color, transform: frame },
-    practical: {
-      entryId: cue.node, partId: "screen", materialId: "dark", affordanceId: cue.emitter,
-      frame: { position: frame.translation, rotation: frame.rotation },
-    },
-    channels: [],
-  };
-  const findings: ReturnType<typeof flameFindings> = flameFindings([
-    { ...cue, light: "lamp" }, { ...cue, id: "duplicate", light: "lamp", emission },
-    { ...cue, id: "missing", light: "other" },
-  ], draws, { lights: [lamp], image: null }, 1);
-  assert.deepEqual(findings.map((error) => [error.kind, error.segments]), [
-    ["service", ["flames", 0]], ["presentation", ["flames", 1, "light"]],
-    ["presentation", ["flames", 1, "emission"]], ["presentation", ["flames", 2, "light"]],
-  ]);
 });

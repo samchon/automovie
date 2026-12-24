@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { POUR_VESSEL_BUILDS } from "../../../internal/container-geometry/POUR_VESSEL_BUILDS";
+import { POUR_VESSEL_MODELS } from "../../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
 
 /** A ceramic serving cup or pouring pitcher. */
@@ -15,12 +17,13 @@ export namespace AutoMovieArchetypePourVessel {
    *
    * The pitcher has a tapered open body with a spout opposite its handle, a
    * layout documented on Chesapeake Pottery's tankard pitcher at The Met
-   * (https://www.metmuseum.org/art/collection/search/768777). The wall, floor
-   * and loop thicknesses are modelled, and the motion author supplies liquid
-   * separately.
+   * (https://www.metmuseum.org/art/collection/search/768777). The motion author
+   * supplies liquid separately.
    *
-   * @param params Vessel kind, scene id and any fixed dimensions.
-   * @param seed Draws remaining dimensions. Omit it to use the band midpoints.
+   * @param params Vessel kind, scene id, the read model or its author's own
+   *   sizes.
+   * @param seed Draws one of {@link MODELS} whole when `params` names none.
+   *   Without a seed an open choice is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -48,7 +51,68 @@ export namespace AutoMovieArchetypePourVessel {
   /** Rim height and diameter in metres, and empty mass in kilograms. */
   export type Dimension = "height" | "diameter" | "mass";
 
-  /** Select a serving vessel and optionally fix its size and empty mass. */
+  /** The read vessels of each kind. */
+  export interface IKindModels {
+    /** BHS tabletop's stackable cup and its coffee cup. */
+    cup: "smartStackable" | "smartCoffee";
+
+    /** La Poterie de Taizé's Cruche 08 and Form & Refine's Alcoa pitcher. */
+    pitcher: "taizeCruche" | "alcoa";
+  }
+
+  /** A read vessel, whose height, diameter and mass belong together. */
+  export type Model = IKindModels[Kind];
+
+  /** The published sizes and mass of each read vessel. */
+  export const MODELS: Readonly<{
+    [K in Kind]: Readonly<
+      Record<
+        IKindModels[K],
+        { readonly fixed: Readonly<Record<Dimension, number>> }
+      >
+    >;
+  }> = POUR_VESSEL_MODELS;
+
+  /** How a vessel is made, metres unless stated. */
+  export interface IBuild {
+    /** Thickness of the wall. */
+    wall: number;
+
+    /** Thickness of the floor. */
+    floor: number;
+
+    /** The base's diameter as a share of the rim's. */
+    base: number;
+
+    /** Radius of the handle's bar. */
+    bar: number;
+
+    /** Clear height of the loop, level with the middle of the vessel. */
+    loop: number;
+
+    /** Clear depth of the loop behind the rim. */
+    opening: number;
+
+    /** The spout at `+Z`; a cup has none. */
+    spout: ISpout;
+  }
+
+  /** How the rim is drawn out into a spout. */
+  export interface ISpout {
+    /** How far the tip stands out, as a share of the rim's radius. */
+    reach: number;
+
+    /** How far the rim beside the tip stands out, as a share of the reach. */
+    shoulder: number;
+  }
+
+  /** The build of each kind. */
+  export type IBuilds = Record<Kind, IBuild>;
+
+  /** The builds of vessels whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = POUR_VESSEL_BUILDS;
+
+  /** Select a serving vessel and optionally fix its size, mass and build. */
   export interface IParams {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -56,8 +120,25 @@ export namespace AutoMovieArchetypePourVessel {
     /** Which silhouette to construct. */
     kind: Kind;
 
-    /** Unique scene id; `pourVessel` when absent. */
+    /** Unique scene id; the vessel's name when absent. */
     id?: string;
+
+    /**
+     * Whose sizes these are. `published` takes a read vessel whole. A `specimen`
+     * states its own height, diameter and mass.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
+    /**
+     * The read vessel, one of its kind's {@link MODELS}. Absent, the seed draws
+     * one that agrees with every measurement stated here. A specimen has none.
+     */
+    model?: Model;
+
+    /** What the vessel is made to, over {@link BUILDS}. */
+    build?: Partial<IBuild>;
 
     /** Vertical distance in metres from the base to the rim. */
     height?: number;

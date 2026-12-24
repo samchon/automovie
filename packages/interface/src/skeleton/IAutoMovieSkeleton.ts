@@ -1,6 +1,9 @@
 import type { IAutoMovieBone } from "./IAutoMovieBone";
 import type { IAutoMovieHelperBone } from "./IAutoMovieHelperBone";
 import type { IAutoMovieHelperDriver } from "./IAutoMovieHelperDriver";
+import type { IAutoMovieHelperFloor } from "./IAutoMovieHelperFloor";
+import type { IAutoMovieJointFollow } from "./IAutoMovieJointFollow";
+import type { IAutoMovieJointSumLimit } from "./IAutoMovieJointSumLimit";
 
 /**
  * A normalized humanoid skeleton: the rig a pose or motion targets.
@@ -12,6 +15,10 @@ import type { IAutoMovieHelperDriver } from "./IAutoMovieHelperDriver";
  *
  * Generated rigs and admitted glTF, GLB or VRM imports share this shape. The
  * ingest suffix gate admits those containers; no FBX path exists.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieSkeleton {
   /** Stable id so poses, motions, and scene nodes can cite this rig. */
@@ -27,6 +34,19 @@ export interface IAutoMovieSkeleton {
   bones: IAutoMovieBone[];
 
   /**
+   * Limits that several joints share. Omitted, the humanoid defaults hold, as
+   * for a bone without a constraint of its own; an empty list sets none.
+   */
+  sumLimits?: IAutoMovieJointSumLimit[];
+
+  /**
+   * Joints that turn along when the segment they carry is raised. Omitted, the
+   * humanoid defaults hold; an empty list sets none. A pose is completed with
+   * them where a caller asks for it, before it is clamped or judged.
+   */
+  follows?: IAutoMovieJointFollow[];
+
+  /**
    * Helper joints a pose moves beyond the humanoid bones, such as tongue
    * segments and eyelids, each after the helper it rides. Omitted, none.
    */
@@ -38,4 +58,10 @@ export interface IAutoMovieSkeleton {
    * Omitted, none.
    */
   drivers?: IAutoMovieHelperDriver[];
+
+  /**
+   * Floors that helpers rest on and never pass, each naming only helpers in
+   * `helpers`. Omitted, none.
+   */
+  floors?: IAutoMovieHelperFloor[];
 }

@@ -1,31 +1,34 @@
-/**
- * The options `automovie check` admits, written `--<name>`, as `parseArgs`
- * reads them; the command takes no other. Every text option is read as a
- * list so `readCheckOptions` can refuse a repeated single-value option.
- */
-export const CHECK_OPTIONS: {
-  readonly module: ITextListOption;
-  readonly subject: ITextListOption;
-  readonly only: ITextListOption;
-  readonly require: ITextListOption;
-  readonly run: ISwitchOption;
-  readonly json: ISwitchOption;
-} = {
-  module: { type: "string", multiple: true },
-  subject: { type: "string", multiple: true },
-  only: { type: "string", multiple: true },
-  require: { type: "string", multiple: true },
-  run: { type: "boolean" },
-  json: { type: "boolean" },
-};
+import type { IHostOption } from "../../command/IHostOption";
+import { DEFAULT_LAYOUT } from "../layout/DEFAULT_LAYOUT";
 
-/** A text option that may repeat. */
-interface ITextListOption {
-  readonly type: "string";
-  readonly multiple: true;
-}
-
-/** A switch. */
-interface ISwitchOption {
-  readonly type: "boolean";
-}
+/** The options `automovie check` takes. */
+export const CHECK_OPTIONS: readonly IHostOption[] = [
+  {
+    name: "module",
+    value: "<file>",
+    text: `Module whose default export lists the check targets. Omit it for automovie.layout.checks in package.json, else ${DEFAULT_LAYOUT.checks}.`,
+  },
+  {
+    name: "subject",
+    value: "<id>",
+    text: "A target the module defines. Needed when it defines more than one.",
+    repeats: true,
+  },
+  {
+    name: "only",
+    value: "<check>",
+    text: "Limit the selection to the named check.",
+    repeats: true,
+  },
+  {
+    name: "run",
+    value: null,
+    text: "Execute the selected measurements and validations and refresh configured captures. Without it, check reads the evidence already recorded.",
+  },
+  {
+    name: "require",
+    value: "<stage>",
+    text: "Gate a stage: also evaluate every check the stage requires of each selected target, and exit 1 unless all passed. --only limits what runs, not the gate.",
+  },
+  { name: "json", value: null, text: "Print the report as JSON." },
+];

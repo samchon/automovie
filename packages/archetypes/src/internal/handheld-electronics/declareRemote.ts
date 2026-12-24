@@ -1,37 +1,114 @@
-import type {
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { circleOutline } from "../device-parts/circleOutline";
+import { extrudedPart } from "../device-parts/extrudedPart";
+import { placeAt } from "../device-parts/placeAt";
+import { roundPart } from "../device-parts/roundPart";
 import { declareDeviceGrips } from "./declareDeviceGrips";
-import { declareDeviceSlab } from "./declareDeviceSlab";
+import { deviceOutline } from "./deviceOutline";
+
+type Dimension = AutoMovieArchetypeDevice.Dimension;
+
+/** A cap's radius in its opening's, clear of the opening's flat sides. */
+const CAP = 0.94;
 
 /**
- * A slab with one button three quarters up its front. The button has no stated
- * travel.
+ * A case with a front plate whose round keys press into it: one large button and
+ * a block of smaller keys under it, all flush with the front.
  */
 export function declareRemote(
-  header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>, "type" | "id" | "location" | "draw">,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRemote.Affordance,
-  AutoMovieArchetypeDevice.Dimension
-> {
+  header: Pick<
+    IAutoMovieModelDeclaration<string, Dimension>,
+    "type" | "id" | "location" | "draw"
+  >,
+  build: AutoMovieArchetypeRemote.IBuild,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeRemote.Affordance, Dimension> {
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const thickness = quantity<Dimension>("thickness");
+  const { button, keys } = build;
+  const face = scaled(0.5, thickness);
+  const middle = scaled(0.5, height);
+  const travel = scaled(build.travel, thickness);
+  const plate = scaled(build.face, thickness);
+  // Room for the stroke is left between a cap and the case behind it.
+  const cap = difference(plate, scaled(1.5, travel));
+  const round = [
+    { id: "button" as const, x: 0, y: button.y, diameter: button.diameter, color: "#8d9299" },
+    ...Array.from({ length: keys.columns * keys.rows }, (_, index) => ({
+      id: `key${index}` as const,
+      x: ((index % keys.columns) - (keys.columns - 1) / 2) * keys.across,
+      y: keys.y - Math.floor(index / keys.columns) * keys.down,
+      diameter: keys.diameter,
+      color: "#5d6269",
+    })),
+  ];
   return {
-    ...declareDeviceSlab(header, "remote control"),
-    joints: [
-      {
-        id: "button",
-        kind: "button",
-        at: {
-          part: "body",
-          align: { y: "min", z: "max" },
-          offset: { y: { operator: "*", left: 0.75, right: { dimension: "height" } } },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        carries: [],
-      },
+    ...header,
+    name: "remote control",
+    parts: [
+      extrudedPart(
+        "body",
+        deviceOutline(build.corner),
+        scaled(1 - build.face, thickness),
+        "#2c2f33",
+      ),
+      extrudedPart(
+        "facePlate",
+        deviceOutline(build.corner),
+        plate,
+        "#24262a",
+        round.map(({ x, y, diameter }) =>
+          circleOutline(scaled(diameter / 2, width), {
+            x: scaled(x, width),
+            y: scaled(y - 0.5, height),
+          }),
+        ),
+      ),
+      ...round.map(({ id, diameter, color }) =>
+        roundPart<Dimension>(
+          `${id}Cap`,
+          scaled((CAP * diameter) / 2, width),
+          cap,
+          color,
+        ),
+      ),
     ],
-    sites: declareDeviceGrips(),
+    connections: [
+      placeAt("body", { y: middle, z: scaled(-0.5, plate) }),
+      placeAt("facePlate", { y: middle, z: difference(face, scaled(0.5, plate)) }),
+      ...round.map(({ id, x, y }) =>
+        placeAt<Dimension>(
+          `${id}Cap`,
+          { x: scaled(x, width), y: scaled(y, height), z: face },
+          { y: "max" },
+          { x: 90 },
+        ),
+      ),
+    ],
+    joints: round.map(({ id }) => ({
+      id,
+      kind: "button" as const,
+      at: {
+        part: `${id}Cap`,
+        align: { y: "max" as const },
+        axes: "model" as const,
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      travel,
+      carries: [`${id}Cap`],
+      rides: null,
+    })),
+    sites: declareDeviceGrips(build.hold),
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

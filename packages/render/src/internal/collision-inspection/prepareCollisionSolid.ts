@@ -20,6 +20,7 @@ import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { closedDeepest } from "./closedDeepest";
 import { closedDistance } from "./closedDistance";
 import { convexDeepest } from "./convexDeepest";
+import { tolerance } from "./tolerance";
 
 /**
  * Prepare the solid a collision part tests points against, or the reason it has
@@ -45,7 +46,7 @@ export function prepareCollisionSolid(
           separation: distance(point, point),
         }),
         deepest: (a: THREE.Vector3, b: THREE.Vector3, limit: number) =>
-          convexDeepest(distance, a, b, limit),
+          convexDeepest(distance, a, b, limit, tolerance(0, a, b)),
       },
     };
   }
@@ -85,7 +86,7 @@ export function prepareCollisionSolid(
         budget: ICollisionWitnessBudget,
         outsideHint?: boolean,
       ): IEdgeQueryResult =>
-        closedDeepest(native, a, b, -limit, budget, outsideHint),
+        closedDeepest(native, a, b, Math.abs(limit), budget, outsideHint),
     },
   };
 }

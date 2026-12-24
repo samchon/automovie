@@ -7,6 +7,9 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  *
  * It states no angle for a depth: where the blade is covered, meets the water or
  * clears it follows from these points and belongs to the stroke.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export interface IAutoMovieVehicleOar<Link extends string = string> {
   /**

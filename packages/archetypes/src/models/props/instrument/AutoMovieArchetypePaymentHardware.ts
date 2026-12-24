@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { createPaymentHardwareArchetype } from "../../../internal/payment-hardware/createPaymentHardwareArchetype";
+import { PAYMENT_BUILD } from "../../../internal/payment-hardware/PAYMENT_BUILD";
 import { PAYMENT_UNITS } from "../../../internal/payment-hardware/PAYMENT_UNITS";
 
 /** Declares the card and the terminal of a payment at a counter. */
@@ -75,7 +76,72 @@ export namespace AutoMovieArchetypePaymentHardware {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /**
+   * How a card and a terminal are made. A card reads the first four and a
+   * terminal the others.
+   */
+  export interface IBuild {
+    /** A laminate on either face, of the card's thickness. */
+    film: number;
+
+    /** The round of a corner, of the card's height. */
+    corner: number;
+
+    /** The chip on the face, its `y` toward the user. */
+    chip: IPatch;
+
+    /** The magnetic stripe on the underside, its `y` toward the user. */
+    stripe: IPatch;
+
+    /** The housing under the chip slot, of the height. */
+    base: number;
+
+    /** The chip slot's opening, of the height. */
+    chipGap: number;
+
+    /** The deck and the paper cover across, of the width, from the left. */
+    deck: number;
+
+    /** The swipe slot's opening, of the width; the rail takes the rest. */
+    swipeGap: number;
+
+    /** The rail over the chip slot, of the height. */
+    rail: number;
+
+    /** The paper cover's depth, of the whole. */
+    cover: number;
+
+    /** The receipt slot's opening, of the depth; the deck takes the rest. */
+    paperGap: number;
+
+    /** The screen on the deck, its `y` away from the user, of width and depth. */
+    screen: IPatch;
+
+    /** How far a key stands over the deck, in key travels. */
+    keyHeight: number;
+
+    /** The least room between two keys, of a key's size. */
+    keyGap: number;
+
+    /** The keypad's plate beyond its outer keys, of a key's size. */
+    keypadRim: number;
+  }
+
+  /** A rectangle on a face: its middle and sizes in shares of that face. */
+  export interface IPatch {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = PAYMENT_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -86,13 +152,16 @@ export namespace AutoMovieArchetypePaymentHardware {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { paymentCard: {}, cardTerminal: {} };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /**
+   * One size of each kind, in metres and kilograms. The card's three sizes are
+   * those ISO/IEC 7810 gives an ID-1 card
+   * (https://www.iso.org/standard/31432.html); the rest is authored, not
+   * measured.
+   */
+  export const REFERENCE = {
     paymentCard: {
       width: 0.0856,
-      height: 0.054,
+      height: 0.05398,
       thickness: 0.00076,
       mass: 0.005,
     },
@@ -106,5 +175,7 @@ export namespace AutoMovieArchetypePaymentHardware {
       slotWidth: 0.062,
       mass: 0.35,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

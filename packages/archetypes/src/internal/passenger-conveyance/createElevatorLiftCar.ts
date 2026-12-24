@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeElevator } from "../../models/architecture/build
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
+import { declareElevatorPanel } from "./declareElevatorPanel";
 
 /**
  * The car that a lift carries between its landings: the stock car without the call
@@ -14,17 +15,24 @@ import { declareElevatorLeaves } from "./declareElevatorLeaves";
 export function createElevatorLiftCar(
   params: AutoMovieArchetypeElevator.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeElevator.Dimension>,
-): IAutoMovieModelDeclaration<"entrance" | "floor" | "sill" | "leftDoor" | "rightDoor", AutoMovieArchetypeElevator.Dimension> {
+): IAutoMovieModelDeclaration<
+  "entrance" | "floor" | "sill" | "leftDoor" | "rightDoor" | AutoMovieArchetypeElevator.FloorButton,
+  AutoMovieArchetypeElevator.Dimension
+> {
   const cab = declareElevatorCab(params.wall);
   const leaves = declareElevatorLeaves(params.leaf, { side: "min", z: 0 });
+  const boxes = declareBoxes<AutoMovieArchetypeElevator.Dimension>([...cab.rows, ...leaves.rows]);
+  const panel = params.panel === undefined ? undefined : declareElevatorPanel(params.panel);
   return {
     type: "model",
     location: params.location,
     id: "car",
     name: "lift car",
     draw,
-    ...declareBoxes<AutoMovieArchetypeElevator.Dimension>([...cab.rows, ...leaves.rows]),
+    parts: [...boxes.parts, ...(panel?.parts ?? [])],
+    connections: [...boxes.connections, ...(panel?.connections ?? [])],
     joints: leaves.joints,
+    ...(panel === undefined ? {} : { repeats: panel.repeats }),
     sites: [
       ...cab.sites,
       {

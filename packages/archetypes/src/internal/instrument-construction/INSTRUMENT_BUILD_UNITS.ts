@@ -17,6 +17,7 @@ export const INSTRUMENT_BUILD_UNITS: Readonly<
   blackRise: "m",
   scale: "m",
   guitarNeckReach: "m",
+  guitarBoardLength: "m",
   guitarFingerboardLength: "m",
   guitarFingerboardMidWidth: "m",
   guitarFirstFret: "m",

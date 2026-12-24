@@ -1,14 +1,11 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftPhaseSource,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../loftSeamSpline/readLoftSeamSlopes";
 import { finiteWeights } from "./finiteWeights";
+import type { IAutoMovieLoftPhaseSource } from "../../../geometry/loft/IAutoMovieLoftPhaseSource";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /**
  * Prepare a native phase source from station coordinates and conic curves.

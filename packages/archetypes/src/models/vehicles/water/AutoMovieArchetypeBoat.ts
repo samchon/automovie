@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
+import { BOAT_REFERENCE } from "../../../internal/watercraft-geometry/BOAT_REFERENCE";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
-import { BOAT_RECIPE_DRAFT } from "../../../internal/watercraft-geometry/BOAT_RECIPE_DRAFT";
-import { BOAT_RECIPE_ESTIMATES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_ESTIMATES";
+import { BOAT_RECIPE_SIZES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_SIZES";
 import { BOAT_RECIPE_LAUNCH } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_LOCK } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
 import { BOAT_RECIPE_RAIL } from "../../../internal/watercraft-geometry/BOAT_RECIPE_RAIL";
@@ -29,16 +29,18 @@ export namespace AutoMovieArchetypeBoat {
    * The origin is on the reference waterline at midships, with the bow toward
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
-   * `stern` mark surfaces and edges for standing and boarding. A rowboat has
-   * two built-in oars with lock, lift, hand, and blade sites. The compiled
-   * model's `runningGear` product gives the hull and oars that
-   * `AutoMovieMotionRowing.pull` rows along a trajectory.
+   * `stern` mark surfaces and edges for standing and boarding. A rowboat has two
+   * oars and a launch one a side at every thwart, each in a horned lock that
+   * turns, lets the oar lift and lets its blade feather. The compiled model's
+   * `runningGear` product gives the hull, its rowers and their oars.
+   *
+   * The hull is simplified to upright sides over a flat bottom, parallel
+   * amidships and straight to both ends. A canoe's sides rise to its end posts.
    *
    * @param params Source location, saved boat kind, scene ID, and the
-   *   applicable catalogue choices and fixed dimensions. A `launch` uses its
-   *   dedicated hull.
-   * @param seed Chooses omitted catalogue values and draws dimensions. Omit it
-   *   to use the first available entries.
+   *   applicable catalogue choices and fixed dimensions.
+   * @param seed Chooses omitted catalogue values and draws dimensions.
+   *   Without a seed, a value left free is refused.
    * @returns The boat model declaration including its running gear.
    */
   export function create(
@@ -87,117 +89,43 @@ export namespace AutoMovieArchetypeBoat {
    *
    * - `rowboat`: a fixed-seat rowboat with oars, `AutoMovieArchetypeRowboat`.
    * - `canoe`: a tandem canoe, `AutoMovieArchetypeCanoe`.
-   * - `launch`: a Navy pulling boat with five thwarts,
-   *   `AutoMovieArchetypePullingBoat`.
+   * - `launch`: a pulling boat of several thwarts, a Navy boat's five until
+   *   stated, `AutoMovieArchetypePullingBoat`.
    */
   export type Kind = "rowboat" | "canoe" | "launch";
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["rowboat", "canoe", "launch"];
 
-  /**
-   * The gunwale's rail where a boarding hand takes it, metres across: a
-   * construction estimate, read by the grasp as the bar's width. Searched for
-   * #3497 without a read figure, with the thwart's width below.
-   */
+  /** Authored width of the gunwale's rail where a boarding hand takes it, metres. */
   export const RAIL: number = BOAT_RECIPE_RAIL;
 
-  /**
-   * A thwart's depth fore and aft, metres: a construction estimate. Searched
-   * for #3497 without a read figure: traditional skiff and Whitehall thwart
-   * widths; the one plan found (a sea skiff's on Scribd) is garbled past
-   * confirming, and forum posts are no measurement.
-   */
+  /** Authored depth of a thwart fore and aft, metres. */
   export const THWART: number = BOAT_RECIPE_THWART;
 
-  /**
-   * A transom's width as a share of the beam: a construction estimate no act
-   * reads beyond the stern seat's width.
-   */
+  /** Authored width of a transom as a share of the beam. */
   export const TRANSOM: number = BOAT_RECIPE_TRANSOM;
 
-  /**
-   * The hull's other construction estimates, which no plan read gives (searched
-   * for #3497 with `THWART` and `RAIL`) and which the picture shows; `floor`
-   * and `seats` also size the surface people stand on and the seats they sit
-   * on, so those are provisional:
-   *
-   * - `bottom`: the bottom board's share of the beam and of the length, and its
-   *   thickness in metres.
-   * - `floor`: the floorboards' share of the beam and of the length, and their
-   *   thickness in metres, laid on the bottom board.
-   * - `post`: the stem's and a canoe's sternpost's square section, metres.
-   * - `plank`, `transom`: the side panels' and the transom's thickness, metres.
-   * - `seat`: a thwart board's thickness, metres.
-   * - `ledge`: the bow's and the stern's step along the boat, metres, centred
-   *   half of it inside the end.
-   * - `seats`: each seat's width as a share of the beam where it stands: a
-   *   rowboat's rowing and forward thwarts, a canoe's bow and stern seats, and
-   *   a launch's thwarts.
-   */
-  export const ESTIMATES: Readonly<IEstimates> = BOAT_RECIPE_ESTIMATES;
+  /** Authored construction sizes of the hulls. */
+  export const SIZES: Readonly<ISizes> = BOAT_RECIPE_SIZES;
 
-  /**
-   * The oar's pivot above the gunwale, metres, a provisional value: the
-   * oarlock's own height, not read; WoodenBoat's oar geometry table measures
-   * the freeboard to the lock's bottom only. Searched for #3497 without a
-   * figure: Angus's fixed-seat rowing geometry (Small Craft Advisor, 6 February
-   * 2023) says only that mounting blocks can raise the oarlocks "a couple of
-   * inches" above the gunwales; oarlock makers' listings (Sawyer, NRS, Sea-Dog,
-   * Perko) give the shank's length, the horns' opening and the socket's size,
-   * not the throat's height above the socket.
-   */
+  /** Authored height of the oar's pivot above the gunwale, metres. */
   export const LOCK: number = BOAT_RECIPE_LOCK;
 
-  /**
-   * A canoe's and a launch's draft, metres, a provisional value each: no source
-   * read gives a canoe's (searched for #3497: makers' and dealers'
-   * specification pages of Nova Craft, Wenonah, Old Town, Swift and Northstar
-   * canoes state length, beam, depth and capacity, not draft; Paddling
-   * Magazine's sizing guide gives freeboard under load, not draft); the launch
-   * takes the Royal Navy 32 ft cutter's 18 in
-   * (https://bmpt.org.uk/pnbpt_historic_boats/32-Ft-Naval-Cutter/index.htm), a
-   * boat of its size, since the Peake boat's is not given. A rowboat draws its
-   * own band.
-   */
-  export const DRAFT: Readonly<Record<Kind, number>> = BOAT_RECIPE_DRAFT;
-
-  /**
-   * A rowboat's places no source read gives, each provisional: the forward
-   * thwart's distance ahead of the rowing thwart, taken as the 32 in a
-   * single-banked Navy boat's thwarts stand apart (USNI Proceedings, June
-   * 1890), and the stern seat's front edge ahead of the transom. The oarlocks
-   * stand amidships. The source to read is a rowboat's plan sheet. Searched for
-   * #3497 without a figure: Whitehall plans' stern sheets and thwarts; the plan
-   * sellers' pages (Glen-L, Bear Mountain's Ontario Whitehall, Mystic Seaport's
-   * Llynholm and livery Whitehalls, Selway-Fisher) list the sheets and the
-   * hull's dimensions only.
-   */
+  /** Authored places of a rowboat's seats; its oarlocks stand amidships. */
   export const ROWBOAT: Readonly<IRowboat> = BOAT_RECIPE_ROWBOAT;
 
-  /**
-   * A canoe's seats' front edges from its middle, metres, each provisional: the
-   * bow seat's 40 in ahead and the stern seat's 50 in astern, the middle of 48
-   * to 52 in, as a builder quotes a 16 ft Chestnut Prospector's plans
-   * (https://forums.wcha.org/threads/chestnut-prospector-stripper-seats.2027);
-   * the source to read is the plans. Searched for #3497 without a maker's
-   * figure: the Nova Craft Prospector 16's seat stations; owners' forums give
-   * solo seats only, and the tandem rule they quote (the stern seat's front
-   * edge as far aft as the bow seat's is forward) is no measurement.
-   */
+  /** Places of a canoe's seats. */
   export const CANOE: Readonly<ICanoe> = BOAT_RECIPE_CANOE;
 
-  /**
-   * The launch's thwarts: five, 28 in apart and 7 in below the gunwale, the
-   * Peake boat's (USNI Proceedings, June 1890).
-   */
+  /** Count and places of a launch's thwarts. */
   export const LAUNCH: Readonly<ILaunch> = BOAT_RECIPE_LAUNCH;
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
    *
-   * - `thwart0` to `thwart4`: the seats across the boat, a rowboat's rowing
-   *   thwart first.
+   * - `thwart0` to `thwart7`: the seats across the boat, a rowboat's rowing
+   *   thwart first and a launch's from its stern to its bow.
    * - `sternSeat`: a rowboat's seat at its stern, facing forward.
    * - `floor`: the floorboards, where people stand.
    * - `gunwale`: the left gunwale amidships, taken while boarding.
@@ -209,9 +137,14 @@ export namespace AutoMovieArchetypeBoat {
    * - `leftOar`, `rightOar`: each oar's lift about the oarlock's pin, riding its
    *   oarlock; a positive travel raises the blade out of the water from its
    *   working depth.
+   * - `leftFeather`, `rightFeather`: each blade's turn about its own oar, riding
+   *   it, from square in the water to flat over it.
    * - `leftHandle`, `rightHandle`: each oar's handle, riding its oar.
    * - `leftBladeTip`, `rightBladeTip`: each blade's outer end, a surface as deep
-   *   as the blade whose `+Y` points out along the oar, riding its oar.
+   *   as the blade whose `+Y` points out along the oar, riding its feather.
+   *
+   * A launch has the same ids for each thwart, with the thwart's number behind
+   * them: `leftHandle2` is the handle of the left oar pulled from `thwart2`.
    */
   export type Affordance =
     | "thwart0"
@@ -224,14 +157,19 @@ export namespace AutoMovieArchetypeBoat {
     | "gunwale"
     | "bow"
     | "stern"
-    | "leftOarlock"
-    | "rightOarlock"
-    | "leftOar"
-    | "rightOar"
-    | "leftHandle"
-    | "rightHandle"
-    | "leftBladeTip"
-    | "rightBladeTip";
+    | "thwart5"
+    | "thwart6"
+    | "thwart7"
+    | `${"left" | "right"}${OarPart}`
+    | `${"left" | "right"}${OarPart}${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7}`;
+
+  /** What an oar's affordance ids end with, after its side of the boat. */
+  export type OarPart =
+    | "Oarlock"
+    | "Oar"
+    | "Feather"
+    | "Handle"
+    | "BladeTip";
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
@@ -240,19 +178,20 @@ export namespace AutoMovieArchetypeBoat {
     "thwart2",
     "thwart3",
     "thwart4",
+    "thwart5",
+    "thwart6",
+    "thwart7",
     "sternSeat",
     "floor",
     "gunwale",
     "bow",
     "stern",
-    "leftOarlock",
-    "rightOarlock",
-    "leftOar",
-    "rightOar",
-    "leftHandle",
-    "rightHandle",
-    "leftBladeTip",
-    "rightBladeTip",
+    ...(["", 0, 1, 2, 3, 4, 5, 6, 7] as const).flatMap((bench) =>
+      (["Oarlock", "Oar", "Feather", "Handle", "BladeTip"] as const).flatMap(
+        (part) =>
+          (["left", "right"] as const).map((side) => `${side}${part}${bench}` as const),
+      ),
+    ),
   ];
 
   /**
@@ -261,11 +200,44 @@ export namespace AutoMovieArchetypeBoat {
    *
    * - `length`, `beam`: overall.
    * - `depth`: the hull amidships, bottom to gunwale.
-   * - `draft`: a rowboat's bottom below the water.
+   * - `draft`: the hull's bottom below the waterline the model stands on: the
+   *   hull's own figure for a rowboat, its band for a canoe and a launch until the
+   *   author states the loaded boat's.
    * - `endHeight`: a canoe's bow and stern above its bottom.
    * - `seatHeight`: a canoe's seats above its bottom.
-   * - `bladeLength`, `bladeWidth`: a rowboat's oar blades.
+   * - `bladeLength`, `bladeWidth`: the oars' blades.
    * - `mass`: the empty hull, kilograms.
+   *
+   * Every kind also has these, each at its `REFERENCE` until stated:
+   *
+   * - `parallel`: the run amidships over which the sides stay at the full beam.
+   * - `bottomBoard`, `plank`, `post`, `rail`: the thicknesses of the bottom and the
+   *   sides, the square section of the end posts, and the gunwale rail's
+   *   diameter.
+   * - `floorWidth`, `floorLength`: the floorboards' shares of the beam and of the
+   *   length; `floorBoard`: their thickness.
+   * - `thwartDepth`, `seatBoard`: a seat's depth fore and aft and its thickness.
+   * - `ledge`: the bow's and the stern's step along the boat.
+   *
+   * A hull with a transom has its width as a share of the beam, `transomWidth`,
+   * and its thickness, `transomBoard`. An oared hull has these:
+   *
+   * - `lock`, `lockStep`: the oar's pivot above the gunwale, and how much higher
+   *   the left one stands, so that overlapping handles pass over each other.
+   * - `lockAft`: the pivot astern of its rower's thwart's near edge.
+   * - `oarInboard`, `oarLength`: an oar from its pivot to the handle's end, and
+   *   over all.
+   * - `loom`, `gripDiameter`, `gripLength`, `bladeThickness`: an oar's own sizes.
+   * - `oarSweep`: how far an oar turns in its lock to either side of square,
+   *   degrees.
+   * - `bladeClear`: how high the lifted blade's lower edge stands over the water.
+   *
+   * A rowboat has `lockOverSeat`, its lower lock over the rowing thwart,
+   * `forwardThwart`, its second thwart ahead of the first, and `sternThwart`, the
+   * stern seat's front edge ahead of the transom. A canoe has `bowSeatAhead` and
+   * `sternSeatAstern`, its seats' front edges from the middle. A launch has
+   * `thwartRoom`, from one thwart to the next, and `thwartBelow`, the thwarts
+   * below the gunwale.
    */
   export type Dimension =
     | "length"
@@ -276,7 +248,38 @@ export namespace AutoMovieArchetypeBoat {
     | "seatHeight"
     | "bladeLength"
     | "bladeWidth"
-    | "mass";
+    | "mass"
+    | "parallel"
+    | "bottomBoard"
+    | "plank"
+    | "post"
+    | "rail"
+    | "floorWidth"
+    | "floorLength"
+    | "floorBoard"
+    | "thwartDepth"
+    | "seatBoard"
+    | "ledge"
+    | "transomWidth"
+    | "transomBoard"
+    | "lock"
+    | "lockStep"
+    | "lockAft"
+    | "oarInboard"
+    | "oarLength"
+    | "loom"
+    | "gripDiameter"
+    | "gripLength"
+    | "bladeThickness"
+    | "bladeClear"
+    | "oarSweep"
+    | "lockOverSeat"
+    | "forwardThwart"
+    | "sternThwart"
+    | "bowSeatAhead"
+    | "sternSeatAstern"
+    | "thwartRoom"
+    | "thwartBelow";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -316,23 +319,43 @@ export namespace AutoMovieArchetypeBoat {
 
   /**
    * The parameters: source location, the kind, its read hull and a canoe's
-   * layup, and any free dimension the kind has fixed to a value inside its
-   * band or limit.
+   * layup, and any free dimension the kind has. A size its catalogue hull
+   * publishes is that hull's and refuses another.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
-    /** Author measurements specific to one offered hull (e.g. `whitehall17` draft). */
+    /**
+     * Author measurements specific to one offered hull (e.g. `whitehall17`
+     * draft); none when absent.
+     */
     readonly measurements?: Partial<
       Record<Model, Partial<Record<Dimension, number>>>
     >;
 
-    /** Catalogue hull for `rowboat` or `canoe`. The launch uses its own hull. */
-    model?: Model;
+    /**
+     * Catalogue hull of a `rowboat` or a `canoe`, or `specimen` for a hull that
+     * the author measures: its length, beam, depth, draft and mass, and a canoe's
+     * `endHeight`. A launch is stated by its dimensions and refuses a model.
+     */
+    model?: Model | "specimen";
 
     /** Layup among the selected canoe hull's options. */
     layup?: Layup;
+
+    /**
+     * How many thwarts a launch has, up to eight; `LAUNCH.thwarts` when absent.
+     * Another kind refuses one.
+     */
+    thwarts?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+    /**
+     * Whether a rowboat or a launch has its oars and locks; `fitted` when absent. A
+     * rowboat has one pair, a launch one oar a side at every thwart. A canoe has
+     * neither and refuses a choice.
+     */
+    oars?: "fitted" | "none";
 
     /** Saved kind used to select the factory and applicable dimensions. */
     kind: Kind;
@@ -346,20 +369,16 @@ export namespace AutoMovieArchetypeBoat {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BOAT_BANDS;
 
-  /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */
-  export interface IEstimatesBottom {
-    /** The bottom board's width as a share of the beam. */
-    beam: number;
+  /**
+   * The authored size of each part whose maker publishes none, by kind. Any
+   * positive value may be stated in its place, and `lockStep` may be zero.
+   */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = BOAT_REFERENCE;
 
-    /** The bottom board's length as a share of the hull's length. */
-    length: number;
-
-    /** The bottom board's thickness, metres. */
-    thickness: number;
-  }
-
-  /** The floorboards' estimated size, `floor` of `ESTIMATES`. */
-  export interface IEstimatesFloor {
+  /** The floorboards' size, `floor` of `SIZES`. */
+  export interface ISizesFloor {
     /** The floorboards' width as a share of the beam. */
     beam: number;
 
@@ -370,25 +389,7 @@ export namespace AutoMovieArchetypeBoat {
     thickness: number;
   }
 
-  /** Each seat's estimated width, `seats` of `ESTIMATES`. */
-  export interface IEstimatesSeats {
-    /** A rowboat's rowing thwart's width as a share of the beam there. */
-    rowing: number;
-
-    /** A rowboat's forward thwart's width as a share of the beam there. */
-    forward: number;
-
-    /** A canoe's bow seat's width as a share of the beam there. */
-    canoeBow: number;
-
-    /** A canoe's stern seat's width as a share of the beam there. */
-    canoeStern: number;
-
-    /** A launch's thwarts' width as a share of the beam where each stands. */
-    launch: number;
-  }
-
-  /** A rowboat's estimated seat places, the shape of `ROWBOAT`. */
+  /** A rowboat's seat places, the shape of `ROWBOAT`. */
   export interface IRowboat {
     /** The forward thwart's distance ahead of the rowing thwart, metres. */
     forward: number;
@@ -418,13 +419,16 @@ export namespace AutoMovieArchetypeBoat {
     below: number;
   }
 
-  /** The hull's estimated construction sizes, the shape of `ESTIMATES`. */
-  export interface IEstimates {
-    /** The bottom board's shares of the beam and length and its thickness. */
-    bottom: Readonly<IEstimatesBottom>;
+  /** The hull's construction sizes, the shape of `SIZES`. */
+  export interface ISizes {
+    /** The bottom board's thickness, metres. */
+    bottom: number;
+
+    /** The share of the length over which the sides run parallel amidships. */
+    middle: number;
 
     /** The floorboards' shares of the beam and length and their thickness. */
-    floor: Readonly<IEstimatesFloor>;
+    floor: Readonly<ISizesFloor>;
 
     /** The stem's and a canoe's sternpost's square section, metres. */
     post: number;
@@ -443,8 +447,5 @@ export namespace AutoMovieArchetypeBoat {
      * inside the end.
      */
     ledge: number;
-
-    /** Each seat's width as a share of the beam where it stands. */
-    seats: Readonly<IEstimatesSeats>;
   }
 }

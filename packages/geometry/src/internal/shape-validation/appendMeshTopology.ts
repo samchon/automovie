@@ -1,6 +1,5 @@
-import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { axisLabel } from "../mesh-topology/physicalMeshPartition/axisLabel";
+import { pointLabel } from "../mesh-topology/physicalMeshPartition/pointLabel";
 import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 import {
   IAutoMovieMesh,
@@ -37,7 +36,7 @@ export function appendMeshTopology(
   }
   const vertexCount: number = mesh.positions.length / 3;
   if (vertexCount === 0) return;
-  const rawIndices: number[] | null = mesh.indices;
+  const rawIndices: ArrayLike<number> | null = mesh.indices;
   const indexCount: number =
     rawIndices === null ? vertexCount : rawIndices.length;
   if (indexCount % 3 !== 0) return;
@@ -49,8 +48,8 @@ export function appendMeshTopology(
   }
 
   // Coordinate collapse is independent of physical edge incidence.
-  // Legacy coordinates determine welding on every evaluation. Explicit aliases
-  // have already agreed on that grid, while separate contact points stay apart.
+  // Coordinates determine welding on every evaluation. Explicit aliases
+  // already stand at one point, while separate contact points stay apart.
   // Coordinate-collapsed triangles remain redundant independently of identity.
   // Skip eager string label allocation; format coordinate labels lazily only
   // when an actual topology violation is reported.
@@ -183,20 +182,7 @@ export function appendMeshTopology(
         if (firstCoordVertex[cid] === -1) firstCoordVertex[cid] = v;
       }
     }
-    const base: number = 3 * firstCoordVertex[id]!;
-    const rawX: number = mesh.positions[base]!;
-    const rawY: number = mesh.positions[base + 1]!;
-    const rawZ: number = mesh.positions[base + 2]!;
-    const rx: number = Math.round(rawX * AutoMovieGeometryMeshWeldGrid);
-    const ry: number = Math.round(rawY * AutoMovieGeometryMeshWeldGrid);
-    const rz: number = Math.round(rawZ * AutoMovieGeometryMeshWeldGrid);
-    const lx: string =
-      Math.abs(rx) <= Number.MAX_SAFE_INTEGER ? String(rx || 0) : axisLabel(rawX);
-    const ly: string =
-      Math.abs(ry) <= Number.MAX_SAFE_INTEGER ? String(ry || 0) : axisLabel(rawY);
-    const lz: string =
-      Math.abs(rz) <= Number.MAX_SAFE_INTEGER ? String(rz || 0) : axisLabel(rawZ);
-    return `${lx},${ly},${lz}`;
+    return pointLabel(mesh.positions, firstCoordVertex[id]!);
   }
 
   function labelEdge(low: number, high: number): string {

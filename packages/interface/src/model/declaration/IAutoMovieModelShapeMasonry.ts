@@ -6,6 +6,10 @@
  * lays its rows, and the blocks at the ends and the top are cut to the wall. A
  * loose block is a solid of its own. The rest of its course is one solid on each
  * side, and courses without a loose block are one solid together.
+ *
+ * It is the lattice of a `pattern` with a box for its element and `[0, -0.5]` for its
+ * shifts, whose blocks that hold together are joined into as few solids as they
+ * fill. Another bond, another element or another outline is a `pattern`.
  */
 export interface IAutoMovieModelShapeMasonry {
   /** Discriminator. */

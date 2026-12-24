@@ -1,6 +1,9 @@
 /**
  * A seated cyclist rises against the pedals and returns to the saddle while the
  * same bicycle continues along its authored trajectory.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBicycleEffort {
   /** Subject id of the moving bicycle. */

@@ -3,10 +3,7 @@ import type {
   IAutoMovieRecoveryTerminalSeed,
 } from "../..";
 
-/**
- * Observed positive-axis terminal neighborhood traced from one saved closed
- * source loop.
- */
+/** Observed end of a shape, followed from one saved closed source loop. */
 export interface IAutoMovieRecoverySourceTerminal {
   /** Original closed-loop address and that publication's curve name. */
   seed: IAutoMovieRecoverySourceTerminal.ISeed;
@@ -15,10 +12,10 @@ export interface IAutoMovieRecoverySourceTerminal {
   singleTipQualified: boolean;
 
   /**
-   * Largest traced scalar coordinate and the original source vertices attaining
-   * it, or null.
+   * Farthest traced coordinate in the seed's direction and the original source
+   * vertices attaining it, or null.
    */
-  maximum: IAutoMovieRecoverySourceTerminal.IMaximum | null;
+  extremum: IAutoMovieRecoverySourceTerminal.IExtremum | null;
 
   /**
    * Original critical events reached on the traced component, with available
@@ -44,15 +41,15 @@ export namespace IAutoMovieRecoverySourceTerminal {
     curveName: string;
   }
 
-  /** The `maximum` of `IAutoMovieRecoverySourceTerminal`. */
-  export interface IMaximum {
+  /** The `extremum` of `IAutoMovieRecoverySourceTerminal`. */
+  export interface IExtremum {
     /**
-     * Largest observed scalar height in the traced distal component, in
-     * millimetres.
+     * Height of the end: the largest of the traced component, or the smallest
+     * when followed downward, in millimetres.
      */
     coordinateMm: number;
 
-    /** All registered source points at this maximum height, in millimetres. */
+    /** All registered source points at this height, in millimetres. */
     pointsMm: Readonly<AutoMovieVector3Tuple>[];
   }
 

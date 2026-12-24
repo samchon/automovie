@@ -13,12 +13,16 @@ import * as path from "node:path";
 
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
-import { isDeliveryRatio } from "../delivery/isDeliveryRatio";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
+import type { IRenderReport } from "../render/IRenderReport";
+import type { IRenderReportReading } from "../render/IRenderReportReading";
+import { readRenderReport } from "../render/readRenderReport";
 import type { IResolvedReviewCut } from "./IResolvedReviewCut";
 import { captureReviewPick } from "./captureReviewPick";
 import { readReviewObservation } from "./readReviewObservation";
@@ -32,7 +36,7 @@ export async function reviewPublishedFile(
   const { root, options }: AutoMovieHostReview.IReviewFileProps = props;
   const out: string = path.resolve(
     root,
-    options.out ?? path.join("media", "automovie", "review", randomUUID()),
+    options.out ?? path.join(readProductionLayout(root).reviews, randomUUID()),
   );
 
   if (options.type === "replay") {
@@ -175,6 +179,7 @@ function readPick(
     );
   return {
     points,
+    view: options.view ?? earlier?.view ?? "film",
     module,
     props:
       options.module === undefined
@@ -184,7 +189,7 @@ function readPick(
 }
 
 /**
- * Draw the one capture cell of a pick: the `film` view of the subject at the
+ * Draw the one capture cell of a pick: the picked view of the subject at the
  * marked second, asking only the points, through `capture`; then take the
  * picks and the record's digest from the record it wrote.
  */
@@ -198,6 +203,7 @@ async function drawPicks(
     out: props.out,
     subject: props.subject,
     seconds: props.seconds,
+    view: pick.view,
     points: pick.points,
   });
   // The record keeps its request as text entries and each pick its own point.
@@ -232,6 +238,7 @@ async function drawPicks(
         ...result.point,
       }),
     ),
+    view: pick.view,
     seconds: props.seconds,
     module: pick.module,
     props: pick.props,
@@ -250,7 +257,7 @@ function describePicks(
   picks: IAutoMovieHostReviewObservation.IPicks,
 ): string {
   return [
-    `picks: ${picks.source}. They describe the production as it builds now at ${picks.seconds} s; that the same source drew the delivered file is not proven unless its render report proves it.`,
+    `picks: ${picks.source}. They describe the production as it builds now in the ${picks.view ?? "film"} view at ${picks.seconds} s; that the same source drew the delivered file is not proven unless its render report proves it.`,
     `pick record: ${path.join(root, picks.record)} sha256 ${picks.sha256}`,
     ...picks.results.map(
       (result: IAutoMovieInspectionPick, index: number): string =>
@@ -258,18 +265,42 @@ function describePicks(
         (result.hits.length === 0
           ? "nothing drawn"
           : result.hits
-              .map(
-                (hit: IAutoMovieInspectionPick["hits"][number]): string =>
-                  `${hit.path} (node ${hit.node}${hit.bone === null ? "" : `, bone ${hit.bone.name}`})`,
-              )
+              .map(describePickHit)
               .join(", then ")) +
         (result.skipped.length === 0
           ? ""
-          : `; not read: ${result.skipped.join(", ")}`),
+          : `; not read: ${result.skipped.join(", ")}`) +
+        (result.failures ?? [])
+          .map(
+            ({
+              describer,
+              path: object,
+              message,
+            }: IAutoMovieInspectionPick.IFailure): string =>
+              `; ${describer} could not tell of ${object}: ${message}`,
+          )
+          .join(""),
     ),
   ]
     .map((line: string): string => `${line}\n`)
     .join("");
+}
+
+/** One hit's path with everything its owners tell of it. */
+function describePickHit(
+  hit: IAutoMovieInspectionPick["hits"][number],
+): string {
+  const told: string = hit.attributes
+    .map(
+      ({
+        label,
+        value,
+        unit,
+      }: (typeof hit.attributes)[number]): string =>
+        `${label} ${value}${unit === undefined ? "" : ` ${unit}`}`,
+    )
+    .join(", ");
+  return told === "" ? hit.path : `${hit.path} (${told})`;
 }
 
 async function hashReviewFile(
@@ -304,22 +335,22 @@ async function readPublishedReview(
   file: string,
   sha256: string,
 ): Promise<IReadPublishedReviewResult> {
-  const report: unknown = await json(
-    path.join(path.dirname(file), "render-report.json"),
+  const reading: IRenderReportReading = await readRenderReport(
+    path.join(path.dirname(file), PRODUCTION_FILES.report),
+    PRODUCTION_FILES.report,
   );
+  if (!reading.success)
+    throw new Error(`Review needs the report of ${file}: ${reading.reason}`);
+  const { report }: IRenderReportReading.ISuccess = reading;
   if (
-    !record(report) ||
     report.status !== "published" ||
-    typeof report.video !== "string" ||
-    path.basename(report.video) !== report.video ||
-    typeof report.subject !== "string" ||
-    report.subject.trim() === "" ||
-    !record(report.source) ||
-    report.source.sha256 !== sha256 ||
+    report.subject === null ||
+    report.video === null ||
+    report.source?.sha256 !== sha256 ||
     !(await sameReviewFile(path.join(path.dirname(file), report.video), file))
   )
     throw new Error(
-      `Review needs a published render-report.json matching the video name and SHA-256 beside ${file}`,
+      `Review needs a published ${PRODUCTION_FILES.report} matching the video name and SHA-256 beside ${file}`,
     );
   return {
     subject: report.subject,
@@ -332,30 +363,21 @@ async function readPublishedReview(
  * Reads the complete native grid already established on the same encoded bytes.
  */
 async function readClock(
-  delivery: unknown,
+  delivery: IRenderReport["delivery"],
   sha256: string,
 ): Promise<IAutoMovieReviewClock | null> {
   if (
-    !record(delivery) ||
-    !record(delivery.source) ||
+    delivery === null ||
     delivery.source.sha256 !== sha256 ||
-    !record(delivery.expected) ||
-    !positiveInteger(delivery.expected.frameCount) ||
-    !isDeliveryRatio(delivery.expected.frameRate) ||
-    !record(delivery.streams) ||
-    !record(delivery.streams.video)
+    delivery.expected.frameCount === 0
   )
     return null;
-  const video: Record<string, unknown> = delivery.streams.video;
+  const { video }: typeof delivery.streams = delivery.streams;
   if (
-    video.success !== true ||
-    video.continuous !== true ||
-    !record(video.start) ||
-    !record(video.end) ||
+    !video.success ||
+    !video.continuous ||
     video.start.ticks !== 0 ||
-    !positiveInteger(video.end.ticks) ||
-    !isDeliveryRatio(video.start.timeBase) ||
-    !isDeliveryRatio(video.end.timeBase) ||
+    video.end.ticks <= 0 ||
     video.end.timeBase[0] !== video.start.timeBase[0] ||
     video.end.timeBase[1] !== video.start.timeBase[1]
   )
@@ -575,27 +597,29 @@ async function replay(props: IReplayProps): Promise<void> {
   await fs.mkdir(out, { recursive: true });
   const directory: string = await fs.mkdtemp(path.join(out, "frames-"));
   try {
-    await runFfmpeg(
-      ffmpeg,
+    const plan: Render.AutoMovieRenderCapture.IVideoFramesPlan =
       render.AutoMovieRenderCapture.planVideoFrames({
         file,
         frames,
         directory,
-      }),
-    );
+      });
+    await runFfmpeg(ffmpeg, plan.arguments);
     if ((await hashFile(file)) !== mark.sha256)
       throw new Error("The reviewed file changed during capture");
-    const paths: string[] = frames.map((_: number, index: number): string =>
-      path.join(directory, "s" + index.toString().padStart(5, "0") + ".png"),
-    );
-    for (const output of paths)
+    const stills: readonly (readonly [number, string])[] = [
+      ...plan.files,
+    ].map(([frame, name]: [number, string]): [number, string] => [
+      frame,
+      path.join(directory, name),
+    ]);
+    for (const [, output] of stills)
       if (!(await fs.stat(output)).isFile())
         throw new Error(`The decoder did not write ${output}`);
     process.stdout.write(
-      paths
+      stills
         .map(
-          (output: string, index: number): string =>
-            `frame ${frames[index]}: ${output}\n`,
+          ([frame, output]: readonly [number, string]): string =>
+            `frame ${frame}: ${output}\n`,
         )
         .join(""),
     );
@@ -671,13 +695,6 @@ function relative(root: string, file: string): string {
 }
 
 /**
- * A positive safe integer clock term.
- */
-function positiveInteger(value: unknown): value is number {
-  return whole(value) && value > 0;
-}
-
-/**
  * A nonnegative safe integer frame or occurrence index.
  */
 function whole(value: unknown): value is number {
@@ -693,8 +710,8 @@ function nonnegative(value: unknown): value is number {
 
 interface IReadPublishedReviewResult {
   subject: string;
-  delivery: unknown;
-  cut: unknown;
+  delivery: IRenderReport["delivery"];
+  cut: IRenderReport["cut"];
 }
 
 interface IResolveCutSelected {
@@ -723,6 +740,11 @@ interface IReviewPick {
    * The points as the `pick` request key spells them.
    */
   points: string;
+
+  /**
+   * The view the points lie in, as the `views` request key spells it.
+   */
+  view: string;
 
   /**
    * The subject module, production-relative.

@@ -1,14 +1,16 @@
-import { PRIMING_WIRE_DIAMETER } from "./PRIMING_WIRE_DIAMETER";
-import { PRIMING_WIRE_FIELD_STEM } from "./PRIMING_WIRE_FIELD_STEM";
-import { PRIMING_WIRE_RING_DIAMETER } from "./PRIMING_WIRE_RING_DIAMETER";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
- * Field prop dimensions from the 1862 Ordnance Manual, p. 134.
- * https://archive.org/details/ordnancemanualfo00unitrich
- * The listed weight applies to the longer garrison wire.
+ * A field gun's priming wire: its thickness, its ring and its stem, metres.
+ *
+ * @reference The Ordnance Manual for the Use of the Officers of the United
+ *   States Army, 1862, p. 134,
+ *   https://archive.org/details/ordnancemanualfo00unitrich: iron wire 0.175 in
+ *   thick, a ring 2 in across and a stem of 8 in for field guns. The weight it
+ *   states is the longer garrison wire's and is not taken.
  */
 export const PRIMING_WIRE = {
-  wire: PRIMING_WIRE_DIAMETER,
-  ring: PRIMING_WIRE_RING_DIAMETER,
-  field: PRIMING_WIRE_FIELD_STEM,
+  wire: 0.175 * AutoMovieArchetypeUnits.INCH,
+  ring: 2 * AutoMovieArchetypeUnits.INCH,
+  field: 8 * AutoMovieArchetypeUnits.INCH,
 } as const;

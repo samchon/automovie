@@ -16,7 +16,7 @@ import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
 import type { IHold } from "./IHold";
 import { prepareRigidPath } from "./prepareRigidPath";
-import { selectGrip } from "./selectGrip";
+import { selectLiftGrip } from "./selectLiftGrip";
 
 type Share = Extract<IHumanAction.Part, { type: "custodyShare" }>;
 
@@ -164,17 +164,21 @@ export function prepareSharedCarry(
     const stationed: Frame = along !== undefined && along !== 0
       ? Rigid.prepareCompose(raw)({ position: { x: along, y: 0, z: 0 }, rotation: Q.identity() })
       : raw;
-    const chosen = !grip.freedom && handle?.kind === "handle"
-      ? selectGrip({ context, rig, owner, side, prop, site, handle: stationed, keys, middle: along !== undefined })
-      : { success: true as const, value: { local: stationed } };
-    if (!chosen.success) return chosen;
-    custody ??= { prop, carrier: performer, site: socket, bone: hand.bone, frame: Rigid.inverse(chosen.value.local),
+    const chosen = !grip.freedom && handle?.symmetry === "round"
+      ? selectLiftGrip({ ...context, row: action }, rig, side, owner, hand.frame, stationed, keys, false,
+        handle.aperture, false, handle.aperture === undefined) : undefined;
+    if (chosen?.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve)
+      return motionFailure("motion.custody", "reference", chosen.target, "complete articulated bones for shared carry",
+        chosen.reason, ["holders", i, "site"]);
+    if (chosen?.status === "undecided" && rig.human && rig.skeleton && rig.resolve)
+      return motionFailure("motion.custody", "reach", site, "a grip reaching every shared pose",
+        `No admitted attachment carries this station (${chosen.reason}).`, ["holders", i, "site"]);
+    const local = chosen?.status === "admitted" ? chosen.handle : stationed;
+    custody ??= { prop, carrier: performer, site: socket, bone: hand.bone, frame: Rigid.inverse(local),
       interval: { start, end: terminal }, moving: false };
-    // The carriers meet on one path of the load, so none of them may leave it.
     holds.push({ index, performer, prop, requiredUntil: terminal,
-      grips: [{ side, site, ...chosen.value, start, end: terminal }],
-      paths: [{ action: action.action, start, stop: terminal, kept: [{ start, end: terminal }],
-        at: (second) => read(second) }] });
+      grips: [{ side, site, local, start, end: terminal }],
+      paths: [{ action: action.action, start, stop: terminal, at: (second) => read(second) }] });
   }
   return { success: true, value: { holds, custody: custody!, consumed } };
 }

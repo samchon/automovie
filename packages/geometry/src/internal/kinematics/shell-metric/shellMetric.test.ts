@@ -44,27 +44,46 @@ describe("ACL object-space shell-point error metric and keyframe stripping", ():
     const r: number = 0.65;
     const closedForm: number = measureRigidTransformShellError(exact, candidate, r);
 
-    // Dense Fibonacci sphere sampling: exact closed form must dominate every
-    // point on the sphere and sit tightly above the sampled maximum.
+    const displaced = (p: { x: number; y: number; z: number }): { x: number; y: number; z: number } => {
+      const w0 = rotateVector(exact.rotation, p);
+      const w1 = rotateVector(candidate.rotation, p);
+      return {
+        x: w1.x + candidate.position.x - (w0.x + exact.position.x),
+        y: w1.y + candidate.position.y - (w0.y + exact.position.y),
+        z: w1.z + candidate.position.z - (w0.z + exact.position.z),
+      };
+    };
+
+    // The closed form must dominate every point of a Fibonacci sphere.
     const samples: number = 4000;
     const goldenAngle: number = Math.PI * (3 - Math.sqrt(5));
     let sampledMax: number = 0;
+    let farthest = { x: r, y: 0, z: 0 };
     for (let i: number = 0; i < samples; ++i) {
       const y: number = 1 - (2 * (i + 0.5)) / samples;
       const rad: number = Math.sqrt(Math.max(0, 1 - y * y));
       const theta: number = goldenAngle * i;
       const p = { x: r * Math.cos(theta) * rad, y: r * y, z: r * Math.sin(theta) * rad };
-      const w0 = rotateVector(exact.rotation, p);
-      const w1 = rotateVector(candidate.rotation, p);
-      const d: number = Math.hypot(
-        w1.x + candidate.position.x - (w0.x + exact.position.x),
-        w1.y + candidate.position.y - (w0.y + exact.position.y),
-        w1.z + candidate.position.z - (w0.z + exact.position.z),
-      );
-      if (d > sampledMax) sampledMax = d;
+      const { x, y: up, z } = displaced(p);
+      const d: number = Math.hypot(x, up, z);
+      if (d <= sampledMax) continue;
+      sampledMax = d;
+      farthest = p;
     }
     assert.ok(closedForm + 1e-12 >= sampledMax, `closed=${closedForm} sampled=${sampledMax}`);
-    assert.ok(closedForm - sampledMax <= 5e-4, `closed=${closedForm} sampled=${sampledMax}`);
+    // A point of the sphere reaches it. The displacement is convex in the point,
+    // so going to where its gradient M^T (M p + t) points never lowers it. The
+    // part along the axis falls by sr / (sr + t) a step, below 0.8 here.
+    const conjugate = ({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieQuaternion => ({ x: -x, y: -y, z: -z, w });
+    for (let step: number = 0; step < 200; ++step) {
+      const d = displaced(farthest);
+      const [a, b] = [rotateVector(conjugate(candidate.rotation), d), rotateVector(conjugate(exact.rotation), d)];
+      const scale: number = r / Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      farthest = { x: scale * (a.x - b.x), y: scale * (a.y - b.y), z: scale * (a.z - b.z) };
+    }
+    const end = displaced(farthest);
+    const reached: number = Math.hypot(end.x, end.y, end.z);
+    assert.ok(Math.abs(closedForm - reached) <= 1e-12, `closed=${closedForm} reached=${reached}`);
 
     // Pure rotation oracle: 2 * r * sin(angle / 2), including tiny angles.
     for (const angle of [1e-12, 1e-5, 0.8, Math.PI]) {

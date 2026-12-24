@@ -2,7 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { PACKING_TOOLS_BANDS } from "./PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
@@ -12,16 +14,9 @@ type Dimension = AutoMovieArchetypePackingTools.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 
-/** The cut corner of the body as a share of its thickness. */
-const CORNER: number = 0.24;
 
-/** The blade channel's height in blade thicknesses. */
-const CHANNEL: number = 3;
 
-/** The slit's half width as a share of the slider's width. */
-const SLIT: number = 0.2;
-
-/** The relative density of the steel blade to the plastic body. */
+/** The authored relative density of the steel blade to the plastic body. */
 const STEEL_DENSITY: number = 7;
 
 /**
@@ -29,6 +24,9 @@ const STEEL_DENSITY: number = 7;
  *
  * The blade lies in a channel through the body, and a stem in the slit above it
  * joins it to the slider, which moves it along `+Z` by `sliderTravel`.
+ *
+ * @todo Waits for a part of the engine that breaks off along a score. Then
+ *   `blade` loses its worn tip at the next score.
  */
 export function createBoxCutter(
   params: AutoMovieArchetypePackingTools.IBoxCutterParams,
@@ -52,15 +50,16 @@ export function createBoxCutter(
 
   const halfBody = scaled(0.5, bodyWidth);
   const halfBlade = scaled(0.5, bladeWidth);
-  const corner = scaled(CORNER, bodyThickness);
+  const corner = { dimension: "cornerCut" } as const;
   const across = difference(halfBody, corner);
   const shoulder = difference(bodyThickness, corner);
   const middle = scaled(0.5, bodyThickness);
-  const channelHalf = scaled(0.5 * CHANNEL, bladeThickness);
+  const channelHalf = scaled(0.5, { dimension: "channelHeight" });
   const channelLow = difference(middle, channelHalf);
   const channelHigh = sum(middle, channelHalf);
   const channelSide = scaled(0.25, sum(bodyWidth, bladeWidth));
-  const slit = scaled(SLIT, sliderWidth);
+  const slitWidth = { dimension: "slitWidth" } as const;
+  const slit = scaled(0.5, slitWidth);
   const freeLength = difference(
     difference(bodyLength, sliderTravel),
     sliderLength,
@@ -94,8 +93,41 @@ export function createBoxCutter(
       seed,
       fixed,
       bands: PACKING_TOOLS_BANDS.boxCutter,
-      choices: { kind: { value: "boxCutter", options: PACKING_TOOLS_OPTIONS } },
+      choices: {
+        kind: {
+          value: "boxCutter",
+          options: {
+            ...PACKING_TOOLS_OPTIONS,
+            boxCutter: {
+              limits: {
+                ...PACKING_TOOLS_OPTIONS.boxCutter.limits,
+                ...statedLimits<Dimension>(fixed, PACKING_TOOLS_UNITS, {
+                  cornerCut: "The body's long edges are cut off for the hand.",
+                  channelHeight: "The blade lies in a channel.",
+                  slitWidth: "The stem passes a slit.",
+                }),
+              },
+              laws: openLaws<Dimension>(fixed, {
+                cornerCut: scaled(0.24, bodyThickness),
+                channelHeight: scaled(3, bladeThickness),
+                slitWidth: scaled(0.4, sliderWidth),
+              }),
+            },
+          },
+        },
+      },
+      // Every row divides a length or a section of the one cutter.
       constraints: [
+        {
+          terms: { channelHeight: 1, bladeThickness: -1.2 },
+          minimum: 0,
+          reason: "The blade lies free in its channel.",
+        },
+        {
+          terms: { sliderWidth: 1, slitWidth: -1 },
+          minimum: 0,
+          reason: "The slider covers the slit.",
+        },
         {
           terms: { bodyLength: 1, sliderTravel: -1, sliderLength: -2 },
           minimum: 0,
@@ -112,22 +144,22 @@ export function createBoxCutter(
           reason: "The slider still holds the blade at full travel.",
         },
         {
-          terms: { bodyWidth: 1, bodyThickness: -2 * CORNER, bladeWidth: -1 },
+          terms: { bodyWidth: 1, cornerCut: -2, bladeWidth: -1 },
           minimum: 0,
           reason: "The blade's channel leaves the body its side walls.",
         },
         {
-          terms: { bodyThickness: 1 - 2 * CORNER, bladeThickness: -CHANNEL },
+          terms: { bodyThickness: 1, cornerCut: -2, channelHeight: -1 },
           minimum: 0,
           reason: "The blade's channel lies between the body's faces.",
         },
         {
-          terms: { bodyWidth: 1, bodyThickness: -2 * CORNER, sliderWidth: -1 },
+          terms: { bodyWidth: 1, cornerCut: -2, sliderWidth: -1 },
           minimum: 0,
           reason: "The slider lies on the body's flat top.",
         },
         {
-          terms: { bladeWidth: 1, sliderWidth: -2 * SLIT },
+          terms: { bladeWidth: 1, slitWidth: -1 },
           minimum: 0,
           reason: "The slit is narrower than the blade it keeps in.",
         },
@@ -166,7 +198,7 @@ export function createBoxCutter(
         id: "stem",
         shape: {
           type: "box",
-          width: scaled(1.5 * SLIT, sliderWidth),
+          width: scaled(0.75, slitWidth),
           height: difference(bodyThickness, bladeTop),
           depth: scaled(0.6, sliderLength),
         },
@@ -232,6 +264,14 @@ export function createBoxCutter(
       },
     ],
     sites: [
+      // The thumb lies in the hollow between the slider's two ridges.
+      {
+        id: "bladeSliderPad",
+        kind: "surface",
+        at: { part: "slider", offset: { y: scaled(0.7, sliderRise) } },
+        width: scaled(0.36, sliderLength),
+        depth: sliderWidth,
+      },
       {
         id: "grip",
         kind: "handle",

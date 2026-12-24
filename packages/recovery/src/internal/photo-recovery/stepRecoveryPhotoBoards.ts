@@ -4,20 +4,27 @@ import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
 import type { IRecoveryPhotoBoardState } from "./IRecoveryPhotoBoardState";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 
-/** Update the original lens and each pose in a detached trial state. */
+/**
+ * Update the original lens and each pose in a detached trial state. Every
+ * parameter of a column takes the column's step, the focal lengths as a factor.
+ */
 export function stepRecoveryPhotoBoards(
   state: IRecoveryPhotoBoardState,
   step: readonly number[],
+  columns: readonly (readonly number[])[],
 ): IRecoveryPhotoBoardState | null {
-  const shared: number = step.length - 6 * state.poses.length;
+  const shared: number = columns.length;
   let lens: IRecoveryPhotoLens = state.lens;
   if (shared > 0) {
     const src: readonly number[] = lens.matrix;
-    const m0: number = src[0]! * Math.exp(step[0]!);
-    const m1: number = src[1]! + step[2]!;
-    const m2: number = src[2]! + step[3]!;
-    const m4: number = src[4]! * Math.exp(step[1]!);
-    const m5: number = src[5]! + step[4]!;
+    const change: number[] = new Array<number>(5 + (lens.distortion?.length ?? 0)).fill(0);
+    for (const [column, parameters] of columns.entries())
+      for (const parameter of parameters) change[parameter] = step[column]!;
+    const m0: number = src[0]! * Math.exp(change[0]!);
+    const m1: number = src[1]! + change[2]!;
+    const m2: number = src[2]! + change[3]!;
+    const m4: number = src[4]! * Math.exp(change[1]!);
+    const m5: number = src[5]! + change[4]!;
     const matrix: number[] = [
       m0,
       m1,
@@ -33,23 +40,12 @@ export function stepRecoveryPhotoBoards(
     if (m0 <= 0 || m4 <= 0) return null;
     for (let k: number = 0; k < 9; k++)
       if (Math.abs(matrix[k]!) === Infinity) return null;
-    let distortion: [number, number, number, number] | null = null;
-    if (lens.distortion !== null) {
-      const d0: number = lens.distortion[0] + step[5]!;
-      const d1: number = lens.distortion[1] + step[6]!;
-      const d2: number = lens.distortion[2] + step[7]!;
-      const d3: number = lens.distortion[3] + step[8]!;
-      // Detects arithmetic overflow in the updated distortion coefficients.
-      if (
-        Math.abs(d0) === Infinity ||
-        Math.abs(d1) === Infinity ||
-        Math.abs(d2) === Infinity ||
-        Math.abs(d3) === Infinity
-      )
-        return null;
-      distortion = [d0, d1, d2, d3];
-    }
-    lens = { matrix, distortion };
+    const distortion: number[] | null = lens.distortion?.map(
+      (value: number, k: number): number => value + change[5 + k]!,
+    ) ?? null;
+    // Detects arithmetic overflow in the updated distortion coefficients.
+    if (distortion?.some((value: number): boolean => Math.abs(value) === Infinity)) return null;
+    lens = { ...lens, matrix, distortion };
   }
   const poseCount: number = state.poses.length;
   const poses: IAutoMovieRecoveryMapPose[] = new Array<IAutoMovieRecoveryMapPose>(

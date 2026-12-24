@@ -30,7 +30,7 @@ function grid(columns: number, rows: number, holes: readonly number[] = []) {
 }
 
 describe("measureMeshPieces", () => {
-  test("measures exact seams independently of the weld grid and physical labels", () => {
+  test("measures exact seams independently of the weld distance and physical labels", () => {
     const quad = mesh([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0], null);
     const vertices: number[] = [0, 1, 2, 3, 4, 5];
     const labelled = {
@@ -41,7 +41,8 @@ describe("measureMeshPieces", () => {
     const joined = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(labelled, true, "exact-position");
     assert.equal(joined.length, 1);
     assert.deepEqual(joined[0]!.boundaryCycles, [[0, 1, 4, 5]]);
-    quad.positions[9] = 1e-11;
+    // A tenth of the 1e-12 m that a mesh reaching one metre welds.
+    quad.positions[9] = 1e-13;
     assert.equal(AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(quad).length, 1);
     assert.equal(AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(quad, false, "exact-position").length, 2);
     assert.equal(AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(labelled).length, 2);

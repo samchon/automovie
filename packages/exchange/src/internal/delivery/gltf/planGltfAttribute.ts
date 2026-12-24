@@ -6,6 +6,7 @@ import type {
 import { exportError } from "../admission/exportError";
 import type { IGltfAccessor } from "./IGltfAccessor";
 import type { IGltfBuffer } from "./IGltfBuffer";
+import { UNIT_NORMAL_MISS } from "./UNIT_NORMAL_MISS";
 
 /**
  * Validate an entire triangle stream before reserving its view.
@@ -18,7 +19,7 @@ import type { IGltfBuffer } from "./IGltfBuffer";
  */
 export function planGltfAttribute(
   buffer: IGltfBuffer,
-  semantic: "POSITION" | "NORMAL" | "TANGENT" | "TEXCOORD_0" | "COLOR_0" | "indices",
+  semantic: "POSITION" | "NORMAL" | "TANGENT" | `TEXCOORD_${number}` | "COLOR_0" | "indices",
   values: ArrayLike<number>,
   vertices: number,
   path: string,
@@ -27,9 +28,10 @@ export function planGltfAttribute(
 ): number | IAutoMovieExportError {
   const indices: boolean = semantic === "indices";
   const position: boolean = semantic === "POSITION";
+  const coordinates: boolean = semantic.startsWith("TEXCOORD_");
   const width: number = indices
     ? 1
-    : semantic === "TEXCOORD_0"
+    : coordinates
       ? 2
       : semantic === "TANGENT"
         ? 4
@@ -46,7 +48,7 @@ export function planGltfAttribute(
   if (values.length > remaining / (indices ? 1 : 4)) return capacity();
   // Surface frames and the writer must see the same rounded positions and UVs.
   const packed: Float32Array | undefined = position ||
-    (semantic === "TEXCOORD_0" && !(values instanceof Float32Array))
+    (coordinates && !(values instanceof Float32Array))
     ? new Float32Array(values.length)
     : undefined;
   const min: number[] = [Infinity, Infinity, Infinity];
@@ -154,9 +156,6 @@ export function planGltfAttribute(
     max[2] = maxZ;
   } else if (semantic === "NORMAL") {
     const hasOriginal: boolean = original !== values;
-    const unitLimit: number = 1 / (1 << 23);
-    const innerLowSq: number = (1 - unitLimit * 0.99) * (1 - unitLimit * 0.99);
-    const innerHighSq: number = (1 + unitLimit * 0.99) * (1 + unitLimit * 0.99);
     if (values instanceof Float32Array && !hasOriginal) {
       for (let i: number = 0; i < total; i += 3) {
         const ex: number = values[i]!;
@@ -166,11 +165,8 @@ export function planGltfAttribute(
         if (Math.abs(ex) === Infinity) return nonRepresentableFloat(i);
         if (Math.abs(ey) === Infinity) return nonRepresentableFloat(i + 1);
         if (Math.abs(ez) === Infinity) return nonRepresentableFloat(i + 2);
-        const sq: number = ex * ex + ey * ey + ez * ez;
-        if (
-          (sq < innerLowSq || sq > innerHighSq) &&
-          Math.abs(Math.sqrt(sq) - 1) > unitLimit
-        )
+        const length: number = Math.sqrt(ex * ex + ey * ey + ez * ez);
+        if (Math.abs(length - 1) > UNIT_NORMAL_MISS)
           return exportError("binding", path, i + 2, "A unit normal",
             "The normal has no portable unit direction.", "Supply normalized vertex normals.");
       }
@@ -200,13 +196,8 @@ export function planGltfAttribute(
         const vz: number = values[i + 2]!;
         const ez: number = Math.fround(vz);
         if (Math.abs(ez) < Infinity) {
-          // A rounded unit vector has relative norm error at most the
-          // binary32 unit roundoff. Allow a second roundoff for the input.
-          const sq: number = ex * ex + ey * ey + ez * ez;
-          if (
-            (sq < innerLowSq || sq > innerHighSq) &&
-            Math.abs(Math.sqrt(sq) - 1) > unitLimit
-          )
+          const length: number = Math.sqrt(ex * ex + ey * ey + ez * ez);
+          if (Math.abs(length - 1) > UNIT_NORMAL_MISS)
             return exportError("binding", path, i + 2, "A unit normal",
               "The normal has no portable unit direction.", "Supply normalized vertex normals.");
           const dz: number = Math.abs((hasOriginal ? original[i + 2]! : vz) - ez);

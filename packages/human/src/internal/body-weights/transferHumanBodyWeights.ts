@@ -10,7 +10,9 @@ import type { IHumanBodyTemplateRegistration } from "./IHumanBodyTemplateRegistr
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
+import { fitHumanBodyTemplate } from "./fitHumanBodyTemplate";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
+import { measureHumanBodyMatchReach } from "./measureHumanBodyMatchReach";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
 import { registerHumanBodyTemplate } from "./registerHumanBodyTemplate";
 import { smoothHumanBodyWeights } from "./smoothHumanBodyWeights";
@@ -26,8 +28,7 @@ import { smoothHumanBodyWeights } from "./smoothHumanBodyWeights";
  * inpaint the vertices without a match, and smooth around them. Seam copies
  * are one vertex and take its row when packed.
  *
- * The template is evaluated on its right half. A vertex on the left takes the
- * reflected row and one on the midline the mean of both.
+ * A vertex on the midline takes the mean of its row and that row's reflection.
  *
  * @returns The template registered on the skin's joints, or null when every
  *   vertex was anchored and none needed it.
@@ -36,7 +37,8 @@ export function transferHumanBodyWeights(
   input: IHumanBodyWeightBinding,
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
 ): IHumanBodyTemplateRegistration | null {
-  const { positions, normals, coincident, paletteIndex, weights, rows } = input;
+  const { positions, normals, indices, coincident, paletteIndex, weights, rows } =
+    input;
   const start: number = onSubStage === undefined ? 0 : performance.now();
   const open: number[] = [];
   for (let v: number = 0; v < coincident.length; ++v) {
@@ -67,12 +69,49 @@ export function transferHumanBodyWeights(
     (joint: AutoMovieSkinJoint): number => slotOf(swapSkinJointSide(joint)),
   );
 
-  const registration: IHumanBodyTemplateRegistration = registerHumanBodyTemplate(
+  const limit: number = measureHumanBodyMatchReach(positions);
+  const asked: Uint8Array = new Uint8Array(coincident.length);
+  for (const v of open) asked[v] = 1;
+  const skin: number[] = [];
+  for (let t: number = 0; t < indices.length; t += 3) {
+    const a: number = coincident[indices[t]!]!;
+    const b: number = coincident[indices[t + 1]!]!;
+    const c: number = coincident[indices[t + 2]!]!;
+    if (asked[a] === 1 && asked[b] === 1 && asked[c] === 1) skin.push(a, b, c);
+  }
+  const registered: IHumanBodyTemplateRegistration = registerHumanBodyTemplate(
     HUMAN_BODY_WEIGHTS_SOMA,
     input.jointPositions,
     onSubStage,
   );
-  const limit: number = 0.05 * measureDiagonal(positions);
+  const fitStart: number = onSubStage === undefined ? 0 : performance.now();
+  const fit: ReturnType<typeof fitHumanBodyTemplate> = fitHumanBodyTemplate(
+    {
+      positions: registered.positions,
+      normals: registered.normals,
+      indices: registered.template.indices,
+    },
+    { positions, normals, indices: skin },
+    limit,
+  );
+  onSubStage?.({
+    stage: "bodyTransfer",
+    subStage: "surfaceFit",
+    milliseconds: performance.now() - fitStart,
+    counts: {
+      donorVertices: registered.positions.length / 3,
+      stages: fit?.stages ?? 0,
+    },
+  });
+  const registration: IHumanBodyTemplateRegistration =
+    fit === null
+      ? registered
+      : {
+          ...registered,
+          positions: fit.positions,
+          normals: fit.normals,
+          surface: fit.surface,
+        };
   const query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> =
     prepareHumanBodyWeightSlotQuery(registration, limit);
   const row: IHumanBodyWeightSlotScratch = {
@@ -84,36 +123,17 @@ export function transferHumanBodyWeights(
   const mappedUsed: Int32Array = new Int32Array(input.palette.length);
   const point: AutoMovieVector3Tuple = [0, 0, 0];
   const normal: AutoMovieVector3Tuple = [0, 0, 0];
-  const nearestTriangles: Int32Array = new Int32Array(coincident.length).fill(-1);
-  const nearestPoints: Float64Array = new Float64Array(3 * coincident.length);
-  const nearestDistances: Float64Array = new Float64Array(coincident.length);
-  const recordScratch: {
-    vertex: number;
-    readonly triangles: Int32Array;
-    readonly points: Float64Array;
-    readonly distances: Float64Array;
-  } = {
-    vertex: 0,
-    triangles: nearestTriangles,
-    points: nearestPoints,
-    distances: nearestDistances,
-  };
   const missing: number[] = [];
   let midlineVertices: number = 0;
   for (const v of open) {
     const at: number = 3 * v;
-    const z: number = positions[at + 2]!;
-    const side: number = Math.sign(z);
-    if (side === 0) ++midlineVertices;
-    const turn: number = side < 0 ? -1 : 1;
-    point[0] = positions[at]!;
-    point[1] = positions[at + 1]!;
-    point[2] = turn * z;
-    normal[0] = normals[at]!;
-    normal[1] = normals[at + 1]!;
-    normal[2] = turn * normals[at + 2]!;
-    recordScratch.vertex = v;
-    if (!query(point, normal, row, side >= 0 ? recordScratch : undefined)) {
+    for (let axis: number = 0; axis < 3; ++axis) {
+      point[axis] = positions[at + axis]!;
+      normal[axis] = normals[at + axis]!;
+    }
+    const midline: boolean = point[2] === 0;
+    if (midline) ++midlineVertices;
+    if (!query(point, normal, row)) {
       missing.push(v);
       continue;
     }
@@ -122,7 +142,7 @@ export function transferHumanBodyWeights(
     const rowUsed: Int32Array = row.used;
     const rowValues: Float64Array = row.values;
     const rowCount: number = row.count;
-    if (side === 0) {
+    if (midline) {
       for (let i: number = 0; i < rowCount; ++i) {
         const s: number = rowUsed[i]!;
         const half: number = rowValues[s]! / 2;
@@ -136,11 +156,10 @@ export function transferHumanBodyWeights(
         sum += half;
       }
     } else {
-      const slotMap: Int32Array = side < 0 ? reflectedSlot : directSlot;
       for (let i: number = 0; i < rowCount; ++i) {
         const s: number = rowUsed[i]!;
         const weight: number = rowValues[s]!;
-        const slot: number = slotMap[s]!;
+        const slot: number = directSlot[s]!;
         if (mapped[slot] === 0) mappedUsed[count++] = slot;
         mapped[slot] = mapped[slot]! + weight;
         sum += weight;
@@ -164,35 +183,5 @@ export function transferHumanBodyWeights(
     });
   inpaintHumanBodyWeights(input, missing, onSubStage);
   smoothHumanBodyWeights(input, missing, limit, onSubStage);
-  return {
-    ...registration,
-    nearest: {
-      triangles: nearestTriangles,
-      points: nearestPoints,
-      distances: nearestDistances,
-    },
-  };
-}
-
-/** Diagonal of the points' bounding box. */
-function measureDiagonal(positions: ArrayLike<number>): number {
-  let lowX: number = Infinity;
-  let lowY: number = Infinity;
-  let lowZ: number = Infinity;
-  let highX: number = -Infinity;
-  let highY: number = -Infinity;
-  let highZ: number = -Infinity;
-  const len: number = positions.length;
-  for (let i: number = 0; i + 2 < len; i += 3) {
-    const x: number = positions[i]!;
-    const y: number = positions[i + 1]!;
-    const z: number = positions[i + 2]!;
-    if (x < lowX) lowX = x;
-    if (x > highX) highX = x;
-    if (y < lowY) lowY = y;
-    if (y > highY) highY = y;
-    if (z < lowZ) lowZ = z;
-    if (z > highZ) highZ = z;
-  }
-  return Math.hypot(highX - lowX, highY - lowY, highZ - lowZ);
+  return registration;
 }

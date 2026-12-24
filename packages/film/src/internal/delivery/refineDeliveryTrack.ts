@@ -6,6 +6,7 @@ import type {
 
 import { deliveryTrackError } from "./deliveryTrackError";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { trackResidual } from "./trackResidual";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
 
@@ -33,7 +34,7 @@ export function refineDeliveryTrack(
   // Recomputing its seconds via the rounded pivot can differ by an ulp.
   const stack: [number, number, number, number[] | undefined][] = [];
   const width: number = track.width;
-  const isRotation: boolean = track.channel.path === "rotation";
+  const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure === "turn";
   const estimate: number[] = new Array<number>(width);
   const a32: Float64Array = new Float64Array(width);
   const d32: Float64Array = new Float64Array(width);

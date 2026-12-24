@@ -3,17 +3,24 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
-/** The feet's thickness, metres. */
-const FOOT: number = 0.07;
+type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeUnevenBars.Dimension>;
 
-/** How far a foot runs past each bar, metres. */
-const OVERHANG: number = 0.275;
-
-/** A low and a high bar whose inner diagonal decides how far apart they stand. */
+/**
+ * A low and a high bar whose inner diagonal decides how far apart they stand.
+ *
+ * Two feet each carry a post of either bar. A cable holds the head of every post
+ * to an anchor in the floor, outward from the apparatus.
+ *
+ * @todo The rails stay straight under a swing. The engine's elastic rod, which
+ *   bends by its load and springs back, replaces the stiff rails.
+ */
 export function declareUnevenBars(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeUnevenBars.Dimension>,
   params: Pick<AutoMovieArchetypeUnevenBars.IParams, "location" | "id">,
@@ -42,24 +49,28 @@ export function declareUnevenBars(
       stop: { distance: { operator: "+", left: diagonal, right: diameter }, from: high },
     },
   };
+  const foot = quantity<AutoMovieArchetypeUnevenBars.Dimension>("foot");
+  const overhang = quantity<AutoMovieArchetypeUnevenBars.Dimension>("overhang");
+  const between = quantity<AutoMovieArchetypeUnevenBars.Dimension>("between");
+  const guy = scaled(0.5, quantity<AutoMovieArchetypeUnevenBars.Dimension>("guyDiameter"));
   const ends = [
-    { name: "right", x: -1.06 },
-    { name: "left", x: 1.06 },
+    { name: "right", side: -1, x: scaled(-0.5, between) },
+    { name: "left", side: 1, x: scaled(0.5, between) },
   ] as const;
   const bars = [
-    { id: "lowBar", axis: low },
-    { id: "highBar", axis: high },
+    { id: "lowBar", axis: low, ahead: -1 },
+    { id: "highBar", axis: high, ahead: 1 },
   ] as const;
   /** The bar's axis at one end's post, level with the bar. */
-  const at = (axis: Anchor, x: number | IAutoMovieModelDeclaration.IArithmetic<AutoMovieArchetypeUnevenBars.Dimension>): Anchor => ({
+  const at = (axis: Anchor, x: Measure): Anchor => ({
     ...axis,
     offset: { ...axis.offset, x },
   });
   /** The floor under a bar's axis at one end's post, moved along the bars' line. */
   const floor = (
     axis: Anchor,
-    x: number,
-    z: number = 0,
+    x: Measure,
+    z: Measure = 0,
   ): Anchor => ({
     part: null,
     cast: {
@@ -69,6 +80,15 @@ export function declareUnevenBars(
     },
     offset: { z },
   });
+  /** The floor midway between the two rails. */
+  const middle: Anchor = {
+    part: null,
+    cast: {
+      from: { part: "highBar", spread: { index: 0, count: 1, to: { part: "lowBar" }, space: "around" } },
+      toward: { x: 0, y: -1, z: 0 },
+      stop: { plane: { part: null } },
+    },
+  };
   return {
     type: "model", location: params.location, id: params.id ?? "unevenBars",
     name: "uneven bars",
@@ -84,10 +104,10 @@ export function declareUnevenBars(
           color: "#535969",
           shape: {
             type: "plate",
-            width: 0.14,
-            thickness: FOOT,
-            from: floor(low, side.x, -OVERHANG),
-            to: floor(high, side.x, OVERHANG),
+            width: quantity("footWidth"),
+            thickness: foot,
+            from: floor(low, side.x, scaled(-1, overhang)),
+            to: floor(high, side.x, overhang),
             lies: "above",
           },
         }),
@@ -109,13 +129,13 @@ export function declareUnevenBars(
             color: "#8a9399",
             shape: {
               type: "strut",
-              radius: 0.035,
+              radius: scaled(0.5, quantity("post")),
               from: {
                 part: null,
                 cast: {
                   from: at(bar.axis, side.x),
                   toward: { x: 0, y: -1, z: 0 },
-                  stop: { plane: { part: null, offset: { y: FOOT } } },
+                  stop: { plane: { part: null, offset: { y: foot } } },
                 },
               },
               to: at(bar.axis, side.x),
@@ -124,6 +144,21 @@ export function declareUnevenBars(
         ),
       ]),
     ],
+    lines: bars.flatMap((bar) =>
+      ends.map((side): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeUnevenBars.Dimension> => ({
+        id: `guy-${bar.id}-${side.name}`,
+        color: "#8b9096",
+        radius: guy,
+        from: { part: `${bar.id}-post-${side.name}`, align: { y: "max" } },
+        to: {
+          ...middle,
+          offset: {
+            x: scaled(side.side * 0.5, quantity("guySpan")),
+            y: guy,
+            z: scaled(bar.ahead * 0.5, quantity("guyDepth")),
+          },
+        },
+      }))),
     sites: bars.map((bar) => ({
       id: bar.id,
       kind: "bar",
@@ -135,6 +170,9 @@ export function declareUnevenBars(
       },
       length,
       aperture: diameter,
+    })),
+    relations: ends.map(({ name }) => ({
+      type: "on", things: bars.map(({ id }) => `${id}-post-${name}`), of: `foot-${name}`,
     })),
     physics: { mass, material: "composite", acoustic: "wood" },
   };

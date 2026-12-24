@@ -34,6 +34,9 @@ import type {
  * them by the rocker's angle. `pitch` is in degrees about the foot's lateral axis,
  * positive lifting the toes; `toes` is the toes' flexion from the foot in degrees,
  * positive lifting them; `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanFoot {
   /**

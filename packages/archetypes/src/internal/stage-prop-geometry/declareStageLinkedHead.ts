@@ -1,37 +1,48 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
-type Measure = IAutoMovieModelDeclaration.IBind<
-  number,
-  AutoMovieArchetypeStageWeaponProp.Dimension
->;
+const dim = quantity<AutoMovieArchetypeStageWeaponProp.Dimension>;
 
 /**
- * A ball on a thin connector that swings up to half a turn about the shaft's
- * top. The hinge's axis points out of the silhouette along `+Z`.
+ * A ball on two links. The lower swings up to half a turn about the shaft's top,
+ * its axis out of the silhouette along `+Z`; the upper turns on the lower about
+ * an axis square to the first, so the ball leaves the silhouette's plane.
  */
-export function declareStageLinkedHead(shaft: Measure): IStageWeaponHead {
-  const height = { dimension: "height" } as const;
+export function declareStageLinkedHead(): IStageWeaponHead {
+  const height = dim("height");
+  const radius = scaled(0.5, dim("linkDiameter"));
   const pivot = { part: "shaft", align: { y: "max" } } as const;
+  /** Halfway from the shaft to the ball. */
+  const middle = scaled(
+    0.5,
+    sum(dim("shaftLength"), difference(height, dim("headWidth"))),
+  );
+  const knuckle = { part: null, offset: { y: middle } } as const;
   return {
-    shaft: 0.5,
     parts: [
       {
         id: "connector",
-        color: "#bca6df",
+        color: "#6b7075",
+        shape: { type: "strut", radius, from: pivot, to: knuckle },
+      },
+      {
+        id: "connectorEnd",
+        color: "#6b7075",
         shape: {
           type: "strut",
-          radius: { operator: "*", left: 0.32, right: shaft },
-          from: pivot,
+          radius,
+          from: knuckle,
           to: { part: "ornament" },
         },
       },
       {
         id: "ornament",
-        color: "#968ccc",
-        shape: { type: "sphere", radius: { operator: "*", left: 0.11, right: height } },
+        color: "#53575b",
+        shape: { type: "sphere", radius: scaled(0.5, dim("headWidth")) },
       },
     ],
     connections: [
@@ -46,7 +57,20 @@ export function declareStageLinkedHead(shaft: Measure): IStageWeaponHead {
         kind: "hinge",
         at: { ...pivot, facing: { out: { x: 0, y: 0, z: 1 } } },
         travel: 180,
-        carries: ["connector", "ornament"],
+        carries: ["connector"],
+      },
+      {
+        id: "link-end",
+        kind: "hinge",
+        at: {
+          part: "connector",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: 90,
+        reverse: 90,
+        carries: ["connectorEnd", "ornament"],
       },
     ],
     sites: [

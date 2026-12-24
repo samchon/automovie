@@ -3,18 +3,16 @@ export interface IAutoMovieAddCommand {
   /** Select the workspace production operation. */
   command: "add";
 
-  /** First segment of the target. Selects `movies/shorts` or `movies/series`. */
-  family: "shorts" | "series";
-
-  /** One portable directory segment without surrounding spaces. */
+  /** A folder inside the workspace, absolute or relative to its root. */
   directory: string;
 
   /** Allow a nonempty target while preserving existing production files. */
   force: boolean;
 
   /**
-   * Defaults to the name in the target's `package.json`, else the directory
-   * name. The scaffold validates the chosen name.
+   * The package name. Defaults to the name in the target's `package.json`, else
+   * one derived from its folder and no other member's. npm's rules are checked
+   * during execution.
    */
   name?: string;
 }

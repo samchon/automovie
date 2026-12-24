@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerMotion } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerMotion,
+  IAutoMovieErrorFeasible,
+} from "@automovie/interface";
 
 /**
  * One line for each thing the compiler refused, with the values it accepts.
@@ -14,6 +17,8 @@ import type { IAutoMovieCompilerMotion } from "@automovie/interface";
  *     throw new Error(findingReport(prepared.errors).join("\n"));
  *
  * @param errors The findings of a refused performance.
+ * @todo The compiler gives a finding as fields and has no function that writes
+ *   it as text. Once it has one, that function replaces this file.
  */
 export function findingReport(
   errors: readonly IAutoMovieCompilerMotion.IFinding[],
@@ -27,13 +32,32 @@ export function findingReport(
       `expected ${error.expected}, received ${JSON.stringify(error.value)}`,
       error.fix,
     ];
-    const feasible = "feasible" in error ? error.feasible : null;
-    if (feasible?.kind === "range")
-      lines.push(
-        `accepts ${feasible.minimum ?? "any"} to ${feasible.maximum ?? "any"} ${feasible.unit}`,
-      );
-    if (feasible?.kind === "alternatives")
-      lines.push(`accepts ${feasible.values.join(", ")}`);
+    if ("feasible" in error && error.feasible)
+      lines.push(`accepts ${describe(error.feasible)}`);
     return lines.join("\n  ");
   });
+}
+
+/** Every kind of accepted value. A kind added later fails the type check. */
+function describe(feasible: IAutoMovieErrorFeasible): string {
+  switch (feasible.kind) {
+    case "range": {
+      const { minimum, maximum, open, unit, whole } = feasible;
+      const from: string =
+        minimum === null
+          ? "any"
+          : `${open === "minimum" || open === "both" ? "above " : ""}${minimum}`;
+      const to: string =
+        maximum === null
+          ? "any"
+          : `${open === "maximum" || open === "both" ? "below " : ""}${maximum}`;
+      return `${from} to ${to}${unit === "" ? "" : ` ${unit}`}${whole ? ", whole numbers only" : ""}`;
+    }
+    case "alternatives":
+      return feasible.values.length === 0
+        ? "no other value"
+        : feasible.values.join(", ");
+    default:
+      return feasible satisfies never;
+  }
 }

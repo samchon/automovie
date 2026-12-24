@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
 
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { restrictRecoveryEventCurve } from "./restrictRecoveryEventCurve";
 
 /**
@@ -20,6 +21,9 @@ export function restrictRecoveryEventCurvePiece(
     b,
   );
   if (part.pieces.length !== 1)
-    throw new Error("A cubic chart cell crosses an undeclared native knot");
+    throw new RecoveryRefusal(
+      "invalid-input",
+      "A cubic chart cell crosses an undeclared native knot",
+    );
   return part.pieces[0]!;
 }

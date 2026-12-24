@@ -1,7 +1,12 @@
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 
-/** Contracts of passing the head under an edge (`AutoMovieMotionHumanDuck`). */
+/**
+ * Contracts of passing the head under an edge (`AutoMovieMotionHumanDuck`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanDuck {
   /**
    * An edge passed under over an interval: a lintel, a car's roof rail, a branch.

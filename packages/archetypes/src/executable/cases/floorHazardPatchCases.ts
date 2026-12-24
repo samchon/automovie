@@ -1,7 +1,9 @@
 import { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { partReaches } from "./internal/partReaches";
 
 const FILE = "src/executable/cases/floorHazardPatchCases.ts";
 const REFERENCE = AutoMovieArchetypeFloorHazardPatch.REFERENCE;
@@ -18,7 +20,7 @@ const water = (
   });
 
 const sign = (
-  change: Partial<AutoMovieArchetypeFloorHazardPatch.ISign> = {},
+  change: Partial<AutoMovieArchetypeFloorHazardPatch.ISign & Pick<AutoMovieArchetypeFloorHazardPatch.ISignParams, "build">> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeFloorHazardPatch.create({
     location: { file: FILE, line: 23, column: 3 },
@@ -111,8 +113,33 @@ export const floorHazardPatchCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => sign({ width: 0.1 }),
     refused: true,
   },
-  "floorHazardPatch-sign-spread-flat": {
-    create: () => sign({ spread: 0.65 }),
+  "floorHazardPatch-sign-lower-than-its-bar": {
+    create: () => sign({ height: 0.08 }),
     refused: true,
+  },
+  "floorHazardPatch-sign-with-its-feet-together": {
+    create: () => sign({ spread: 0.005 }),
+    refused: true,
+  },
+  "floorHazardPatch-tall-sign-with-a-long-bar": {
+    create: () => sign({ width: 0.4, height: 0.95, spread: 0.5, panel: 0.008, mass: 2.1, build: { bar: 0.2, rod: 0.012, rise: 0.06, cap: 0.04 } }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("handle", "y", "center", 0.938),
+      partReaches("cap", "y", "max", 0.878),
+      partReaches("cap", "x", "max", 0.2),
+      partReaches("handle-post-left", "x", "center", 0.1),
+      partReaches("panel-front", "y", "max", 0.838, 0.01),
+    ],
+  },
+  "floorHazardPatch-deep-triangular-puddle": {
+    create: () => water("puddle", { thickness: 0.02, footprint: [{ x: 0, z: 0.6 }, { x: 0.3, z: 0 }, { x: -0.3, z: 0 }] }),
+    promises: [
+      ...WATER,
+      // Half of 0.6 m by 0.6 m, 20 mm deep.
+      { name: "the water weighs what the outline holds", read: { type: "mass" }, equals: 3.6, within: 1e-6 },
+      { name: "the middle lies over the triangle's", read: { type: "distance", from: { at: {} }, to: { site: "center" }, along: "z" }, equals: 0.2, within: 1e-6 },
+    ],
   },
 };

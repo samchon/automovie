@@ -2,7 +2,6 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -11,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
@@ -19,10 +19,7 @@ import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFe
 import { AutoMovieMotionHumanMelee as Melee } from "./AutoMovieMotionHumanMelee";
 import { AutoMovieMotionHumanStrike as Strike } from "./AutoMovieMotionHumanStrike";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/striking/AutoMovieMotionHumanFencing.test.ts",
-  line: 54, column: 10,
-};
+const location = here();
 
 const ONE = { x: 1, y: 1, z: 1 } as const;
 const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;

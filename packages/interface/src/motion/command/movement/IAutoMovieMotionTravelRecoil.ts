@@ -2,6 +2,10 @@
  * A slide driven back by what leaves it and braked evenly to rest. It starts
  * with the momentum of the departing mass and publishes `fire` and
  * `recoilEnd`.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
  */
 export interface IAutoMovieMotionTravelRecoil {
   /** The recoiling slide. */

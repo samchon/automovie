@@ -1,16 +1,14 @@
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { THROW_CASE_SPHERE } from "./internal/THROW_CASE_SPHERE";
 import { rigidCaptureProp } from "./internal/rigidCaptureProp";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/THROW_CASE_BALL.ts", line: 20, column: 14,
-};
+const location = here();
 const origin: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
 };

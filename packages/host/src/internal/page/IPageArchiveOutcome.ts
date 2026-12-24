@@ -1,0 +1,9 @@
+import { type IPageArchiveBuildFailure } from "./IPageArchiveBuildFailure";
+import { type IPageArchiveRunFailure } from "./IPageArchiveRunFailure";
+import { type IPageArchivePrepared } from "./IPageArchivePrepared";
+
+/** The terminal outcome of one Node-side preparation. */
+export type IPageArchiveOutcome =
+  | IPageArchivePrepared
+  | IPageArchiveBuildFailure
+  | IPageArchiveRunFailure;

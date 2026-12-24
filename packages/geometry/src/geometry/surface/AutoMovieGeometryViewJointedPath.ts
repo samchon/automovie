@@ -1,12 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewAxis,
-  IAutoMovieViewJointedPath,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineViewJointedPath";
+import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewJointedPath } from "../solid/IAutoMovieViewJointedPath";
 
 /** The admitted jointed path's Rodrigues transport and analytic frame jets. */
 export namespace AutoMovieGeometryViewJointedPath {

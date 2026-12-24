@@ -10,6 +10,9 @@ const pose: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0.1, z: 0.4 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
+/** What a stated time leaves after its first part. */
+const rest = <Of>(of: Of, lead: number) => ({ type: "split", exact: true, take: "rest", of, lead }) as const;
+
 test("a held club travels out and back twice before the final address hold", () => {
   const waggle = { ...pose, position: { ...pose.position, x: 0.1 } };
   const play = Sport.racket({
@@ -47,7 +50,7 @@ test("a level putt separates the face speed, through time and ball velocity", ()
   assert.equal(grip.props.side, "left");
   assert.equal(ball.props.time, face.props.time);
   assert.deepEqual(ball.props.aim, { type: "velocity", velocity });
-  assert.deepEqual(play.binding?.timing?.phases.map((p) => p.length), [0.3, 0.32, 0.125, 0.375]);
+  assert.deepEqual(play.binding?.timing?.phases.map((p) => p.length), [0.3, 0.32, 0.125, rest(0.5, 0.125)]);
 });
 
 test("a full golf drive keeps trunk turns spinal alongside the hip bow", () => {
@@ -93,6 +96,16 @@ test("the catcher presents the glove opposite the throwing hand and keeps a requ
   assert.equal(glove.props.back, undefined);
 });
 
+test("a fielder squats as low as the author says", () => {
+  const play = Sport.baseball({
+    kind: "groundBall", throwing: "right", set: 0.6, hold: 0.5, diameter: 0.074, crouch: { knee: 80, pitch: 50 },
+  });
+  const crouch = play.binding?.groups?.field?.[0];
+  assert.ok(crouch?.type === "trunkCrouch");
+  assert.deepEqual(crouch.props.depth, { type: "knee", degrees: 80, heels: "flat" });
+  assert.equal(crouch.props.pitch, 50);
+});
+
 test("a throw-in without a flight time uses the recorded release angle and two planted feet", () => {
   const beat = { seconds: 0.25, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } };
   const play = Sport.ballSport({
@@ -106,6 +119,13 @@ test("a throw-in without a flight time uses the recorded release angle and two p
   assert.ok(launch?.type === "custodyLaunch" && launch.props.aim.type === "angle");
   assert.equal(launch.props.aim.elevation, 30);
   assert.deepEqual(launch.props.sides, ["left", "right"]);
+});
+
+test("a throw-in leaves at the elevation the author states", () => {
+  const play = Sport.ballSport({ kind: "throwIn", prop: "ball", at: { x: 0, y: 1, z: 4 }, elevation: 50 });
+  const launch = play.binding?.groups?.arms?.find(({ type }) => type === "custodyLaunch");
+  assert.ok(launch?.type === "custodyLaunch" && launch.props.aim.type === "angle");
+  assert.equal(launch.props.aim.elevation, 50);
 });
 
 test("a mimed racket stroke keeps fist handShape directly on multi-stage reachArm", () => {

@@ -56,7 +56,6 @@ export namespace recoveryStereoChart {
     minimumResectionTrials: 1,
     maxLocalRefinements: 1,
     maxRefinementIterations: 1,
-    maxLinearEntries: 64,
     maxSingularSweeps: 64,
   };
 

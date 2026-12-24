@@ -4,10 +4,9 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * One decorative spray particle returned by sampleFluidSpray at the sampled
  * step.
  *
- * BuildFluidSprayObject copies position, size and ageRatio into Float32 point
- * attributes. The stock PointsMaterial uses one fixed point size and opacity; a
- * supplied shader must consume aSize/aAge for those particle values to affect
- * appearance.
+ * `buildFluidSpray` draws each particle as a sphere at its position, with its
+ * size as the diameter. A supplied shader can read ageRatio from the instanced
+ * attribute `aAge`; the default material does not.
  */
 export interface IAutoMovieFluidSprayParticle {
   /** Id of the emitter that spawned it. */
@@ -23,7 +22,7 @@ export interface IAutoMovieFluidSprayParticle {
   /** World position in metres at the sampled step, on its ballistic arc. */
   position: IAutoMovieVector3;
 
-  /** World billboard size in metres, copied from the emitter. */
+  /** World diameter in metres, copied from the emitter. */
   size: number;
 
   /**

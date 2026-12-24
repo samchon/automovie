@@ -2,33 +2,91 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 
-/** A round shaft on an oval rim, whose mesh runs back to the pocket's middle. */
+type Dimension = AutoMovieArchetypeStick.Dimension;
+type Affordance = AutoMovieArchetypeLacrosseCrosse.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Bars of the rim, and as many strings or lacing points on it. */
+const BARS: number = 12;
+
+/** Where the rim's bars meet, by the angle on its oval, degrees. */
+const CORNERS: readonly number[] = Array.from(
+  { length: BARS },
+  (_, index) => 90 - (index * 360) / BARS,
+);
+
+/**
+ * A round shaft on an oval rim. The pocket hangs behind the rim: strings that run
+ * from it to the pocket's middle or, with a measured mesh, one limp bag laced to
+ * the rim.
+ */
 export function declareLacrosseCrosse(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeStick.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeLacrosseCrosse.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeLacrosseCrosse.Affordance,
-  AutoMovieArchetypeStick.Dimension
-> {
-  const length = { dimension: "length" } as const;
-  const head = { dimension: "head" } as const;
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const mass = { dimension: "mass" } as const;
-  const section: number = 0.007;
-  const pocketDepth: number = 0.045;
-  const handle = ({ operator: "+", left: length, right: { operator: "*", left: head, right: -1 } } as const);
-  const middle = ({ operator: "*", left: head, right: 0.5 } as const);
-  const center = ({ operator: "+", left: { operator: "*", left: head, right: 0.5 }, right: section / 2 } as const);
-  const rimHeight = ({ operator: "+", left: { operator: "*", left: head, right: 0.5 }, right: -section / 2 } as const);
-  const rimWidth = ({ operator: "+", left: { operator: "*", left: width, right: 0.5 }, right: section } as const);
-  const pocket = ({ operator: "+", left: { operator: "*", left: head, right: 0.5 }, right: -0.032 } as const);
-  const radius = ({ operator: "*", left: depth, right: 1 / 2 } as const);
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const length = quantity<Dimension>("length");
+  const head = quantity<Dimension>("head");
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("depth");
+  const rim = quantity<Dimension>("rim");
+  const string = quantity<Dimension>("string");
+  const pocket = quantity<Dimension>("pocketDepth");
+  const middle = scaled(0.5, head);
+  /** From the head's middle to the rim's centre line, across and up. */
+  const across = quantity<Dimension>("rimReach");
+  const up = difference(middle, scaled(0.5, rim));
+  const centre = sum(middle, scaled(0.5, rim));
+  const strings: Node<IAutoMovieModelElement>[] = CORNERS.map(
+    (angle, index) => ({
+      id: `mesh-${index}`,
+      color: "#aeb2b0",
+      shape: {
+        type: "strut",
+        radius: string,
+        from: { part: "rim", station: { arc: 0, angle } },
+        to: { part: null, offset: { y: middle, z: scaled(-1, pocket) } },
+      },
+    }),
+  );
+  const bag: Node<IAutoMovieModelElement> = {
+    id: "pocket-mesh",
+    color: "#aeb2b0",
+    shape: {
+      type: "loft",
+      closed: true,
+      outer: [
+        { y: 0, radius: { x: across, z: up }, segments: BARS },
+        { y: pocket, radius: scaled(4, string), segments: BARS },
+      ],
+      inner: [
+        {
+          y: 0,
+          radius: {
+            x: difference(across, scaled(2, string)),
+            z: difference(up, scaled(2, string)),
+          },
+          segments: BARS,
+        },
+        { y: pocket, radius: scaled(2, string), segments: BARS },
+      ],
+    },
+    ...sheetOf(
+      params.mesh,
+      "z",
+      CORNERS.map((_, index) => `lace${index}`),
+    ),
+  };
   return {
     type: "model",
     location: params.location,
@@ -41,52 +99,63 @@ export function declareLacrosseCrosse(
         color: "#28323d",
         shape: {
           type: "strut",
-          radius,
+          radius: scaled(0.5, depth),
           // From the rim's throat at its top.
           from: { part: "rim", station: { arc: 0, angle: 90 } },
           to: { part: null, offset: { y: length } },
         },
       },
       {
-        // Twelve rounded bars from the throat, the lowest resting on the floor.
+        // Rounded bars from the throat, the lowest resting on the floor.
         id: "rim",
         color: "#d2d2cb",
         shape: {
           type: "path",
-          radius: section,
+          radius: rim,
           closed: true,
           round: true,
           points: [
             {
-              center: { x: 0, y: center },
-              radii: { x: rimWidth, y: rimHeight },
+              center: { x: 0, y: centre },
+              radii: { x: across, y: up },
               from: 90,
               to: -270,
-              segments: 12,
+              segments: BARS,
             },
           ],
         },
       },
-      ...[0, 2, 4, 6, 8, 10].map(
-        (step): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStick.Dimension> => ({
-          id: `mesh-${step}`,
-          color: "#aeb2b0",
-          shape: {
-            type: "strut",
-            radius: 0.0015,
-            from: { part: "rim", station: { arc: 0, angle: 90 - step * 30 } },
-            to: { part: null, offset: { y: middle, z: -pocketDepth } },
-          },
-        }),
-      ),
+      ...(params.mesh === undefined ? strings : [bag]),
     ],
+    connections:
+      params.mesh === undefined
+        ? []
+        : [
+            {
+              // The bag's mouth lies in the rim and its depth behind it.
+              parent: {
+                part: null,
+                offset: { y: centre },
+                turn: { x: -90 },
+              },
+              child: { part: "pocket-mesh" },
+            },
+          ],
     sites: [
       {
-        // A nominal Sixes ball has about a 32 mm radius and an origin at its
-        // bottom. Its centre sits inside the pocket behind the face.
+        // Where the lowest point of a ball lies whose surface meets the strings.
         id: "pocket",
         kind: "surface",
-        at: { part: null, offset: { y: pocket, z: -0.018 } },
+        at: {
+          part: null,
+          offset: {
+            y: difference(
+              middle,
+              scaled(0.5, quantity<Dimension>("ballDiameter")),
+            ),
+            z: difference(quantity<Dimension>("ballSeat"), pocket),
+          },
+        },
       },
       {
         id: "scoop",
@@ -97,11 +166,11 @@ export function declareLacrosseCrosse(
           part: "rim",
           station: { arc: 0, angle: -90 },
           axes: "model",
-          offset: { z: section },
+          offset: { z: rim },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width,
-        depth: section * 2,
+        depth: scaled(2, rim),
       },
       {
         id: "grip",
@@ -117,7 +186,7 @@ export function declareLacrosseCrosse(
         },
         grip: "two-hand",
         aperture: depth,
-        length: handle,
+        length: difference(length, head),
       },
       {
         id: "blade",
@@ -131,7 +200,20 @@ export function declareLacrosseCrosse(
         width,
         depth: head,
       },
+      ...(params.mesh === undefined
+        ? []
+        : CORNERS.map(
+            (angle, index): Node<IAutoMovieModelSite<Affordance>> => ({
+              id: `lace${index}` as const,
+              kind: "socket",
+              at: { part: "rim", station: { arc: 0, angle } },
+            }),
+          )),
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

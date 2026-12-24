@@ -1,6 +1,10 @@
 /**
  * Legs stepping in a wave from the hind pair to the front, published as the
  * `stride` cycle. The hindmost left foot lands at phase 0.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
  */
 export interface IAutoMovieMotionTravelStride {
   /** The leg wave. */

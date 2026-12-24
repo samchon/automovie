@@ -1,7 +1,5 @@
-import type {
-  IAutoMovieQuadraticRow,
-  IAutoMovieSolveQuadraticProgram,
-} from "@automovie/interface";
+import type { IAutoMovieQuadraticRow } from "@automovie/interface";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Stationarity gradient shared by admission and numerical correction.

@@ -9,6 +9,9 @@
  * drop. A partner heavier than the rescuer's braced supports can hold over the
  * lip, or a reach over the lip that leaves the rescuer's centre of mass too
  * close behind it, is refused with the load or the margin named.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanEdgeRescue {
   /** A role in the rescue. */

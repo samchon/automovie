@@ -4,6 +4,7 @@ import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import type { IHumanLidRig } from "./IHumanLidRig";
+import { humanFacialSkinOwner } from "./humanFacialSkinOwner";
 
 /**
  * Extend lid motion into the outer face on its welded surface. The lid
@@ -30,6 +31,7 @@ export function extendHumanLidShares(
   indices: readonly number[] = mesh.indices,
 ): void {
   const { positions, coordinates, owners }: typeof mesh = mesh;
+  const outer: readonly boolean[] = owners.map(humanFacialSkinOwner);
   // A fixed copy can appear after its host vertex in the weld order.
   const fixed: Map<number, number> = new Map();
   for (const v of rig.influence.keys()) {
@@ -41,9 +43,8 @@ export function extendHumanLidShares(
   for (const side of rig.sides)
     side.vertices.forEach((v: number, i: number): void => {
       const node: number = coincident[v]!;
-      const owner: string = owners[coordinates[3 * v]!]!;
       if (
-        (owner === "trunk" || owner === "head.mass") && side.gaps[i]! > side.marginGap && mesh.indices.length !== 0
+        outer[coordinates[3 * v]!] && side.gaps[i]! > side.marginGap && mesh.indices.length !== 0
       ) {
         face.push(v);
         free[node] = 1;

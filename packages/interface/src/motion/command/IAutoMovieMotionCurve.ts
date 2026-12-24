@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionKeys } from "./IAutoMovieMotionKeys";
 
-/** Interpolate two endpoints on one oriented channel. */
+/**
+ * Interpolate two endpoints on one oriented channel.
+ *
+ * @todo Waits for the compiler to evaluate numeric expressions with units over
+ *   declared parameters. Then those expressions replace this type.
+ */
 export interface IAutoMovieMotionCurve {
   /** Prepare an interpolated channel. */
   readonly type: "curve";

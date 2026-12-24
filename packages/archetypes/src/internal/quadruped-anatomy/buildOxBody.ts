@@ -14,18 +14,17 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  *
  * The caller supplies the control distances directly in metres.
  */
-export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBody.IBody {
+export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const distal: number =
     OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers;
   return buildQuadrupedBodyProfile({
     measures: {
       withers: OX_BODY_MEASURES.withers,
-      girth: OX_BODY_MEASURES.girth,
       body: OX_BODY_MEASURES.body,
       neck: rig.neck,
       neckRadius: OX_BODY_MEASURES.headWidth * OX_BODY_CONSTRUCTION.neckRadius,
       head: OX_BODY_MEASURES.head,
-      headDiameter: OX_BODY_MEASURES.headWidth,
+      headRadius: 0.5 * OX_BODY_MEASURES.headWidth,
       tail: OX_BODY_MEASURES.tail,
     },
     fore: [

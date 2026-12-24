@@ -18,6 +18,7 @@ import { checkCarrier } from "../human-ride/checkCarrier";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { softBindingOwner } from "../playback/softBindingOwner";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { coupledRelease } from "./coupledRelease";
 import { launchProps } from "./launchProps";
@@ -113,6 +114,7 @@ export function prepareSnapshot(
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();
+  const clothed = new Set<string>();
   if (releaseOnly && (props.some((prop) => prop.soft || (prop.held && !ids.includes(prop.held.subject)) ||
       (prop.worn && !ids.includes(prop.worn.subject)) || (prop.mate && prop.mate.type !== "socket" && !ids.includes(prop.mate.wearer))) ||
       coupledRelease(root, dependencies, propIds)))
@@ -145,12 +147,14 @@ export function prepareSnapshot(
   for (const { soft } of props) {
     if (!soft) continue;
     if (soft.type === "clothFollow") domainActors.add(soft.wearer);
+    if (soft.type === "clothFollow" && soft.cloth.type === "layer") clothed.add(soft.wearer);
     const domain = soft.type === "clothFollow" ? soft.cloth : soft;
     if (domain.type === "lattice" && domain.skin) domainActors.add(domain.skin.actor);
     for (const { binding } of ("anchors" in domain ? domain.anchors : undefined) ?? []) {
       if (!binding) continue;
-      if (binding.kind === "actor-bone") domainActors.add(binding.actor);
-      else if (binding.kind === "node" && !propIds.has(binding.node)) dependencies.add(binding.node);
+      const owner: string = softBindingOwner(binding);
+      if (binding.kind === "actor-bone") domainActors.add(owner);
+      else if (!propIds.has(owner)) dependencies.add(owner);
     }
     for (const collider of domain.colliders ?? [])
       if (collider.kind === "body-capsule") domainActors.add(collider.actor);
@@ -181,15 +185,15 @@ export function prepareSnapshot(
     if (!layers.success) return layers;
     const seed: number | string | undefined = row.child("seed")?.value;
     const led: readonly ILedGaze[] = findLedGaze(id, timing.value.performers, timing.value.humans ?? [], gazes.value);
-    cast.push({ id, seed, mix: row.child("face")?.value, layers: layers.value, led });
+    const mood: IPerformanceSnapshot.IAdditions["mood"] = row.child("profile")?.child("style")?.child("mood")?.value;
+    cast.push({ id, seed, mix: row.child("face")?.value, mood, layers: layers.value, led });
     if (layers.value.some(({ layer }) => layer.type === "eyes" && layer.fixationScan === "faceTriangle"))
       for (const { watched: other } of led) if (other !== undefined) watched.add(other);
-    const mood: IPerformanceSnapshot.IAdditions["mood"] = row.child("profile")?.child("style")?.child("mood")?.value;
     if (mood || layers.value.length) additions.set(id, { seed, mood, layers: layers.value,
       lines: timing.value.speech?.filter((line) => line.performer === id), led });
   }
   const { bodies, faces } = separateFaces(
-    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast, timing.value.speech);
+    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast, timing.value.interval, timing.value.speech);
   const humans = timing.value.humans && bodies;
   for (const action of humans ?? []) for (const part of action.parts) {
     if (part.type === "flight" && part.props.lift) {
@@ -211,12 +215,13 @@ export function prepareSnapshot(
     const source = row.child("source")!.value;
     performers.push({
       id, source: source.type === "spawn" ? { ...source, subject: subjectAt(source.subject, "performer", id) } : source,
-      pose: row.child("pose")?.value,
+      pose: row.child("pose")?.value, seed: row.child("seed")?.value,
       profile: measures.get(id)?.has("shoulderHalfWidth") ? row.child("profile")?.value : undefined,
       measures: measures.has(id) ? [...measures.get(id)!] : undefined,
       skins: undefined,
       ...(faces.some((face) => face.performer === id) && { shown: true as const }),
       ...(watched.has(id) && { watched: true as const }),
+      ...(clothed.has(id) && { clothed: true as const }),
     });
   }
   return { success: true, value: {

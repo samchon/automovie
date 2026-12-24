@@ -12,6 +12,9 @@ import type { AutoMovieImportedModelProfile } from "./AutoMovieImportedModelProf
  *
  * Weight normalization, duplicate influences and joint-set completeness are not
  * proved; the profiles certify no anatomy or complete glTF validity.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export type AutoMovieExternalModelIngestProfile =
   | AutoMovieImportedModelProfile

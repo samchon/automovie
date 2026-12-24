@@ -1,4 +1,9 @@
-/** The styles of a one-handed throw. */
+/**
+ * The styles of a one-handed throw.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanThrowObjectForm {
   /**
    * How the object is thrown: the nominal release angle above the horizontal and

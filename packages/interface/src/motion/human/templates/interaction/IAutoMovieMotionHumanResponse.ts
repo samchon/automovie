@@ -16,6 +16,9 @@ import type { IAutoMovieMotionHumanResponseLatencyValue } from "./IAutoMovieMoti
  *
  * A latency varies when a person answers, never whether: an outcome such as a
  * man who does not fire is the author's.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanResponse {
   /** One person's latency. What a latency is drawn as. */

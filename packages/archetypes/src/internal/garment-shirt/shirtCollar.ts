@@ -1,0 +1,137 @@
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSeam,
+  IAutoMovieGarmentSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sewRuns } from "../garment-pattern/sewRuns";
+import { shirtLeaf } from "./shirtLeaf";
+import { shirtStand } from "./shirtStand";
+
+const SIDES = ["left", "right"] as const;
+
+/** Two cloths with an interlining between them, as the source's cut list states for the stand. */
+const PLIES: number = 3;
+
+/**
+ * A standing band with one button and a leaf on top of it, each cut in one piece
+ * from the wearer's left end round the back to the right one.
+ *
+ * The band runs along the whole neckline, `<side>.neckline` from the centre back to
+ * the centre front, and the leaf along the band. The leaf starts turned down over the
+ * band. It reads the figure `shoulderRise` of the shirt. It shows its inner side, so its sites are stated there.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/collarstand.mjs`
+ *   136-139: two cloths, both interlined.
+ */
+export function shirtCollar(
+  params: Pick<
+    Shirt.IParams,
+    "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments"
+  >,
+  collar: Shirt.ICollar,
+  /** How far both ends of the band lap past the centre front. */
+  lap: number = 0,
+): IGarmentPart {
+  const { standHeight, leafWidth, spacing } = collar;
+  const allowance: number = params.allowance.neck;
+  // The turned leaf's edge starts as high above the neck's side points as the band
+  // is wide, clear of the shoulders.
+  const placement = (above: number) => ({
+    translation: { x: 0, y: { at: leafWidth + above, plus: { shoulderRise: 1 } }, z: GARMENT_STAND.collar.back },
+    around: "neck" as const,
+  });
+  const fine = spacing === undefined ? {} : { spacing };
+  const end = (side: "left" | "right"): IAutoMovieGarmentDeclaration.IPoint => ({
+    x: { at: 0, plus: { [`${side}.neckline`]: side === "left" ? -1 : 1 } }, y: standHeight / 2,
+  });
+  return {
+    // No neckline is longer than the way down the torso and out to the shoulder.
+    figures: SIDES.map((side) => ({
+      id: `${side}.neckReach`,
+      value: { type: "sum" as const, values: [params.torso, (params[side] ?? params.left).shoulder] },
+    })),
+    unknowns: SIDES.flatMap((side) => ["neckline", "leaf"].map((name) => ({
+      id: `${side}.${name}`, from: params.halfNeck, below: `${side}.neckReach`,
+    }))),
+    solve: SIDES.flatMap((side) => [
+      {
+        unknowns: [`${side}.neckline`],
+        lengths: [{
+          runs: [{ piece: "stand", run: `bottom.${side}` }],
+          equals: { runs: ["placket", "front", "back"].map((name) => ({ piece: `${side}.${name}`, run: "neck" })) },
+        }],
+      },
+      {
+        unknowns: [`${side}.leaf`],
+        lengths: [{
+          runs: [{ piece: "leaf", run: `bottom.${side}` }],
+          equals: { runs: [{ piece: "stand", run: `top.${side}` }] },
+        }],
+      },
+    ]),
+    pieces: [
+      { ...shirtStand({ height: standHeight, lap, allowance, segments: params.segments }), ...fine, plies: PLIES,
+        placement: { ...placement(0), turn: { y: 180 } } },
+      { ...shirtLeaf({ width: leafWidth, allowance, segments: params.segments }), ...fine, plies: PLIES,
+        placement: { ...placement(standHeight), turn: { x: 180, y: 180 }, layer: 1 } },
+    ],
+    seams: [
+      ...SIDES.map((side) => sewNeckline(side, lap > 0)),
+      ...SIDES.map((side) => sewRuns(`${side}.fold`, "leaf", "stand", [`bottom.${side}`], [`top.${side}`])),
+    ],
+    // The leaf turns down over the stand along the seam between them.
+    folds: [{
+      id: "fold", piece: "leaf", points: { runs: SIDES.map((side) => `bottom.${side}`) }, degrees: 180,
+    }],
+    closures: [{ id: "collar", left: { panel: "stand", point: end("left") }, right: { panel: "stand", point: end("right") } }],
+    sites: [
+      ...(
+        [
+          ["collarLeft", "top.left"],
+          ["collarRight", "top.right"],
+          ["collarBack", "top"],
+        ] as const
+      ).map(
+        ([id, run]): IAutoMovieGarmentSite => ({
+          type: "ledge",
+          id,
+          side: "inner",
+          at: { type: "run", piece: "leaf", run },
+        }),
+      ),
+      { type: "ledge", id: "topButton", at: { type: "run", piece: "stand", run: "left" } },
+    ],
+    limits: [
+      ...garmentLimits("collar", { standHeight, leafWidth }, ["standHeight", "leafWidth"], {
+        above: 0,
+        reason: "a collar stands up and turns down",
+      }),
+      ...(spacing === undefined ? [] : [
+        { path: "collar.spacing", value: spacing, above: 0, reason: "a measure is positive" },
+      ]),
+    ],
+  };
+}
+
+/** Half of the band against the neckline, the left one from its end to the centre back and the right one back. */
+function sewNeckline(side: "left" | "right", lapped: boolean): IAutoMovieGarmentSeam {
+  const band: string[] = [...(lapped ? [`lap.${side}`] : []), `bottom.${side}`];
+  const neck: [string, string][] = [
+    ...(lapped ? [["placket", "lap"] as [string, string]] : []),
+    ["placket", "neck"], ["front", "neck"], ["back", "neck"],
+  ];
+  if (side === "right") {
+    band.reverse();
+    neck.reverse();
+  }
+  return {
+    id: `${side}.neckline`,
+    a: band.map((edge) => ({ panel: "stand", edge, from: 0, to: 1 })),
+    b: neck.map(([name, edge]) => ({ panel: `${side}.${name}`, edge, from: 1, to: 0 })),
+  };
+}

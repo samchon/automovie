@@ -18,15 +18,14 @@ export function createBalancePole(
     seed,
     fixed,
     limits: {
+      ...(params.drop === undefined ? {} : {
+        drop: { required: true, minimum: 0, maximum: null, unit: "m", source: "The ends hang below the hands." } as const,
+      }),
       length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured length of the installed apparatus." },
       diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured diameter of the installed apparatus." },
       grip: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured grip of the installed apparatus." },
       mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
       hand: { required: true, minimum: 0, maximum: "grip", open: "minimum", unit: "m", source: "Measured hand of the installed apparatus." },
     },
-    constraints: [{
-      terms: { length: 1, grip: -1, hand: -1 }, minimum: 0,
-      reason: "Both handholds must fit entirely on the pole.",
-    }],
-  }, { id, location });
+  }, { id, location, drop: params.drop });
 }

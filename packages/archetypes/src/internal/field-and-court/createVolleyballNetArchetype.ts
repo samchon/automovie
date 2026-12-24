@@ -14,11 +14,15 @@ export function createVolleyballNetArchetype(
   AutoMovieArchetypeGoal.Dimension
 > {
   // The competition is a choice, not a dimension.
-  const { net, ...fixed } = params;
+  const {
+    net, sizes, build: _build, netDensity: _density, postDiameter: _post, meshDepth: _mesh,
+    antennaRadius: _antenna, ...fixed
+  } = params;
   return declareVolleyballNet(drawGoal(
       "volleyballNet",
       fixed,
       seed,
+      sizes,
       net,
     ), params);
 }

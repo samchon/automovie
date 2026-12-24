@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import type { ConstructionBoundaryNative } from "./ConstructionBoundaryNative";
 import { constructionBoundaryRegular } from "./constructionBoundaryRegular";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 describe("constructionBoundaryRegular", () => {
   // Four constant extents and shoulders: an admitted native family.

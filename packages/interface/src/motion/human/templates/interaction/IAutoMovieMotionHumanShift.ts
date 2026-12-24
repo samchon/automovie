@@ -21,6 +21,9 @@
  *
  * Events `seatOff` (the buttocks unweighted as the slide starts) and
  * `seatContact` (bearing fully again as it ends).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanShift {
   /** Parameters. */

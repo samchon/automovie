@@ -5,6 +5,7 @@ import { isOrthographicCamera } from "../three-kinds/isOrthographicCamera";
 import { FILM_MEDIUM_DITHER_STEP } from "./FILM_MEDIUM_DITHER_STEP";
 import type { IFilmMediumPassProps } from "./IFilmMediumPassProps";
 import type { IMediumLight } from "./IMediumLight";
+import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
 
 /**
  * The uniforms of one march draw: the linear colour and depth, the camera,
@@ -38,24 +39,16 @@ export function buildFilmMediumUniforms(
     uShift: { value: (props.index * FILM_MEDIUM_DITHER_STEP) % 1 },
     uMatte: { value: props.alpha === "coverage" ? 1 : 0 },
   };
-  lights.forEach((light: IMediumLight, i: number): void => {
-    uniforms[`uColor${i}`] = { value: light.color };
-    uniforms[`uPosition${i}`] = { value: light.position };
-    uniforms[`uDirection${i}`] = { value: light.direction };
-    uniforms[`uRange${i}`] = { value: light.range };
-    uniforms[`uCone${i}`] = { value: light.cone };
-    uniforms[`uAcross${i}`] = { value: light.across };
-    uniforms[`uUp${i}`] = { value: light.up };
-    if (light.shadow !== null) {
-      uniforms[`uShadow${i}`] = { value: light.shadow.map };
-      uniforms[`uBias${i}`] = { value: light.shadow.bias };
-      // A cube shadow reads its depth range; a flat one, its projection.
-      if (light.shadow.kind === "point")
-        uniforms[`uNearFar${i}`] = {
-          value: new THREE.Vector2(light.shadow.near, light.shadow.far),
-        };
-      else uniforms[`uShadowMatrix${i}`] = { value: light.shadow.matrix };
-    }
+  lights.forEach(({ values, shadow }: IMediumLight, i: number): void => {
+    const bound: Record<string, unknown> = {
+      ...values,
+      ...(shadow === null ? {} : {
+        uShadow: shadow.map,
+        uBias: shadow.bias,
+        ...MEDIUM_SHADOWS[shadow.kind].values(shadow),
+      }),
+    };
+    for (const [name, value] of Object.entries(bound)) uniforms[`${name}${i}`] = { value };
   });
   return uniforms;
 }

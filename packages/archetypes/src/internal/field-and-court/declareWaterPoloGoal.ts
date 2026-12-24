@@ -7,12 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { WATER_POLO_GOAL_BUILD } from "./WATER_POLO_GOAL_BUILD";
 import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
 
 /**
  * A square frame standing at the water's surface between two floats, with stays
  * and a cord net that closes the pocket behind it.
+ *
+ * @todo The net's cords are stiff struts. The compiler's cloth cannot yet hang from
+ *   a frame and give under a ball; such a cloth replaces them.
  */
 export function declareWaterPoloGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWaterPoloGoal.Dimension>,
@@ -25,9 +29,10 @@ export function declareWaterPoloGoal(
   const height = { dimension: "height" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
-  const rows: number = 8;
-  const columns: number = 23;
-  const rear: number = 0.66;
+  const { rows, columns, rear, float: buoy, stay, cord: line } = {
+    ...WATER_POLO_GOAL_BUILD,
+    ...params.build,
+  };
   // A post's middle stands half a bar outside the mouth.
   const post = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);
   const crown = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
@@ -43,7 +48,7 @@ export function declareWaterPoloGoal(
       name: "left",
       x: post(1),
       mouth: half(1),
-      float: 0.08,
+      float: buoy.out,
       inner: "min",
       edge: columns,
     },
@@ -51,7 +56,7 @@ export function declareWaterPoloGoal(
       name: "right",
       x: post(-1),
       mouth: half(-1),
-      float: -0.08,
+      float: -buoy.out,
       inner: "max",
       edge: 0,
     },
@@ -94,7 +99,7 @@ export function declareWaterPoloGoal(
     from: IAutoMovieModelDeclaration.IBind<{ x: number; y: number; z: number }, AutoMovieArchetypeWaterPoloGoal.Dimension>,
     to: IAutoMovieModelDeclaration.IBind<{ x: number; y: number; z: number }, AutoMovieArchetypeWaterPoloGoal.Dimension>,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension> {
-    return rod(part, 0.003, WATER_POLO_GOAL_NET, from, to);
+    return rod(part, line, WATER_POLO_GOAL_NET, from, to);
   }
   return {
     type: "model",
@@ -112,20 +117,20 @@ export function declareWaterPoloGoal(
         {
           id: `float-${name}`,
           color: WATER_POLO_GOAL_FRAME,
-          shape: { type: "box", width: 0.14, height: 0.13, depth: floating },
+          shape: { type: "box", width: buoy.width, height: buoy.height, depth: floating },
         },
         rod(
           `top-stay-${name}`,
-          0.017,
+          stay.radius,
           WATER_POLO_GOAL_FRAME,
           { x, y: crown, z: behind },
           { x, y: rear, z: back },
         ),
         rod(
           `rear-stay-${name}`,
-          0.017,
+          stay.radius,
           WATER_POLO_GOAL_FRAME,
-          { x, y: 0.03, z: back },
+          { x, y: stay.foot, z: back },
           { x, y: rear, z: back },
         ),
       ]),
@@ -155,7 +160,7 @@ export function declareWaterPoloGoal(
           color: WATER_POLO_GOAL_NET,
           shape: {
             type: "strut",
-            radius: 0.003,
+            radius: line,
             from: fall(`post-${name}`, { x: inner, z: "min" }),
             to: fall(`net-back-${edge}`, {}),
           },
@@ -201,7 +206,7 @@ export function declareWaterPoloGoal(
           parent: {
             part: `post-${name}`,
             align: { y: "min" },
-            offset: { x: float, y: -0.03, z: abeam },
+            offset: { x: float, y: -buoy.sink, z: abeam },
           },
           child: { part: `float-${name}` },
         },

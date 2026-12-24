@@ -19,22 +19,13 @@ pnpm install
 The workspace starts with no production. Add one at the workspace's root:
 
 ```bash
-pnpm automovie add shorts/first-short
+pnpm automovie add movies/first-film
 pnpm install
 ```
 
-`add` writes the production into `movies/shorts/first-short`. The second `pnpm install` links it into the workspace.
+`add` writes the production into `movies/first-film`. The second `pnpm install` links it into the workspace.
 
-## Shorts and series
-
-The folder a production sits in decides how its screenplay is written.
-
-| Folder | Route | Layers |
-| --- | --- | --- |
-| `movies/shorts/<name>` | Short | Brief, then screenplay |
-| `movies/series/<name>` | Long | Settings, treatments, scripts, then screenplay |
-
-Use the long route when causes, setups and payoffs span many scenes or episodes. Use the short route for a film of a few minutes whose events fit in one screenplay, including several shorts that share a world. [How the agent writes](/docs/screenplay/writing) describes both routes.
+A production can sit in any folder of the workspace, such as `ads/spring/rain`. `add` lists the folder in `pnpm-workspace.yaml` when no entry there covers it yet. The folder's name may be in any script; the package name in its `package.json` is the same name in Latin letters, unless you pass `--name`.
 
 ## What the workspace holds
 
@@ -43,10 +34,9 @@ The productions share everything outside their own folders.
 | Path | Holds |
 | --- | --- |
 | `AGENTS.md`, `.agents/skills/` | The instructions every production follows |
-| `movies/shorts/<name>` | A short production |
-| `movies/series/<name>` | A series production |
+| `movies/<name>`, or any folder you choose | A production |
 | `packages/<name>` | Libraries of the workspace's own code that several productions import |
-| `pnpm-workspace.yaml` | The workspace's members and the package versions they share |
+| `pnpm-workspace.yaml` | The folders of the workspace's members and the package versions they share |
 
 ## Where commands run
 

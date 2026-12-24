@@ -24,6 +24,9 @@ import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated"
  * `leadIn`, `seated` and `swung`.
  *
  * Give the opening with the door's leaf already open.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTravelCar {
   /** Parameters of getting in. */

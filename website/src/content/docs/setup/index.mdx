@@ -21,7 +21,7 @@ pnpm run dev
 
 You need Node.js 22.23.2 or later, pnpm, Git, and a coding agent that reads `AGENTS.md` and can start subagents.
 
-`pnpm install` also downloads the headless Chromium that capture and render draw in, and the FFmpeg that review records with. `dev` serves the page that plays the production's films.
+`dev` serves the page that plays the production's films. The agent adds the other packages, the headless Chromium that capture and render draw in and the FFmpeg that review records with, when the film first needs them.
 
 Open the folder in your coding agent and continue at [Your first film](/docs/first-film). For several films that share instructions and code, see [Several films](/docs/setup/workspace).
 
@@ -114,7 +114,7 @@ npx automovie create my-film
 
 npx downloads the `automovie` command and runs it. The first time, it asks `Ok to proceed?`; type `y` and press Enter. The command refuses a folder that already holds files, so choose a new name.
 
-Move into the new folder and install its packages. The install also downloads, once per computer, a headless Chromium, a web browser without a window in which the agent draws still pictures of the film, and the FFmpeg it records video with:
+Move into the new folder and install its packages. Later, when the agent first draws or records the film, it also downloads, once per computer, a headless Chromium, which is a web browser without a window, and FFmpeg, which writes video:
 
 ```bash
 cd my-film

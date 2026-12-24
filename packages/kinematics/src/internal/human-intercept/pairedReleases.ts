@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import { rigsOf, rigSite } from "../performance/retainedRigs";
@@ -21,6 +22,7 @@ export function pairedReleases(
   humans: readonly IHumanAction[],
   reader: Reader,
   arms: readonly IGoalTrack[],
+  visit?: IGoalContext["visit"],
 ): IAutoMovieResult<Map<string, IPairedRelease>, IAutoMovieCompilerFinding, null> {
   const result = new Map<string, IPairedRelease>();
   for (const { intercept } of humans) {
@@ -31,6 +33,7 @@ export function pairedReleases(
       row.entry === clock.secured);
     if (!next) continue;
     const { row, parts } = next;
+    visit?.(row);
     const part = parts.find((item) => item.type === "custodyLaunch" && item.props.prop === prop);
     if (part?.type !== "custodyLaunch" || !part.props.holding) continue;
     const { props } = part;

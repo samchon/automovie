@@ -16,6 +16,11 @@ import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
  * decoded delivery's loudness and true peak exclude codec padding. The meter
  * measures 48 kHz mono or stereo; other formats are not measured.
  *
+ * @todo Waits for a loudness meter in `film` that takes any rate and channel
+ *   layout, and for a stream in `interface` that states why its loudness is
+ *   missing. Then every format is measured or has a reason, and the condition
+ *   on 48 kHz and two channels goes.
+ *
  * @param format Decoded sample rate and interleaved channel count.
  * @param settings Maximum normalized amplitude and minimum qualifying duration.
  * @param presented Sample frames the container presents, after which decoded
@@ -27,7 +32,7 @@ import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
  */
 export function createDeliveryAudioScan(
   format: ICreateDeliveryAudioScanFormat,
-  settings: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
+  settings: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   presented: number,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): IDeliveryAudioScan {
@@ -43,7 +48,7 @@ export function createDeliveryAudioScan(
   const {
     maximumAmplitude,
     minimumDuration,
-  }: IAutoMovieDeliveryContentAudit.IThresholds["silence"] = settings;
+  }: IAutoMovieDeliveryContentAudit.IThresholdsSilence = settings;
   const [seconds, timeTicks]: typeof minimumDuration.timeBase =
     minimumDuration.timeBase;
   // The frame log decoder admits the format's channels and rate; the exact

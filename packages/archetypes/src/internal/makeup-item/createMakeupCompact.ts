@@ -1,15 +1,20 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { quantity } from "../authored-measures/quantity";
 import { declareClamshell } from "../compact-mirror/declareClamshell";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { quantity } from "../household-geometry/quantity";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
 
-/** A shut powder compact with a mirrored lid and a pan. */
+/**
+ * A shut powder compact with a mirrored lid and a pan.
+ *
+ * @todo Waits for a stuff of the engine that passes from one thing to another.
+ *   Then the pan holds powder that a brush takes up.
+ */
 export function createMakeupCompact(
   params: AutoMovieArchetypeMakeupItem.ICompactParams,
   seed?: number,
@@ -44,10 +49,12 @@ export function createMakeupCompact(
               }),
             },
             makeupBrush: {},
+            mascaraTube: {},
             mascaraWand: {},
           },
         },
       },
+      constraints: shell.constraints,
     },
     parts: shell.parts,
     connections: shell.connections,

@@ -1,11 +1,13 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
+  AutoMovieArchetypeBroom,
   AutoMovieArchetypeChopsticks,
   AutoMovieArchetypeFork,
   AutoMovieArchetypeMop,
   AutoMovieArchetypeScissors,
   AutoMovieArchetypeSpoon,
   AutoMovieArchetypeTableKnife,
+  AutoMovieArchetypeWheelService,
 } from "@automovie/archetypes";
 
 import type {
@@ -19,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -44,16 +47,17 @@ interface IUtensilStage {
   spoon?: AutoMovieArchetypeSpoon.IParams;
   openJar?: { steady: ITool; tool: ITool };
   openBottle?: { steady: ITool; tool: ITool };
-  wrench?: ITool;
   drill?: { body: IAutoMovieBody; trigger: { body: IAutoMovieBody; shape: IAutoMoviePhysicalShape } };
   mop?: AutoMovieArchetypeMop.IParams;
+  broom?: AutoMovieArchetypeBroom.IParams;
 }
 
 /**
  * Held utensils do their work and stay in hand: scissors open by the thumb and
  * close again with the wrist still; chopsticks pinch and reopen; a knife draws
  * through food while the fork stays; a spoon rises from its scoop; a lid and a
- * cap turn on their vessel and lift; a wrench turns about its bolt; a drill bit
+ * cap turn on their vessel and lift; a wrench turns a bolt in one throw and in two;
+ * a crank raises its jack; a wheel comes off its hub and goes back; a drill bit
  * reaches its depth and withdraws; and a mop's pad, mopped or swept, runs out
  * along the floor and comes back to where it began.
  */
@@ -73,13 +77,13 @@ export function utensilFeatures(stage: IUtensilStage = {}): readonly IMotionFeat
   return [
     {
       name: "utensil-snip",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 74, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props(): readonly IAutoMovieMotionPerformance.IProp[] { return [
         {
           ...AutoMovieMotionHumanObject.prop({
             id: "scissors",
-            location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 80, column: 13 },
+            location: here(),
             subject: stage.scissors ?? defaultScissors(),
             frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
           }),
@@ -88,7 +92,7 @@ export function utensilFeatures(stage: IUtensilStage = {}): readonly IMotionFeat
       ]; },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "snip",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 89, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanUtensilTasks.snip({
           scissors: "scissors",
           side: "right",
@@ -157,13 +161,13 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
   return [
     {
       name: "utensil-chopsticks",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 158, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [placed("tool", stage.chopsticks ?? defaultChopsticks(), RIGHT_BENCH)]; },
       // Taken where they lie, so the pair enters the pinch as it was staged.
       composition: unlifted([["tool", "grip", "right"]]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 164, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
           chopsticks: "tool",
           side: "right",
@@ -182,7 +186,7 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
     },
     {
       name: "utensil-cutlery",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 183, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: unlifted([
         ["steady", "grip", "left"],
@@ -200,7 +204,7 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
           ] }),
           continueWith: (track, blade) => track.play({
             id: "work",
-            location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 201, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
               knife: "tool",
               knifeSide: "right",
@@ -230,13 +234,21 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
     },
     {
       name: "utensil-scoop",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 231, column: 7 },
+      location: here(),
       performers: [PERFORMER],
-      get props() { return [placed("tool", AutoMovieArchetypeSpoon.create(stage.spoon ?? DEFAULT_SPOON), RIGHT_BENCH)]; },
+      // The portion lies where the bowl of the spoon comes to at `scooped`.
+      get placement(): NonNullable<IMotionFeatureCase["placement"]> {
+        const spoon = AutoMovieArchetypeSpoon.create(stage.spoon ?? DEFAULT_SPOON);
+        return {
+          model: spoon, site: "face",
+          frame: { translation: { ...RIGHT_BENCH, z: RIGHT_BENCH.z + 0.03 }, rotation: tilted(12), scale: { x: 1, y: 1, z: 1 } },
+          place: (bowl) => ({ props: [placed("tool", spoon, RIGHT_BENCH), portion(bowl)] }),
+        };
+      },
       // Taken without a lift, so the spoon enters the scoop where it lay.
       composition: unlifted([["tool", "grip", "right"]]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 237, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanUtensilTasks.scoop({
           spoon: "tool",
           side: "right",
@@ -244,6 +256,7 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
           ready: pose(0, 0, 0, IDENTITY),
           loaded: pose(0, 0, 0.03, tilted(12)),
           lifted: pose(0, 0.08, 0.03, tilted(12)),
+          food: { prop: "food", point: "face" },
           scoopSeconds: 0.5,
           liftSeconds: 0.4,
         }),
@@ -255,8 +268,15 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
           point: { type: "site", prop: "tool", site: "face" },
           from: at("scooped"),
           to: at("lifted"),
-          measure: "height",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          along: { x: 0, y: 1, z: 0 },
+          minimum: 0.075,
+          maximum: 0.085,
+        },
+        // The portion stays until the spoon is under it, and rises on it.
+        stayed(PORTION, FILM_START, at("scooped")),
+        {
+          type: "meet", a: PORTION, b: { type: "site", prop: "tool", site: "face" },
+          during: { type: "between", from: at("scooped"), to: at("lifted") },
         },
         gripping("right", "tool", at("lifted")),
       ],
@@ -264,7 +284,7 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
     ...(["openJar", "openBottle"] as const).map(
       (action): IMotionFeatureCase => ({
         name: action === "openJar" ? "utensil-open-jar" : "utensil-open-bottle",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 265, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get props() {
           const pair = stage[action] ?? DEFAULT_PAIR[action];
@@ -277,79 +297,151 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
         get composition() { return (action === "openJar"
           ? both(action).play({
               id: "work",
-              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 278, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanUtensilTasks.openJar({ ...CLOSURE, jar: "steady", lid: "tool" }),
             })
           : both(action).play({
               id: "work",
-              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 283, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanUtensilTasks.openBottle({ ...CLOSURE, bottle: "steady", cap: "tool" }),
             })
         ); },
         promises: [
-          { type: "order", instants: [at("loosened"), at("opened")] },
+          { type: "order", instants: [at("seated"), at("loosened"), at("opened")] },
+          // The lid sits on the vessel in the other hand, not at a point of the room.
+          { type: "meet", a: BASE, b: MOUTH, during: { type: "at", instants: [at("seated"), at("loosened")] } },
           {
-            type: "meet",
-            a: { type: "site", prop: "tool", site: "base" },
-            b: { type: "world", point: CLOSURE_POINT },
-            during: { type: "at", instants: [at("loosened")] },
+            type: "turned", point: LID_GRIP, of: LID_GRIP, from: at("seated"), to: at("loosened"),
+            about: { point: MOUTH, at: at("seated") }, degrees: CLOSURE.turnDegrees,
           },
-          {
-            type: "travel",
-            point: { type: "site", prop: "tool", site: "base" },
-            from: at("loosened"),
-            to: at("opened"),
-            measure: "height",
-            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-          },
+          { type: "past", point: BASE, of: MOUTH, along: { x: 0, y: 1, z: 0 }, during: { type: "at", instants: [at("opened")] }, minimum: 0.035 },
           gripping("right", "tool", at("opened")),
           gripping("left", "steady", at("opened")),
         ],
       }),
     ),
     {
+      name: "utensil-turn-fastener",
+      location: here(),
+      performers: [PERFORMER],
+      get props() { return [bolt(), wrench()]; },
+      composition: standing().play({
+        id: "work",
+        location: here(),
+        ...AutoMovieMotionHumanUtensilTasks.turnFastener({
+          wrench: WRENCH, fastener: BOLT_HEAD, side: "right", angle: 45, clearance: 0.04,
+          approachSeconds: 0.7, strokeSeconds: 0.8, returnSeconds: 0.6,
+        }),
+      }),
+      promises: [
+        { type: "order", instants: [at("engaged"), at("turned"), at("returned")] },
+        onBolt("engaged", "turned"),
+        wrenchTurned("engaged", "turned", 45),
+        gripping("right", "wrench", at("turned")),
+      ],
+    },
+    {
       name: "utensil-wrench-turn",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 310, column: 7 },
+      location: here(),
+      performers: [PERFORMER],
+      get props() { return [bolt(), wrench()]; },
+      composition: standing().play({
+        id: "work",
+        location: here(),
+        ...AutoMovieMotionHumanUtensilTasks.wrenchTurn({
+          wrench: WRENCH, fastener: { ...BOLT_HEAD, joint: "turn" }, side: "right", throws: 2, angle: 60, clearance: 0.04,
+          approachSeconds: 0.7, seatSeconds: 0.25, throwSeconds: 0.7,
+        }),
+      }),
+      promises: [
+        { type: "order", instants: [at("seated1"), at("thrown1"), at("seated2"), at("thrown2"), at("turned")] },
+        onBolt("seated1", "thrown1"),
+        onBolt("seated2", "thrown2"),
+        wrenchTurned("seated1", "thrown1", 60),
+        // Off the bolt, back round it and on the next flats.
+        wrenchTurned("thrown1", "seated2", -60),
+        wrenchTurned("seated2", "thrown2", 60),
+        {
+          type: "past", point: { type: "site", prop: "wrench", site: "drive" }, of: { type: "site", prop: "nut", site: "drive" },
+          along: { x: 0, y: 1, z: 0 }, during: { type: "at", instants: [at("turned")] }, minimum: 0.035,
+        },
+        gripping("right", "wrench", at("turned")),
+      ],
+    },
+    {
+      name: "utensil-crank-jack",
+      location: here(),
       performers: [PERFORMER],
       get props() {
-        return [vessel("tool", (stage.wrench ?? DEFAULT_WRENCH).body,
-          0.2, 0.012, 0.088, 0.1, RIGHT_BENCH)];
+        return [{
+          ...placed("jack", AutoMovieArchetypeWheelService.createJack({ location: here(), id: "jack", mass: 4.8 }), { x: -0.2, y: 0.85, z: 0.4 }),
+          fixed: true,
+        }];
       },
-      get composition() {
-        return taken([["tool", "grip", "right", (stage.wrench ?? DEFAULT_WRENCH).lift]]).play({
-          id: "work",
-          location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 319, column: 11 },
-          ...AutoMovieMotionHumanUtensilTasks.wrenchTurn({
-            wrench: "tool",
-            side: "right",
-            frame: ahead(BOLT.x, BOLT.y, BOLT.z),
-            via: pose(0, 0, 0, yawed(20)),
-            turned: pose(0, 0, 0, yawed(40)),
-            firstSeconds: 0.4,
-            finishSeconds: 0.35,
-          }),
-        });
-      },
+      composition: standing().play({
+        id: "work",
+        location: here(),
+        ...AutoMovieMotionHumanUtensilTasks.crankJack({
+          handle: { type: "site", entity: "jack", site: "handle" }, side: "right", angle: 150,
+          approachSeconds: 0.7, strokeSeconds: 0.9, returnSeconds: 0.6,
+        }),
+      }),
       promises: [
+        { type: "order", instants: [at("engaged"), at("turned"), at("returned")] },
         {
-          type: "meet",
-          a: { type: "site", prop: "tool", site: "base" },
-          b: { type: "world", point: BOLT },
-          during: { type: "at", instants: [at("turned")] },
+          type: "meet", a: { type: "socket", socket: "gripRight" }, b: { type: "site", prop: "jack", site: "handle" },
+          during: { type: "between", from: at("engaged"), to: at("turned") },
         },
-        gripping("right", "tool", at("turned")),
+        // 150 of the crank's 360 degrees lift the saddle by as large a share of the jack's 80 mm.
+        {
+          type: "travel", point: { type: "site", prop: "jack", site: "saddle" }, from: at("engaged"), to: at("turned"),
+          along: { x: 0, y: 1, z: 0 }, minimum: 0.03, maximum: 0.037,
+        },
+        { type: "contact", part: "rightHand", with: "jack", open: false, during: { type: "at", instants: [at("returned")] } },
+      ],
+    },
+    {
+      name: "utensil-reseat-wheel",
+      location: here(),
+      performers: [PERFORMER],
+      get props() { return hung(); },
+      composition: standing().play({
+        id: "take",
+        location: here(),
+        ...AutoMovieMotionHumanHandling.takeFromCarrier({ prop: "wheel", handle: "gripRight", hand: "right", lift: 0, reach: 0.5 }),
+      }).play({
+        id: "work",
+        location: here(),
+        ...AutoMovieMotionHumanUtensilTasks.reseatWheel({
+          hub: { type: "site", entity: "hub", site: "mount" }, wheel: { type: "site", entity: "wheel", site: "mount" },
+          lead: "right", support: "gripLeft", clearance: 0.08,
+          braceSeconds: 0.6, extractSeconds: 0.7, holdSeconds: 0.35, installSeconds: 0.7, releaseSeconds: 0.45,
+        }),
+      }),
+      promises: [
+        { type: "order", instants: [at("supported"), at("removed"), at("mounted"), at("handsClear")] },
+        // The axle looks at the performer, so the wheel comes toward them.
+        {
+          type: "past", point: WHEEL_SEAT, of: HUB_SEAT, along: { x: 0, y: 0, z: -1 },
+          during: { type: "at", instants: [at("removed")] }, minimum: 0.075,
+        },
+        { type: "meet", a: WHEEL_SEAT, b: HUB_SEAT, during: { type: "at", instants: [at("mounted"), at("handsClear")] } },
+        gripping("right", "wheel", at("removed")),
+        gripping("left", "wheel", at("removed")),
+        { type: "contact", part: "rightHand", with: "wheel", open: false, during: { type: "at", instants: [at("handsClear")] } },
+        { type: "contact", part: "leftHand", with: "wheel", open: false, during: { type: "at", instants: [at("handsClear")] } },
       ],
     },
     {
       name: "utensil-drill",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 343, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [drill("tool", stage.drill ?? DEFAULT_DRILL, RIGHT_BENCH)]; },
       // Taken without a lift, so the bit enters on `ready` where it lay: the
       // work frame stands at the bit, and the feed runs 12 mm along it.
       composition: unlifted([["tool", "grip", "right"]]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 350, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanUtensilTasks.drill({
           drill: "tool",
           side: "right",
@@ -369,33 +461,36 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
         moved({ type: "site", prop: "tool", site: "tip" }, at("feed"), at("fed")),
         stayed({ type: "site", prop: "tool", site: "tip" }, at("feed"), at("withdrawn")),
         gripping("right", "tool", at("withdrawn")),
+        // The trigger stands 45 mm ahead of the grip and goes in by 2 mm while the bit turns.
+        ...([[FILM_START, FILM_START, 0], [at("feed"), at("withdrawn"), 0.002], [FILM_END, FILM_END, 0]] as const).map(
+          ([from, to, pressed]): IMotionFeaturePromise => ({
+            type: "past", point: { type: "site", prop: "tool", site: "triggerPad" }, of: { type: "site", prop: "tool", site: "grip" },
+            along: { x: 0, y: 0, z: 1 }, during: from === to ? { type: "at", instants: [from] } : { type: "between", from, to },
+            minimum: 0.0445 - pressed, maximum: 0.0455 - pressed,
+          }),
+        ),
+        {
+          type: "meet", a: { type: "region", region: "indexPadRight" }, b: { type: "site", prop: "tool", site: "triggerPad" },
+          during: { type: "between", from: at("feed"), to: at("withdrawn") },
+        },
       ],
     },
-    floorStroke("mop", "pushed", stage.mop, [
-      "upperGrip",
-      "lowerGrip",
-    ]),
-    // The stock broom names one `shaft` site for both hands; the sweep is
-    // given the mop's two grips instead, which its law reads the same way.
-    floorStroke("sweep", "swept", stage.mop, [
-      "upperGrip",
-      "lowerGrip",
-    ]),
+    floorStroke("mop", "pushed", () => AutoMovieArchetypeMop.create(stage.mop ?? DEFAULT_MOP)),
+    floorStroke("sweep", "swept", () => AutoMovieArchetypeBroom.create(stage.broom ?? DEFAULT_BROOM)),
   ];
 }
 
 /**
  * One floor stroke of a two-handed tool standing on its face in the stroke's
  * ready pose: its face runs out along the floor from `stroke` to the far pose
- * 0.3 m on, comes back to where it began at `recovered`, and both hands grip
+ * 0.3 m on at the same height, comes back to where it began at `recovered`, and both hands grip
  * it there. The mop reaches for its shaft itself; the sweep's tool is first
  * taken by such a mop pass, which ends in the ready pose the sweep enters.
  */
 function floorStroke(
   action: "mop" | "sweep",
   turn: "pushed" | "swept",
-  mop: IUtensilStage["mop"],
-  [leftGrip, rightGrip]: readonly [string, string],
+  tool: () => IAutoMovieModelDeclaration,
 ): IMotionFeatureCase {
   const ready = pose(0, 0, 0, tilted(-35));
   const course = {
@@ -406,34 +501,33 @@ function floorStroke(
     recovered: ready,
     strokeSeconds: 0.7,
     recoverSeconds: 0.5,
-    leftGrip,
-    rightGrip,
+    leftGrip: "upperGrip",
+    rightGrip: "lowerGrip",
   };
   const reach = AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 413, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: action === "mop" ? "work" : "take",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 418, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanUtensilTasks.mop({ ...course, approachSeconds: 0.6 }),
     });
   const face: IMotionFeaturePoint = { type: "site", prop: "tool", site: "face" };
   return {
     name: `utensil-${action}`,
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 424, column: 5 },
+    location: here(),
     performers: [PERFORMER],
     get props() {
-      const model = AutoMovieArchetypeMop.create(mop ?? DEFAULT_MOP);
-      return [placed("tool", model, { x: 0, y: 0, z: 0.55 }, course.ready.rotation)];
+      return [placed("tool", tool(), { x: 0, y: 0, z: 0.55 }, course.ready.rotation)];
     },
     composition: (action === "mop"
       ? reach
       : reach.play({
           id: "work",
-          location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 434, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanUtensilTasks.sweep(course),
         })
     ),
@@ -444,9 +538,14 @@ function floorStroke(
         point: face,
         from: at("stroke"),
         to: at(turn),
-        measure: "floor",
-        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        along: { x: 0, y: 0, z: 1 },
+        minimum: 0.28,
+        maximum: 0.32,
       },
+      ...[at(turn), at("recovered")].map((to): IMotionFeaturePromise => ({
+        type: "travel", point: face, from: at("stroke"), to, along: { x: 0, y: 1, z: 0 },
+        minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_SITE, maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      })),
       stayed(face, at("stroke"), at("recovered")),
       gripping("left", "tool", at("recovered")),
       gripping("right", "tool", at("recovered")),
@@ -461,13 +560,13 @@ type ITake = readonly [prop: string, handle: string, hand: "left" | "right"];
 function taken(takes: readonly (readonly [...ITake, lift: number])[]): AutoMovieMotionHumanChainCore {
   let chain: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 462, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
   });
   for (const [prop, handle, hand, lift] of takes)
     chain = chain.play({
       id: "pickUp-" + hand,
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 468, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({
         prop,
         handle,
@@ -556,7 +655,7 @@ function placed(
 ): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: subject,
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 544, column: 5 },
+    location: here(),
     subject: model,
     frame: { position: where, rotation },
   });
@@ -594,7 +693,7 @@ function vessel(
   return rigidCaptureProp(
     {
       id: subject,
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 582, column: 7 },
+      location: here(),
       frame: { position: where, rotation: IDENTITY },
       points: {},
     },
@@ -635,7 +734,7 @@ function drill(subject: string, input: NonNullable<IUtensilStage["drill"]>, wher
   return slidingProp(
     {
       id: subject,
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 623, column: 7 },
+      location: here(),
       frame: { position: where, rotation: IDENTITY },
       points: { tip: { point: BIT, normal: z } },
     },
@@ -673,15 +772,9 @@ function drill(subject: string, input: NonNullable<IUtensilStage["drill"]>, wher
   );
 }
 
-function yawed(degrees: number): IAutoMovieQuaternion {
-  const half = (degrees * Math.PI) / 360;
-  return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
-}
+const yawed = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
-function tilted(degrees: number): IAutoMovieQuaternion {
-  const half = (degrees * Math.PI) / 360;
-  return { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) };
-}
+const tilted = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -692,49 +785,133 @@ const PERFORMER: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-averag
 const RIGHT_BENCH: IAutoMovieVector3 = { x: -0.25, y: 0.95, z: 0.3 };
 const LEFT_BENCH: IAutoMovieVector3 = { x: 0.25, y: 0.95, z: 0.3 };
 
-/** Where a lid or cap sits engaged on its vessel's mouth ahead of the body. */
-const CLOSURE_POINT: IAutoMovieVector3 = { x: 0.02, y: 1.07, z: 0.3 };
+/** The middle of the portion under the spoon. */
+const PORTION: IMotionFeaturePoint = { type: "site", prop: "food", site: "middle" };
 
-/** The top over the steadied vessel's mouth, turned a quarter open and lifted 40 mm. */
-const LOOSENED = yawed(-90);
+/** A soft piece of 5 g and 8 mm, its middle at a place. */
+function portion(where: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
+  return rigidCaptureProp(
+    { id: "food", location: here(), frame: { position: where, rotation: IDENTITY }, points: {} },
+    "food", { mass: 0.005, centerOfMass: { x: 0, y: 0, z: 0 } },
+    [{ id: "piece", material: "wood", transform: pose(0, 0, 0, IDENTITY), kind: "sphere", radius: 0.004 }],
+    [toolCaseContact("middle", "surface", { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 })],
+  );
+}
+
+/** The closure's foot, the place its hand takes and the mouth of the vessel. */
+const BASE: IMotionFeaturePoint = { type: "site", prop: "tool", site: "base" };
+const LID_GRIP: IMotionFeaturePoint = { type: "site", prop: "tool", site: "grip" };
+const MOUTH: IMotionFeaturePoint = { type: "site", prop: "steady", site: "top" };
+
+/**
+ * The mouth is brought before the chest. The hand turns 60 degrees against the clock seen from
+ * above, as a right-hand thread opens, from 30 degrees on this side of its middle to 30 beyond,
+ * and lifts the closure 40 mm. The numbers are authored.
+ */
 const CLOSURE = {
   side: "right",
   steady: "left",
-  frame: ahead(CLOSURE_POINT.x, CLOSURE_POINT.y, CLOSURE_POINT.z),
-  loosened: pose(0, 0, 0, LOOSENED),
-  lifted: pose(0, 0.04, 0, LOOSENED),
+  mouth: "top",
+  before: ahead(0.04, 1.12, 0.32),
+  seat: pose(0, 0, 0, yawed(-30)),
+  turnDegrees: 60,
+  lifted: { x: 0, y: 0.04, z: 0 },
+  approachSeconds: 0.7,
   turnSeconds: 0.6,
   liftSeconds: 0.35,
 } as const;
 
-/** The bolt a wrench turns about, at bench height ahead and to the right. */
-const BOLT: IAutoMovieVector3 = { x: -0.15, y: 0.95, z: 0.4 };
+/** A bolt at bench height whose axis points up, and the wrench that fits it. */
+const BOLT_HEAD = { type: "site", entity: "nut", site: "drive" } as const;
+const WRENCH = { type: "site", entity: "wrench", site: "drive" } as const;
+
+function bolt(): IAutoMovieMotionPerformance.IProp {
+  return {
+    ...placed("nut", AutoMovieArchetypeWheelService.createFastener({ location: here(), id: "nut", mass: 0.24 }),
+      { x: 0.02, y: 0.92, z: 0.4 }, AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90)),
+    fixed: true,
+  };
+}
+
+function wrench(): IAutoMovieMotionPerformance.IProp {
+  return {
+    ...placed("wrench", AutoMovieArchetypeWheelService.createWrench({ location: here(), id: "wrench", mass: 1.1 }), { x: 0, y: 0, z: 0 }),
+    held: { subject: "a", side: "right", site: "grip" },
+  };
+}
+
+/** The wrench is on the bolt from one instant to the other. */
+function onBolt(from: string, to: string): IMotionFeaturePromise {
+  return {
+    type: "meet", a: { type: "site", prop: "wrench", site: "drive" }, b: { type: "site", prop: "nut", site: "drive" },
+    during: { type: "between", from: at(from), to: at(to) },
+  };
+}
+
+/** The wrench's grip goes round the upright axis of the bolt. */
+function wrenchTurned(from: string, to: string, degrees: number): IMotionFeaturePromise {
+  const grip: IMotionFeaturePoint = { type: "site", prop: "wrench", site: "grip" };
+  return {
+    type: "turned", point: grip, of: grip, from: at(from), to: at(to),
+    about: { point: { type: "site", prop: "nut", site: "drive" }, at: at(from) }, degrees,
+  };
+}
+
+const HUB_SEAT: IMotionFeaturePoint = { type: "site", prop: "hub", site: "mount" };
+const WHEEL_SEAT: IMotionFeaturePoint = { type: "site", prop: "wheel", site: "mount" };
+
+/** A wheel on its hub with the axle at bench height, its outer side to the performer. */
+function hung(): IAutoMovieMotionPerformance.IProp[] {
+  const { createHub, createWheel, REFERENCE } = AutoMovieArchetypeWheelService;
+  const where: IAutoMovieVector3 = { x: 0, y: 0.95 - REFERENCE.radius, z: 0.62 };
+  return [
+    { ...placed("hub", createHub({ location: here(), id: "hub", mass: 5 }), where, yawed(90)), fixed: true },
+    {
+      ...placed("wheel", createWheel({ location: here(), id: "wheel", mass: 12 }), where, yawed(90)),
+      // Both roots coincide, so the wheel's root lies in the seat as far below the axle as the hub's:
+      // the seat's +X points up and its +Y out along the axle.
+      mounted: {
+        prop: "hub", point: "mount",
+        offset: {
+          position: { x: -REFERENCE.radius, y: 0, z: 0 },
+          rotation: AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryMath.quaternionFromBasis(
+            { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 },
+          )),
+        },
+      },
+    },
+  ];
+}
+
+function standing(): AutoMovieMotionHumanChainCore {
+  return taken([]);
+}
 
 /** The drill's bit point in its own frame, as `drill` stages its `tip`. */
 const BIT: IAutoMovieVector3 = { x: 0, y: 0.13, z: 0.2 };
 
 function defaultScissors(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypeScissors.create({
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 705, column: 5 },
+    location: here(),
     id: "scissors",
   });
 }
 
 function defaultChopsticks(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypeChopsticks.create({
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 712, column: 5 },
+    location: here(),
     id: "tool",
   });
 }
 
 const DEFAULT_CUTLERY: NonNullable<IUtensilStage["cutlery"]> = {
   knife: {
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 719, column: 5 },
+    location: here(),
     model: "eichenlaub",
     gripDiameter: 0.0095,
   },
   fork: {
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 723, column: 5 },
+    location: here(),
     blade: 0.045,
     bladeWidth: 0.025,
     gripDiameter: 0.0095,
@@ -742,7 +919,7 @@ const DEFAULT_CUTLERY: NonNullable<IUtensilStage["cutlery"]> = {
 };
 
 const DEFAULT_SPOON: AutoMovieArchetypeSpoon.IParams = {
-  location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 731, column: 3 },
+  location: here(),
   length: 0.15,
   bowl: 0.04,
   gripDiameter: 0.0095,
@@ -760,11 +937,6 @@ const DEFAULT_PAIR: Record<"openJar" | "openBottle", { steady: ITool; tool: IToo
   },
 };
 
-const DEFAULT_WRENCH: ITool = {
-  body: { mass: 0.25, centerOfMass: { x: 0, y: 0.1, z: 0 } },
-  lift: 0.05,
-};
-
 const DEFAULT_DRILL: NonNullable<IUtensilStage["drill"]> = {
   body: { mass: 1.2, centerOfMass: { x: 0, y: 0.1, z: 0.04 } },
   trigger: {
@@ -779,10 +951,22 @@ const DEFAULT_DRILL: NonNullable<IUtensilStage["drill"]> = {
   },
 };
 
+const DEFAULT_BROOM: AutoMovieArchetypeBroom.IParams = {
+  location: here(),
+  width: 0.3,
+  length: 1.56,
+  shaftDiameter: 0.025,
+  mass: 0.7,
+  upperGripHeight: 1.16,
+  lowerGripHeight: 0.86,
+};
+
 const DEFAULT_MOP: AutoMovieArchetypeMop.IParams = {
-  location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 770, column: 3 },
+  location: here(),
   width: 0.3,
   length: 1.39,
   shaftDiameter: 0.025,
   mass: 0.7,
+  upperGripHeight: 1.02,
+  lowerGripHeight: 0.75,
 };

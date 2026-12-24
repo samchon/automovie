@@ -5,6 +5,9 @@ import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlace
 /**
  * Body identity and synchronous element-box lookup for shared placement
  * resolution.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export namespace IAutoMovieResolveBuiltPlacementBody {
   /**

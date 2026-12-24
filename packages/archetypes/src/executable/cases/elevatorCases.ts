@@ -1,5 +1,7 @@
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { facingPromise } from "./internal/facingPromise";
+import { refusalCases } from "./internal/refusalCases";
 
 /** A millimetre, the tolerance of a placed contact. */
 const MM: number = 1e-3;
@@ -83,7 +85,16 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
   };
 }
 
-/** The call button stands on the +X front return's landing face. */
+const LOCATION = { file: "src/executable/cases/elevatorCases.ts", line: 88, column: 1 } as const;
+
+/** A lift of the sizes and heights its author states. */
+const HOME = {
+  location: LOCATION, mass: 400, wall: 0.04, leaf: 0.025,
+  width: 1.1, depth: 1.4, returnDepth: 1.32, door: 0.8, callHeight: 1.3,
+  heights: { car: 2.05, door: 1.95 },
+} as const;
+
+/** The call button stands on the landing's wall beside the +X leaf. */
 export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   ...car(0),
   ...car(8),
@@ -102,24 +113,100 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
         least: { read: { type: "size", site: "entrance", of: "width" }, times: 0.5 },
       },
       {
-        name: "the call button stands inside the +X return's outer face",
+        name: "the call button stands inside the +X wall's outer end",
         read: {
           type: "distance",
-          from: { parts: ["return-left"], align: { x: "max" } },
+          from: { parts: ["landing-left"], align: { x: "max" } },
           to: { site: "call" },
           along: "x",
         },
         most: 0,
       },
       {
-        name: "the call button stands on the return's landing face",
+        name: "the call button stands out of the wall by its plate and its stroke",
         read: {
           type: "distance",
-          from: { parts: ["return-left"], align: { z: "max" } },
+          from: { parts: ["landing-left"], align: { z: "max" } },
           to: { site: "call" },
           along: "z",
         },
-        least: -1e-9,
+        equals: 0.018,
+        within: MM / 10,
+      },
+    ],
+  },
+  "elevator-called-and-open": {
+    create: () => AutoMovieArchetypeElevator.create({ location: LOCATION, mass: 750, wall: 0.05, leaf: 0.03 }, 4),
+    state: { call: 0.003, leftDoor: 0.52, rightDoor: 0.52 },
+    promises: [
+      {
+        name: "the call button goes in until it meets the wall",
+        read: { type: "gap", from: ["call-key"], to: ["landing-left"] },
+        most: MM / 10,
+      },
+      {
+        name: "the open leaf stays behind the wall that carries the call button",
+        read: { type: "gap", from: ["leftDoor-leaf"], to: ["landing-left"] },
+        equals: 0.01,
+        within: MM / 10,
+      },
+    ],
+  },
+  "elevator-home": {
+    create: () => AutoMovieArchetypeElevator.create(HOME),
+    promises: [
+      {
+        name: "a small car has its author's width",
+        read: {
+          type: "distance",
+          from: { parts: ["side-right"], align: { x: "max" } },
+          to: { parts: ["side-left"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: 1.1,
+        within: MM,
+      },
+      {
+        name: "its roof hangs at the author's height",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["roof"], align: { y: "min" } }, along: "y" },
+        equals: 2.05,
+        within: MM,
+      },
+      {
+        name: "its door is as high as the author states",
+        read: { type: "size", site: "entrance", of: "height" },
+        equals: 1.95,
+        within: MM,
+      },
+      {
+        name: "its call button stands at the author's height",
+        read: { type: "distance", from: { at: {} }, to: { site: "call" }, along: "y" },
+        equals: 1.3,
+        within: MM,
+      },
+    ],
+  },
+  ...refusalCases((change: Partial<AutoMovieArchetypeElevator.IParams>) => AutoMovieArchetypeElevator.create({ ...HOME, ...change }), {
+    "elevator-door-as-high-as-its-car": [
+      { heights: { car: 2, door: 2 } },
+      "A header closes the car over the door.",
+    ],
+    "elevator-returns-in-the-leaves-way": [
+      { returnDepth: 1.38 },
+      "The leaves slide in front of the front returns.",
+    ],
+  }),
+  "elevator-floor-buttons": {
+    create: () => AutoMovieArchetypeElevator.create({
+      location: { file: "src/executable/cases/elevatorCases.ts", line: 128, column: 19 }, mass: 750, wall: 0.05, leaf: 0.03,
+      panel: { floors: 5, lowest: 0.9, pitch: 0.06, button: 0.035, travel: 0.003 },
+    }, 4),
+    promises: [
+      facingPromise("floorButton5", "z", 180),
+      {
+        name: "the fifth floor's button stands four pitches above the first's",
+        read: { type: "distance", from: { site: "floorButton1" }, to: { site: "floorButton5" }, along: "y" },
+        equals: 0.24,
       },
     ],
   },

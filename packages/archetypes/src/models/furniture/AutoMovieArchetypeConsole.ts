@@ -1,27 +1,33 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CONSOLE_BANDS } from "../../internal/table-geometry/CONSOLE_BANDS";
+import { CONSOLE_REFERENCE } from "../../internal/table-geometry/CONSOLE_REFERENCE";
 import { CONSOLE_SIZES } from "../../internal/table-geometry/CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "../../internal/table-geometry/CONSOLE_UNITS";
 import { createConsoleArchetype } from "../../internal/table-geometry/createConsoleArchetype";
 
-/** Constructs a Winsted-style control console with a deep front work surface. */
+/** A control console: a work surface before a hollow equipment bay. */
 export namespace AutoMovieArchetypeConsole {
   /**
-   * Build a console with two end panels and a recessed equipment body.
+   * Declares a console with two end panels and an equipment bay behind them.
    *
    * The back is at model Z zero. The operator's work surface is on the `+Z`
-   * side and spans 20 inches in depth.
+   * side, `reach` deep.
    *
-   * @param params Optional size, scene ID, work surface height and mass. The ID
-   *   defaults to `console`.
-   * @param seed Numeric seed for omitted options. Without it the width is 48
-   *   inches and the top is 0.73104375 metres high.
+   * @example
+   *   const desk = AutoMovieArchetypeConsole.create({
+   *     location,
+   *     size: "specimen",
+   *     width: 2.1,
+   *     mass: 110,
+   *   });
+   *
+   * @param params The mass, a listed or an own width and any other size.
+   * @param seed Numeric seed for an omitted `size`. Without it an omitted one is
+   *   refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -40,42 +46,60 @@ export namespace AutoMovieArchetypeConsole {
    */
   export type Affordance = "surface" | "edge";
 
-  /** Catalogue width and working height in metres, and model mass in kilograms. */
-  export type Dimension = "width" | "height" | "mass";
+  /**
+   * The console's dimensions, metres unless stated:
+   *
+   * - `width`, `height`, `depth`: the whole console along X, Y and Z.
+   * - `reach`: the depth of the work surface before the bay.
+   * - `slab`: the work surface's thickness.
+   * - `panel`: an end panel's thickness.
+   * - `sheet`: the wall of the hollow bay.
+   * - `mass`: the empty console, kilograms.
+   */
+  export type Dimension =
+    | "width"
+    | "height"
+    | "depth"
+    | "reach"
+    | "slab"
+    | "panel"
+    | "sheet"
+    | "mass";
 
-  /** Metres for width and height, kilograms for the model mass. */
+  /** Metres for every size, kilograms for the mass. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CONSOLE_UNITS;
 
-  /** Catalogue width options in inches for an E-SOC base console. */
-  export type Size = "48in" | "60in" | "72in";
+  /** The widths of an E-SOC base console in inches, or one the author states. */
+  export type Size = "48in" | "60in" | "72in" | "specimen";
 
-  /**
-   * Converts the 48, 60 and 72 inch options to widths in metres. The 48 inch
-   * model is the first entry.
-   */
+  /** Converts the 48, 60 and 72 inch options to widths in metres. */
   export const SIZES: Readonly<
-    Record<Size, Readonly<Partial<Record<Dimension, number>>>>
+    Record<
+      Exclude<Size, "specimen">,
+      Readonly<Partial<Record<Dimension, number>>>
+    >
   > = CONSOLE_SIZES;
 
-  /** Source location, required mass, optional scene ID, catalogue width option and fixed height. */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "width">, number>
-  > {
+  /** Source location, required mass, width option and any other size. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
     /** Empty control console mass, kilograms. */
     mass: number;
 
-    /** Catalogue width choice. Defaults to `48in` without a seed. */
+    /**
+     * Width choice, required without a seed. A `specimen` states its own
+     * `width`, which a listed one fixes.
+     */
     size?: Size;
 
     /** Scene object ID, defaulting to `console`. */
     id?: string;
   }
 
-  /** Admitted published height interval. Width comes from the selected size. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
-    CONSOLE_BANDS;
+  /** The sizes a console has until its author states others. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    CONSOLE_REFERENCE;
 }

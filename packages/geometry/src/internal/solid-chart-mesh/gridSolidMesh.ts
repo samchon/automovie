@@ -9,18 +9,10 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieGridSolidMeshGrid,
-  IAutoMovieGridSolidMeshSample,
   IAutoMovieResult,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshLoop,
-  IAutoMovieSolidMeshPlan,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
@@ -31,6 +23,13 @@ import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
 import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
+import type { IAutoMovieSolidMeshLoop } from "../../geometry/solid/IAutoMovieSolidMeshLoop";
+import type { IAutoMovieGridSolidMeshGrid } from "../../geometry/curve/IAutoMovieGridSolidMeshGrid";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
+import type { IAutoMovieGridSolidMeshSample } from "../../geometry/solid/IAutoMovieGridSolidMeshSample";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidCyclePreparePolyline = AutoMovieGeometrySolidCycleOperations.solidCyclePreparePolyline;
@@ -115,7 +114,7 @@ export function gridSolidMesh(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   // George and Borouchaki (1998), Delaunay Triangulation and Meshing.
   // Accumulate the uniform metric in station then phase order.
   let first: number = 0;

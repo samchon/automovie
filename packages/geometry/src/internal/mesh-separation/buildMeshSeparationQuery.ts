@@ -33,8 +33,8 @@ import { projectionSeparationGap } from "./projectionSeparationGap";
  * read stops when the first triangle refutes the required separation.
  */
 export function buildMeshSeparationQuery(
-  positions: readonly number[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
   representation: "source" | "float32",
 ): IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null> {
   if (indices.length === 0)
@@ -128,7 +128,13 @@ export function buildMeshSeparationQuery(
         },
       );
     }
-    const allowed: Set<number> = new Set();
+    for (const id of options.contact ?? [])
+      if (triangles[id] === undefined)
+        return refuseGeometry("mesh", "Mesh separation contact triangle is not resident.", {
+          path: "$input.options.contact",
+          value: id,
+        });
+    const allowed: Set<number> = new Set(options.contact);
     const attachmentCaps: IAutoMovieMeshAttachmentCap[] = [];
     if (options.attachment !== undefined) {
       const metadata: IAutoMovieMeshSeparationAttachment = options.attachment;

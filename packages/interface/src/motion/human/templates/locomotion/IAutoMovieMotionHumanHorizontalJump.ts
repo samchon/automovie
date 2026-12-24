@@ -8,6 +8,9 @@
  * The take-off foot's toe may not pass the board's take-off line (a foul, World
  * Athletics TR30.1) and the distance may ask for no more horizontal take-off
  * speed than the run brings; either is refused.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHorizontalJump {
   /** Parameters. */

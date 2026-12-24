@@ -1,13 +1,16 @@
 import type {
+  IAutoMovieModelBand,
   IAutoMovieModelDraw,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FURNITURE_FOOT } from "../furniture-geometry/FURNITURE_FOOT";
-import { FURNITURE_LIP } from "../furniture-geometry/FURNITURE_LIP";
 import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
 import { BED_BANDS } from "./BED_BANDS";
+import { BED_BUILD } from "./BED_BUILD";
 import { BED_UNITS } from "./BED_UNITS";
 import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
 
@@ -15,25 +18,67 @@ type Option = IAutoMovieModelOption<AutoMovieArchetypeBed.Dimension>;
 
 const OPTIONS = furnitureOptions(BED_BANDS);
 
-/** Least height of a raised base over its side boards, metres: authored. */
-const BASE: number = 0.05;
+/** The published sizes of a kind; an estimate is the author's to state. */
+function publishedBands(
+  of: AutoMovieArchetypeBed.Kind,
+): Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand>> {
+  return Object.fromEntries(
+    Object.entries(BED_BANDS[of]).filter(([, band]) => !("provisional" in band && band.provisional)),
+  );
+}
 
-/** The dimensions of the bed family and a loose mattress's catalogue size. */
+/**
+ * The dimensions of the bed family, published or a specimen's, and a loose
+ * mattress's catalogue size. `room` is the least from a raised platform's feet
+ * to its mattress, metres.
+ */
 export function drawBed(
   kind: AutoMovieArchetypeBed.Kind,
   params: Omit<AutoMovieArchetypeBed.IParams, "kind">,
   seed: number | undefined,
+  room: number = BED_BUILD.single.sideBoardDrop + BED_BUILD.single.leastBase,
 ): IAutoMovieModelDraw<AutoMovieArchetypeBed.Dimension> {
-  const option = (of: AutoMovieArchetypeBed.Kind): Option => ({
-    ...OPTIONS[of],
-    ...(of === "mattress"
-      ? { choices: { size: { value: params.size, options: MATTRESS_SIZES } } }
-      : {}),
+  const option = (
+    of: AutoMovieArchetypeBed.Kind,
+    bands: ReturnType<typeof publishedBands> = publishedBands(of),
+  ): Option => ({
+    limits: OPTIONS[of].limits,
+    choices: {
+      sizes: specimenChoice<AutoMovieArchetypeBed.Dimension>(
+        params.sizes,
+        bands,
+        BED_UNITS,
+        undefined,
+        of === "mattress"
+          ? {
+              choices: { size: { value: params.size, options: MATTRESS_SIZES } },
+              fixes: ["width", "length"],
+            }
+          : undefined,
+      ),
+    },
   });
-  const platform = (of: "single" | "double"): Option => ({
-    ...OPTIONS[of],
-    limits: { ...OPTIONS[of].limits, footHeight: FURNITURE_FOOT },
-  });
+  // A home bed has no height of its own: its author states any, and the range
+  // of ordinary beds is for a seed alone.
+  const chosen = params.height !== undefined && params.sizes !== "specimen";
+  const platform = (of: "single" | "double"): Option => {
+    const { height: ordinary, ...others } = publishedBands(of);
+    return {
+      ...option(of, chosen ? others : { height: ordinary, ...others }),
+      limits: {
+        ...OPTIONS[of].limits,
+        footHeight: FURNITURE_FOOT,
+        ...(chosen
+          ? {
+              height: authoredLimit<AutoMovieArchetypeBed.Dimension>(
+                BED_UNITS.height,
+                "The mattress's top stands above the floor.",
+              ),
+            }
+          : {}),
+      },
+    };
+  };
   const {
     width,
     length,
@@ -72,7 +117,7 @@ export function drawBed(
           constraints: [
             {
               terms: { height: 1, thickness: -1, footHeight: -1 },
-              minimum: FURNITURE_LIP + BASE,
+              minimum: room,
               reason: "The base keeps its depth between feet and mattress.",
             },
           ],

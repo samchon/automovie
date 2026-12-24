@@ -11,22 +11,22 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 
 type Dimension = AutoMovieArchetypeWatch.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const COLOR = "#2c2f33";
 
-/** The buckle that closes the strap, a little wider and thicker than it. */
+/** The buckle that closes the strap. */
 function buckle(): Node<IAutoMovieModelElement> {
-  const strapWidth = quantity("strapWidth");
   return {
     id: "buckle",
     shape: {
       type: "box",
-      width: scaled(1.2, strapWidth),
-      height: scaled(1.5, quantity("thickness")),
-      depth: scaled(0.5, strapWidth),
+      width: quantity("buckleWidth"),
+      height: quantity("buckleThickness"),
+      depth: quantity("buckleLength"),
     },
     color: "#b9bcc0",
     surface: "steel",
@@ -35,12 +35,20 @@ function buckle(): Node<IAutoMovieModelElement> {
 
 /**
  * The strap with the case seated on it: a straight band along Z, or a ring
- * round a wrist whose axis runs along X.
+ * round an oval wrist whose axis runs along X.
+ *
+ * @todo A flat strap cannot be closed, and a closed one is stiff and fits the
+ * stated wrist alone. When the engine lays a limp band round a body and fastens
+ * its ends, one flat strap with its buckle serves both forms.
  *
  * @param worn Whether the strap is closed round a wrist.
+ * @param sheet What was measured of a flat strap; absent, it is stiff.
  * @returns The strap and buckle, their connections and the two places on them.
  */
-export function declareWatchStrap(worn: boolean): {
+export function declareWatchStrap(
+  worn: boolean,
+  sheet: AutoMovieArchetypeWatch.IFlat["sheet"],
+): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
   wear: Node<IAutoMovieModelAnchor>;
@@ -66,6 +74,8 @@ export function declareWatchStrap(worn: boolean): {
             depth: quantity("depth"),
           },
           color: COLOR,
+          // It is fast under the case and at its buckle, and limp between.
+          ...sheetOf(sheet, "z", ["wear", "clasp"]),
         },
         buckle(),
       ],
@@ -91,12 +101,16 @@ export function declareWatchStrap(worn: boolean): {
           axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        aperture: scaled(1.5, thickness),
+        aperture: quantity("buckleThickness"),
       },
     };
-  const wrist = scaled(0.5, quantity("wristDiameter"));
-  const outer = sum(wrist, thickness);
+  // The strap lies on its side: its own X stands up and its Z runs across.
+  const deep = scaled(0.5, quantity("wristDepth"));
+  const wide = scaled(0.5, quantity("wristDiameter"));
+  const outer = sum(deep, thickness);
   const top = scaled(2, outer);
+  const round = { x: outer, z: sum(wide, thickness) };
+  const wrist = { x: deep, z: wide };
   const segments = 32;
   return {
     parts: [
@@ -106,8 +120,8 @@ export function declareWatchStrap(worn: boolean): {
           type: "loft",
           closed: true,
           outer: [
-            { y: 0, radius: outer, segments },
-            { y: strapWidth, radius: outer, segments },
+            { y: 0, radius: round, segments },
+            { y: strapWidth, radius: round, segments },
           ],
           inner: [
             { y: 0, radius: wrist, segments },
@@ -144,7 +158,7 @@ export function declareWatchStrap(worn: boolean): {
         axes: "model",
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      aperture: scaled(1.2, strapWidth),
+      aperture: quantity("buckleWidth"),
     },
   };
 }

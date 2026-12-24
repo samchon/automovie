@@ -1,14 +1,15 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
 
-/**
- * Household scissors of eight inches overall (8 × 0.0254 m), the blades about
- * the front half. No source is read: every size here, the rings' bore, the
- * blades' opening and the mass are provisional construction estimates.
- */
+/** Authored size of household scissors, metres, degrees and kilograms. */
 export const SCISSORS_SIZE: Readonly<AutoMovieArchetypeScissors.ISize> = {
-  length: 8 * 0.0254,
+  length: 8 * AutoMovieArchetypeUnits.INCH,
   blade: 0.1,
+  bladeWidth: 0.012,
+  thickness: 0.002,
+  overlap: 0.004,
   ring: 0.022,
+  bow: 0.004,
   opening: 30,
   mass: 0.08,
 };

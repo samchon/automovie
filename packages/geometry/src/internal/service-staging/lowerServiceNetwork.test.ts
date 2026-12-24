@@ -29,7 +29,7 @@ import { lowerServiceNetwork } from "./lowerServiceNetwork";
 test("lowers each declared run to its own world-space mesh and identity placement", () => {
   const environment = serviceEnvironment();
   const network = plantRoomNetwork();
-  const lowered: IAutoMovieLowerServiceNetwork.IResult = lowerServiceNetwork({ network, environment });
+  const lowered: IAutoMovieLowerServiceNetwork.IResult = lowerServiceNetwork({ network, environment, sides: 8 });
   assert.ok(lowered.success);
   const { models, set } = lowered.value;
   const ids = ["supply/west", "supply/bend"];
@@ -89,7 +89,7 @@ test("refuses a graph whose legal port route reverses at a sweep point", (): voi
   }));
   assert.ok(validateServiceNetwork({ environment, network }).success);
 
-  const result = lowerServiceNetwork({ environment, network });
+  const result = lowerServiceNetwork({ environment, network, sides: 8 });
   assert.equal(result.success, false);
   assert.equal(result.value, null);
   assert.equal(result.errors.length, 1);
@@ -113,13 +113,13 @@ test("keeps the independent section, crossing and drainage findings", (): void =
     slope: 0,
   }));
   const crossing: IAutoMovieLowerServiceNetwork.IResult =
-    lowerServiceNetwork({ network: bare, environment });
+    lowerServiceNetwork({ network: bare, environment, sides: 8 });
   assert.equal(crossing.success, false);
   assert.equal(crossing.value, null);
   assert.ok(crossing.errors.some(({ path }) => path === "$input.segments[0].penetrations"));
 
   const drainage: IAutoMovieLowerServiceNetwork.IResult =
-    lowerServiceNetwork({ network: undrained, environment });
+    lowerServiceNetwork({ network: undrained, environment, sides: 8 });
   assert.equal(drainage.success, false);
   assert.equal(drainage.value, null);
   assert.ok(drainage.errors.some(({ path }) => path === "$input.zones[0].drains"));
@@ -150,6 +150,7 @@ test("keeps models and placements when an unused sleeve only produces advice", (
   };
   const lowered: IAutoMovieLowerServiceNetwork.IResult = lowerServiceNetwork({
     environment,
+    sides: 8,
     network: { ...network, penetrations: [...network.penetrations, unused] },
   });
   assert.ok(lowered.success);
@@ -190,6 +191,7 @@ function plantRoomNetwork(): IAutoMovieServiceNetwork {
     version: 1,
     units: "meter",
     environment: "bathhouse",
+    media: [{ id: "cold-water", units: ["cubic-meter-per-second"], liquid: true }],
     systems: [{
       id: "cold",
       discipline: "plumbing",
@@ -250,9 +252,9 @@ function mesh(model: IAutoMovieModel | undefined) {
   return geometry.mesh;
 }
 
-function assertBounds(positions: number[], bounds: readonly (readonly [number, number])[]): void {
+function assertBounds(positions: ArrayLike<number>, bounds: readonly (readonly [number, number])[]): void {
   for (const [axis, [min, max]] of bounds.entries()) {
-    const values = positions.filter((_, index) => index % 3 === axis);
+    const values = Array.from(positions).filter((_, index) => index % 3 === axis);
     assert.ok(Math.abs(Math.min(...values) - min) < 1e-12);
     assert.ok(Math.abs(Math.max(...values) - max) < 1e-12);
   }

@@ -104,7 +104,6 @@ export function applyRecoveryAnalyticPublication(
     analyticDomains: publication.analyticDomains,
     coefficientPublication: {
       sourceCommit: publication.sourceCommit,
-      originalReportsRetained: true,
       overrides: publication.curveOverrides.map(
         (
           row: (typeof publication.curveOverrides)[number],

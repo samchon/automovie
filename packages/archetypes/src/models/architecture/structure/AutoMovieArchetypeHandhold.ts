@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HANDHOLD_BANDS } from "../../../internal/building-access/HANDHOLD_BANDS";
+import { HANDHOLD_BUILD } from "../../../internal/building-access/HANDHOLD_BUILD";
 import { HANDHOLD_STRAPS } from "../../../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../../../internal/building-access/HANDHOLD_UNITS";
 import { createHandholdArchetype } from "../../../internal/building-access/createHandholdArchetype";
@@ -26,9 +27,12 @@ export namespace AutoMovieArchetypeHandhold {
    *
    * - `pole`: an upright pole, a bar along `+Y`.
    * - `rail`: the overhead rail a strap hangs from, a bar along `X`.
-   * - `strap`: the strap's loop foot, a handle hooked by the fingers.
+   * - `strap`: the strap's loop foot, a handle hooked by the fingers through the
+   *   loop; it rides `swing`.
+   * - `swing`: the hinge a strap swings by about the rail, a positive turn toward
+   *   `+Z`.
    */
-  export type Affordance = "pole" | "rail" | "strap";
+  export type Affordance = "pole" | "rail" | "strap" | "swing";
 
   /**
    * The dimensions, metres unless stated:
@@ -65,9 +69,7 @@ export namespace AutoMovieArchetypeHandhold {
    * (`mass` for `pole`; `run` and `tape` for `strap`), and any banded dimension
    * fixed to a value inside its band.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "length">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
 
     /** Which handhold. */
@@ -78,7 +80,44 @@ export namespace AutoMovieArchetypeHandhold {
 
     /** The model's id, unique in a scene; `handhold` when absent. */
     id?: string;
+
+    /**
+     * Whether the sizes are those read or a specimen's of the author's own, who
+     * then states `height`, `diameter` and `mass`, and a strap's `length`; those
+     * read when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What a strap is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a hanging strap is made to, metres unless stated. */
+  export interface IBuild {
+    /** The height of its loop. */
+    loop: number;
+
+    /** The width of the loop at its foot, which is the grip's length. */
+    opening: number;
+
+    /** The thickness of the clamp round the rail. */
+    clamp: number;
+
+    /** Degrees it swings either way. */
+    swing: number;
+
+    /** Colour of a pole, as `#rrggbb`. */
+    poleColor: string;
+
+    /** Colour of the rail a strap hangs on, as `#rrggbb`. */
+    railColor: string;
+
+    /** Colour of a strap, its clamp and its grip, as `#rrggbb`. */
+    strapColor: string;
+  }
+
+  /** The build a strap takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = HANDHOLD_BUILD;
 
   /**
    * A handhold a standing passenger holds in a bus or a train: an upright pole,
@@ -88,8 +127,8 @@ export namespace AutoMovieArchetypeHandhold {
    * height; its `pole` contact is the whole pole, an upright bar. A strap hangs
    * from a short run of the overhead rail along `X` above the origin, its
    * loop's foot the strap's length below the rail; its `rail` contact is the
-   * overhead rail, a bar, and `strap` the loop's foot, a handle. Standing on
-   * the moving floor is not modelled, so the hold is built for static use.
+   * overhead rail, a bar, and `strap` the loop's foot, a handle. The strap swings
+   * about the rail as one stiff piece.
    *
    * @param params The kind, required authored dimensions, optional strap model
    *   and any banded dimension the author fixes.

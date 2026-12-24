@@ -1,5 +1,5 @@
 import type { IAutoMovieRegionRing } from "../loft/IAutoMovieRegionRing";
-import type { IAutoMovieProfilePoint } from "./IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "./IAutoMovieVector2";
 
 /**
  * Canonical planar points, ring spans and counterclockwise triangles, with
@@ -13,7 +13,7 @@ export interface IAutoMovieRegionTriangulation {
    * Hole bridging reuses canonical corner indices and allocates no extra points
    * in this list.
    */
-  points: IAutoMovieProfilePoint[];
+  points: IAutoMovieVector2[];
 
   /**
    * Source vertex permutation into the authored flattened rings. Each entry

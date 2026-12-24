@@ -18,6 +18,9 @@ import type { IAutoMovieMotionHumanFrameDoorway } from "./IAutoMovieMotionHumanF
  * A performer's horizontal frame: an origin in world metres and a yaw in
  * degrees about +Y. Zero faces +Z; local x is the performer's left, y is up and
  * z is forward.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFrame {
   /** Origin, world metres. */

@@ -5,7 +5,8 @@ import { createPenArchetype } from "../../../internal/handheld-accessories/creat
 /** Constructs a pen with a precision grasp, an axial tip and an optional click button. */
 export namespace AutoMovieArchetypePen {
   /**
-   * Build a cylindrical pen with its base at Z zero and tip toward `+Z`.
+   * Build a round pen with its base at Z zero, narrowing to its writing tip
+   * toward `+Z`.
    *
    * With `clickButton`, a button stands out of the base toward `-Z` and sinks
    * into the barrel. The barrel, the grasp and the tip stay where they are
@@ -28,15 +29,27 @@ export namespace AutoMovieArchetypePen {
   /**
    * Precision `grip` on the barrel and axial `face` at the `+Z` writing tip. A
    * pen with a click button adds `clickButton` at the `-Z` end, pressed toward
-   * `+Z`.
+   * `+Z`, and `clickButtonPad`, the button's end face that moves with it.
    */
-  export type Affordance = "clickButton" | "face" | "grip";
+  export type Affordance = "clickButton" | "clickButtonPad" | "face" | "grip";
 
   /**
-   * Barrel length along Z and diameter as `thickness`, in metres. Mass is in
-   * kilograms.
+   * Length along Z from the base to the writing tip and barrel diameter as
+   * `thickness`, in metres. Mass is in kilograms.
    */
   export type Dimension = "length" | "mass" | "thickness";
+
+  /** The pen's point and the hold behind it, metres. */
+  export interface IPoint {
+    /** Length over which the barrel narrows to the tip, less than `pinch`. */
+    pointLength: number;
+
+    /** Diameter of the writing tip. */
+    tipDiameter: number;
+
+    /** Distance of the `grip` behind the writing tip. */
+    pinch: number;
+  }
 
   /** The button that clicks a retractable pen, released. Metres. */
   export interface IClickButton {
@@ -50,8 +63,8 @@ export namespace AutoMovieArchetypePen {
     travel: number;
   }
 
-  /** Measurements for one physical specimen. */
-  export interface IParams extends Record<Dimension, number> {
+  /** Measurements for one physical specimen; an authored point fills its own. */
+  export interface IParams extends Record<Dimension, number>, Partial<IPoint> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

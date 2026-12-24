@@ -1,9 +1,9 @@
-import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
 import { solidCyclePreparePolyline } from "../solid-cycle/solidCyclePreparePolyline";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import type { ISolidMeshLoopState } from "./ISolidMeshLoopState";
 import type { SolidMeshLoopChart } from "./SolidMeshLoopChart";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 /** Copy one loop's chart and prepare its side, differences and box. */
 export function solidMeshLoopState(

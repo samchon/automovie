@@ -3,7 +3,12 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { IAutoMovieMotionHumanActionLaw } from "../../action/IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanMutual } from "./IAutoMovieMotionHumanMutual";
 
-/** A paired screen transfer between two named scene seats. */
+/**
+ * A paired screen transfer between two named scene seats.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanAssistedTransfer {
   /** The staged seat the receiver already sits on. */
   from: IAutoMovieMotionHumanAssistedTransfer.ISeatReference;

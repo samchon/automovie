@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieDeliveryFormat,
   IAutoMovieRenderSpec,
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
+import { DELIVERY_FORMATS } from "../encoded-media/DELIVERY_FORMATS";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { requireVideoValue } from "../test/requireVideoValue";
 
@@ -38,7 +40,7 @@ describe("planVideoEncoding", (): void => {
     assert.deepEqual(plan.args.slice(0, 2), ["-v", "warning"]);
     assert.equal(value(plan.args, "-framerate"), "24");
     assert.equal(value(plan.args, "-r"), "24");
-    assert.equal(value(plan.args, "-i"), "frames/frame_%05d.png");
+    assert.equal(value(plan.args, "-i"), "frames/frame_%02d.png");
     assert.equal(value(plan.args, "-movie_timescale"), "24");
     assert.equal(value(plan.args, "-video_track_timescale"), "24");
     assert.equal(value(plan.args, "-frames:v"), "48");
@@ -76,7 +78,7 @@ describe("planVideoEncoding", (): void => {
     const inputs: string[] = plan.args.flatMap((arg: string, index: number): string[] =>
       arg === "-i" ? plan.args.slice(index + 1, index + 2) : [],
     );
-    assert.deepEqual(inputs, ["f/frame_%05d.png", "voice.wav"]);
+    assert.deepEqual(inputs, ["f/frame_%02d.png", "voice.wav"]);
     const maps: string[] = plan.args.flatMap((arg: string, index: number): string[] =>
       arg === "-map" ? plan.args.slice(index + 1, index + 2) : [],
     );
@@ -84,7 +86,7 @@ describe("planVideoEncoding", (): void => {
     const audio: IEncoderOption[] = [
       { flag: "-af", expected: "apad" },
       { flag: "-c:a", expected: "aac" },
-      { flag: "-b:a", expected: "192k" },
+      { flag: "-b:a", expected: "192000" },
       { flag: "-ar", expected: "48000" },
       { flag: "-ac", expected: "2" },
     ];
@@ -93,6 +95,49 @@ describe("planVideoEncoding", (): void => {
     assert.equal(plan.args.includes("-an"), false);
     // The duration still cuts the padded soundtrack after the last frame.
     assert.ok(plan.args.indexOf("-t") > plan.args.indexOf("-ac"));
+  });
+
+  test("encodes in a stated format with its codec, colour and sound", (): void => {
+    const plan = (delivery: IAutoMovieDeliveryFormat, width: number = 64): ReturnType<typeof planVideoEncoding> =>
+      planVideoEncoding({ spec: { ...spec(24, width), delivery }, durationSeconds: 1, frameDir: "f", outputPath: `o.${delivery.container}`, audio: "voice.wav" });
+    const prores: string[] = requireVideoValue(plan(DELIVERY_FORMATS["prores-hq"])).args;
+    for (const [flag, expected] of [["-c:v", "prores_ks"], ["-pix_fmt", "yuv422p10le"], ["-profile:v", "3"], ["-color_range", "tv"], ["-c:a", "pcm_s24le"]])
+      assert.equal(value(prores, flag!), expected, flag);
+    assert.equal(prores.includes("-crf"), false);
+    assert.equal(prores.includes("-b:a"), false);
+    const pq: string[] = requireVideoValue(plan({
+      ...DELIVERY_FORMATS["hevc-pq"],
+      video: { ...DELIVERY_FORMATS["hevc-pq"].video, light: { maximumContent: 203, maximumFrameAverage: 100 }, rate: { type: "bit-rate", average: 8_000_000, maximum: 12_000_000 }, keyFrames: 48 },
+    })).args;
+    for (const [flag, expected] of [["-tag:v", "hvc1"], ["-color_trc", "smpte2084"], ["-x265-params", "max-cll=203,100"], ["-b:v", "8000000"], ["-maxrate", "12000000"], ["-bufsize", "12000000"], ["-g", "48"]])
+      assert.equal(value(pq, flag!), expected, flag);
+    // 4:2:2 halves the width alone.
+    assert.equal(plan(DELIVERY_FORMATS["prores-hq"], 63).success, false);
+    // A format without sound leaves the soundtrack out.
+    assert.ok(requireVideoValue(plan({ ...DELIVERY_FORMATS.av1, audio: null })).args.includes("-an"));
+  });
+
+  test("refuses a format whose parts do not go together, naming both", (): void => {
+    const { h264, "hevc-pq": hevc, "prores-hq": prores, av1 } = DELIVERY_FORMATS;
+    const cases: [IAutoMovieDeliveryFormat, RegExp][] = [
+      [{ ...prores, container: "mp4" }, /mp4 holds no prores picture/],
+      [{ ...h264, audio: prores.audio }, /mp4 holds no pcm_s24le sound/],
+      [{ ...h264, video: { ...h264.video, codec: "hevc" } }, /libx264 writes h264, not hevc/],
+      [{ ...av1, video: { ...av1.video, pixelFormat: "yuv444p" } }, /libsvtav1 takes no yuv444p/],
+      [{ ...prores, video: { ...prores.video, rate: { type: "quality", crf: 5 } } }, /prores_ks takes no constant rate factor/],
+      [{ ...hevc, video: { ...hevc.video, rate: { type: "quality", crf: 60 } } }, /from 0 to 51, not 60/],
+      [{ ...h264, video: { ...h264.video, light: { maximumContent: 1, maximumFrameAverage: 1 } } }, /libx264 takes no light levels/],
+      [{ ...h264, video: { ...h264.video, color: { ...h264.video.color, transfer: 99 } } }, /colour transfer 99 has no conversion/],
+    ];
+    for (const [delivery, reason] of cases) {
+      const result = planVideoEncoding({ spec: { ...spec(24), delivery }, durationSeconds: 1, frameDir: "f", outputPath: `o.${delivery.container}`, audio: null });
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]?.kind, "delivery");
+      assert.match(result.errors[0]?.reason ?? "", reason);
+    }
+    const named = planVideoEncoding({ spec: { ...spec(24), delivery: prores }, durationSeconds: 1, frameDir: "f", outputPath: "o.mp4", audio: null });
+    assert.ok(!named.success);
+    assert.match(named.errors[0]?.reason ?? "", /is a mov file/);
   });
 
   test("accepts both exact nine-frame projections while keeping the NTSC rate", (): void => {
@@ -107,13 +152,12 @@ describe("planVideoEncoding", (): void => {
     }
   });
 
-  test("refuses a clock that is not a whole number of frames in range", (): void => {
+  test("refuses a clock that is not a whole number of frames, and bounds their number by nothing else", (): void => {
     const clocks: IClock[] = [
       { fps: 24, duration: 1.01 },
       { fps: 24, duration: 0 },
       { fps: 0, duration: 1 },
       { fps: -24, duration: 1 },
-      { fps: 1_000_001, duration: 1 },
     ];
     for (const { fps, duration } of clocks) {
       const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(fps), durationSeconds: duration, frameDir: "f", outputPath: "o", audio: null });
@@ -122,14 +166,13 @@ describe("planVideoEncoding", (): void => {
       assert.equal(result.errors[0]?.kind, "clock");
       assert.match(
         result.errors[0]?.reason ?? "",
-        /is not a whole number of frames from 1 to 1000000/,
+        /is not a whole number of frames$/,
         `${duration} s at ${fps} fps`,
       );
     }
-    // A million frames is the largest admitted clock.
     assert.equal(
-      requireVideoValue(planVideoEncoding({ spec: spec(1), durationSeconds: 1_000_000, frameDir: "f", outputPath: "o", audio: null })).frameCount,
-      1_000_000,
+      requireVideoValue(planVideoEncoding({ spec: spec(24), durationSeconds: 1_000_000, frameDir: "f", outputPath: "o", audio: null })).frameCount,
+      24_000_000,
     );
   });
 

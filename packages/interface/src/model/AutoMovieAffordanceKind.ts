@@ -39,6 +39,10 @@
  * `radius` is the clear radius in the XZ plane. - `"cavity"`: the room inside
  * a case, drawer or cabinet; frame at the middle of its inner floor, `+Y` up;
  * the clear box is `width` along `+X`, `depth` along `+Z` and `height` up.
+ *
+ * @todo Waits for the engine to use any declared site and joint with any
+ *   effector whose shape and load fit. Then a site with its contact shape, or a
+ *   joint, replaces this type.
  */
 export type AutoMovieAffordanceKind =
   | "stack-top"

@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 
-/** A leap's measure (`AutoMovieMotionHumanFlight.measureLeap`). */
+/**
+ * A leap's measure (`AutoMovieMotionHumanFlight.measureLeap`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanFlightLeapt {
   /** Seconds in the air. */
   duration: number;

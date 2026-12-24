@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { EARBUDS_BUILDS } from "../../../internal/earbuds/EARBUDS_BUILDS";
 import { EARBUDS_UNITS } from "../../../internal/earbuds/EARBUDS_UNITS";
 import { createEarbud } from "../../../internal/earbuds/createEarbud";
 import { createEarbudCase } from "../../../internal/earbuds/createEarbudCase";
@@ -43,6 +44,7 @@ export namespace AutoMovieArchetypeEarbuds {
    * - `touchTap`: a bud's outer face, tapped to pause.
    * - `caseGrip`: a case's pinch across its depth, from below.
    * - `lid`: a case's flip hinge at the back.
+   * - `lidPad`: the front of the lid, where a thumb pushes it open and shut.
    * - `leftSlot`, `rightSlot`: the mouths of a case's two bud pockets, facing up,
    *   as deep as the pocket. A bud stands in one on its stem.
    */
@@ -52,6 +54,7 @@ export namespace AutoMovieArchetypeEarbuds {
     | "touchTap"
     | "caseGrip"
     | "lid"
+    | "lidPad"
     | "leftSlot"
     | "rightSlot";
 
@@ -93,6 +96,9 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** Scene object ID, defaulting to `earbud`. */
     id?: string;
+
+    /** What the bud is made to, over {@link BUILDS}. */
+    build?: Partial<IBudBuild>;
   }
 
   /** A charging case's parameters. */
@@ -105,7 +111,52 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** Scene object ID, defaulting to `earbudCase`. */
     id?: string;
+
+    /** What the case is made to, over {@link BUILDS}. */
+    build?: Partial<ICaseBuild>;
   }
+
+  /** How a bud is made, in shares of its head's and its tip's radius. */
+  export interface IBudBuild {
+    /** How deep the stem's end lies in the head. */
+    neck: number;
+
+    /** The soft ear tip. */
+    tip: ITip;
+  }
+
+  /** An ear tip. */
+  export interface ITip {
+    /** Half its depth toward the ear. */
+    depth: number;
+
+    /** Distance of its middle from the head's surface. */
+    seat: number;
+
+    /** Its weight by volume beside the head: a soft hollow tip. */
+    density: number;
+  }
+
+  /** How a case is made. */
+  export interface ICaseBuild {
+    /** Thickness of the shell, of the lid's height. */
+    wall: number;
+
+    /** Half the length of a pocket, of its width: the ear tip lies in it. */
+    pocket: number;
+
+    /** The bevelled corners, of the depth. */
+    corner: number;
+  }
+
+  /** The build of each kind. */
+  export interface IBuilds {
+    earbud: IBudBuild;
+    chargingCase: ICaseBuild;
+  }
+
+  /** The builds whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = EARBUDS_BUILDS;
 
   /** Parameters of either kind. */
   export type IParams = IEarbudParams | ICaseParams;
@@ -124,8 +175,14 @@ export namespace AutoMovieArchetypeEarbuds {
    * measured specimen. No product was measured for it.
    */
   export const REFERENCE: {
-    readonly earbud: Omit<IEarbudParams, "kind" | "location" | "id" | "side">;
-    readonly chargingCase: Omit<ICaseParams, "kind" | "location" | "id">;
+    readonly earbud: Omit<
+      IEarbudParams,
+      "kind" | "location" | "id" | "side" | "build"
+    >;
+    readonly chargingCase: Omit<
+      ICaseParams,
+      "kind" | "location" | "id" | "build"
+    >;
   } = {
     earbud: {
       headDiameter: 0.017,

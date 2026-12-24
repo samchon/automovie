@@ -1,176 +1,182 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import { incircleSolidChart } from "../solid-chart-mesh/incircleSolidChart";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 
-/** Squared sine of the smallest angle a face may have, the source's default. */
-const SHAPE: number = 0.125;
+/** Least distance of a lattice point from a drawn line or point, as a share of the spacing. The source's value. */
+const CLEARANCE: number = 0.56;
 
 /**
- * Refine a constrained Delaunay triangulation by its faces alone, so that its
- * outline keeps every vertex and gains none.
+ * Fill a constrained Delaunay triangulation with a triangular lattice, so that
+ * its outline keeps every vertex and gains none.
  *
- * CGAL 172aae39f2, `Delaunay_mesher_no_edge_refinement_2` with
- * `Delaunay_mesh_size_criteria_2` (method only): take the worst face, first by
- * its longest edge beyond the bound, then by its smallest angle
- * (`Quality::operator<`). Walk from it to its circumcentre and insert that by retriangulating the faces
- * whose circumcircles hold it (`Refine_faces_base::conflicts_zone_impl` and
- * `insert_impl`). Drop the face instead when the centre lies outside every face or
- * stands in the diametral circle of an outline edge of that zone
- * (`Do_not_refine_edges::test_point_conflict_from_superior_impl`).
+ * Humanoit ab8ca9cf, `src/clothing/pattern-mesh.js` `triangulate`: take the
+ * points of a lattice whose rows stand `sqrt(3) / 2` spacings apart, leave out those
+ * outside the piece or too close to a drawn line, put each into the face that
+ * holds it, and flip the edges around it until none is worse than its other
+ * diagonal. The source judges by tolerances. The predicates here are exact, so
+ * the flips end and leave a Delaunay mesh.
  *
- * @param points Corners of the triangulation. The refinement appends its own.
+ * Between lattice points an edge is one spacing long. Along a straight side whose
+ * corners stand at most a spacing apart it is shorter than 1.87 spacings: a circle
+ * without a vertex, centred `d` from the side, is no wider than the way to the
+ * side's nearest corner, `sqrt(d² + 1/4)`, nor than the way to the nearest lattice
+ * point that is kept, `1 / sqrt(3) + (0.56 + 1 / sqrt(3) - d)`.
+ *
+ * @param points Corners of the triangulation. The filling appends its own.
  * @param triangles Counterclockwise Delaunay triples. Every edge that only one
  *   of them has belongs to the outline.
- * @param size Length no edge should exceed. Faces at the outline can keep a
- *   longer one.
- * @returns The refined triples.
+ * @param spacing Distance between lattice points.
+ * @param held Edges inside the outline that stay whole. The lattice keeps clear
+ *   of them as it does of the outline.
+ * @returns The filled triples.
  */
 export function refinePlanarMesh(
   points: AutoMovieVector2Tuple[],
   triangles: readonly (readonly [number, number, number])[],
-  size: number,
+  spacing: number,
+  held: readonly (readonly [number, number])[] = [],
 ): [number, number, number][] {
-  if (size <= 0)
-    throw new RangeError("Expected a positive edge length.");
-  const faces: [number, number, number][] = triangles.map((t) => [...t]);
-  /** The face across each side from corner `k` to the next, or -1. */
-  const across: [number, number, number][] = faces.map(() => [-1, -1, -1]);
-  const sides: Map<string, [number, number]> = new Map();
-  for (const [f, face] of faces.entries())
-    for (let k: number = 0; k < 3; ++k) {
-      const a: number = face[k]!;
-      const b: number = face[(k + 1) % 3]!;
-      sides.set(`${a}:${b}`, [f, k]);
-      const twin: [number, number] | undefined = sides.get(`${b}:${a}`);
-      if (!twin) continue;
-      across[f]![k] = twin[0];
-      across[twin[0]]![twin[1]] = f;
-    }
-  /** A bad face as it was judged. A face drawn again has a later judgement. */
-  interface IBadFace {
-    face: number;
-    age: number;
-    /** Longest squared edge over the bound. */
-    length: number;
-    /** Squared sine of the least angle. */
-    sine: number;
+  if (!(spacing > 0))
+    throw new RangeError("Expected a positive spacing.");
+  /** The corner across each directed edge. An edge of the outline has no reverse. */
+  const across: Map<number, number> = new Map();
+  for (const [a, b, c] of triangles) put(a, b, c);
+  const fixed: Set<number> = new Set(held.flatMap(([a, b]) => [side(a, b), side(b, a)]));
+  const outline: [AutoMovieVector2Tuple, AutoMovieVector2Tuple][] = [];
+  for (const edge of across.keys()) {
+    const [a, b] = ends(edge);
+    if (!across.has(side(b, a))) outline.push([points[a]!, points[b]!]);
   }
-  const ages: number[] = [];
-  const bad = createBinaryMinHeap<IBadFace>((f, g) =>
-    f.length > 1 || g.length > 1 ? f.length > g.length : f.sine < g.sine);
-  faces.forEach((_, f) => judge(f));
+  const lines: [AutoMovieVector2Tuple, AutoMovieVector2Tuple][] = [
+    ...outline, ...held.map(([a, b]): [AutoMovieVector2Tuple, AutoMovieVector2Tuple] => [points[a]!, points[b]!]),
+  ];
+  if (!outline.length) return [];
+  // A point that stands alone, such as a button's, keeps the lattice off as a line does.
+  const drawn: Set<AutoMovieVector2Tuple> = new Set(lines.flat());
+  for (const v of new Set(triangles.flat()))
+    if (!drawn.has(points[v]!)) lines.push([points[v]!, points[v]!]);
 
-  function judge(f: number): void {
-    const [a, b, c] = faces[f]!.map((v) => points[v]!) as [
-      AutoMovieVector2Tuple, AutoMovieVector2Tuple, AutoMovieVector2Tuple,
-    ];
-    const squares: number[] = [gap(a, b), gap(b, c), gap(c, a)]
-      .sort((x, y) => y - x);
-    const area: number =
-      (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    const length: number = squares[0]! / (size * size);
-    const sine: number = length > 1 ? 1 : area * area / (squares[0]! * squares[1]!);
-    const age: number = (ages[f] ?? 0) + 1;
-    ages[f] = age;
-    // `compute_new_bad_faces`: a face four floating-point steps wide stays.
-    const tiny: boolean = [0, 1].every((k) => {
-      const least: number = Math.min(a[k]!, b[k]!, c[k]!);
-      return Math.max(a[k]!, b[k]!, c[k]!) <= least + 4 * Number.EPSILON * Math.abs(least);
-    });
-    if (!tiny && (length > 1 || sine < SHAPE))
-      bad.push({ face: f, age, length, sine });
-  }
-  /** Walk from a face to the one that holds a point, or -1 past the outline. */
-  function locate(from: number, p: AutoMovieVector2Tuple): number {
-    let f: number = from;
-    for (let step: number = 0; step <= faces.length; ++step) {
-      const face: [number, number, number] = faces[f]!;
-      const k: number = face.findIndex((v, j) =>
-        orientSolidChart(points[v]!, points[face[(j + 1) % 3]!]!, p) < 0);
-      if (k < 0) return f;
-      f = across[f]![k]!;
-      if (f < 0) return -1;
+  const reach: number = CLEARANCE * spacing;
+  const left: number = outline.reduce((least, [a]) => Math.min(least, a[0]), Infinity);
+  const right: number = outline.reduce((most, [a]) => Math.max(most, a[0]), -Infinity);
+  const low: number = outline.reduce((least, [a]) => Math.min(least, a[1]), Infinity);
+  const high: number = outline.reduce((most, [a]) => Math.max(most, a[1]), -Infinity);
+  const rise: number = spacing * Math.sqrt(0.75);
+  let last: number = across.keys().next().value!;
+  for (let row: number = 1; low + row * rise < high; ++row) {
+    const y: number = low + row * rise;
+    const near = lines.filter(([a, b]) => Math.min(a[1], b[1]) <= y + reach && Math.max(a[1], b[1]) >= y - reach);
+    const crossings: number[] = outline
+      .filter(([a, b]) => a[1] > y !== b[1] > y)
+      .map(([a, b]) => a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]))
+      .sort((p, q) => p - q);
+    let passed: number = 0;
+    for (let column: number = 1; left + (column - 0.5) * spacing < right; ++column) {
+      const p: AutoMovieVector2Tuple = [left + (column - (row % 2) / 2) * spacing, y];
+      while (passed < crossings.length && crossings[passed]! <= p[0]) ++passed;
+      if (passed % 2 === 1 && near.every(([a, b]) => gap(p, a, b) >= reach)) insert(p);
     }
-    return -1;
   }
-  function holds(f: number, p: AutoMovieVector2Tuple): boolean {
-    const [a, b, c] = faces[f]!;
-    return incircleSolidChart(points[a]!, points[b]!, points[c]!, p) > 0;
-  }
-
-  while (bad.size()) {
-    const { face: next, age } = bad.pop();
-    if (ages[next] !== age) continue;
-    const p: AutoMovieVector2Tuple | null = circumcentre(
-      ...(faces[next]!.map((v) => points[v]!) as [
-        AutoMovieVector2Tuple, AutoMovieVector2Tuple, AutoMovieVector2Tuple,
-      ]),
-    );
-    const home: number = p ? locate(next, p) : -1;
-    if (!p || home < 0) continue;
-    const zone: number[] = [home];
-    const seen: Set<number> = new Set(zone);
-    /** Rim of the zone: its side's ends, and the face and side beyond. */
-    const rim: { a: number; b: number; beyond: number }[] = [];
-    for (const f of zone)
-      for (let k: number = 0; k < 3; ++k) {
-        const beyond: number = across[f]![k]!;
-        if (seen.has(beyond)) continue;
-        if (beyond >= 0 && holds(beyond, p)) {
-          seen.add(beyond);
-          zone.push(beyond);
-        } else
-          rim.push({ a: faces[f]![k]!, b: faces[f]![(k + 1) % 3]!, beyond });
-      }
-    const encroached: boolean = rim.some(({ a, b, beyond }) =>
-      beyond < 0 &&
-      (points[a]![0] - p[0]) * (points[b]![0] - p[0]) +
-        (points[a]![1] - p[1]) * (points[b]![1] - p[1]) < 0);
-    if (encroached) continue;
-    const centre: number = points.push(p) - 1;
-    const slots: number[] = rim.map((_, i) => zone[i] ?? faces.length + i - zone.length);
-    const starts: Map<number, number> = new Map(rim.map(({ a }, i) => [a, slots[i]!]));
-    const ends: Map<number, number> = new Map(rim.map(({ b }, i) => [b, slots[i]!]));
-    for (const [i, { a, b, beyond }] of rim.entries()) {
-      const f: number = slots[i]!;
-      if (beyond >= 0) {
-        const k: number = faces[beyond]!.findIndex(
-          (v, j) => v === b && faces[beyond]![(j + 1) % 3] === a,
-        );
-        across[beyond]![k] = f;
-      }
-      faces[f] = [a, b, centre];
-      across[f] = [beyond, starts.get(b)!, ends.get(a)!];
-    }
-    for (const f of slots) judge(f);
+  const faces: [number, number, number][] = [];
+  for (const [edge, c] of across) {
+    const [a, b] = ends(edge);
+    if (a < b && a < c) faces.push([a, b, c]);
   }
   return faces;
+
+  function put(a: number, b: number, c: number): void {
+    across.set(side(a, b), c);
+    across.set(side(b, c), a);
+    across.set(side(c, a), b);
+  }
+  function drop(a: number, b: number, c: number): void {
+    across.delete(side(a, b));
+    across.delete(side(b, c));
+    across.delete(side(c, a));
+  }
+  /** Which side of an edge a point is on, positive on the left. */
+  function turn(a: number, b: number, p: AutoMovieVector2Tuple): number {
+    return orientSolidChart(points[a]!, points[b]!, p);
+  }
+  /** Walk to the face that holds a point. A walk that leaves a concave piece is replaced by a search. */
+  function locate(p: AutoMovieVector2Tuple): [number, number, number] | undefined {
+    let edge: number = last;
+    for (let step: number = 0; step < across.size; ++step) {
+      const [a, b] = ends(edge);
+      const c: number | undefined = across.get(edge);
+      if (c === undefined) break;
+      if (turn(a, b, p) < 0) edge = side(b, a);
+      else if (turn(b, c, p) < 0) edge = side(c, b);
+      else if (turn(c, a, p) < 0) edge = side(a, c);
+      else return [a, b, c];
+    }
+    for (const [candidate, c] of across) {
+      const [a, b] = ends(candidate);
+      if (a < b && a < c && turn(a, b, p) >= 0 && turn(b, c, p) >= 0 && turn(c, a, p) >= 0) return [a, b, c];
+    }
+    return undefined;
+  }
+  function insert(p: AutoMovieVector2Tuple): void {
+    const face = locate(p);
+    if (!face) return;
+    const [a, b, c] = face;
+    const v: number = points.push(p) - 1;
+    const on: number = [turn(a, b, p), turn(b, c, p), turn(c, a, p)].indexOf(0);
+    drop(a, b, c);
+    if (on < 0) {
+      put(a, b, v);
+      put(b, c, v);
+      put(c, a, v);
+      flip([side(a, b), side(b, c), side(c, a)]);
+    } else {
+      // The clearance leaves only an inner edge that may be cut.
+      const i: number = face[on]!;
+      const j: number = face[(on + 1) % 3]!;
+      const k: number = face[(on + 2) % 3]!;
+      const l: number = across.get(side(j, i))!;
+      drop(j, i, l);
+      put(j, k, v);
+      put(k, i, v);
+      put(i, l, v);
+      put(l, j, v);
+      flip([side(j, k), side(k, i), side(i, l), side(l, j)]);
+    }
+    last = across.has(last) ? last : [side(v, a), side(v, b), side(v, c)].find((edge) => across.has(edge))!;
+  }
+  function flip(queue: number[]): void {
+    while (queue.length) {
+      const edge: number = queue.pop()!;
+      const [a, b] = ends(edge);
+      const c: number | undefined = across.get(edge);
+      const d: number | undefined = across.get(side(b, a));
+      if (c === undefined || d === undefined || fixed.has(edge)) continue;
+      if (incircleSolidChart(points[a]!, points[b]!, points[c]!, points[d]!) <= 0) continue;
+      drop(a, b, c);
+      drop(b, a, d);
+      put(c, d, b);
+      put(d, c, a);
+      queue.push(side(b, c), side(c, a), side(a, d), side(d, b));
+    }
+  }
 }
 
-function gap(a: AutoMovieVector2Tuple, b: AutoMovieVector2Tuple): number {
-  return (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+/** More vertices than an array of faces could join. Keeps the key of an edge an exact integer. */
+const STRIDE: number = 0x400_0000;
+
+function side(a: number, b: number): number {
+  return a * STRIDE + b;
 }
 
-/** The centre of the circle through three points, or null when unrepresentable. */
-function circumcentre(
-  a: AutoMovieVector2Tuple,
-  b: AutoMovieVector2Tuple,
-  c: AutoMovieVector2Tuple,
-): AutoMovieVector2Tuple | null {
-  const bx: number = b[0] - a[0];
-  const by: number = b[1] - a[1];
-  const cx: number = c[0] - a[0];
-  const cy: number = c[1] - a[1];
-  const area: number = 2 * (bx * cy - by * cx);
-  const b2: number = bx * bx + by * by;
-  const c2: number = cx * cx + cy * cy;
-  // Own squared edge lengths or determinant can overflow binary64.
-  if (area === 0 || Math.abs(area) === Infinity || b2 === Infinity || c2 === Infinity)
-    return null;
-  const x: number = a[0] + (cy * b2 - by * c2) / area;
-  const y: number = a[1] + (bx * c2 - cx * b2) / area;
-  // Own division by near-zero area can overflow binary64.
-  return Math.abs(x) !== Infinity && Math.abs(y) !== Infinity ? [x, y] : null;
+function ends(edge: number): [number, number] {
+  return [Math.floor(edge / STRIDE), edge % STRIDE];
+}
+
+/** Distance from a point to a segment. */
+function gap(p: AutoMovieVector2Tuple, a: AutoMovieVector2Tuple, b: AutoMovieVector2Tuple): number {
+  const x: number = b[0] - a[0];
+  const y: number = b[1] - a[1];
+  const along: number = ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1);
+  const t: number = Math.min(1, Math.max(0, along));
+  return Math.hypot(a[0] + t * x - p[0], a[1] + t * y - p[1]);
 }

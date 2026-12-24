@@ -10,4 +10,6 @@ export const EXERCISE_MAT_UNITS: Readonly<
   width: "m",
   thickness: "m",
   mass: "kg",
+  roll: "m",
+  core: "m",
 };

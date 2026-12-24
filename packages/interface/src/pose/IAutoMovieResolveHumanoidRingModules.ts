@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
-/** One rest joint and the segment leaving it. One section of a module. */
+/**
+ * One rest joint and the segment leaving it. One section of a module.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
+ */
 export namespace IAutoMovieResolveHumanoidRingModules {
   /** Horizontal trunk calipers in the standing rest frame. */
   export interface ISection {

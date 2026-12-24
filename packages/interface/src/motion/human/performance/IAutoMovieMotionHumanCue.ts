@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanCueSavedSectionMetres } from "./IAutoMovieMotionHumanCueSavedSectionMetres";
-import type { IAutoMovieMotionHumanCueSavedSectionSeconds } from "./IAutoMovieMotionHumanCueSavedSectionSeconds";
 import type { IAutoMovieMotionHumanCueSectionMetres } from "./IAutoMovieMotionHumanCueSectionMetres";
 import type { IAutoMovieMotionHumanCueSectionSeconds } from "./IAutoMovieMotionHumanCueSectionSeconds";
 
@@ -11,6 +9,10 @@ import type { IAutoMovieMotionHumanCueSectionSeconds } from "./IAutoMovieMotionH
  * audio or guesses a stress. A track is a list of named film seconds, so a
  * production may also write one by hand for anything else that happens at a
  * known time.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanCue {
   /**
@@ -19,9 +21,7 @@ export namespace IAutoMovieMotionHumanCue {
    */
   export type ISectionWave =
     | IAutoMovieMotionHumanCueSectionSeconds
-    | IAutoMovieMotionHumanCueSectionMetres
-    | IAutoMovieMotionHumanCueSavedSectionSeconds
-    | IAutoMovieMotionHumanCueSavedSectionMetres;
+    | IAutoMovieMotionHumanCueSectionMetres;
 
   /**
    * Clock and meter used to emit a beat track.

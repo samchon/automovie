@@ -1,15 +1,12 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionLegacy,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieLoftSectionPhase,
-  IAutoMovieResult,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
-import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";
+import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 import type { Family } from "./Family";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 /** Read a complete endpoint family's values without station derivatives. */
 export function familyPhase(
@@ -53,7 +50,7 @@ export function familyPhase(
             ),
           }),
     });
-  const basis: IAutoMovieLoftSectionLegacy.IPrepared = {
+  const basis: ILoftSectionBasis.IPrepared = {
     kind: "value",
     order: field.order,
     rows: [field.rows[0]],
@@ -63,6 +60,6 @@ export function familyPhase(
     value: (
       phi: number,
     ): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> =>
-      ({ success: true, value: legacyPhase(basis, phi) }),
+      ({ success: true, value: basisPhase(basis, phi) }),
   };
 }

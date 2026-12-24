@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+
 
 /**
  * Whether a returned frame's rows each hold three components.

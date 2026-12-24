@@ -1,6 +1,6 @@
-import type { IAutoMoviePeriodicCubic } from "@automovie/interface";
 
 import { createPeriodicCubic } from "../../internal/periodic-cubic/createPeriodicCubic";
+import type { IAutoMoviePeriodicCubic } from "../construction/IAutoMoviePeriodicCubic";
 
 /**
  * The existing periodic cubic's value reader and a local outward range.

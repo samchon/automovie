@@ -1,4 +1,4 @@
-/** One computed actual-to-model reaction after a selected feasible update. */
+/** One computed actual-to-model reaction after an accepted step. */
 export interface IAutoMovieRecoveryRegularizationUpdate {
   /** Finite positive decrease, ratio and next coefficient supported the rule. */
   supported: boolean;

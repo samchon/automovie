@@ -1,3 +1,5 @@
+import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
+import type { IAutoMovieRenderCapabilities } from "../render/scene/IAutoMovieRenderCapabilities";
 import type { AutoMovieTextureCoordinateSource } from "./AutoMovieTextureCoordinateSource";
 
 /** One renderer-resolved texture and its deterministic sampling intent. */
@@ -6,16 +8,15 @@ export interface IAutoMovieTextureReference {
   asset: string;
 
   /**
-   * UV set index. Generated automovie meshes that emit texture coordinates
-   * provide set zero and no other.
+   * The coordinate set the texture is read by: zero for
+   * {@link IAutoMovieMesh.uvs}, and `i + 1` for entry `i` of
+   * {@link IAutoMovieMesh.moreUvs}. Every part that cites the material needs the
+   * set. Generated meshes emit set zero. A mesh may carry any number of sets; a
+   * renderer states how many it reads as
+   * {@link IAutoMovieRenderCapabilities.coordinateSets}.
    *
-   * The supported mesh representation carries UV0 only; a second coordinate set
-   * is not inherently a packed atlas. Packed-atlas authoring and multiple UV
-   * sets remain excluded by this contract. Reopening requires an authorable
-   * layout rule and a supported artifact/consumer path for that layout, rather
-   * than selecting an unavailable channel here.
-   *
-   * The current runtime admits only zero, including imported appearances.
+   * @type int64
+   * @minimum 0
    */
   texCoord: number;
 

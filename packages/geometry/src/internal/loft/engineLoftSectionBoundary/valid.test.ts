@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { valid } from "./valid";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const extent: IAutoMovieViewSectionField.IStationJet = [2, 0, 0];
 const shoulder: IAutoMovieViewSectionField.IStationJet = [0.4, 0, 0];

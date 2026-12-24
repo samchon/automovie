@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
+import { settleRequestPass } from "../render-passes/settleRequestPass";
 import { formatInspectionRequest } from "./formatInspectionRequest";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 
@@ -20,12 +21,12 @@ describe("parseInspectionRequest", (): void => {
       parts: [],
       hide: [],
       shade: "beauty",
-      depth: "linear",
-      pose: "coco18",
+      settings: {},
       surface: true,
       marks: [],
       sliver: null,
       section: null,
+      layers: [],
       xray: false,
       stroke: 3,
       label: [],
@@ -45,18 +46,49 @@ describe("parseInspectionRequest", (): void => {
       ["depth", "relative"],
       ["pose", "bone-segments"],
     ]);
-    assert.deepEqual([request.depth, request.pose], [
-      "relative",
-      "bone-segments",
-    ]);
+    assert.deepEqual(request.settings, {
+      depth: "relative",
+      pose: "bone-segments",
+    });
     assert.deepEqual(formatInspectionRequest(request), [
       ["shade", "depth"],
       ["depth", "relative"],
       ["pose", "bone-segments"],
     ]);
-    assert.deepEqual(again(request).depth, "relative");
+    assert.deepEqual(again(request).settings, request.settings);
     // The defaults are never written.
+    assert.deepEqual(read([["depth", "linear:0,20"], ["pose", "coco18"]]).settings, {});
     assert.deepEqual(formatInspectionRequest(read([])), []);
+  });
+
+  test("reads a depth range in metres, writes it back and refuses one no law draws", (): void => {
+    for (const text of ["linear:0,0.35", "inverse:0.2,5000"]) {
+      const request: IAutoMovieInspectionRequest = read([["depth", text]]);
+      assert.deepEqual(request.settings, { depth: text });
+      assert.deepEqual(formatInspectionRequest(request), [["depth", text]]);
+    }
+    for (const text of ["inverse:0,5", "linear:5,1"])
+      assert.throws((): unknown => read([["depth", text]]), /depth range needs/u, text);
+    assert.throws(
+      (): unknown => read([["depth", "linear:a,1"]]),
+      /^Error: Inspection depth near "a" is not a number in m of at least 0$/u,
+    );
+  });
+
+  test("keeps the settings of a subject's pass only in a request that draws it", (): void => {
+    const drawn: IAutoMovieInspectionRequest = read([
+      ["shade", "speed"],
+      ["speed", "12"],
+    ]);
+    assert.deepEqual([drawn.shade, drawn.settings], ["speed", { speed: "12" }]);
+    assert.deepEqual(again(drawn), drawn);
+    assert.deepEqual(formatInspectionRequest({ ...drawn, shade: "clay" }), [["shade", "clay"]]);
+    assert.deepEqual(read([["speed", "12"]]).settings, {});
+  });
+
+  test("refuses a shade that no pass can be named", (): void => {
+    assert.throws((): unknown => read([["shade", "a b"]]), /shade "a b" is not the name of a pass/u);
+    assert.throws((): unknown => read([["shade", "grid"]]), /"grid" has the name of a request key/u);
   });
 
   test("reads a grid and a corner underlay with their defaults and options", (): void => {
@@ -128,10 +160,16 @@ describe("parseInspectionRequest", (): void => {
       assert.throws((): unknown => read([["pick", refused]]), Error, refused);
   });
 
-  test("names the key, the text and what is accepted for an unknown shade or switch", (): void => {
-    assert.throws((): unknown => read([["shade", "glass"]]), /Inspection shade "glass" is not one of .*\bclay\b/u);
+  // A subject may have a pass of any name, so an unknown one is refused where the subject is known.
+  test("names the key, the text and what is accepted for unknown settings or an unknown switch", (): void => {
+    assert.equal(read([["shade", "glass"]]).shade, "glass");
     assert.throws((): unknown => read([["xray", "maybe"]]), /xray/u);
-    assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth preset "metric" is not one of .*\brelative\b/u);
-    assert.throws((): unknown => read([["pose", "openpose"]]), /Inspection pose preset "openpose" is not one of .*\bcoco18\b/u);
+    assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth range "metric" is not one of .*\brelative\b/u);
+    // A subject may have a keypoint set of that name, so it decides.
+    assert.deepEqual(read([["pose", "openpose"]]).settings, { pose: "openpose" });
+    assert.throws(
+      (): unknown => settleRequestPass({ shade: "pose", settings: { pose: "openpose" } }),
+      /Inspection pose keypoints "openpose" is not one of .*\bcoco18\b/u,
+    );
   });
 });

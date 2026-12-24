@@ -1,4 +1,5 @@
-import type { IAutoMovieConicHermiteField } from "@automovie/interface";
+import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
+
 
 /** Final projective reading of the bounded numeric inverse. */
 export interface Located {

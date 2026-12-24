@@ -1,12 +1,12 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftCoefficientSource,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftCoefficientSource";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "./IAutoMovieLoftCoefficientSource";
 
 /**
  * New principal-coefficient interpolation in the part's selected common

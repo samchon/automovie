@@ -82,7 +82,8 @@ describe("a rowboat's oars", (): void => {
               along: "y",
             },
           ),
-        0.05,
+        AutoMovieArchetypeBoat.LOCK +
+          (sign > 0 ? AutoMovieArchetypeBoat.REFERENCE.rowboat.lockStep! : 0),
         `${side} lock over the gunwale`,
       );
     }

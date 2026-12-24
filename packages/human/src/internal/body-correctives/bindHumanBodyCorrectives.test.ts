@@ -244,7 +244,7 @@ function rig(
     outWeights: weights,
   });
   const correctives: IAutoMovieMeshSkinCorrectives = bindHumanBodyCorrectives(
-    surface,
+    binding,
     rest,
     registration,
   );

@@ -55,33 +55,30 @@ export namespace AutoMovieArchetypeDevice {
    * producer lists:
    *
    * - `grip`: the hand's power grip on the case's back, across its `thickness`:
-   *   over the lower 60% of a phone's or remote's height, the full height of a
-   *   tablet or radio, or a camera's grip bar.
-   * - `pinch`: a lateral pinch across the case 2 cm above its bottom; a phone and
-   *   a remote.
+   *   over the lower part of a phone or remote, the full height of a tablet or
+   *   radio, or a camera's grip bar.
+   * - `pinch`: a lateral pinch across the case near its bottom; a phone and a
+   *   remote.
    * - `support`: the lower outer edge braced from below; a camera.
    * - `screen`: the display, on the front of a phone or tablet and on the back of
    *   a camera.
-   * - `lens`: the lens on a camera's front or a phone's back.
-   * - `button`: a remote's front button or a camera's shutter button.
-   * - `speaker`: a walkie-talkie's front speaker grille.
-   * - `earpiece`, `microphone`, `sideButton`, `topEdge`, `selfiePinch`: a
-   *   phone's receiver, bottom microphone, lateral wake button, top edge and
-   *   extended selfie grip.
+   * - `lens`: the lens on a camera's front or a phone's or tablet's back.
+   * - `viewfinder`: the window over a camera's screen.
+   * - `button`, `key0` and on: a remote's keys; `button` is also a camera's
+   *   shutter key.
+   * - `speaker`, `talk`, `talkPad`, `volume`, `channel`: a radio's front speaker,
+   *   talk key with its pressed face, and knobs.
+   * - `topButton`, `topButtonPad`: a tablet's power key and its pressed face.
+   * - `earpiece`, `microphone`, `sideButton`, `sideButtonPad`, `topEdge`,
+   *   `selfiePinch`: a phone's receiver, bottom microphone, lateral wake button
+   *   and its pressed face, top edge and extended selfie grip.
    */
   export type Affordance =
-    | "grip"
-    | "pinch"
-    | "support"
-    | "screen"
-    | "lens"
-    | "button"
-    | "speaker"
-    | "earpiece"
-    | "microphone"
-    | "sideButton"
-    | "topEdge"
-    | "selfiePinch";
+    | AutoMovieArchetypePhone.Affordance
+    | AutoMovieArchetypeCamera.Affordance
+    | AutoMovieArchetypeRemote.Affordance
+    | AutoMovieArchetypeTablet.Affordance
+    | AutoMovieArchetypeRadio.Affordance;
 
   /**
    * Case width along X, height along Y and thickness along Z in metres, and body
@@ -94,26 +91,53 @@ export namespace AutoMovieArchetypeDevice {
     HANDHELD_DEVICE_UNITS;
 
   /**
-   * Saved kind, optional ID and applicable fixed dimensions or catalogue model.
-   * The selected model determines all dimensions together.
+   * Saved kind with what its producer takes: a catalogue model, which determines
+   * all dimensions together, or the author's own sizes. A kind known only at run
+   * time leaves the model to the seed.
    */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams = { [K in Kind]: IKindParams<K> }[Kind] | IOpenParams;
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
-  > {
-    location: IAutoMovieCompilerLocation;
+  export type IKindParams<K extends Kind> = {
     /** Selects the catalogue. */
     kind: K;
+  } & Partial<Record<Dimension, number>> &
+    Parameters<IProducers[K]>[0];
 
-    /** Catalogue row for the selected kind. */
-    model?: IKindModels[K];
+  /** A kind known only at run time, built as one of its makers' models. */
+  export interface IOpenParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Selects the catalogue. */
+    kind: Kind;
 
     /** Scene object ID, defaulting to `device`. */
     id?: string;
+  }
+
+  /**
+   * A key in an edge of an upright case, flush with it. `at` is its middle along
+   * the edge: a share of the height on a side edge, and of the width from the
+   * middle toward `+X` on the top. Its `length` along the edge is a share of the
+   * same measure; its `breadth` across the case, its `depth` into it and its
+   * `travel` are shares of the thickness.
+   */
+  export interface IEdgeKey {
+    at: number;
+    length: number;
+    breadth: number;
+    depth: number;
+    travel: number;
+  }
+
+  /**
+   * How a hand holds an upright case: the middle `y` and the `length` of the grip
+   * on its back, of the height, and the height of the lateral `pinch` above the
+   * bottom edge in metres.
+   */
+  export interface IHold {
+    y: number;
+    length: number;
+    pinch: number;
   }
 
   /** Dimensions of one catalogue entry, in metres and kilograms. */

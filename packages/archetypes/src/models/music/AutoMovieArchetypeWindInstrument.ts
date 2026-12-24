@@ -29,11 +29,16 @@ export namespace AutoMovieArchetypeWindInstrument {
   export type Kind = "flute" | "saxophone" | "trumpet";
 
   /**
-   * - Flute: `embouchure`, `leftKeyRow`, `rightKeyRow`.
-   * - Saxophone: `mouthpiece`, `neckStrapRing`, `leftKeys`, `rightKeys`,
-   *   `bell`.
-   * - Trumpet: `mouthpiece`, `leftGrip`, `rightGrip`, and the `valve1` to
-   *   `valve3` sliders.
+   * - Flute: `embouchure`, `leftKeyRow` and `rightKeyRow` over the three keys of
+   *   each hand as they stand open, the keys and `rightLittleKey`.
+   * - Saxophone: `mouthpiece`, `neckStrapRing`, `leftKeys` and `rightKeys` over
+   *   the three open keys of each hand, the keys, `bell`.
+   * - Trumpet: `mouthpiece`, `leftGrip` round the valves, `rightGrip` over their
+   *   buttons, and the `valve1` to `valve3` sliders.
+   *
+   * A key such as `leftKey1`, the index finger's, is the top of its pad, which
+   * goes with it, and `leftKey1Hinge` is the hinge that lets it down from open to
+   * closed.
    */
   export type Affordance =
     | "embouchure"
@@ -48,13 +53,29 @@ export namespace AutoMovieArchetypeWindInstrument {
     | "rightGrip"
     | "valve1"
     | "valve2"
-    | "valve3";
+    | "valve3"
+    | Key
+    | `${Key}Hinge`;
 
-  /** Sizes and valve travel in metres and the mass in kilograms. */
+  /** The keys of a flute and a saxophone, 1 for the index finger's. */
+  export type Key =
+    | "leftKey1"
+    | "leftKey2"
+    | "leftKey3"
+    | "rightKey1"
+    | "rightKey2"
+    | "rightKey3"
+    | "rightLittleKey";
+
+  /**
+   * Sizes and travels in metres and the mass in kilograms. `keyTravel` is how
+   * high an open key stands over its tone hole at the edge across from its rod.
+   */
   export type Dimension =
     | "length"
     | "diameter"
     | "keyDiameter"
+    | "keyTravel"
     | "bodyLength"
     | "bodyDiameter"
     | "neckDiameter"
@@ -85,10 +106,8 @@ export namespace AutoMovieArchetypeWindInstrument {
   > = { flute: {}, saxophone: {}, trumpet: {} };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    flute: { length: 0.66, diameter: 0.019, keyDiameter: 0.017, mass: 0.4 },
+  export const REFERENCE = {
+    flute: { length: 0.66, diameter: 0.019, keyDiameter: 0.017, keyTravel: 0.003, mass: 0.4 },
     saxophone: {
       bodyLength: 0.55,
       bodyDiameter: 0.09,
@@ -97,6 +116,7 @@ export namespace AutoMovieArchetypeWindInstrument {
       bellDiameter: 0.12,
       bellLength: 0.25,
       keyDiameter: 0.03,
+      keyTravel: 0.007,
       mass: 2.5,
     },
     trumpet: {
@@ -110,5 +130,7 @@ export namespace AutoMovieArchetypeWindInstrument {
       valveTravel: 0.017,
       mass: 1.1,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

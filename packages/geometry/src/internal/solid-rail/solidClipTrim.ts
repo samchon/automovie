@@ -1,16 +1,13 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidClip,
-  IAutoMovieSolidCycle,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { SolidClipDisposition } from "./SolidClipDisposition";
 import { solidClipClip } from "./solidClipClip";
 import { solidClipClipPair } from "./solidClipClipPair";
+import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;

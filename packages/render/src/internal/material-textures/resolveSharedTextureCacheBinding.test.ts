@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieTextureReference } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ITextureCache } from "./ITextureCache";
@@ -27,6 +28,17 @@ describe("resolveSharedTextureCacheBinding", (): void => {
     const linear: THREE.Texture = resolveSharedTextureCacheBinding(cache, { asset: "tile", texCoord: 0, colorSpace: "linear" });
     assert.notEqual(srgb, linear);
     assert.equal(cache.issued.length, 2);
+  });
+
+  test("keeps the binding a wrapper was issued for when its caller edits the object", (): void => {
+    const cache: ITextureCache = primed();
+    const edited: IAutoMovieTextureReference = {
+      asset: "tile", texCoord: 0, colorSpace: "srgb",
+      transform: { offset: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotationDeg: 0 },
+    };
+    const first: THREE.Texture = resolveSharedTextureCacheBinding(cache, edited);
+    edited.transform!.scale.x = 4;
+    assert.notEqual(resolveSharedTextureCacheBinding(cache, edited), first);
   });
 
   test("never shares a bare asset-id binding", (): void => {

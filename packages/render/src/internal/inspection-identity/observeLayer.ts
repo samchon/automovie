@@ -1,3 +1,4 @@
+import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -66,6 +67,7 @@ export function observeLayer(
             required: obligation,
             success: false,
             type: status,
+            code: reason,
             reason,
             ...location,
           },
@@ -99,13 +101,14 @@ export function observeLayer(
         seconds: layer.localSeconds,
         allowances,
         refinement: props.refinement,
-        maxComparisons: budget.comparisons,
+        maxComparisons: budget.comparisons ?? Number.MAX_SAFE_INTEGER,
       },
       collected.exclusions.size === 0 ? undefined : collected.exclusions,
     ));
-  budget.comparisons -= Object.values(result.compared).reduce(
-    (a: number, b: number): number => a + b,
-    0,
+  spendCollisionWork(
+    budget,
+    "comparisons",
+    Object.values(result.compared).reduce((a: number, b: number): number => a + b, 0),
   );
   const layerLimit: string | undefined = collected.truncated
     ? "part-limit"
@@ -166,16 +169,27 @@ export function observeLayer(
       { paths: [pair.first, pair.second], basis: "static" },
     );
   }
-  const usePairCache: boolean =
-    pairCache !== undefined &&
-    budget.comparisons > 1e12 &&
-    budget.surfaceTriangles > 1e12 &&
-    budget.posedVertices > 1e12;
+  const usePairCache: boolean = pairCache !== undefined;
   const namedPairs: Set<string> = new Set();
   if (usePairCache)
     for (const entry of allowances)
       namedPairs.add(pairKey(entry.first, entry.second));
+  let done: number = 0;
+  let expired: boolean = false;
   for (const hit of result.findings) {
+    expired ||= done > 0 && props.expired?.() === true;
+    if (expired) {
+      const waiting: string = pairKey(hit.first, hit.second);
+      // What an earlier frame found stays for the frame that gets this far.
+      stalePairs?.delete(`${layer.id}\u0000${waiting}`);
+      settledOutcomes?.set(waiting, { kind: "limit", reason: "time-limit" });
+      report(key("frame", hit.first, hit.second), "deferred", "time-limit", required, {
+        paths: [hit.first, hit.second],
+        basis: "static",
+      });
+      continue;
+    }
+    ++done;
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
     const location = { paths, basis: "static" as const };

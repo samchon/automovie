@@ -1,4 +1,10 @@
-/** Projection of the clock when the base refuses but supplies a playable prefix. */
+/**
+ * Projection of the clock when the base refuses but supplies a playable prefix.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanBaseFailure {
   /**
    * Keep all planned events, only the events through the admitted end

@@ -4,6 +4,10 @@ import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionH
 /**
  * A prop's place and rotation as the motion moves it, in the world or in a live
  * input's frame: a pushed carrier, or a load several hands hold.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPreparedProp
   extends IAutoMovieMotionHumanPreparedTrackBase {

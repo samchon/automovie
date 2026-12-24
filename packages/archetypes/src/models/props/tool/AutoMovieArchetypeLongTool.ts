@@ -66,8 +66,8 @@ export namespace AutoMovieArchetypeLongTool {
   export const KINDS: readonly Kind[] = LONG_IMPLEMENT_DRAW_KINDS;
 
   /**
-   * A fishing rod's grip length, metres: the 120 mm CCOHS recommends for a tool
-   * handle
+   * A fishing rod's grip length where its author states none, metres: the 120 mm
+   * CCOHS recommends for a tool handle
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
   export const ROD_GRIP: number = LONG_IMPLEMENT_DRAW_ROD_GRIP;
@@ -79,6 +79,8 @@ export namespace AutoMovieArchetypeLongTool {
    * - `shaft`: the shaft or staff, a bar both hands hold at places along it.
    * - `grip`: a single hand's hold: a shovel's D grip, a fishing rod's butt, the
    *   middle of an axe's handle, a sling's finger loop or an atlatl's handle.
+   * - `step`: the tread over a shovel's blade, where a foot drives it.
+   * - `tilt`, `roll`: the two hinges of a mop's pad.
    * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
    * - `point`: the floor point under an axe's head.
    * - `upperGrip`, `lowerGrip`: a broom's or mop's two hand places on its shaft.

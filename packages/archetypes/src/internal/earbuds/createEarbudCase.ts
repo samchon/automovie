@@ -8,6 +8,8 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { EARBUDS_BUILDS } from "./EARBUDS_BUILDS";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
 import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
 
@@ -15,12 +17,6 @@ type Dimension = AutoMovieArchetypeEarbuds.Dimension;
 type Affordance = AutoMovieArchetypeEarbuds.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Wall thickness of the shell as a share of the lid's height. */
-const WALL = 0.125;
-
-/** Half the length of a pocket as a share of its width: the ear tip lies in it. */
-const POCKET = 0.8;
 
 const SHELL = { color: "#eceeee", surface: "plastic" } as const;
 
@@ -35,6 +31,7 @@ export function createEarbudCase(
   params: AutoMovieArchetypeEarbuds.ICaseParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const build = { ...EARBUDS_BUILDS.chargingCase, ...params.build };
   const caseWidth = quantity("caseWidth");
   const caseHeight = quantity("caseHeight");
   const caseDepth = quantity("caseDepth");
@@ -42,8 +39,8 @@ export function createEarbudCase(
   const slotDiameter = quantity("slotDiameter");
   const halfWidth = scaled(0.5, caseWidth);
   const halfDepth = scaled(0.5, caseDepth);
-  const corner = scaled(0.25, caseDepth);
-  const wall = scaled(WALL, lidHeight);
+  const corner = scaled(build.corner, caseDepth);
+  const wall = scaled(build.wall, lidHeight);
   const seam = difference(caseHeight, lidHeight);
   const roof = difference(caseHeight, wall);
   const innerWidth = difference(halfWidth, wall);
@@ -71,12 +68,16 @@ export function createEarbudCase(
           reason: "The base is at least as tall as the lid.",
         },
         {
-          terms: { caseWidth: 0.25, slotDiameter: -POCKET, lidHeight: -WALL },
+          terms: {
+            caseWidth: 0.25,
+            slotDiameter: -build.pocket,
+            lidHeight: -build.wall,
+          },
           minimum: 0,
           reason: "Both pockets lie apart and inside the case's walls.",
         },
         {
-          terms: { caseDepth: 0.5, slotDiameter: -0.5, lidHeight: -WALL },
+          terms: { caseDepth: 0.5, slotDiameter: -0.5, lidHeight: -build.wall },
           minimum: 0,
           reason: "A pocket lies between the front and back walls.",
         },
@@ -113,7 +114,7 @@ export function createEarbudCase(
             {
               center: { x: scaled(0.25 * x, caseWidth), y: 0 },
               radii: {
-                x: scaled(POCKET, slotDiameter),
+                x: scaled(build.pocket, slotDiameter),
                 y: scaled(0.5, slotDiameter),
               },
               from: 0,
@@ -154,6 +155,8 @@ export function createEarbudCase(
     ],
     joints: [
       {
+        // @todo No joint can hold another or itself. Once one can, a magnet's
+        // pull keeps the shut lid at rest until a thumb lifts it.
         id: "lid",
         kind: "hinge",
         at: {
@@ -168,7 +171,7 @@ export function createEarbudCase(
     ],
     sites: [
       {
-        // Held from below, thumb in front, so that the thumb can flick the lid.
+        // Held across its depth below the lid, which stays free.
         id: "caseGrip",
         kind: "handle",
         symmetry: "half",
@@ -180,6 +183,19 @@ export function createEarbudCase(
         grip: "precision",
         aperture: caseDepth,
         length: halfWidth,
+      },
+      {
+        // The flat front of the lid, between its bevelled corners.
+        id: "lidPad",
+        kind: "surface",
+        at: {
+          part: null,
+          offset: { y: scaled(0.5, sum(seam, roof)), z: halfDepth },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: difference(caseWidth, scaled(2, corner)),
+        depth: difference(roof, seam),
+        rides: "lid",
       },
       ...POCKETS.map(
         ({ id, x }): Node<IAutoMovieModelSite<Affordance>> => ({

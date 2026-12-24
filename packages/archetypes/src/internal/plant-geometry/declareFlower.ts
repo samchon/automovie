@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
-import { FLOWER_PROPORTIONS } from "./FLOWER_PROPORTIONS";
+import { scaled } from "../authored-measures/scaled";
 
 type Dimension = AutoMovieArchetypeFlower.Dimension;
 type Expr =
@@ -13,21 +13,17 @@ type Expr =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
-
 /**
- * An upright stem to a bloom of rays under a disc, tilted 45 degrees toward
- * `+Z` with its top edge at `height`, and kite-shaped leaves round the stem's
+ * An upright stem to a bloom of rays under a disc, tilted toward `+Z` with the
+ * back of its rays reaching `height`, and kite-shaped leaves round the stem's
  * foot.
  */
 export function declareFlower(
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  form: Readonly<AutoMovieArchetypeFlower.IForm>,
+  colors: Readonly<Record<AutoMovieArchetypeFlower.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFlower.Affordance, Dimension> {
   const {
     leaves,
@@ -39,19 +35,19 @@ export function declareFlower(
     leafWidth,
     leafWidest,
     leafRise,
-  } = FLOWER_PROPORTIONS;
+  } = form;
   const height: Expr = { dimension: "height" };
   const bloom: Expr = { dimension: "bloom" };
   const leaf: Expr = { dimension: "leaf" };
-  const half: Expr = scale(0.5 * leafWidth, leaf);
-  const mirrored: Expr = scale(-0.5 * leafWidth, leaf);
-  const widest: Expr = scale(leafWidest, leaf);
-  const radius: Expr = scale(0.5, bloom);
-  const centre: Expr = scale(0.5 * disc, bloom);
+  const half: Expr = scaled(0.5 * leafWidth, leaf);
+  const mirrored: Expr = scaled(-0.5 * leafWidth, leaf);
+  const widest: Expr = scaled(leafWidest, leaf);
+  const radius: Expr = { dimension: "radius" };
+  const centre: Expr = scaled(0.5 * disc, bloom);
   const stem: Expr = {
     operator: "-",
     left: height,
-    right: scale(0.5 * Math.SQRT1_2, bloom),
+    right: { dimension: "rise" },
   };
   return {
     type: "model",
@@ -59,10 +55,11 @@ export function declareFlower(
     id: id ?? "flower",
     name: "flower",
     draw,
+    relations: [{ type: "on", things: ["disc"], of: "rays" }],
     parts: [
       {
         id: "stem",
-        color: "#4f7a35",
+        color: colors.stem,
         shape: {
           type: "cylinder",
           radius: stemRadius,
@@ -71,12 +68,12 @@ export function declareFlower(
       },
       {
         id: "rays",
-        color: "#f4f2ea",
+        color: colors.rays,
         shape: { type: "cylinder", radius, height: rayThickness },
       },
       {
         id: "disc",
-        color: "#e3b318",
+        color: colors.disc,
         shape: {
           type: "cylinder",
           radius: centre,
@@ -85,7 +82,7 @@ export function declareFlower(
       },
       {
         id: "leaf",
-        color: "#4f7a35",
+        color: colors.leaf,
         shape: {
           type: "extrusion",
           outer: [
@@ -105,7 +102,7 @@ export function declareFlower(
         parent: {
           part: "stem",
           align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 1 } },
+          turn: { x: { dimension: "tilt" } },
         },
         child: { part: "rays", align: { y: "min" } },
       },

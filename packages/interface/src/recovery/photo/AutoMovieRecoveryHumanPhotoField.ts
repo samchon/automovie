@@ -1,15 +1,25 @@
-import type { AutoMovieRecoveryHumanPhotoBreadthField } from "./AutoMovieRecoveryHumanPhotoBreadthField";
-import type { AutoMovieRecoveryHumanPhotoDepthField } from "./AutoMovieRecoveryHumanPhotoDepthField";
-import type { AutoMovieRecoveryHumanPhotoHeightField } from "./AutoMovieRecoveryHumanPhotoHeightField";
-
 /**
- * `IAutoMovieHumanBodyAnatomy` measure that front and side photos can set.
+ * `IAutoMovieHumanBodyAnatomy` measure that photos of a person can set.
  *
  * Girths and spinal angles are absent: a silhouette's width does not determine
  * them, so the Human resolver derives them.
  */
 export type AutoMovieRecoveryHumanPhotoField =
-  | AutoMovieRecoveryHumanPhotoHeightField
+  | "stature"
+  | "cervicaleHeight"
+  | "sideNeckPointHeight"
+  | "suprasternaleHeight"
+  | "acromialHeight"
+  | "axillaHeight"
+  | "waistHeight"
+  | "glutealFurrowHeight"
+  | "midpatellaHeight"
+  | "calfHeight"
   | "inseam"
-  | AutoMovieRecoveryHumanPhotoBreadthField
-  | AutoMovieRecoveryHumanPhotoDepthField;
+  | "bideltoidBreadth"
+  | "chestBreadth"
+  | "waistBreadth"
+  | "hipBreadth"
+  | "chestDepth"
+  | "waistDepth"
+  | "buttockDepth";

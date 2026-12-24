@@ -14,6 +14,7 @@ import {
   readRecoveryEventEndpointAuthority,
 } from "../event-curves/readRecoveryEventEndpointAuthority";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 
 /** Bind two named closed paths to one shared periodic seam. */
 export function prepareRecoveryAnnularCompilation(
@@ -31,7 +32,8 @@ export function prepareRecoveryAnnularCompilation(
     ) ||
     !sameRecoveryCurvePoint(readRecoveryEventCurveControls(top.pieces[0]!)[0], readRecoveryEventCurveControls(top.pieces.at(-1)!)[3])
   )
-    throw new Error(
+    throw new RecoveryRefusal(
+      "invalid-input",
       "An annular chart requires named, exactly closed boundary paths",
     );
   const seam: IAutoMovieRecoveryEventCurveArc = createRecoveryEventLine(

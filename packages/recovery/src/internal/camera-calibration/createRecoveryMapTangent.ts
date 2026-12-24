@@ -1,9 +1,12 @@
-/** Create two coordinate directions tangent to a near-unit seed translation. */
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+
+/** Create two unit directions across a translation of any nonzero length. */
 export function createRecoveryMapTangent(
-  t: readonly [number, number, number],
+  translation: readonly [number, number, number],
 ): [number, number, number][] {
-  if (Math.abs(Math.hypot(...t) - 1) > 1e-10)
-    throw new Error("camera-map: unit seed translation required");
+  const length: number = Math.hypot(...translation);
+  if (length <= 0) throw new RecoverySolverRefusal("singular", "camera-map: a zero translation has no direction");
+  const t: readonly number[] = translation.map((value: number): number => value / length);
   let least: number = 0;
   for (let at: number = 1; at < 3; at++)
     if (Math.abs(t[at]!) < Math.abs(t[least]!)) least = at;
@@ -15,9 +18,9 @@ export function createRecoveryMapTangent(
   return [
     a,
     [
-      t[1] * a[2] - t[2] * a[1],
-      t[2] * a[0] - t[0] * a[2],
-      t[0] * a[1] - t[1] * a[0],
+      t[1]! * a[2] - t[2]! * a[1],
+      t[2]! * a[0] - t[0]! * a[2],
+      t[0]! * a[1] - t[1]! * a[0],
     ],
   ];
 }

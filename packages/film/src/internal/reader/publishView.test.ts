@@ -26,5 +26,5 @@ test("keeps the owned motion read while detaching the shared camera and shot tab
   const source = { performance: view.performance, environment: null };
   assert.ok(eventFact(source, { kind: "distance", operator: "==", value: 5, tolerance: 0,
     from: { kind: "point", position: { x: 0, y: 0, z: 0 } },
-    to: { kind: "point", position: { x: 3, y: 4, z: 0 } } }));
+    to: { kind: "point", position: { x: 3, y: 4, z: 0 } } }).holds);
 });

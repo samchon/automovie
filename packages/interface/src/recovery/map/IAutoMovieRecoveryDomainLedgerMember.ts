@@ -13,13 +13,8 @@ export interface IAutoMovieRecoveryDomainLedgerMember {
   /** Deterministic kind and original saved ordinal; never a source-mesh address. */
   id: string;
 
-  /** The representation owner of this planned occurrence. */
-  kind:
-    | "closed-group"
-    | "tensor-family"
-    | "analytic-domain"
-    | "open-path"
-    | "unassigned-boundary";
+  /** What the planning stage represents this occurrence by, in its own words. */
+  kind: string;
 
   /** Original interval/group address, when this is a closed occurrence. */
   address: IAutoMovieRecoveryDomainAddress | null;

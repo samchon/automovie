@@ -3,15 +3,26 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { IAutoMovieEvidenceConfigProps } from "../../config/IAutoMovieEvidenceConfigProps";
+import type { IAutoMovieEvidenceSource } from "../../development/IAutoMovieEvidenceSource";
+import type { IAutoMovieEvidenceCitation } from "../../narrative/IAutoMovieEvidenceCitation";
 import { assertFilmCatalogLayout } from "../assertFilmCatalogLayout";
 import { assertProductionContractLayout } from "../assertProductionContractLayout";
+import { ENTITY_FILES } from "../claims/ENTITY_FILES";
+import type { IDevelopmentSource } from "../claims/IDevelopmentSource";
+import { RESEARCH_FILES } from "../claims/RESEARCH_FILES";
 import { createDevelopmentContractClaims } from "../claims/createDevelopmentContractClaims";
 import { createEngineeringClaims } from "../claims/createEngineeringClaims";
 import { createResearchClaims } from "../claims/createResearchClaims";
+import { createLayerReference } from "../contracts/references/createLayerReference";
 import { createReferenceRoot } from "../createReferenceRoot";
-import { hasMatchingFile } from "../hasMatchingFile";
+import type { IStory } from "../manuscript/IStory";
+import type { IStoryLayer } from "../manuscript/IStoryLayer";
+import { createLayerStory } from "../manuscript/createLayerStory";
+import { createRouteStory } from "../manuscript/createRouteStory";
+import { isCitable } from "../manuscript/isCitable";
 import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
-import { createGraphConfig } from "./createGraphConfig";
+import { selectFiles } from "../selection/selectFiles";
+import { collectStoryClaims } from "./collectStoryClaims";
 
 /** Assemble the selected native Evidence graph at a production location. */
 export function createEvidenceConfiguration(
@@ -22,86 +33,123 @@ export function createEvidenceConfiguration(
       "Evidence location must be an absolute project directory, such as import.meta.dirname.",
     );
   assertProductionContractLayout(props.location);
-  const narrative: IAutoMovieEvidenceConfigProps["narrative"] =
-    props.narrative;
-  const catalog: boolean =
-    (props.development?.catalog === "evidence" ||
-      (props.development?.catalog === undefined &&
-        props.development?.composition === "evidence")) &&
-    assertFilmCatalogLayout(
-      props.location,
-      props.development?.catalog === "evidence",
-    );
-  const skills: string = resolveSkillsDirectory(props);
-  const root: string = createReferenceRoot(props.location, skills);
+  const narrative: IAutoMovieEvidenceConfigProps["narrative"] = props.narrative;
+  const story: IStory | undefined = createStory(props);
+  const root: string = createReferenceRoot(
+    props.location,
+    resolveSkillsDirectory(props),
+  );
+  const { sources, catalog, ...stages } = props.development ?? {};
+  const cataloged: boolean =
+    (catalog === "evidence" ||
+      (catalog === undefined && stages.composition === "evidence")) &&
+    assertFilmCatalogLayout(props.location, catalog === "evidence");
 
   const claims: IEvidenceClaim[] = [
-    ...createEngineeringClaims({ skills: root }),
+    ...((props.engineering ?? "evidence") === "evidence"
+      ? createEngineeringClaims(root)
+      : []),
     ...structuredClone(props.claims ?? []),
-  ];
-  claims.push(
     ...createDevelopmentContractClaims({
-      ...props.development,
-      catalog: catalog ? "evidence" : "disabled",
-      skills: root,
+      stages: { ...stages, catalog: cataloged ? "evidence" : "disabled" },
+      sources: resolveSources(story, sources ?? []),
+      root,
       fixedScreenplay:
         narrative?.mode === "none" && narrative.screenplay === "fixed",
       instructions:
         narrative?.mode === "none" &&
         fs.existsSync(path.join(props.location, "docs", "instructions")),
     }),
-  );
-  if (
-    (props.development?.entities === "evidence" ||
-      props.development?.composition === "evidence") &&
-    (narrative?.mode === "short" || narrative?.mode === "long")
-  ) {
-    const layer: string = narrative.mode === "short" ? "brief" : "settings";
-    const subjects: string[] = ["cast", "crowds", "props", "sets"].map(
-      (domain: string): string => `docs/body/${layer}/${domain}/*.md`,
-    );
-    if (hasMatchingFile(props.location, subjects, []))
-      claims.push({
-        name: `production entities cite ${layer} subjects`,
-        type: "typescript",
-        files: ["src/entities/**/*.ts"],
-        symbol: "type",
-        reference: { type: "markdown", files: subjects, symbol: "file" },
-      });
-  }
-  if (
-    props.research === "evidence" ||
+    ...(stages.entities === "evidence" || stages.composition === "evidence"
+      ? createSubjectClaims(story)
+      : []),
+    ...(props.research === "evidence" ||
     (props.research === undefined &&
       narrative?.mode === "short" &&
-      hasMatchingFile(props.location, "docs/research/**/*.md", [
-        "docs/research/index.md",
-      ]))
-  )
-    claims.push(...createResearchClaims({ skills: root }));
-  if (narrative === undefined) return { severity: "error", claims };
+      selectFiles(props.location, RESEARCH_FILES).length > 0)
+      ? createResearchClaims(root)
+      : []),
+  ];
+  const own: IEvidenceClaim[] = structuredClone(narrative?.claims ?? []);
+  return story === undefined
+    ? { severity: "error", claims: [...claims, ...own] }
+    : { claims: [...collectStoryClaims(story, own), ...claims] };
+}
 
-  // Mode none adds only the caller's narrative claims; there is no layer to build.
-  if (narrative.mode === "none")
+/** Resolve the authored layers, or nothing when the production has none. */
+function createStory(props: IAutoMovieEvidenceConfigProps): IStory | undefined {
+  const { narrative, location, skills } = props;
+  if (narrative === undefined || narrative.mode === "none") return undefined;
+  return narrative.mode === "layers"
+    ? createLayerStory({ location, skills }, narrative.layers)
+    : createRouteStory({ location, skills }, narrative);
+}
+
+/**
+ * Resolve the kinds of source a production describes itself.
+ *
+ * A cited layer that is still empty is left out. A source with nothing else to
+ * answer stays in the graph, disabled.
+ *
+ * @throws When a source answers nothing, or cites a layer without a story.
+ */
+function resolveSources(
+  story: IStory | undefined,
+  sources: readonly IAutoMovieEvidenceSource[],
+): IDevelopmentSource[] {
+  return sources.map((source: IAutoMovieEvidenceSource): IDevelopmentSource => {
+    const cites: IAutoMovieEvidenceCitation[] = source.cites ?? [];
+    const checklists: string[] = [...(source.checklists ?? [])];
+    if (cites.length + checklists.length === 0)
+      throw new Error(
+        `The source ${source.name} needs a checklist or a story layer to answer.`,
+      );
+    if (story === undefined && cites.length > 0)
+      throw new Error(
+        `The source ${source.name} cites a story layer, but the production selects no narrative layers.`,
+      );
+    const current: IAutoMovieEvidenceCitation[] =
+      story === undefined
+        ? []
+        : cites.filter((citation): boolean => isCitable(story, citation));
+    const disabled: boolean = current.length + checklists.length === 0;
     return {
-      severity: "error",
-      claims: [...claims, ...structuredClone(narrative.claims ?? [])],
+      name: source.name,
+      files: [...source.files],
+      symbol: [source.symbol ?? ["type", "function"]].flat(),
+      checklists,
+      disabled,
+      cites:
+        story === undefined
+          ? []
+          : (disabled ? cites : current).map((citation) =>
+              createLayerReference(story, citation, false),
+            ),
     };
-
-  return createGraphConfig({
-    location: props.location,
-    skills,
-    mode: narrative.mode,
-    narrativeScope: structuredClone(
-      narrative.scope ?? { mode: "complete-work" },
-    ),
-    construction: {
-      settings: "disabled",
-      treatments: "disabled",
-      scripts: "disabled",
-      screenplay: "disabled",
-      ...structuredClone(narrative.construction ?? {}),
-    },
-    supportClaims: claims,
-    claims: structuredClone(narrative.claims ?? []),
   });
+}
+
+/** Bind entity types to the subject records of a named route. */
+function createSubjectClaims(story: IStory | undefined): IEvidenceClaim[] {
+  if (story === undefined) return [];
+  return story.layers
+    .filter((layer: IStoryLayer): boolean => layer.abstract !== undefined)
+    .flatMap((layer: IStoryLayer): IEvidenceClaim[] => {
+      const citation: IAutoMovieEvidenceCitation = {
+        layer: layer.name,
+        except: layer.abstract,
+        units: "file",
+      };
+      return isCitable(story, citation)
+        ? [
+            {
+              name: `production entities cite ${layer.name} subjects`,
+              type: "typescript",
+              files: [...ENTITY_FILES],
+              symbol: "type",
+              reference: createLayerReference(story, citation, false),
+            },
+          ]
+        : [];
+    });
 }

@@ -1,17 +1,15 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
-import type {
-  IAutoMovieConstructionBandEdge,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 import type { ConstructionSplitEdgeVec3 } from "./ConstructionSplitEdgeVec3";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 const smootherstepAcceleration = AutoMovieGeometryUnitStepOperations.smootherstepAcceleration;
@@ -47,7 +45,7 @@ export function carrySurfaceConstructionSplitEdge(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(strip);
+    | undefined = strip.jet1;
 
   function displacement(
     on: IAutoMovieConstructionBandEdge.Loop,
@@ -118,7 +116,17 @@ export function carrySurfaceConstructionSplitEdge(
     return { success: true, value };
   }
 
-  const surface: IAutoMovieSolidSurface = {
+  const activeEdge1: (
+    c: number,
+  ) => IAutoMovieResult<ISplitEdgeLoopJet1, IAutoMovieGeometryError, null> =
+    edge1 ?? edge;
+  const activeStart1:
+    | ((
+        c: number,
+      ) => IAutoMovieResult<ISplitEdgeLoopJet1, IAutoMovieGeometryError, null>)
+    | undefined = start1 ?? start;
+
+  return {
     name: strip.name,
     orientation: strip.orientation,
     ...(strip.period === undefined ? {} : { period: strip.period }),
@@ -183,21 +191,7 @@ export function carrySurfaceConstructionSplitEdge(
         },
       };
     },
-  };
-
-  const activeEdge1: (
-    c: number,
-  ) => IAutoMovieResult<ISplitEdgeLoopJet1, IAutoMovieGeometryError, null> =
-    edge1 ?? edge;
-  const activeStart1:
-    | ((
-        c: number,
-      ) => IAutoMovieResult<ISplitEdgeLoopJet1, IAutoMovieGeometryError, null>)
-    | undefined = start1 ?? start;
-
-  solidSurfaceJet1.set(
-    surface,
-    (
+    jet1: (
       u: number,
       c: number,
     ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -254,8 +248,7 @@ export function carrySurfaceConstructionSplitEdge(
         },
       };
     },
-  );
-  return surface;
+  };
 }
 
 const EDGE_CACHE_LIMIT: number = 256;

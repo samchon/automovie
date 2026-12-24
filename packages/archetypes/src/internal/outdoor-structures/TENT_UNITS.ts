@@ -14,7 +14,12 @@ export const TENT_UNITS: Readonly<
   endWidth: "m",
   door: "m",
   doorWidth: "m",
+  cabinWidth: "m",
+  cabinLength: "m",
+  cabinCentre: "m",
+  cabinWall: "m",
   innerWidth: "m",
   innerHeight: "m",
+  canvas: "m",
   mass: "kg",
 };

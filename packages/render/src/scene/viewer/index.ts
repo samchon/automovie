@@ -1,5 +1,7 @@
+export * from "./AutoMovieRenderCapabilities";
 export * from "./AutoMovieRenderEdgeShellName";
 export * from "./AutoMovieRenderEdgeWidth";
+export * from "./AutoMovieRenderPass";
 export * from "./AutoMovieRenderSceneFramebuffer";
 export * from "./AutoMovieRenderScenePass";
 export * from "./AutoMovieRenderSceneRenderMode";
@@ -7,7 +9,10 @@ export * from "./AutoMovieRenderSemanticMask";
 export type * from "./AutoMovieRenderViewerSubjectKind";
 export * from "./IAutoMovieRenderFramebufferContext";
 export * from "./IAutoMovieRenderFramebufferRenderer";
+export * from "./IAutoMovieRenderFramebufferStorage";
+export type * from "./IAutoMovieRenderLandmarkSupply";
 export * from "./IAutoMovieRenderModeHandle";
+export type * from "./IAutoMovieRenderPass";
 export * from "./IAutoMovieRenderPixelPoint";
 export * from "./IAutoMovieRenderScenePassRenderer";
 export type * from "./IAutoMovieRenderSemanticMaskHandle";

@@ -12,10 +12,11 @@ Budget references across subjects in each shot within the model’s documented l
 
 When submitting a reference with a shot frame, check for conflicting pose, view or light.
 
-Unless the commission or model guide specifies otherwise, show one person per character image in canonical wardrobe, with flat light, a plain background and a clear face. Include these views.
+Unless the commission or model guide specifies otherwise, show one performer per character image in canonical wardrobe or tack, with flat light, a plain background and a clear face or front. Include these views.
 
-- Front full-body view, standing with arms relaxed at the sides
-- Neutral face close-up
+- Front full-body view in the body's neutral stance
+- Neutral close-up of the face, or of the part that identifies a subject without one
+- Side full-body view for a body longer than it is wide
 - Three-quarter, profile or back views the shots need
 
 For a prop reference, use a plain background. For a location plate, show the empty set in the required light. Save each view separately.
@@ -38,4 +39,4 @@ Keep each accepted original with its content credentials under [media records](.
 
 Start derivative views, shot frames and variants from the accepted references for the depicted state.
 
-Compare each still with its record and the canon it depicts. Check identity, wardrobe, hands, scale against a door or figure, light direction, lettering, blur and oversharpened edges.
+Compare each still with its record and the canon it depicts. Check identity, wardrobe, the number and shape of limbs and digits, scale against a door or figure, light direction, lettering, blur and oversharpened edges.

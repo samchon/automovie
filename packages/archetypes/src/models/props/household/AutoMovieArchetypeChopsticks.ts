@@ -5,18 +5,21 @@ import type {
 
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
 
-/** Constructs a fixed lower chopstick and one hinged upper chopstick. */
+/** Constructs a pair of chopsticks as a hand holds them, or a single one. */
 export namespace AutoMovieArchetypeChopsticks {
   /**
-   * Build two equal wooden sticks around the fixed lower stick's `+Z` axis.
+   * Build two equal wooden sticks around the fixed lower stick's `+Z` axis, or
+   * one stick lying on the floor along `+Z`.
    *
-   * The upper stick pivots one third along its shaft around `+X`. It closes
-   * through 12 degrees at `pinch`, when both rods meet at the fixed `tips`
-   * socket. The grip stays one third along the lower stick. `index` is the
-   * index pad's contact on the upper stick ahead of the fulcrum at the front
-   * of the grip span, on its side away from the lower stick, riding `pinch`.
+   * The pair is the pair in a hand: the upper stick pivots around `+X` at the
+   * hold, where the thumb lies on it. It closes through `spread` at `pinch`,
+   * when both rods meet at the fixed `tips` socket. The grip stays at the hold
+   * on the lower stick. `index` is the index pad's contact on the upper stick
+   * ahead of the fulcrum at the front of the grip span, on its side away from
+   * the lower stick, riding `pinch`. Sticks laid down, picked up or passed one
+   * by one are two of `single`, which has the grip and the tips only.
    *
-   * @param params Source location and optional scene ID, defaulting to `chopsticks`.
+   * @param params Source location, optional scene ID, kind and sizes.
    * @returns The chopsticks declaration with its grip, hinge, pad and tip contact.
    */
   export function create(
@@ -34,30 +37,48 @@ export namespace AutoMovieArchetypeChopsticks {
    */
   export type Affordance = "pinch" | "grip" | "index" | "tips";
 
-  /** Both rods' length and diameter in metres, and pair mass in kilograms. */
-  export type Dimension = "length" | "diameter" | "mass";
+  /** Every size, as {@link ISize} describes them. */
+  export type Dimension = keyof ISize;
 
-  /** Source location and scene ID of the fixed-size pair. */
+  /** `pair`, two sticks in a hand, or `single`, one stick by itself. */
+  export type Kind = "pair" | "single";
+
+  /** Source location, scene ID, kind and sizes. */
   export interface IParams {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `chopsticks`. */
     id?: string;
+
+    /** A pair in a hand when absent. */
+    kind?: Kind;
+
+    /** Sizes in place of the authored pair's. Only a pair has a `spread`. */
+    fixed?: Readonly<Partial<ISize>>;
   }
 
-  /** Recipe measurements for the pair's wooden rods and upper-stick travel. */
+  /** Measurements of the wooden rods and the upper stick's travel. */
   export interface ISize {
-    /** Length of each rod, 0.24 metres. */
+    /** Length of each rod, metres; 0.24 when absent. */
     length: number;
 
-    /** Diameter of both rods, 0.006 metres. */
+    /** Diameter of a rod, metres; 0.006 when absent. */
     diameter: number;
 
-    /** Upper-stick travel from rest toward the lower stick, 12 degrees. */
+    /** From a rod's rear end to the hold, metres; a third of it when absent. */
+    hold: number;
+
+    /** Length the fingers cover about the hold, metres; 0.06 when absent. */
+    gripLength: number;
+
+    /**
+     * Upper-stick travel from rest toward the lower stick, degrees; 12 when
+     * absent.
+     */
     spread: number;
 
-    /** Total pair mass of 0.02 kilograms. */
+    /** Whole mass, kilograms; 0.02 for a pair and half of it for one stick. */
     mass: number;
   }
 }

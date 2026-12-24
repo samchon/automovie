@@ -2,13 +2,18 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { placeAt } from "../device-parts/placeAt";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
-import { HANDGUN_RACK } from "../stage-mechanisms/HANDGUN_RACK";
 import { declareHandgunHold } from "./declareHandgunHold";
+import { declareOpenBarrel } from "./declareOpenBarrel";
+import { declarePistolSlide } from "./declarePistolSlide";
+import { placeAlongGun } from "./placeAlongGun";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
 type Quantity =
@@ -18,22 +23,52 @@ type Quantity =
 
 /**
  * A self-loading pistol: the slide over the grip, as long as the pistol and
- * reaching behind the backstrap, with both sights on its top.
+ * reaching behind the backstrap, with both sights on its top. The barrel lies
+ * open under the slide's ejection port once the slide is back, and the magazine
+ * draws out of the grip by its base.
  */
 export function declarePistol(
   location: IAutoMovieCompilerLocation,
   frame: "fullSize" | "compact",
   rounds: number,
+  build: AutoMovieArchetypeHandgun.IBuild,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const { slide } = HANDGUN_ACTIONS_ESTIMATES;
+  const { slide, grip, rail, well } = build;
   const steel: string = "#2c2f33";
   const width: Quantity = { dimension: "width" };
-  const hold = declareHandgunHold(
-    { operator: "-", left: { dimension: "height" }, right: slide.height },
-    steel,
-  );
+  const tall: Quantity = {
+    operator: "-",
+    left: { dimension: "height" },
+    right: slide.height,
+  };
+  const gripDepth: Quantity = { dimension: "gripDepth" };
+  const hold = declareHandgunHold(tall, steel, build, well);
+  const cover = declarePistolSlide(tall, build, steel);
+  const breech: number = slide.face - slide.behind;
+  // The magazine's inside, where its rounds lie.
+  const inside: number = 2 * (well + build.sheet);
+  const magazine = { part: "magazine", axes: "model" } as const;
+  const loaded: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[] =
+    rounds === 0
+      ? []
+      : [
+          {
+            id: "rounds",
+            color: "#b08d57",
+            mass: rounds,
+            shape: {
+              type: "box",
+              width: grip - inside,
+              height: difference(tall, 2 * build.sheet),
+              depth: difference(gripDepth, inside),
+            },
+          },
+        ];
   return {
     type: "model",
     location,
@@ -43,26 +78,63 @@ export function declarePistol(
     parts: [
       ...hold.parts,
       {
-        id: "slide",
-        color: steel,
+        // The published height is that with the magazine, which ends flush.
+        id: "magazine",
+        color: "#3f4246",
+        hollow: build.sheet,
         shape: {
           type: "box",
-          width,
-          height: slide.height,
-          depth: { dimension: "length" },
+          width: grip - 2 * well,
+          height: tall,
+          depth: difference(gripDepth, 2 * well),
         },
       },
+      ...loaded,
+      {
+        // The frame ahead of the grip carries the barrel.
+        id: "frame",
+        color: steel,
+        density: build.density,
+        shape: {
+          type: "box",
+          width: grip,
+          height: rail.height,
+          depth: difference(
+            difference({ dimension: "length" }, slide.behind + rail.short),
+            gripDepth,
+          ),
+        },
+      },
+      declareOpenBarrel<Dimension>(
+        "barrel",
+        "#55595f",
+        build.barrel,
+        0.5 * build.calibre,
+        difference({ dimension: "length" }, slide.face),
+      ),
+      ...cover.parts,
     ],
     connections: [
       ...hold.connections,
-      {
-        parent: {
-          part: "grip",
-          align: { y: "max", z: "min" },
-          offset: { z: -slide.behind },
-        },
-        child: { part: "slide", align: { y: "min", z: "min" } },
-      },
+      placeAt<Dimension>("magazine", {
+        y: scaled(0.5, tall),
+        z: scaled(0.5, gripDepth),
+      }),
+      ...loaded.map(({ id: part }) => ({
+        parent: { part: "magazine" },
+        child: { part },
+      })),
+      placeAt<Dimension>(
+        "frame",
+        { y: tall, z: gripDepth },
+        { y: "max", z: "min" },
+      ),
+      placeAlongGun<Dimension>(
+        "barrel",
+        difference({ dimension: "height" }, build.bore),
+        breech,
+      ),
+      ...cover.connections,
     ],
     joints: [
       ...hold.joints,
@@ -71,14 +143,26 @@ export function declarePistol(
         kind: "slider",
         at: {
           part: "slide",
-          align: { z: "min" },
+          align: { x: "center", y: "center", z: "min" },
           offset: { z: slide.pinch },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         grip: "power",
         aperture: width,
-        travel: HANDGUN_RACK,
-        carries: ["slide"],
+        travel: slide.rack,
+        carries: ["slide", "slide-rear", "slide-fore", "breech-block"],
+        rides: null,
+      },
+      {
+        // Down the well until its top leaves the grip.
+        id: "magazineDrop",
+        kind: "slider",
+        at: {
+          ...magazine,
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        travel: tall,
+        carries: ["magazine", ...loaded.map(({ id: part }) => part)],
         rides: null,
       },
     ],
@@ -114,27 +198,39 @@ export function declarePistol(
         kind: "surface",
         direction: "along",
         at: {
-          part: "slide",
-          align: { z: "max" },
+          part: "barrel",
+          align: { y: "max" },
+          axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         rides: null,
       },
       {
+        // A spent case leaves here once the slide is back.
+        id: "ejection",
+        kind: "socket",
+        at: {
+          part: null,
+          offset: {
+            x: scaled(-0.5, width),
+            y: difference({ dimension: "height" }, build.bore),
+            z: breech - slide.rack + 0.5 * slide.port,
+          },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+      },
+      {
         id: "magazine",
         kind: "socket",
         at: {
-          part: "grip",
-          align: { y: "min" },
+          part: null,
+          offset: { z: scaled(0.5, gripDepth) },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
     ],
     physics: {
-      mass:
-        rounds > 0
-          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
-          : { dimension: "mass" },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
       acoustic: "metal",
     },

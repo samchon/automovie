@@ -6,6 +6,10 @@ import { HumanPopulationSurvey } from "./HumanPopulationSurvey";
  * measures and lets every other take its expected value, so a person stays
  * inside the survey's joint distribution and its tapes move together as a real
  * body's do.
+ *
+ * @todo Waits for the Human to give a person at stated deviates of a survey's
+ *   joint distribution, with head, hands, feet and mass. Then the cases ask it
+ *   for their bodies, and this folder goes.
  */
 export namespace HumanPopulationConditional {
   /*

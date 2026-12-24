@@ -29,18 +29,21 @@ import { InspectionScene } from "../test/render/InspectionScene";
  * 3. A 0.2 m subject box 0.3 m in front of the lens, before a wall at 0.8 m, takes
  *    the 14 x 14 rays its front face covers, so 380 of 576 rays stay near, all
  *    of them the wall.
- * 4. With that box required, the placed check warns by default that the wall
- *    dominates the frame; an authored limit makes the row required and the
- *    breach an error; the wall at 3 m passes.
+ * 4. With that box required, a frame without an authored limit is not judged; an
+ *    authored limit makes the row required and the breach an error; the wall at
+ *    3 m passes. A limit of three times the subject's depth of 0.3 m reaches
+ *    the wall at 0.8 m and one of twice that depth does not, and both answer
+ *    alike when the whole frame is a hundred times as large. A relative limit
+ *    without a measured subject is unsupported.
  * 5. An instanced crowd at 0.6 m and a plane at 1.3 m whose displacement map
  *    reaches 0.5 m toward the lens are listed as skipped and leave the check
  *    unsupported; an instanced crowd at 5 m is not listed.
  * 6. The draw subject hands a production's `inspectionCamera` `nearSurface` to the
- *    observation as a required limit, and without one the frame only warns.
+ *    observation as a required limit, and without one the frame has no such row.
  *
  * Guards: a snapshot that drops instanced or displaced meshes silently, or
  * admits a displaced mesh by its undisplaced box, misses scenario 5; an adapter
- * that drops `nearSurface` reports scenario 6 as a warning.
+ * that drops `nearSurface` leaves out the row of scenario 6.
  */
 test("measures near surfaces apart from subjects and refuses a frame a near wall owns", async (): Promise<void> => {
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
@@ -169,19 +172,38 @@ test("measures near surfaces apart from subjects and refuses a frame a near wall
         ),
     ];
   }
-  assert.deepEqual(report(observe()), [
-    false,
-    true,
-    "camera-near-surface-dominates",
-    "warning",
-    "set/wall",
-  ]);
+  assert.deepEqual(report(observe()), ["absent", "absent"]);
   assert.deepEqual(report(observe({ distance: 1, maxCoverage: 0.5 })),
     [true, true, "camera-near-surface-dominates", "error", "set/wall"],
   );
+  for (const scale of [1, 100]) {
+    stage.scale.setScalar(scale);
+    camera.near = 0.1 * scale;
+    camera.far = 100 * scale;
+    camera.updateProjectionMatrix();
+    assert.deepEqual(
+      [3, 2].map((subjectDistanceRatio: number): (string | boolean)[] =>
+        report(observe({ subjectDistanceRatio, maxCoverage: 0.5 })),
+      ),
+      [
+        [true, true, "camera-near-surface-dominates", "error", "set/wall"],
+        [true, true],
+      ],
+    );
+  }
+  stage.scale.setScalar(1);
+  camera.near = 0.1;
+  camera.far = 100;
+  camera.updateProjectionMatrix();
+  subject.position.set(0, 0, 5);
+  assert.deepEqual(
+    report(observe({ subjectDistanceRatio: 3, maxCoverage: 0.5 })),
+    [true, false],
+  );
+  subject.position.set(0, 0, -0.4);
   wall.position.set(0, 0, -3);
-  assert.deepEqual(report(observe()), [
-    false,
+  assert.deepEqual(report(observe({ distance: 1, maxCoverage: 0.5 })), [
+    true,
     true,
   ]);
 
@@ -207,7 +229,7 @@ test("measures near surfaces apart from subjects and refuses a frame a near wall
     [["set/crowd", "set/relief"], 0],
   );
   const unsupported: IAutoMovieInspectionDiagnostics.ICoverage | undefined =
-    observe().coverage.find(
+    observe({ distance: 1, maxCoverage: 0.5 }).coverage.find(
       (entry: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
         entry.check === "camera-near-surface",
     );
@@ -259,7 +281,7 @@ test("measures near surfaces apart from subjects and refuses a frame a near wall
     [true, true, "camera-near-surface-dominates", "error", "set/wall"],
   );
   assert.deepEqual(report(await production()),
-    [false, true, "camera-near-surface-dominates", "warning", "set/wall"],
+    ["absent", "absent"],
   );
 
   for (const mesh of [wall, subject, crowd, far, relief])

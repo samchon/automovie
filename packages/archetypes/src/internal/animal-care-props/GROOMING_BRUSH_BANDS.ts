@@ -2,14 +2,29 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";
+
+const { covalliero, eziGroom } = GROOMING_BRUSH_MODELS;
 
 /**
  * Each grooming brush dimension's band, between the two body brushes read;
  * `AutoMovieArchetypeGroomingBrush.BANDS` is this table.
  */
 export const GROOMING_BRUSH_BANDS: Readonly<Record<AutoMovieArchetypeGroomingBrush.Dimension, IAutoMovieModelBand>> = {
-  length: AutoMovieArchetypeBand.metres(0.17, 0.2, GROOMING_BRUSH_SOURCE),
-  width: AutoMovieArchetypeBand.metres(0.08, 0.085, GROOMING_BRUSH_SOURCE),
-  bristle: AutoMovieArchetypeBand.metres(0.025, 0.03, GROOMING_BRUSH_SOURCE),
+  length: AutoMovieArchetypeBand.metres(
+    covalliero.length,
+    eziGroom.length,
+    GROOMING_BRUSH_SOURCE,
+  ),
+  width: AutoMovieArchetypeBand.metres(
+    covalliero.width,
+    eziGroom.width,
+    GROOMING_BRUSH_SOURCE,
+  ),
+  bristle: AutoMovieArchetypeBand.metres(
+    eziGroom.bristle,
+    covalliero.bristle,
+    GROOMING_BRUSH_SOURCE,
+  ),
 };

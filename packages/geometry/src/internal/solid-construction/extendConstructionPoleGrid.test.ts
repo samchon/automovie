@@ -1,5 +1,4 @@
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,6 +6,7 @@ import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidBodyDraw } from "../solid-body/solidBodyDraw";
 
 import { extendConstructionPoleGrid } from "./extendConstructionPoleGrid";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
 

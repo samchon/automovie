@@ -24,7 +24,7 @@ describe("prepareDistalEndSwivelMiss", () => {
   test("lowers the midpoint's miss by the interval's reach and the tolerance", () => {
     // At 90 degrees the end lies on the 60-degree meridian, 30 past the range;
     // the readings' radius is sin 60 and the interval's half width 1.
-    const expected: number = 30 - Math.sin(60 * R) - 0.01;
+    const expected: number = 30 - Math.sin(60 * R) - 0.001 / R;
     assert.ok(Math.abs(miss(89, 91) - expected) <= 1e-9, `received ${miss(89, 91)}, expected ${expected}`);
   });
 

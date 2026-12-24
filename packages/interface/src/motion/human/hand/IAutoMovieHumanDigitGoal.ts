@@ -5,6 +5,9 @@ import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidB
  * A fingertip or pad goal with optional contact normal. Coordinates are world
  * metres unless on names a posed bone frame; HumanDigitFit resolves that frame
  * and fits the digit.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieHumanDigitGoal {
   /**

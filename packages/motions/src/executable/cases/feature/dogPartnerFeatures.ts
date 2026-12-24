@@ -1,35 +1,37 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-
-interface IDogPartnerStage {
-  gap?: number;
-  pat?: Omit<AutoMovieMotionHumanEveryday.IPatSurface, "target">;
-}
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
- * On a cue the partner walks up to a standing dog and, when a touch is asked,
- * lays the right palm on the named site as the hand arrives.
+ * On a cue the partner walks up to a standing dog, stops the stated gap before the
+ * named site and, when a touch is asked, pats that site.
  */
-export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMotionFeatureCase[] {
-  const gap = stage.gap ?? 0.5;
-  const pat = stage.pat ?? DEFAULT_PAT;
-  return [
-    {
-      name: "scene-dog-partner-touch",
-      location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 16, column: 7 },
+export function dogPartnerFeatures(): readonly IMotionFeatureCase[] {
+  /** One approach that starts when the cue sounds and ends the gap away. */
+  function approaching(
+    name: string,
+    answer: { touch: false } | { touch: true; pat: typeof PAT },
+    promises: readonly IMotionFeaturePromise[],
+  ): IMotionFeatureCase {
+    return {
+      name,
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         AutoMovieMotionHumanObject.prop({
           id: "dog",
-          location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 21, column: 11 },
+          location: here(),
           subject: AutoMovieArchetypeDog.create(
             {
-              location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 23, column: 15 },
+              location: here(),
               mass: AutoMovieArchetypeDog.REFERENCE.mass,
               collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
             },
@@ -39,49 +41,71 @@ export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMoti
           frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
         }),
       ],
-      cues: { call: [{ name: "go", time: 0.5 }] },
-      composition: AutoMovieMotionHumanScene.dogPartner(
+      cues: { call: [{ name: "go", time: CALL }] },
+      composition: AutoMovieMotionHumanScene.approachOnCue(
         AutoMovieMotionHumanChain.subject("a"),
         {
-          location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 36, column: 11 },
-          dog: "dog",
+          location: here(),
+          prop: "dog",
           cue: { type: "cue", track: "call", event: "go", index: 0 },
           // The lead's handle, the one site the stock dog offers a hand.
           site: "lead",
-          gap,
-          touch: true,
-          pat,
+          gap: GAP,
+          ...answer,
         },
       ),
       promises: [
         {
-          type: "travel",
-          point: { type: "joint", subject: "a", bone: "hips" },
-          from: { type: "film", bound: "start" },
-          to: ARRIVED,
-          measure: "floor",
-          minimum: 0.5,
+          type: "last", from: { type: "film", bound: "start" }, to: on("approach", "start"),
+          minimum: CALL - FILM_REFINEMENT, maximum: CALL + FILM_REFINEMENT,
         },
+        // The walk ends the gap away from the site, as every approach does.
         {
-          type: "meet",
-          a: { type: "region", subject: "a", region: "palmRight" },
-          b: { type: "site", prop: "dog", site: "lead" },
-          during: { type: "at", instants: [ARRIVED] },
+          type: "apart", on: "floor",
+          a: { type: "region", subject: "a", region: "sternum" }, b: LEAD,
+          during: { type: "at", instants: [on("approach", "arrive")] }, minimum: GAP - NEAR, maximum: GAP + NEAR,
         },
+        ...promises,
       ],
-    },
+    };
+  }
+  return [
+    approaching("scene-dog-partner-touch", { touch: true, pat: PAT }, [
+      { type: "meet", a: PALM, b: LEAD, during: { type: "at", instants: [on("touch", "ready")] } },
+      // The hand comes down on it once a pat.
+      {
+        type: "touches", a: PALM, b: LEAD, count: PAT.count,
+        during: { type: "between", from: on("touch", "start"), to: on("touch", "end") },
+      },
+    ]),
+    // Nobody who only comes up to it lays a hand on it.
+    approaching("scene-dog-partner-stand", { touch: false }, (["leftHand", "rightHand"] as const).map((part) => ({
+      type: "contact", part, with: "dog", open: false,
+      during: { type: "between", from: on("approach", "start"), to: { type: "film", bound: "end" } },
+    }))),
   ];
 }
 
-/** The second the touching hand arrives. */
-const ARRIVED: IMotionFeatureCase.IEvent = {
-  type: "event",
-  subject: "a",
-  event: "ready",
-  action: "touch",
-};
+const { FILM_REFINEMENT } = AutoMovieGeometryFilmToleranceOperations;
 
-const DEFAULT_PAT: NonNullable<IDogPartnerStage["pat"]> = {
+/** Seconds of the film at which the call sounds. */
+const CALL = 0.5;
+
+/** Metres left between the partner and the lead's handle. */
+const GAP = 0.5;
+
+/** Metres by which a stop may miss the gap, as for the approaches of a gait. */
+const NEAR = 0.02;
+
+const LEAD: IMotionFeaturePoint = { type: "site", prop: "dog", site: "lead" };
+const PALM: IMotionFeaturePoint = { type: "region", subject: "a", region: "palmRight" };
+
+/** An instant of one of the partner's actions. */
+function on(action: string, event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", action, event };
+}
+
+const PAT: Omit<AutoMovieMotionHumanEveryday.IPatSurface, "target"> = {
   hand: "right",
   above: {
     type: "offset",

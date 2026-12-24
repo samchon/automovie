@@ -1,0 +1,84 @@
+import type { IAutoMovieMixFilmSound } from "@automovie/interface";
+
+/**
+ * Encode a WAVE file of 16-bit whole numbers or 32-bit floating point, with the
+ * plain header for one or two channels and the extensible one for more. The extensible header names no place for
+ * its channels, because a layout may stand where the format has no name.
+ *
+ * Round nonnegative samples on a 32767 scale and negative ones on a 32768
+ * scale; floating point keeps them. A `fact` chunk states the length of samples
+ * that are no whole numbers, as the format asks. Refuse out-of-range amplitudes.
+ *
+ * @reference Microsoft, "WAVEFORMATEXTENSIBLE structure",
+ *   https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible
+ * @param channels Samples of each channel.
+ * @param sampleRate Samples per second.
+ * @param samples How each sample is stored.
+ * @returns RIFF/WAVE bytes.
+ * @throws {Error} When channel lengths are empty, unequal or exceed the RIFF
+ *   limit, the rate is nonpositive, or a sample magnitude exceeds one.
+ */
+export function encodeWave(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+  samples: IAutoMovieMixFilmSound.SampleFormat = "pcm16",
+): Uint8Array {
+  const count: number = channels.length;
+  const frames: number = channels[0]?.length ?? 0;
+  const float: boolean = samples === "float32";
+  const width: number = float ? 4 : 2;
+  const block: number = count * width;
+  const extensible: boolean = count > 2;
+  // The bytes of the format chunk, which floating point ends with a size field.
+  const format: number = extensible ? 40 : float ? 18 : 16;
+  const header: number = 28 + format + (float ? 12 : 0);
+  if (
+    frames === 0 ||
+    count > 0xffff / width ||
+    channels.some((channel: Float32Array): boolean => channel.length !== frames) ||
+    frames > (0xffffffff - header + 8) / block ||
+    sampleRate <= 0 ||
+    sampleRate > 0xffffffff / block
+  )
+    throw new Error(`Invalid ${count === 2 ? "stereo" : `${count}-channel`} PCM length or rate`);
+  const bytes: Uint8Array = new Uint8Array(header + frames * block);
+  const view: DataView = new DataView(bytes.buffer);
+  function tag(at: number, text: string): void {
+    for (let k: number = 0; k < text.length; k++)
+      bytes[at + k] = text.charCodeAt(k);
+  }
+  tag(0, "RIFF");
+  view.setUint32(4, bytes.length - 8, true);
+  tag(8, "WAVE");
+  tag(12, "fmt ");
+  view.setUint32(16, format, true);
+  view.setUint16(20, extensible ? 0xfffe : float ? 3 : 1, true);
+  view.setUint16(22, count, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * block, true);
+  view.setUint16(32, block, true);
+  view.setUint16(34, 8 * width, true);
+  if (extensible) {
+    view.setUint16(36, 22, true);
+    view.setUint16(38, 8 * width, true);
+    // The mask of places at 40 stays zero. The identifier of the samples follows it.
+    bytes.set([float ? 3 : 1, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113], 44);
+  }
+  if (float) {
+    tag(20 + format, "fact");
+    view.setUint32(24 + format, 4, true);
+    view.setUint32(28 + format, frames, true);
+  }
+  tag(header - 8, "data");
+  view.setUint32(header - 4, frames * block, true);
+  for (let k: number = 0; k < frames; ++k)
+    for (let c: number = 0; c < count; ++c) {
+      const sample: number = channels[c]![k]!;
+      if (Math.abs(sample) > 1)
+        throw new Error(`PCM amplitude ${sample} at frame ${k}, channel ${c}`);
+      const at: number = header + block * k + width * c;
+      if (float) view.setFloat32(at, sample, true);
+      else view.setInt16(at, Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
+    }
+  return bytes;
+}

@@ -8,6 +8,10 @@ import type { AutoMovieMotionHumanFingerJoint } from "../human/hand/AutoMovieMot
  * It turns the named finger joints of that hand and nothing else: the wrist,
  * the arm and the other hand keep their motion. It is refused while the hand
  * holds, grips or presses anything, naming the hold.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartFingerOverlay<
   Instant extends string = string,

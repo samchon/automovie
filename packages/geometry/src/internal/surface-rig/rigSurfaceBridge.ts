@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieRigSurfaceBridge,
-  IAutoMovieSurfaceNetwork,
-  IAutoMovieSurfaceSample,
-} from "@automovie/interface";
+import type { IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../sorted-search/locateSpan";
+import type { IAutoMovieRigSurfaceBridge } from "../../geometry/surface/IAutoMovieRigSurfaceBridge";
+import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
 
 /** Bind an in-place cubic-Hermite bridge interior writer. */
 export function rigSurfaceBridge(

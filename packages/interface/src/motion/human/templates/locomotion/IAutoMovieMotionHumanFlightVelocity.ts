@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 
-/** A body launched at a known velocity, such as a dive or a thrown partner. */
+/**
+ * A body launched at a known velocity, such as a dive or a thrown partner.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanFlightVelocity {
   /** The variant's tag. */
   type: "velocity";

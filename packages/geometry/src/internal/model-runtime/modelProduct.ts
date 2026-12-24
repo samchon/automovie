@@ -1,11 +1,15 @@
 import type {
-  IAutoMovieCompilerModel, IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
+  AutoMovieModelMaterial, IAutoMovieCompilerModel, IAutoMovieModelProducts, IAutoMovieModelSubstance,
+  IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareEntity } from "../entity-preparation/prepareEntity";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { compose } from "../rigid-transforms/transform/compose";
 import { rotateVector } from "../rotation/quaternion";
+import { COMMON_MATERIALS } from "../physical-material/COMMON_MATERIALS";
+import { materialId } from "../physical-material/materialId";
+import { physicalMaterial } from "../physical-material/physicalMaterial";
 import { cross, length, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -31,8 +35,10 @@ export function modelProduct(
       root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       links: {}, travels: {},
     }).links : null;
+    case "statedRig": return record.statedRig ?? null;
     case "properties": return model.properties;
     case "masses": return model.masses;
+    case "moments": return record.moments;
     case "convexCells": return model.cells;
     case "solids": return record.solids;
     case "fixedParts": {
@@ -45,16 +51,28 @@ export function modelProduct(
     case "beams": return model.stems;
     case "runningGear": return modelGear(record);
     case "friction": {
+      const against: string = materialId(demand.against);
+      const own = demand.part !== null && Object.hasOwn(model.frictions, demand.part)
+        ? model.frictions[demand.part]!.find((pair) => pair.against === against) : undefined;
+      if (own) return { static: own.static, kinetic: own.kinetic, source: own.source };
       const surface = demand.part === null ? record.rests
-        : Object.hasOwn(model.surfaces, demand.part) && model.surfaces[demand.part];
+        : Object.hasOwn(model.surfaces, demand.part) && surfaceOf(demand.part);
       if (!surface) return new ModelIssues().fail("model.friction", "reference", ["part"],
         demand.part === null ? "No resting material was declared." : "The selected part has no stated surface.", demand.part);
       return modelFriction(surface, demand.against) ?? new ModelIssues().fail("model.friction", "unsupported", ["against"],
-        `No measured friction for ${surface} against ${demand.against}.`, demand.against);
+        `No measured friction for ${materialId(surface)} against ${against}.`, against);
     }
     case "surface":
-      if (Object.hasOwn(model.surfaces, demand.part)) return model.surfaces[demand.part]!;
+      if (Object.hasOwn(model.surfaces, demand.part)) return surfaceOf(demand.part);
       throw new RangeError(`No measured surface for ${demand.part}`);
+    case "substances": {
+      // A supplied model names materials on its solids alone, and only a common name has a record.
+      const solid: readonly string[] = Object.values(record.solids).flatMap((shapes) => shapes.map((shape) => shape.material))
+        .filter((id) => Object.hasOwn(COMMON_MATERIALS, id));
+      return Object.fromEntries([...new Set([...Object.values(model.surfaces), ...solid])].map((id) => [id, substanceOf(id)]));
+    }
+    case "frictions": return model.frictions;
+    case "yields": return model.yields;
     case "moment": return moment(Object.keys(record.moments), demand.point, demand.direction);
     case "jointMoment":
     case "jointResistance": {
@@ -103,11 +121,23 @@ export function modelProduct(
     case "polygonBind":
     case "polygonModules":
     case "profile":
+    case "rig":
     case "section":
     case "skeleton":
     case "skin":
     case "skinPreparation":
-    case "wearer": throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
+    case "wearer":
+    case "wearerSkin": throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
+  }
+
+  // A material the model states itself reads as its record, a common one by name.
+  function surfaceOf(part: string): AutoMovieModelMaterial {
+    const id: string = model.surfaces[part]!;
+    return model.substances && Object.hasOwn(model.substances, id) ? model.substances[id]! : id;
+  }
+
+  function substanceOf(id: string): IAutoMovieModelSubstance {
+    return model.substances && Object.hasOwn(model.substances, id) ? model.substances[id]! : physicalMaterial(id);
   }
 
   function moment(ids: readonly string[], point: IAutoMovieVector3, direction: IAutoMovieVector3): number {

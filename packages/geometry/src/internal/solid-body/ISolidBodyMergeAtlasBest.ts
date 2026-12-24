@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+
 
 export interface ISolidBodyMergeAtlasBest {
   cycle: IAutoMovieSolidCycle.ICycle;

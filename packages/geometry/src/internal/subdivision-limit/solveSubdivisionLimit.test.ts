@@ -13,7 +13,7 @@ describe("solveSubdivisionLimit", () => {
   };
   const authored: number[] = [1, 2, -3, -1, -2, 3];
 
-  test("returns the finite iteration result and its residual on a stiff stencil", () => {
+  test("meets its targets on a stiff stencil", () => {
     const targets: Float64Array = Float64Array.from(authored);
     const positions: Float64Array = new Float64Array(6);
     const residual: number = solveSubdivisionLimit({
@@ -23,15 +23,29 @@ describe("solveSubdivisionLimit", () => {
       free: new Uint8Array([1, 1]),
       scratch: new Float64Array(6),
     });
-    // The antisymmetric targets have eigenvalue 0.0005. The initial target
-    // and 2000 corrections sum a geometric series along that eigenvector.
-    const remaining: number = (1 - 0.0005) ** 2001;
-    const factor: number = (1 - remaining) / 0.0005;
+    // The antisymmetric targets have eigenvalue 0.0005, so the controls are
+    // 2,000 times the targets. The permitted 1e-10 of the 6 m extent grows by
+    // the same factor.
     positions.forEach((value: number, index: number): void => {
-      assert.ok(Math.abs(value - factor * authored[index]!) <= 1e-7);
+      assert.ok(Math.abs(value - 2000 * authored[index]!) <= 2000 * 6e-10);
     });
-    assert.ok(Math.abs(residual - remaining * Math.sqrt(14)) <= 1e-10);
+    assert.ok(residual <= 6e-10);
     assert.deepEqual([...targets], authored);
+  });
+
+  test("refuses targets that no controls can meet", () => {
+    // Both limits are the mean of the two controls, so they cannot differ.
+    assert.throws(
+      () =>
+        solveSubdivisionLimit({
+          stencil: { ...stencil, weights: new Float64Array([0.5, 0.5, 0.5, 0.5]) },
+          targets: Float64Array.from(authored),
+          positions: new Float64Array(6),
+          free: new Uint8Array([1, 1]),
+          scratch: new Float64Array(6),
+        }),
+      /control [01] still misses its target/,
+    );
   });
 
   test("keeps identity and pinned controls with zero free residual", () => {

@@ -1,3 +1,4 @@
+import { spendCollisionWork } from "./spendCollisionWork";
 import { inspectPlacement } from "./inspectPlacement";
 import type { IAutoMovieCompilerInspection,
   IAutoMovieSceneCollision,
@@ -126,10 +127,13 @@ export function observeSweptCollision(
       inspection.sweep({
         ...interval.props,
         maxPenetration: allowance,
-        maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),
+        maxIntervals:
+          budget.sweptCells === null
+            ? interval.props.maxIntervals
+            : Math.min(interval.props.maxIntervals, budget.sweptCells),
       });
     const measured = sweep.value;
-    budget.sweptCells -= measured.compared;
+    spendCollisionWork(budget, "sweptCells", measured.compared);
     if (measured.type === "deferred") {
       report(identity, "deferred", measured.reason, undefined, location);
       continue;

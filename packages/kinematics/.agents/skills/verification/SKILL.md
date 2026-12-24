@@ -19,5 +19,6 @@ Agreement on a sampled pose establishes neither continuity between samples nor t
 - Derive expected poses, velocities, accelerations, shared-clock instants, stability margins and retargeted trajectories under [expectations](../../../../../.agents/skills/development/testing/unit.md#expectations), from chain-rule rates and posed geometry.
 - Check joint limits, contact gap, slip, penetration, clearance intervals and ownership handoffs on the final composed pose and between stored samples, including on both sides of cuts and rate seams.
 - Compare values, rates, contact intervals, event order, warnings, refusal order and usable prefixes separately.
-- Exercise boundary cases, infeasible targets, undecided groups, intended misses and contrasting body proportions. Require located refusals and preserved accepted revisions.
+- Exercise boundary cases, infeasible targets, undecided groups and intended misses. Require located refusals and preserved accepted revisions.
+- Compile declarations written after the code.
 - Exercise a branch whose execution would fail but is never selected.

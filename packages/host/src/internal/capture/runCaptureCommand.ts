@@ -46,15 +46,23 @@ export async function runCaptureCommand(
   );
   // Both read modes answer from retained bytes or arithmetic, so neither
   // opens a browser, a decoder or the capture folder.
-  if (options.retained !== null)
+  if (options.retained !== null) {
+    const { fromFrame, endFrame } = options.retained;
+    const stop: number =
+      options.limit === null
+        ? endFrame
+        : Math.min(endFrame, fromFrame + options.limit);
     return printCaptureRetainedFrames(
       write,
       await AutoMovieHostCapture.readRetainedFrames({
         ...options.retained,
+        endFrame: stop,
         root,
         render,
       }),
+      stop < endFrame ? stop : null,
     );
+  }
   if (options.review !== null) {
     write(
       JSON.stringify(

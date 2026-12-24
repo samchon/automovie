@@ -9,20 +9,21 @@ import { placeEquineMouth } from "./placeEquineMouth";
  * above the withers. The held run stays on the line as the head moves.
  */
 export function declareEquineReins(d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "bareback">): IEquineTackForm {
+  const { ring, apart, rise, short } = d.fit.reins;
   /** The bit's ring beside the mouth on one side. */
   const bit = (sign: number): number =>
-    sign * 0.05 * d.withersHeight;
-  const grasp: number = d.saddleBehind - 0.1;
+    sign * ring * d.withersHeight;
+  const grasp: number = d.saddleBehind - short;
   return {
     sites: EQUINE_HARNESS_SIDES.map(([side, sign]) => ({
       id: `${side}Rein`,
       kind: "rein",
       symmetry: "round",
       at: {
-        // 0.1 m short of the plane of the shoulder joints.
+        // Short of the plane of the shoulder joints.
         ...placeEquineBack(d.saddleBehind, {
-          x: sign * 0.08,
-          y: 0.15,
+          x: sign * apart,
+          y: rise,
           z: grasp,
         }),
         facing: {

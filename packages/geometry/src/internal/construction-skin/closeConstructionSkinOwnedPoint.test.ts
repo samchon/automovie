@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { closeConstructionSkinOwnedPoint } from "./closeConstructionSkinOwnedPoint";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("closeConstructionSkinOwnedPoint", () => {
   const jet: IAutoMovieSolidSurface["jet"] = () => ({

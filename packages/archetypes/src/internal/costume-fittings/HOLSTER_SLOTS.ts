@@ -9,5 +9,5 @@ export const HOLSTER_SLOTS: Readonly<
     Record<AutoMovieArchetypeHolster.Kind, AutoMovieArchetypeHolster.ISlots>
   >
 > = {
-  pouch: { capacity: 20, slots: 20 },
+  pouch: { capacity: 20 },
 };

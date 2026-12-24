@@ -36,6 +36,21 @@ function fall(obstacles: readonly IGarmentObstacle[], limit: number): number {
   return contacts.advance(limit);
 }
 
+/** A square of n by n cells at the height that a function gives. */
+const grid = (n: number, size: number, y: (x: number, z: number) => number): { positions: number[]; indices: number[] } => {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i: number = 0; i <= n; ++i)
+    for (let j: number = 0; j <= n; ++j) {
+      const [x, z] = [size * i / n, size * j / n];
+      positions.push(x, y(x, z), z);
+      if (i === n || j === n) continue;
+      const a: number = i * (n + 1) + j;
+      indices.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1);
+    }
+  return { positions, indices };
+};
+
 describe("prepareGarmentContacts", () => {
   it("stops a falling sheet before the nearest surface, in whatever order they come", () => {
     const high: IGarmentObstacle = plate(2.3, 0.7);
@@ -103,19 +118,6 @@ describe("prepareGarmentContacts", () => {
   it("keeps every pair of a creeping sheet that a new search would find", () => {
     // Fine enough for the self grid, above a floor fine enough for the indexed skin.
     const [side, cells] = [12, 40];
-    const grid = (n: number, size: number, y: (x: number, z: number) => number): { positions: number[]; indices: number[] } => {
-      const positions: number[] = [];
-      const indices: number[] = [];
-      for (let i: number = 0; i <= n; ++i)
-        for (let j: number = 0; j <= n; ++j) {
-          const [x, z] = [size * i / n, size * j / n];
-          positions.push(x, y(x, z), z);
-          if (i === n || j === n) continue;
-          const a: number = i * (n + 1) + j;
-          indices.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1);
-        }
-      return { positions, indices };
-    };
     const floor = grid(cells, 0.4, (x, z) => 0.004 * Math.sin(40 * x) * Math.cos(30 * z));
     const sheet = grid(side, 0.3, (x) => 0.015 + 0.02 * x);
     const create = () => prepareGarmentContacts({
@@ -148,5 +150,42 @@ describe("prepareGarmentContacts", () => {
       for (let i: number = 0; i < sheet.positions.length; ++i) creeping.positions[i]! += part * creeping.steps[i]!;
     }
     assert.ok(met > 0);
+  });
+
+  it("lists the pairs of a few straying vertices anew beside a moving floor", () => {
+    const floor = grid(12, 0.4, (x, z) => 0.004 * Math.sin(40 * x) * Math.cos(30 * z));
+    // The second sheet has more faces than a list without a grid takes.
+    for (const side of [5, 12]) {
+      const sheet = grid(side, 0.3, (x) => 0.006 + 0.02 * x);
+      const size: number = sheet.positions.length;
+      const create = () => prepareGarmentContacts({
+        count: size / 3, held: new Set(), indices: sheet.indices, rest: (): number => 0.02,
+        obstacles: [{ ...floor, clearance: 0.002 }], thickness: 0.001, activation: 0.001, moving: true,
+      });
+      const lasting = create();
+      lasting.positions.set(sheet.positions);
+      let met: number = 0;
+      for (let step: number = 0; step < 24; ++step) {
+        lasting.steps.fill(0);
+        for (let i: number = 1; i < size; i += 3) lasting.steps[i] = -1e-4;
+        // The floor leaves its boxes once, and two vertices leave theirs in most steps.
+        for (let i: number = size + 1; i < lasting.steps.length; i += 3) lasting.steps[i] = step === 12 ? 0.008 : 1e-5;
+        for (const vertex of [step, 2 * step + 7])
+          lasting.steps.set([0.03 * Math.sin(step), -0.01, 0.03 * Math.cos(step)], 3 * (vertex % (size / 3)));
+        const fresh = create();
+        fresh.positions.set(lasting.positions);
+        fresh.steps.set(lasting.steps);
+        const [kept, found] = [lasting, fresh].map((one) => {
+          const { share, pairs } = one.impacts(() => false);
+          return { share, pairs: pairs.length, near: one.collect().map(({ edges, vertices }) => edges + ":" + vertices).sort() };
+        });
+        assert.deepEqual(kept!.near, found!.near);
+        assert.equal(kept!.share, found!.share);
+        met += found!.pairs;
+        for (let i: number = 0; i < lasting.positions.length; ++i)
+          lasting.positions[i]! += 0.5 * found!.share * lasting.steps[i]!;
+      }
+      assert.ok(met > 0);
+    }
   });
 });

@@ -8,13 +8,13 @@ import { weldMeshCorners } from "./weldMeshCorners";
 describe("weldMeshCorners", (): void => {
   test("assigns positional identities in first valid corner order and marks collapsed triangles", (): void => {
     const mesh: IAutoMovieMesh = {
-      // Vertices 3 and 4 straddle the first half-nanometre rounding boundary.
+      // Vertex 3 lies within the weld distance of vertex 0, and vertex 4 beyond it.
       positions: [
         0, 0, 0,
         2, 0, 0,
         0, 2, 0,
-        0.25e-9, 0, 0,
-        0.75e-9, 0, 0,
+        1e-12, 0, 0,
+        9e-12, 0, 0,
         4, 4, 4,
       ],
       indices: [5, 0, 3, 2, 1, 0, 1, 1, 4, 3, 2, 4, 0, 2, 1],
@@ -44,7 +44,7 @@ describe("weldMeshCorners", (): void => {
         0, 0, 0,
         2, 0, 0,
         0, 2, 0,
-        0.25e-9, 0, 0,
+        1e-12, 0, 0,
         2, 0, 0,
         0, 2, 0,
         3, 3, 3,

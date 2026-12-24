@@ -1,5 +1,7 @@
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 
+import type { ISceneCard } from "./structures/ISceneCard";
+
 /**
  * What a card and a page say about a scene, read from its record: who and what
  * is in it, and which actions it composes.
@@ -45,66 +47,121 @@ export namespace SceneFacts {
    *   planned scene or a plain sequence.
    */
   export function features(scene: IScene): string[] {
-    const found: Set<string> = new Set();
-    const objects: Set<string> = new Set(
-      (scene.composition?.objects ?? []).map(
-        (o: IPlaygroundComposition.IObject): string => o.subject,
-      ),
-    );
-    // A parameter that names a placed object, as a prop, a seat or a point.
-    function names(value: unknown): boolean {
-      return typeof value === "string"
-        ? objects.has(value)
-        : Array.isArray(value)
-          ? value.some(names)
-          : typeof value === "object" && value !== null
-            ? Object.values(value).some(names)
-            : false;
-    }
-    function hasSeat(value: unknown): boolean {
-      if (Array.isArray(value)) return value.some(hasSeat);
-      if (typeof value !== "object" || value === null) return false;
-      return (
-        Object.prototype.hasOwnProperty.call(value, "$seat") ||
-        Object.values(value).some(hasSeat)
-      );
-    }
+    const composition: IPlaygroundComposition | null = scene.composition;
+    if (composition === null) return [];
+    const performed: IPlaygroundComposition.IAction[] = [];
     function visit(action: IPlaygroundComposition.IAction): void {
-      if (action.over !== undefined && action.over.length !== 0)
-        found.add("performed over another action");
-      if (action.until !== undefined) found.add("cut early and redirected");
-      if (action.sync !== undefined)
-        found.add("timed to another person's instant");
-      if (hasSeat(action.params))
-        found.add("seated");
-      if (action.name === "ride") found.add("riding");
-      if (names(action.params)) found.add("with a placed object");
+      performed.push(action);
       action.over?.forEach(visit);
     }
-    for (const performer of scene.composition?.performers ?? [])
+    for (const performer of composition.performers)
       performer.actions.forEach(visit);
-    if ((scene.composition?.mutuals.length ?? 0) !== 0)
-      found.add("done together");
-    const order: string[] = [
-      "performed over another action",
-      "cut early and redirected",
-      "timed to another person's instant",
-      "done together",
-      "seated",
-      "riding",
-      "with a placed object",
-    ];
-    return order.filter((feature: string): boolean => found.has(feature));
+    return FEATURES.filter(({ present }: IFeature): boolean =>
+      present(performed, composition),
+    ).map(({ label }: IFeature): string => label);
+  }
+
+  /** One way a scene composes its actions. */
+  interface IFeature {
+    /** The phrase its page lists. */
+    label: string;
+
+    /** Whether a scene's actions, overlays included, compose this way. */
+    present(
+      actions: readonly IPlaygroundComposition.IAction[],
+      composition: IPlaygroundComposition,
+    ): boolean;
   }
 
   /**
-   * The line a card shows under its title.
+   * The features, in the order a page lists them.
+   *
+   * @todo Read "riding" from the declared supports of a scene, once a
+   *   performer declares the moving subject it is mounted on. Then a rider of a
+   *   motorcycle or a board is found, whatever the action is called.
+   */
+  const FEATURES: readonly IFeature[] = [
+    {
+      label: "performed over another action",
+      present: (actions): boolean =>
+        actions.some(({ over }): boolean => (over?.length ?? 0) !== 0),
+    },
+    {
+      label: "cut early and redirected",
+      present: (actions): boolean =>
+        actions.some(({ until }): boolean => until !== undefined),
+    },
+    {
+      label: "timed to another person's instant",
+      present: (actions): boolean =>
+        actions.some(({ sync }): boolean => sync !== undefined),
+    },
+    {
+      label: "done together",
+      present: (_, { mutuals }): boolean => mutuals.length !== 0,
+    },
+    {
+      label: "seated",
+      present: (actions): boolean =>
+        actions.some(({ params }): boolean => holds(params, isSeat)),
+    },
+    {
+      label: "riding",
+      present: (actions): boolean =>
+        actions.some(({ name }): boolean => name === "ride"),
+    },
+    {
+      label: "with a placed object",
+      present: (actions, { objects }): boolean => {
+        const placed: ReadonlySet<unknown> = new Set(
+          (objects ?? []).map(({ subject }): string => subject),
+        );
+        return actions.some(({ params }): boolean =>
+          holds(params, (value: unknown): boolean => placed.has(value)),
+        );
+      },
+    },
+  ];
+
+  /** Whether parameters, or anything they contain, satisfy a condition. */
+  function holds(value: unknown, wanted: (value: unknown) => boolean): boolean {
+    if (wanted(value)) return true;
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      Object.values(value).some((inner: unknown): boolean => holds(inner, wanted))
+    );
+  }
+
+  /** Whether a parameter is a seat of a placed object. */
+  function isSeat(value: unknown): boolean {
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      Object.prototype.hasOwnProperty.call(value, "$seat")
+    );
+  }
+
+  /**
+   * A scene's card.
    *
    * @param scene The scene.
-   * @param seconds Its baked take's length, when known.
-   * @returns Such as "3 people · 15.2 s".
+   * @param seconds Its baked take's length; absent when no take was baked.
    */
-  export function counts(scene: IScene, seconds?: number): string {
+  export function card(scene: IScene, seconds?: number): ISceneCard {
+    return {
+      id: scene.id,
+      title: scene.title,
+      summary: scene.summary,
+      setting: scene.setting,
+      facts: counts(scene, seconds),
+      words: words(scene),
+      baked: seconds !== undefined,
+    };
+  }
+
+  /** The line a card shows under its title. */
+  function counts(scene: IScene, seconds?: number): string {
     function plural(n: number, one: string, many: string): string {
       return `${n} ${n === 1 ? one : many}`;
     }
@@ -117,16 +174,9 @@ export namespace SceneFacts {
       : `${subjects} · ${seconds.toFixed(1)} s`;
   }
 
-  /**
-   * Whether a scene matches a search: every word is in its title, its summary,
-   * its roles or its actions.
-   *
-   * @param scene The scene.
-   * @param query The words typed.
-   * @returns Whether it matches; every scene matches an empty query.
-   */
-  export function matches(scene: IScene, query: string): boolean {
-    const haystack: string = [
+  /** The words of a scene's title, summary, roles and actions, in lower case. */
+  function words(scene: IScene): string {
+    return [
       scene.title,
       scene.summary,
       ...scene.cast.map((c: IScene.ICast): string => c.role),
@@ -135,10 +185,20 @@ export namespace SceneFacts {
     ]
       .join(" ")
       .toLowerCase();
+  }
+
+  /**
+   * Whether a scene matches a search: its card holds every word typed.
+   *
+   * @param scene The scene's card.
+   * @param query The words typed.
+   * @returns Whether it matches; every scene matches an empty query.
+   */
+  export function matches(scene: ISceneCard, query: string): boolean {
     return query
       .toLowerCase()
       .split(/\s+/)
       .filter((word: string): boolean => word !== "")
-      .every((word: string): boolean => haystack.includes(word));
+      .every((word: string): boolean => scene.words.includes(word));
   }
 }

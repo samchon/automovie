@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanBearing } from "./IAutoMovieMotionHumanBearin
  * into the carry's while the carrier's hands reach their holds. Over the last
  * `setDown` seconds it comes down where the carrier has brought it, and the hands
  * let go.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCarriedLift {
   /** The two phases' lengths. */

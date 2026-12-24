@@ -5,7 +5,6 @@ import type { IAutoMovieMotionHumanQuantity } from "../../authoring/IAutoMovieMo
 import type { IAutoMovieMotionHumanFormationFixed } from "./IAutoMovieMotionHumanFormationFixed";
 import type { IAutoMovieMotionHumanFormationGuide } from "./IAutoMovieMotionHumanFormationGuide";
 import type { IAutoMovieMotionHumanFormationHeading } from "./IAutoMovieMotionHumanFormationHeading";
-import type { IAutoMovieMotionHumanFormationLegacySpeedMarks } from "./IAutoMovieMotionHumanFormationLegacySpeedMarks";
 import type { IAutoMovieMotionHumanFormationMember } from "./IAutoMovieMotionHumanFormationMember";
 import type { IAutoMovieMotionHumanFormationPath } from "./IAutoMovieMotionHumanFormationPath";
 import type { IAutoMovieMotionHumanFormationSpeed } from "./IAutoMovieMotionHumanFormationSpeed";
@@ -27,6 +26,9 @@ import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotio
  * formation's `lateral` axis is the frame's right (-X when it faces +Z), so
  * file 0 stands on its left, and its `depth` axis runs toward its rear. Every
  * value is checked by `HumanFormation`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFormation {
   /** The blocks, in member order: block 0's members first. */
@@ -135,13 +137,11 @@ export namespace IAutoMovieMotionHumanFormation {
     | IAutoMovieMotionHumanFormationTrajectory;
 
   /**
-   * A path frame's speed as authored: tagged, a bare cruising speed, or
-   * untagged speed marks as saved before the tag.
+   * A path frame's speed as authored: tagged, or a bare cruising speed.
    */
   export type SpeedInput =
     | IAutoMovieMotionHumanFormationSpeed
-    | number
-    | IAutoMovieMotionHumanFormationLegacySpeedMarks;
+    | number;
 
   /**
    * A path frame's heading as authored: tagged, `"along"`, or a bare fixed

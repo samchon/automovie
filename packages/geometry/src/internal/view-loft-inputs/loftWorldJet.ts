@@ -1,17 +1,15 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftWorldJetLocal,
-  IAutoMovieLoftWorldJetWorld,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { loftWorldJet1 } from "./loftWorldJet1";
+import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 const OVERFLOW_MESSAGE: string = "The world total2 overflows binary64.";
 
 export function loftWorldJet(
-  local: IAutoMovieLoftWorldJetLocal,
+  local: IAutoMovieLoftSectionJet,
   f: number[][],
-): IAutoMovieLoftWorldJetWorld {
+): IAutoMovieLoftSurfaceJet {
   const f0: number[] = f[0]!;
   const f1: number[] = f[1]!;
   const f2: number[] = f[2]!;

@@ -5,61 +5,49 @@ import type {
   IAutoMovieMotionHumanPlay,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
+import { actPromises as See } from "../internal/actPromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Timing = Pick<AutoMovieMotionHumanSocial.IPartner, "approach" | "hold" | "withdraw">;
-
-interface ISocialStage {
-  kiss?: Timing;
-  whisperOffset?: IAutoMovieRigidTransform;
-  palm?: Timing & { delay?: number };
-  shoulderPatAway?: IAutoMovieMotionFrameTarget;
-  flickOffTo?: IAutoMovieMotionFrameTarget;
-  embrace?: Timing & { delay?: number };
-  five?: Timing & { width: number };
-  bump?: Timing & { width: number };
-  toastOfFour?: Timing & { width: number };
-  thumbWrestle?: Timing & { width: number; amplitude: number };
-  supportWalk?: Timing & Pick<AutoMovieMotionHumanSocial.IWalk, "route" | "sites">;
-}
 
 /**
  * One person acts on a partner who stands still, or two partners meet at one
  * shared second: the mouth reaches the ear, the cheek or the forehead, a palm
  * rests, presses or flicks on a shoulder, and two hands or fists meet and part.
  */
-export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatureCase[] {
+export function socialFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...KISSES.map(
       ({ name, region }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 22, column: 9 },
+        location: here(),
         performers: FACING_PAIR,
         get composition() {
-          const timing: Timing = stage.kiss ?? DEFAULT_KISS;
           const play = name === "whisper"
             ? AutoMovieMotionHumanSocial.whisper({
-                ...timing,
+                ...TOUCHING,
                 partner: "b",
                 ear: "left",
-                offset: stage.whisperOffset ?? DEFAULT_WHISPER_OFFSET,
+                offset: WHISPERED,
               })
             : name === "cheekKiss"
-              ? AutoMovieMotionHumanSocial.cheekKiss({ ...timing, partner: "b", cheek: "left" })
-              : AutoMovieMotionHumanSocial.foreheadKiss({ ...timing, partner: "b" });
+              ? AutoMovieMotionHumanSocial.cheekKiss({ ...TOUCHING, partner: "b", cheek: "left" })
+              : AutoMovieMotionHumanSocial.foreheadKiss({ ...TOUCHING, partner: "b" });
           return [
             stood(0.4)
               .play({
                 id: name,
-                location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 28, column: 15 },
+                location: here(),
                 ...play,
               }),
             AutoMovieMotionHumanChain.subject("b").play(STAND_4),
@@ -77,36 +65,23 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       }),
     ),
     ...PALMS.map(
-      ({ name, hand, effector }): IMotionFeatureCase => ({
+      ({ name }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 47, column: 9 },
+        location: here(),
         performers: FACING_PAIR,
         get composition() {
-          const timing: Timing = stage.palm ?? DEFAULT_PALM;
           const base = {
-            ...timing,
+            ...TOUCHING,
+            delay: 0.15,
             side: "right" as const,
             target: { type: "site" as const, entity: "b", site: "shoulderLeft" },
           };
-          const play = name === "shoulderPat"
-            ? AutoMovieMotionHumanSocial.shoulderPat({
-                ...base,
-                away: stage.shoulderPatAway ?? DEFAULT_SHOULDER_PAT_AWAY,
-              })
-            : name === "flickOff"
-              ? AutoMovieMotionHumanSocial.flickOff({
-                  ...base,
-                  to: stage.flickOffTo ?? DEFAULT_FLICK_OFF_TO,
-                })
-              : name === "comfort"
-                ? AutoMovieMotionHumanSocial.comfort(base)
-                : AutoMovieMotionHumanSocial.firmPress(base);
           return [
             stood(0.4)
               .play({
                 id: name,
-                location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 53, column: 15 },
-                ...play,
+                location: here(),
+                ...AutoMovieMotionHumanSocial[name](base),
               }),
             AutoMovieMotionHumanChain.subject("b").play(STAND_4),
           ];
@@ -115,48 +90,74 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
           orderedHold("a", name),
           {
             type: "meet",
-            a: { type: "region", subject: "a", region: hand },
+            a: { type: "region", subject: "a", region: "palmRight" },
             b: { type: "region", subject: "b", region: "shoulderLeft" },
             during: held("a", name),
-            // A fingertip stroke lands within its site radius and a pad.
-            ...(effector === "fingertips" ? { within: SITE_RADIUS + PAD } : {}),
           },
+          // The flat hand opens the fingers that hang bent at rest.
+          ...(name === "firmPress" ? [{
+            type: "bend" as const, subject: "a", bone: "rightMiddleProximal" as const, axis: "flexion" as const,
+            during: held("a", name), since: { type: "film" as const, bound: "start" as const },
+            maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+          }] : []),
         ],
       }),
     ),
+    ...(["shoulderPat", "flickOff"] as const).map((name): IMotionFeatureCase => ({
+      name: `social-${name}`,
+      location: here(),
+      performers: FACING_PAIR,
+      get composition() {
+        const base = {
+          ...TOUCHING, delay: 0.15, side: "right" as const,
+          target: { type: "site" as const, entity: "b", site: "shoulderLeft" },
+        };
+        return [
+          stood(0.4).play({
+            id: "act",
+            location: here(),
+            ...(name === "shoulderPat"
+              ? AutoMovieMotionHumanSocial.shoulderPat({ ...base, count: PATS, away: beside(PAT_AWAY) })
+              : AutoMovieMotionHumanSocial.flickOff({ ...base, to: beside(FLICK_OFF) })),
+          }),
+          AutoMovieMotionHumanChain.subject("b").play(STAND_4),
+        ];
+      },
+      promises: [
+        { type: "order", instants: [See.event("ready"), See.event("strokeEnd")] },
+        ...(name === "shoulderPat"
+          ? See.pats(["a", "palmRight"], ["b", "shoulderLeft"], "ready", "strokeEnd", {
+              count: PATS, liftMetres: PAT_AWAY.y,
+            })
+          // The finger pad starts on the shoulder and is off it, where it was sent, at the turn.
+          : [
+              See.meets(["a", "indexPadRight"], ["b", "shoulderLeft"], See.at("ready")),
+              See.clearance(["a", "indexPadRight"], ["b", "shoulderLeft"],
+                See.at(See.between("ready", "strokeEnd", 0.5)), Math.hypot(FLICK_OFF.x, FLICK_OFF.y)),
+            ]),
+      ],
+    })),
     ...EMBRACES.map(
       ({ name, record, region, hand, also }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 76, column: 9 },
+        location: here(),
         performers: FACING_PAIR,
         get composition() {
-          const timing: Timing = stage.embrace ?? DEFAULT_EMBRACE;
           return together(
             ["a", "b"], ["touch", "touch"],
             record({
-              ...timing,
+              ...TOUCHING,
+              delay: 0.15,
               first: { performer: "a", action: "touch" }, second: { performer: "b", action: "touch" },
             }),
           );
         },
         promises: [
           orderedHold("a", "touch"),
-          {
-            type: "meet",
-            a: { type: "region", subject: "a", region: hand },
-            b: { type: "region", subject: "b", region },
-            during: held("a", "touch"),
-          },
-          ...(also === undefined
-            ? []
-            : [
-                {
-                  type: "meet" as const,
-                  a: { type: "region" as const, subject: "a", region: also.hand },
-                  b: { type: "region" as const, subject: "b", region: also.region },
-                  during: held("a", "touch"),
-                },
-              ]),
+          // Each does to the other what the other does to them.
+          ...([["a", "b"], ["b", "a"]] as const).flatMap(([who, whom]) => [
+            { region, hand }, ...(also === undefined ? [] : [also]),
+          ].map((laid) => See.meets([who, laid.hand], [whom, laid.region], held("a", "touch")))),
         ],
       }),
     ),
@@ -164,13 +165,12 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       // Without glasses the toast is mimed with fists: both fists meet at one
       // shared second, as a fist bump's do.
       name: "social-toast-mimed",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 109, column: 7 },
+      location: here(),
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        const five: NonNullable<ISocialStage["five"]> = stage.five ?? DEFAULT_FIVE;
         return together(
           ["a", "b"], ["fistBump", "fistBump"],
-          AutoMovieMotionHumanSocial.toast({ ...five, participants: hands("a", "b", "fistBump") }),
+          AutoMovieMotionHumanSocial.toast({ ...MEETING, participants: hands("a", "b", "fistBump") }),
         );
       },
       promises: [
@@ -194,13 +194,15 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       // The bump's window: the fists meet no earlier than it opens and part by
       // the time it closes.
       name: "social-bump-window",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 136, column: 7 },
+      location: here(),
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        const bump: NonNullable<ISocialStage["bump"]> = stage.bump ?? DEFAULT_BUMP;
         return together(
           ["a", "b"], ["fistBump", "fistBump"],
-          AutoMovieMotionHumanSocial.bump({ ...bump, participants: hands("a", "b", "fistBump") }),
+          AutoMovieMotionHumanSocial.bump({
+            // After the stand of 0.3 s the fists meet inside the window.
+            approach: 1.4, hold: 0.3, withdraw: 0.4, width: 0.08, participants: hands("a", "b", "fistBump"),
+          }),
         );
       },
       promises: [
@@ -233,10 +235,10 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       ],
     },
     {
-      // Two pairs, host with guest and third with fourth, bring their fists to
-      // one world point at one second.
+      // Two pairs, host with guest and third with fourth, bring their fists each to
+      // the point between them, all at one second.
       name: "social-toast-of-four-at",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 175, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
@@ -244,19 +246,15 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         { subject: "d", body: "m-average", at: { x: -0.6, y: 0, z: 0.6 }, yaw: 180 },
       ],
       get composition() {
-        const spec: NonNullable<ISocialStage["toastOfFour"]> = stage.toastOfFour ?? DEFAULT_TOAST_OF_FOUR;
-        const at: IAutoMovieMotionFrameTarget = {
-          type: "world",
-          transform: { position: TOAST_POINT, rotation: IDENTITY },
-        };
+        const { width, ...timing } = MEETING;
+        const at = (position: IAutoMovieVector3): IAutoMovieMotionFrameTarget =>
+          ({ type: "world", transform: { position, rotation: IDENTITY } });
         return together(
           ["a", "b", "c", "d"], ["fistBump", "fistBump", "fistBump", "fistBump"],
           AutoMovieMotionHumanSocial.toastOfFour({
-            approach: spec.approach,
-            hold: spec.hold,
-            withdraw: spec.withdraw,
-            first: { participants: hands("a", "b", "fistBump"), width: spec.width, at },
-            second: { participants: hands("c", "d", "fistBump"), width: spec.width, at },
+            ...timing,
+            first: { participants: hands("a", "b", "fistBump"), width, at: at(TOAST_POINTS[0]) },
+            second: { participants: hands("c", "d", "fistBump"), width, at: at(TOAST_POINTS[1]) },
           }),
         );
       },
@@ -271,29 +269,55 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
           }),
         ),
         ...(["a", "b", "c", "d"] as const).map(
-          (subject): IMotionFeaturePromise => ({
+          (subject, i): IMotionFeaturePromise => ({
             type: "meet",
             a: { type: "socket", subject, socket: "fistRight" },
-            b: { type: "world", point: TOAST_POINT },
+            b: { type: "world", point: TOAST_POINTS[i < 2 ? 0 : 1] },
             during: { type: "at", instants: [meeting(subject, "fistBump")] },
           }),
         ),
       ],
     },
     {
-      // A thumb wrestle holds the handshake's clasp through five pumps at the
-      // handshake's 2.43 Hz, about 2.1 s, as the record states.
-      name: "social-thumb-wrestle",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 214, column: 7 },
+      // Three pairs side by side bring their fists together, all at one second.
+      name: "social-toast-of-six",
+      location: here(),
+      performers: SIX.map((subject, index) => ({
+        subject, body: "m-average" as const,
+        at: { x: PAIRED[Math.floor(index / 2)]!, y: 0, z: index % 2 === 0 ? 0 : 0.6 }, ...(index % 2 === 0 ? {} : { yaw: 180 }),
+      })),
+      composition: together(SIX, SIX.map(() => "toast"), AutoMovieMotionHumanSocial.toastAll({
+        approach: MEETING.approach, hold: MEETING.hold, withdraw: MEETING.withdraw,
+        pairs: [toasters(0), toasters(1), toasters(2)],
+      })),
+      promises: SIX.flatMap((subject, index): IMotionFeaturePromise[] => [
+        {
+          type: "last", from: meeting("a", "toast"), to: meeting(subject, "toast"),
+          minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+        },
+        {
+          type: "meet",
+          a: { type: "socket", subject, socket: "fistRight" },
+          b: { type: "world", point: { ...TOAST_POINTS[0], x: PAIRED[Math.floor(index / 2)]! } },
+          during: { type: "at", instants: [meeting(subject, "toast")] },
+        },
+      ]),
+    },
+    // A thumb wrestle holds the handshake's clasp through five pumps at the
+    // handshake's 2.43 Hz, about 2.1 s, as the record states.
+    ...(["right", "left"] as const).map((side): IMotionFeatureCase => ({
+      name: side === "right" ? "social-thumb-wrestle" : "social-thumb-wrestle-left",
+      location: here(),
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        const spec: NonNullable<ISocialStage["thumbWrestle"]> = stage.thumbWrestle ?? DEFAULT_THUMB_WRESTLE;
         return together(
           ["a", "b"], ["handshake", "handshake"],
           AutoMovieMotionHumanSocial.thumbWrestle({
-            ...spec,
+            // The hold outlasts the pumps.
+            approach: 0.4, hold: 2.4, withdraw: 0.3, width: 0.08, amplitude: PUMPED, side,
             first: { performer: "a", action: "handshake" }, second: { performer: "b", action: "handshake" },
-            count: 5, pumpSeconds: 5 / 2.43,
+            count: PUMPS, pumpSeconds: PUMPS / 2.43,
           }),
         );
       },
@@ -304,35 +328,38 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         },
         {
           type: "meet",
-          a: { type: "socket", subject: "a", socket: "palmRight" },
-          b: { type: "socket", subject: "b", socket: "palmRight" },
+          a: { type: "socket", subject: "a", socket: side === "right" ? "palmRight" : "palmLeft" },
+          b: { type: "socket", subject: "b", socket: side === "right" ? "palmRight" : "palmLeft" },
           during: { type: "between", from: shaking("clasp"), to: shaking("release") },
         },
         {
           type: "last",
           from: shaking("clasp"),
           to: shaking("shakeEnd"),
-          minimum: 2,
+          minimum: PUMPS / 2.43 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+          maximum: PUMPS / 2.43 + AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
+        ...See.strokes(See.socket("a", side === "right" ? "palmRight" : "palmLeft"),
+          shaking("clasp"), shaking("shakeEnd"), PUMPS,
+          PUMPED),
       ],
-    },
+    })),
     {
       // The helped person walks between a helper on the left and a second on
-      // the right, all three facing +Z: each drapes or takes hold before the
-      // walk starts.
+      // the right, all three facing +Z. Each helper bears one of the helped
+      // person's forearms and holds that wrist from the first step to the release.
       name: "social-support-walk",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 247, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0.5, y: 0, z: 0 } },
         { subject: "c", body: "m-average", at: { x: -0.5, y: 0, z: 0 } },
       ],
       get composition() {
-        const spec: NonNullable<ISocialStage["supportWalk"]> = stage.supportWalk ?? DEFAULT_SUPPORT_WALK;
         return together(
           ["a", "b", "c"], ["supportedWalk", "supportingWalk", "supportingWalk"],
           AutoMovieMotionHumanSocial.supportWalk({
-            ...spec,
+            ...SUPPORTED,
             helped: { performer: "a", action: "supportedWalk" },
             helper: { performer: "b", action: "supportingWalk" },
             second: { performer: "c", action: "supportingWalk" },
@@ -340,25 +367,39 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         );
       },
       promises: [
-        { type: "order", instants: [walking("a", "supportedWalk", "drape"), walking("a", "supportedWalk", "walk")] },
-        { type: "order", instants: [walking("b", "supportingWalk", "drape"), walking("b", "supportingWalk", "walk")] },
-        { type: "order", instants: [walking("c", "supportingWalk", "drape"), walking("c", "supportingWalk", "walk")] },
+        { type: "order", instants: [walking("a", "supportedWalk", "walk"), walking("a", "supportedWalk", "release")] },
+        ...([["b", "left"], ["c", "right"]] as const).flatMap(([helper, side]) => {
+          const during = {
+            type: "between" as const,
+            from: walking("a", "supportedWalk", "walk"), to: walking("a", "supportedWalk", "release"),
+          };
+          return [
+            { type: "contact" as const, subject: "a", part: `${side}LowerArm` as const, kind: "bear" as const, with: helper, open: true, during },
+            { type: "contact" as const, subject: helper, part: `${side}Hand` as const, kind: "grip" as const, with: "a", open: true, during },
+            // The other hand of each helper lies on the back.
+            {
+              type: "contact" as const, subject: helper, part: side === "left" ? "rightHand" as const : "leftHand" as const,
+              kind: "bear" as const, with: "a", open: true, during,
+            },
+          ];
+        }),
+        // The helped person has come from the origin to the end of the route.
+        See.arrives("a", 0, SUPPORTED_WAY, { type: "at", instants: [walking("a", "supportedWalk", "release")] }),
       ],
     },
     ...MEETINGS.map(
       ({ name, template, side }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 270, column: 9 },
+        location: here(),
         performers: ARMS_LENGTH_PAIR,
         get composition() {
-          const five: NonNullable<ISocialStage["five"]> = stage.five ?? DEFAULT_FIVE;
           return AutoMovieMotionHumanChain.together(
             hands("a", "b", name).map(({ performer, role }) => ({
               chain: AutoMovieMotionHumanChain.subject(performer).play(STAND_1),
               playing: {
                 id: name,
-                location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 277, column: 15 },
-                ...template({ ...five, participants: hands("a", "b", name), role }),
+                location: here(),
+                ...template({ ...MEETING, participants: hands("a", "b", name), role }),
               },
             })),
           );
@@ -394,7 +435,7 @@ function together(
     chain: AutoMovieMotionHumanChain.subject(cast[index]!).play(STAND_1),
     playing: {
       id: actions[index]!,
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 313, column: 7 },
+      location: here(),
       ...role,
     },
   })));
@@ -415,30 +456,29 @@ const KISSES = [
   { name: "foreheadKiss", region: "forehead" },
 ] as const;
 
-/** A palm laid, pressed or flicked on the partner's left shoulder. */
-const PALMS = [
-  { name: "shoulderPat", hand: "palmRight", effector: "palm" },
-  { name: "comfort", hand: "palmRight", effector: "palm" },
-  { name: "firmPress", hand: "palmRight", effector: "palm" },
-  { name: "flickOff", hand: "indexTipRight", effector: "fingertips" },
-] as const;
+/** A palm laid or pressed on the partner's left shoulder. */
+const PALMS = [{ name: "comfort" }, { name: "firmPress" }] as const;
 
-/**
- * Mutual touches: each partner rests the right palm on the other's left
- * shoulder (the shoulder clasp), as the record casts it.
- */
+/** Mutual touches: each partner rests one palm on the other's opposite shoulder, or both on the back. */
 const EMBRACES: readonly {
   name: string;
-  record: typeof AutoMovieMotionHumanSocial.shoulderClasp;
+  record: (duet: AutoMovieMotionHumanSocial.IDuet) =>
+    readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay];
   region: AutoMovieHumanoidRegion;
-  hand: "palmRight";
+  hand: "palmLeft" | "palmRight";
   also?: { region: AutoMovieHumanoidRegion; hand: "palmLeft" };
 }[] = [
   {
     name: "shoulderClasp",
-    record: AutoMovieMotionHumanSocial.shoulderClasp,
+    record: (duet) => AutoMovieMotionHumanSocial.shoulderClasp({ ...duet, side: "right" }),
     region: "shoulderLeft",
     hand: "palmRight",
+  },
+  {
+    name: "shoulderClasp-left",
+    record: (duet) => AutoMovieMotionHumanSocial.shoulderClasp({ ...duet, side: "left" }),
+    region: "shoulderRight",
+    hand: "palmLeft",
   },
   {
     // The right palm round the shoulder on the upper back, the left round the
@@ -505,7 +545,7 @@ function orderedHold(subject: string, action: string): IMotionFeaturePromise {
 function stood(hold: number): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 425, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }
@@ -513,14 +553,14 @@ function stood(hold: number): AutoMovieMotionHumanChainCore {
 /** The partner who only stands while the first performer acts. */
 const STAND_4 = {
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 433, column: 3 },
+  location: here(),
   ...AutoMovieMotionHumanEveryday.stand({ hold: 4 }),
 } as const;
 
 /** The stand each partner of a shared act starts from. */
 const STAND_1 = {
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 440, column: 3 },
+  location: here(),
   ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
 } as const;
 
@@ -539,89 +579,63 @@ const ARMS_LENGTH_PAIR: IMotionFeatureCase["performers"] = [
 /** Film seconds the bump's fists meet no earlier than and part by. */
 const BUMP_WINDOW = { start: 1.5, end: 3 } as const;
 
-/** The world point, metres, between the two pairs at chest height. */
-const TOAST_POINT = { x: -0.3, y: 1.2, z: 0.3 } as const;
+/** The world points, metres, between the two of each pair at chest height. */
+const TOAST_POINTS = [{ x: 0, y: 1.2, z: 0.3 }, { x: -0.6, y: 1.2, z: 0.3 }] as const;
+
+/** Six people of a toast, each beside the one opposite, and where along the row each pair stands. */
+const SIX = ["a", "b", "c", "d", "e", "f"] as const;
+const PAIRED = [0, -0.7, 0.7] as const;
+
+/** One pair of the six, who meet between them at chest height. */
+function toasters(pair: 0 | 1 | 2): AutoMovieMotionHumanSocial.IToastPair {
+  return {
+    participants: hands(SIX[pair * 2]!, SIX[pair * 2 + 1]!, "toast"), width: 0.08,
+    at: { type: "world", transform: { position: { ...TOAST_POINTS[0], x: PAIRED[pair] }, rotation: IDENTITY } },
+  };
+}
+
+/** Pumps of a thumb wrestle, and the metres of each. */
+const PUMPS: number = 5;
+const PUMPED: number = 0.02;
+
+/** Pats on a shoulder. */
+const PATS: number = 2;
 
 /** Neutral world orientation for the shared toast point. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-/** The radius the site rule lands a fingertip within, in metres. */
-const SITE_RADIUS: number = 0.06;
+/** The seconds in which one person comes to another, stays on them and goes back. */
+const TOUCHING = { approach: 0.5, hold: 0.8, withdraw: 0.4 };
 
-/** The fingertip pad allowed beyond that radius, in metres. */
-const PAD: number = 0.01;
+/** Metres of the lips off the ear that hears a whisper, in the ear's frame. */
+const WHISPERED: IAutoMovieRigidTransform = { position: { x: 0, y: 0.004, z: 0 }, rotation: IDENTITY };
 
-/** Synthetic authored kiss and whisper phase timings, seconds. */
-const DEFAULT_KISS: Timing = { approach: 0.5, hold: 0.8, withdraw: 0.4 };
+/** Where a pat lifts to and a flick ends, metres in the frame of the partner's left shoulder. */
+const PAT_AWAY: IAutoMovieVector3 = { x: 0, y: 0.08, z: 0 };
+const FLICK_OFF: IAutoMovieVector3 = { x: 0.08, y: 0.04, z: 0 };
 
-/** Synthetic speaking offset in the listener ear frame, metres. */
-const DEFAULT_WHISPER_OFFSET: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0.004, z: 0 },
-  rotation: IDENTITY,
-};
+function beside(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+  return {
+    type: "offset", of: { type: "site", entity: "b", site: "shoulderLeft" },
+    transform: { position, rotation: IDENTITY },
+  };
+}
 
-/** Synthetic authored palm contact phase timings and partner reaction delay, seconds. */
-const DEFAULT_PALM: NonNullable<ISocialStage["palm"]> = { approach: 0.5, hold: 0.8, withdraw: 0.4, delay: 0.15 };
+/** The seconds in which two hands or fists come together, stay and part, and the metres across them. */
+const MEETING = { approach: 0.4, hold: 0.2, withdraw: 0.3, width: 0.08 };
 
-/** Synthetic shoulder-pat lift target above the partner's left shoulder. */
-const DEFAULT_SHOULDER_PAT_AWAY: IAutoMovieMotionFrameTarget = {
-  type: "offset",
-  of: { type: "site", entity: "b", site: "shoulderLeft" },
-  transform: { position: { x: 0, y: 0.08, z: 0 }, rotation: IDENTITY },
-};
+/** Metres the helped person walks. */
+const SUPPORTED_WAY = 1.2;
 
-/** Synthetic flick-off sweep destination off the partner's left shoulder. */
-const DEFAULT_FLICK_OFF_TO: IAutoMovieMotionFrameTarget = {
-  type: "offset",
-  of: { type: "site", entity: "b", site: "shoulderLeft" },
-  transform: { position: { x: 0.08, y: 0.04, z: 0 }, rotation: IDENTITY },
-};
-
-/** Synthetic authored mutual embrace phase timings and partner reaction delay, seconds. */
-const DEFAULT_EMBRACE: NonNullable<ISocialStage["embrace"]> = { approach: 0.5, hold: 0.8, withdraw: 0.4, delay: 0.15 };
-
-/** Synthetic authored hand/fist meeting timing and contact surface width. */
-const DEFAULT_FIVE: NonNullable<ISocialStage["five"]> = {
-  approach: 0.4,
-  hold: 0.2,
-  withdraw: 0.3,
-  width: 0.08,
-};
-
-/** Synthetic authored bump meeting scheduled inside BUMP_WINDOW after STAND_1 (0.3 s). */
-const DEFAULT_BUMP: NonNullable<ISocialStage["bump"]> = {
-  approach: 1.4,
-  hold: 0.3,
-  withdraw: 0.4,
-  width: 0.08,
-};
-
-/** Synthetic authored four-person toast timing and contact surface width. */
-const DEFAULT_TOAST_OF_FOUR: NonNullable<ISocialStage["toastOfFour"]> = {
-  approach: 0.4,
-  hold: 0.2,
-  withdraw: 0.3,
-  width: 0.08,
-};
-
-/** Synthetic authored thumb wrestle timing (hold > 5 / 2.43 s), clasp width and amplitude. */
-const DEFAULT_THUMB_WRESTLE: NonNullable<ISocialStage["thumbWrestle"]> = {
-  approach: 0.4,
-  hold: 2.4,
-  withdraw: 0.3,
-  width: 0.08,
-  amplitude: 0.02,
-};
-
-/** Synthetic authored three-person supported walk timing, forward route and cast sites. */
-const DEFAULT_SUPPORT_WALK: NonNullable<ISocialStage["supportWalk"]> = {
+/** The seconds of a supported walk, its way ahead, and where each of the two helpers holds. */
+const SUPPORTED: Timing & Pick<AutoMovieMotionHumanSocial.IWalk, "route" | "sites"> = {
   approach: 0.5,
   hold: 2,
   withdraw: 0.4,
   route: {
     target: {
       type: "world",
-      transform: { position: { x: 0, y: 0, z: 1.2 }, rotation: IDENTITY },
+      transform: { position: { x: 0, y: 0, z: SUPPORTED_WAY }, rotation: IDENTITY },
     },
     steps: { lead: "left", length: 0.4, period: 0.5, swing: 0.8, lift: 0.04 },
   },

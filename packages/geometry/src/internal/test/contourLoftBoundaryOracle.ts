@@ -37,7 +37,7 @@ export namespace contourLoftBoundaryOracle {
   ): Map<string, { uses: number; orientation: number }> {
     const output: Map<string, { uses: number; orientation: number }> =
       new Map();
-    const ids: number[] = result.mesh.indices!;
+    const ids: ArrayLike<number> = result.mesh.indices!;
     for (let i: number = 0; i < ids.length; i += 3)
       for (let k: number = 0; k < 3; k++) {
         const a: number = ids[i + k],

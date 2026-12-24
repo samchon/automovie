@@ -1,0 +1,282 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
+
+import type { IMovement } from "./IMovement";
+import type { IRootCurves } from "./IRootCurves";
+import type { IRootSection } from "./IRootSection";
+import type { ITimed } from "./ITimed";
+import { bodiesOfFrame } from "./bodiesOfFrame";
+import { chainCurves } from "./chainCurves";
+import { cutCurve } from "./cutCurve";
+import { cutPieces } from "./cutPieces";
+import { fitRoot } from "./fitRoot";
+import { holdTransform } from "./holdTransform";
+import { holderLink } from "./holderLink";
+import { keptDirections } from "./keptDirections";
+import { moveCurve } from "./moveCurve";
+import { placeLink } from "./placeLink";
+import { placeStarts } from "./placeStarts";
+import { readFrameCurves } from "./readFrameCurves";
+import { readPose } from "./readPose";
+import { relativeTo } from "./relativeTo";
+import { rootOnWay } from "./rootOnWay";
+import { rootSections } from "./rootSections";
+import { stagingFinding } from "./stagingFinding";
+import { standCurve } from "./standCurve";
+
+/** The axes of the world as a frame. */
+const WORLD: IAutoMovieResolvedFrameFixed = {
+  type: "fixed",
+  body: -1,
+  link: -1,
+  site: -1,
+  transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+};
+
+/**
+ * Give the root of every body its curves over the time in which it exists.
+ *
+ * The sections are worked through in order of time, so a thing that is let go stays where
+ * its holder has left it, and one that is taken up keeps what it had then. An entry ends
+ * only where the holder changes, because its axes change there.
+ *
+ * It is asked again when joints have got other curves, because a held thing hangs on
+ * them.
+ *
+ * @param laid One entry for each body over its whole time, whose root curves are those of
+ *   its bases in the world or `null`.
+ * @param led Times in which the root curves in `laid` count although no base states them.
+ * @param below Bodies whose ways are asked without their bases, or `null` for the whole
+ *   movement of all bodies.
+ */
+export function carryRoots(
+  timed: ITimed,
+  laid: readonly IAutoMovieResolvedPieces[],
+  led: readonly IMovement.ILed[],
+  below: ReadonlySet<number> | null = null,
+): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+  const { passes, staging } = timed;
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({ passes, staging });
+  if (!starts.success) return starts;
+  const done: IAutoMovieResolvedPieces[] = [];
+
+  /** The bodies just before a second, and at the first one where they begin. */
+  const before = (second: number, bodies: readonly number[]): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+      passes, staging, pieces: done, bodies, second, side: "left",
+    });
+    if (!read.success) return read;
+    const missing: readonly IAutoMovieResolvedPose.IBody[] = starts.value.bodies.filter(
+      ({ body }) => bodies.includes(body) && !read.value.bodies.some((one) => one.body === body),
+    );
+    return { success: true, value: { bodies: [...read.value.bodies, ...missing] } };
+  };
+
+  const sections: readonly IRootSection[] = rootSections(timed, below === null).map((found): IRootSection => {
+    const isLed: boolean = led.some(
+      ({ body, interval: { start, end } }) =>
+        body === found.body && start <= found.interval.start && found.interval.end <= end,
+    );
+    return found.by === "rest" && isLed ? { ...found, by: "base" } : found;
+  });
+  for (const section of divideSections(staging, sections)) {
+    if (below !== null && !below.has(section.body)) continue;
+    const entry: IAutoMovieResolvedPieces | undefined = laid.find((one) => one.body === section.body);
+    if (entry === undefined) continue;
+    const root: IAutoMovieStagingResult<IRootCurves> = layRoot(timed, section, entry, done, before);
+    if (!root.success) return root;
+    done.push({
+      ...cutPieces(entry, section.interval),
+      holder: section.holder,
+      place: root.value.place,
+      attitude: root.value.attitude,
+    });
+  }
+  return { success: true, value: staging.bodies.flatMap((_, body) => joinEntries(done, body, laid)) };
+}
+
+function layRoot(
+  timed: ITimed,
+  { body, interval, holder, by }: IRootSection,
+  entry: IAutoMovieResolvedPieces,
+  done: readonly IAutoMovieResolvedPieces[],
+  before: (second: number, bodies: readonly number[]) => IAutoMovieStagingResult<IAutoMovieResolvedPose>,
+): IAutoMovieStagingResult<IRootCurves> {
+  const { passes, staging } = timed;
+  const { id } = staging.bodies[body]!;
+  const stand = ({ position, rotation }: IAutoMovieRigidTransform): IRootCurves => ({
+    place: standCurve("place", [position.x, position.y, position.z], interval),
+    attitude: standCurve("attitude", [rotation.x, rotation.y, rotation.z, rotation.w], interval),
+  });
+  const refuse = (kind: "unsupported" | "missing", reason: string, fix: string): IAutoMovieStagingResult<never> => ({
+    success: false,
+    value: null,
+    errors: [
+      stagingFinding({ kind, segments: ["bodies", body], value: id, expected: "A root whose place is known at every second", reason, fix }),
+    ],
+  });
+
+  if (typeof by === "number") {
+    const relation = staging.statements[by]!;
+    const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
+    for (const { moment } of timed.reads.statements[by]!.values) {
+      const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = before(
+        timed.schedule.seconds[moment]!,
+        relation.frames.flatMap(bodiesOfFrame),
+      );
+      if (!pose.success) return pose;
+      kept.push({ moment, pose: pose.value });
+    }
+    const had: IAutoMovieStagingResult<Float64Array | null> = keptDirections({
+      passes, staging, reads: timed.reads, relation: by, kept,
+    });
+    if (!had.success) return had;
+    const hold: IAutoMovieRigidTransform | null = holdTransform(staging, by, had.value);
+    const [a, b] = relation.frames;
+    if (hold === null || a?.type !== "fixed" || b?.type !== "fixed")
+      return refuse(
+        "unsupported",
+        `${id} is held at numbers that change over time, and its place is not computed from them yet.`,
+        "Hold it at fixed numbers, or let it follow a path.",
+      );
+    const { prepareCompose, inverse } = AutoMovieGeometryRigidTransform;
+    const [bearing, own, link] =
+      a.body === body && (b.body !== body || a.link >= b.link)
+        ? [prepareCompose(b.transform)(inverse(hold)), a.transform, a.link]
+        : [prepareCompose(a.transform)(hold), b.transform, b.link];
+    // No joint lies between the held link and the root, so this place never changes.
+    const within: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink({
+      passes,
+      staging,
+      body,
+      link,
+      pose: {
+        bodies: [
+          {
+            body,
+            root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            values: entry.still,
+            velocity: null,
+            rates: null,
+          },
+        ],
+      },
+    });
+    if (!within.success) return within;
+    return { success: true, value: stand(prepareCompose(bearing)(inverse(prepareCompose(within.value)(own)))) };
+  }
+
+  // Everything else is known in the world and is written in the axes of the holder.
+  const link: { readonly body: number; readonly link: number } | null =
+    holder === -1 ? { body: -1, link: -1 } : holderLink(staging, body, holder);
+  if (link === null) return refuse("unsupported", `${id} is led by a place that belongs to no link.`, "Name a link or a site of what leads it.");
+  const around: IAutoMovieStagingResult<IAutoMovieResolvedPose> = before(interval.start, [body, ...(link.body === -1 ? [] : [link.body])]);
+  if (!around.success) return around;
+  const bearer: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink({ passes, staging, pose: around.value, ...link });
+  if (!bearer.success) return bearer;
+
+  if (by === "rest") {
+    const own: IAutoMovieResolvedPose.IBody | undefined = around.value.bodies.find((one) => one.body === body);
+    // A body that a wish places at its first second stands at the origin until its pose is
+    // known. Whether one does is looked at when all poses are there.
+    const root: IAutoMovieRigidTransform = own?.root ?? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    return { success: true, value: stand(relativeTo(bearer.value, root)) };
+  }
+
+  const bearing: IAutoMovieResolvedFrameFixed = { type: "fixed", ...link, site: -1, transform: WORLD.transform };
+  if (by === "base") {
+    const { place, attitude } = entry;
+    if (place === null || attitude === null)
+      return refuse("missing", `The base of ${id} gives no place of its root.`, "State the places of its root in the base.");
+    if (link.body !== -1 && !(staging.bodies[link.body]!.fixed && link.link === 0))
+      return fitRoot({
+        timed,
+        body,
+        interval,
+        holder: bearing,
+        within: WORLD,
+        own: (second, side) => readFrameCurves(place, attitude, second, side),
+        bends: [...place.times, ...attitude.times],
+        done,
+      });
+    const back: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(bearer.value);
+    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
+      moveCurve(interval.end > interval.start ? cutCurve(curve, interval.start, interval.end) : curve, back);
+    return { success: true, value: { place: write(place), attitude: write(attitude) } };
+  }
+
+  if (by.way.frame.type !== "fixed")
+    return refuse("unsupported", `The way of ${id} leads no part of it.`, "Name a link or a site of it.");
+  const own: IAutoMovieResolvedPose.IBody | undefined = around.value.bodies.find((one) => one.body === body);
+  if (own === undefined && by.attitude === null)
+    return refuse("missing", `Nothing says how ${id} is turned on its way.`, "Give it a start, or state the attitude of the way.");
+  return rootOnWay({
+    timed,
+    body,
+    interval,
+    way: by,
+    holder: bearing,
+    bearer: bearer.value,
+    turned: relativeTo(bearer.value, own?.root ?? bearer.value).rotation,
+    done,
+  });
+}
+
+/**
+ * Divide what moves on or beside another body at the seconds at which that one is led in
+ * another way, so everything that a section reads is finished before it.
+ */
+function divideSections(staging: ITimed["staging"], sections: readonly IRootSection[]): readonly IRootSection[] {
+  const divided: IRootSection[] = [];
+  for (const section of [...sections].sort((a, b) => a.depth - b.depth)) {
+    const { interval, by } = section;
+    const sources: readonly number[] = typeof by === "object" || by === "base" ? sourcesOf(staging, section) : [];
+    const starts: readonly number[] = divided
+      .filter((one) => sources.includes(one.body))
+      .map((one) => one.interval.start)
+      .filter((second) => interval.start < second && second < interval.end);
+    const borders: readonly number[] = Array.from(new Set([interval.start, ...starts])).sort((a, b) => a - b);
+    divided.push(
+      ...borders.map((start, index): IRootSection => ({ ...section, interval: { start, end: borders[index + 1] ?? interval.end } })),
+    );
+  }
+  return divided.sort((a, b) => a.interval.start - b.interval.start || a.depth - b.depth || a.body - b.body);
+}
+
+/** Bodies that a section reads: what bears its body, and those in whose frame its way is stated. */
+function sourcesOf(staging: ITimed["staging"], { body, holder, by }: IRootSection): readonly number[] {
+  const bearer: number = holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
+  return [...(bearer === -1 ? [] : [bearer]), ...(typeof by === "object" ? bodiesOfFrame(by.way.in) : [])];
+}
+
+/** The sections of one body, with neighbours in the same axes as one entry. */
+function joinEntries(
+  done: readonly IAutoMovieResolvedPieces[],
+  body: number,
+  laid: readonly IAutoMovieResolvedPieces[],
+): readonly IAutoMovieResolvedPieces[] {
+  const groups: IAutoMovieResolvedPieces[][] = [];
+  for (const one of done.filter((entry) => entry.body === body)) {
+    const last: IAutoMovieResolvedPieces[] | undefined = groups.at(-1);
+    if (last?.[0]!.holder === one.holder) last!.push(one);
+    else groups.push([one]);
+  }
+  return groups.map((group): IAutoMovieResolvedPieces => {
+    const interval: IAutoMovieMotionInterval = { start: group[0]!.interval.start, end: group.at(-1)!.interval.end };
+    return {
+      ...cutPieces(laid.find((entry) => entry.body === body)!, interval),
+      holder: group[0]!.holder,
+      place: chainCurves(group.map((one) => one.place!)),
+      attitude: chainCurves(group.map((one) => one.attitude!)),
+    };
+  });
+}

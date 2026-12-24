@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
-/** A direction given by explicit components, with their source. */
+/**
+ * A direction given by explicit components, with their source.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandExplicitDirection {
   /** Discriminant of the explicit components. */
   type: "explicit";

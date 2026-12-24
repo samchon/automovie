@@ -18,8 +18,6 @@ import type {
   Matrix4,
   Mesh,
   Object3D,
-  OrthographicCamera,
-  PerspectiveCamera,
   Plane,
   Scene,
 } from "three";
@@ -30,6 +28,9 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { ICameraThreeRuntime } from "../../internal/camera-inspection/ICameraThreeRuntime";
 import { createInspectionProjectionKey } from "../../internal/camera-inspection/createInspectionProjectionKey";
 import { createRecordedInspectionProjectionKey } from "../../internal/camera-inspection/createRecordedInspectionProjectionKey";
+import { fitCameraAspect } from "../../internal/camera-inspection/fitCameraAspect";
+import { frameInspectionCamera } from "../../internal/camera-inspection/frameInspectionCamera";
+import { holdInspectionCamera } from "../../internal/camera-inspection/holdInspectionCamera";
 import { decodeRecordedInspectionCamera } from "../../internal/camera-inspection/decodeRecordedInspectionCamera";
 import { measureInspectionFrameEdgeSurface } from "../../internal/camera-inspection/measureInspectionFrameEdgeSurface";
 import { measureInspectionNearSurface } from "../../internal/camera-inspection/measureInspectionNearSurface";
@@ -39,7 +40,9 @@ import { observePlacedInspectionCamera } from "../../internal/camera-inspection/
 import { planInspectionStationViews } from "../../internal/camera-inspection/planInspectionStationViews";
 import { precheckCamera } from "../../internal/camera-inspection/precheckCamera";
 import { precheckFilmCamera } from "../../internal/camera-inspection/precheckFilmCamera";
+import { prepareCameraCopy } from "../../internal/camera-inspection/prepareCameraCopy";
 import { prepareInspectionCameraViewResolver } from "../../internal/camera-inspection/prepareInspectionCameraViewResolver";
+import { readCameraLens } from "../../internal/camera-inspection/readCameraLens";
 import { resolveInspectionCameraView } from "../../internal/camera-inspection/resolveInspectionCameraView";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 
@@ -55,10 +58,10 @@ export namespace AutoMovieRenderInspectionCamera {
     /** World box a fitted view frames, or null when nothing is drawn. */
     bounds: IAutoMovieRenderViewerSubjectBounds | null;
     /**
-     * The subject's delivery camera: the film view itself, and the field of
-     * view and clips the other views take.
+     * The subject's delivery camera, of any kind: the film view itself, and the
+     * lens the other views take.
      */
-    camera: PerspectiveCamera;
+    camera: Camera;
     /** The subject's own views by name, each placing a camera at a second. */
     views?: Readonly<
       Record<string, (seconds: number) => IAutoMovieRenderDrawView>
@@ -74,9 +77,64 @@ export namespace AutoMovieRenderInspectionCamera {
   /** Resolved camera and its serializable inspection camera record. */
   export interface IResolveViewResult {
     /** Resolved camera used to draw the inspection view. */
-    camera: PerspectiveCamera | OrthographicCamera;
+    camera: Camera;
     /** Serializable camera and view record for the inspection result. */
     record: IAutoMovieInspectionCamera;
+  }
+
+  /** A camera's lens: its kind, the size of its picture and its clip depths. */
+  export type ILens = IPerspectiveLens | IOrthographicLens;
+
+  /** A lens whose picture widens with depth. */
+  export interface IPerspectiveLens {
+    /** Discriminator of a perspective lens. */
+    type: "perspective";
+    /** Vertical angle of the picture, degrees. */
+    fovDeg: number;
+    /** Depth of the near plane, metres. */
+    near: number;
+    /** Depth of the far plane, metres; infinite without one. */
+    far: number;
+  }
+
+  /** A lens whose picture has one size at every depth. */
+  export interface IOrthographicLens {
+    /** Discriminator of an orthographic lens. */
+    type: "orthographic";
+    /** Height of the picture, metres. */
+    height: number;
+    /** Depth of the near plane, metres; negative behind the eye. */
+    near: number;
+    /** Depth of the far plane, metres; infinite without one. */
+    far: number;
+  }
+
+  /**
+   * Read any camera's lens, from its projection matrix when the camera states
+   * none itself.
+   */
+  export function readLens(camera: Camera): ILens {
+    return readCameraLens(camera);
+  }
+
+  /**
+   * Give a perspective or orthographic camera a picture's aspect. A perspective
+   * camera keeps its angle and shift, an orthographic one its height; any other
+   * camera stays.
+   *
+   * @returns Whether the projection changed.
+   */
+  export function fitAspect(camera: Camera, aspect: number): boolean {
+    return fitCameraAspect(camera, aspect);
+  }
+
+  /**
+   * Create a camera that stands in for another one, so a picture can have its
+   * own aspect without a change to the camera of a scene. Each call brings the
+   * same object to the source's present place, lens and the given aspect.
+   */
+  export function createCopy(): (source: Camera, aspect: number) => Camera {
+    return prepareCameraCopy();
   }
   /** Named public input and result contracts for near-clip measurement. */
   /** The delivery camera and a required subject's admitted meshes. */
@@ -189,15 +247,22 @@ export namespace AutoMovieRenderInspectionCamera {
     /**
      * Source-authored limit on near non-subject surfaces, which makes the
      * frame's `camera-near-surface` check required and a breach an error.
-     * Absent, the check runs at 1 m and half the frame as a warning.
+     * Absent, the frame has no such check, and `measureNearSurface` still
+     * measures it on request.
      */
     nearSurface?: INearSurfaceLimit;
   }
 
-  /** A limit on how much of a frame near non-subject surfaces may cover. */
-  export interface INearSurfaceLimit {
-    /** Depth along the view axis below which a surface is near, metres. */
-    readonly distance: number;
+  /**
+   * A limit on how much of a frame near non-subject surfaces may cover, with
+   * near stated in metres or by the distance of the subject.
+   */
+  export type INearSurfaceLimit =
+    | INearSurfaceDistanceLimit
+    | INearSurfaceRelativeLimit;
+
+  /** The coverage every near-surface limit states. */
+  export interface INearSurfaceCoverageLimit {
     /**
      * Largest fraction of the frame near surfaces may cover, in [0, 1].
      *
@@ -205,6 +270,22 @@ export namespace AutoMovieRenderInspectionCamera {
      * @maximum 1
      */
     readonly maxCoverage: number;
+  }
+
+  /** A near-surface limit at a depth in metres. */
+  export interface INearSurfaceDistanceLimit extends INearSurfaceCoverageLimit {
+    /** Depth along the view axis below which a surface is near, metres. */
+    readonly distance: number;
+  }
+
+  /** A near-surface limit that fits a ring and a building alike. */
+  export interface INearSurfaceRelativeLimit extends INearSurfaceCoverageLimit {
+    /**
+     * Part of the depth of the nearest required subject below which a surface
+     * is near, above zero. The depth is that of the nearest corner of the
+     * subject's box that lies in front of the camera.
+     */
+    readonly subjectDistanceRatio: number;
   }
 
   /** A delivered frame and what its near-surface measure leaves out. */
@@ -304,7 +385,11 @@ export namespace AutoMovieRenderInspectionCamera {
 
   /** Cadence and triangle budget of a CPU-only visibility pre-check. */
   export interface IPrecheckOptions {
-    /** Samples per film second, with at least one at each shot's start. */
+    /**
+     * Samples per film second, with at least one at each shot's start. Absent,
+     * `precheckFilm` samples every frame of the film, so nothing passes between
+     * two samples unseen, and `precheck` samples 24 a second.
+     */
     rate?: number;
 
     /** Optional largest number of triangles admitted per required-subject check. */
@@ -389,7 +474,14 @@ export namespace AutoMovieRenderInspectionCamera {
     intended: IPrecheckIntended[];
   }
 
-  /** Sample authored shots for sparse visibility and framing, without WebGL. */
+  /**
+   * Sample authored shots for sparse visibility and framing, without WebGL.
+   *
+   * A target hidden beyond its `maxOcclusionRatio` is an error. A target
+   * without that limit is an error only where every witness is blocked; the
+   * smaller shares stand in the observations. Adjacent samples of one finding
+   * are one entry with its `span`.
+   */
   export function precheck(
     props: IPrecheckOptions & { shots: readonly IPrecheckShot[] },
   ): Promise<IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>> {
@@ -414,9 +506,9 @@ export namespace AutoMovieRenderInspectionCamera {
    * Check active source camera requirements on the delivery camera.
    *
    * Viewer budgets can defer checks. Capture and delivery also audit authored
-   * pixel coverage. A side cut is a warning. Near-surface coverage defaults to
-   * half the frame at 1 metre as a warning. An authored limit makes it required.
-   * Unreadable meshes make that coverage unsupported.
+   * pixel coverage. A side cut is a warning. Near-surface coverage is checked
+   * only against an authored limit. Unreadable meshes make that coverage
+   * unsupported.
    *
    * @param props The placed sample and the requirements active at its time.
    * @returns Findings and one coverage row per check and requirement.
@@ -587,11 +679,68 @@ export namespace AutoMovieRenderInspectionCamera {
     return prepareInspectionCameraViewResolver();
   }
 
-  /** Stations resolved against the staged obstacles of one space. */
+  /** A drawn camera to keep as a fixed view. */
+  export interface IHoldProps {
+    /** The record of the drawn camera. */
+    record: IAutoMovieInspectionCamera;
+    /**
+     * World box of what is drawn, for a camera that was not aimed at anything,
+     * such as the film's; null keeps the record's own target.
+     */
+    bounds: IAutoMovieRenderViewerSubjectBounds | null;
+    /** The delivery camera's clips, which a fixed view takes by itself. */
+    delivery: Pick<IAutoMovieInspectionCamera, "near" | "far">;
+  }
+
+  /** A drawn camera and the box it is to frame. */
+  export interface IFrameProps {
+    /** The record of the drawn camera. */
+    record: IAutoMovieInspectionCamera;
+    /** World box to frame, metres. */
+    bounds: IAutoMovieRenderViewerSubjectBounds;
+    /**
+     * Boxes of what a single point belongs to, nearest owner first. A box
+     * without size takes the size of the first that has one.
+     */
+    sizes: readonly IAutoMovieRenderViewerSubjectBounds[];
+    /** Picture width, pixels. */
+    width: number;
+    /** Picture height, pixels. */
+    height: number;
+    /** The delivery camera's clips, which a fixed view takes by itself. */
+    delivery: Pick<IAutoMovieInspectionCamera, "near" | "far">;
+  }
+
+  /**
+   * Write a drawn camera as the fixed view that draws the same picture.
+   *
+   * The target of a camera that was not aimed lies on its line of sight at the
+   * depth of what is drawn.
+   */
+  export function hold(props: IHoldProps): string {
+    return holdInspectionCamera(props);
+  }
+
+  /**
+   * Write the fixed view that frames a box from the drawn camera's direction.
+   *
+   * The box's outermost corner touches the picture's edge. When
+   * neither the box nor any of `sizes` has a size, the camera turns to it.
+   *
+   * @returns The view text, or null when such a camera already stands there.
+   */
+  export function frame(props: IFrameProps): string | null {
+    return frameInspectionCamera(props);
+  }
+
+  /**
+   * Views of one space: its stations, or any chosen views under names of their
+   * own.
+   */
   export interface IStationGroup {
     readonly building: string;
     readonly space: string;
-    readonly stations: readonly IAutoMovieSpaceObservationStation[];
+    readonly stations: readonly Pick<IAutoMovieSpaceObservationStation, "id" | "pose">[];
   }
 
   /**

@@ -15,6 +15,11 @@ export interface IContactModes {
   referenceSpeed: number;
 
   /**
+   * Impulse in newton seconds mixed at unit amplitude.
+   */
+  referenceImpulse: number;
+
+  /**
    * Lowest synthesized mode frequency in Hz.
    */
   audibleHz: number;
@@ -40,9 +45,9 @@ export interface IContactModes {
   beamGains: readonly number[];
 
   /**
-   * Synthesis row of each acoustic class.
+   * Synthesis row of each named acoustic class.
    */
   materials: Readonly<
-    Record<AutoMovieAcousticMaterial, ContactModeMaterial>
+    Record<Extract<AutoMovieAcousticMaterial, string>, ContactModeMaterial>
   >;
 }

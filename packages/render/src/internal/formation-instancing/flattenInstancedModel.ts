@@ -72,20 +72,20 @@ export function flattenInstancedModel(
       built.object,
     );
     // Generated assemblies mix mapped hulls with unmapped primitives. Pad
-    // only owned, untextured standard surfaces whose shaders ignore UVs.
+    // only owned standard surfaces with no texture that reads the set.
     // Borrowed objects and custom materials retain the strict layout check.
-    if (
-      model.origin === "generated" &&
-      parts.some((part) => part.geometry.hasAttribute("uv"))
-    )
-      for (const { geometry, material } of parts)
-        if (!geometry.hasAttribute("uv") && geometry.hasAttribute("position") &&
-          !Array.isArray(material) && isMeshStandardMaterial(material) &&
-          !Object.hasOwn(material, "onBeforeCompile") &&
-          !Object.values(material).some((value) => value instanceof THREE.Texture))
-          geometry.setAttribute("uv", new THREE.BufferAttribute(
-            new Float32Array(2 * geometry.getAttribute("position").count), 2,
-          ));
+    if (model.origin === "generated")
+      for (const [channel, name] of ["uv", "uv1", "uv2", "uv3"].entries()) {
+        if (!parts.some((part) => part.geometry.hasAttribute(name))) continue;
+        for (const { geometry, material } of parts)
+          if (!geometry.hasAttribute(name) && geometry.hasAttribute("position") &&
+            !Array.isArray(material) && isMeshStandardMaterial(material) &&
+            !Object.hasOwn(material, "onBeforeCompile") &&
+            !Object.values(material).some((value) => value instanceof THREE.Texture && value.channel === channel))
+            geometry.setAttribute(name, new THREE.BufferAttribute(
+              new Float32Array(2 * geometry.getAttribute("position").count), 2,
+            ));
+      }
     const flattened: ReturnType<typeof flattenRigidParts> = flattenRigidParts(
       parts,
       owner,

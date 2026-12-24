@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
 
@@ -17,8 +18,8 @@ export namespace AutoMovieArchetypeTransitionRack {
    * allows where the race racks by the saddle. The bar's height is authored so
    * the saddle rests on it with both wheels on the ground.
    *
-   * @param params Scene identity and dimensions within their bands.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The bay's authored sizes and mass.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
   export function create(
@@ -31,26 +32,40 @@ export namespace AutoMovieArchetypeTransitionRack {
     return createTransitionRackArchetype(params, seed);
   }
 
-  /* The transition rack's dimensions and bar contact. */
   /**
    * The affordance id `bar`: the bar's top, `height` above the ground at the
    * bay's middle, where a racked bicycle's saddle nose rests. Its frame is
    * unrotated, `+Y` up, and the surface runs the bay's `length` along `X` and
-   * the bar's diameter (`BAR`) along `Z`.
+   * the bar's diameter along `Z`.
    */
   export type Affordance = "bar";
 
-  /** The bay's length, the bar top's height and the frame's mass. */
-  export type Dimension = "length" | "height" | "mass";
-
-  /** Scene identity and dimensions fixed within their bands. */
+  /**
+   * The dimensions, metres unless stated:
+   *
+   * - `length`: the bay's.
+   * - `height`: the bar's top above the ground.
+   * - `barDiameter`: the bar's outside.
+   * - `legDiameter`: a leg's outside; the bar's when absent.
+   * - `spread`: how far fore and aft of the bar each leg's line meets the ground.
+   * - `mass`: the whole frame's, kilograms.
+   */
+  export type Dimension =
+    | "length"
+    | "height"
+    | "barDiameter"
+    | "legDiameter"
+    | "spread"
+    | "mass";
+  /** The parameters: the bay as its author measured it; none is drawn. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
-    mass: number;
     length: number;
     height: number;
     barDiameter: number;
-    /** Scene subject id. */
+    mass: number;
+
+    /** The model's id, unique in a scene; `transitionRack` when absent. */
     id?: string;
   }
 
@@ -58,6 +73,7 @@ export namespace AutoMovieArchetypeTransitionRack {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = TRANSITION_RACK_UNITS;
-
-  /** Staged bands. */
+  /** What a dimension is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    TRANSITION_RACK_REFERENCE;
 }

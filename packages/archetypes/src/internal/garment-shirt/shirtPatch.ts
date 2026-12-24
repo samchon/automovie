@@ -1,0 +1,72 @@
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { shirtArmhole } from "./shirtArmhole";
+import { shirtNeck } from "./shirtNeck";
+import { shirtPocket } from "./shirtPocket";
+
+/**
+ * The chest pocket, a patch sewn to the left front by its sides and its bottom.
+ * It is drawn in the chart of that front, so both read the same corners.
+ */
+export function shirtPatch(params: Shirt.IParams): IGarmentPart {
+  const { depth, left } = params;
+  const { seam, hem } = params.allowance;
+  return {
+    pieces: [
+      {
+        id: "breastPocket",
+        grain: { x: 0, y: 1 },
+        placement: {
+          translation: {
+            x: GARMENT_STAND.middle,
+            y: { at: 0, plus: { hemLevel: 1 } },
+            z: GARMENT_STAND.lapel,
+          },
+          around: "trunk",
+          layer: 1,
+        },
+        points: [
+          ...shirtNeck(params, left.shoulder, "front").points,
+          ...shirtArmhole({ side: "left", face: "front", depth }),
+          ...shirtPocket(depth),
+        ],
+        runs: [
+          { id: "inner", from: "pocketInner", allowance: seam },
+          { id: "bottom", from: "pocketInnerLow", allowance: seam },
+          { id: "outer", from: "pocketOuterLow", allowance: seam },
+          { id: "mouth", from: "pocketOuter", allowance: hem, opening: "breastPocket.mouth" },
+        ],
+      },
+    ],
+    overlays: [
+      {
+        id: "breastPocket",
+        runs: ["inner", "bottom", "outer"].map((edge) => ({
+          panel: "breastPocket",
+          edge,
+          from: 0,
+          to: 1,
+        })),
+        onto: {
+          piece: "left.front",
+          points: ["pocketInner", "pocketInnerLow", "pocketOuterLow", "pocketOuter"],
+        },
+      },
+    ],
+    // The mouth is turned twice, and the sewn edges once.
+    finishes: [{ opening: "breastPocket", plies: 2 }, { opening: "breastPocket.mouth", plies: 3 }],
+    sites: [
+      {
+        type: "socket",
+        id: "pocketOpeningLeft",
+        depth: depth / 2,
+        at: {
+          type: "line",
+          piece: "left.front",
+          points: ["pocketOuter", "pocketInner"],
+        },
+      },
+    ],
+  };
+}

@@ -9,6 +9,7 @@ describe("AutoMovieMotionHumanDominance", () => {
     assert.equal(AutoMovieMotionHumanDominance.hand(left), "left");
     assert.equal(AutoMovieMotionHumanDominance.foot(left), "left");
     assert.equal(AutoMovieMotionHumanDominance.hand(left, "right"), "right");
+    assert.equal(AutoMovieMotionHumanDominance.foot(left, "right"), "right");
   });
 
   test("reads a partner's dominance through the partner's reader", () => {
@@ -17,16 +18,7 @@ describe("AutoMovieMotionHumanDominance", () => {
     const partner = { dominance: { hand: "left", foot: "right" } } as const;
     assert.equal(AutoMovieMotionHumanDominance.hand(partner), "left");
     assert.equal(AutoMovieMotionHumanDominance.foot(partner), "right");
-  });
-
-  test("returns the contralateral side and restores the original when applied twice", () => {
-    for (const [side, opposite] of [
-      ["left", "right"],
-      ["right", "left"],
-    ] as const) {
-      assert.equal(AutoMovieMotionHumanDominance.other(side), opposite);
-      assert.equal(AutoMovieMotionHumanDominance.other(opposite), side);
-      assert.equal(AutoMovieMotionHumanDominance.other(side), AutoMovieMotionHumanDominance.other(side));
-    }
+    // A left hand with a right foot: neither is read for the other.
+    assert.deepEqual(AutoMovieMotionHumanDominance.of(partner), { hand: "left", foot: "right" });
   });
 });

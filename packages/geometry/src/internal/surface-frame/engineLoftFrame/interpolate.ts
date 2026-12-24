@@ -1,4 +1,3 @@
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
 import { apply } from "./apply";
@@ -9,6 +8,7 @@ import { matrix } from "./matrix";
 import { multiply } from "./multiply";
 import { sameDirection } from "./sameDirection";
 import { transpose } from "./transpose";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 /** Interpolate the frame between two layers at `t` in `[0, 1]`. */
 export function interpolate(

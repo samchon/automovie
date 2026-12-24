@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
-/** Weightless drift between a push-off and a catch on the enclosing clock. */
+/**
+ * Weightless drift between a push-off and a catch on the enclosing clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartCoast<
   Instant extends string = string,
 > {

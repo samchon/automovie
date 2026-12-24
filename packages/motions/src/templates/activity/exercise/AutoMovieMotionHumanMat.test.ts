@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanPlay,
   IAutoMoviePerformanceReader,
@@ -9,16 +8,14 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMat } from "./AutoMovieMotionHumanMat";
 import { AutoMovieMotionHumanWorkout } from "./AutoMovieMotionHumanWorkout";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanMat.test.ts",
-  line: 27, column: 19,
-};
+const location = here();
 
 function prepareExercise(
   play: IAutoMovieMotionHumanPlay,

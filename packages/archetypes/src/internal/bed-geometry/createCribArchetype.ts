@@ -8,27 +8,12 @@ import type {
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
+import { BED_BUILD } from "./BED_BUILD";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { drawBed } from "./drawBed";
 
 type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dimension>;
-
-const FRAME: string = "#c9cdd2";
-
-/**
- * A slat's diameter, a rail's diameter, a corner post's side and the support
- * panel's thickness, estimates, metres.
- */
-const SLAT: number = 0.02;
-const BAR: number = 0.03;
-const POST: number = 0.05;
-const DECK: number = 0.02;
-
-/**
- * The widest clear gap between slats, metres: 16 CFR 1508.4(a), 2 3/8 in (6
- * cm).
- */
-const GAP: number = 0.06;
 
 /** Each side's tag, rail, sign and the edges of the support and frame that meet. */
 const SIDES = [
@@ -47,6 +32,11 @@ export function createCribArchetype(
   AutoMovieArchetypeCrib.Affordance,
   AutoMovieArchetypeBed.Dimension
 > {
+  const build: AutoMovieArchetypeBed.ICribBuild = {
+    ...BED_BUILD.crib,
+    ...params.build,
+  };
+  const { bar: BAR, post: POST, deck: DECK } = build;
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;
@@ -62,6 +52,7 @@ export function createCribArchetype(
   const z = { operator: "+", left: far, right: BAR / 2 } as const;
   const top = { operator: "-", left: height, right: BAR / 2 } as const;
   const slat = { operator: "-", left: rail, right: BAR } as const;
+  const pitch: number = build.slatGap + build.slat;
   return {
     type: "model",
     location: params.location,
@@ -72,23 +63,25 @@ export function createCribArchetype(
       {
         id: "support",
         shape: { type: "box", width, height: DECK, depth: length },
-        color: FRAME,
+        color: build.frameColor,
       },
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#e7e3da",
-        density: 0.3,
+        color: build.mattressColor,
+        density: build.mattressDensity,
       },
       ...BED_CORNERS.map(
         ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
-          color: FRAME,
+          color: build.frameColor,
         }),
       ),
       ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
         declareBar(
+          BAR,
+          build.frameColor,
           `rail-${side}`,
           {
             x: { operator: "*", left: sign, right: x },
@@ -104,14 +97,16 @@ export function createCribArchetype(
         {
           id: `base-side-${tag}`,
           shape: { type: "box", width: BAR, height: DECK, depth: length },
-          color: FRAME,
+          color: build.frameColor,
         },
         {
           id: `base-end-${tag}`,
           shape: { type: "box", width, height: DECK, depth: BAR },
-          color: FRAME,
+          color: build.frameColor,
         },
         declareBar(
+          BAR,
+          build.frameColor,
           `rail-end-${tag}`,
           {
             x: west,
@@ -124,14 +119,14 @@ export function createCribArchetype(
             z: { operator: "*", left: sign, right: z },
           },
         ),
-        declareSlat(`slat-side-${tag}`, slat),
-        declareSlat(`slat-end-${tag}`, slat),
+        declareSlat(build.slat, build.frameColor, `slat-side-${tag}`, slat),
+        declareSlat(build.slat, build.frameColor, `slat-end-${tag}`, slat),
       ]),
     ],
     repeats: SIDES.flatMap(
       ([tag]): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension>[] => [
-        declareSlatRow(`slat-side-${tag}`, `base-side-${tag}`, "z", length),
-        declareSlatRow(`slat-end-${tag}`, `base-end-${tag}`, "x", width),
+        declareSlatRow(pitch, `slat-side-${tag}`, `base-side-${tag}`, "z", length),
+        declareSlatRow(pitch, `slat-end-${tag}`, `base-end-${tag}`, "x", width),
       ],
     ),
     connections: [
@@ -205,6 +200,18 @@ export function createCribArchetype(
         width,
         depth: length,
       },
+      ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
+        parts: {
+          frontLeftLift: "base-side-a",
+          frontRightLift: "base-side-b",
+          rearLeftLift: "base-side-a",
+          rearRightLift: "base-side-b",
+        },
+        along: "z",
+        x: BAR / 2,
+        z: build.gripInset,
+        aperture: DECK,
+      }),
     ],
     physics: { mass, material: "composite", acoustic: "soft" },
   };
@@ -212,6 +219,8 @@ export function createCribArchetype(
 
 /** A top rail between two points of the model's frame. */
 function declareBar(
+  diameter: number,
+  color: string,
   id: string,
   from: { x: Value; y: Value; z: Value },
   to: { x: Value; y: Value; z: Value },
@@ -220,25 +229,30 @@ function declareBar(
     id,
     shape: {
       type: "strut",
-      radius: BAR / 2,
+      radius: diameter / 2,
       from: { part: null, offset: from },
       to: { part: null, offset: to },
     },
-    color: FRAME,
+    color,
   };
 }
 
 /** An upright slat on its copy's frame, as high as the top rail's underside. */
-function declareSlat(id: string, rise: Value): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
+function declareSlat(
+  diameter: number,
+  color: string,
+  id: string,
+  rise: Value,
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
   return {
     id,
     shape: {
       type: "strut",
-      radius: SLAT / 2,
+      radius: diameter / 2,
       from: { part: null },
       to: { part: null, offset: { y: rise } },
     },
-    color: FRAME,
+    color,
   };
 }
 
@@ -247,6 +261,7 @@ function declareSlat(id: string, rise: Value): IAutoMovieModelDeclaration.INode<
  * at each end. Their count is the fewest whose clear gaps stay within the limit.
  */
 function declareSlatRow(
+  pitch: number,
   id: string,
   base: string,
   along: "x" | "z",
@@ -263,7 +278,7 @@ function declareSlatRow(
       space: "around",
     },
     spacing: {
-      most: GAP + SLAT,
+      most: pitch,
     },
     first: 1,
   };

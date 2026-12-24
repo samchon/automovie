@@ -12,7 +12,7 @@ describe("solve3", () => {
     assert.strictEqual(solve3([1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 2, 3]), null);
   });
 
-  test("refuses a determinant below 1e-14 of the column lengths' product", () => {
+  test("refuses a determinant that rounding leaves of zero", () => {
     assert.strictEqual(solve3([1, 0, 0], [0, 1, 0], [1, 0, 1e-15], [1, 1, 1]), null);
     assert.notStrictEqual(solve3([1, 0, 0], [0, 1, 0], [1, 0, 1e-13], [1, 1, 1]), null);
   });

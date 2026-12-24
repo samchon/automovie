@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanInstrumentPassage,
-  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPhases,
@@ -22,8 +21,13 @@ import type {
 } from "@automovie/interface";
 
 import { reachLength } from "../../../internal/play/reachLength";
+import { AutoMovieMotionHumanContact } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContact";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** One-hand acquisition, placement and use of named prop sites. */
 export namespace AutoMovieMotionHumanHandling {
@@ -37,7 +41,7 @@ export namespace AutoMovieMotionHumanHandling {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy,
       },
@@ -45,30 +49,20 @@ export namespace AutoMovieMotionHumanHandling {
     };
   }
 
-  /** A walk can carry the prop once it has cleared its initial support. */
+  /**
+   * Any action may take over before the hand has closed, and again with the prop in the hand
+   * once it has cleared its support. A prop that stays with its carrier need not clear it.
+   */
   export function pickUpCuts(carrier = false): IAutoMovieMotionHumanPreparedCuts {
-    const lifted: IAutoMovieMotionHumanInterruptRow = {
-      window: { start: "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"],
-    };
-    const held: IAutoMovieMotionHumanInterruptRow = {
-      ...lifted, window: { start: "gripClosed", end: 1 },
-    };
-    return {
-      stand: [
-        { window: { start: 0, end: "gripClosed" }, kind: "inertialize", entry: 0 },
-        carrier ? held : lifted,
-      ],
-      ...(carrier ? { takeFromCarrier: [held] } : {}),
-      walk: [lifted],
-    };
+    return { any: [
+      { window: { start: 0, end: "gripClosed" }, kind: "inertialize", entry: 0 },
+      { window: { start: carrier ? "gripClosed" : "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] },
+    ] };
   }
 
-  /** The hand must finish opening before walking away. */
+  /** Any action may take over once the hand has let go. */
   export function putDownCuts(): IAutoMovieMotionHumanPreparedCuts {
-    const released: IAutoMovieMotionHumanInterruptRow = {
-      window: { start: "release", end: 1 }, kind: "inertialize", entry: 0,
-    };
-    return { stand: [released], walk: [released] };
+    return { any: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 }] };
   }
 
   export type IPickUp = IAutoMovieMotionHumanPickUp.IParams & {
@@ -119,6 +113,15 @@ export namespace AutoMovieMotionHumanHandling {
       target: { type: "grip", target, side },
     };
     const liftAimed: IAutoMovieMotionHumanPhasesAimed = { type: "aimed", reach: lift, target: 0 };
+    const clear: IAutoMovieMotionFrameTarget = {
+      type: "offset", of: target, axes: "world",
+      transform: { position: { x: 0, y: lift, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const carried: IAutoMovieMotionFrameTarget = carry ?? { type: "place", name: "carry", side };
+    // The lifted prop's own way from over its support, wherever the hand came from.
+    const carryAimed: IAutoMovieMotionHumanPhasesAimed = {
+      type: "aimed", reach: { type: "frames", from: clear, to: carried }, target: 0,
+    };
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
       { name: "reach", length: reachLength(props.reach, reach), event: false },
     ];
@@ -128,42 +131,39 @@ export namespace AutoMovieMotionHumanHandling {
       phases.push(
         { name: "gripClosed", length: gripClosed, still: true },
         { name: "liftOff", length: reachLength(props.liftOff, liftAimed) },
-        { name: "lifted", length: reachLength(props.lifted, reach) },
+        { name: "lifted", length: reachLength(props.lifted, carryAimed) },
         { name: "upright", length: 0 },
       );
-    return action(carrier ? "takeFromCarrier" : "pickUp", { phases }, [{
-      type: "gripOn",
-      props: {
-        target, side, time: "gripClosed", take: true,
-        ...(along === undefined ? {} : { along }),
-        ...(use === undefined ? {} : { use }),
-        ...(lift === 0 ? {} : {
-          stages: [
-            {
-              type: "goal", start: "lifted",
-              goal: {
-                effector: { type: "held", prop },
-                target: {
-                  type: "offset", of: { type: "root", entity: prop }, axes: "world",
-                  transform: {
-                    position: { x: 0, y: lift, z: 0 },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
+    return action(carrier ? "takeFromCarrier" : "pickUp", { phases }, [AutoMovieMotionHumanGrip.on({
+      target, side, time: "gripClosed", take: true,
+      ...(along === undefined ? {} : { along }),
+      ...(use === undefined ? {} : { use }),
+      ...(lift === 0 ? {} : {
+        stages: [
+          {
+            type: "goal", start: "lifted",
+            goal: {
+              effector: { type: "held", prop },
+              target: {
+                type: "offset", of: { type: "root", entity: prop }, axes: "world",
+                transform: {
+                  position: { x: 0, y: lift, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
                 },
-                align: "frame", track: "frozen",
               },
+              align: "frame", track: "frozen",
             },
-            {
-              type: "goal", start: "upright",
-              goal: {
-                effector: { type: "held", prop, site: handle },
-                target: carry ?? { type: "place", name: "carry", side },
-              },
+          },
+          {
+            type: "goal", start: "upright",
+            goal: {
+              effector: { type: "held", prop, site: handle },
+              target: carried,
             },
-          ],
-        }),
-      },
-    }], { family: "pickUp", decisive: "gripClosed", interrupts: pickUpCuts(carrier) });
+          },
+        ],
+      }),
+    })], { family: "pickUp", decisive: "gripClosed", interrupts: pickUpCuts(carrier) });
   }
 
   export type IPutDown = IAutoMovieMotionHumanPutDown.IParams & {
@@ -232,11 +232,6 @@ export namespace AutoMovieMotionHumanHandling {
     });
   }
 
-  /** A chain-ready placement with the same clock as a standalone placement. */
-  export function putDownPlaying(props: IPutDown): IAutoMovieMotionHumanPlay {
-    return putDown(props);
-  }
-
   interface IStop {
     name: string;
     at: IAutoMovieMotionFrameTarget;
@@ -302,6 +297,10 @@ export namespace AutoMovieMotionHumanHandling {
     const entry: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed", reach: { type: "frames", from: held, to: stops[0]?.at ?? at }, target: 0,
     };
+    // The hand goes back to where it held the prop, past every stop.
+    const back: IAutoMovieMotionHumanPhasesAimed = {
+      type: "aimed", reach: { type: "frames", from: at, to: held }, target: 0,
+    };
     return action("putDown", {
       phases: [
         { name: "carry", length: reachLength(carry, entry), event: false },
@@ -312,15 +311,18 @@ export namespace AutoMovieMotionHumanHandling {
           }),
         })),
         { name: "placed", length: releaseSeconds, fixed: true },
-        { name: "release", length: reachLength(release, entry) },
+        { name: "release", length: reachLength(release, back) },
       ],
-    }, [{
-      type: "custodyPlace",
-      props: { ...placement, start: "start", time: "placed", end: "end" },
-    }], { family: "putDown", decisive: "placed", interrupts: putDownCuts() });
+    }, [AutoMovieMotionHumanCustody.place({ ...placement, start: "start", time: "placed", end: "end" })], { family: "putDown", decisive: "placed", interrupts: putDownCuts() });
   }
 
-  /** Carry the lip above the receiving mouth and tilt it there through the flow interval. */
+  /**
+   * Carry the lip above the receiving mouth and tilt it there through the flow interval.
+   *
+   * @todo Waits for liquid that passes from one vessel to the other. Then `sourceMl`,
+   *   `targetMl`, `capacityMl` and `transferMl` decide the tilt at which it runs and the end
+   *   of the flow, and an overflow is refused. Until then the four volumes move nothing.
+   */
   export function pour(props: IAutoMovieMotionHumanPour.IParams & { hand: AutoMovieHumanSide }): IAutoMovieMotionHumanPlay {
     const { source, target, hand: side, tilt, gap, timing } = props;
     const mouth: IAutoMovieMotionFrameTargetSite = { type: "site", entity: target, site: "mouth" };
@@ -339,22 +341,19 @@ export namespace AutoMovieMotionHumanHandling {
       { name: "flowEnd", length: timing.right },
       { name: "retreatStart", length: timing.retreat },
     ] }, [
-      {
-        type: "reachArm",
-        props: {
-          side,
-          stages: [
-            { type: "goal", goal: upright, start: "tipStart" },
-            {
-              type: "goal", goal: { ...upright, target: { ...above, pitch: tilt } },
-              start: "flowStart", end: "flowEnd",
-            },
-            { type: "goal", goal: upright, start: "retreatStart" },
-          ],
-          back: "end",
-        },
-      },
-      { type: "custodyCarry", props: { prop: source, sides: [side], start: "start", end: "end" } },
+      AutoMovieMotionHumanReach.arm({
+        side,
+        stages: [
+          { type: "goal", goal: upright, start: "tipStart" },
+          {
+            type: "goal", goal: { ...upright, target: { ...above, pitch: tilt } },
+            start: "flowStart", end: "flowEnd",
+          },
+          { type: "goal", goal: upright, start: "retreatStart" },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanCustody.prepareCarry({ prop: source, sides: [side], start: "start", end: "end" }),
     ], { decisive: "flowStart" });
   }
 
@@ -378,9 +377,7 @@ export namespace AutoMovieMotionHumanHandling {
         length: reachLength(duration, aimed),
       }],
       names: { end: "drawn" },
-    }, [{
-      type: "withdraw", props: { ...withdraw, start: "start", end: "end" },
-    }], { decisive: "drawn" });
+    }, [AutoMovieMotionHumanCustody.withdraw({ ...withdraw, start: "start", end: "end" })], { decisive: "drawn" });
   }
 
   /** Bring one or both held sites to their marks together and hold them there. */
@@ -400,12 +397,9 @@ export namespace AutoMovieMotionHumanHandling {
         reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target, effector },
       };
       travel.push(reachLength(approach, aimed));
-      work.push({
-        type: "reachArm",
-        props: {
-          side, stages: [{ type: "goal", goal: { effector, target, align: align ?? "frame" }, start: "brought" }],
-        },
-      }, { type: "custodyCarry", props: { prop, sides: [side], start: "start", end: "end" } });
+      work.push(AutoMovieMotionHumanReach.arm({
+        side, stages: [{ type: "goal", goal: { effector, target, align: align ?? "frame" }, start: "brought" }],
+      }), AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" }));
     }
     return action("bring", { phases: [
       { name: "bring", length: typeof approach === "number" ? approach : { type: "longest", of: travel }, event: false },
@@ -421,23 +415,20 @@ export namespace AutoMovieMotionHumanHandling {
     const voice = AutoMovieMotionHumanHand.voice({ ...passage, start: "start", time: "play", end: "end" });
     const work: IAutoMovieMotionHumanOperand[] = [];
     if (support !== undefined)
-      work.push({
-        type: "contact",
-        props: {
-          part: support.type === "lap" ? (support.side === "left" ? "leftUpperLeg" : "rightUpperLeg") : "chest",
-          kind: "bear",
-          support: support.type === "lap"
-            ? { kind: "prop", subject: passage.instrument.prop, point: support.site }
-            : { kind: "prop", subject: support.strap, point: support.shoulder },
-          start: "start", end: "end",
-        },
-      });
+      work.push(AutoMovieMotionHumanContact.hold<string>({
+        part: support.type === "lap" ? (support.side === "left" ? "leftUpperLeg" : "rightUpperLeg") : "chest",
+        kind: "bear",
+        support: support.type === "lap"
+          ? { kind: "prop", subject: passage.instrument.prop, point: support.site }
+          : { kind: "prop", subject: support.strap, point: support.shoulder },
+        start: "start", end: "end",
+      }));
     if (pedal !== undefined) work.push(AutoMovieMotionHumanFoot.pedal(pedal));
     return {
       name: "play",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [
           { type: "input", name: "score", operation: "voice", over: ["base"] },
           { type: "inputs", name: "accompaniment", over: ["base"] },

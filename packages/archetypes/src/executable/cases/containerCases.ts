@@ -43,8 +43,8 @@ function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
 /** The facts that make each container right beyond what every model keeps. */
 export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-box-over-lifting-limit": {
-    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 51, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 25.5 }, 3),
-    refused: true,
+    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 51, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 25.5, rating: AutoMovieArchetypeBox.LOAD }, 3),
+    refused: "The contents stay within the carton's rating.",
   },
   "container-box-two-hand-grips": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 55, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 10 }, 3),
@@ -198,6 +198,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
             line: 204,
             column: 7,
           },
+          open: false,
           model: "classic",
           ...ACCESSORY_INPUTS.umbrella,
         },
@@ -281,6 +282,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
             line: 280,
             column: 7,
           },
+          open: false,
           model: "exec",
           ...ACCESSORY_INPUTS.umbrella,
         },
@@ -339,7 +341,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-box-negative-load": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 305, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: -1 }, 3),
-    refused: true,
+    refused: "Value outside A carton holds nothing or something.",
   },
   "container-cup": {
     create: () =>
@@ -412,6 +414,90 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
       },
     ],
+  },
+  "container-pitcher-specimen": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create({
+        location: { file: "src/executable/cases/containerCases.ts", line: 408, column: 7 },
+        kind: "pitcher",
+        sizes: "specimen",
+        height: 0.3,
+        diameter: 0.18,
+        mass: 2.1,
+        build: { base: 0.7, loop: 0.1, spout: { reach: 0.5, shoulder: 0.4 } },
+      }),
+    promises: [
+      {
+        name: "the jug stands as high as given",
+        read: { type: "extent", along: "y" },
+        equals: 0.3,
+      },
+      {
+        name: "the jug is as wide as given",
+        read: { type: "extent", parts: ["wall"], along: "x" },
+        equals: 0.18,
+      },
+      {
+        name: "the base is the author's share of the rim",
+        read: { type: "extent", parts: ["floor"], along: "x" },
+        equals: 0.126,
+      },
+      {
+        name: "the spout reaches as far as its author drew it",
+        read: { type: "distance", from: { at: {} }, to: { site: "lip" }, along: "z" },
+        equals: 0.135,
+      },
+      {
+        name: "a hand hooks the longer loop",
+        read: { type: "size", site: "handle", of: "length" },
+        equals: 0.1,
+      },
+    ],
+  },
+  "container-pitcher-model": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create({
+        location: { file: "src/executable/cases/containerCases.ts", line: 459, column: 7 },
+        kind: "pitcher",
+        model: "alcoa",
+      }),
+    promises: [
+      {
+        name: "a named jug has its maker's height",
+        read: { type: "extent", along: "y" },
+        equals: 0.21,
+      },
+      {
+        name: "and that maker's mass",
+        read: { type: "mass" },
+        equals: 0.9,
+      },
+    ],
+  },
+  "container-pitcher-of-two-makers": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create(
+        {
+          location: { file: "src/executable/cases/containerCases.ts", line: 480, column: 7 },
+          kind: "pitcher",
+          height: 0.17,
+          mass: 0.9,
+        },
+        1,
+      ),
+    refused: true,
+  },
+  "container-cup-loop-on-the-table": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create({
+        location: { file: "src/executable/cases/containerCases.ts", line: 448, column: 7 },
+        kind: "cup",
+        sizes: "specimen",
+        height: 0.04,
+        diameter: 0.09,
+        mass: 0.12,
+      }),
+    refused: true,
   },
   "container-bowl": {
     create: () =>
@@ -545,7 +631,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "Value outside IKEA BERÄKNA vase, 30 cm high",
   },
   "container-vase-negative-diameter": {
     create: () =>
@@ -561,7 +647,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: true,
+    refused: "Value outside Author-supplied vase rim diameter",
   },
   "container-molded-crate": {
     create: () => AutoMovieArchetypeMoldedCrate.create({ location: { file: "src/executable/cases/containerCases.ts", line: 466, column: 19 } }, 1),
@@ -603,11 +689,11 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-cup-fill-above-full": {
     create: () => AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/containerCases.ts", line: 505, column: 19 },  ...CUP_INPUTS, fill: 1.5 }),
-    refused: true,
+    refused: "Value outside a share of the capacity, from empty to full",
   },
   "container-cup-fill-below-empty": {
     create: () =>
       AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/containerCases.ts", line: 510, column: 7 },  ...CUP_INPUTS, fill: -0.5 }),
-    refused: true,
+    refused: "Value outside a share of the capacity, from empty to full",
   },
 };

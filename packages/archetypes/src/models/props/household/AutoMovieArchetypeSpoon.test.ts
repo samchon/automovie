@@ -10,6 +10,7 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 
 const LOCATION = {
@@ -121,5 +122,65 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       assert.equal(face.symmetry, undefined);
       assert.equal(grip.grip, "precision");
     }
+  });
+
+  test("holds a hollow in a round bowl and in an oval one of the author's sizes", (): void => {
+    const { kind: _kind, ...spoonInputs } = TOOL_INPUTS.spoon;
+    for (const own of [
+      {},
+      {
+        length: 0.2,
+        bowl: 0.065,
+        bowlWidth: 0.044,
+        bowlDepth: 0.011,
+        sheet: 0.0012,
+        gripLength: 0.09,
+      },
+    ]) {
+      const declaration = AutoMovieArchetypeSpoon.create({
+        location: LOCATION,
+        ...spoonInputs,
+        ...own,
+      });
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      );
+      const size = publication.model.dimensions;
+      for (const [name, value] of Object.entries(own)) assert.equal(size[name], value, name);
+      for (const [axis, extent] of [
+        ["x", size.bowlWidth!],
+        ["y", size.bowl!],
+        ["z", size.bowlDepth!],
+      ] as const)
+        assert.ok(
+          Math.abs(archetypeExtent(reader, axis, ["bowl"]).size - extent) <= 1e-9,
+          axis,
+        );
+      const y: number = size.length! - 0.5 * size.bowl! + 0.002;
+      const count = crossedFaces(declaration);
+      assert.equal(
+        count(["bowl"], { x: 0.003, y, z: 0.1 }, { x: 0.003, y, z: -0.1 }),
+        2,
+        "the bowl's floor alone",
+      );
+      const under: number = -0.4 * size.bowlDepth!;
+      assert.equal(
+        count(["bowl"], { x: -0.1, y, z: under }, { x: 0.1, y, z: under }),
+        4,
+        "two walls round a hollow",
+      );
+    }
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeSpoon.create({
+        location: LOCATION,
+        ...spoonInputs,
+        bowlDepth: 0.0015,
+      }),
+    );
+    assert.ok(
+      !refused.success &&
+        refused.errors.some(({ reason }) => reason.includes("deeper than its wall")),
+    );
   });
 });

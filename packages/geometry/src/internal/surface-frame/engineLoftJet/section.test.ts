@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
 import type { IControls } from "./IControls";
 import { section } from "./section";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 const N: number = 4;
 const block = (x: number, z: number): number[] => [...new Array<number>(N).fill(x), ...new Array<number>(N).fill(z)];

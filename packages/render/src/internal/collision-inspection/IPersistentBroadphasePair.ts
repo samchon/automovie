@@ -2,6 +2,7 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { ICollisionTopology } from "./ICollisionTopology";
+import type { IContactScope } from "./IContactScope";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 
 /**
@@ -20,7 +21,7 @@ export interface IPersistentBroadphasePair {
   readonly second: IPersistentBodyProxy;
   dirty: boolean;
   /** Active joint scopes and depths used to grade a cached surface witness. */
-  scope?: string;
+  scopes?: readonly IContactScope[];
   hit: IAutoMovieSceneCollision.IFinding | null;
   unavailable: boolean;
   outcome: CollisionHitResolution | null;
@@ -28,11 +29,8 @@ export interface IPersistentBroadphasePair {
   topologyA: ICollisionTopology | null;
   topologyB: ICollisionTopology | null;
   relElements: Float64Array | null;
-  scaleAx: number;
-  scaleAy: number;
-  scaleAz: number;
-  scaleBx: number;
-  scaleBy: number;
-  scaleBz: number;
+  /** Dot products of the first world transform's columns: xx, yy, zz, xy, xz, yz. */
+  readonly metricA: Float64Array;
+  /** Distance in metres proven between the surfaces at `relElements`. */
   certifiedGap: number;
 }

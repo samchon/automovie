@@ -2,7 +2,7 @@
 export const SPORT_INPUTS = {
   fielder: { mass: 0.6, thickness: 0.07 },
   catcher: { mass: 0.8, thickness: 0.09, width: 0.18 },
-  surfboard: { mass: 3 },
+  surfboard: { mass: 3, frontFoot: 0.36, rearFoot: 0.36, palmAhead: 0.3, palmSpacing: 0.3, proneBehind: 0.15 },
   tableTennisTable: { mass: 130 },
   shuttlecock: { rootWidth: 0.0024, vaneThickness: 0.0007, vaneTipWidth: 0.011 },
   tennis: { thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 },
@@ -19,7 +19,7 @@ export const SPORT_INPUTS = {
   basketballHoop: { mass: 40 },
   volleyballNet: { netDensity: 0.05, mass: 40, postDiameter: 0.1, meshDepth: 0.005, antennaRadius: 0.005 },
   tennisNet: { netDensity: 0.05, mass: 30 },
-  poolEdge: { deck: 1, ledge: 0.1, recess: 0.1, grip: 0.03, mass: 3050 },
+  poolEdge: { deck: 1, ledge: 0.1, mass: 3050 },
   poolWater: { width: 10, length: 25 },
   waterPoloGoal: { depth: 0.55, mass: 35 },
   puttingGreen: { side: 6, mass: 1000 },
@@ -60,6 +60,6 @@ export const SPORT_INPUTS = {
   startingGate: { stalls: 14, mass: 3500, depth: 2.6, height: 2.6, doorHeight: 1.2, doorFoot: 0.3, partition: 0.08, leafThickness: 0.03 },
   men: { width: 0.24, height: 0.3, depth: 0.26, mass: 1.2, padThickness: 0.02 },
   do: { width: 0.36, height: 0.4, depth: 0.06, mass: 1.2, padThickness: 0.02 },
-  kote: { width: 0.1, height: 0.3, depth: 0.09, mass: 0.25, padThickness: 0.02 },
+  kote: { width: 0.13, height: 0.3, depth: 0.1, mass: 0.25, padThickness: 0.015 },
   tare: { width: 0.4, height: 0.22, depth: 0.02, mass: 0.5, padThickness: 0.02 },
 } as const;

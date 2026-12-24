@@ -23,6 +23,23 @@ describe("AutoMovieArchetypeOverheadBin", (): void => {
     assert.equal(latch?.travel, REFERENCE.latchTravel);
   });
 
+  test("takes a higher latch on a flatter door", (): void => {
+    const compiles = (
+      change: Partial<
+        Record<AutoMovieArchetypeOverheadBin.AuthoredDimension, number>
+      >,
+    ): boolean =>
+      compiler.model.compile(
+        AutoMovieArchetypeOverheadBin.create({
+          location: { file: FILE, line: 33, column: 9 },
+          ...REFERENCE,
+          ...change,
+        }),
+      ).success;
+    assert.ok(!compiles({ latchHeight: 0.18 }));
+    assert.ok(compiles({ latchHeight: 0.18, bulge: 0.03 }));
+  });
+
   test("names the measurement that is not positive", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeOverheadBin.create({

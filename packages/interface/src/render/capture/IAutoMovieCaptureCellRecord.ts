@@ -81,6 +81,22 @@ export namespace IAutoMovieCaptureCellRecord {
     readonly model?: IAutoMovieInspectionDiagnostics.IModel;
   }
 
+  /** The file a still for a normal screen was made from. */
+  export interface ISource {
+    /** File name of the PNG with the values as they are. */
+    readonly file: string;
+
+    /**
+     * Lowercase hexadecimal SHA-256 of that file's bytes.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
+    readonly fileSha256: string;
+
+    /** Name of the curve that made the still from it. */
+    readonly curve: string;
+  }
+
   /** A still written to the capture folder, with the evidence it drew. */
   export interface IDrawn {
     /** Inspection scope and inputs when the placed source supplied them. */
@@ -104,6 +120,12 @@ export namespace IAutoMovieCaptureCellRecord {
      * @pattern ^[0-9a-f]{64}$
      */
     fileSha256: string;
+
+    /**
+     * The picture's own values, kept beside a still that shows them for a
+     * normal screen. Absent when the still holds the values themselves.
+     */
+    readonly source?: ISource;
 
     /**
      * Identity of the renderer that drew it, or null when the host did not
@@ -140,6 +162,12 @@ export namespace IAutoMovieCaptureCellRecord {
      * requested label was stamped or none was requested.
      */
     readonly droppedLabels?: readonly IAutoMovieInspectionDroppedLabel[];
+
+    /**
+     * Paths of the drawn bodies that the still's pass has no picture of, such as
+     * a horse among the keypoints of people. Absent when there are none.
+     */
+    readonly undrawn?: readonly string[];
 
     /**
      * What lies under each point the cell's request picks, in the request's

@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { ISolidClipCarriedResult } from "./ISolidClipCarriedResult";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /** Read a rebuilt cycle's exact boundaries; nothing if all are chords. */
 export function solidClipCarried(

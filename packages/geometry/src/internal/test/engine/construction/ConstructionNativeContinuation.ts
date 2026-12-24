@@ -16,14 +16,16 @@ import type {
   IAutoMovieResult,
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieConstructionRealization,
-  IAutoMovieFamily,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieFamily } from "../../../../geometry/construction/IAutoMovieFamily";
+import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../../../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieLoftSurfaceJet } from "../../../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieViewPart } from "../../../../geometry/loft/IAutoMovieViewPart";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
@@ -398,7 +400,7 @@ export namespace ConstructionNativeContinuation {
         partFace: b.name,
         partEnd: "bottom",
       };
-      const real: IAutoMovieConstructionRealization.IRealization =
+      const real: IAutoMovieGeometryRealization.IRealization =
         AutoMovieGeometryConstruction.realize(
           { name: "nested", root },
           {
@@ -427,10 +429,10 @@ export namespace ConstructionNativeContinuation {
         continue;
       }
       const middle:
-        | IAutoMovieConstructionRealization.IRealization["body"]["faces"][number]
+        | IAutoMovieGeometryRealization.IRealization["body"]["faces"][number]
         | undefined = real.body.faces.find(
         (
-          face: IAutoMovieConstructionRealization.IRealization["body"]["faces"][number],
+          face: IAutoMovieGeometryRealization.IRealization["body"]["faces"][number],
         ): boolean => face.chain === b.name,
       );
       if (

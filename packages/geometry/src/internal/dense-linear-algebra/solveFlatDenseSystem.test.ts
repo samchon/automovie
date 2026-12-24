@@ -23,7 +23,7 @@ it("preserves pivot order across panels while reducing trailing matrix writes", 
         return Reflect.set(target, key, value);
       },
     });
-    const solution: Float64Array | null = solveFlatDenseSystem(matrix, size, size);
+    const solution: Float64Array | null = solveFlatDenseSystem(matrix, size);
     assert.ok(solution !== null);
     for (let i: number = 0; i < size; ++i)
       assert.ok(Object.is(solution[i], expected[i]));

@@ -20,7 +20,7 @@ import { regenerateHuman } from "./regenerateHuman";
 
 /** A fresh Node process receives neither the observations nor the parent geometry. */
 export async function test_e2e_recovery_regeneration(): Promise<void> {
-  const { input, originals } = fitSubjects();
+  const { input, originals, views } = fitSubjects();
   const saved = execFileSync(
     process.execPath,
     [require.resolve("./saveRecoveryIdentities")],
@@ -55,12 +55,18 @@ export async function test_e2e_recovery_regeneration(): Promise<void> {
     const { anatomy } = parameters.body;
     if (index === 0) {
       // Front and profile scales are 2 and 4 mm/px respectively.
-      assert.ok(nclose(anatomy.stature!, 1600, 1e-9));
-      assert.ok(nclose(anatomy.chestBreadth!, 360, 1e-9));
-      assert.ok(nclose(anatomy.chestDepth!, 240, 1e-9));
+      for (const [field, millimetres] of [
+        ["stature", 1600],
+        ["chestBreadth", 360],
+        ["chestDepth", 240],
+        ["waistHeight", 1000],
+        ["waistBreadth", 280],
+        ["waistDepth", 200],
+      ] as const)
+        assert.ok(nclose(anatomy[field]!, millimetres, 1e-9), field);
       checkPolygonMarks(restored[index]!);
       await checkPolygonExport(restored[index]!);
-      checkAssembledWaist(parameters);
+      checkAssembledWaist(parameters, views);
     } else {
       assert.equal(anatomy.stature, undefined);
       assert.equal(anatomy.chestBreadth, undefined);
@@ -172,7 +178,7 @@ function fitSubjects() {
     const admitted = AutoMovieHumanParameters.admit(trial.value.parameters);
     if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
     const regenerated: IRegeneration = regenerateHuman(admitted.value);
-    checkPolygonMarks(regenerated, stature / 1600);
+    checkPolygonMarks(regenerated);
     const comparison = Photo.compareMarks(
       request.views,
       regenerated.parameters.body.anatomy,
@@ -191,7 +197,7 @@ function fitSubjects() {
       assert.ok(row.rowResidual !== null && Math.abs(row.rowResidual) < 1e-9);
     }
   }
-  return { input: JSON.stringify(proposals), originals };
+  return { input: JSON.stringify(proposals), originals, views: request.views };
 }
 
 /** Compare metre coordinates within one micrometre, allowing Float32 mesh rounding. */

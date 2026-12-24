@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -19,8 +20,9 @@ import { prepareHumanKneeFold } from "./prepareHumanKneeFold";
 
 /**
  * Prepare a stateful contact-bake evaluator over one immutable bake
- * context, sharing one `IRegionIndex` and lazily instantiating each joint's
- * projector (and its pose-invariant rest-query cache) on first demand.
+ * context, sharing one `IRegionIndex` and one set of corrective offsets, and
+ * lazily instantiating each joint's projector (and its pose-invariant
+ * rest-query cache) on first demand.
  */
 export function createHumanContactBakeEvaluator(
   context: IHumanContactBakeContext,
@@ -63,6 +65,8 @@ export function createHumanContactBakeEvaluator(
     vertexRegions: context.vertexRegions as IAutoMovieMeshContact["vertexRegions"],
     clearance: context.clearance,
   };
+  // Preparing the offsets reads the whole mesh, and every joint has the same.
+  let offsets: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined;
   const projectors: (
     | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
     | undefined
@@ -111,8 +115,15 @@ export function createHumanContactBakeEvaluator(
       ],
     });
     const posed: readonly IAutoMovieResolvedBone[] = resolve(placed);
+    const corrected: Float64Array | undefined =
+      context.skin.correctives === undefined
+        ? undefined
+        : (offsets ??= AutoMovieGeometrySkinning.prepareSkinOffsets(baseMesh, context.restBones, helpers))(
+            posed,
+            placed.helpers,
+          );
     const { vertices, positions } = project(
-      posed, undefined, placed.helpers, undefined, undefined, undefined, folds[jobIndex]?.(angle),
+      posed, undefined, placed.helpers, undefined, undefined, corrected, folds[jobIndex]?.(angle),
     );
     return { vertices, shifts: positions };
   };

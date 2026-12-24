@@ -1,12 +1,12 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionGazeAlternation,
   IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanLocomotion } from "../../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
@@ -20,11 +20,7 @@ import { playHumanOperand } from "../../../../internal/test/motions/playHumanOpe
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.test.ts",
-  line: 18,
-  column: 3,
-};
+const location = here();
 
 /** A habit whose every number differs, so a swapped field shows. */
 const HABIT: IAutoMovieMotionHumanLook.IGlanceHabit = {

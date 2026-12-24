@@ -1,4 +1,7 @@
-/** The colours and relative densities of a car's parts. */
+/**
+ * The colours of a car's parts and their authored densities against the body's,
+ * which is 1: a thin pane fills half its slab and a padded seat a fifth.
+ */
 export const CAR_LOOKS = {
   /** The shell and the class's rear. */
   body: { color: "#3f6c8f" },

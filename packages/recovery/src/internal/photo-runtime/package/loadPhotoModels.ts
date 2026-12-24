@@ -1,42 +1,24 @@
 import "@tensorflow/tfjs-backend-cpu";
 import "@tensorflow/tfjs-backend-webgl";
-import { getBackend, setBackend } from "@tensorflow/tfjs-core";
 
 import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
-import type { IPhotoDetectorSession } from "../../../photo/runtime/structures/IPhotoDetectorSession";
-import type { PhotoDetectorBackend } from "../../../photo/runtime/structures/PhotoDetectorBackend";
+import type { IPhotoEngine } from "../../../photo/runtime/structures/IPhotoEngine";
+import type { IPhotoDetectorLoadRequest } from "../photo-detector/IPhotoDetectorLoadRequest";
 import type { IPhotoDetectors } from "../photo-detector/IPhotoDetectors";
-import { detectPhoto } from "../photo-detector/detectPhoto";
-import { loadPhotoDetectors } from "../photo-detector/loadPhotoDetectors";
+import { openPhotoDetectors } from "../photo-detector/openPhotoDetectors";
+import { BLAZEPOSE_ENGINE } from "../photo-engine/BLAZEPOSE_ENGINE";
+import { FACE_MESH_ENGINE } from "../photo-engine/FACE_MESH_ENGINE";
 
-/** Load the browser's TensorFlow.js detectors for one subject. */
-export async function loadPhotoModels(
-  models: string,
-  backend: PhotoDetectorBackend,
+/** The engines the packaged worker holds, by the name a model set gives. */
+const ENGINES: Readonly<Record<string, IPhotoEngine>> = {
+  blazepose: BLAZEPOSE_ENGINE,
+  "face-mesh": FACE_MESH_ENGINE,
+};
+
+/** Open a model set's detectors for one subject inside the worker. */
+export function loadPhotoModels(
+  request: IPhotoDetectorLoadRequest,
   signal: AbortSignal,
-): Promise<IPhotoDetectorResult<IPhotoDetectorSession>> {
-  const loaded: IPhotoDetectorResult<IPhotoDetectors> = await loadPhotoDetectors(
-    { models, backend },
-    location.href,
-    signal,
-  );
-  if (!loaded.success) return loaded;
-  const detectors: IPhotoDetectors = loaded.value;
-  return {
-    success: true,
-    value: {
-      async detect(image, budget, face) {
-        if (getBackend() !== backend && !await setBackend(backend))
-          return { success: false, reason: "backend", message: "The detector backend is unavailable" };
-        return detectPhoto(detectors, { image, budget, face });
-      },
-      close(): void {
-        try {
-          detectors.pose.dispose();
-        } finally {
-          detectors.face.dispose();
-        }
-      },
-    },
-  };
+): Promise<IPhotoDetectorResult<IPhotoDetectors>> {
+  return openPhotoDetectors(request, ENGINES, location.href, signal);
 }

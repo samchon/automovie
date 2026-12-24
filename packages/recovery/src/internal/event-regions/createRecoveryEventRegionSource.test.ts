@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryEventRegion } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { createRecoveryEventRegionSource } from "./createRecoveryEventRegionSource";
 
 describe("createRecoveryEventRegionSource", (): void => {
@@ -20,7 +21,7 @@ describe("createRecoveryEventRegionSource", (): void => {
     assert.equal(prepared.size, 4);
     assert.deepEqual([...prepared.ranks], [2, 2]);
     assert.deepEqual([...prepared.duplicate, ...prepared.collapsed], []);
-    assert.equal(prepared.sourceEdges.get(`e:${prepared.pair(0, 1)}`), 2);
+    assert.equal(prepared.sourceEdges.get(keyRecoveryMeshEdge(1, 0)), 2);
     assert.equal([...prepared.sourceEdges.values()].filter((uses: number): boolean => uses === 1).length, 4);
     assert.equal(prepared.pair(3, 1), prepared.pair(1, 3));
   });
@@ -35,6 +36,18 @@ describe("createRecoveryEventRegionSource", (): void => {
     assert.deepEqual([...prepared.ranks], [1, 1, 2, 2]);
     assert.deepEqual([...prepared.collapsed], [1]);
     assert.deepEqual([...prepared.duplicate].sort(), [2, 3]);
+  });
+
+  test("tells faces apart that share their two lowest vertices", (): void => {
+    const prepared = createRecoveryEventRegionSource({
+      ...source,
+      verticesMm: [...source.verticesMm, [0, 0, -4]],
+      heights: [...source.heights, 0],
+      canon: Int32Array.of(0, 1, 2, 3, 4),
+      triangles: [[0, 2, 1], [0, 1, 3], [1, 0, 4], [3, 0, 1], [2, 1, 0]],
+    });
+    assert.deepEqual([...prepared.duplicate].sort(), [0, 1, 3, 4]);
+    assert.equal(prepared.sourceEdges.get(keyRecoveryMeshEdge(0, 1)), 5);
   });
 
   test("addresses canonical aliases only under canonical incidence", (): void => {

@@ -5,10 +5,17 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
 type Quantity =
@@ -16,39 +23,10 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
+const dim = quantity<Dimension>;
 
 /**
- * A timber box on fixed wheels with an open rear at boarding height, an upper
+ * A timber box on four wheels with an open rear at boarding height, an upper
  * floor and a front doorway onto a level gangway.
  */
 export function declareLoadingTower(
@@ -66,22 +44,23 @@ export function declareLoadingTower(
   const timber: string = "#71503a";
   const floor: string = "#906b4a";
   const trim: string = "#4b3930";
-  const thickness: number = 0.12;
-  const boarding: number = 0.35;
-  const opening = { width: scaled(width, 0.56), height: 2.05 } as const;
-  const jamb: Quantity = scaled(width, 0.22);
-  const lower: Quantity = subtracted(platformHeight, boarding);
-  const inside: Quantity = subtracted(width, 2 * thickness);
-  const rear: Quantity = scaled(depth, -0.5);
-  const front: Quantity = scaled(depth, 0.5);
-  const wheel: number = 0.44;
+  const thickness: Quantity = dim("thickness");
+  const boarding: Quantity = dim("boardingHeight");
+  const opening = { width: dim("doorWidth"), height: dim("doorHeight") } as const;
+  const jamb: Quantity = scaled(0.5, difference(width, opening.width));
+  const lower: Quantity = difference(platformHeight, boarding);
+  const inside: Quantity = difference(width, scaled(2, thickness));
+  const rear: Quantity = scaled(-0.5, depth);
+  const front: Quantity = scaled(0.5, depth);
+  const wheel: Quantity = dim("wheelRadius");
+  const tread: Quantity = dim("wheelWidth");
 
   const slabs = [
     {
       id: "boarding",
       width: opening.width,
-      depth: 0.85 as Quantity,
-      top: boarding as Quantity,
+      depth: dim("boardingDepth") as Quantity,
+      top: boarding,
       at: rear,
       from: "max",
     },
@@ -103,8 +82,8 @@ export function declareLoadingTower(
     },
   ] as const;
   const sides = [
-    { side: "left", x: "min", at: scaled(width, -0.5), out: -1 },
-    { side: "right", x: "max", at: scaled(width, 0.5), out: 1 },
+    { side: "left", x: "min", at: scaled(-0.5, width), out: -1 },
+    { side: "right", x: "max", at: scaled(0.5, width), out: 1 },
   ] as const;
 
   const parts: IAutoMovieModelDeclaration.INode<
@@ -181,13 +160,17 @@ export function declareLoadingTower(
       parent: {
         part: null,
         offset: {
-          y: added(platformHeight, opening.height),
+          y: sum(platformHeight, opening.height),
           z: front,
         },
       },
       child: { part: "door-lintel", align: { y: "min", z: "max" } },
     },
   ];
+  const joints: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelJoint<AutoMovieArchetypeLoadingTower.Affordance>,
+    Dimension
+  >[] = [];
   for (const { side, x, at, out } of sides) {
     parts.push(
       {
@@ -206,7 +189,7 @@ export function declareLoadingTower(
         shape: {
           type: "box",
           width: jamb,
-          height: opening.height + thickness,
+          height: sum(opening.height, thickness),
           depth: thickness,
         },
       },
@@ -216,7 +199,7 @@ export function declareLoadingTower(
         shape: {
           type: "box",
           width: thickness,
-          height: 0.46 * opening.height,
+          height: dim("parapetHeight"),
           depth,
         },
       },
@@ -243,16 +226,16 @@ export function declareLoadingTower(
       },
     );
     for (const { end, z } of [
-      { end: "rear", z: scaled(depth, -0.25) },
-      { end: "front", z: scaled(depth, 0.25) },
+      { end: "rear", z: scaled(-0.5, dim("wheelbase")) },
+      { end: "front", z: scaled(0.5, dim("wheelbase")) },
     ] as const) {
-      // Shallow scenic wheel faces stand on the ground outside the side walls.
+      // The wheels stand on the ground outside the side walls.
       const axle = (
-        reach: number,
+        reach: Quantity,
       ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
         part: null,
         offset: {
-          x: added(scaled(width, out * 0.5), out * reach),
+          x: sum(scaled(out * 0.5, width), scaled(out, reach)),
           y: wheel,
           z,
         },
@@ -265,7 +248,7 @@ export function declareLoadingTower(
             type: "strut",
             radius: wheel,
             from: axle(0),
-            to: axle(0.16),
+            to: axle(tread),
           },
         },
         {
@@ -273,12 +256,24 @@ export function declareLoadingTower(
           color: "#353130",
           shape: {
             type: "strut",
-            radius: 0.24 * wheel,
-            from: axle(0.16),
-            to: axle(0.21),
+            radius: dim("hubRadius"),
+            from: axle(tread),
+            to: axle(sum(tread, dim("hubReach"))),
           },
         },
       );
+      joints.push({
+        id: `${side}-${end}-wheel`,
+        kind: "crank",
+        at: {
+          ...axle(0),
+          // Every wheel turns the same way about `+X` as the tower rolls ahead.
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        radius: wheel,
+        carries: [`wheel-${side}-${end}`, `wheel-${side}-${end}-hub`],
+        rides: null,
+      });
     }
   }
 
@@ -290,6 +285,7 @@ export function declareLoadingTower(
     draw,
     parts,
     connections,
+    joints,
     sites: [
       ...slabs.map(
         (

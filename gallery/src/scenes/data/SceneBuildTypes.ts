@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
-import type { MISSING_COMMANDS } from "../../motions/package/MISSING_COMMANDS";
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
@@ -16,26 +15,11 @@ export namespace SceneBuildTypes {
   /** Every name the inventory binds, with its template's own inputs. */
   type Entry = MotionInventory.IActionEntry;
 
-  /** A name the inventory binds. */
-  type BoundName = Entry["name"];
+  /** The names a scene can call: every name the inventory binds. */
+  export type ActionName = Entry["name"];
 
-  /**
-   * A filed missing command's name, which only a scene set aside for its issue
-   * may call (`SceneStatus.flaws`).
-   */
-  type MissingName = keyof typeof MISSING_COMMANDS;
-
-  /** The names a scene can call. */
-  export type ActionName = BoundName | MissingName;
-
-  /**
-   * The inputs of the template bound under the name alone. A missing
-   * command's inputs are free until its template lands, since no law states
-   * them yet.
-   */
-  type LawParams<N extends ActionName> = N extends BoundName
-    ? Extract<Entry, IBoundName<N>>["params"]
-    : Readonly<Record<string, unknown>>;
+  /** The inputs of the template bound under the name. */
+  type LawParams<N extends ActionName> = Extract<Entry, IBoundName<N>>["params"];
 
   interface IBoundName<Name> {
     name: Name;

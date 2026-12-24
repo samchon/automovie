@@ -17,6 +17,7 @@ import type {
 
 import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
 import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";
 import { compareWorldRoots } from "./compareWorldRoots";
@@ -30,6 +31,7 @@ type CompareResult = Awaited<ReturnType<typeof compareWorldRoots>>;
 interface ICapture {
   readonly name: string;
   readonly second: number;
+  readonly fps?: number;
   readonly position: number;
   readonly role?: string;
   readonly frame?: string;
@@ -83,7 +85,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
   const cue: IAutoMoviePlaybackEvent | undefined = props.cue;
   const subject: IAutoMovieCaptureSubject = {
     name: "played-root",
-    fps: 24,
+    fps: props.fps ?? 24,
     durationSeconds: 3,
     width: 64,
     height: 36,
@@ -161,7 +163,8 @@ async function capture(props: ICapture): Promise<Root.IInput> {
             stationary: true,
             times: [second],
             positions: [props.position, 1, -2],
-            motion: { samples: [sample] },
+            samples: [sample],
+            channels: [],
           }),
         ),
       };
@@ -310,6 +313,20 @@ describe("compareWorldRoots", (): void => {
       ],
     ];
     for (const [input, expected] of cases) refused(await compareWorldRoots({ ...native, current: input }), expected);
+  });
+
+  test("compares every frame of a film at a rational rate", async (): Promise<void> => {
+    const fps: number = 24_000 / 1001;
+    for (const frame of [1, 7, 9, 18, 19, 25, 53]) {
+      const second: number = withFrameGrid(fps, (grid) => grid.seconds(frame));
+      const result: CompareResult = await compareWorldRoots({
+        earlier: await capture({ name: "earlier", second, position: 2, fps }),
+        current: await capture({ name: "current", second, position: 5, fps }),
+        match: { type: "native-time" },
+      });
+      assert.ok(result.success, `frame ${frame}`);
+      assert.equal(result.value.distance, 3);
+    }
   });
 
   test("pairs a phase of two intervals and refuses another phase or an empty interval", async (): Promise<void> => {

@@ -1,10 +1,9 @@
-import type {
-  IAutoMovieConstructionSkinCut,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { prepareConstructionSkinCut } from "./prepareConstructionSkinCut";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 
 export function createConstructionSkinCut(
   input: IAutoMovieConstructionSkinCut.IInput,

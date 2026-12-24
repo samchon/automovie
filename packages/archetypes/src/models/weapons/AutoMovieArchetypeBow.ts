@@ -173,8 +173,9 @@ export namespace AutoMovieArchetypeBow {
    * - `foreEnd`, `rail`: a crossbow's supporting hand contact and fixed
    *   forward-facing presentation mark.
    * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its
-   *   trigger under the stock, the stirrup ahead of its fore-end, and the
-   *   cranequin's crank the string follows.
+   *   trigger under the stock, the tread of the stirrup ahead of its fore-end,
+   *   which faces back along `-Z` against the foot through the ring, and the
+   *   cranequin's crank the string follows, turning about an upright axle.
    */
   export type Affordance =
     | "grip"
@@ -196,7 +197,7 @@ export namespace AutoMovieArchetypeBow {
    * - `length`: nock to nock along the string.
    * - `depth`: the stave's depth at its centre, back to belly, the grip's span.
    * - `brace`: a horse bow's and a recurve's brace height, belly to string; a
-   *   longbow's follows its length by `BRACE`.
+   *   longbow's follows its length by `BRACE` unless it is given.
    * - `draw`: the force holding the string drawn the kind's `DRAW_LENGTH`,
    *   newtons. A record that shapes no part.
    * - `riserLength`: rigid middle section of a recurve or horse bow.
@@ -258,7 +259,7 @@ export namespace AutoMovieArchetypeBow {
     | "lb60";
 
   /**
-   * Each kind's models whole, the default first: the longbow approximations'
+   * Each kind's models whole: the longbow approximations'
    * mass and draw at 30 in (Aston and Spencer, pp. 25-26, 29), the recurves'
    * bow lengths (Hoyt, p. 5) and the horse bows' length and mass (Bogentandler,
    * the makers' figures); a bow length is taken as nock to nock.
@@ -300,11 +301,34 @@ export namespace AutoMovieArchetypeBow {
    * free dimension fixed to a value inside its band.
    */
   export type IParams = {
-    [K in Kind]: IKindParams<K>;
+    [K in Kind]: IKindParams<K> &
+      (K extends "crossbow" ? ICrossbowSpanning : IUnspanned);
   }[Kind];
 
   /** How a crossbow is spanned: by cranequin crank or directly by hand with a foot in the stirrup. */
   export type Spanning = "cranequin" | "stirrup";
+
+  /** What a crossbow states beside its measures. */
+  export interface ICrossbowSpanning {
+    /**
+     * How the crossbow is spanned: `"cranequin"` couples `string` to `crank`;
+     * `"stirrup"` omits `crank` so the hand draws `string` directly while a foot
+     * holds `stirrup`.
+     */
+    spanning: Spanning;
+
+    /** Places along the stock and spanning gear; `CROSSBOW` where absent. */
+    build?: Partial<ICrossbow>;
+  }
+
+  /** A bow drawn by hand alone. */
+  export interface IUnspanned {
+    /** Never present: only a crossbow is spanned. */
+    spanning?: never;
+
+    /** Measures beside the dimensions; those of the kind where absent. */
+    build?: Partial<IHandBow>;
+  }
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
@@ -314,6 +338,12 @@ export namespace AutoMovieArchetypeBow {
     /** Which bow. */
     kind: K;
 
+    /**
+     * `published` takes a read bow, `specimen` the author's own sizes, each of
+     * which it then requires; `published` when absent.
+     */
+    sizes?: "published" | "specimen";
+
     /** Which of the kind's read models; picked from the seed when absent. */
     model?: IKindModels[K];
 
@@ -322,13 +352,6 @@ export namespace AutoMovieArchetypeBow {
      * have none.
      */
     weight?: Weight;
-
-    /**
-     * How a crossbow is spanned: `"cranequin"` (default) couples `string` to
-     * `crank`; `"stirrup"` omits `crank` so the hand draws `string` directly
-     * while a foot holds `stirrup`. Other bows have none.
-     */
-    spanning?: K extends "crossbow" ? Spanning : never;
 
     /** The model's id, unique in a scene; `bow` when absent. */
     id?: string;
@@ -344,27 +367,10 @@ export namespace AutoMovieArchetypeBow {
 
   /**
    * The crossbow's places along its stock and its spanning gear, metres,
-   * degrees and ratios, each Payne-Gallwey's (The Crossbow, 1903) unless marked
-   * provisional: `stock`, its "Extreme length ... 3 ft." and `fore`, its depth
-   * at the fore-end, 3¼ in (p. 93), its taper to the small end's 1¾ in not
-   * drawn; `nut`, the nut's centre 14 in from the fore-end (p. 93); `rest`, the
-   * string at rest 6 in ahead of the nut's centre (p. 116); `travel`, the
-   * string's 5½ in "common distance ... along the stock to the catch of the
-   * lock" (p. 134, read at the page image); `turns`, the cranequin's handle
-   * "turned round in a complete circle thirty times" for it, and `handle`, that
-   * handle's 9 in (p. 134); `axle`, the cranequin's pin "about seven inches
-   * behind the catch" (p. 134); `trigger` and `triggerDiameter`, the trigger's
-   * handle, "8¼ in. long and ⅜ in. diameter" (p. 98); `stirrup`,
-   * its tread's width, the bow's 1⅝ in at its centre (p. 104); `thickness`, the
-   * bow's "½ in." at its centre (p. 101), drawn as the bow's round section and
-   * the stirrup's iron. The cranequin's axle direction and the stirrup's height
-   * are not read: the axle is taken across the stock and the stirrup ahead of
-   * the fore-end at the stock's top, provisional. The sporting crossbow's draw
-   * weight is not read, so the crossbow has no `draw`: Payne-Gallwey states
-   * only his siege crossbow's 1,200 lb (p. 14), a crossbow of another class; searched for #3481 without a figure: his
-   * sporting types, measured reproductions of sporting and hunting crossbows
-   * (makers list munition crossbows only), and German museum and research
-   * catalogues of hunting crossbows ("Jagdarmbrust Zuggewicht").
+   * degrees and ratios.
+   *
+   * The cranequin lies on the stock with its axle upright, and the stirrup
+   * stands ahead of the fore-end at the stock's top. A crossbow has no `draw`.
    */
   export const CROSSBOW: Readonly<ICrossbow> = BOW_CROSSBOW;
 
@@ -401,10 +407,67 @@ export namespace AutoMovieArchetypeBow {
     triggerDiameter: number;
 
 
-    /** The stirrup tread's width, metres. */
+    /** The stirrup tread's width along the foot, metres. */
     stirrup: number;
+
+    /** The stirrup's clear opening across the foot, metres. */
+    stirrupWidth: number;
+
+    /** The stirrup's clear opening from the fore-end to the tread, metres. */
+    stirrupReach: number;
 
     /** The bow's thickness at its centre, metres. */
     thickness: number;
+
+    /** Radius of the cranequin's gear case on the stock, metres. */
+    caseRadius: number;
+
+    /** Height of the cranequin's gear case, metres. */
+    caseHeight: number;
+
+    /** Length of the grip on the end of the cranequin's handle, metres. */
+    crankGrip: number;
+
+    /** Radius of that grip, metres. */
+    crankGripRadius: number;
+
+    /** Colour of the stock, as `#rrggbb`. */
+    stockColor: string;
+
+    /** Colour of the bow and the ironwork, as `#rrggbb`. */
+    steelColor: string;
+
+    /** Colour of the string's serving, as `#rrggbb`. */
+    nockColor: string;
+
+    /** Colour of the string, as `#rrggbb`. */
+    stringColor: string;
+  }
+
+  /** A hand bow's measures beside its dimensions. */
+  export interface IHandBow {
+    /** A longbow's brace height as a share of its length, where none is given. */
+    brace: number;
+
+    /** Thickness of a rigid riser, a multiple of the bow's depth. */
+    riser: number;
+
+    /** Distance from the grip to the fully drawn nock, metres. */
+    drawLength: number;
+
+    /** The string's radius, metres. */
+    string: number;
+
+    /** Colour of the riser and the grip, as `#rrggbb`. */
+    riserColor: string;
+
+    /** Colour of the limbs, as `#rrggbb`. */
+    limbColor: string;
+
+    /** Colour of the string's nocking point, as `#rrggbb`. */
+    nockColor: string;
+
+    /** Colour of the string, as `#rrggbb`. */
+    stringColor: string;
   }
 }

@@ -1,41 +1,36 @@
-import { createRequire } from "node:module";
+import { createRequire, findPackageJSON } from "node:module";
 import * as path from "node:path";
 
-import { PRODUCTION_HOST_SETUP } from "./PRODUCTION_HOST_SETUP";
+import type { IProductionHost } from "./IProductionHost";
 
-/** Resolve from the production so a global launcher cannot select its own SDK. */
+/**
+ * Load the host installed in a production, or return null when it has none.
+ *
+ * The host is looked up in the `node_modules` folders from the production up,
+ * so a launcher installed elsewhere cannot select its own SDK. Node's `require`
+ * alone would also search `NODE_PATH`, which pnpm sets to the launcher's
+ * packages.
+ *
+ * @throws When an installed host cannot be read or fails while loading.
+ */
 export async function loadProductionHost(
   root: string,
-  resolve: (id: string) => string = createRequire(
-    path.join(root, "package.json"),
-  ).resolve,
-  load: (entry: string) => Promise<IExecutable> = async (
-    entry: string,
-  ): Promise<IExecutable> => import(entry),
-): Promise<IExecutable> {
+): Promise<IProductionHost | null> {
+  const manifest: string = path.join(root, "package.json");
+  const production: NodeJS.Require = createRequire(manifest);
   let entry: string;
   try {
-    entry = resolve("@automovie/host/executable");
+    findPackageJSON("@automovie/host", manifest);
+    entry = production.resolve("@automovie/host/executable");
   } catch (cause) {
     if (
-      !(cause instanceof Error) ||
-      !("code" in cause) ||
-      (cause.code !== "MODULE_NOT_FOUND" &&
-        cause.code !== "ERR_PACKAGE_PATH_NOT_EXPORTED")
+      cause instanceof Error &&
+      "code" in cause &&
+      (cause.code === "ERR_MODULE_NOT_FOUND" ||
+        cause.code === "ERR_PACKAGE_PATH_NOT_EXPORTED")
     )
-      throw cause;
-    throw new Error(
-      `Install @automovie/host alongside this production's SDK in ${root}.\n${PRODUCTION_HOST_SETUP}`,
-      { cause },
-    );
+      return null;
+    throw cause;
   }
-  return load(entry);
-}
-
-interface IExecutable {
-  run(
-    argv: readonly string[],
-    root: string,
-    commandDirectory: string,
-  ): Promise<number>;
+  return production(entry);
 }

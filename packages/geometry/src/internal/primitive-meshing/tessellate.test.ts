@@ -10,7 +10,7 @@ function shape(mesh: IAutoMovieTessellation): [number, number, number] {
   return [mesh.positions.length / 3, Math.min(...ys), Math.max(...ys)];
 }
 
-// Sixteen radial segments and twelve sphere rings.
+// Sixteen sides and twelve bands where a shape states no deviation.
 describe("tessellate", (): void => {
   test("meshes a box as 24 flat-shaded corners and a plane as a zero-height box", (): void => {
     assert.deepEqual(shape(tessellate({ type: "box", width: 2, height: 4, depth: 6 })), [24, -2, 2]);
@@ -29,6 +29,32 @@ describe("tessellate", (): void => {
     const mesh: IAutoMovieTessellation = tessellate({ type: "capsule", radius: 1, height: 2 });
     assert.deepEqual(shape(mesh), [14 * 17, -2, 2]);
     assert.equal(mesh.indices.length, 12 * 16 * 6);
+  });
+
+  test("keeps every facet within the deviation a shape states", (): void => {
+    for (const radius of [0.01, 0.4, 30])
+      for (const share of [0.3, 0.02, 0.001])
+        for (const type of ["sphere", "capsule", "cylinder", "cone"] as const) {
+          const deviation: number = radius * share;
+          const mesh: IAutoMovieTessellation = tessellate(type === "sphere" ? { type, radius, deviation } : { type, radius, height: radius, deviation });
+          let worst: number = 0;
+          for (let i: number = 0; i < mesh.indices.length; i += 3) {
+            const [x, y, z]: number[] = [0, 1, 2].map((k: number): number =>
+              [0, 1, 2].reduce((sum: number, c: number): number => sum + mesh.positions[3 * mesh.indices[i + c]! + k]! / 3, 0));
+            // Distance under the round surface at the facet's middle.
+            const axial: number = type === "sphere" ? y! : Math.max(0, Math.abs(y!) - radius / 2);
+            if (type === "sphere" || type === "capsule") worst = Math.max(worst, radius - Math.hypot(x!, axial, z!));
+          }
+          for (let i: number = 0; i < mesh.indices.length; i += 3)
+            for (let c: number = 0; c < 3; ++c) {
+              const [a, b]: number[] = [3 * mesh.indices[i + c]!, 3 * mesh.indices[i + ((c + 1) % 3)]!];
+              const [p, q]: number[] = [Math.hypot(mesh.positions[a!]!, mesh.positions[a! + 2]!), Math.hypot(mesh.positions[b!]!, mesh.positions[b! + 2]!)];
+              // A side of a circle about the axis lies under it in its middle.
+              if (mesh.positions[a! + 1] === mesh.positions[b! + 1] && Math.abs(p! - radius) < 1e-9 * radius && Math.abs(q! - radius) < 1e-9 * radius)
+                worst = Math.max(worst, radius - Math.hypot(mesh.positions[a!]! + mesh.positions[b!]!, mesh.positions[a! + 2]! + mesh.positions[b! + 2]!) / 2);
+            }
+          assert.ok(worst > 0 && worst <= deviation * (1 + 1e-9), `${type} ${radius} ${share}: ${worst}`);
+        }
   });
 
   test("caps both ends of a cylinder and only the base of a cone", (): void => {

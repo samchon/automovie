@@ -1,6 +1,7 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { SNAKE_BANDS } from "../../../internal/snake-geometry/SNAKE_BANDS";
+import { SNAKE_BUILD } from "../../../internal/snake-geometry/SNAKE_BUILD";
 import { SNAKE_SEGMENTS } from "../../../internal/snake-geometry/SNAKE_SEGMENTS";
 import { SNAKE_UNITS } from "../../../internal/snake-geometry/SNAKE_UNITS";
 import { declareSnake } from "../../../internal/snake-geometry/declareSnake";
@@ -12,12 +13,17 @@ export namespace AutoMovieArchetypeSnake {
    * snout at the origin and its body along `-Z`, as the chain wave laws read
    * a body: head at the origin, `+Z` ahead.
    *
-   * The body is `SEGMENTS` links of equal length. The head's link rides the
-   * model's root; each later link hangs on a hinge, `segment1` to
-   * `segment11`, at its joint with the link ahead, about `+Y`, riding the
-   * hinge ahead of it. The author supplies the mass.
+   * The body is one link between each two of the stated `radii`, all of equal
+   * length. The head's link rides the model's root; each later link hangs on a
+   * hinge, `segment1` on, at its joint with the link ahead, about `+Y`, riding
+   * the hinge ahead of it. The author supplies the mass, and `sizes: "specimen"`
+   * declares a snake of another length than the corn snake's.
    *
-   * @param params Authored profile in metres and optional total length.
+   * More radii draw a smoother bend: a body bent to a radius of curvature `r`
+   * leaves its links by at most `d` when a link is no longer than
+   * `2 * sqrt(2 * d * r)`, the chord of an arc of height `d`.
+   *
+   * @param params Authored profile in metres, optional total length and build.
    * @param seed Draw the length when it is absent.
    * @returns A model declaration for the compiler.
    */
@@ -31,13 +37,16 @@ export namespace AutoMovieArchetypeSnake {
     return declareSnake(params, seed);
   }
 
-  /** The links of the body, head to tail. */
+  /**
+   * The links of a body of thirteen radii, head to tail. A body of other radii
+   * has one link fewer than it has radii.
+   */
   export const SEGMENTS: number = SNAKE_SEGMENTS;
 
   /**
-   * The hinge ahead of each link but the head's, `segment1` behind the head
-   * to `segment11` at the tail's link; each bends the body behind it 90
-   * degrees either way.
+   * The hinge ahead of each link but the head's, `segment1` behind the head to
+   * the one at the tail's link; each bends the body behind it the build's `bend`
+   * either way.
    */
   export type Affordance = `segment${number}`;
 
@@ -52,15 +61,36 @@ export namespace AutoMovieArchetypeSnake {
     /** The source location and scene model id, which defaults to snake. */
     location: IAutoMovieCompilerLocation;
     id?: string;
+    /**
+     * Whether the length is the corn snake's published one or a specimen's,
+     * which the author states; published when absent.
+     */
+    sizes?: "published" | "specimen";
     /** Total mass, kilograms. */
     mass: number;
-    /** Head and link boundary radii, metres. */
+    /** Head radius, metres. */
     headRadius: number;
-    radii: readonly [
-      number, number, number, number, number, number, number,
-      number, number, number, number, number, number,
-    ];
+    /**
+     * The body's radii at equal steps from its front to the tail's tip, metres.
+     *
+     * @minItems 2
+     */
+    radii: readonly number[];
+    /** What the snake is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a snake is made to, beside its measures. */
+  export interface IBuild {
+    /** The turn of each hinge to either side, degrees. */
+    bend: number;
+
+    /** The snake's colour. */
+    color: string;
+  }
+
+  /** One authored build. */
+  export const BUILD: Readonly<IBuild> = SNAKE_BUILD;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<

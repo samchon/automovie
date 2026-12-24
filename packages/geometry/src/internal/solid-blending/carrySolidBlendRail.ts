@@ -1,14 +1,9 @@
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidBlendChain,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { carrySurfaceConstructionSplitEdge } from "../construction-split/carrySurfaceConstructionSplitEdge";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { SOLID_JOIN_CONTINUITY } from "../solid-join/SOLID_JOIN_CONTINUITY";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
@@ -26,11 +21,15 @@ import { carrySolidBlendRailSplice } from "./carrySolidBlendRailSplice";
 import { carrySolidBlendRailSplice1 } from "./carrySolidBlendRailSplice1";
 import { carrySolidBlendRailTransverse } from "./carrySolidBlendRailTransverse";
 import { prepareBlendRailChart } from "./prepareBlendRailChart";
+import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Evaluate both registered curves on their owning surfaces. Where the kept
  * chart has room for a continuation, carry the owner's complete two-jet
- * across the seam. The middle of the strip retains its original ribbons. A
+ * across the seam, on each side that keeps its curvature; a side that keeps
+ * less has its curve alone. The middle of the strip retains its original ribbons. A
  * rail across multiple faces continues to use the atlas clipping path.
  */
 export function carrySolidBlendRail(
@@ -38,6 +37,7 @@ export function carrySolidBlendRail(
   blend: IAutoMovieSolidBlendChain.IBlend,
   host: readonly IAutoMovieSolidSurface[],
   part: IAutoMovieSolidSurface,
+  continuity: IAutoMovieSolidJoin.IContinuity = SOLID_JOIN_CONTINUITY,
 ): IAutoMovieResult<ISolidBlendCarriedRail | null, IAutoMovieGeometryError, null> {
   const faces: readonly number[] | undefined = blend.host.faces;
   if (faces === undefined || faces.length === 0)
@@ -71,13 +71,13 @@ export function carrySolidBlendRail(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(parent);
+    | undefined = parent.jet1;
   const readPart1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(part);
+    | undefined = part.jet1;
   const firstJets: ISolidSurfaceJet1[] = [];
   const lastJets: ISolidSurfaceJet1[] = [];
   const widths: number[] = [];
@@ -105,12 +105,12 @@ export function carrySolidBlendRail(
     lastJets.push(b);
     widths.push(Vector.norm(Vector.sub(a.p, b.p)));
   }
-  const left = carrySolidBlendRailDirection(blend.across, firstJets, widths);
-  const right = carrySolidBlendRailDirection(
-    blend.partAcross,
-    lastJets,
-    widths,
-  );
+  const left = continuity.host === "curvature"
+    ? carrySolidBlendRailDirection(blend.across, firstJets, widths)
+    : null;
+  const right = continuity.part === "curvature"
+    ? carrySolidBlendRailDirection(blend.partAcross, lastJets, widths)
+    : null;
   const count: number = blend.part.chart.length;
   const startSign: number = -strip.orientation * parent.orientation;
   const endSign: number = strip.orientation * part.orientation;
@@ -120,7 +120,8 @@ export function carrySolidBlendRail(
   const endRegular: boolean =
     right === null || carrySolidBlendRailTransverse(to, right, endSign, count);
   const folded: boolean = !startRegular || !endRegular;
-  const repair = folded
+  // The repair continues both sides with their curvature.
+  const repair = folded && continuity.host === "curvature" && continuity.part === "curvature"
     ? carrySolidBlendRailRepair(
         strip,
         length,
@@ -182,7 +183,7 @@ export function carrySolidBlendRail(
           u: number,
           v: number,
         ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-      | undefined = solidSurfaceJet1.get(carried);
+      | undefined = carried.jet1;
     surface = {
       ...carried,
       jet: (u: number, c: number) => {
@@ -193,10 +194,7 @@ export function carrySolidBlendRail(
           return carrySolidBlendRailSplice(carried, b, u, c, 1 - s, -1, length);
         return carried.jet(u, c);
       },
-    };
-    solidSurfaceJet1.set(
-      surface,
-      (
+      jet1: (
         u: number,
         c: number,
       ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -217,7 +215,7 @@ export function carrySolidBlendRail(
           ? readCarried1(u, c)
           : carried.jet(u, c);
       },
-    );
+    };
   }
   return { success: true, value: {
     surface,

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const chain: IAutoMovieLoftChain = {
   name: "stack",

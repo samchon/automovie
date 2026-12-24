@@ -8,6 +8,9 @@ import type { AutoMovieBuiltPlacementBasis } from "./AutoMovieBuiltPlacementBasi
  * exterior face contact for ordered boxes but can accept a zero-width plane or
  * origin point strictly inside another box. This pair query therefore differs
  * from the sweep's positive shared-volume policy.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltPlacementOverlapResult {
   /**

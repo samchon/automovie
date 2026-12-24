@@ -18,6 +18,9 @@ import type { IAutoMovieMotionEntityReaderSiteTarget } from "./IAutoMovieMotionE
  * derivative answers `rate` with null, and the engine then differentiates
  * centrally (`AutoMovieCoreMotionFrame.sample`). Every read is a pure
  * function of its arguments: the same second reads the same in any order.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionEntityReader {
   /** The entity's id. */

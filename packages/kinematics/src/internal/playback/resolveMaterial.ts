@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieCompilerModel as Model,
+  IAutoMovieCompilerScope,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
@@ -27,6 +28,8 @@ export function resolveMaterial(
 ): IAutoMovieResult<{
   domain: IReplayInput["domain"];
   span?: { length: number; last: number; sites: ReadonlyMap<number, string> };
+  /** Where the garment of a dressing layer is looked up. */
+  scope?: IAutoMovieCompilerScope["scope"];
 }, Finding, null> {
   function missing(reason: string) {
     return motionFailure("motion.soft", "reference", prop.id, "a resolved material and its attachments", reason, path);
@@ -40,9 +43,9 @@ export function resolveMaterial(
   const scope = [...(selection.scope ?? []), { type: "performance" as const, id: selection.id }];
   if (soft.type === "clothFollow") {
     if (soft.cloth.type !== "layer") return missing("Unknown garment layer.");
-    const fit = prepareGarmentDomain(model, reader, prop.id, soft.wearer, soft.cloth,
-      [...path, "cloth"], [...scope, { type: "prop", id: prop.id }]);
-    return fit.success ? { success: true, value: { domain: fit.value } } : fit;
+    const own: NonNullable<IAutoMovieCompilerScope["scope"]> = [...scope, { type: "prop", id: prop.id }];
+    const fit = prepareGarmentDomain(model, reader, prop.id, soft.wearer, soft.cloth, [...path, "cloth"], own);
+    return fit.success ? { success: true, value: { domain: fit.value, scope: own } } : fit;
   }
   const owner = soft.type === "cord" ? props.find((row) => row.id === soft.owner) : prop;
   const subject = owner?.subject;
@@ -114,7 +117,11 @@ export function resolveMaterial(
     const from = point(line.from, 0);
     const to = point(line.to, soft.links);
     if (!from || !to) return missing("The span needs resolved endpoints without unbound part motion or overhang.");
-    result = Soft.cord({ id, cord: soft, root: owner.frame, from, to, length: line.length, radius: line.radius });
+    // A cord is a row of balls, and the radius is only how close they come to other bodies. A flat line lies on
+    // them with its thickness. Left out: its width, so it neither rests on an edge nor covers more than a thread.
+    const radius = line.section ? line.section.thickness / 2 : line.radius;
+    if (radius === null) return missing("The selected span has neither a radius nor a section.");
+    result = Soft.cord({ id, cord: soft, root: owner.frame, from, to, length: line.length, radius });
     span = { length: line.length, last: soft.links, sites };
   }
   if (!result.success) return { success: false, value: null, errors: result.errors.map((issue) => ({

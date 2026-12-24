@@ -1,0 +1,128 @@
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedOrder,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
+
+import type { IRateBound } from "./IRateBound";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import type { IStated } from "./IStated";
+import type { ITimed } from "./ITimed";
+import { activeAt } from "./activeAt";
+import { basesAt } from "./basesAt";
+import { openOwnMoment } from "./openOwnMoment";
+import { readPose } from "./readPose";
+import { solveMoment } from "./solveMoment";
+import { waysAt } from "./waysAt";
+
+/**
+ * Solve everything that holds at one second, near a movement that is there.
+ *
+ * Statements that end there and statements that begin there count together, so one pose
+ * serves both and nothing jumps.
+ *
+ * @param pieces The movement that the answer departs from as little as it can.
+ * @param solved Seconds that were solved before and that a statement may read.
+ */
+export function solveSecond(
+  timed: ITimed,
+  props: {
+    readonly unit: string;
+    readonly second: number;
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+    /** What may move, or `null` for all that the statements let move. */
+    readonly open: readonly IAutoMovieResolvedPart.IUnknown[] | null;
+    /** Which freedoms the movement states. The comfort of the rig decides any other. */
+    readonly stated: IStated;
+    readonly solved: readonly ISolvedKnot[];
+    /** Statements whose answer is needed, when what has nothing to do with them may wait. */
+    readonly needed?: readonly number[];
+    readonly near?: IAutoMovieResolvedPose;
+    readonly guess?: IAutoMovieResolvedPose;
+    readonly masses?: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
+    readonly rates?: IRateBound;
+  },
+): IAutoMovieStagingResult<ISolvedKnot> {
+  const { passes, reads, schedule } = timed;
+  const { second, pieces } = props;
+  const { seconds } = schedule;
+  const bodies: readonly number[] = timed.staging.bodies.flatMap(({ from, to }, body) =>
+    seconds[from]! <= second && second <= seconds[to]! ? [body] : [],
+  );
+  const read = (at: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
+    readPose({ passes, staging: timed.staging, pieces, bodies: timed.staging.bodies.keys(), second: at, side });
+
+  const { staging, active } = openOwnMoment({
+    staging: timed.staging,
+    reads,
+    seconds,
+    second,
+    active: activeAt(timed.staging, seconds, second),
+  });
+  const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
+  for (const moment of keptMoments(timed, active)) {
+    if (seconds[moment] === second) continue;
+    const known: ISolvedKnot | undefined = props.solved.find((one) => one.second === seconds[moment]);
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
+      known === undefined ? read(seconds[moment]!, "left") : { success: true, value: known.pose };
+    if (!pose.success) return pose;
+    kept.push({ moment, pose: pose.value });
+  }
+
+  const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
+  const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
+    props.near === undefined ? read(second, side) : { success: true, value: props.near };
+  if (!there.success) return there;
+  const near: IAutoMovieResolvedPose = { bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) };
+  const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve({
+    staging, reads, active, open: props.open, rows: new Int32Array(0),
+  });
+  if (!order.success) return order;
+  const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment({
+    passes,
+    staging,
+    reads,
+    unit: props.unit,
+    second,
+    side,
+    seconds,
+    order: props.needed === undefined ? order.value : { ...order.value, parts: neededParts(order.value.parts, props.needed) },
+    near,
+    guess: props.guess ?? null,
+    kept,
+    ways: waysAt(timed.ways, second, side),
+    masses: props.masses ?? [],
+    ...(props.rates === undefined ? {} : { rates: props.rates }),
+    stated: props.stated,
+    bases: basesAt(staging, seconds, second),
+  });
+  if (!answer.success) return answer;
+  return { success: true, value: { second, ...answer.value } };
+}
+
+/** Moments whose poses some statements read, each once. */
+function keptMoments({ reads }: ITimed, active: Int32Array): Iterable<number> {
+  return new Set(
+    Array.from(active).flatMap((number) => reads.statements[number]!.values.map(({ moment }) => moment)),
+  );
+}
+
+/** The parts that answer some statements, with those whose results they take. */
+function neededParts(
+  parts: readonly IAutoMovieResolvedPart[],
+  statements: readonly number[],
+): readonly IAutoMovieResolvedPart[] {
+  const needed: Set<number> = new Set();
+  const add = (number: number): void => {
+    if (needed.has(number)) return;
+    needed.add(number);
+    parts[number]!.after.forEach(add);
+  };
+  for (const [number, part] of parts.entries()) if (part.statements.some((one) => statements.includes(one))) add(number);
+  const kept: readonly number[] = [...parts.keys()].filter((number) => needed.has(number));
+  return kept.map((number) => ({ ...parts[number]!, after: parts[number]!.after.map((other) => kept.indexOf(other)) }));
+}

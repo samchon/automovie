@@ -6,14 +6,11 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieResult,
-  IAutoMovieBlendColumn,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionSplitBandTrace,
-  IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionSplitBandTrace } from "./IAutoMovieConstructionSplitBandTrace";
+import type { IAutoMovieBlendColumn } from "../solid/IAutoMovieBlendColumn";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

@@ -6,9 +6,6 @@ import type {
 
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_SADDLE_TREE_CHANNEL } from "./EQUINE_SADDLE_TREE_CHANNEL";
-import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
-import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
@@ -17,9 +14,7 @@ import { placeEquineBack } from "./placeEquineBack";
  * One coarse connected riding saddle.
  *
  * A flat deck bears the sit bones and meets a narrowing forward twist and
- * raised ends (EP2275382A2, description of the saddle tree). L'Arçonnerie
- * Française's jumping and dressage trees both publish 260 mm broad and 125 mm
- * twist widths; Stübben publishes a 50 mm jumping panel gap. Half of the shell's
+ * raised ends (EP2275382A2, description of the saddle tree). Half of the shell's
  * thickness forms the deck and the other half clears the spine between the
  * panels, whose undersides lie flat against the barrel.
  *
@@ -32,7 +27,7 @@ export function declareEquineSaddleTree(
   d: IEquineTackProps<"saddle" | "both" | "double" | "trick">,
   bar: number,
 ): IEquineTackForm {
-  const { deck, gripRadius, gripHalf, gripRise } = EQUINE_SADDLE_TREE_STOCK;
+  const { deck, gripRadius, gripHalf, gripRise, twist: narrow, channel } = d.fit.tree;
   const top: number = deck;
   const bottom: number = deck / 2;
   const crest: number = top + gripRise;
@@ -40,9 +35,9 @@ export function declareEquineSaddleTree(
   const rear: number = -d.seatSize / 2;
   const front: number = d.seatSize / 2;
   const ramp: number = gripRise + gripRadius;
-  const broad: number = EQUINE_SADDLE_TREE_WIDTHS.broad / 2;
+  const broad: number = d.fit.tree.broad / 2;
   const width: number = 2 * broad;
-  const waist: number = EQUINE_SADDLE_TREE_WIDTHS.twist / 2;
+  const waist: number = narrow / 2;
   const panBack: ISection = { z: rear + ramp, half: broad, top };
   const panFront: ISection = { z: bar - ramp, half: broad, top };
   const twist: ISection = { z: bar, half: waist, top };
@@ -69,7 +64,7 @@ export function declareEquineSaddleTree(
 
   // A panel's underside is the plane that touches the barrel straight under the
   // middle of the twist's panel.
-  const inner: number = EQUINE_SADDLE_TREE_CHANNEL / 2;
+  const inner: number = channel / 2;
   const middle: number = (inner + waist) / 2;
   const panel = (
     id: string,

@@ -4,7 +4,11 @@ Define each measure by its landmarks, path, units and reference pose. Distinguis
 
 ## Classify inputs
 
-Separate measured ranges and design choices. Declare a dependent physical dimension by reference to its inputs and a supported relation. Keep specimen ratios in presets until independent evidence supports their use across the family. Report missing physical laws or coefficients to the compiler owner. Never substitute a provisional value.
+Separate measured ranges and design choices. Declare a dependent physical dimension by reference to its inputs and a relation that evidence supports for every member of the family.
+
+Until independent evidence supports a specimen's ratio across the family, expose the ratio as a parameter and keep the specimen's value in a preset. A named constant or lookup table in place of the parameter leaves the ratio hardcoded.
+
+Report missing physical laws or coefficients to the compiler owner. Never substitute a provisional value.
 
 ## Declare coupled dimensions
 

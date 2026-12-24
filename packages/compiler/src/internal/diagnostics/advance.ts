@@ -5,11 +5,16 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import { collectionKey, type IForest, type IMember, type IRoot, type ISelection, rootKey, selectChild } from "../inputs";
+import type { IMember } from "../records/inputs/IMember";
+import type { ISelection } from "../records/inputs/ISelection";
+import { collectionKey } from "../records/inputs/collectionKey";
+import { rootKey } from "../records/inputs/rootKey";
+import { selectChild } from "../records/inputs/selectChild";
 import type { ICursor } from "./ICursor";
+import type { IDeclared } from "./IDeclared";
 
 export function advance(
-  forest: IForest,
+  forest: IDeclared,
   from: ICursor,
   segments: readonly (string | number)[],
   selection: ISelection,
@@ -34,7 +39,7 @@ export function advance(
     for (;;) {
       const member: IMember | undefined = forest.collections.get(collectionKey(ref.target, home))?.members.get(ref.id);
       if (member) {
-        const target: IRoot | undefined = forest.roots.get(rootKey(home[0] ?? member));
+        const target: ICursor["root"] = forest.roots.get(rootKey(home[0] ?? member));
         // An explicit path can enter an entirely different inline owner.
         // Preserve each enclosing site that was not already traversed.
         let shared: number = 0;

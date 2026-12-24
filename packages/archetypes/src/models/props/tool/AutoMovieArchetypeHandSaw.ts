@@ -3,7 +3,7 @@ import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/I
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHandSawArchetype } from "../../../internal/hand-tool-geometry/createHandSawArchetype";
 
-/** Constructs a hand-saw proxy with a heel grip and a full-length tooth edge. */
+/** Constructs a hand saw with a heel grip and a full-length edge of teeth. */
 export namespace AutoMovieArchetypeHandSaw {
   /**
    * Build a hand saw with its blade running along model `+Y`.
@@ -29,11 +29,16 @@ export namespace AutoMovieArchetypeHandSaw {
   /** Power `grip` across the heel and positive-Z tooth ledge as `face`. */
   export type Affordance = "face" | "grip";
 
-  /**
-   * Overall and blade lengths along Y, and grip diameter in metres. Mass is in
-   * kilograms.
-   */
-  export type Dimension = "bladeWidth" | "blade" | "gripDiameter" | "length" | "mass";
+  /** The dimensions a saw reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  export type Dimension =
+    | "bladeWidth"
+    | "blade"
+    | "sheet"
+    | "toothDepth"
+    | "gripDiameter"
+    | "gripLength"
+    | "length"
+    | "mass";
 
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "saw" }>, "kind">;
 }

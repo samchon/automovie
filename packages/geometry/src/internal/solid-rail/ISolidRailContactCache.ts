@@ -1,12 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidRailSolveAtlasSection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Width-invariant contact-point reads and last-width rail solves cached per
@@ -30,7 +27,7 @@ export interface ISolidRailContactCache {
   // Last warning-free host rail solve keyed by exact `hostWidth` (reused on
   // unchanged columns across clamp steps and on `projectLeanAtRail` retries).
   hostRailWidth?: number;
-  hostRailSettled?: IAutoMovieSolidRailSolveAtlasSection;
+  hostRailSettled?: ISolidRailSolveAtlasSection;
   hostRailJet?: IAutoMovieSolidSurface.IJet;
   hostRailNumbers?: Readonly<Record<string, number>>;
   // Last warning-free part rail solve keyed by `(mode, widthType, widthValue, lean)`.

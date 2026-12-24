@@ -77,7 +77,7 @@ Record what the diagnostic view establishes and what the delivery view shows sep
 
 <!-- @reference The `automovie candidate` command help defines the candidate operations and options. -->
 
-When measuring the first candidate, run `pnpm run candidate open --output <name> --commission <kind> --production <mode>` at intake to create `docs/acceptance/<name>.candidate.json`. Use `pnpm run candidate <operation> --output <name>` with the same name for each later operation. Omitting the operation prints usage and fails.
+When measuring the first candidate, run `pnpm run candidate open --output <name> --commission <kind> --production <mode>` at intake to create `docs/acceptance/<name>.candidate.json`. Use `pnpm run candidate <operation> --output <name>` with the same name for each later operation. Omitting the operation prints usage and fails. The commission's `<kind>` is a name of your own, with 1 to 64 letters, digits and hyphens, such as `motion-hint` or `sound-mix`. Use one name for one kind of work, because rates are kept for each name.
 
 Mark the production `independent` for an observational benchmark that keeps its own decisions. Mark it `assisted` when anyone besides the commissioning user and the production's agents helped.
 
@@ -92,6 +92,8 @@ Use `request` for each user request against that candidate, with its review mark
 <!-- @reference The `automovie review` command help. -->
 
 Send the repair owner the exact passage, time or frame, failed criterion and observed loss. For a staged retake, rerun the affected [production checks](../production/checks.md) and inspect the passage and its joins with a [draft preview](../video/rendering/preview.md#preview-the-cut) before rendering the revised cut.
+
+When you review the live inspector with `pnpm run review --url <address>` and it stops because its page reported nothing for too long, raise `--timeout-ms <ms>`. The option limits the page's longest silence, not the whole time it works.
 
 With a [verified render report](../production/media-records.md#render-reports) beside the video, confirm the report names that video. Mark it with `pnpm run review --file <video> --at <seconds> --note <text>`. Preserve the marked artifact and reopen with `pnpm run review --mark <review.json>`. To rebind, add `--file <video> --at <seconds>` for a known time in the current file.
 

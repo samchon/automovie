@@ -1,11 +1,10 @@
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieCaptureSelection,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
 import type { ICaptureStage } from "./ICaptureStage";
-import { passDrawsColors } from "./passDrawsColors";
 
 /**
  * The plan's inspection with a cell's pass, selection and stage.
@@ -18,21 +17,19 @@ import { passDrawsColors } from "./passDrawsColors";
  */
 export function stageCaptureInspection(
   inspection: IAutoMovieInspectionRequest,
-  pass: AutoMovieInspectionShade,
+  pass: Pick<IAutoMovieInspectionPass, "id" | "colors">,
   selection: IAutoMovieCaptureSelection,
   staged: Pick<ICaptureStage, "hide" | "color"> | null,
 ): IAutoMovieInspectionRequest {
   return {
     ...inspection,
-    shade: pass,
+    shade: pass.id,
     parts: [...selection.parts],
     ...(staged === null
       ? {}
       : {
           hide: staged.hide.slice(),
-          color: passDrawsColors(pass)
-            ? staged.color.slice()
-            : inspection.color,
+          color: pass.colors ? staged.color.slice() : inspection.color,
         }),
   };
 }

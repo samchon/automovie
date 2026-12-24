@@ -2,14 +2,11 @@ import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanLedge as Ledge } from "./AutoMovieMotionHumanLedge";
 
-const location = {
-  file: "packages/motions/src/templates/locomotion/climbing/AutoMovieMotionHumanLedge.test.ts",
-  line: 10,
-  column: 3,
-} as const;
+const location = here();
 
 const RIM = { type: "site", entity: "apparatus", site: "bar" } as const;
 const offset = (x: number) => ({
@@ -43,7 +40,7 @@ const POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
   joints: {},
 };
 
-test("hang holds both grips through the window and opens grip-preserving ledge cuts", () => {
+test("hang holds both grips through the window and lets any action go on from them", () => {
   const play = Ledge.hang({ grips: GRIPS, hold: 1 });
   const support = play.binding?.operands?.ledge;
   assert.ok(support?.type === "support");
@@ -54,12 +51,9 @@ test("hang holds both grips through the window and opens grip-preserving ledge c
     contacts.map((c) => c.kind),
     ["grip", "grip"],
   );
-  assert.deepEqual(Object.keys(play.law.policy?.interrupts ?? {}), [
-    "shimmy",
-    "mantle",
-    "climbUp",
-    "dropDown",
-  ]);
+  assert.deepEqual(play.law.policy?.interrupts, {
+    any: [{ window: { start: "hanging", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
+  });
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
   const result = motionSession().motion.author.program(action.program);

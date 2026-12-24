@@ -11,6 +11,10 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
   }
   const events: IAutoMovieCompilerFilm.IEvent[] = reader.events.filter(
     (event: IAutoMovieCompilerFilm.IEvent): boolean => included(event.productionSecond));
+  // A performed scene has no staging to record, so the digest of its take stays.
+  function movement({ performance, staging }: IBinding): object {
+    return staging ? { staging: staging.selection } : { performance };
+  }
   const entries: unknown[] = [];
   for (const span of reader.bound.edit.spans) {
     if (!included(span.entry.activeStart)) break;
@@ -24,7 +28,7 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
     for (const event of events)
       if (event.entryId === span.entry.entryId && !event.action && !event.cue && !event.interaction && !event.footfall)
         visible.add(event.id);
-    entries.push({ shot, scene: binding.scene, sceneName: binding.sceneName, performance: binding.performance,
+    entries.push({ shot, scene: binding.scene, sceneName: binding.sceneName, ...movement(binding),
       environment: binding.environment, events: authored?.filter((event): boolean => visible.has(event.id)),
       entry: span.entry.entryId, start: span.entry.start, activeStart: span.entry.activeStart,
       end: Math.min(through, span.entry.end), activeEnd: Math.min(through, span.entry.activeEnd),
@@ -32,9 +36,17 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
       transition: included(span.entry.end - (span.entry.play?.transition?.inOffset ?? 0)) ? span.entry.play?.transition : null,
     });
   }
+  const layers: unknown[] = [];
+  for (const { entry, offset, origin, speed, weights } of reader.bound.edit.layers) {
+    if (!included(entry.start)) continue;
+    const binding: IBinding = reader.bound.bindings.get(entry.entryId)!;
+    const { shot, scene, sceneName, environment } = binding;
+    layers.push({ shot, scene, sceneName, ...movement(binding), environment, entry: entry.entryId, start: entry.start,
+      end: Math.min(through, entry.end), offset: displayTime(offset), origin: displayTime(origin), speed: displayTime(speed), weights });
+  }
   const join: ReturnType<IAutoMovieProductionReader["read"]> = anchor.side === "before" ?
     reader.present(through, "left") : reader.read(through);
   if (!join.success) return null;
   return { sequence: reader.sequenceId, rate: reader.rate, profile: reader.bound.sequence.propagationProfile ?? null,
-    entries, events, picture: join.value.picture };
+    entries, layers, events, picture: join.value.picture };
 }

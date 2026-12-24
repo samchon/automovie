@@ -150,9 +150,10 @@ export function sweepBranchedBody(
           ),
           features: [
             {
+              type: "offset" as const,
               // a groove across the +Z face, fading at both ends
               points: [-0.8, -0.4, 0, 0.4, 0.8].map(
-                (angle: number, k: number): IAutoMovieSweep.IFeaturePoint => ({
+                (angle: number, k: number): IAutoMovieSweep.IOffsetPoint => ({
                   at: 0.6,
                   angle,
                   offset: [0, -0.006, -0.008, -0.006, 0][k]!,
@@ -161,9 +162,10 @@ export function sweepBranchedBody(
               width: 0.035,
             },
             {
+              type: "offset" as const,
               // a groove down the -Z face, fading at both ends
               points: [0.05, 0.22, 0.4].map(
-                (at: number, k: number): IAutoMovieSweep.IFeaturePoint => ({
+                (at: number, k: number): IAutoMovieSweep.IOffsetPoint => ({
                   at,
                   angle: Math.PI,
                   offset: [0, -0.01, 0][k]!,
@@ -458,15 +460,18 @@ export function sweepBranchedBody(
       {
         name: "sideLeft.end",
         edges: [edge("sideLeft", [1, 0], [1, 1], fixed(8))],
-        positions: endLeft,
+        hold: { type: "positions", positions: endLeft },
       },
       {
         name: "sideRight.end",
         edges: [edge("sideRight", [1, 0], [1, 1], fixed(8))],
-        positions: endLeft.map(
-          (_: IAutoMovieVector3, k: number): IAutoMovieVector3 =>
-            mirror(endLeft[(8 - k) % 8]!),
-        ),
+        hold: {
+          type: "positions",
+          positions: endLeft.map(
+            (_: IAutoMovieVector3, k: number): IAutoMovieVector3 =>
+              mirror(endLeft[(8 - k) % 8]!),
+          ),
+        },
       },
     ],
   };

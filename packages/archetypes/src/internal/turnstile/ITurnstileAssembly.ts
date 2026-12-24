@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -20,4 +21,5 @@ export interface ITurnstileAssembly {
   joints: readonly Node<IAutoMovieModelJoint<Affordance>>[];
   sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
   constraints: readonly IAutoMovieModelConstraint<Dimension>[];
+  relations: readonly Node<IAutoMovieModelRelation<Affordance>>[];
 }

@@ -14,6 +14,7 @@ import type { IScene } from "@automovie/gallery";
 import { LANDING_FILM } from "./LANDING_FILM";
 import { LANDING_RAIL } from "./LANDING_RAIL";
 import { landingFilmSource } from "./landingFilmSource";
+import { landingRail } from "./landingRail";
 
 const SCENE: IScene | undefined = SCENES.find((scene) => scene.id === LANDING_FILM.scene);
 if (SCENE === undefined) throw new Error(`Cannot find ${LANDING_FILM.scene} in the gallery`);
@@ -29,8 +30,10 @@ const [FIRST_EXCHANGE, SECOND_EXCHANGE] = landingFilmSource(SCENE, LANDING_FILM)
 export function Landing(): ReactElement {
   const manifest: IBakedManifest = BakedManifest.read();
   const scene: IScene = SCENE!;
-  const rail: string[] = LANDING_RAIL.filter(
-    (name: string): boolean => manifest.motions[name] !== undefined,
+  const rail: string[] = landingRail(
+    LANDING_RAIL,
+    manifest.motions,
+    process.env.NODE_ENV === "production",
   );
 
   return (

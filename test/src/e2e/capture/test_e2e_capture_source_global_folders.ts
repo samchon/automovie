@@ -1,3 +1,4 @@
+import { nodeTarget } from "@automovie/config/node-target";
 import { buildSync } from "esbuild";
 import assert from "node:assert/strict";
 import {
@@ -39,7 +40,7 @@ export function test_e2e_capture_source_global_folders(): void {
     write: false,
     format: "cjs",
     platform: "node",
-    target: "node22",
+    target: nodeTarget(path.join(repositoryRoot(), "test")),
   }).outputFiles[0]!.text;
   const base: string = fs.realpathSync.native(
     fs.mkdtempSync(path.join(os.tmpdir(), "automovie-global-")),

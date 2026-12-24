@@ -1,7 +1,13 @@
 import type { IAutoMovieIndexedSoftCloth } from "../../../soft/IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieModelAnchor } from "../../../model/declaration/IAutoMovieModelAnchor";
 
-/** Read dimensions, placement and areal mass from a textile part. */
+/**
+ * Read dimensions, placement and areal mass from a textile part.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionRigidPanel {
   readonly type: "panel";
   readonly prop: string;

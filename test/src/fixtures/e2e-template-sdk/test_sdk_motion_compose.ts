@@ -14,7 +14,6 @@ import {
   AutoMovieMotionHumanGrammar,
   AutoMovieMotionHumanSecondary,
 } from "@automovie/motions";
-import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { sdkAssertTake } from "./internal/sdkAssertTake";
@@ -42,8 +41,7 @@ import { sdkBody } from "./internal/sdkBody";
  *    printed.
  */
 export function test_sdk_motion_compose(): void {
-  TestValidator.equals(
-    "the grammar names its operators",
+  assert.deepEqual(
     AutoMovieMotionHumanGrammar.operators
       .map((operator: { name: string }): string => operator.name)
       .filter((name: string): boolean =>
@@ -60,24 +58,22 @@ export function test_sdk_motion_compose(): void {
     .until({ type: "share", ratio: 0.5 })
     .play({ id: "close", location, ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 0.5 } }) })
     .play({ id: "ready", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 1.5 }) })
-    .over((overlay: AutoMovieMotionHumanChainCore): AutoMovieMotionHumanChainCore =>
-      overlay.play({
-        id: "palms",
-        location,
-        ...AutoMovieMotionHumanEveryday.gesture({
-          kind: "palmsTogether",
-          approach: 0.5,
-          hold: 0.3,
-          site: {
-            type: "world",
-            transform: {
-              position: { x: 0, y: 1.25, z: 0.8 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
+    .over({
+      id: "palms",
+      location,
+      ...AutoMovieMotionHumanEveryday.gesture({
+        kind: "palmsTogether",
+        approach: 0.5,
+        hold: 0.3,
+        site: {
+          type: "world",
+          transform: {
+            position: { x: 0, y: 1.25, z: 0.8 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
-        }),
+        },
       }),
-    );
+    });
   const b: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("b")
     .play({ id: "listen", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 2 }) })
     .sync({ type: "cue", track: "score", event: "beat", index: 2 });

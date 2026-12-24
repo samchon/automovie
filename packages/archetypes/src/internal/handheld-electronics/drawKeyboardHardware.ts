@@ -1,40 +1,76 @@
-import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import type {
   IAutoMovieModelDraw,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import type { IKeyboardHardwareInputs } from "./IKeyboardHardwareInputs";
 import { KEYBOARD_HARDWARE_MODELS } from "./KEYBOARD_HARDWARE_MODELS";
+import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
 
-/** The dimensions of a keyboard or a laptop, one of the read models whole. */
+type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+
+/** What a maker states of each kind and an author's own one states too. */
+const FIXES = {
+  keyboard: ["width", "depth", "height", "mass"],
+  laptop: ["width", "depth", "closedHeight", "mass"],
+} as const;
+
+/**
+ * The dimensions of a keyboard or a laptop: a maker's model whole, or the
+ * author's own sizes.
+ */
 export function drawKeyboardHardware(
   kind: AutoMovieArchetypeKeyboard.Kind,
-  params: Omit<AutoMovieArchetypeKeyboard.IParams, "kind">,
+  params: IKeyboardHardwareInputs,
   seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeKeyboard.Dimension> {
+): IAutoMovieModelDraw<Dimension> {
   const option = (
     of: AutoMovieArchetypeKeyboard.Kind,
-  ): IAutoMovieModelOption<AutoMovieArchetypeKeyboard.Dimension> => ({
+  ): IAutoMovieModelOption<Dimension> => ({
     choices: {
-      model: {
-        value: params.model,
-        options: Object.fromEntries(
-          Object.entries(KEYBOARD_HARDWARE_MODELS[of]).map(
-            ([model, figures]) => [model, { figures }],
-          ),
-        ),
-      },
+      sizes: specimenChoice<Dimension>(
+        params.sizes,
+        {},
+        KEYBOARD_HARDWARE_UNITS,
+        undefined,
+        {
+          choices: {
+            model: {
+              value: params.model,
+              options: Object.fromEntries(
+                Object.entries<AutoMovieArchetypeKeyboard.Figures>(
+                  KEYBOARD_HARDWARE_MODELS[of],
+                ).map(([model, figures]) => [model, { figures }]),
+              ),
+            },
+          },
+          fixes: FIXES[of],
+        },
+      ),
     },
   });
+  const {
+    width, depth, height, mass, closedHeight, lidThickness, lidMass, opening, margin,
+  } = params;
   return {
     family: "keyboard",
     units: KEYBOARD_HARDWARE_UNITS,
     seed,
-    fixed: params,
+    fixed: {
+      width, depth, height, mass, closedHeight, lidThickness, lidMass, opening, margin,
+    },
     limits: {
-      margin: { required: true, minimum: 0, maximum: null, unit: "m", source: "Inset from the typing edge and sides." },
+      margin: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Inset from the typing edge and sides.",
+      },
       ...(kind === "laptop" ? {
         lidThickness: { required: true, minimum: 0, maximum: "closedHeight", open: "both", unit: "m", source: "The deck and display both have positive thickness." },
         lidMass: { required: true, minimum: 0, maximum: "mass", open: "both", unit: "kg", source: "Display assembly within the weighed laptop." },

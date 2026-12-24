@@ -1,7 +1,11 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -16,6 +20,7 @@ import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig, Rigs } from "../performance/retainedRigs";
 import { prepareGoalFits } from "./prepareGoalFits";
+import { prepareLimbFit } from "./prepareLimbFit";
 
 const owner: Reader.ISubject = {
   id: "a", root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -104,38 +109,102 @@ test("arbitrary seeks inspect logarithmically many bounds and evaluate only the 
   assert.deepEqual(visits, [1023, 0, 501, 1023]);
 });
 
-test("a limb is loose on the way to and from its hold, and its checks read the final pose", () => {
-  const rest = (x: number, y: number) =>
-    ({ translation: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } });
-  const body = { id: "arm", bones: [
-    { bone: "rightUpperArm", parent: null, rest: rest(-0.2, 1.4), constraint: null },
-    { bone: "rightLowerArm", parent: "rightUpperArm", rest: rest(-0.3, 0), constraint: null },
-    { bone: "rightHand", parent: "rightLowerArm", rest: rest(-0.28, 0), constraint: null },
-  ] satisfies IAutoMovieBone[] };
-  const pose = K.prepareResolvePose(body, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-  const resolve = (value: IAutoMoviePose) => K.indexResolvedBones(pose(value));
-  const rig: IRig = { human: true, skeleton: body, sites: new Map(), resolve,
-    parents: new Map([["rightUpperArm", null], ["rightLowerArm", "rightUpperArm"], ["rightHand", "rightLowerArm"]]) };
-  const actor: Reader.ISubject = { ...owner, bones: resolve({ skeleton: body.id, root: null, joints: [] }) };
-  const checked: Reader.ISubject[] = [];
-  const result = prepareGoalFits([{
-    performer: "a", action: "reach", limb: "rightArm", start: 0, end: 4,
-    freeArm: { arrival: 1, release: 3, base: () => actor },
-    checkFit(_, subject) {
-      checked.push(subject);
-      return motionFailure("motion.meeting", "gap", "a", "a gap", "A gap is missed.").errors;
+test("G6 prepared limb spans perform zero prepareLimbFit and zero checkFit calls during arbitrary playback seeks", () => {
+  const bones: IAutoMovieBone[] = [
+    { bone: "rightUpperArm", parent: null, rest: { translation: { x: -0.2, y: 1.4, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, constraint: null },
+    { bone: "rightLowerArm", parent: "rightUpperArm", rest: { translation: { x: -0.3, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, constraint: null },
+    { bone: "rightHand", parent: "rightLowerArm", rest: { translation: { x: -0.28, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, constraint: null },
+  ];
+  const skeletonDef = { id: "g6-arm", bones };
+  const resolvePose = K.prepareResolvePose(skeletonDef, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const resolve = (pose: IAutoMoviePose) => K.indexResolvedBones(resolvePose(pose));
+  const restBones = resolve({ skeleton: skeletonDef.id, root: null, joints: [] });
+  const rig: IRig = {
+    human: true,
+    skeleton: skeletonDef,
+    sites: new Map(),
+    parents: new Map([["rightUpperArm", null], ["rightLowerArm", "rightUpperArm"], ["rightHand", "rightLowerArm"]]),
+    resolve,
+  };
+  const posedOwner: Reader.ISubject = { ...owner, bones: restBones };
+
+  let fitCalls = 0;
+  let checkFitCalls = 0;
+  const countingBind: typeof prepareLimbFit = (r, limb) => {
+    const inner = prepareLimbFit(r, limb);
+    if (!inner) return null;
+    return Object.assign((...args: Parameters<typeof inner>) => {
+      ++fitCalls;
+      return inner(...args);
+    }, { swivels: inner.swivels });
+  };
+
+  const track: IGoalTrack = {
+    performer: "a",
+    action: "reach",
+    limb: "rightArm",
+    start: 0,
+    end: 2,
+    base: () => posedOwner,
+    decisive: [0, 1, 2],
+    checkFit: () => {
+      ++checkFitCalls;
+      return undefined;
     },
-    at: () => ({ success: true, value: { point: { x: -0.3, y: 1.2, z: 0.3 }, bend: { x: -0.4, y: 1.1, z: -0.2 },
-      reach: "exact" } }),
-  }], new Map([["a", rig]]), 4);
-  assert.ok(result.success);
-  const apply = result.value.get("a")!;
-  assert.deepEqual([...apply.times!].sort((a, b) => a - b), [0, 1, 3, 4]);
-  assert.deepEqual([0.5, 1, 2, 3, 3.5].map((filmSecond) => apply.loose!("rightArm", { filmSecond })),
-    [true, false, false, false, true]);
-  assert.equal(apply.loose!("leftArm", { filmSecond: 0.5 }), false);
-  assert.ok(apply({ filmSecond: 2 }, actor).success);
-  assert.equal(checked.length, 0);
-  assert.equal(apply.check!({ filmSecond: 2 }, actor).length, 1);
-  assert.deepEqual(checked, [actor]);
+    at(instant) {
+      const u = instant.filmSecond / 2;
+      return {
+        success: true,
+        value: {
+          point: { x: -0.2, y: 1.1 + 0.12 * u, z: 0.25 + 0.08 * u },
+          bend: { x: -0.2, y: 1.05, z: -0.15 },
+          reach: "exact",
+        },
+      };
+    },
+  };
+
+  const prepared = prepareGoalFits([track], new Map([["a", rig]]), 2, countingBind);
+  assert.ok(prepared.success, prepared.success ? "" : JSON.stringify(prepared.errors));
+  assert.ok(fitCalls > 0, "Preparation must solve decisive keys.");
+  assert.ok(checkFitCalls > 0, "Preparation must certify checkFit.");
+
+  // Reset counters before playback reads.
+  fitCalls = 0;
+  checkFitCalls = 0;
+  const apply = prepared.value.get("a")!;
+  const coldMid = apply({ filmSecond: 1 }, posedOwner);
+  assert.ok(coldMid.success);
+
+  // Seek backward, repeated, shuffled, interleaved, and across seams.
+  for (const instant of [
+    { filmSecond: 2, side: "left" as const },
+    { filmSecond: 0 },
+    { filmSecond: 1.5 },
+    { filmSecond: 0.25 },
+    { filmSecond: 1 },
+    { filmSecond: 1.75 },
+    { filmSecond: 0.5 },
+  ]) {
+    const sample = apply(instant, posedOwner);
+    assert.ok(sample.success);
+    assert.equal(sample.value.limbs.length, 1);
+  }
+  const warmMid = apply({ filmSecond: 1 }, posedOwner);
+  assert.ok(warmMid.success);
+  assert.deepEqual(warmMid.value.motion?.pose, coldMid.value.motion?.pose);
+  assert.equal(fitCalls, 0, "ApplyGoals must perform zero prepareLimbFit calls at read time.");
+  assert.equal(checkFitCalls, 0, "ApplyGoals must perform zero checkFit calls at read time.");
+
+  // Verify ACL object-space endpoint accuracy <= FILM_REFINEMENT across interior seeks.
+  for (const t of [0.25, 0.5, 0.75, 1.25, 1.5, 1.75]) {
+    const sample = apply({ filmSecond: t }, posedOwner);
+    assert.ok(sample.success);
+    const hand = sample.value.bones?.[Index.rightHand];
+    assert.ok(hand);
+    const actual = Rigid.preparePoint(posedOwner.root)(hand.worldPosition);
+    const expected = track.at({ filmSecond: t }, posedOwner);
+    assert.ok(expected.success && expected.value);
+    assert.ok(V.distance(actual, expected.value.point) <= Film.FILM_REFINEMENT);
+  }
 });

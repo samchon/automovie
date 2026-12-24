@@ -1,22 +1,43 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { authoredDraw } from "../device-parts/authoredDraw";
-import { boxPart } from "../device-parts/boxPart";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { rodPart } from "../device-parts/rodPart";
+import { roundPart } from "../device-parts/roundPart";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
+import { ROLLATOR_BUILD } from "./ROLLATOR_BUILD";
 import { ROLLATOR_UNITS } from "./ROLLATOR_UNITS";
 
 type Dimension = AutoMovieArchetypeWalker.RollatorDimension;
 
-/** Lever squeeze and seat fold, degrees; authored, not measured. */
-const BRAKE_TRAVEL = 15;
-const SEAT_FOLD = 80;
+const RUBBER = "#27272a";
+const GRIP = "#2c2f33";
+
+/** Turns a round part's own `+Y` to the model's `+Z`. */
+const FORWARD = { x: 90 } as const;
+
+/** Each side of the frame, and the turn that lays a wheel's own `+Y` outward. */
+const SIDES = [
+  { side: "Left", grip: "leftGrip", brake: "leftBrakeLever", sign: 1, outward: { z: -90 } },
+  { side: "Right", grip: "rightGrip", brake: "rightBrakeLever", sign: -1, outward: { z: 90 } },
+] as const;
 
 /**
- * A four-wheeled rollator open toward the user at `-Z`, with a squeeze brake
- * lever under each grip and a seat that folds up about its rear edge.
+ * A four-wheeled rollator with the user behind it at `-Z`: two side frames held
+ * apart by a bar behind the seat and one under its front edge, a handle running
+ * back from each rear post with a squeeze brake lever hung under its grip, and
+ * a seat that lies on the side rails and folds up about its rear edge. The front
+ * wheels trail in forks that swivel under the front legs.
+ *
+ * @todo The engine has no friction that a joint's travel lays on a wheel. A
+ *   squeezed lever then holds the rear wheels; until then the motion that
+ *   squeezes it stops them.
  */
 export function createRollatorArchetype(
   params: AutoMovieArchetypeWalker.IRollatorParams,
@@ -25,33 +46,49 @@ export function createRollatorArchetype(
   AutoMovieArchetypeWalker.RollatorAffordance,
   Dimension
 > {
-  const height = { dimension: "height" } as const;
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const wheelDiameter = { dimension: "wheelDiameter" } as const;
-  const wheelWidth = { dimension: "wheelWidth" } as const;
-  const seatHeight = { dimension: "seatHeight" } as const;
-  const seatDepth = { dimension: "seatDepth" } as const;
-  const gripLength = { dimension: "gripLength" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = mul(0.5, diameter);
-  const wheelRadius = mul(0.5, wheelDiameter);
-  const x = sub(sub(mul(0.5, width), wheelWidth), radius);
-  const frontZ = sub(mul(0.5, depth), wheelRadius);
-  const backZ = sub(wheelRadius, mul(0.5, depth));
-  const gripY = sub(height, radius);
-  const leverY = sub(gripY, mul(2, diameter));
-  const pivotZ = add(backZ, gripLength);
-  const sides = [
-    { side: "Left", sign: 1 },
-    { side: "Right", sign: -1 },
-  ] as const;
-  const wheels = sides.flatMap(({ side, sign }) =>
+  const { grip: gripWidth, rod, lever, rim, trail } = {
+    ...ROLLATOR_BUILD,
+    ...params.build,
+  };
+  const { build: _build, ...sizes } = params;
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("depth");
+  const diameter = quantity<Dimension>("diameter");
+  const wheelDiameter = quantity<Dimension>("wheelDiameter");
+  const wheelWidth = quantity<Dimension>("wheelWidth");
+  const seatHeight = quantity<Dimension>("seatHeight");
+  const seatDepth = quantity<Dimension>("seatDepth");
+  const gripLength = quantity<Dimension>("gripLength");
+  const radius = scaled(0.5, diameter);
+  const thin = scaled(rod / 2, diameter);
+  const wheelRadius = scaled(0.5, wheelDiameter);
+  // The wheels' inner faces, and the frame tubes a little inside them.
+  const wheelX = difference(scaled(0.5, width), wheelWidth);
+  const x = difference(wheelX, scaled(0.6, diameter));
+  const frontZ = difference(scaled(0.5, depth), wheelRadius);
+  const backZ = scaled(-1, frontZ);
+  // A front fork's pin, upright over the middle of its wheel's width.
+  const pinX = sum(wheelX, scaled(0.5, wheelWidth));
+  const pinZ = sum(frontZ, scaled(trail, wheelDiameter));
+  const crownY = sum(wheelDiameter, thin);
+  const crownTop = sum(crownY, diameter);
+  const yokeY = sum(crownY, radius);
+  // A grip's top stands at the handle height.
+  const gripRadius = scaled(gripWidth / 2, diameter);
+  const gripY = difference(quantity<Dimension>("height"), gripRadius);
+  const leverY = difference(gripY, scaled(lever.drop, diameter));
+  const leverZ = difference(backZ, diameter);
+  const gripEndZ = difference(difference(backZ, scaled(2, diameter)), gripLength);
+  const seatZ = sum(backZ, diameter);
+  const railZ = sum(seatZ, seatDepth);
+  const seatWidth = scaled(2, x);
+  const wheels = SIDES.flatMap(({ side, sign, outward }) =>
     (["front", "rear"] as const).map((end) => ({
       id: `${end}${side}Wheel` as const,
       sign,
+      outward,
       z: end === "front" ? frontZ : backZ,
+      swivel: end === "front" ? (`front${side}Swivel` as const) : null,
     })),
   );
   return {
@@ -59,85 +96,207 @@ export function createRollatorArchetype(
     location: params.location,
     id: params.id ?? "rollator",
     name: "rollator",
-    draw: authoredDraw<Dimension>("rollator", ROLLATOR_UNITS, params, seed, [
-      { terms: { height: 1, seatHeight: -1, diameter: -2 }, minimum: 0, reason: "The grips stand above the seat and the brake levers." },
-      { terms: { seatHeight: 1, wheelDiameter: -1 }, minimum: 0, reason: "The wheels turn under the seat." },
-      { terms: { depth: 1, wheelDiameter: -1, seatDepth: -1 }, minimum: 0, reason: "The seat fits between the axles." },
-      { terms: { width: 1, wheelWidth: -2, diameter: -4 }, minimum: 0, reason: "The two side frames do not meet." },
+    draw: authoredDraw<Dimension>("rollator", ROLLATOR_UNITS, sizes, seed, [
+      {
+        // A whole tube of air is left between the levers and the seat's rails.
+        terms: {
+          height: 1,
+          seatHeight: -1,
+          diameter: -(gripWidth / 2 + lever.drop + rod / 2 + 1),
+        },
+        minimum: 0,
+        reason: "The grips stand above the seat and the brake levers.",
+      },
+      {
+        // The front leg stands on its fork's crown.
+        terms: { seatHeight: 1, wheelDiameter: -1, diameter: -(rod / 2 + 1) },
+        minimum: 0,
+        reason: "The wheels turn under the seat.",
+      },
+      {
+        terms: { depth: 1, wheelDiameter: -1, seatDepth: -1, diameter: -1 },
+        minimum: 0,
+        reason: "The seat fits between the axles.",
+      },
+      {
+        terms: { width: 1, wheelWidth: -2, diameter: -2.2 },
+        minimum: 0,
+        reason: "The two side frames do not meet.",
+      },
     ]),
     stands: true,
     parts: [
-      ...sides.flatMap(({ side, sign }) => [
-        {
-          id: `post${side}`,
-          shape: {
-            type: "strut" as const,
+      ...SIDES.flatMap(({ side, grip, sign }) => {
+        const at = scaled(sign, x);
+        const metal = mobilityAidConstructionMetal;
+        return [
+          rodPart<Dimension>(
+            `post${side}`,
             radius,
-            from: { part: null, offset: { x: mul(sign, x), y: wheelRadius, z: backZ } },
-            to: { part: null, offset: { x: mul(sign, x), y: gripY, z: backZ } },
-          },
-          color: mobilityAidConstructionMetal,
-        },
-        {
-          id: `fork${side}`,
-          shape: {
-            type: "strut" as const,
+            { x: at, y: wheelRadius, z: backZ },
+            { x: at, y: gripY, z: backZ },
+            metal,
+            false,
+          ),
+          rodPart<Dimension>(
+            `fork${side}`,
             radius,
-            from: { part: null, offset: { x: mul(sign, x), y: wheelRadius, z: frontZ } },
-            to: { part: null, offset: { x: mul(sign, x), y: seatHeight, z: backZ } },
-          },
-          color: mobilityAidConstructionMetal,
-        },
-        {
-          id: `rail${side}`,
-          shape: {
-            type: "strut" as const,
+            { x: scaled(sign, pinX), y: crownTop, z: pinZ },
+            { x: at, y: seatHeight, z: railZ },
+            metal,
+            false,
+          ),
+          roundPart<Dimension>(`crown${side}`, scaled(0.6, diameter), diameter, "#8a8f96"),
+          rodPart<Dimension>(
+            `yoke${side}`,
+            thin,
+            { x: scaled(sign, pinX), y: yokeY, z: pinZ },
+            { x: at, y: yokeY, z: pinZ },
+            metal,
+            true,
+          ),
+          rodPart<Dimension>(
+            `arm${side}`,
+            thin,
+            { x: at, y: yokeY, z: pinZ },
+            { x: at, y: wheelRadius, z: frontZ },
+            metal,
+            true,
+          ),
+          rodPart<Dimension>(
+            `rail${side}`,
             radius,
-            from: { part: null, offset: { x: mul(sign, x), y: seatHeight, z: backZ } },
-            to: { part: null, offset: { x: mul(sign, x), y: seatHeight, z: add(backZ, seatDepth) } },
-          },
-          color: mobilityAidConstructionMetal,
-        },
-        {
-          id: side === "Left" ? "leftGrip" : "rightGrip",
-          shape: {
-            type: "strut" as const,
-            radius: mul<Dimension>(0.65, diameter),
-            from: { part: null, offset: { x: mul(sign, x), y: gripY, z: backZ } },
-            to: { part: null, offset: { x: mul(sign, x), y: gripY, z: pivotZ } },
-          },
-          color: "#2c2f33",
-        },
-        boxPart<Dimension>(`lever${side}`, radius, radius, gripLength, "#c4432f"),
+            { x: at, y: seatHeight, z: backZ },
+            { x: at, y: seatHeight, z: railZ },
+            metal,
+            false,
+          ),
+          rodPart<Dimension>(
+            `handle${side}`,
+            radius,
+            { x: at, y: gripY, z: backZ },
+            { x: at, y: gripY, z: gripEndZ },
+            metal,
+            false,
+          ),
+          roundPart<Dimension>(grip, gripRadius, gripLength, GRIP, radius),
+          rodPart<Dimension>(
+            `bracket${side}`,
+            thin,
+            { x: at, y: gripY, z: leverZ },
+            { x: at, y: leverY, z: leverZ },
+            metal,
+            false,
+          ),
+          rodPart<Dimension>(
+            `lever${side}`,
+            thin,
+            { x: at, y: leverY, z: leverZ },
+            {
+              x: at,
+              y: leverY,
+              z: difference(
+                difference(leverZ, diameter),
+                scaled(lever.reach, gripLength),
+              ),
+            },
+            "#c4432f",
+            false,
+          ),
+        ];
+      }),
+      ...(
+        [
+          ["rearBar", backZ],
+          ["frontBar", railZ],
+        ] as const
+      ).map(([id, z]) =>
+        rodPart<Dimension>(
+          id,
+          radius,
+          { x: scaled(-1, x), y: seatHeight, z },
+          { x, y: seatHeight, z },
+          mobilityAidConstructionMetal,
+          false,
+        ),
+      ),
+      bevelledBlock<Dimension>(
+        "seat",
+        { x: seatWidth, y: radius, z: seatDepth },
+        scaled(0.1, diameter),
+        "#26282c",
+      ),
+      ...wheels.flatMap(({ id, sign, z }) => [
+        roundPart<Dimension>(id, wheelRadius, wheelWidth, RUBBER, scaled(rim, wheelRadius)),
+        roundPart<Dimension>(
+          `${id}Rim`,
+          scaled(rim, wheelRadius),
+          scaled(0.5, wheelWidth),
+          "#b9bcc2",
+          thin,
+        ),
+        rodPart<Dimension>(
+          `${id}Axle`,
+          thin,
+          { x: scaled(sign, x), y: wheelRadius, z },
+          { x: scaled(sign, sum(wheelX, scaled(0.8, wheelWidth))), y: wheelRadius, z },
+          mobilityAidConstructionMetal,
+          false,
+        ),
       ]),
-      boxPart("seat", sub(mul(2, x), diameter), radius, seatDepth, "#26282c"),
-      ...wheels.map(({ id, sign, z }) => ({
-        id,
-        shape: {
-          type: "strut" as const,
-          radius: wheelRadius,
-          from: { part: null, offset: { x: mul<Dimension>(sign, add(x, radius)), y: wheelRadius, z } },
-          to: { part: null, offset: { x: mul<Dimension>(sign, add(add(x, radius), wheelWidth)), y: wheelRadius, z } },
-        },
-        color: "#27272a",
-      })),
     ],
     connections: [
-      ...sides.map(({ side, sign }) =>
-        placeAt<Dimension>(`lever${side}`, { x: mul(sign, x), y: leverY, z: pivotZ }, { z: "max" }),
+      ...SIDES.map(({ grip, sign }) =>
+        placeAt<Dimension>(
+          grip,
+          { x: scaled(sign, x), y: gripY, z: gripEndZ },
+          undefined,
+          FORWARD,
+        ),
       ),
-      placeAt("seat", { y: add(seatHeight, mul(0.75, diameter)), z: backZ }, { z: "min" }),
+      ...SIDES.map(({ side, sign }) =>
+        placeAt<Dimension>(`crown${side}`, {
+          x: scaled(sign, pinX),
+          y: crownY,
+          z: pinZ,
+        }),
+      ),
+      placeAt<Dimension>(
+        "seat",
+        { y: sum(seatHeight, radius), z: seatZ },
+        { y: "min", z: "min" },
+      ),
+      ...wheels.flatMap(({ id, sign, outward, z }) => [
+        placeAt<Dimension>(
+          id,
+          { x: scaled(sign, wheelX), y: wheelRadius, z },
+          undefined,
+          outward,
+        ),
+        placeAt<Dimension>(
+          `${id}Rim`,
+          {
+            x: scaled(sign, sum(wheelX, scaled(0.25, wheelWidth))),
+            y: wheelRadius,
+            z,
+          },
+          undefined,
+          outward,
+        ),
+      ]),
     ],
     joints: [
-      ...sides.map(({ side }) => ({
-        id: side === "Left" ? ("leftBrakeLever" as const) : ("rightBrakeLever" as const),
+      // A squeeze raises the lever's rear end toward its grip.
+      ...SIDES.map(({ side, brake }) => ({
+        id: brake,
         kind: "hinge" as const,
         at: {
           part: `lever${side}`,
-          align: { z: "max" as const },
+          align: { y: "min" as const },
+          axes: "model" as const,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: BRAKE_TRAVEL,
+        travel: quantity<Dimension>("brakeTravel"),
         carries: [`lever${side}`],
         rides: null,
       })),
@@ -149,34 +308,55 @@ export function createRollatorArchetype(
           align: { z: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: SEAT_FOLD,
+        travel: quantity<Dimension>("seatFoldTravel"),
         carries: ["seat"],
         rides: null,
       },
-      ...wheels.map(({ id }) => ({
+      // Half a turn each way: the two ends meet.
+      ...SIDES.map(({ side, sign }) => ({
+        id: `front${side}Swivel` as const,
+        kind: "hinge" as const,
+        at: {
+          part: null,
+          offset: { x: scaled<Dimension>(sign, pinX), y: crownTop, z: pinZ },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: 180,
+        reverse: 180,
+        carries: [
+          `crown${side}`,
+          `yoke${side}`,
+          `arm${side}`,
+          `front${side}WheelAxle`,
+        ],
+        rides: null,
+      })),
+      ...wheels.map(({ id, swivel }) => ({
         id: `${id}Spin` as const,
         kind: "crank" as const,
         at: {
           part: id,
+          align: { y: "center" as const },
           axes: "model" as const,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        carries: [id],
-        rides: null,
+        carries: [id, `${id}Rim`],
+        rides: swivel,
       })),
     ],
     sites: [
-      ...(["leftGrip", "rightGrip"] as const).map((id) => ({
-        id,
+      ...SIDES.map(({ grip }) => ({
+        id: grip,
         kind: "handle" as const,
         symmetry: "round" as const,
         at: {
-          part: id,
+          part: grip,
+          align: { y: "center" as const },
           axes: "model" as const,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,
-        aperture: mul<Dimension>(1.3, diameter),
+        aperture: scaled<Dimension>(gripWidth, diameter),
         length: gripLength,
       })),
       {
@@ -187,7 +367,7 @@ export function createRollatorArchetype(
           align: { y: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: sub(mul(2, x), diameter),
+        width: seatWidth,
         depth: seatDepth,
       },
       {
@@ -196,6 +376,10 @@ export function createRollatorArchetype(
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

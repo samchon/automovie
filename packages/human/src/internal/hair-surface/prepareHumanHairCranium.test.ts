@@ -64,16 +64,6 @@ test("the cranium measures each head's own half widths at eye height", (): void 
   }
 });
 
-test("a step entering the ear leaves it outward, and a step off the skin is clear", (): void => {
-  const cranium: IHumanHairCranium = prepareHumanHairCranium(head(0.1, 0.1, 0.1));
-  // Entering the ear's underside at (0.02, 0.03, 0.11), the ray from the centre
-  // gains a tenth in eleven before it meets the outer face at z = 0.12.
-  close(cranium.obstruct([0.02, 0, 0.11], [0.02, 0.05, 0.11]), [0.02, 0.03 * 12 / 11, 0.12]);
-  close(cranium.obstruct([0.02, -0.05, 0.15], [0.02, -0.05, 0.05]), [0.02, -0.05, 0.1]);
-  assert.equal(cranium.obstruct([0.02, -0.05, 0.1], [0.02, -0.05, 0.15]), null);
-  assert.equal(cranium.obstruct([0.02, 0, 0.11], [0.02, 0.02, 0.11]), null);
-});
-
 test("a head without its neck joint or with an open wall is refused", (): void => {
   const skin: ISkin = head(0.1, 0.1, 0.1);
   assert.throws((): IHumanHairCranium => prepareHumanHairCranium({

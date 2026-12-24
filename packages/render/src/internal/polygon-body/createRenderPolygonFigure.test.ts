@@ -9,9 +9,14 @@ import { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRende
 import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderInspectionPath } from "../../scene/inspection/AutoMovieRenderInspectionPath";
+import { JOINTED } from "../collision-inspection/JOINTED";
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
+import { createPersistentCollisionWorld } from "../collision-inspection/createPersistentCollisionWorld";
+import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
+import { observePersistentLayerCollisions } from "../collision-inspection/observePersistentLayerCollisions";
 import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
+import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersistentCollisionWorld";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
 import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
@@ -99,8 +104,8 @@ describe("createRenderPolygonFigure", (): void => {
             { root: drawing.object, opaque: drawing.opaque }, { posedVertices: 10000 },
           );
         assert.equal(collected.parts.length, drawing.parts.size);
-        assert.ok(!drawing.opaque.has(prior));
-        assert.ok(drawing.opaque.has(face(figure)!));
+        assert.equal(face(figure), prior);
+        assert.ok(drawing.opaque.has(prior));
         release();
         release();
       }
@@ -301,26 +306,108 @@ describe("createRenderPolygonFigure", (): void => {
     }
   });
 
-  test("builds the cartoon face once per head pose and expression, declaring its marks for collision", (): void => {
+  test("keeps one cartoon face and its declared joins while the expression changes", (): void => {
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture });
     try {
       figure.place({ posed: fixture.posed });
       const first: THREE.Object3D | undefined = face(figure);
       assert.ok(first !== undefined);
+      const joins: unknown = figure.object.userData[JOINTED];
       assert.ok(readCollisionJointedBody(figure.object)?.parts.some((part: THREE.Object3D): boolean => part.name === "human.cartoon.nose"));
-      figure.place({ posed: fixture.posed });
+      figure.place({ posed: fixture.posed }, { jaw: { opening: 8 } }, { units: [], mouth: { tongue: {} } });
       assert.equal(face(figure), first);
-      figure.place({ posed: fixture.posed }, undefined, { units: [], mouth: { tongue: {} } });
-      const second: THREE.Object3D | undefined = face(figure);
-      assert.notEqual(second, first);
-      assert.equal(first.parent, null);
+      assert.equal(figure.object.userData[JOINTED], joins);
       assert.deepEqual(figure.unsupported, ["mouth.tongue"]);
+      figure.place({ posed: fixture.posed });
+      assert.equal(figure.object.userData[JOINTED], joins);
+      assert.deepEqual(figure.unsupported, []);
     } finally {
       figure.dispose();
     }
   });
 
-  test("skips cartoon face rebuilds on unchanged or equal-value inputs and detects in-place mutations", (): void => {
+  test("keeps the persistent collision world through an expression change and reads the same contacts as a new one", async (): Promise<void> => {
+    const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture });
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(figure.object);
+    try {
+      figure.place(fixture);
+      scene.updateMatrixWorld(true);
+      const world: ReturnType<typeof createPersistentCollisionWorld> =
+        createPersistentCollisionWorld(scene, "face", createVersionedGeometryReadings());
+      const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = { id: "face", root: scene, localSeconds: 0, sweeps: [] };
+      const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
+        time: { filmTime: 0 }, layers: [layer], geometry, limits: SETTLED_COLLISION_LIMITS,
+      };
+      // A new world is read once before it follows the next placement.
+      observePersistentLayerCollisions(world, props, layer);
+      for (const opening of [0, 12, 4, 0]) {
+        figure.place(fixture, { jaw: { opening } }, {
+          units: [{ unit: "innerBrowRaiser", side: "both", intensity: opening / 12 }],
+        });
+        scene.updateMatrixWorld(true);
+        assert.equal(syncPersistentCollisionWorld(world), true);
+        assert.deepEqual(
+          observePersistentLayerCollisions(world, props, layer).result,
+          observePersistentLayerCollisions(
+            createPersistentCollisionWorld(scene, "face", createVersionedGeometryReadings()), props, layer,
+          ).result,
+        );
+      }
+    } finally {
+      figure.dispose();
+    }
+  });
+
+  test("turns the pupils with the placed eye joints in the head's frame, and an explicit gaze wins", (): void => {
+    const eyed: typeof fixture = createHumanPolygonFixture();
+    for (const [bone, z] of [["leftEye", 0.03], ["rightEye", -0.03]] as const) {
+      eyed.bones.push({ bone, parent: "head", position: [0.05, 1.68, z], radius: 0.012, tip: null });
+      eyed.posed.push({ bone, position: { x: 0.05, y: 1.68, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
+    }
+    function plain(turn: THREE.Quaternion): IAutoMovieRigidTransform["rotation"] {
+      return { x: turn.x, y: turn.y, z: turn.z, w: turn.w };
+    }
+    const head: THREE.Quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, -0.7, 0.3));
+    // +X turns toward the left (+Z) about -Y, and upward about +Z.
+    const turns: Record<string, THREE.Quaternion> = {
+      head,
+      leftEye: head.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, -1, 0), THREE.MathUtils.degToRad(12))),
+      rightEye: head.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(8))),
+    };
+    const looking: typeof fixture["posed"] = eyed.posed.map((placement) => {
+      const turn: THREE.Quaternion | undefined = turns[placement.bone];
+      return turn === undefined ? placement : { ...placement, rotation: plain(turn) };
+    });
+    const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: (): typeof fixture => eyed });
+    function pupils(): number[][] {
+      return ["left", "right"].map((side) => {
+        const pupil: THREE.Object3D | undefined = face(figure)?.getObjectByName(`human.cartoon.pupil.${side}`);
+        assert.ok(pupil instanceof THREE.Mesh);
+        return [...pupil.geometry.getAttribute("position").array];
+      });
+    }
+    try {
+      figure.place(eyed);
+      const centred: number[][] = pupils();
+      figure.place({ posed: looking });
+      const followed: number[][] = pupils();
+      assert.notDeepEqual(followed[0], centred[0]);
+      assert.notDeepEqual(followed[1], centred[1]);
+      figure.place({ posed: looking }, {
+        eyes: { left: { horizontal: 12, vertical: 0 }, right: { horizontal: 0, vertical: 8 } },
+      });
+      assert.deepEqual(pupils(), followed);
+      figure.place({ posed: looking }, { eyes: {} });
+      assert.deepEqual(pupils(), centred);
+    } finally {
+      figure.dispose();
+    }
+  });
+
+  test("reads the head front again only for changed inputs, including an input mutated in place", (): void => {
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture });
     let frontQueries: number = 0;
     const originalFrontAt: (y: number, z: number) => number | undefined = figure.drawing.head.frontAt;
@@ -360,20 +447,17 @@ describe("createRenderPolygonFigure", (): void => {
       assert.equal(face(figure), builtFace);
       assert.equal(frontQueries, initialQueries);
 
-      // In-place mutation of the caller's object must expose the changed dependency and rebuild.
+      // A value the caller mutates in place must still reach its mark.
       expression.units[0]!.intensity = 0.85;
       figure.place({ posed: fixture.posed }, gaze, expression);
-      const rebuiltFace: THREE.Object3D | undefined = face(figure);
-      assert.notEqual(rebuiltFace, builtFace);
+      assert.equal(face(figure), builtFace);
       assert.ok(frontQueries > initialQueries);
 
-      // Neutral repeated calls stay at zero rebuilds after switching back to neutral.
+      // Repeated neutral calls write nothing after the first one.
       figure.place({ posed: fixture.posed });
-      const neutralFace: THREE.Object3D | undefined = face(figure);
       const afterNeutralQueries: number = frontQueries;
       figure.place({ posed: fixture.posed });
       figure.place({ posed: fixture.posed }, undefined, undefined);
-      assert.equal(face(figure), neutralFace);
       assert.equal(frontQueries, afterNeutralQueries);
     } finally {
       figure.dispose();

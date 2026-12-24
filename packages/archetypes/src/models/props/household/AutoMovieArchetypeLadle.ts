@@ -3,12 +3,12 @@ import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/I
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createLadleArchetype } from "../../../internal/hand-tool-geometry/createLadleArchetype";
 
-/** Constructs a steel ladle proxy with a pinch grip and a rounded bowl contact. */
+/** Constructs a steel hook ladle with a pinch grip and a hollow bowl. */
 export namespace AutoMovieArchetypeLadle {
   /**
-   * Build a ladle with its handle from Y zero and its bowl toward `+Y`.
+   * Build a ladle with its hook at Y zero and its bowl toward `+Y`.
    *
-   * The simple rounded bowl supplies a working `face` toward `+Z`. The
+   * The hollow bowl opens by its `face` toward `+Z`. The
    * precision `grip` faces `-Z` near the bowl end of the shaft.
    *
    * @param params Source location and measured inputs for this specimen.
@@ -28,11 +28,17 @@ export namespace AutoMovieArchetypeLadle {
   /** Precision handle `grip` and positive-Z bowl `face`. */
   export type Affordance = "face" | "grip";
 
-  /**
-   * Overall length along Y, bowl diameter and grip diameter in metres. Mass is
-   * in kilograms.
-   */
-  export type Dimension = "bowl" | "gripDiameter" | "length" | "mass";
+  /** The dimensions a ladle reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  export type Dimension =
+    | "bowl"
+    | "bowlWidth"
+    | "bowlDepth"
+    | "sheet"
+    | "hook"
+    | "gripDiameter"
+    | "gripLength"
+    | "length"
+    | "mass";
 
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "ladle" }>, "kind">;
 }

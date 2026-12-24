@@ -23,6 +23,6 @@ export function fillSoftBodyGeometry(
     "uv",
     new THREE.Float32BufferAttribute(surface.mesh.uvs ?? [], 2),
   );
-  geometry.setIndex(index ?? surface.mesh.indices ?? []);
+  geometry.setIndex(index ?? Array.from(surface.mesh.indices ?? []));
   geometry.boundingSphere = softBodyBoundingSphere(surface);
 }

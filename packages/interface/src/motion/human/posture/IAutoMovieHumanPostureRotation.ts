@@ -5,6 +5,9 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  * A whole-posture rigid turn around a fixed world point in metres. The world
  * quaternion applies after the posture heading; airborne planning and posture
  * composition share this record.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieHumanPostureRotation {
   /** The point that stays, world metres; normally the centre of mass. */

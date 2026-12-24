@@ -26,10 +26,11 @@ import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
  *
  * Every piece copies each of its vertices whole: position, normal (taken from
  * the whole mesh, shaded there as an unsplit geometry draws when absent, so no
- * shading seam appears), UV, colour, relief weight, skin binding and physical
+ * shading seam appears), every UV set, colour, relief weight, skin binding and physical
  * vertex identity. Retained morphs keep their name, driver and source channel for
  * indexed playback. A sparse morph without entries on a contact subpiece
- * consumes no texture layer there. Leave a mesh intact when it lacks
+ * consumes no texture layer there; one that moves no drawn vertex stays on the
+ * first piece without entries. Leave a mesh intact when it lacks
  * triangle indices, has neither morphs nor contact, or has one piece.
  *
  * For V vertices, F triangles, M targets of which T are dense, N sparse
@@ -244,6 +245,7 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     indices instanceof Uint16Array || indices instanceof Uint32Array;
   const local: Int32Array = new Int32Array(vertexCount).fill(-1);
   const keptWorkspace: Int32Array = new Int32Array(vertexCount);
+  const drawnTargets: Uint8Array = new Uint8Array(targets.length);
   const pieces: IMorphRegion[] = [];
   for (let piece: number = 0; piece < pieceCount; ++piece) {
     if (start[piece] === start[piece + 1]) continue;
@@ -287,6 +289,7 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
         if (target === undefined) continue;
         pieceTargets.push(target);
         sources.push(t);
+        drawnTargets[t] = 1;
       }
     const region: IMorphRegion = gatherPiece(
       mesh,
@@ -304,7 +307,39 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     pieces.push(region);
     for (let i: number = 0; i < keptCount; ++i) local[kept[i]!] = -1;
   }
+  keepUndrawnTargets(pieces[0]!, targets, drawnTargets);
   return pieces;
+}
+
+/**
+ * Keep the targets that move no drawn vertex on one piece, without entries, so
+ * their weights can be read and set, and an edit can give them vertices.
+ */
+function keepUndrawnTargets(
+  piece: IMorphRegion,
+  targets: readonly IAutoMovieMeshMorphTarget[],
+  drawn: Uint8Array,
+): void {
+  const all: [number, IAutoMovieMeshMorphTarget][] = (piece.targets ?? []).map(
+    (
+      target: IAutoMovieMeshMorphTarget,
+      i: number,
+    ): [number, IAutoMovieMeshMorphTarget] => [
+      piece.sourceTargets?.[i] ?? i,
+      target,
+    ],
+  );
+  const known: number = all.length;
+  for (let t: number = 0; t < targets.length; ++t)
+    if (drawn[t] === 0)
+      all.push([
+        t,
+        { ...targets[t]!, indices: [], positions: [], normals: null },
+      ]);
+  if (all.length === known) return;
+  all.sort(([a], [b]): number => a - b);
+  piece.targets = all.map(([, target]): IAutoMovieMeshMorphTarget => target);
+  piece.sourceTargets = all.map(([t]): number => t);
 }
 
 function gatherPiece(
@@ -359,6 +394,8 @@ function gatherPiece(
   else if (rawUvs instanceof Float32Array)
     pieceBuffers.uvs = gatherFloat32(rawUvs, kept, 2);
   else draft.uvs = gather(rawUvs, kept, 2);
+  if (mesh.moreUvs !== undefined)
+    draft.moreUvs = mesh.moreUvs.map((set: ArrayLike<number>): number[] => gather(set, kept, 2));
   if (rawColors !== undefined) {
     if (rawColors instanceof Float32Array)
       pieceBuffers.colors = gatherFloat32(rawColors, kept, 3);

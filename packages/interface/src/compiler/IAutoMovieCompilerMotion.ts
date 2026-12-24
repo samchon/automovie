@@ -45,7 +45,13 @@ import type { IAutoMovieCompilerMotionPhysics } from "./IAutoMovieCompilerMotion
 import type { IAutoMovieCompilerMotionQuery } from "./IAutoMovieCompilerMotionQuery";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
-/** Kinematics independent of a scene, camera or edit, grouped by what a caller wants from it. */
+/**
+ * Kinematics independent of a scene, camera or edit, grouped by what a caller wants from it.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
+ */
 export interface IAutoMovieCompilerMotion {
   /** Turn a declaration, a supplied clip or a pose into motion. */
   readonly author: IAutoMovieCompilerMotionAuthor;

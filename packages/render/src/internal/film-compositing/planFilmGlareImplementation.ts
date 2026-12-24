@@ -1,5 +1,6 @@
 import { AutoMovieFilmPass } from "@automovie/film";
-import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
+
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 
 /**
@@ -7,7 +8,7 @@ import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAuto
  * glare kernel: the pyramid level it is blurred at and the separable taps it
  * uses there.
  *
- * A kernel of standard deviation `σ = sigma × height` pixels is blurred at
+ * A kernel of standard deviation `σ = deviation × height` pixels is blurred at
  * level `ℓ = max(0, ⌊log₂(σ / 2)⌋)` of a pyramid whose level `ℓ` is the frame
  * box-filtered down by `2^ℓ` on each side, so it keeps at least two level
  * pixels of deviation and at most a few dozen taps whatever the raster.
@@ -29,18 +30,19 @@ import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAuto
  */
 export function planFilmGlareImplementation(
   height: number,
+  kernels: readonly IAutoMovieFilmOptics.IGlareKernel[],
 ): IAutoMovieRenderFilmGlareKernel[] {
   if (height <= 0)
     throw new Error(
       `A glare plan needs a positive whole frame height, got ${height}`,
     );
-  const levels: number[] = AutoMovieFilmPass.glareLevels(height);
-  return AutoMovieGeometryFilmGlareKernels.map(
+  const levels: number[] = AutoMovieFilmPass.glareLevels(height, kernels);
+  return kernels.map(
     (
-      { sigma, weight }: AutoMovieGeometryFilmGlareKernels.IKernel,
+      kernel: IAutoMovieFilmOptics.IGlareKernel,
       index: number,
     ): IAutoMovieRenderFilmGlareKernel => {
-      const deviation: number = sigma * height;
+      const deviation: number = kernel.deviation * height;
       const level: number = levels[index]!;
       const area: number = 4 ** level;
       const levelDeviation: number =
@@ -59,7 +61,7 @@ export function planFilmGlareImplementation(
         raw.reduce((sum: number, value: number): number => sum + 2 * value, 0) -
         raw[0]!;
       return {
-        weight,
+        weight: kernel.weight,
         level,
         deviation: levelDeviation,
         weights: raw.map((value: number): number => value / total),

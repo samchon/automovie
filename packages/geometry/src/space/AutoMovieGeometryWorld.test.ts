@@ -235,7 +235,7 @@ describe("AutoMovieGeometryWorld.assertPlacements", (): void => {
         { x: 3, z: 0 },
         { x: 8, z: 0 },
       ],
-      allowedFormationWidth: 2,
+      width: 2,
     };
     const mark: IAutoMovieWorldLandmark = {
       id: "square",

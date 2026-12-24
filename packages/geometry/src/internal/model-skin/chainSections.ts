@@ -60,7 +60,7 @@ export function chainSections(
     function blend(spec: IAutoMovieModelShapeSkin.IBlend, other: string, start: boolean): void {
       const { reach, steps } = spec;
       if (reach <= 0 || steps < 1 || !Number.isSafeInteger(steps) ||
-        (rows.length + steps) * chain.sides * 6 > 0xffffffff)
+        (rows.length + steps) * (chain.sides ?? 4) * 6 > 0xffffffff)
         throw new RangeError(`Invalid reach or subdivision count on ${bar.part}`);
       const joint = jointsAt[start ? i - 1 : i] ?? section;
       // Emit the common joint once, and the rigid ring once if two

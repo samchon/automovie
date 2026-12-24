@@ -107,7 +107,6 @@ function bed(
     extent: { x: 0, z: 0 },
     seed: 2,
     minSpacing: 0,
-    attempts: 1,
     scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } },
     yawJitter: 0,
   };
@@ -225,7 +224,7 @@ test("re-paths nested recipe and cluster findings and refuses duplicates", () =>
       ["$input.domains[1].id", 'planting recipe id "stem" is duplicated'],
       ["$input.domains[1].seed", "planting seed must be a safe integer"],
       ["$input.clusters[1].id", 'planting cluster id "bed" is duplicated'],
-      ["$input.clusters[1].count", "member count must be an integer within [1, 10000]"],
+      ["$input.clusters[1].count", "member count must be an integer within [1, Infinity]"],
       ["$input.clusters[1].domain", 'planting recipe "fern" was not supplied with this binding'],
     ],
   );
@@ -300,35 +299,11 @@ test("refuses references that do not resolve in the environment", () => {
   );
 });
 
-test("refuses a green wall carried by a floor patch", () => {
-  assert.deepEqual(
-    refusals(
-      validatePlantingInstallations(
-        props({
-          installations: [
-            install({ kind: "green-wall", support: { kind: "surface", surface: "floor" } }),
-          ],
-        }),
-      ),
-    ),
-    [
-      [
-        "$input.installations[0].support.surface",
-        'support patch "floor" does not resolve in built environment "house"',
-      ],
-      [
-        "$input.installations[0].support",
-        "a green wall must be trained against a boundary or an element, not carried by a floor patch",
-      ],
-    ],
-  );
-});
-
-test("binds aquatic planting, and only it, to a supplied fluid domain", () => {
+test("binds a planting of any name to the fluid domain it cites", () => {
   const irrigation = {
     port: "tap",
     demandLitresPerDay: 1,
-    medium: "pond" as const,
+    medium: "pond",
     fluidDomain: "pond",
   };
   assert.deepEqual(
@@ -339,17 +314,12 @@ test("binds aquatic planting, and only it, to a supplied fluid domain", () => {
           installations: [
             install({ kind: "aquatic" }),
             install({ id: "planter", cluster: "reeds", irrigation }),
-            install({ id: "pond-edge", cluster: "lilies", kind: "aquatic", irrigation }),
+            install({ id: "pond-edge", cluster: "lilies", kind: "mangrove stand", irrigation }),
           ],
         }),
       ),
     ),
     [
-      [
-        "$input.installations[0].irrigation",
-        "aquatic planting must cite the fluid domain its roots stand in",
-      ],
-      ["$input.installations[1].irrigation.fluidDomain", "only aquatic planting may cite a fluid domain"],
       [
         "$input.installations[1].irrigation.fluidDomain",
         'fluid domain "pond" was not supplied with this binding',
@@ -360,9 +330,15 @@ test("binds aquatic planting, and only it, to a supplied fluid domain", () => {
       ],
     ],
   );
+  assert.deepEqual(
+    validatePlantingInstallations(
+      props({ installations: [install({ irrigation })], fluidDomains: [pond(1)] }),
+    ),
+    { success: true, value: null },
+  );
 });
 
-test("refuses an aquatic member rooted above, or beside, the free surface", () => {
+test("refuses a member rooted above, or beside, the free surface", () => {
   const aquatic: IAutoMoviePlantingInstallation = install({
     kind: "aquatic",
     irrigation: { port: "tap", demandLitresPerDay: 1, medium: "pond", fluidDomain: "pond" },
@@ -379,9 +355,9 @@ test("refuses an aquatic member rooted above, or beside, the free surface", () =
           domain: "constraint",
           kind: "range",
           path: "$input.installations[0].irrigation.fluidDomain",
-          expected: 'aquatic member "bed#0" is rooted above the free surface of "pond" at 0.25',
-          reason: 'aquatic member "bed#0" is rooted above the free surface of "pond" at 0.25',
-          fix: "Use a value for $input.installations[0].irrigation.fluidDomain that meets the requirement (aquatic member \"bed#0\" is rooted above the free surface of \"pond\" at 0.25)",
+          expected: 'member "bed#0" is rooted above the free surface of "pond" at 0.25',
+          reason: 'member "bed#0" is rooted above the free surface of "pond" at 0.25',
+          fix: "Use a value for $input.installations[0].irrigation.fluidDomain that meets the requirement (member \"bed#0\" is rooted above the free surface of \"pond\" at 0.25)",
           value: 0.5,
           overshoot: 0.25,
           severity: "error",
@@ -455,9 +431,10 @@ describe("the lobby fern bed in its room", () => {
   /** One fixed, unscaled, unturned member at the cluster's anchor. */
   const SINGLE: Partial<IAutoMoviePlantingCluster> = { count: 1, extent: { x: 0, z: 0 }, minSpacing: 0, yawJitter: 0, scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } } };
 
-  test("admits a green wall on a boundary and two installations of distinct clusters", () => {
+  test("admits any name on any support and two installations of distinct clusters", () => {
     assert.ok(check(installed({ irrigation: null })).success);
     assert.ok(check(installed({ kind: "green-wall", support: { kind: "boundary", boundary: "window-wall" } })).success);
+    assert.ok(check(installed({ kind: "green-wall" })).success, "a green wall in a trough on the floor");
     assert.ok(check({ installations: [plantingInstallation(), plantingInstallation({ id: "roof-planting", cluster: "roof-bed" })], clusters: [plantingCluster(), plantingCluster({ id: "roof-bed" })] }).success);
   });
 
@@ -514,6 +491,16 @@ describe("the lobby fern bed in its room", () => {
     assert.ok(crosses(fit(recipe(1 / 16, 1 / 2))), "a 1/2 m card on an inside trunk");
     assert.ok(fit(recipe(1 / 16, 1 / 4)).success, "a 1/4 m card");
     assert.ok(crosses(fit(recipe(1 / 16, 1 / 4), 2)), "the 1/4 m card doubled along x");
+    // The same card with a leaf twice as wide as the stock blade.
+    const narrow: IAutoMoviePlantingDomain = recipe(1 / 16, 1 / 4);
+    const wide = {
+      positions: [0, -0.5, 0, 1, 0.5, 0, -1, 0.5, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: [0.5, 0, 1, 1, 0, 1],
+      indices: [0, 1, 2],
+      skin: null,
+    };
+    assert.ok(crosses(fit({ ...narrow, foliage: { ...narrow.foliage!, leaf: wide } })), "a leaf wider than the blade");
     assert.ok(fit(recipe(1 / 4, 1 / 2, 0)).success, "no growth, no volume");
     assert.ok(fit(recipe(1 / 4, 1 / 2), 1, true).success, "a semantic room");
   });
@@ -523,9 +510,9 @@ test("inspects no arrangement for an invalid cluster", () => {
   assert.deepEqual(
     refusals(
       validatePlantingInstallations(
-        props({ environment: environment(0.5), clusters: [{ ...bed("bed"), attempts: 0 }] }),
+        props({ environment: environment(0.5), clusters: [{ ...bed("bed"), count: 2, minSpacing: 0.5 }] }),
       ),
     ),
-    [["$input.clusters[0].attempts", "placement attempts must be an integer within [1, 64]"]],
+    [["$input.clusters[0].count", "the region holds at most 1 members 0.5 m apart, but 2 are declared"]],
   );
 });

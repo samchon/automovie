@@ -1,4 +1,5 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+
 
 /** Multiply two jets by the two-variable product rule with full Hessians. */
 export function multiplyJet(

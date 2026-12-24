@@ -9,8 +9,8 @@ import type { IHumanLashShafts } from "./IHumanLashShafts";
  * runs along the strand.
  */
 export interface IHumanLashMesh {
-  /** Tapered tubes, or flat ribbons as wide as the shaft along the margin. */
-  representation: "tube" | "ribbon";
+  /** Tapered tubes, flat ribbons as wide as the shaft, or cards that show several lashes. */
+  representation: "card" | "ribbon" | "tube";
 
   /** Positions, three per vertex, metres. */
   positions: Float32Array;

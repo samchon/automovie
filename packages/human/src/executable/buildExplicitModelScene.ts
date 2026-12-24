@@ -34,7 +34,7 @@ export function buildExplicitModelScene(
     template.dispose();
     throw error;
   }
-  const { scene, camera, centre, size }: IHumanMatrixStage =
+  const { scene, camera, centre, size, response }: IHumanMatrixStage =
     createHumanMatrixStage(model.id, instance.model.object);
   camera.position
     .copy(centre)
@@ -42,6 +42,7 @@ export function buildExplicitModelScene(
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
   return {
+    ...response,
     scene,
     camera,
     durationSeconds: 1 / 30,

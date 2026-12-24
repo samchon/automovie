@@ -14,16 +14,19 @@ import {
 import type { IGalleryAdapter } from "../../gallery/IGalleryAdapter";
 import type { IGalleryRequest } from "../../gallery/structures/IGalleryRequest";
 import type { IGalleryView } from "../../gallery/structures/IGalleryView";
+import { NamedView } from "../../stage/NamedView";
 
 /** The named views a button puts the camera on. */
-const VIEWS: readonly { view: IGalleryAdapter.View; label: string }[] = [
-  { view: "quarter", label: "Three-quarter" },
-  { view: "front", label: "Front" },
-  { view: "right", label: "Right" },
-  { view: "back", label: "Back" },
-  { view: "left", label: "Left" },
-  { view: "top", label: "Top" },
-];
+const VIEWS: readonly NamedView.Name[] = ["three-quarter", "front", "right", "back", "left", "top"];
+
+/** A cell's side in the largest unit that keeps it a whole number. */
+function side(metres: number): string {
+  return metres >= 1
+    ? `${Math.round(metres)} m`
+    : metres >= 0.01
+      ? `${Math.round(metres * 100)} cm`
+      : `${Number((metres * 1000).toPrecision(1))} mm`;
+}
 
 /**
  * The 3D view of the chosen subject, with the controls that turn it.
@@ -168,13 +171,13 @@ export function GalleryViewport(props: {
       </div>
       <div className="am-toolbar" role="group" aria-label="View">
         {VIEWS.map(
-          ({ view, label }): ReactElement => (
+          (view: NamedView.Name): ReactElement => (
             <button
               key={view}
               type="button"
               onClick={(): void => stage.current?.view(view)}
             >
-              {label}
+              {NamedView.label(view)}
             </button>
           ),
         )}
@@ -199,7 +202,7 @@ export function GalleryViewport(props: {
         wheel zooms.
         {grid === null
           ? ""
-          : ` The floor grid has ${grid >= 1 ? `${grid} m` : `${Math.round(grid * 100)} cm`} cells.`}
+          : ` The floor grid has ${side(grid)} cells.`}
       </p>
     </section>
   );

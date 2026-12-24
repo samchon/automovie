@@ -1,5 +1,6 @@
 import type {
   IAutoMovieFilmBeautyLayer,
+  IAutoMovieFilmColorLayer,
   IAutoMovieFilmDisplayTextureResidency,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -90,12 +91,15 @@ export class AutoMovieRenderTransitionDisplays {
   }
 
   /**
-   * Composite the held layers onto the canvas: each layer names the slot its
-   * picture was held in and carries its weight, outgoing first.
+   * Composite the held layers and plain colours onto the canvas: each layer
+   * names the slot its picture was held in and carries its weight.
    */
   public composite(
     renderer: THREE.WebGLRenderer,
-    layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+    layers: readonly (
+      | AutoMovieRenderTransitionDisplays.IHeldLayer
+      | IAutoMovieFilmColorLayer
+    )[],
     transparent: boolean,
   ): void {
     compositeTransitionDisplays(this.displays_, renderer, layers, transparent);

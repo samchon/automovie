@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentLayer } from "../../garment/IAutoMovieGarmentLayer";
+import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
 import type { AutoMovieSoftAnalysisStatus } from "../../soft/AutoMovieSoftAnalysisStatus";
 import type { IAutoMovieSoftBodySurface } from "../../soft/IAutoMovieSoftBodySurface";
 
@@ -19,9 +19,32 @@ export interface IAutoMovieRenderSoftPropFrame {
   /** The producer's outcome for this state. */
   status: AutoMovieSoftAnalysisStatus;
 
-  /** Cord radius in metres, declared only for a one-wide lattice. */
-  cordRadius?: number;
+  /** What the particles describe; a surface when absent. */
+  shape?: IAutoMovieRenderSoftPropFrame.ISurface | IAutoMovieRenderSoftPropFrame.ILine;
 
-  /** Opaque garment material in linear RGB. */
-  finish?: IAutoMovieGarmentLayer["finish"];
+  /** The material it is drawn with; the renderer's plain cloth when absent. */
+  material?: IAutoMovieMaterial;
+}
+
+/** The shapes of {@link IAutoMovieRenderSoftPropFrame}. */
+export namespace IAutoMovieRenderSoftPropFrame {
+  /** The surface's own triangles, such as a cloth, a flag or a sail. */
+  export interface ISurface {
+    /** Discriminator. */
+    type: "surface";
+  }
+
+  /** The surface's vertices in order along one line, such as a rope or a lace. */
+  export interface ILine {
+    /** Discriminator. */
+    type: "line";
+
+    /**
+     * Radius of the round section, metres: one for the whole line, or one for
+     * each vertex, of which some may be zero, such as the tip of a tail.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number | readonly number[];
+  }
 }

@@ -1,56 +1,134 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOARD_REFERENCE";
+import { SNOWBOARD_UNITS } from "../../../internal/sport-implements/SNOWBOARD_UNITS";
 import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
 
-/** Public operations for Auto Movie Archetype Snowboard. */
+/** Constructs the snowboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSnowboard {
   /**
-   * A coarse snowboard with distinct binding sites and visible raised ends. The
-   * nose is along -Z. The waist, length and stance width follow Burton's 154 cm
-   * Custom Camber. Adjacent panels share section vertices. Tip widths,
-   * thickness and rise are authored. Bindings are simple contact pads.
-   * https://www.burton.com/en-us/products/mens-burton-custom-camber-snowboard-106881
+   * A snowboard lying on the snow, its nose toward `-Z`.
    *
-   * @param params Optional scene id and mass in kilograms.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * The deck narrows in a curve to its waist and turns up at both ends. Each
+   * foot has a pad across the board, a highback behind the heel and a strap over
+   * the instep that swings open about the pad's rear edge. The board is as deep
+   * and rigid as its sections; it does not flex. Length, waist and stance are a
+   * Burton Custom Camber 154's and the bindings the reference's, unless the
+   * author states them.
+   *
+   * @param params The end widths, thickness, rise and mass, and any size the
+   *   author states.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeSnowboard.IParams,
     seed?: number,
-  ): IAutoMovieModelDeclaration<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeSnowboard.Affordance,
+    AutoMovieArchetypeSnowboard.Dimension
+  > {
     return createSnowboardArchetype(params, seed);
   }
 
   /**
-   * The affordance ids, each an unrotated frame with `+Y` up:
+   * The affordance ids. Left and right are those of a board that slides nose
+   * first, so its left is `-X`. Each site is an unrotated frame with `+Y` up:
    *
-   * - `deck`: the board's top at its waist, the centre, 0.25 m wide along `X` and
-   *   the middle two thirds of the 1.54 m length along `Z`.
-   * - `frontBinding`, `rearBinding`: the tops of the binding pads, 0.53 m apart
+   * - `deck`: the board's top at its waist, the centre, the waist's width along
+   *   `X` and as long along `Z` as the board lies on the snow.
+   * - `frontBinding`, `rearBinding`: the tops of the binding pads, `stance` apart
    *   about the centre, the front one toward the nose on `-Z`, where the
-   *   rider's feet stand. Each is the waist's width along `X` and 0.12 m along
-   *   `Z`.
-   * - `leftEdge`, `rightEdge`: the base's side edges at the waist on `+X` and
-   *   `-X`, socket points at snow level, the edges a turning rider sets the
+   *   rider's feet stand across the board. Each is the waist's width along `X`
+   *   and `padDepth` along `Z`.
+   * - `leftEdge`, `rightEdge`: the base's side edges at the waist on `-X` and
+   *   `+X`, socket points at snow level, the edges a turning rider sets the
    *   board on.
+   *
+   * `frontStrap` and `rearStrap` are the straps' joints, degrees from closed.
    */
   export type Affordance =
     | "deck"
     | "frontBinding"
     | "rearBinding"
     | "leftEdge"
-    | "rightEdge";
+    | "rightEdge"
+    | "frontStrap"
+    | "rearStrap";
 
-  /** Optional scene identity and fixed mass. */
-  export interface IParams {
+  /**
+   * The sizes that are the reference's unless the author states them, metres:
+   *
+   * - `length`, `waist`: the board's length and its width at the middle.
+   * - `stance`: the distance between the middles of the two bindings.
+   * - `endLength`: how long each turned-up end is.
+   * - `padHeight`, `padDepth`: a binding pad's height and its size along the
+   *   board, which is the width of a boot with its strap.
+   * - `instep`: how high the strap arches over the pad.
+   * - `strapWidth`, `strapThickness`: the strap's own.
+   * - `backHeight`, `backThickness`: the highback's.
+   * - `opening`: how far a strap swings open, degrees.
+   */
+  export type Shape =
+    | "length"
+    | "waist"
+    | "stance"
+    | "endLength"
+    | "padHeight"
+    | "padDepth"
+    | "instep"
+    | "strapWidth"
+    | "strapThickness"
+    | "backHeight"
+    | "backThickness"
+    | "opening";
+
+  /**
+   * The dimensions: a {@link Shape} and
+   *
+   * - `hip`: the board's width where it meets the snow before and behind, metres.
+   * - `tip`: its width at the ends, metres.
+   * - `thickness`: the deck's, metres.
+   * - `rise`: how high the ends turn up, metres.
+   * - `mass`: the whole board with its bindings, kilograms.
+   */
+  export type Dimension =
+    | Shape
+    | "hip"
+    | "tip"
+    | "thickness"
+    | "rise"
+    | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SNOWBOARD_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> = SNOWBOARD_REFERENCE;
+
+  /** The author states the mass and the outline's sizes, in metres. */
+  export interface IParams extends Partial<Record<Shape, number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** The board's whole mass with its bindings, kilograms. */
     mass: number;
     hip: number;
     tip: number;
     thickness: number;
     rise: number;
+
+    /**
+     * Whether the rider leads with the right foot and faces the board's left, so
+     * that the highbacks stand on its right; `false` when absent.
+     */
+    goofy?: boolean;
+
     /** Scene id, unique if a scene has multiple snowboards. */
     id?: string;
-
-    }
+  }
 }

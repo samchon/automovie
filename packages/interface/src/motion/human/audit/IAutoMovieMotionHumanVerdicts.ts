@@ -58,6 +58,10 @@ import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAut
  * - Metres per second: `speed`, `skate` and `loose`;
  * - Degrees: `range`, `unloaded` and `turn`;
  * - None: `timing`, whose finding reads zero.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanVerdicts {
   /** The displayed motion a rhythm audit samples. */

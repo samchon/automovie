@@ -5,23 +5,26 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
+  IAutoMovieCompilerFilm,
   IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieSoftBodySurface,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
-import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { selectFilmSubject } from "./selectFilmSubject";
@@ -62,24 +65,42 @@ function film(
 }
 
 describe("selectFilmSubject", (): void => {
-  test("releases collision state when a retained production is unmounted", async (): Promise<void> => {
+  test("starts each mount of a retained production without the collision state of another", async (): Promise<void> => {
     const source: ReturnType<typeof film> = film();
     const production: IAutoMovieRenderFilmProduction = await source.film.create();
-    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", {
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    for (const [name, y] of [["lower", 0], ["upper", 0.9]] as const) {
+      const mesh: THREE.Mesh = new THREE.Mesh(box, material);
+      mesh.name = name;
+      mesh.position.y = y;
+      production.scene.add(mesh);
+    }
+    production.scene.updateMatrixWorld(true);
+    const subject: IAutoMovieRenderDrawSubject = selectFilmSubject("f", {
       ...source.film,
       create: async (): Promise<IAutoMovieRenderFilmProduction> => production,
-    }).create();
-    try {
-      mounted.inspectPlaced?.({
-        scene: mounted.scene, camera: mounted.camera, width: 320, height: 320,
-        time: { filmTime: 0 }, mode: "delivery",
-      });
-      assert.ok(FILM_COLLISION_CACHES.has(production));
-    } finally {
-      mounted.dispose();
+    });
+    async function mountAndInspect(): Promise<IAutoMovieInspectionDiagnostics | undefined> {
+      const mounted: IAutoMovieRenderDrawScene = await subject.create();
+      try {
+        return mounted.inspectPlaced?.({
+          scene: mounted.scene, camera: mounted.camera, width: 320, height: 320,
+          time: { filmTime: 0 }, mode: "delivery",
+        });
+      } finally {
+        mounted.dispose();
+      }
     }
-    assert.equal(source.record.disposed, 1);
-    assert.equal(FILM_COLLISION_CACHES.has(production), false);
+    try {
+      const first: IAutoMovieInspectionDiagnostics | undefined = await mountAndInspect();
+      assert.ok(first?.findings.some(({ paths }) => paths.includes("lower") && paths.includes("upper")));
+      assert.deepEqual(await mountAndInspect(), first);
+      assert.equal(source.record.disposed, 2);
+    } finally {
+      box.dispose();
+      material.dispose();
+    }
   });
 
   test("clamps every film-time reader into the film's closed interval and keeps the shot-local second", async (): Promise<void> => {
@@ -93,6 +114,33 @@ describe("selectFilmSubject", (): void => {
     assert.deepEqual(record.seeks, [0, 4, 2.5]);
     assert.deepEqual(record.shotSeeks, [["s", 7, 4]]);
     assert.deepEqual(record.optics, [0]);
+  });
+
+  test("waits until a second is ready before it places the film there", async (): Promise<void> => {
+    const waits: number[] = [];
+    let open: () => void = (): void => undefined;
+    const { film: source, record } = film({
+      ready: (seconds: number): Promise<void> => {
+        waits.push(seconds);
+        return new Promise((resolve): void => {
+          open = resolve;
+        });
+      },
+    });
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();
+    const placed: Promise<void> = mounted.seek(9);
+    await Promise.resolve();
+    assert.deepEqual([waits, record.seeks], [[4], []]);
+    open();
+    await placed;
+    assert.deepEqual(record.seeks, [4]);
+    const shot: Promise<void> | undefined = mounted.seekShot?.("s", 7, 2);
+    open();
+    await shot;
+    assert.deepEqual([waits, record.shotSeeks], [[4, 2], [["s", 7, 2]]]);
+    // Between two pictures the host places without waiting.
+    mounted.place?.(1);
+    assert.deepEqual([waits.length, record.seeks], [2, [4, 1]]);
   });
 
   test("mounts the film's timing, a 1280x720 default raster and only the hooks the production supplies", async (): Promise<void> => {
@@ -136,6 +184,47 @@ describe("selectFilmSubject", (): void => {
     ]);
   });
 
+  test("draws the garment level of each placed frame beside the film's soft props", async (): Promise<void> => {
+    const surface = (domain: string, step: number): IAutoMovieSoftBodySurface => ({
+      domain, step,
+      bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 0 } },
+      mesh: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null },
+    });
+    const garments: IAutoMovieRenderFilmProduction.IGarments = {
+      detail: { pixels: 1, lookahead: 0.5, promotions: 1, demotion: { seconds: 1, share: 0.5 } },
+      interval: 0.5,
+      wearers: () => [{
+        actor: "hero",
+        positions: () => [[0, 0, 0, 1, 0, 0, 0, 1, 0]],
+        levels: [{
+          id: "full", drift: 0,
+          layers: () => [{
+            finish: { id: "wool", baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null }, metallic: 0, roughness: 1 },
+            history: {
+              subject: "coat", item: "coat", cut: "m", material: "wool", start: 0, end: 8,
+              sample: (time: number) => ({ support: "hero", time, surface: surface("coat", 0) }),
+            },
+          }],
+        }],
+      }],
+    };
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film({
+      playback: { production: createTestProduction([{ shot: "a", duration: 4 }]) },
+      softPropsAt: () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }],
+      garments,
+    }).film).create();
+    const names = (): string[] => mounted.scene.children.map(({ name }: THREE.Object3D): string => name);
+    await mounted.seek(1);
+    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    await mounted.seekShot?.("a", 2, 2);
+    assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
+    mounted.dispose();
+
+    const bare: ReturnType<typeof film> = film({ garments });
+    await assert.rejects(selectFilmSubject("f", bare.film).create(), /retained playback/u);
+    assert.equal(bare.record.disposed, 1);
+  });
+
   test("gives each mount its own production and forwards dispose", async (): Promise<void> => {
     const { film: source, record } = film();
     const subject = selectFilmSubject("f", source);
@@ -168,6 +257,7 @@ describe("selectFilmSubject", (): void => {
     ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);
+    assert.equal(mounted.events, undefined);
     await mounted.seek(1);
     assert.deepEqual(record.seeks, [1]);
     const diagnostics = mounted.inspectPlaced?.({
@@ -224,6 +314,33 @@ describe("selectFilmSubject", (): void => {
       assert.deepEqual(error.errors.map((entry: Error): string => entry.message), ["projection failed", "dispose failed"]);
       return true;
     });
+  });
+
+  test("lists every event its sequence plays, whatever happens at it, beside the production's own", async (): Promise<void> => {
+    const production = createTestProduction([{
+      shot: "yard", start: 1, duration: 2, rate: 2,
+      events: [{ id: "before-trim", seconds: 0.5 }, { id: "thunder", seconds: 2 }],
+    }]);
+    const own: IAutoMovieRenderDrawScene.IEvent = { id: "slate", seconds: 0, label: "Slate" };
+    let seen: IAutoMovieCompilerFilm.IEvent[] = [];
+    const mounted = await selectFilmSubject(
+      "film", film({ playback: { production }, events: [own] }).film,
+      undefined, undefined, (compiler, reader) => {
+        const events = compiler.events(reader);
+        if (events.success) seen = [...events.value];
+        return events;
+      },
+    ).create();
+    try {
+      assert.deepEqual(seen.map(({ id, interaction }) => [id, interaction]), [["thunder", null]]);
+      assert.deepEqual(mounted.events, [
+        own,
+        { id: "thunder", seconds: 0.5, source: `${seen[0]!.entryId}/yard`, label: "thunder" },
+      ]);
+      assert.deepEqual(mounted.playedCues, []);
+    } finally {
+      mounted.dispose();
+    }
   });
 
   test("projects interactions on the retained trim and 2x production clock", async (): Promise<void> => {
@@ -352,7 +469,9 @@ describe("selectFilmSubject", (): void => {
         const values: number[] = [];
         if (object instanceof THREE.InstancedMesh) {
           values.push(...object.instanceMatrix.array.slice(0, object.count * 16));
-          values.push(...object.geometry.getAttribute("automovieOpacity").array.slice(0, object.count));
+          // Only an effect's particles carry an opacity; a water drop does not.
+          if (object.geometry.hasAttribute("automovieOpacity"))
+            values.push(...object.geometry.getAttribute("automovieOpacity").array.slice(0, object.count));
         } else if (object instanceof THREE.Mesh || object instanceof THREE.Points)
           values.push(...object.geometry.getAttribute("position").array);
         return { name: object.name, visible: object.visible, values };
@@ -420,13 +539,15 @@ describe("selectFilmSubject", (): void => {
     // The trimmed entry plays shot second 1 onward at twice the rate from
     // film second zero, so shot second 2 sounds at film second 0.5: frame 12.
     assert.deepEqual(lowered.events.map(
-        (event: IAutoMovieProductionSoundEvent): [string, number, string[]] => [
+        (event: IAutoMovieProductionSoundEvent): [
+          string, number, IAutoMovieProductionSoundEvent.IContactParticipant["material"][],
+        ] => [
           event.id,
           event.frame,
           event.contact!.participants.map(
             (
               participant: IAutoMovieProductionSoundEvent.IContactParticipant,
-            ): string => participant.material,
+            ): IAutoMovieProductionSoundEvent.IContactParticipant["material"] => participant.material,
           ),
         ],
       ), [["0:shot:fixture:knock", 12, ["wood"]]]);

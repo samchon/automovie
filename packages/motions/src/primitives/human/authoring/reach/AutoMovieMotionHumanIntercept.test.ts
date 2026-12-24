@@ -18,11 +18,14 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { THROW_CASE_BALL } from "../../../../executable/cases/THROW_CASE_BALL";
+import { here } from "../../../../internal/test/here";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 
-const location = { file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts", line: 154, column: 7 };
+const location = here();
 
 describe("AutoMovieMotionHumanIntercept", () => {
   test("take closes the stated hand on a passed ball as it arrives and keeps it, with either hand", (): void => {
@@ -149,14 +152,11 @@ describe("AutoMovieMotionHumanIntercept", () => {
   });
 
   test("solve ends the approach at the instant the hands meet the ball, for an early and a late meeting", (): void => {
-    keeps([FLIGHT, FLIGHT + 0.1].map((after) => ({
-      ...caught(`intercept-solve-${after}`, (flight) => AutoMovieMotionHumanIntercept.takePaired(flight), ["left", "right"], true, after),
-      // Neither instant comes before the other: the approach ends at the catch.
-      promises: [
-        { type: "order", instants: [received("contact"), received("caught")] },
-        { type: "order", instants: [received("caught"), received("contact")] },
-      ],
-    })));
+    keeps([FLIGHT, FLIGHT + 0.1].map((after) => {
+      const pass = caught(`intercept-solve-${after}`, (flight) => AutoMovieMotionHumanIntercept.takePaired(flight), ["left", "right"], true, after);
+      // The approach ends at the catch, neither before it nor after, and the ball is caught.
+      return { ...pass, promises: [...pass.promises, lasts(received("contact"), received("caught"), 0)] };
+    }));
   });
 });
 
@@ -286,7 +286,7 @@ function caught(
  * fingers along +X and its palm toward -Y.
  */
 function glove(): NonNullable<IMotionFeatureCase["props"]>[number] {
-  const model = AutoMovieArchetypeGlove.create({ location: { file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts", line: 215, column: 17 },
+  const model = AutoMovieArchetypeGlove.create({ location: here(),
     kind: "fielder", mass: 0.6, thickness: 0.07,
   }, 1);
   return AutoMovieMotionHumanObject.prop({
@@ -303,10 +303,15 @@ function glove(): NonNullable<IMotionFeatureCase["props"]>[number] {
 }
 
 /**
- * Require each played case to keep its promises, judging all of them together
- * so one failure hides no other.
+ * Require each case to keep its promises for two receivers with unlike
+ * proportions, judging all of them together so one failure hides no other.
  */
-function keeps(cases: readonly playHumanOperand.IProps[]): void {
+function keeps(received: readonly playHumanOperand.IProps[]): void {
+  const cases = UNLIKE_PEOPLE.flatMap((body) => received.map((row): playHumanOperand.IProps => ({
+    ...row,
+    name: `${row.name}-${body}`,
+    performers: row.performers!.map((person) => person.subject === "b" ? { ...person, body } : person),
+  })));
   assert.deepEqual(
     Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props)])),
     Object.fromEntries(cases.map(({ name }) => [name, []])),

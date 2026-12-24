@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@au
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -17,7 +18,7 @@ function occurrence(
 ): IAutoMovieMotionPerformance.IAction {
   const [action] = AutoMovieMotionHumanChain.subject(subject).play({
     id: play.name, ...play,
-    location: { file: "AutoMovieMotionHumanEveryday.declarations.test.ts", line: 17, column: 20 },
+    location: here(),
   }).actions;
   assert.ok(action?.program.type === "program");
   const program = motionSession().motion.author.program(action.program);

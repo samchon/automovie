@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLIMBING_HOLD_COLOR } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_COLOR";
 import { CLIMBING_HOLD_UNITS } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
 import { createClimbingHoldArchetype } from "../../../internal/mounted-fixtures/createClimbingHoldArchetype";
 
@@ -60,7 +61,13 @@ export namespace AutoMovieArchetypeClimbingHold {
 
     /** The scene's model identifier, `climbingHold` when omitted. */
     id?: string;
+
+    /** The hold's color as `#rrggbb`, {@link COLOR} when omitted. */
+    color?: string;
   }
+
+  /** The authored color of a hold. */
+  export const COLOR: string = CLIMBING_HOLD_COLOR;
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

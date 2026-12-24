@@ -1,14 +1,16 @@
 import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Public operations for Auto Movie Archetype Traffic Cone. */
 export namespace AutoMovieArchetypeTrafficCone {
   /**
-   * A stepped traffic cone with its top grasp and square base on the pavement.
+   * A hollow traffic cone with its top grasp and square base on the pavement.
    *
-   * The Brimar proportions shape the cone after the chosen height class and its
-   * original mass draw. The lowest point of the fixture stands on Y = 0.
+   * The shell is open below through its foot plate and closed by nothing at its
+   * tip. A maker's measures shape the 28 in cone, the author's any other. The
+   * lowest point of the fixture stands on Y = 0.
    *
    * @param params The scene identifier, model choice and supported dimension
    *   overrides.
@@ -43,27 +45,78 @@ export namespace AutoMovieArchetypeTrafficCone {
    */
   export type Affordance = "top";
 
-  /** The dimensions an author may fix, in the same units. */
-  export type Fixed = "mass";
+  /** A white collar round the cone. */
+  export interface ICollar {
+    /** Its upper edge below the cone's tip, along the axis, metres. */
+    below: number;
+    /** Its height along the axis, metres. */
+    height: number;
+  }
+
+  /**
+   * The two retroreflective bands of a cone of 28 to 36 in, from the tip down:
+   * 6 in and 4 in high, 2 in apart, the upper one 3 1/2 in below the tip, the
+   * middle of the 3 to 4 in that the manual allows.
+   *
+   * @reference 2009 MUTCD, figure 6F-7,
+   *   https://mutcd.fhwa.dot.gov/HTM/2009/part6/fig6f_07_longdesc.htm.
+   */
+  export const NIGHT_COLLARS: readonly ICollar[] = [
+    {
+      below: 3.5 * AutoMovieArchetypeUnits.INCH,
+      height: 6 * AutoMovieArchetypeUnits.INCH,
+    },
+    {
+      below: 11.5 * AutoMovieArchetypeUnits.INCH,
+      height: 4 * AutoMovieArchetypeUnits.INCH,
+    },
+  ];
+
+  /**
+   * The dimensions an author may state, in the same units. `height` belongs to a
+   * `specimen`, since a class fixes it.
+   */
+  export type Fixed = "height" | "mass" | "wall";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "height" | "mass";
+  export type Dimension =
+    | "base"
+    | "baseHeight"
+    | "foot"
+    | "height"
+    | "mass"
+    | "tip"
+    | "wall";
 
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
-   * height class.
+   * height class. A cone whose `wall` is absent is an authored 4 mm thick.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
     location: IAutoMovieCompilerLocation;
     /** Plate thickness in metres. */
     baseHeight: number;
-    /** Measurements for the 18 inch cone. The 28 inch model supplies these. */
+    /**
+     * The foot plate's side and the cone's diameters at its foot and its tip, of
+     * the 18 inch cone or a specimen. The 28 inch model supplies these.
+     */
     base?: number;
     foot?: number;
     tip?: number;
+    /**
+     * The white collars from the tip down, apart or touching; `NIGHT_COLLARS`
+     * are the manual's, an empty list leaves the cone orange. Absent, one collar
+     * covers the middle third of the cone, an authored look.
+     */
+    collars?: readonly ICollar[];
+    /**
+     * `published`, when absent, is one of the classes. `specimen` is a cone the
+     * author measured, who then states every dimension.
+     */
+    source?: "published" | "specimen";
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 

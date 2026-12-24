@@ -1,7 +1,5 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftSectionFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 /**
  * Whether copied layer data are exactly equal.

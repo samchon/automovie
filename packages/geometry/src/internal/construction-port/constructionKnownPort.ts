@@ -1,14 +1,7 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
-import type {
-  IAutoMovieConstructionKnownPort,
-  IAutoMovieConstructionKnownPortSource,
-  IAutoMovieGeometryError,
-  IAutoMoviePreparedConstructionKnownPort,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { constructionKnownPortCombine } from "./constructionKnownPortCombine";
 import { constructionKnownPortDifference } from "./constructionKnownPortDifference";
@@ -20,6 +13,16 @@ import { constructionKnownPortSide } from "./constructionKnownPortSide";
 import { constructionKnownPortTranspose } from "./constructionKnownPortTranspose";
 
 import { smootherstepJet } from "../unit-step/smootherstepJet";
+import type {
+  IAutoMovieConstructionKnownPort,
+} from "../../geometry/construction/IAutoMovieConstructionKnownPort";
+import type {
+  IAutoMovieConstructionKnownPortSource,
+} from "../../geometry/construction/IAutoMovieConstructionKnownPortSource";
+import type {
+  IAutoMoviePreparedConstructionKnownPort,
+} from "../../geometry/construction/IAutoMoviePreparedConstructionKnownPort";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;

@@ -69,7 +69,6 @@ describe("approximateRecoveryConicsAhn", (): void => {
       assert.ok(nclose(previous, origin + width, 0), "covers full original domain");
       const afterJet: Readonly<AutoMovieVector2Tuple> = curve.derivative(curve.breaks[0]!, 2);
       assert.ok(nclose(beforeJet[0], afterJet[0], 0) && nclose(beforeJet[1], afterJet[1], 0), "source second jet unchanged");
-      assert.equal(fitted.value.certified, false, "sampled fit not certified");
     }
   });
 
@@ -95,7 +94,6 @@ describe("approximateRecoveryConicsAhn", (): void => {
       const result: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsAhn(ellipse, options);
       assert.ok(result.success && result.value.coverage === "complete", "ellipse complete");
       assert.equal(result.value.arcs.length, 1, "ellipse single conic");
-      assert.equal(result.value.certified, false, "sample evidence is not a certificate");
       const arc: IAutoMovieRegisteredConicArc = result.value.arcs[0]!;
       assert.ok(nclose(arc.weight, Math.SQRT1_2, 1e-11), "ellipse fullness");
       for (let i: number = 0; i <= 97; ++i) {

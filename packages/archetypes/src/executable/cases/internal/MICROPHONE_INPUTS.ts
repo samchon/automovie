@@ -13,6 +13,7 @@ export const MICROPHONE_INPUTS = {
     overlap: 0.1,
     clip: 0.04,
     clipWidth: 0.03,
+    tilt: 60,
   },
   lavalier: { kind: "lavalier", ...LAVALIER_REFERENCE },
   deskStand: { kind: "deskStand", ...DESK_STAND_REFERENCE },

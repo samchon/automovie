@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSoftBodySurface, IAutoMovieSoftBounds } from "@automovie/interface";
+import * as THREE from "three";
 
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import { softPropCordSurface } from "./softPropCordSurface";
@@ -9,47 +10,103 @@ function cord(positions: number[]): IAutoMovieSoftBodySurface {
   return { domain: "rope", step: 7, bounds: null, mesh: { positions, normals: null, uvs: null, indices: null, skin: null } };
 }
 
-function built(surface: IAutoMovieSoftBodySurface, radius: number): ISoftPropCordSurface {
+function built(surface: IAutoMovieSoftBodySurface, radius: number | number[]): ISoftPropCordSurface {
   const result: ISoftPropCordSurface | null = softPropCordSurface(surface, radius, undefined);
   assert.ok(result !== null);
   return result;
 }
 
 describe("softPropCordSurface", (): void => {
-  test("rings a straight cord with nine Float32 vertices per particle at the radius from its axis", (): void => {
+  test("draws a straight cord round to half a pixel of 200, with flat ends", (): void => {
     // The repeated middle particle collapses to one ring.
     const result: ISoftPropCordSurface = built(cord([0, 0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 0]), 0.25);
-    const positions: number[] = result.surface.mesh.positions;
-    assert.equal(positions.length, 3 * 9 * 3);
-    for (let vertex: number = 0; vertex < 27; ++vertex) {
+    const { positions, normals, uvs } = result.surface.mesh;
+    const { ringCount, sides, closed } = result.topology;
+    // pi / acos(1 - 1/200) = 31.4.
+    assert.deepEqual([ringCount, sides, closed], [3, 32, false]);
+    assert.equal(positions.length, 3 * (3 * 33 + 2 * 32));
+    for (let vertex: number = 0; vertex < 99; ++vertex) {
       const [x, y, z] = positions.slice(vertex * 3, vertex * 3 + 3);
-      assert.ok(Math.abs(x - Math.floor(vertex / 9)) < 1e-6);
-      assert.ok(Math.abs(Math.hypot(y, z) - 0.25) < 1e-6);
-      assert.equal(Math.fround(x), x);
+      assert.ok(Math.abs(x! - Math.floor(vertex / 33)) < 1e-6);
+      assert.ok(Math.abs(Math.hypot(y!, z!) - 0.25) < 1e-6);
+      assert.equal(Math.fround(x!), x);
+      assert.ok(Math.abs(uvs![vertex * 2]! - (vertex % 33) / 32) < 1e-6);
+      assert.ok(Math.abs(uvs![vertex * 2 + 1]! - x!) < 1e-6);
     }
-    // The ninth side, at a full turn, is the seam copy of the first; sin(2π) leaves only rounding.
-    for (let axis: number = 0; axis < 3; ++axis)
-      assert.ok(Math.abs((positions[24 + axis] ?? NaN) - (positions[axis] ?? NaN)) < 1e-6);
+    assert.deepEqual([normals![99 * 3], normals![(99 + 32) * 3]], [-1, 1]);
     assert.deepEqual(result.source, { radius: 0.25, points: [0, 0, 0, 1, 0, 0, 2, 0, 0] });
     assert.deepEqual([result.surface.domain, result.surface.step, result.surface.mesh.skin], ["rope", 7, null]);
   });
 
-  test("bounds the uploaded vertices and indexes two triangles per side between rings", (): void => {
-    const result: ISoftPropCordSurface = built(cord([0, 0, 0, 2, 0, 0]), 0.5);
+  test("bounds the uploaded vertices and turns every triangle outwards", (): void => {
+    const result: ISoftPropCordSurface = built(cord([0, 0, 0, 1, 0.4, 0, 2, 0, 0.5]), 0.1);
+    const { positions, normals, indices } = result.surface.mesh;
     const bounds: IAutoMovieSoftBounds | null = result.surface.bounds;
-    const { indices, uvs } = result.surface.mesh;
-    assert.ok(bounds !== null && indices !== null && uvs !== null);
-    assert.deepEqual([bounds.min.x, bounds.max.x], [0, 2]);
-    for (const value of [bounds.min.y, bounds.min.z]) assert.ok(Math.abs(value + 0.5) < 1e-6);
-    for (const value of [bounds.max.y, bounds.max.z]) assert.ok(Math.abs(value - 0.5) < 1e-6);
-    // One segment of eight sides: (0, 9, 1), (9, 10, 1) first.
-    assert.deepEqual(indices.slice(0, 6), [0, 9, 1, 9, 10, 1]);
-    assert.equal(indices.length, 8 * 6);
-    assert.deepEqual(uvs.slice(0, 4), [0, 0, 0, 1 / 8]);
-    assert.deepEqual(uvs.slice(18, 20), [1, 0]);
+    assert.ok(bounds !== null && indices !== null && normals !== null);
+    const xs: number[] = Array.from(positions).filter((_: number, i: number): boolean => i % 3 === 0);
+    assert.deepEqual([bounds.min.x, bounds.max.x], [Math.min(...xs), Math.max(...xs)]);
+    const at = (list: ArrayLike<number>, i: number): THREE.Vector3 => new THREE.Vector3(list[i * 3], list[i * 3 + 1], list[i * 3 + 2]);
+    for (let i: number = 0; i < indices.length; i += 3) {
+      const [a, b, c] = indices.slice(i, i + 3) as [number, number, number];
+      const face: THREE.Vector3 = at(positions, b).sub(at(positions, a)).cross(at(positions, c).sub(at(positions, a)));
+      assert.ok(face.dot(at(normals, a)) > 0);
+    }
   });
 
-  test("reuses the previous topology only at the same ring count", (): void => {
+  test("keeps the particles on a curve whose chords stay within the error", (): void => {
+    // A quarter circle of 1 m in six spans.
+    const arc = (angle: number): number[] => [Math.cos(angle), Math.sin(angle), 0];
+    const particles: number[] = Array.from({ length: 7 }, (_: unknown, i: number): number[] => arc((i / 12) * Math.PI)).flat();
+    const { points } = built(cord(particles), 0.02).source;
+    for (let i: number = 0; i < particles.length; i += 3)
+      assert.ok(points.some((_: number, k: number): boolean => k % 3 === 0 && [0, 1, 2].every((n) => points[k + n] === particles[i + n])));
+    for (let k: number = 0; k + 5 < points.length; k += 3) {
+      const middle: number = Math.hypot((points[k]! + points[k + 3]!) / 2, (points[k + 1]! + points[k + 4]!) / 2);
+      // Half a pixel of 200, and what the curve itself leaves the circle by.
+      assert.ok(Math.abs(middle - 1) < 0.0001 + 0.0002, `${middle}`);
+    }
+  });
+
+  test("tapers to a point and leans its normals towards it", (): void => {
+    const result: ISoftPropCordSurface = built(cord([0, 0, 0, 1, 0, 0, 2, 0, 0]), [0.2, 0.1, 0]);
+    const { positions, normals } = result.surface.mesh;
+    const size: number = result.topology.sides + 1;
+    assert.deepEqual(
+      [0, 1, 2].map((ring: number): number => Math.round(1e6 * Math.hypot(positions[ring * size * 3 + 1]!, positions[ring * size * 3 + 2]!)) / 1e6),
+      [0.2, 0.1, 0],
+    );
+    for (const ring of [0, 1, 2]) assert.ok(Math.abs(normals![ring * size * 3]! - 0.1 / Math.hypot(1, 0.1)) < 1e-6);
+    assert.deepEqual(result.source.radius, [0.2, 0.1, 0]);
+    assert.throws((): unknown => built(cord([0, 0, 0, 1, 0, 0]), [0.1]), /one for each particle/u);
+  });
+
+  test("joins a ring without a jump in its section", (): void => {
+    // A closed path that leaves its plane, so its frames do turn.
+    const particles: number[] = Array.from({ length: 13 }, (_: unknown, i: number): number[] => {
+      const angle: number = ((i % 12) / 6) * Math.PI;
+      return [Math.cos(angle), Math.sin(angle), 0.3 * Math.sin(2 * angle)];
+    }).flat();
+    const result: ISoftPropCordSurface = built(cord(particles), 0.05);
+    const { positions } = result.surface.mesh;
+    const { ringCount, sides, closed } = result.topology;
+    assert.equal(closed, true);
+    assert.equal(positions.length, 3 * ringCount * (sides + 1));
+    const end: number = (ringCount - 1) * (sides + 1) * 3;
+    for (let i: number = 0; i < 3 * (sides + 1); ++i) assert.ok(Math.abs(positions[i]! - positions[end + i]!) < 1e-6);
+  });
+
+  test("takes as many sides as the view needs", (): void => {
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1, 0.01, 100);
+    const sidesAt = (distance: number): number => {
+      camera.position.set(0, 0, distance);
+      camera.updateMatrixWorld(true);
+      return softPropCordSurface(cord([-1, 0, 0, 0, 0, 0, 1, 0, 0]), 0.01, undefined, { camera, height: 1000 })!.topology.sides;
+    };
+    // At 1 m a pixel is 2 mm and the cord 10 pixels wide: pi / acos(1 - 0.99 / 10).
+    assert.deepEqual([sidesAt(0.11), sidesAt(1), sidesAt(50)], [23, 8, 3]);
+  });
+
+  test("reuses the previous topology only for the same rings and sides", (): void => {
     const first: ISoftPropCordSurface = built(cord([0, 0, 0, 1, 0, 0, 2, 0, 0]), 0.1);
     const same: ISoftPropCordSurface | null = softPropCordSurface(cord([0, 1, 0, 1, 1, 0, 2, 1, 0]), 0.1, first.topology);
     assert.equal(same?.topology, first.topology);

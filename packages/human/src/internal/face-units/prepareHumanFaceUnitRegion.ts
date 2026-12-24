@@ -3,6 +3,9 @@ import type {
   IAutoMovieHumanFaceLandmarks,
 } from "@automovie/interface";
 
+import type { IHumanBodyTemplateFit } from "../body-weights/IHumanBodyTemplateFit";
+import { fitHumanBodyTemplate } from "../body-weights/fitHumanBodyTemplate";
+import { humanBodyTemplateNormals } from "../body-weights/humanBodyTemplateNormals";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
@@ -14,15 +17,18 @@ import type { IHumanFaceUnitsRegion } from "./IHumanFaceUnitsRegion";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
+import { spreadHumanRimSides } from "./spreadHumanRimSides";
 import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
+import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 
 /**
  * Register HM08's face region onto a prepared skin's face and bind the face's
  * vertices to it (#5089), as MPFB2 binds a proxy to the base mesh before it
  * carries weights (`interpolate_weights`) and shape keys
  * (`interpolate_targets`) through the binding: a thin-plate spline carries
- * HM08's landmarks onto the face's, the warped region is subdivided, and each
- * face vertex binds to it.
+ * HM08's landmarks onto the face's, the warped region is laid on the face's
+ * surface (`fitHumanBodyTemplate`) and subdivided, and each face vertex binds
+ * to it.
  *
  * The face vertices are those any joint of the head's subtree weighs and every
  * other within the warped region's bounds: the region's outer ring stays still
@@ -31,8 +37,9 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  * lips' rims instead (`followHumanMouthRims`). Beside the slit, in Farkas'
  * lips from the subnasale's height to the sublabiale's, between the cheilia
  * and in front of the tragia, a vertex names its lip: a rim vertex by the
- * lining it starts (`readHumanMouthRimSides`), another by the side of the
- * realized cut it lies on (`prepareHumanLipContact`). Beside an eye,
+ * lining it starts (`readHumanMouthRimSides`), another by its nearest rim along
+ * the skin (`spreadHumanRimSides`), or on a skin without rims by the side of the
+ * contact line it lies on. Beside an eye,
  * within the farther canthus's distance of its globe centre, a vertex
  * names its lid by the side it lies on of the plane through the canthi
  * and the globe centre.
@@ -42,17 +49,20 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  * an algorithm only).
  *
  * @param input The skin, its weights, the fitted slit, the side of each
- *   rim vertex and the face's landmarks.
+ *   rim vertex, each vertex's first coincident copy and the face's landmarks.
  * @returns The region bound to the face.
  */
 export function prepareHumanFaceUnitRegion(input: {
   positions: ArrayLike<number>;
+  normals: ArrayLike<number>;
+  indices: ArrayLike<number>;
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   palette: readonly AutoMovieSkinJoint[];
   boneIndices: ArrayLike<number>;
   weights: ArrayLike<number>;
   rimSides: Int8Array;
+  coincident: ArrayLike<number>;
   lipContact: (z: number) => number;
   landmarks: IAutoMovieHumanFaceLandmarks;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
@@ -209,6 +219,13 @@ export function prepareHumanFaceUnitRegion(input: {
   const pNeg1: number = planeNeg[1]!;
   const pNeg2: number = planeNeg[2]!;
   const pNeg3: number = planeNeg[3]!;
+  const besideMouth = (x: number, y: number, z: number): boolean =>
+    x >= tragionX && Math.abs(z) <= cheilionZ && y >= sublabialeY && y <= subnasaleY;
+  const lipSides: Int8Array = spreadHumanRimSides(
+    inPositions, input.indices, inRimSides, input.coincident,
+    (v: number): boolean => ownerLining[inCoords[3 * v]!] === 0 &&
+      besideMouth(inPositions[3 * v]!, inPositions[3 * v + 1]!, inPositions[3 * v + 2]!),
+  );
   for (let v: number = 0; v < vertexCount; ++v) {
     let hasHead: boolean = false;
     const bOff: number = stride * v;
@@ -236,14 +253,10 @@ export function prepareHumanFaceUnitRegion(input: {
     let c: number = 0;
     const rim: number = inRimSides[v]!;
     if (rim !== 0) rims.push(v);
-    if (
-      x >= tragionX &&
-      Math.abs(z) <= cheilionZ &&
-      y >= sublabialeY &&
-      y <= subnasaleY
-    ) {
+    if (besideMouth(x, y, z)) {
+      const near: number = rim !== 0 ? rim : lipSides[v]!;
       const side: number =
-        rim !== 0 ? rim : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
+        near !== 0 ? near : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
       c |= side > 0 ? 1 : 3;
     }
     if (z >= 0) {
@@ -288,12 +301,44 @@ export function prepareHumanFaceUnitRegion(input: {
       },
     });
   }
-  // Two subdivisions leave quads of about 2 mm, inside the binding's 32
-  // closest samples, so what turns remain at their edges are averaged away.
+  // Lay the region on the face before it binds. Its oral cavity has no
+  // counterpart there, for the lining follows its lips' rims.
+  const tFit: number = onSubStage === undefined ? 0 : performance.now();
+  const vertices: Int32Array = verticesBuf.slice(0, faceCount);
+  const taking: Uint8Array = new Uint8Array(vertexCount);
+  for (const v of vertices) taking[v] = 1;
+  const face: number[] = [];
+  for (let t: number = 0; t < input.indices.length; t += 3) {
+    const a: number = input.indices[t]!;
+    const b: number = input.indices[t + 1]!;
+    const c: number = input.indices[t + 2]!;
+    if (taking[a] === 1 && taking[b] === 1 && taking[c] === 1)
+      face.push(a, b, c);
+  }
+  const cage: number[] = fanHumanFacePolygons(units);
+  const fit: IHumanBodyTemplateFit | null = fitHumanBodyTemplate(
+    {
+      positions: warped,
+      normals: humanBodyTemplateNormals(warped, cage),
+      indices: cage,
+      hidden: Uint8Array.from(units.flags, (flag: number): number => flag & 1),
+    },
+    { positions: input.positions, normals: input.normals, indices: face },
+    // The body transfer's share of the bounding box, over the region.
+    0.05 * Math.hypot(hi0 - lo0, hi1 - lo1, hi2 - lo2),
+  );
+  onSubStage?.({
+    stage: "faceBinding",
+    subStage: "surfaceFit",
+    milliseconds: performance.now() - tFit,
+    counts: { donorVertices: units.teethStart, stages: fit?.stages ?? 0 },
+  });
+  const laid: Float64Array = fit?.positions ?? warped;
+  // Two subdivisions leave quads of about 2 mm.
   const tSub: number = onSubStage === undefined ? 0 : performance.now();
   const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
     units,
-    warped,
+    laid,
     2,
   );
   if (onSubStage !== undefined) {
@@ -312,17 +357,19 @@ export function prepareHumanFaceUnitRegion(input: {
     units,
     subdivision,
     input.positions,
-    verticesBuf.slice(0, faceCount),
+    input.normals,
+    vertices,
     classesBuf.slice(0, faceCount),
-    onSubStage,
   );
   return {
     units,
     spline,
     warped,
+    laid,
     subdivision,
     binding,
     lining,
     rims,
+    lipSides,
   };
 }

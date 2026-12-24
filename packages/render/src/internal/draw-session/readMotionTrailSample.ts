@@ -1,80 +1,60 @@
-import type {
-  IAutoMovieInspectionTrail,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
+import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTrailChannel";
 import type { IInspectionTrailRead } from "../diagnostic-overlays/IInspectionTrailRead";
+import type { ITrailChannelRead } from "../diagnostic-overlays/ITrailChannelRead";
+import type { ITrailSupport } from "../diagnostic-overlays/ITrailSupport";
+import { listSupportChannels } from "./listSupportChannels";
 import type { IReadMotionTrailSampleSubject } from "./IReadMotionTrailSampleSubject";
-import type { IRouteAdmission } from "./IRouteAdmission";
-import { ROUTE_ADMISSION } from "./ROUTE_ADMISSION";
-import { admitsRoute } from "./admitsRoute";
 import { observeSupport } from "./observeSupport";
 import { pointOf } from "./pointOf";
 import { projectDrawPoint } from "./projectDrawPoint";
+import { readTrailChannel } from "./readTrailChannel";
+import { selectTrailChannels } from "./selectTrailChannels";
 
-/** Read optional source facts and the selected native node without another pose solve. */
+/**
+ * Read the selected native node and its channels without another pose solve. A
+ * bound support is measured in the same pose and adds its own channels.
+ */
 export function readMotionTrailSample(
   subject: IReadMotionTrailSampleSubject,
   query: IAutoMovieRenderMotionTrailSource.ISample,
   origin: THREE.Vector3,
-  evidence:
-    | (IAutoMovieRenderMotionTrailSource.IObservation & Partial<IRouteAdmission>)
-    | undefined,
+  channels: readonly IAutoMovieRenderTrailChannel[],
+  continuity: IAutoMovieRenderMotionTrailSource.IContinuity | undefined,
 ): IInspectionTrailRead {
-  const offered: IAutoMovieInspectionTrail.IAuthoredRoute | undefined =
-    evidence?.route;
-  const admission: IRouteAdmission[typeof ROUTE_ADMISSION] | undefined =
-    evidence?.[ROUTE_ADMISSION];
-  const route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined =
-    offered !== undefined &&
-    (admission?.route === offered ? admission.valid : admitsRoute(offered))
-      ? offered
-      : undefined;
-  const axis: IAutoMovieVector3 | undefined = evidence?.forwardAxis;
-  const forward: THREE.Vector3 | undefined =
-    axis === undefined
-      ? undefined
-      : new THREE.Vector3(axis.x, axis.y, axis.z).transformDirection(
-          query.object.matrixWorld,
-        );
-  const phase: number | undefined = evidence?.phase;
-  const frame = evidence?.baseline;
-  const binding = evidence?.support;
-  const compatibleRemount = evidence?.compatibleRemount;
-  const support =
+  const binding = continuity?.support;
+  const compatibleRemount = continuity?.compatibleRemount;
+  const support: ITrailSupport | undefined =
     binding === undefined ? undefined : observeSupport(subject.scene, binding);
+  // An owner's channel with the id of a support's is refused like any other two.
+  const read: readonly IAutoMovieRenderTrailChannel[] =
+    support === undefined
+      ? channels
+      : selectTrailChannels(
+          [...channels, ...listSupportChannels(query.path, support)],
+          query.path,
+        );
   return {
-    route,
+    sample: {
+      time: query.time,
+      entry: query.entry,
+      projection: projectDrawPoint(subject.camera, origin),
+    },
+    channels: read.map(
+      (channel: IAutoMovieRenderTrailChannel): ITrailChannelRead =>
+        readTrailChannel(channel, query),
+    ),
+    segment: continuity?.segment,
     supportFrame: binding?.support,
     ...(compatibleRemount === undefined || compatibleRemount.role.trim() === ""
       ? {}
       : {
           compatibleRemount,
-          ...(binding === undefined || support?.success !== true
+          ...(binding === undefined || support === undefined
             ? {}
-            : { supportAnchor: pointOf(binding.anchor) }),
+            : { support, supportAnchor: pointOf(binding.anchor) }),
         }),
-    sample: {
-      time: query.time,
-      entry: query.entry,
-      ...(frame !== undefined && route !== undefined
-        ? {
-            baseline: {
-              time: frame.time,
-              position: pointOf(frame.position),
-              yawDeg: frame.yawDeg,
-              tangent: pointOf(frame.tangent),
-            },
-          }
-        : {}),
-      ...(phase !== undefined && phase >= 0 && phase < 1 ? { phase } : {}),
-      ...(forward !== undefined && forward.lengthSq() > 0
-        ? { forward: pointOf(forward) }
-        : {}),
-      projection: projectDrawPoint(subject.camera, origin),
-      ...(support === undefined ? {} : { support }),
-    },
   };
 }

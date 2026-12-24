@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple } from "../..";
 
 /**
  * A coherent genus-zero triangle observation opened into one disk by cutting a
- * boundary-connecting edge forest. RecoveryMultiBoundaryChart verifies complete
+ * boundary-connecting edge forest. analyzeMultiBoundaryChart verifies complete
  * oriented boundary cycles, selects measured shortest paths, and duplicates
  * disconnected vertex fans. Positions stay in the original millimetre frame and
  * duplicated fans retain the same physical keys. The result preserves source
@@ -13,7 +13,7 @@ import type { AutoMovieVector3Tuple } from "../..";
 export namespace IAutoMovieRecoveryMultiBoundaryChart {
   /**
    * Immutable physical observations and complete oriented boundary cycles
-   * admitted by RecoveryMultiBoundaryChart.
+   * admitted by `analyzeMultiBoundaryChart`.
    */
 
   export interface IInput {
@@ -41,7 +41,7 @@ export namespace IAutoMovieRecoveryMultiBoundaryChart {
 
   /**
    * The cut observation disk, its physical source identities and independent
-   * area-preservation measurement from RecoveryMultiBoundaryChart.
+   * area-preservation measurement from `analyzeMultiBoundaryChart`.
    */
 
   export interface IResult {

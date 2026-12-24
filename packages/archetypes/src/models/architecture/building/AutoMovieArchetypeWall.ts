@@ -53,11 +53,9 @@ export namespace AutoMovieArchetypeWall {
    *
    * - `face`: the `+Z` face.
    * - `top`: the front edge of the top, facing `+Z`.
-   * - `seat`: a low wall's top as a seat facing `+Z`.
-   * - `perchEdge`: a low wall's front edge to perch on, the same place as
-   *   `seat`.
+   * - `seat`: a low wall's top as a seat facing `+Z`, to sit or perch on.
    */
-  export type Affordance = "face" | "top" | "seat" | "perchEdge";
+  export type Affordance = "face" | "top" | "seat";
 
   /**
    * The measured dimensions, metres unless stated:
@@ -84,8 +82,7 @@ export namespace AutoMovieArchetypeWall {
     id?: string;
 
     /**
-     * Where a hit breaks the wall; no source fixes it, so a breaking wall
-     * names it. Requires `fractureEnergy`.
+     * Where a hit breaks the wall. Requires `fractureEnergy`.
      */
     breach?: IBreach;
 
@@ -115,10 +112,17 @@ export namespace AutoMovieArchetypeWall {
 
     /** Its height. */
     height: number;
+
+    /**
+     * The block the wall is laid in, its mortar joint included, metres: a brick's
+     * or another stone's. `MODULE` when absent.
+     */
+    block?: Readonly<{ length: number; height: number }>;
   }
 
   /**
-   * The masonry module a breaking wall is coursed on: an ASTM C90 concrete
+   * The masonry module a breaking wall is coursed on where its author states no
+   * block: an ASTM C90 concrete
    * block, nominally 16 in long and 8 in high, whose faces are 3/8 in short of
    * the module for the mortar joint
    * (https://en.wikipedia.org/wiki/Concrete_masonry_unit). Each block fills
@@ -127,5 +131,4 @@ export namespace AutoMovieArchetypeWall {
    */
   export const MODULE: Readonly<{ length: number; height: number }> =
     WALL_MASONRY_MODULE;
-
 }

@@ -43,15 +43,24 @@ export namespace AutoMovieArchetypeJewelrySmall {
    * - `wearWrist`: a bangle's opening.
    * - `wearHair`: the tips of a hairpin's prongs, which point into the hair.
    * - `pinchGrip`: the stone, the bangle's front or the ornament.
+   * - `dropSwing`: an earring's drop swinging fore and aft about its hoop.
+   *
+   * An earring's hoop is closed: it has no clasp and is worn as it stands.
    */
   export type Affordance =
     | "wearLobeLeft"
     | "wearLobeRight"
     | "wearWrist"
     | "wearHair"
-    | "pinchGrip";
+    | "pinchGrip"
+    | "dropSwing";
 
-  /** Lengths in metres and `mass` in kilograms. */
+  /**
+   * Lengths in metres, `swing` in degrees and `mass` in kilograms.
+   *
+   * An earring's `swing` is its drop's to either side, and a hairpin's
+   * `prongSpacing` lies between the middles of its prongs. Both may be left out.
+   */
   export type Dimension =
     | "hoopDiameter"
     | "dropLength"
@@ -60,6 +69,8 @@ export namespace AutoMovieArchetypeJewelrySmall {
     | "diameter"
     | "length"
     | "ornamentDiameter"
+    | "prongSpacing"
+    | "swing"
     | "mass";
 
   interface IBase {
@@ -82,6 +93,8 @@ export namespace AutoMovieArchetypeJewelrySmall {
 
     /** The ear that wears it. */
     side: "left" | "right";
+    /** The drop's swing to either side; 60 degrees when left out. */
+    swing?: number;
   }
 
   /** The bracelet's parameters. */
@@ -98,6 +111,8 @@ export namespace AutoMovieArchetypeJewelrySmall {
       Record<"length" | "wire" | "ornamentDiameter" | "mass", number> {
     /** Selects the hairpin. */
     kind: "decorativeHairpin";
+    /** Between the prongs; half of `ornamentDiameter` when left out. */
+    prongSpacing?: number;
   }
 
   /** Parameters of any kind. */

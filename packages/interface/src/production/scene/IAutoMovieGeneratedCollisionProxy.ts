@@ -1,7 +1,12 @@
 import type { IAutoMovieGeneratedCollisionProxyBoxV1 } from "./IAutoMovieGeneratedCollisionProxyBoxV1";
 import type { IAutoMovieGeneratedCollisionProxyCapsuleV1 } from "./IAutoMovieGeneratedCollisionProxyCapsuleV1";
 
-/** Explicit intended collision primitive retained in external-model provenance. */
+/**
+ * Explicit intended collision primitive retained in external-model provenance.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
+ */
 export type IAutoMovieGeneratedCollisionProxy =
   | IAutoMovieGeneratedCollisionProxyCapsuleV1
   | IAutoMovieGeneratedCollisionProxyBoxV1;

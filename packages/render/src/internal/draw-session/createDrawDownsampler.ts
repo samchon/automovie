@@ -4,7 +4,7 @@ import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
 
 /**
- * Create a lazy WebGL2 GPU 1x / 2x2 filter and async PBO readback helper for
+ * Create a lazy WebGL2 GPU area filter and async PBO readback helper for
  * one draw renderer.
  *
  * Allocates no GPU objects until the first draw readback and requires a

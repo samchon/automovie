@@ -10,6 +10,10 @@ import type { IAutoMovieActionBase } from "./IAutoMovieActionBase";
  * `intensity` for the action's duration (1 s for `"auto"`), with no ramp in or
  * out, no body joints, and blendshape weights left `null`. `performShot`
  * refuses an intensity outside `[0, 1]`, including `NaN`.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieEmoteAction extends IAutoMovieActionBase {
   /** Selects a facial expression as the action family. */

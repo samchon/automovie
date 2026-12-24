@@ -9,10 +9,10 @@
  * e = x1 - x0 and the normals n1 = (x2 - x0) x (x2 - x1) and n2 = (x3 - x1) x
  * (x3 - x0), each divided by its squared length, grad2 = |e| n1, grad3 = |e|
  * n2, grad0 = ((x2 - x1) . e n1 + (x3 - x1) . e n2) / |e|, and grad1 = -grad0 -
- * grad2 - grad3, since the gradients sum to zero. An edge shorter than 1e-6 m,
- * or normals whose squared lengths multiply to under 1e-24 m^8, is degenerate
- * at Jolt's thresholds. The sweep that projects the bend and the held loads that
- * read its force share this one function, so both see the same gradient.
+ * grad2 - grad3, since the gradients sum to zero. Only a pair without a normal is
+ * degenerate, as `prepareSoftBodyDihedralAngle` takes it. The sweep that projects
+ * the bend and the held loads that read its force share this one function, so both
+ * see the same gradient.
  */
 export function prepareSoftBodyDihedralGradient(
   x0: number,
@@ -35,7 +35,6 @@ export function prepareSoftBodyDihedralGradient(
     const ey: number = values[p1 + 1] - values[p0 + 1];
     const ez: number = values[p1 + 2] - values[p0 + 2];
     const length: number = Math.sqrt(ex * ex + ey * ey + ez * ez);
-    if (length < 1e-6) return null;
 
     // x2 - x1, x3 - x1, x2 - x0 and x3 - x0.
     const px: number = values[p2] - values[p1];
@@ -58,7 +57,7 @@ export function prepareSoftBodyDihedralGradient(
     let n2z: number = qx * by - qy * bx;
     const n1Squared: number = n1x * n1x + n1y * n1y + n1z * n1z;
     const n2Squared: number = n2x * n2x + n2y * n2y + n2z * n2z;
-    if (n1Squared * n2Squared < 1e-24) return null;
+    if (n1Squared * n2Squared === 0) return null;
 
     n1x /= n1Squared;
     n1y /= n1Squared;

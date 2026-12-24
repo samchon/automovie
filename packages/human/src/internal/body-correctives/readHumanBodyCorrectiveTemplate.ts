@@ -11,8 +11,9 @@ import { decodeHumanBodyCorrectiveSource } from "./decodeHumanBodyCorrectiveSour
 /**
  * Read SOMA-X's corrective network on its template.
  *
- * Its twist joints count as their segments, as in `soma/body/soma.py`
- * `_repose_public_bind_pose` (NVIDIA SOMA-X 01ab5b5, Apache-2.0).
+ * For the network's inputs its twist joints count as their segments, as in
+ * `soma/body/soma.py` `_repose_public_bind_pose` (NVIDIA SOMA-X 01ab5b5,
+ * Apache-2.0). The blend that turns its displacements keeps them.
  */
 export function readHumanBodyCorrectiveTemplate(
   decodedTemplate?: IHumanBodyWeightTemplate,
@@ -46,9 +47,9 @@ export function readHumanBodyCorrectiveTemplate(
       vertices: rows.starts.length - 1,
       ...decodeHumanBodyCorrectiveSource(HUMAN_BODY_CORRECTIVES_SOMA),
       blend: {
-        starts: rows.starts,
-        columns: Uint32Array.from(rows.slots),
-        values: rows.weights,
+        starts: template.joints.starts,
+        columns: Uint32Array.from(template.joints.slots),
+        values: template.joints.weights,
       },
     },
   };

@@ -1,38 +1,27 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerFilm } from "@automovie/compiler";
-
-import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
+import type { IViewerClockStep } from "../playback/IViewerClockStep";
 import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
-import { changeInspectorPlayhead } from "./changeInspectorPlayhead";
+import { closeViewerClock } from "../playback/closeViewerClock";
+import { readViewerClock } from "../playback/readViewerClock";
+import { pauseInspectorPlayhead } from "./pauseInspectorPlayhead";
+import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
-/** Advance by wall time and stop at the exact subject end. */
+/** Show the second the clock reaches after some wall time. */
 export function advanceInspectorPlayhead(
   state: IInspectorPlayheadState,
   wallSeconds: number,
 ): void {
-  const now: AutoMovieViewerInspectorPlayhead.ISnapshot = state.snapshot;
-  if (!now.playing || wallSeconds <= 0) return;
-  state.compiler ??= new AutoMovieCompiler();
-  const result: ReturnType<IAutoMovieCompilerFilm["playback"]> =
-    state.compiler.film.playback(
-      {
-        clock: "film",
-        interval: [0, now.durationSeconds],
-        second: now.seconds,
-        grid: null,
-        rate: now.rate,
-        mode: "once",
-        playing: true,
-      },
-      wallSeconds,
-    );
-  if (!result.success) {
-    changeInspectorPlayhead(state, { playing: false });
-    throw new Error(result.errors.map((error) => error.reason).join("\n"), {
-      cause: result.errors,
-    });
+  const { clock }: IInspectorPlayheadState = state;
+  if (!clock.transport.playing || wallSeconds <= 0) return;
+  let step: IViewerClockStep;
+  try {
+    step = readViewerClock(clock, wallSeconds);
+  } catch (error: unknown) {
+    pauseInspectorPlayhead(state);
+    throw error;
   }
-  changeInspectorPlayhead(state, {
-    seconds: result.value.second,
-    playing: result.value.next.playing,
-  });
+  clock.transport = step.next;
+  state.seconds = step.second;
+  if (step.wrapped) ++clock.jump;
+  if (!step.next.playing) closeViewerClock(clock);
+  publishInspectorPlayhead(state);
 }

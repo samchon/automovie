@@ -1,4 +1,3 @@
-import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
 import type { IHumanLidLaw } from "./IHumanLidLaw";
 
 /**
@@ -7,81 +6,60 @@ import type { IHumanLidLaw } from "./IHumanLidLaw";
  * and closing for the upper lid; abduction about +X; twist about +Y, toward
  * the model's left).
  *
- * Own. Provisional measurements on Epic's Unreal Engine 5.8 archetype
- * SKM_Face.dna. Read rotations and
- * translations of `FACIAL_L_EyelidUpperA`, `FACIAL_L_EyelidLowerA`,
- * `FACIAL_R_EyelidUpperA` and `FACIAL_R_EyelidLowerA` relative to their rest
- * at `CTRL_L_eye_blink` (`eyeBlink*`), `CTRL_L_eye_eyelidU` up (`eyeWiden*`),
- * `CTRL_L_eye_squintInner` (`eyeSquintInner*`) and `CTRL_L_eye_cheekRaise`
- * (`eyeCheekRaise*`, which ARKit's `cheekSquint*` drives at one in
- * MetaHuman's ARKit mapping) at one, decomposed on these
- * axes; the decomposition reproduces each rotation within 1e-15 and halves at
- * the control's half, so each row is linear in its channel. The rows average
- * the left lids with the mirrored right ones, which agree within 1.1 degrees.
- * The follow shares divide each lid's angle at `eyeLookDownL`, `eyeLookUpL`,
- * `eyeLookLeftL` and `eyeLookRightL` at one by the left eye's angle on the
- * source axis there (`HUMAN_EYE_TURN`), per sign of the eye's angle. The
- * slides were read on the left lids, MetaHuman's centimetres taken to
- * millimetres; a slide below 0.01 mm reads zero.
+ * Derived: `convertHumanFaceLaws` fits each margin's turn about its globe
+ * centre by Horn's method, which leaves at most 1.35 mm. Both eyes agree. The
+ * upper lid closes nearly alone, as it does in life.
+ *
+ * Over 40 degrees of vertical gaze the upper margin moves 9.1 mm and the lower
+ * one 2.2 mm, alike in both directions.
+ * Derived: `2 r cos(rest) sin(20 g)` on a globe of 12 mm gives the lower lid a
+ * share `g` of 0.32.
+ * ESTIMATE: the upper lid takes the whole turn. The formula gives 1.18, but the
+ * markers sat on the lashes ahead of the globe, and a lid that outran the eye
+ * would cover the pupil in down-gaze.
+ *
+ * ESTIMATE: the sideways follow divides the turns HM08's margins make under
+ * `eyeLookIn` and `eyeLookOut` by `HUMAN_EYE_TURN`, whose gaze HM08 does not
+ * state. In and out agree within 0.001.
+ *
+ * @reference MakeHuman HM08, `faceunits01` targets `eyeBlink`, `eyeWide`,
+ *   `eyeSquint`, `cheekSquint`, `eyeLookIn` and `eyeLookOut`, CC0: the margins'
+ *   motion.
+ * @reference J. V. P. Leite et al., Braz. J. Med. Biol. Res. 39, 2006,
+ *   1651-1657, doi:10.1590/S0100-879X2006001200017: the vertical follow.
  */
 export const HUMAN_LID_LAW: IHumanLidLaw = {
-  // The blink's closing sum, upper flexion less lower: MetaHuman's margins
-  // meet over the pupil at it, both 5.31 mm below the pupil centre.
-  contact: 39.515 + 3.105,
-  // ESTIMATE: MetaHuman's globe taken as the population globe the eye is
-  // built from (`humanEyeGlobeDimensions`, twice its radial semi-axis).
-  globe: 2 * humanEyeGlobeDimensions.radial,
+  // The blink's closing sum, upper flexion less lower.
+  contact: 41.545 - 0.022,
   channels: {
     blink: {
-      upper: {
-        flexion: 39.515,
-        abduction: -7.505,
-        twist: -7.97,
-        slide: { x: -0.411, y: -0.091, z: 0.014 },
-      },
-      lower: { flexion: -3.105, abduction: -3.525, twist: -8.46, slide: null },
+      upper: { flexion: 41.545, abduction: -3.868, twist: 2.924 },
+      lower: { flexion: 0.022, abduction: -0.642, twist: 0.402 },
     },
     wide: {
-      upper: { flexion: -15.8, abduction: 2.135, twist: -0.2, slide: null },
-      lower: { flexion: 1.255, abduction: 0.53, twist: 0.715, slide: null },
+      upper: { flexion: -10.584, abduction: 0.646, twist: -1.579 },
+      lower: { flexion: 0.675, abduction: 0.187, twist: -0.009 },
     },
     squint: {
-      upper: { flexion: 4.425, abduction: 1.065, twist: -0.975, slide: null },
-      lower: {
-        flexion: -15.225,
-        abduction: 0.035,
-        twist: -6.61,
-        slide: { x: 0.316, y: -0.044, z: 0.023 },
-      },
+      upper: { flexion: 0, abduction: 0, twist: 0 },
+      lower: { flexion: -11.386, abduction: -1.38, twist: -1.399 },
     },
-    // The cheek's raise lifts the lower lid as the squint does, and turns it
-    // outward instead of inward.
+    // The cheek's raise lifts the lower lid as the squint does, and rolls it.
     cheek: {
-      upper: { flexion: 6.224, abduction: -1.613, twist: -1.72, slide: null },
-      lower: {
-        flexion: -11.808,
-        abduction: 5.206,
-        twist: -3.893,
-        slide: { x: 0.236, y: -0.053, z: 0.006 },
-      },
+      upper: { flexion: 0.022, abduction: 0.026, twist: -0.008 },
+      lower: { flexion: -4.268, abduction: 1.834, twist: 0.716 },
     },
   },
   follow: {
     upper: [
-      { from: "flexion", to: "flexion", positive: 0.977, negative: 0.731 },
-      { from: "flexion", to: "abduction", positive: -0.225, negative: -0.107 },
-      { from: "flexion", to: "twist", positive: 0.001, negative: -0.068 },
-      { from: "twist", to: "flexion", positive: -0.018, negative: 0.05 },
-      { from: "twist", to: "abduction", positive: 0.084, negative: 0.081 },
-      { from: "twist", to: "twist", positive: 0.166, negative: 0.168 },
+      { from: "flexion", to: "flexion", positive: 1, negative: 1 },
+      { from: "twist", to: "abduction", positive: -0.03, negative: -0.029 },
+      { from: "twist", to: "twist", positive: 0.047, negative: 0.048 },
     ],
     lower: [
-      { from: "flexion", to: "flexion", positive: 0.578, negative: 0.329 },
-      { from: "flexion", to: "abduction", positive: -0.156, negative: -0.083 },
-      { from: "flexion", to: "twist", positive: 0.045, negative: -0.024 },
-      { from: "twist", to: "flexion", positive: 0.034, negative: -0.003 },
-      { from: "twist", to: "abduction", positive: -0.025, negative: -0.03 },
-      { from: "twist", to: "twist", positive: 0.124, negative: 0.1125 },
+      { from: "flexion", to: "flexion", positive: 0.32, negative: 0.32 },
+      { from: "twist", to: "abduction", positive: 0.017, negative: 0.017 },
+      { from: "twist", to: "twist", positive: 0.058, negative: 0.058 },
     ],
   },
 };

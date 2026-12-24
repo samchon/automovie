@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryRenderInventoryOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -10,10 +13,10 @@ import type {
 
 import { exportError } from "../admission/exportError";
 import { detachShapeMesh } from "../shape/detachShapeMesh";
-import { readShapeBuffers } from "../shape/readShapeBuffers";
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfStream } from "./IGltfStream";
+import type { IGltfUvSet } from "./IGltfUvSet";
 import { planGltfAttribute } from "./planGltfAttribute";
 import { planGltfInfluences } from "./planGltfInfluences";
 import { planGltfMorphs } from "./planGltfMorphs";
@@ -23,7 +26,7 @@ import { prepareGltfNormals } from "./prepareGltfNormals";
 export function prepareGltfGeometry(
   buffer: IGltfBuffer,
   geometry: IAutoMovieGeometry,
-  slots: 4 | 8,
+  slots: number,
   address: string,
 ): IGltfGeometry | IAutoMovieExportError {
   const result: ReturnType<typeof AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometryResult> =
@@ -34,7 +37,9 @@ export function prepareGltfGeometry(
   // for every other reader of the same model, Render's upload included.
   const mesh: IAutoMovieMesh = detachShapeMesh(
     result.value.mesh,
-    readShapeBuffers(result.value.mesh),
+    AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
+      result.value.mesh,
+    ),
   );
   if (mesh.skin && mesh.partSkin)
     return refuse("The part cannot use skeletal and part skinning together.");
@@ -74,29 +79,45 @@ export function prepareGltfGeometry(
   if (!(positions instanceof
     Float32Array))
     return refuse("A position stream is required.");
-  let uvs: Float32Array | null = null;
-  for (const [key, values] of [
-    ["indices", mesh.indices],
-    ["TEXCOORD_0", mesh.uvs],
-    ["COLOR_0", mesh.colors],
-  ] as const) {
-    if (values === null || values === undefined) continue;
+  if (mesh.indices) {
     const index: number | IAutoMovieExportError = planGltfAttribute(
       buffer,
-      key,
-      values,
+      "indices",
+      mesh.indices,
       count,
       address,
       evidence,
     );
     if (typeof index !== "number") return index;
-    if (key === "TEXCOORD_0") {
-      const packed: ArrayLike<number> = buffer.streams.at(-1)!.values;
-      if (!(packed instanceof Float32Array)) return refuse("A FLOAT texture coordinate stream is required.");
-      uvs = packed;
-    }
-    if (key === "indices") indices = index;
-    else attributes[key] = index;
+    indices = index;
+  }
+  const uvs: Map<number, IGltfUvSet> = new Map();
+  for (const [set, source] of [mesh.uvs, ...(mesh.moreUvs ?? [])].entries()) {
+    if (!source) continue;
+    const accessor: number | IAutoMovieExportError = planGltfAttribute(
+      buffer,
+      `TEXCOORD_${set}`,
+      source,
+      count,
+      address,
+      evidence,
+    );
+    if (typeof accessor !== "number") return accessor;
+    const packed: ArrayLike<number> = buffer.streams.at(-1)!.values;
+    if (!(packed instanceof Float32Array)) return refuse("A FLOAT texture coordinate stream is required.");
+    uvs.set(set, { accessor, source, packed });
+  }
+  if (mesh.colors) {
+    const color: number | IAutoMovieExportError = planGltfAttribute(
+      buffer,
+      "COLOR_0",
+      mesh.colors,
+      count,
+      address,
+      evidence,
+    );
+    if (typeof color !== "number") return color;
+    attributes.COLOR_0 = color;
   }
   if (positions.length > (buffer.limit - buffer.length) / 4)
     return exportError("capacity", address, count, "Space for the vertex normals",
@@ -133,6 +154,8 @@ export function prepareGltfGeometry(
     attributes,
     indices,
     meshes: new Map(),
+    coordinates: new Map(),
+    tangents: new Map(),
     exactPositions: stream.exactPositions === true,
     positions,
     influences,

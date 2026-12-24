@@ -19,9 +19,12 @@ export interface IAutoMovieEnvironmentLightSet {
 
 /** Rest emission and attachment, separate from the animation clock. */
 export namespace IAutoMovieEnvironmentLightSet {
-  /** World image orientation in degrees about +Y, with linear background color. */
+  /** World image, how it is read and turned, with linear background color. */
   export type IImage = Readonly<
-    Pick<IAutoMovieSceneEnvironment, "image" | "background" | "intensity" | "rotationDeg">
+    Pick<
+      IAutoMovieSceneEnvironment,
+      "image" | "imageColorSpace" | "background" | "intensity" | "rotationDeg" | "rotation"
+    >
   >;
 
   /** Scene light with its supported property set. Blender deg_builder_relations.cc:3082–3107. */

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 
 /**
- * Each kind's models whole, the default first: the longbow approximations'
+ * Each kind's models whole: the longbow approximations'
  * mass and draw at 30 in (Aston and Spencer, pp. 25-26, 29), the recurves'
  * bow lengths and the matching 25 in riser (Hoyt, pp. 5, 15) and the horse bows' length and mass (Bogentandler,
  * the makers' figures); a bow length is taken as nock to nock.

@@ -3,25 +3,19 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
-import type { AutoMovieSurfaceKind } from "./AutoMovieSurfaceKind";
 
 /**
  * One standable surface patch of a space: the semantic ground the engine
  * queries where it previously assumed a single scalar plane.
  *
  * One outer XZ ring with optional holes defines the footprint, and one height
- * representation defines support over it. A patch may supply its own opaque
+ * rule defines support over it. A patch may supply its own opaque
  * surface color when it defines the visible ground. A patch without color
  * supplies semantic support and structural guides, so a separately authored
  * model can own the visible floor.
  *
- * **A surface states its ground exactly one way.** Either the general
- * {@link height} rule, which is the same rule a production world's terrain
- * carries, or the two-anchor spelling below, which says the same thing for the
- * flat and single-plane cases and is what every space authored before relief
- * existed says. Stating both, or neither, is refused by `validateSpace`: a
- * patch with two heights is a patch whose feet and whose renderer can disagree,
- * which is the whole failure this record exists to prevent.
+ * The {@link height} rule is the same one a production world's terrain carries.
+ * A ramp between two points is `AutoMovieGeometrySpace.slopeBetween`.
  *
  * **The ground over a footprint is single-valued, and that is a stated limit
  * rather than an omission.** An overhanging balcony soffit, a vertical face,
@@ -36,8 +30,12 @@ export interface IAutoMovieSurface {
   /** Stable id; `IAutoMovieSpace.walkable` cites surfaces by this. */
   id: string;
 
-  /** Discriminator-like semantic label (does not change the math). */
-  kind: AutoMovieSurfaceKind;
+  /**
+   * What the author calls the patch, such as a floor, a ramp or a deck. It
+   * changes no height: a query may select patches by it, and nothing else reads
+   * it.
+   */
+  kind: string;
 
   /**
    * Outer footprint ring on the ground plan, at least three non-collinear
@@ -87,12 +85,8 @@ export interface IAutoMovieSurface {
    * describes sampled relief, and a graded rule a terrain by what shapes it.
    * World terrain and scene support share this evaluator, with the same
    * interpolation and finite-derived-arithmetic limits.
-   *
-   * Present requires anchor to be absent and rampTo to be absent or null.
-   * Without this rule, an anchor is required and an optional nonnull rampTo
-   * defines its slope.
    */
-  height?: IAutoMovieHeightRule;
+  height: IAutoMovieHeightRule;
 
   /**
    * Optional opaque linear RGB for the tessellated patch in beauty frames.
@@ -118,23 +112,4 @@ export interface IAutoMovieSurface {
    * height and rendering queries continue to read the geometry.
    */
   availableStart?: number;
-
-  /**
-   * Height anchor: standing at this point's `(x, z)`, the surface height is its
-   * `y`. For a flat patch this is the height everywhere on the polygon.
-   *
-   * The two-anchor spelling of {@link height}, and absent when that rule is
-   * given. Kept because it is what every authored space says and because two
-   * points are the plainest way to write a floor or a ramp.
-   */
-  anchor?: IAutoMovieVector3;
-
-  /**
-   * Second height anchor for a sloped surface. The query extrapolates linearly
-   * along the XZ anchor-to-ramp direction and is constant perpendicular to it.
-   * Admission requires squared XZ separation at least 1e-9 square metres; the
-   * direct evaluator treats smaller spans as flat. Null or omission means
-   * anchor.y everywhere.
-   */
-  rampTo?: IAutoMovieVector3 | null;
 }

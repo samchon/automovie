@@ -53,8 +53,11 @@ describe("inspectMeshTopology", () => {
     assert.deepEqual([empty.triangles, empty.boundaryEdges, empty.volume], [0, 0, 0]);
   });
 
-  test("refuses a used vertex whose weld cell overflows", () => {
-    assert.throws(() => inspectMeshTopology(mesh([1e300, 0, 0, 0, 1, 0, 0, 0, 1], [0, 1, 2])), /unrepresentable weld cell/);
+  test("collapses a triangle whose two corners part by less than its far corner rounds", () => {
+    const far = inspectMeshTopology(mesh([1e100, 0, 0, 0, 1, 0, 0, 0, 1], [0, 1, 2]));
+    assert.deepEqual([far.degenerateTriangles, far.boundaryEdges], [[0], 0]);
+    const wide = inspectMeshTopology(mesh([1e100, 0, 0, 0, 1e100, 0, 0, 0, 1], [0, 1, 2]));
+    assert.deepEqual([wide.degenerateTriangles, wide.boundaryEdges], [[], 3]);
   });
 
   test("verifies a 20,000-triangle closed torus watertight with consistent volume", () => {

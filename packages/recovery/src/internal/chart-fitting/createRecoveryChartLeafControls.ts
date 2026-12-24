@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Define bicubic control relations for a complete axis-aligned unit-square
@@ -41,9 +42,7 @@ export function createRecoveryChartLeafControls(
       !leaf.id.trim() ||
       names.has(leaf.id) ||
       leaf.bounds.length !== 4 ||
-      ![0, 1, 2, 3].every(
-        (k: number): boolean => leaf.bounds[k]! >= 0 && leaf.bounds[k]! <= 1,
-      ) ||
+      !leaf.bounds.every((bound: number): boolean => bound >= 0 && bound <= 1) ||
       leaf.bounds[0] >= leaf.bounds[1] ||
       leaf.bounds[2] >= leaf.bounds[3]
     )
@@ -53,10 +52,9 @@ export function createRecoveryChartLeafControls(
       );
     names.add(leaf.id);
     sideKeys.push([]);
-    for (const side of [0, 1, 2, 3] as const) {
-      const axis: 0 | 1 = side % 2 === 0 ? 0 : 1;
-      const line: number =
-        leaf.bounds[side === 0 ? 2 : side === 1 ? 1 : side === 2 ? 3 : 0]!;
+    for (const side of RecoveryTensorSide.ALL) {
+      const axis: 0 | 1 = RecoveryTensorSide.axis(side);
+      const line: number = leaf.bounds[RecoveryTensorSide.bound(side)];
       const start: number = leaf.bounds[2 * axis]!,
         end: number = leaf.bounds[2 * axis + 1]!;
       const lineKey: string = `${axis}:${line}`,
@@ -116,7 +114,7 @@ export function createRecoveryChartLeafControls(
           [interval.end, -1],
         ]) {
           const event: [number, number] = events.get(point!) ?? [0, 0];
-          event[use.side < 2 ? 0 : 1] += delta!;
+          event[RecoveryTensorSide.walk(use.side) === 1 ? 0 : 1] += delta!;
           events.set(point!, event);
         }
     }
@@ -144,13 +142,11 @@ export function createRecoveryChartLeafControls(
         );
       if (
         exterior &&
-        (group.axis === 0
-          ? group.line === 0
-            ? negative !== 0
-            : positive !== 0
-          : group.line === 0
-            ? positive !== 0
-            : negative !== 0)
+        (RecoveryTensorSide.walk(
+          RecoveryTensorSide.at(group.axis, group.line === 0 ? 0 : 1),
+        ) === 1
+          ? negative
+          : positive) !== 0
       )
         return refuse(
           "$input.leaves", { axis: group.axis, line: group.line, positive, negative },
@@ -168,13 +164,13 @@ export function createRecoveryChartLeafControls(
     ids.set(key, controls);
     return controls++;
   }
-  function corner(u: number, v: number): number {
+  function corner([u, v]: [number, number]): number {
     return allocate(`corner:${u}:${v}`);
   }
   for (const leaf of input.leaves)
     for (const u of [leaf.bounds[0], leaf.bounds[1]])
       for (const v of [leaf.bounds[2], leaf.bounds[3]]) {
-        corner(u, v);
+        corner([u, v]);
         if (controls > input.maxControls)
           return refuse("$input.maxControls", { required: controls, limit: input.maxControls }, "Leaf coefficient assembly exceeds maxControls");
       }
@@ -262,14 +258,12 @@ export function createRecoveryChartLeafControls(
   const boundaryMap: Map<number, IRecoveryChartLeafControlsBoundaryMapEntry> =
     new Map();
   for (const master of masters) {
-    const a: number =
-      master.axis === 0
-        ? corner(master.start, master.line)
-        : corner(master.line, master.start);
-    const b: number =
-      master.axis === 0
-        ? corner(master.end, master.line)
-        : corner(master.line, master.end);
+    const a: number = corner(
+      RecoveryTensorSide.place(master.axis, master.start, master.line),
+    );
+    const b: number = corner(
+      RecoveryTensorSide.place(master.axis, master.end, master.line),
+    );
     const edge: (typeof edges)[number] = {
       id: `edge.${edges.length}`,
       axis: master.axis,
@@ -293,10 +287,15 @@ export function createRecoveryChartLeafControls(
             : k === 3
               ? master.end
               : master.start + (master.end - master.start) * (k / 3);
+        const [u, v]: [number, number] = RecoveryTensorSide.place(
+          master.axis,
+          varying,
+          master.line,
+        );
         const value: IRecoveryChartLeafControlsValue = {
           control: edge.controlIds[k]!,
-          u: master.axis === 0 ? varying : master.line,
-          v: master.axis === 0 ? master.line : varying,
+          u,
+          v,
         };
         const previous: typeof value | undefined = boundaryMap.get(
           value.control,
@@ -347,14 +346,12 @@ export function createRecoveryChartLeafControls(
         intervalControls.set(fullKey, edge.controlIds);
         continue;
       }
-      const a: number =
-        group.axis === 0
-          ? corner(interval.start, group.line)
-          : corner(group.line, interval.start);
-      const b: number =
-        group.axis === 0
-          ? corner(interval.end, group.line)
-          : corner(group.line, interval.end);
+      const a: number = corner(
+        RecoveryTensorSide.place(group.axis, interval.start, group.line),
+      );
+      const b: number = corner(
+        RecoveryTensorSide.place(group.axis, interval.end, group.line),
+      );
       const target: [number, number, number, number] = [
         a,
         allocate(`fine:${fullKey}:1`),
@@ -389,20 +386,14 @@ export function createRecoveryChartLeafControls(
     }
   const patches: IAutoMovieRecoveryChartLeafControls.IResult["patches"] = [],
     bindings: IAutoMovieRecoveryChartLeafControls.IResult["bindings"] = [];
-  const sideSlots: readonly (readonly number[])[] = [
-    [0, 1, 2, 3],
-    [3, 7, 11, 15],
-    [12, 13, 14, 15],
-    [0, 4, 8, 12],
-  ];
   for (let p: number = 0; p < input.leaves.length; p++) {
     const leaf: (typeof input.leaves)[number] = input.leaves[p]!,
       controlIds: number[] = new Array(16).fill(-1);
-    for (const side of [0, 1, 2, 3] as const) {
+    for (const side of RecoveryTensorSide.ALL) {
       const key: string = sideKeys[p]![side]!,
         source: [number, number, number, number] = intervalControls.get(key)!;
       for (let k: number = 0; k < 4; k++) {
-        const slot: number = sideSlots[side]![k]!;
+        const slot: number = RecoveryTensorSide.control(side, 4, 4, k);
         if (controlIds[slot] !== -1 && controlIds[slot] !== source[k])
           return refuse(
             `$input.leaves[${p}]`, { side, slot, previous: controlIds[slot], current: source[k] },
@@ -412,7 +403,7 @@ export function createRecoveryChartLeafControls(
       }
       bindings.push({ patch: leaf.id, side, ...intervalBindings.get(key)! });
     }
-    for (const slot of [5, 6, 9, 10])
+    for (const slot of RecoveryTensorSide.interior(4, 4))
       controlIds[slot] = allocate(`interior:${leaf.id}:${slot}`);
     patches.push({ id: leaf.id, controlIds });
   }

@@ -9,5 +9,7 @@ export const LANDING_MAT_UNITS: Readonly<
   length: "m",
   width: "m",
   height: "m",
+  padLength: "m",
+  boxGap: "m",
   mass: "kg",
 };

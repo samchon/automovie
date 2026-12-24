@@ -1,0 +1,10 @@
+export type * from "./IAutoMovieStagingAddition";
+export type * from "./IAutoMovieStagingAdditionCoordinate";
+export type * from "./IAutoMovieStagingAdditionDecay";
+export type * from "./IAutoMovieStagingAdditionFrame";
+export type * from "./IAutoMovieStagingAdditionKeys";
+export type * from "./IAutoMovieStagingAdditionLag";
+export type * from "./IAutoMovieStagingAdditionLaw";
+export type * from "./IAutoMovieStagingAdditionNoise";
+export type * from "./IAutoMovieStagingAdditionTarget";
+export type * from "./IAutoMovieStagingAdditionWave";

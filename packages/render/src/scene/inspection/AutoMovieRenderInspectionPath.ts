@@ -1,8 +1,12 @@
 import type * as THREE from "three";
 
 import { listRenderInspectionPaths } from "../../internal/inspection-identity/listRenderInspectionPaths";
+import { escapeInspectionName } from "../../internal/inspection-identity/escapeInspectionName";
+import { matchInspectionPath } from "../../internal/inspection-identity/matchInspectionPath";
 import { readRenderInspectionEntityPath } from "../../internal/inspection-identity/readRenderInspectionEntityPath";
+import { readInspectionSelection } from "../../internal/inspection-identity/readInspectionSelection";
 import { readRenderInspectionPath } from "../../internal/inspection-identity/readRenderInspectionPath";
+import { selectInspectionPath } from "../../internal/inspection-identity/selectInspectionPath";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 
 /** Public operations for Auto Movie Render Inspection Path. */
@@ -31,6 +35,13 @@ export namespace AutoMovieRenderInspectionPath {
       ReadonlyMap<string, readonly THREE.Object3D[]>
     >;
   }
+  /** One path a request pattern names. */
+  export interface ISelection {
+    /** The path, its percent codes read. */
+    path: string;
+    /** Whether what is beneath the path is selected too. */
+    descendants: boolean;
+  }
   /**
    * Return the object path below root, joining nonempty names with /. The root
    * itself has an empty path; unnamed objects add no segment, while a name
@@ -50,6 +61,49 @@ export namespace AutoMovieRenderInspectionPath {
    */
   export function entityPathOf(props: IEntityPathOfProps): string {
     return readRenderInspectionEntityPath(props);
+  }
+
+  /**
+   * Write the request pattern that selects the objects at one path and nothing
+   * else, with everything beneath them or without.
+   *
+   * ```ts
+   * AutoMovieRenderInspectionPath.select("hero", true); // "!hero/**"
+   * ```
+   *
+   * @param path The path, whatever its names hold; empty for objects without a
+   *   named ancestor or name.
+   * @param descendants Whether what is beneath the path is selected too.
+   */
+  export function select(path: string, descendants: boolean): string {
+    return selectInspectionPath(path, descendants);
+  }
+
+  /**
+   * Read the one path a request pattern names, or null when it matches by a
+   * name at any depth or by a wildcard.
+   *
+   * @throws {Error} For a `%` that begins no percent code.
+   */
+  export function readSelection(pattern: string): ISelection | null {
+    return readInspectionSelection(pattern);
+  }
+
+  /**
+   * Write a name so that a pattern matches that name alone. A `/` still joins
+   * the names of a path.
+   */
+  export function escape(name: string): string {
+    return escapeInspectionName(name);
+  }
+
+  /**
+   * Whether a request pattern selects what sits at a path.
+   *
+   * @throws {Error} For an empty pattern or a `%` that begins no percent code.
+   */
+  export function matches(path: string, pattern: string): boolean {
+    return matchInspectionPath(path, pattern);
   }
 
   /**

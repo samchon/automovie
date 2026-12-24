@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { sampler } from "./sampler";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 /** Read a jet-carrying chain's jet at a chart point. */
 export function at(

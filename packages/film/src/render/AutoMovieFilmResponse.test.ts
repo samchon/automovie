@@ -209,6 +209,16 @@ test("resolveAutoMovieFilmLens resolves static focus, linear focusPull, behind-c
     }),
     { fNumber: 2.8, focusDistance: 5 },
   );
+  // A quarter of the way at half of the time.
+  assert.deepEqual(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { ...intent, focusPull: { ...intent.focusPull, easing: "easeIn" } },
+      cameraPosition,
+      cameraForward,
+      shotSecond: 2,
+    }),
+    { fNumber: 2.8, focusDistance: 3.5 },
+  );
   assert.equal(
     AutoMovieFilmResponse.resolveAutoMovieFilmLens({
       intent: { focus: { x: 0, y: 1.6, z: 5 }, fNumber: 2.8 },

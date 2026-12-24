@@ -201,6 +201,54 @@ test("rejects zero rotations, ambiguous arcs and a nonpositive cubic control", (
   assert.deepEqual(calls, ["0after", "1before"]);
 });
 
+test("a cubic turn is measured after its polynomial is divided by its length", (): void => {
+  const rotation: IAutoMovieFilmDeliveryPlan.IBinding = { ...binding, property: "rotation",
+    path: ["move", "model", "rig", "rotation"] };
+  // From rest to a half turn about +Y. The outgoing rate is 1.5 per second, the incoming one zero.
+  function capture(end: number[], rate: number, middle?: number[]): ReturnType<typeof captureDelivery> {
+    const clip: IAutoMovieExportSource.IClip = { id: "move", duration: 1, channels: [
+      { path: "rotation", source: ["model", "rig"], times: [0, 1], interpolation: "CUBICSPLINE",
+        derivative: (t): number[] => [0, t ? 0 : rate, 0, 0] },
+      { path: "translation", source: ["model", "rig"], times: [0, 0.5, 1], interpolation: "LINEAR" },
+    ], sample: (t: number): number[][] => {
+      const v: number = 1 - t;
+      const y: number = t * t * (1 + 2 * v) * end[1]! + v * v * t * rate;
+      const w: number = v * v * (1 + 2 * t) + t * t * (1 + 2 * v) * end[3]!;
+      const length: number = Math.hypot(y, w);
+      return [t === 0.5 && middle ? middle : [0, y / length, 0, w / length], [t, 0, 0]];
+    } };
+    return captureDelivery({ ...span, clip }, [rotation, binding], 40, options);
+  }
+  const good: ReturnType<typeof captureDelivery> = capture([0, 1, 0, 0], 1.5);
+  assert.ok(good.success);
+  const channel: IAutoMovieFilmDeliveryPlan.IChannel = good.value.channels[0]!;
+  assert.deepEqual(channel.values, [[0, 0, 0, 0, 0, 0, 0, 1, 0, 1.5, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]]);
+  const content = (value: typeof good.value): IAutoMovieFilmDeliveryPlan.IContent => ({ channels: value.channels, resources: [] });
+  const measured = measureDelivery(content(good.value), structuredClone(content(good.value)), [good.value], options, []);
+  assert.ok(measured.success);
+  // The arc between the same knots turns 90 degrees at the half. The curve does not.
+  const arc: ReturnType<typeof captureDelivery> = capture([0, 1, 0, 0], 1.5, [0, Math.SQRT1_2, 0, Math.SQRT1_2]);
+  assert.ok(arc.success);
+  assert.equal(measureDelivery(content(arc.value), structuredClone(content(arc.value)), [arc.value], options, []).success, false);
+  // Straight to the opposite quaternion, the curve passes zero.
+  const zero: ReturnType<typeof captureDelivery> = capture([0, 0, 0, -1], 0, [0, 0, 0, 1]);
+  assert.ok(!zero.success);
+  assert.match(zero.errors[0]!.reason, /passes zero/u);
+});
+
+test("a scale of zero on all axes hides a node, and a flattened one is refused", (): void => {
+  const scale: IAutoMovieFilmDeliveryPlan.IBinding = { ...binding, property: "scale", path: ["move", "model", "rig", "scale"] };
+  const capture = (hidden: number[]): ReturnType<typeof captureDelivery> => captureDelivery({ ...span, clip: {
+    id: "move", duration: 1,
+    channels: [{ path: "scale", source: ["model", "rig"], times: [0, 0.5, 1], interpolation: "STEP" }],
+    sample: (t: number, side): number[][] => [t < 0.5 || (t === 0.5 && side === "before") ? [1, 1, 1] : hidden],
+  } }, [scale], 20, options);
+  const switched: ReturnType<typeof captureDelivery> = capture([0, 0, 0]);
+  assert.ok(switched.success);
+  assert.deepEqual(switched.value.channels[0]?.values, [[1, 1, 1], [0, 0, 0], [0, 0, 0]]);
+  for (const flat of [[0, 1, 1], [-1, -1, -1]]) assert.equal(capture(flat).success, false);
+});
+
 test("a spot uses one source, one clock and two distinct scalar destinations", (): void => {
   const prefix = "/extensions/KHR_lights_punctual/lights/0/spot/";
   const source: string[] = ["scene", "set", "light", "lamp"];

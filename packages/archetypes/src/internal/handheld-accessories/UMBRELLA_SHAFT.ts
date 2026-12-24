@@ -1,5 +1,2 @@
-/**
- * The shaft's radius, metres: a construction estimate that no act reads and
- * no band declares.
- */
+/** Authored radius of the shaft, metres. */
 export const UMBRELLA_SHAFT: number = 0.006;

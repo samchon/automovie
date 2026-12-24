@@ -7,20 +7,10 @@ import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovi
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
@@ -57,6 +47,22 @@ import { createConstructionSplitBand } from "./createConstructionSplitBand";
 import { prepareSplitRailVertices } from "./prepareSplitRailVertices";
 import { profileKnotFromValley } from "./profileKnotFromValley";
 import { publishChildRail } from "./publishChildRail";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;

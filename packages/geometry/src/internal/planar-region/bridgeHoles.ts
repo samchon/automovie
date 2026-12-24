@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRegionRing,
 } from "@automovie/interface";
 
@@ -18,7 +18,7 @@ import { bridgeIsClear } from "./bridgeIsClear";
  * refuse.
  */
 export function bridgeHoles(
-  points: readonly IAutoMovieProfilePoint[],
+  points: readonly IAutoMovieVector2[],
   rings: readonly IAutoMovieRegionRing[],
 ): number[] {
   const loops: number[][] = rings.map((span: IAutoMovieRegionRing): number[] =>
@@ -27,8 +27,8 @@ export function bridgeHoles(
       (_unused: unknown, index: number): number => span.start + index,
     ),
   );
-  const shapes: IAutoMovieProfilePoint[][] = rings.map(
-    (span: IAutoMovieRegionRing): IAutoMovieProfilePoint[] =>
+  const shapes: IAutoMovieVector2[][] = rings.map(
+    (span: IAutoMovieRegionRing): IAutoMovieVector2[] =>
       points.slice(span.start, span.start + span.count),
   );
   const ring: number[] = [...loops[0]!];

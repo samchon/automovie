@@ -2,7 +2,6 @@ import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
@@ -11,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import {
@@ -18,14 +18,12 @@ import {
 } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions as Seated } from "./AutoMovieMotionHumanSeatedTransitions";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts",
-  line: 38, column: 17,
-};
+const location = here();
 
 const timing = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 };
 const rise = { seatOff: 0.9, standing: 2.15, seconds: 2.5 };
@@ -181,8 +179,10 @@ test("seated continuations admit the next act at the named support change", () =
     [Seated.shift(shift), "seatContact", raised],
     [raised, "standing", stand],
   ];
-  for (const [from, name, next] of rows) {
-    const actor = humanPerformer(location, "a", from === p.sit ? [from, next] : [p.sit, from, next]);
+  for (const [whole, name, next] of rows) {
+    // The scene that cuts an act says in how many seconds its movement dies away.
+    const from = AutoMovieMotionHumanChain.modify(whole, { release: 0.2 });
+    const actor =humanPerformer(location, "a", whole === p.sit ? [from, next] : [p.sit, from, next]);
     const reader = success(perform(p, {
       ...actor,
       actions: actor.actions.map((action) => action.id !== from.name ? action : {

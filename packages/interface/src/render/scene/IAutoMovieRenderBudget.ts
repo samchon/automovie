@@ -11,12 +11,10 @@ import type { AutoMovieRenderMetric } from "../inspection/AutoMovieRenderMetric"
  * inferred from an inventory; a production that declares no budget is reported
  * as unbudgeted rather than silently given one.
  *
- * Engine evaluation and Render's explicit-argument preflight helpers compare
- * supplied budgets with inventory. The current repository has no execution
- * reader for ProductionDesign.renderBudgets, and those Render helpers currently
- * have only test or internal-helper callers. Declaring this field therefore
- * connects no automatic render-job refusal, and successful design compilation
- * proves no budget clearance.
+ * `evaluateRenderBudget` of geometry and the preflight helpers of render
+ * compare a budget the caller supplies with an inventory. No design holds a
+ * budget and no render job reads one by itself, so a compiled design proves no
+ * budget clearance.
  *
  * Limits are inclusive: a measurement exactly equal to its limit is inside the
  * budget. An omitted metric is unbudgeted, which the report states explicitly

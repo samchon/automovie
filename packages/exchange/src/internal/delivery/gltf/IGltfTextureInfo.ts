@@ -8,6 +8,12 @@ export interface IGltfTextureInfo {
    * @minimum 0
    */
   readonly index: number;
+  /**
+   * Number of the mesh's coordinate set. Absent, it is the first.
+   *
+   * @minimum 0
+   */
+  readonly texCoord?: number;
   /** Tangent-space normal slope multiplier. */
   readonly scale?: number;
   /**
@@ -17,6 +23,6 @@ export interface IGltfTextureInfo {
    * @maximum 1
    */
   readonly strength?: number;
-  /** Axis-aligned mapping when UV0 needs a scale or translation. */
+  /** Mapping of the coordinate set. */
   readonly extensions?: Readonly<Record<"KHR_texture_transform", IGltfTextureTransform>>;
 }

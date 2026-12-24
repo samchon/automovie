@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieQuadraticRow, IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
+import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import { admitQuadraticProgram } from "./admitQuadraticProgram";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 const input = (
   rows: IAutoMovieQuadraticRow[],

@@ -1,22 +1,23 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { describe, test } from "vitest";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/viewer/IAutoMovieRenderViewerSubjectLens";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
+import { applyViewerSubjectPose } from "./applyViewerSubjectPose";
 import { frameViewerSubject } from "./frameViewerSubject";
 
 describe("frameViewerSubject", (): void => {
   /** Tolerance of the closed-form trigonometry, metres. */
   const TOLERANCE: number = 1e-12;
 
-  // A 2 m cube centred at (2, 3, 4): its bounding sphere radius is sqrt(3).
   const cube: IAutoMovieRenderViewerSubjectBounds = {
     min: { x: 1, y: 2, z: 3 },
     max: { x: 3, y: 4, z: 5 },
   };
-  const radius: number = Math.sqrt(3);
   const square: IAutoMovieRenderViewerSubjectLens = { fovDeg: 60, aspect: 1 };
+  const slope: number = Math.tan(Math.PI / 6);
 
   function view(
     azimuthDeg: number,
@@ -38,57 +39,75 @@ describe("frameViewerSubject", (): void => {
     ];
   }
 
-  test("aims at the box centre from the viewpoint's azimuth and elevation", (): void => {
-    // A 30-degree half field fits the sphere at radius / sin(30) = 2 * radius.
-    const distance: number = 2 * radius * 1.25;
-    const cases: readonly (readonly [string, IAutoMovieRenderViewerViewpoint, [number, number, number]])[] = [
+  /** The largest share of the picture's half that a corner reaches. */
+  function reach(bounds: IAutoMovieRenderViewerSubjectBounds, pose: IAutoMovieRenderViewerSubjectPose): THREE.Vector3 {
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    applyViewerSubjectPose(camera, pose);
+    const most: THREE.Vector3 = new THREE.Vector3();
+    for (const x of [bounds.min.x, bounds.max.x])
+      for (const y of [bounds.min.y, bounds.max.y])
+        for (const z of [bounds.min.z, bounds.max.z]) {
+          const at: THREE.Vector3 = new THREE.Vector3(x, y, z).project(camera);
+          most.max(new THREE.Vector3(Math.abs(at.x), Math.abs(at.y), Math.abs(at.z)));
+        }
+    return most;
+  }
+
+  test("aims at the box centre and stands its margin off the near face", (): void => {
+    // The near face lies 1 m before the centre and is 1 m high from it.
+    const distance: number = 1 + 1.25 / slope;
+    const cases: readonly (readonly [string, IAutoMovieRenderViewerViewpoint, readonly number[]])[] = [
       ["front", view(0, 0, 1.25), [0, 0, distance]],
-      ["side", view(90, 0, 1.25), [distance, 0, 0]],
+      ["right", view(90, 0, 1.25), [distance, 0, 0]],
       ["top", view(0, 90, 1.25), [0, distance, 0]],
     ];
     for (const [name, viewpoint, expected] of cases) {
-      const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(cube, viewpoint, square);
+      const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(cube, viewpoint, square, 100);
       assert.deepEqual(pose.target, { x: 2, y: 3, z: 4 }, name);
-      const [x, y, z] = eyeOffset(pose);
-      close(x, expected[0], `${name} axis 0`);
-      close(y, expected[1], `${name} axis 1`);
-      close(z, expected[2], `${name} axis 2`);
-      close(pose.near, (distance - radius) / 2, `${name} near`);
-      close(pose.far, distance + 5 * radius, `${name} far`);
+      eyeOffset(pose).forEach((value: number, axis: number): void => close(value, expected[axis]!, `${name} axis ${axis}`));
+      close(pose.near, (distance - 1) / 2, `${name} near`);
+      assert.equal(pose.far, 100, `${name} far`);
       assert.equal(pose.lens, square);
     }
   });
 
-  test("fits the narrower field of a portrait lens", (): void => {
-    // Aspect 1/2 halves tan(30 deg) horizontally.
-    const half: number = Math.atan(Math.tan(Math.PI / 6) / 2);
-    const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(cube, view(0, 0), {
-      fovDeg: 60,
-      aspect: 0.5,
-    });
-    close(eyeOffset(pose)[2], radius / Math.sin(half), "distance");
+  test("fills the height of a ship's front and the width of its side", (): void => {
+    const ship: IAutoMovieRenderViewerSubjectBounds = {
+      min: { x: -5, y: 0, z: -50 },
+      max: { x: 5, y: 10, z: 50 },
+    };
+    const lens: IAutoMovieRenderViewerSubjectLens = { fovDeg: 40, aspect: 16 / 9 };
+    const front: THREE.Vector3 = reach(ship, frameViewerSubject(ship, view(0, 0), lens, 0));
+    const side: THREE.Vector3 = reach(ship, frameViewerSubject(ship, view(90, 0), lens, 0));
+    assert.ok(Math.abs(front.y - 1) < 1e-9 && front.x < 1);
+    assert.ok(Math.abs(side.x - 1) < 1e-9 && side.y < 1);
   });
 
-  test("floors a degenerate box's radius and a vanishing near gap", (): void => {
-    const point: IAutoMovieRenderViewerSubjectBounds = {
-      min: { x: 0, y: 0, z: 0 },
-      max: { x: 0, y: 0, z: 0 },
-    };
-    // Half a metre over sin(30 deg) is one metre.
-    close(eyeOffset(frameViewerSubject(point, view(0, 0), square))[2], 1, "point distance");
-    // Factor 1/2 puts the eye on the sphere: the near plane takes its floor.
-    const touching: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(cube, view(0, 0, 0.5), square);
-    close(touching.near, radius / 1000, "near floor");
+  test("touches the edge and cuts nothing from any direction, lens and size", (): void => {
+    for (let index: number = 0; index < 1000; ++index) {
+      const share = (base: number): number => (index * base) % 1;
+      const size: number = 10 ** (6 * share(0.7548776662) - 3);
+      const bounds: IAutoMovieRenderViewerSubjectBounds = {
+        min: { x: 0, y: 0, z: 0 },
+        max: { x: size, y: size * share(0.5698402909), z: size * share(0.3247179572) },
+      };
+      const most: THREE.Vector3 = reach(bounds, frameViewerSubject(
+        bounds,
+        { ...view(360 * share(0.6180339887), 178 * share(0.4142135623) - 89), rollDeg: 360 * share(0.2360679774) },
+        { fovDeg: 10 + 100 * share(0.7320508075), aspect: 0.5 + 1.5 * share(0.6457513110) },
+        0,
+      ));
+      assert.ok(Math.abs(Math.max(most.x, most.y) - 1) < 1e-6, `${index}`);
+      assert.ok(most.z <= 1, `${index}`);
+    }
   });
 
-  test("fits a centimetre-scale subject at its own apparent size", (): void => {
-    const insect: IAutoMovieRenderViewerSubjectBounds = {
-      min: { x: -0.01, y: 0, z: 0 },
-      max: { x: 0.01, y: 0, z: 0 },
+  test("shows a line seen end on in its own length", (): void => {
+    const line: IAutoMovieRenderViewerSubjectBounds = {
+      min: { x: 0, y: 0, z: -1 },
+      max: { x: 0, y: 0, z: 1 },
     };
-    // A 30° half field fits the 1 cm radius at 2 cm.
-    const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(insect, view(0, 0), square);
-    close(eyeOffset(pose)[2], 0.02, "distance");
+    close(eyeOffset(frameViewerSubject(line, view(0, 0), square, 0))[2], 1 + 1 / slope, "distance");
   });
 
   test("refuses a lens outside its angular and aspect domains", (): void => {
@@ -98,6 +117,6 @@ describe("frameViewerSubject", (): void => {
       [{ fovDeg: 60, aspect: 0 }, /aspect must be positive, not 0/u],
     ];
     for (const [lens, message] of lenses)
-      assert.throws((): unknown => frameViewerSubject(cube, view(0, 0), lens), message);
+      assert.throws((): unknown => frameViewerSubject(cube, view(0, 0), lens, 0), message);
   });
 });

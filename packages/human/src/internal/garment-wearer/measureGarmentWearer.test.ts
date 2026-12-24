@@ -84,7 +84,10 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   const arc: number = 2 * Math.hypot(0.29, 0.05, 0.06);
   for (const [name, expected] of Object.entries({
     waist: 0.82,
+    // Behind the middle of the waist, 0.005 behind the joints.
+    waistBack: 0.24 + 2 * 0.085,
     seat: 1.14,
+    seatBack: 0.34 + 2 * 0.135,
     hips: 0.98,
     chest: 1.12,
     upperLeg: 0.64,
@@ -94,6 +97,7 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
     waistToArmpit: 0.33,
     waistToHips: 0.075,
     waistToSeat: 0.15,
+    waistToSeatSide: Math.hypot(0.15, 0.05),
     waistToUpperLeg: 0.35,
     crossSeamFront: Math.hypot(0.15, 0.01) + Math.hypot(0.1, 0.01) + 0.08,
   } satisfies Partial<Record<keyof typeof measures, number>>))
@@ -116,6 +120,42 @@ it("refuses a figure without a joint or with an arm against the trunk", () => {
   });
   assert.ok(!inside.success);
   assert.equal(inside.errors[0]!.path, "armpit");
+});
+
+it("measures touching thighs and the crumbs of a fold as it measures the same body without them", () => {
+  const plain = measureGarmentWearer(FIGURE);
+  assert.ok(plain.success);
+  // One outline around both thighs below the crotch, and a crumb nearer to the left
+  // leg's line than the middle of the trunk is.
+  const touching = build([
+    [0, [[0.6, 0.18, 0.08, 0.08], [0.75, 0.18, 0.08, 0.08]]],
+    [0.05, [[0.81, 0.002, 0.002, 0.002], [0.89, 0.002, 0.002, 0.002]]],
+  ]);
+  const base: number = FIGURE.positions.length / 3;
+  const measured = measureGarmentWearer({
+    ...FIGURE, positions: [...Array.from(FIGURE.positions), ...Array.from(touching.positions)],
+    indices: [...Array.from(FIGURE.indices), ...Array.from(touching.indices, (i) => base + i)],
+  });
+  assert.ok(measured.success, JSON.stringify(measured));
+  const { upperLeg, waistToUpperLeg, ...rest } = measured.value.measures;
+  const { upperLeg: thigh, waistToUpperLeg: below, ...expected } = plain.value.measures;
+  assert.deepEqual(rest, expected);
+  // The fullest thigh is taken where a tape still goes around it: 0.79 and not 0.7.
+  assert.ok(upperLeg > 0.55 && upperLeg < thigh);
+  assert.ok(waistToUpperLeg < below);
+});
+
+it("joins the cross seam in the middle of the median plane where the buttocks lie behind it", () => {
+  // The trunk's middle behind is hollow, so its edges beside the middle lie farther back.
+  const positions = Array.from(FIGURE.positions);
+  for (let i = 0; i < positions.length; i += 3)
+    if (positions[i + 1] === 0.8 && positions[i + 2] === 0 && positions[i] === -0.08) positions[i] = -0.02;
+  const result = measureGarmentWearer({ ...FIGURE, positions });
+  assert.ok(result.success, JSON.stringify(result));
+  // From 0.08 before the joints to midway between that and 0.02 behind them.
+  const expected: number = Math.hypot(0.15, 0.01) + Math.hypot(0.1, 0.01) + 0.05;
+  const { crossSeamFront } = result.value.measures;
+  assert.ok(Math.abs(crossSeamFront - expected) <= 0.006, `${crossSeamFront} for ${expected}`);
 });
 
 it("ends the cross seam on the joined side when a trace step lands between separate legs", () => {

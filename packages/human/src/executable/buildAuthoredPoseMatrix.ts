@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieImage,
+  IAutoMoviePreparationHost,
 } from "@automovie/interface";
 import {
   AutoMovieRenderTextureCache,
@@ -12,6 +13,7 @@ import {
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import { prepareHumanTexturedSkin } from "../internal/skin-appearance/prepareHumanTexturedSkin";
 import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
+import { simplifyHumanCartoonSkin } from "./capture/simplifyHumanCartoonSkin";
 
 /**
  * Draw one prepared person with its authored skin, hair and lashes.
@@ -23,26 +25,26 @@ import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
  * @param person Person shown in the capture.
  * @param pose Pose matrix to draw.
  * @param prepared Immutable prepared skin.
- * @param phase Receives the name of each stage as it starts.
- * @param author Authored appearance and pigmentation.
+ * @param phase Receives the name of each stage as it starts, and how much of it is done.
+ * @param author Authored appearance and pigmentation, and the body that `outfit` is cut to.
  * @param construction Bitragion origin the action views aim at.
  */
 export async function buildAuthoredPoseMatrix(
   person: string,
   pose: string,
   prepared: IAutoMovieHumanPreparedSkin,
-  phase: (name: string) => void,
-  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  phase: (name: string, count?: IAutoMoviePreparationHost.IStageCount) => void,
+  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> & Partial<Pick<IAutoMovieHumanParameters, "body">>,
   construction?: { readonly bitragionMm?: AutoMovieVector3Tuple },
 ): Promise<IAutoMovieRenderDrawScene> {
   if (author.pigmentation === undefined && author.appearance?.skin === undefined)
     return buildPreparedPoseMatrix(person, pose, prepared, phase, construction, author);
 
-  const start: number = performance.now();
-  const textured: IHumanTexturedSkin = prepareHumanTexturedSkin(prepared, author);
-  console.info("human.skin.stage " + JSON.stringify({
-    phase: "texture", milliseconds: performance.now() - start,
-  }));
+  phase("texture");
+  const textured: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    prepared,
+    pose === "outfit-cartoon" ? simplifyHumanCartoonSkin(author) : author,
+  );
   const textures: AutoMovieRenderTextureCache = new AutoMovieRenderTextureCache(
     async (): Promise<never> => {
       throw new Error("An authored skin must carry its own images.");

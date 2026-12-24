@@ -23,9 +23,15 @@ describe("prepareFormationCadenceSegment", (): void => {
     assert.deepEqual(step(start, { gait: "idle", seconds: 2, distance: 3, turn: 1 }), { take: idle, advance: 1.5, turn: 0.5 });
   });
 
-  test("falls back for a segment without a gait or with an unbaked one, and leaves the previous cadence unchanged", (): void => {
-    for (const gait of [null, "gallop"])
-      assert.deepEqual(step(start, { gait, seconds: 0, distance: 1, turn: 0 }).take, walk);
+  test("plays the first take for a segment without a gait and leaves the previous cadence unchanged", (): void => {
+    assert.deepEqual(step(start, { gait: null, seconds: 0, distance: 1, turn: 0 }).take, walk);
     assert.deepEqual(start, { take: walk, advance: 1, turn: 0.5 });
+  });
+
+  test("refuses a gait the figure has no take of", (): void => {
+    assert.throws(
+      (): unknown => step(start, { gait: "gallop", seconds: 0, distance: 1, turn: 0 }),
+      /^Error: Formation gait "gallop" is none of the figure's: walk, idle\.$/,
+    );
   });
 });

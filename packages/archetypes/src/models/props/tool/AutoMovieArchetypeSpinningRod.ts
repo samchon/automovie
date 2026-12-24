@@ -12,7 +12,9 @@ export namespace AutoMovieArchetypeSpinningRod {
   /**
    * A spinning rod with its reel: the rod standing on its butt along `+Y`, the
    * reel hanging under it toward `-Z` just above the grip, its handle on the
-   * left (`-X`) turning about the reel's axis across the rod.
+   * left (`-X`) turning about the reel's axis across the rod. The handle drives
+   * the rotor round the spool, off which the line runs through six guides to
+   * the tip.
    *
    * - `grip`: the rod's grip the rod hand takes.
    * - `tip`: the rod's end the line runs from.
@@ -20,6 +22,7 @@ export namespace AutoMovieArchetypeSpinningRod {
    *   frame's `+Y`, the axis across the rod; the arm and the knob turn with
    *   it.
    * - `handle`: the knob the other hand turns, riding `crank`.
+   * - `rotor`: the wire that lays the line on the spool, driven by `crank`.
    *
    * @param params Measured dimensions in metres and mass in kilograms.
    * @param seed Optional draw identity.
@@ -39,38 +42,77 @@ export namespace AutoMovieArchetypeSpinningRod {
    * The affordance ids. The rod stands on its butt along `+Y` with the reel
    * under it toward `-Z`:
    *
-   * - `grip`: the rod's lowest 0.12 m from the butt, a handle the rod hand holds
-   *   in a power grip round its measured diameter. Its frame sits on the axis at the grip's
-   *   middle, with `+X` up the rod and `+Y` toward `-Z`; any turn about it is
-   *   the same grasp.
+   * - `grip`: the rod's lowest `gripLength` from the butt, a handle the rod hand
+   *   holds in a power grip round its `gripDiameter`. Its frame sits on the axis
+   *   at the grip's middle, with `+X` up the rod and `+Y` toward `-Z`; any turn
+   *   about it is the same grasp.
    * - `tip`: the rod's end at its `length`, an unrotated working surface whose
    *   `+Y` runs out along the rod, where the line leaves.
    * - `crank`: the reel's handle articulation at its hub on the reel's `-X` side,
    *   turning without limit about its `+Y` axis along `-X`, in degrees; the arm
    *   and the knob turn with it.
-   * - `handle`: the knob at the arm's end, `crank` below the hub at rest, a 25 mm
-   *   handle the other hand turns in a precision grip round its 16 mm, with
-   *   `+X` along `X` and `+Y` toward `-Z`. It rides `crank`.
+   * - `handle`: the knob at the arm's end, `crank` below the hub at rest, a
+   *   handle `knobLength` long the other hand turns in a precision grip round its
+   *   `knobDiameter`, with `+X` along `X` and `+Y` toward `-Z`. It rides `crank`.
+   * - `rotor`: the wire round the spool, which follows `crank` about `+Y`
+   *   without limit.
    */
-  export type Affordance = "grip" | "tip" | "crank" | "handle";
+  export type Affordance = "grip" | "tip" | "crank" | "handle" | "rotor";
 
   /**
-   * The dimensions supplied by the author. `retrieve` is the line
-   * the reel takes up per turn of the handle: it shapes no part, and the model
-   * records it in `dimensions` for whoever pays the line in.
+   * What the author measures of a rod: its `length`, `mass` and `gripDiameter`,
+   * the `crank` radius of the handle and `retrieve`, the line the reel takes up
+   * per turn of it, which with the spool's girth gives the rotor's turns.
    */
-  export type Dimension = "length" | "mass" | "retrieve" | "crank" | "gripDiameter" | "maximumLength";
+  export type StatedDimension = "length" | "mass" | "retrieve" | "crank" | "gripDiameter";
+
+  /**
+   * The build, metres: the grip's length; the blank's diameter at the grip and
+   * at the tip; how far the reel's middle hangs from the rod's axis; the spool's
+   * diameter and length; how far the knob's end stands out from the reel's
+   * middle, and the knob's diameter and length; a guide ring's inner diameter
+   * and the line's diameter.
+   */
+  export type BuildDimension =
+    | "gripLength"
+    | "blankDiameter"
+    | "tipDiameter"
+    | "reelDrop"
+    | "spool"
+    | "spoolLength"
+    | "handleReach"
+    | "knobDiameter"
+    | "knobLength"
+    | "guide"
+    | "line";
+
+  /**
+   * Every dimension. `maximumLength` is the author's own bound on `length`. The
+   * compiler finds `reelTop`, the height of the spool's upper end, and
+   * `crankRoom`, the crank whose knob would touch the butt's plane.
+   */
+  export type Dimension =
+    | StatedDimension
+    | BuildDimension
+    | "maximumLength"
+    | "reelTop"
+    | "crankRoom";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = SPINNING_ROD_UNITS;
 
-  /** The dimensions fixed by the author, and an optional scene id. */
-  export interface IParams extends Record<Dimension, number> {
+  /**
+   * The measured dimensions, any of the build in place of the authored one, and
+   * an optional scene id.
+   */
+  export interface IParams
+    extends Record<StatedDimension, number>,
+      Partial<Record<BuildDimension, number>> {
     location: IAutoMovieCompilerLocation;
-    /** Maximum installed rod length permitted by this setup. */
-    maximumLength: number;
+    /** The longest rod the place takes, which `length` may not pass; no bound when absent. */
+    maximumLength?: number;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }

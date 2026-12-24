@@ -37,20 +37,80 @@ export namespace AutoMovieArchetypePram {
    */
   export const WHEEL: Readonly<IWheel> = PRAM_WHEEL;
 
-  /** `handle` across the back push bar and `bassinet` on the interior floor. */
-  export type Affordance = "handle" | "bassinet";
+  /**
+   * Places and controls:
+   *
+   * - `handle`: across the back push bar.
+   * - `bassinet`: the bed on the interior floor.
+   * - `axleStep`: the top of the rear axle left of its middle, which a foot
+   *   holds down to tip the pram back.
+   * - `frontLeftSpin`, `frontRightSpin`, `backLeftSpin`, `backRightSpin`: the
+   *   wheels, `+Y` toward the pram's left, a positive travel rolling forward.
+   * - `frontLeftSwivel`, `frontRightSwivel`, unless the front wheels are fixed:
+   *   each front wheel's turn about its upright pin, half a turn either way. At
+   *   rest the wheel trails a pram going forward.
+   * - `hood`, with `hood` figures only: the hood's lip, a positive travel folding
+   *   it forward to the end of the bed. `hoodFold` is the gore between, which
+   *   follows it at half the turn.
+   * - `brake`, with `brake` figures only: the pedal's hinge on the rear axle,
+   *   whose travel presses the pedal down. It moves the pedal alone and holds
+   *   no wheel.
+   * - `brakePedal`, with `brake` figures only: the pedal's top, for the toe.
+   */
+  export type Affordance =
+    | "handle"
+    | "bassinet"
+    | "axleStep"
+    | "frontLeftSpin"
+    | "frontRightSpin"
+    | "backLeftSpin"
+    | "backRightSpin"
+    | "frontLeftSwivel"
+    | "frontRightSwivel"
+    | "hood"
+    | "hoodFold"
+    | "brake"
+    | "brakePedal";
 
-  /** Drawn Bugaboo Fox 5 dimensions. */
-  export type DrawnDimension = "length" | "width" | "handleHeight" | "mass";
+  /**
+   * The Bugaboo Fox 5's own dimensions, metres and `mass` in kilograms:
+   *
+   * - `length`: from the push bar's back to the front wheels' front.
+   * - `width`: over the wheels' outer faces.
+   * - `handleHeight`: the push bar's middle above the ground.
+   * - `frontWheelDiameter`, `rearWheelDiameter`: the wheels with their tyres.
+   */
+  export type DrawnDimension =
+    | "length"
+    | "width"
+    | "handleHeight"
+    | "frontWheelDiameter"
+    | "rearWheelDiameter"
+    | "mass";
 
-  /** Drawn dimensions plus authored bassinet and push-bar measurements. */
+  /**
+   * Where those dimensions come from: the `published` product, or the author's
+   * own `specimen`, which states every one of them.
+   */
+  export type Size = "published" | "specimen";
+
+  /**
+   * Drawn dimensions plus authored bassinet, wheel and push-bar measurements,
+   * which `IParams` describes one by one.
+   */
   export type Dimension =
     | DrawnDimension
     | "clearance"
     | "depth"
     | "floor"
     | "reach"
-    | "grip";
+    | "grip"
+    | "wheelWidth"
+    | "wall"
+    | "tyreDepth"
+    | "wheelRim"
+    | "spokeDiameter"
+    | "castorTrail";
 
   /** Each dimension's unit, which its band or limit shares. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -76,8 +136,99 @@ export namespace AutoMovieArchetypePram {
     /** Push-bar and rod diameter, metres. */
     grip: number;
 
+    /** A wheel's thickness with its tyre, metres; an authored 0.03 when absent. */
+    wheelWidth?: number;
+
+    /** The bassinet's wall, metres; an authored 0.02 when absent. */
+    wall?: number;
+
+    /** A tyre from its tread to its rim, metres; an authored 0.02 when absent. */
+    tyreDepth?: number;
+
+    /** A wheel's rim under its tyre, metres; an authored 0.012 when absent. */
+    wheelRim?: number;
+
+    /** A spoke's diameter, metres; an authored 0.008 when absent. */
+    spokeDiameter?: number;
+
+    /**
+     * How many spokes each wheel has.
+     *
+     * @type uint32
+     * @minimum 3
+     * @default 8
+     */
+    spokes?: number;
+
+    /**
+     * How far a front wheel trails behind the pin it turns about, metres; an
+     * authored 0.03 when absent.
+     */
+    castorTrail?: number;
+
+    /**
+     * Whether the front wheels turn about upright pins to follow the pram, or
+     * stand on one axle as an old carriage's do.
+     *
+     * @default "swivel"
+     */
+    frontWheels?: "swivel" | "fixed";
+
+    /** The folding hood over the front end of the bed; none when absent. */
+    hood?: IHood;
+
+    /** Whose sizes the pram has; the `published` product's when absent. */
+    size?: Size;
+
+    /** The parking brake's pedal on the rear axle; none when absent. */
+    brake?: IBrake;
+
     /** The model's id, unique in a scene; `pram` when absent. */
     id?: string;
+  }
+
+  /** The hood's figures. */
+  export interface IHood {
+    /**
+     * The hood's reach from the line it turns about, across the tops of the side
+     * walls, to the front end of the bed, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * How far the open hood comes round from level at that end, up and back over
+     * the bed, degrees.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 180
+     */
+    cover: number;
+  }
+
+  /** The brake pedal's figures. */
+  export interface IBrake {
+    /**
+     * How far the pedal turns down when set, degrees.
+     *
+     * @exclusiveMinimum 0
+     */
+    travel: number;
+
+    /**
+     * How far the pedal reaches back from the axle, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    pedalLength: number;
+
+    /**
+     * The pedal's width along the axle, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    pedalWidth: number;
   }
 
   /** The Bugaboo Fox 5 bands. */

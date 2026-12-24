@@ -1,12 +1,8 @@
 import {
   IAutoMovieMesh,
   type IAutoMovieBoneBuffer,
-  type IAutoMovieCompileSweepFeature,
-  type IAutoMovieCompileSweepFeatureOutput,
-  type IAutoMovieCompileSweepGuideOutput,
   type IAutoMovieFitSubdivisionLimit,
   type IAutoMovieGeometryError,
-  type IAutoMovieHoldSurfaceGirths,
   type IAutoMovieInterpolateMonotone,
   type IAutoMovieInterpolateSpline,
   type IAutoMovieLocateSurfaceCoordinate,
@@ -14,45 +10,31 @@ import {
   type IAutoMovieLocateSweepPoint,
   type IAutoMovieMapSurfaceTier,
   type IAutoMovieMeshSweep,
-  type IAutoMovieOrientSweep,
   type IAutoMovieParameterizeSweepSection,
-  type IAutoMoviePlanSurfaceRigPatches,
-  type IAutoMoviePlanSurfaceRigPatchesOutput,
   type IAutoMoviePoseSurfaceNetwork,
   type IAutoMoviePoseSweep,
-  type IAutoMoviePrepareSurfaceConstruction,
-  type IAutoMoviePreserveSweepVolume,
   type IAutoMovieResolvedBone,
   type IAutoMovieResult,
-  type IAutoMovieRigSurfaceBridge,
-  type IAutoMovieRigSurfaceCurve,
   type IAutoMovieRigSurfaceNetwork,
   type IAutoMovieRigSweep,
-  type IAutoMovieSampleParameterSweep,
   type IAutoMovieSampleSurfaceNetwork,
   type IAutoMovieSampleSweepSection,
-  type IAutoMovieSolveSubdivisionLimit,
   type IAutoMovieSubdivisionParameter,
   type IAutoMovieSubdivisionStencil,
   type IAutoMovieSurfaceCage,
   type IAutoMovieSurfaceConstruction,
   type IAutoMovieSurfaceCoordinate,
   type IAutoMovieSurfaceCurveRig,
-  type IAutoMovieSurfaceLayout,
   type IAutoMovieSurfaceLocation,
   type IAutoMovieSurfaceNetwork,
-  type IAutoMovieSurfaceRegistry,
   type IAutoMovieSurfaceRig,
   type IAutoMovieSweep,
-  type IAutoMovieSweepOrientation,
   type IAutoMovieSweepPath,
-  type IAutoMovieSweepRig,
   type IAutoMovieSweepSection,
   type IAutoMovieSweepSectionRadial,
   type IAutoMovieSweepSectionSketch,
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
-  type IAutoMovieSweepTransport,
 } from "@automovie/interface";
 
 import { bufferBones as bufferBonesImplementation } from "../../internal/mesh-sweep/bufferBones";
@@ -100,6 +82,24 @@ import { measureSweepVolume as measureSweepVolumeImplementation } from "../../in
 import { momentSweepSections as momentSweepSectionsImplementation } from "../../internal/sweep-volume/momentSweepSections";
 import { preserveSweepVolume as preserveSweepVolumeImplementation } from "../../internal/sweep-volume/preserveSweepVolume";
 import { settleSweepVolume as settleSweepVolumeImplementation } from "../../internal/sweep-volume/settleSweepVolume";
+import type { IAutoMovieCompileSweepFeature } from "./IAutoMovieCompileSweepFeature";
+import type { IAutoMovieCompileSweepFeatureOutput } from "./IAutoMovieCompileSweepFeatureOutput";
+import type { IAutoMovieCompileSweepGuideOutput } from "./IAutoMovieCompileSweepGuideOutput";
+import type { IAutoMovieOrientSweep } from "./IAutoMovieOrientSweep";
+import type { IAutoMoviePlanSurfaceRigPatches } from "../surface/IAutoMoviePlanSurfaceRigPatches";
+import type { IAutoMoviePlanSurfaceRigPatchesOutput } from "../surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMoviePrepareSurfaceConstruction } from "../surface/IAutoMoviePrepareSurfaceConstruction";
+import type { IAutoMoviePreserveSweepVolume } from "./IAutoMoviePreserveSweepVolume";
+import type { IAutoMovieRigSurfaceBridge } from "../surface/IAutoMovieRigSurfaceBridge";
+import type { IAutoMovieSampleParameterSweep } from "./IAutoMovieSampleParameterSweep";
+import type { IAutoMovieSolveSubdivisionLimit } from "./IAutoMovieSolveSubdivisionLimit";
+import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout";
+import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
+import type { IAutoMovieHoldSurfaceGirths } from "../surface/IAutoMovieHoldSurfaceGirths";
+import type { IAutoMovieRigSurfaceCurve } from "./IAutoMovieRigSurfaceCurve";
+import type { IAutoMovieSweepRig } from "./IAutoMovieSweepRig";
 
 /** Public operations for Auto Movie Engine Sweep. */
 export namespace AutoMovieGeometrySweep {
@@ -111,8 +111,8 @@ export namespace AutoMovieGeometrySweep {
    *
    * @param f The feature, only read
    * @param index Its index for diagnostics
-   * @throws Error for a non-positive width, fewer than two points,
-   *   out-of-domain points or mixed value modes
+   * @throws Error for a non-positive width or radius, fewer than two points or
+   *   out-of-domain points
    */
   export function checkSweepFeature(
     f: IAutoMovieSweep.IFeature,
@@ -267,6 +267,8 @@ export namespace AutoMovieGeometrySweep {
    *
    * @param props.network The network, only read.
    * @param props.tier The tier to sample.
+   * @param props.deviation Largest distance of the cage's faces from the
+   *   surface in metres; omitted, the tier's own counts decide.
    * @param props.fit Whether to fit controls to the limit surface; omitted,
    *   true.
    * @returns The cage, its targets, coordinates, patch grids and rings.
@@ -339,8 +341,7 @@ export namespace AutoMovieGeometrySweep {
    *
    * Direction correspondence is the default. Guides use Gordon's 1969
    * interpolation and override stations where they disagree. Features apply
-   * before the scale profile. Parameter correspondence preserves loops and
-   * rejects guides and features.
+   * before the scale profile. Parameter correspondence preserves loops.
    *
    * The spine supplies the section frame, with station rotations interpolated
    * and held beyond their knots. The surface retains the authored sweep.
@@ -444,7 +445,7 @@ export namespace AutoMovieGeometrySweep {
    * @param props.positions Receives the rest control positions, `3 * vertices`
    *   numbers.
    * @throws Error when a girth ring's perimeter is not positive and finite, it
-   *   also has positions, it does not run once round one sweep at one `u`, a
+   *   does not run once round one sweep at one `u`, a
    *   vertex on or beside it is not a regular interior vertex, two rings of one
    *   sweep share a `u`, a measured perimeter is non-positive or non-finite, a
    *   computed step is non-finite, no representable progress is possible, or
@@ -612,10 +613,14 @@ export namespace AutoMovieGeometrySweep {
    * Locate a point relative to a direction-correspondence sweep.
    *
    * Return the spine parameter, polar turn and signed radial offset in metres.
-   * The sampled plane search can miss roots and then uses the nearer end
-   * plane. Parameter correspondence throws.
+   * Every section plane through the point that is at least `separation` from the
+   * next along the spine is found, and the one nearest the surface answers. The
+   * nearer end plane answers for a point no plane holds. Parameter
+   * correspondence throws.
    *
    * @param props.surface The compiled sweep, only read.
+   * @param props.separation Distance along the spine that tells two section
+   *   planes apart, metres.
    * @param props.point The point, metres.
    * @returns `u`, the spine parameter of the section plane holding the point, 0
    *   to 1; `v`, the point's polar direction in that plane, a turn from 0 to 1;
@@ -667,7 +672,7 @@ export namespace AutoMovieGeometrySweep {
    * Triangulate a sweep with normals and metric UVs.
    *
    * Rows default to spine-point chord shares. Parameter-corresponding polygons
-   * retain their corners, and other loops default to 32 samples. Caps and flat
+   * retain their corners, and every other loop takes `columns`. Caps and flat
    * shading are enabled by default.
    *
    * The author controls self-intersection.
@@ -676,7 +681,8 @@ export namespace AutoMovieGeometrySweep {
    * @param props.rows Spine parameters of the rings, at least two, strictly
    *   increasing from 0 to 1; omitted, the spine points' chord-length shares.
    * @param props.columns Points per loop for a section that is not a polygon
-   *   under parameter correspondence, at least 3; omitted, 32.
+   *   under parameter correspondence, at least 3; such a section is refused
+   *   without it.
    * @param props.caps Whether to close both ends; omitted, true.
    * @param props.shading `flat` or `smooth`; omitted, `flat`.
    * @returns A new mesh with normals and metric UVs, or a chart or ring finding.
@@ -904,6 +910,8 @@ export namespace AutoMovieGeometrySweep {
    * @param props.network The network, only read; its sweeps are retained
    *   through their rigs.
    * @param props.tier The tier to sample.
+   * @param props.deviation Largest distance of the cage's faces from the
+   *   surface in metres; omitted, the tier's own counts decide.
    * @param props.fit Whether to fit controls to the limit surface; omitted,
    *   true.
    * @param props.bindings Bones by name for sweeps, free nodes, curves and
@@ -979,8 +987,8 @@ export namespace AutoMovieGeometrySweep {
    * Fit Catmull-Clark controls in place while keeping pinned targets.
    *
    * Overwrite the caller's scratch and positions. Return the largest free
-   * residual in target units after 2,000 sweeps or the extent-scaled
-   * tolerance. Return zero when all targets are held.
+   * residual in target units, which lies within the extent-scaled tolerance.
+   * Return zero when all targets are held. Throw when the targets cannot be met.
    *
    * @param props.stencil Limit stencils of the cage; only read.
    * @param props.targets Packed targets `[x, y, z, ...]`; only read.

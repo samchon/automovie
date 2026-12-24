@@ -1,12 +1,15 @@
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { IHandToolDrawKindParams } from "./IHandToolDrawKindParams";
+import type { IHandToolOptions } from "./IHandToolOptions";
 
 /**
- * Saved selector, optional scene ID, applicable finite measurements and
- * table-knife model.
+ * Saved selector, optional scene ID, applicable finite measurements, the kind's
+ * own forms and table-knife model.
  */
 export type IHandToolDrawParams = {
-  [K in HandToolDrawKind]: IHandToolDrawKindParams<K> & Record<Measurements[K], number>;
+  [K in HandToolDrawKind]: IHandToolDrawKindParams<K> &
+    Record<Measurements[K], number> &
+    IHandToolOptions[K];
 }[HandToolDrawKind];
 
 interface Measurements {

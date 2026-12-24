@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidBody } from "@automovie/interface";
 
 import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 export function solidBodyCreate(
   name: string,

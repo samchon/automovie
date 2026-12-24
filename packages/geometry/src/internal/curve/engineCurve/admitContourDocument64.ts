@@ -1,11 +1,6 @@
 import {
-  type IAutoMovieAdmitContourEvents64,
   type IAutoMovieContourLoft64,
   type IAutoMovieGeometryError,
-  type IAutoMoviePrepareContourDocument64Document,
-  type IAutoMoviePrepareContourDocument64Observation,
-  type IAutoMoviePrepareContourDocument64Slice,
-  type IAutoMoviePreparedContourEvent64,
   type IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -13,6 +8,19 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { admitContourBrackets64 } from "./admitContourBrackets64";
 import { admitContourEventsResult64 } from "./admitContourEventsResult64";
+import type {
+  IAutoMoviePrepareContourDocument64Document,
+} from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Document";
+import type {
+  IAutoMoviePrepareContourDocument64Observation,
+} from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Observation";
+import type {
+  IAutoMoviePrepareContourDocument64Slice,
+} from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Slice";
+import type {
+  IAutoMoviePreparedContourEvent64,
+} from "../../../geometry/curve/IAutoMoviePreparedContourEvent64";
+import type { IAutoMovieAdmitContourEvents64 } from "../../../geometry/curve/IAutoMovieAdmitContourEvents64";
 
 /** Admit saved contour events and build the local section document. */
 export function admitContourDocument64(
@@ -98,15 +106,14 @@ export function admitContourDocument64(
       }),
     ),
   };
-  if (input.intervals !== undefined) {
-    const brackets: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
-      document.slices,
-      input.intervals,
-      input.events,
-    );
-    if (brackets.value !== null) document.intervalSlabs = brackets.value;
-    if (!brackets.success)
-      return { ...brackets, value: brackets.value === null ? null : document };
-  }
+  const brackets: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
+    document.slices,
+    input.intervals,
+    input.events,
+    admittedEvents.unsupported,
+  );
+  if (brackets.value !== null) document.intervalSlabs = brackets.value;
+  if (!brackets.success)
+    return { ...brackets, value: brackets.value === null ? null : document };
   return { success: true, value: document };
 }

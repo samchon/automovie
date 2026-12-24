@@ -4,52 +4,22 @@ import { AutoMovieGeometryExactPolynomialsOperations } from "../../operations/Au
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import { AutoMovieGeometryViewLoftInputsOperations } from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
-import type {
+import type { IAutoMovieConstructionNodeProfile,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieAxis,
   IAutoMovieConstruction,
-  IAutoMovieConstructionBridgeRealize,
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionCurve,
-  IAutoMovieConstructionKnownPortSource,
-  IAutoMovieConstructionNativeProfile,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionProfile,
-  IAutoMovieConstructionProfileBody,
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
-  IAutoMovieConstructionProfileRealize,
-  IAutoMovieConstructionProfileSource,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionState,
-  IAutoMovieFairSolidMesh,
   IAutoMovieGeometryError,
-  IAutoMovieGridSolidMeshGrid,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftViewSource,
-  IAutoMovieLoftWorldJetLocal,
-  IAutoMovieLoftWorldJetWorld,
   IAutoMovieMark,
-  IAutoMovieOpenSolidMeshResult,
-  IAutoMoviePreparedConstructionKnownPort,
   IAutoMovieResult,
-  IAutoMovieSampleConstructionCurves,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
-  IAutoMovieSolidMeshPlan,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceTrialTrial,
-  IAutoMovieViewAxis,
-  IAutoMovieViewHermite,
-  IAutoMovieViewLoftInputsInputs,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { constructionKnownPort as constructionKnownPortImplementation } from "../../internal/construction-port/constructionKnownPort";
@@ -93,6 +63,35 @@ import { solidTraceTrial as solidTraceTrialImplementation } from "../../internal
 import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "../../internal/view-loft-inputs/viewHermiteDerivativeRange";
 import { viewLoftInputs as viewLoftInputsImplementation } from "../../internal/view-loft-inputs/viewLoftInputs";
 import type { AutoMovieGeometrySolidTraceSolve } from "../solid/AutoMovieGeometrySolidTraceSolve";
+import type { IAutoMovieConstructionBridgeRealize } from "./IAutoMovieConstructionBridgeRealize";
+import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
+import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
+import type { IAutoMovieSolidMeshIncidence } from "../solid/IAutoMovieSolidMeshIncidence";
+import type { IAutoMovieSolidTraceTrialTrial } from "../solid/IAutoMovieSolidTraceTrialTrial";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieGridSolidMeshGrid } from "../curve/IAutoMovieGridSolidMeshGrid";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieOpenSolidMeshResult } from "../solid/IAutoMovieOpenSolidMeshResult";
+import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../solid/IAutoMovieSolidMeshPlan";
+import type { IAutoMovieAxis } from "../curve/IAutoMovieAxis";
+import type { IAutoMovieConstructionKnownPortSource } from "./IAutoMovieConstructionKnownPortSource";
+import type { IAutoMovieConstructionNativeProfile } from "./IAutoMovieConstructionNativeProfile";
+import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
+import type { IAutoMovieFairSolidMesh } from "../solid/IAutoMovieFairSolidMesh";
+import type { IAutoMovieLoftViewSource } from "../loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieLoftSectionJet } from "../loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSurfaceJet } from "../loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMoviePreparedConstructionKnownPort } from "./IAutoMoviePreparedConstructionKnownPort";
+import type { IAutoMovieSampleConstructionCurves } from "./IAutoMovieSampleConstructionCurves";
+import type { IAutoMovieSolidAtlas } from "../solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewHermite } from "../loft/IAutoMovieViewHermite";
+import type { IAutoMovieViewLoftInputsInputs } from "../loft/IAutoMovieViewLoftInputsInputs";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 const constructionPortAddressImplementation = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 const constructionProfileSurfaceImplementation = AutoMovieGeometryConstructionProfileOperations.constructionProfileSurface;
@@ -138,7 +137,7 @@ export namespace AutoMovieGeometryConstruction {
   export function realize(
     construction: IAutoMovieConstruction,
     props: IRealizeWithoutSkinProps,
-  ): IAutoMovieConstructionRealization.IWithoutSkin;
+  ): IAutoMovieGeometryRealization.IWithoutSkin;
 
   /**
    * Realize an admitted construction tree with its required final mesh, when
@@ -147,7 +146,7 @@ export namespace AutoMovieGeometryConstruction {
   export function realize(
     construction: IAutoMovieConstruction,
     props: IRealizeWithSkinProps,
-  ): IAutoMovieConstructionRealization.IRealization;
+  ): IAutoMovieGeometryRealization.IRealization;
 
   /**
    * Realize an admitted construction tree for a runtime boolean skin request.
@@ -157,15 +156,15 @@ export namespace AutoMovieGeometryConstruction {
     construction: IAutoMovieConstruction,
     props: IRealizeProps,
   ):
-    | IAutoMovieConstructionRealization.IRealization
-    | IAutoMovieConstructionRealization.IWithoutSkin;
+    | IAutoMovieGeometryRealization.IRealization
+    | IAutoMovieGeometryRealization.IWithoutSkin;
 
   export function realize(
     construction: IAutoMovieConstruction,
     props: IRealizeProps,
   ):
-    | IAutoMovieConstructionRealization.IRealization
-    | IAutoMovieConstructionRealization.IWithoutSkin {
+    | IAutoMovieGeometryRealization.IRealization
+    | IAutoMovieGeometryRealization.IWithoutSkin {
     return realizeConstruction(construction, props);
   }
 
@@ -455,7 +454,7 @@ export namespace AutoMovieGeometryConstruction {
    * operator policy.
    */
   export function constructionProfileRealize(
-    node: IAutoMovieConstructionProfileRealize.INode,
+    node: IAutoMovieConstructionNodeProfile,
     context: ReadonlyMap<string, IAutoMovieConstructionProfileSource> | undefined,
     body: IAutoMovieSolidBody.IBody,
     state: IAutoMovieConstructionState.IState,
@@ -589,9 +588,9 @@ export namespace AutoMovieGeometryConstruction {
    * overflows raises the existing numeric admission error.
    */
   export function loftWorldJet(
-    local: IAutoMovieLoftWorldJetLocal,
+    local: IAutoMovieLoftSectionJet,
     f: number[][],
-  ): IAutoMovieLoftWorldJetWorld {
+  ): IAutoMovieLoftSurfaceJet {
     return loftWorldJetImplementation(local, f);
   }
 
@@ -1004,7 +1003,7 @@ export namespace AutoMovieGeometryConstruction {
    *
    * ```ts
    * const marks = markConstructionCurves(
-   *   sampleConstructionCurves(realization),
+   *   sampleConstructionCurves(realization, { phases: 48, steps: 8 }),
    *   "hero",
    * );
    * ```
@@ -1231,17 +1230,16 @@ export namespace AutoMovieGeometryConstruction {
    *
    * @param realization The chains, their surfaces and the diagnostics of one
    *   realization. It is read and not changed.
-   * @param options `phases` is the samples per ring, default 48. `steps` is the
-   *   subdivisions of each station interval along a guide and the axis, default
-   *   8.
+   * @param options `phases` is the samples per ring. `steps` is the
+   *   subdivisions of each station interval along a guide and the axis.
    * @returns The curves of every chain, in the documented order.
    */
   export function sampleConstructionCurves(
     realization: Pick<
-      IAutoMovieConstructionRealization.IRealization,
+      IAutoMovieGeometryRealization.IRealization,
       "chains" | "surfaces" | "diagnostics"
     >,
-    options?: IAutoMovieSampleConstructionCurves.IOptions,
+    options: IAutoMovieSampleConstructionCurves.IOptions,
   ): IAutoMovieResult<IAutoMovieConstructionCurve[], IAutoMovieGeometryError> {
     return sampleConstructionCurvesImplementation(realization, options);
   }

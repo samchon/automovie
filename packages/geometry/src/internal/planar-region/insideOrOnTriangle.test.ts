@@ -14,8 +14,8 @@ describe("insideOrOnTriangle", () => {
     assert.equal(insideOrOnTriangle(a, b, c, b), true);
   });
 
-  test("rejects points outside by more than the planar tolerance", () => {
+  test("rejects points outside by more than their rounding", () => {
     assert.equal(insideOrOnTriangle(a, b, c, { x: 3, y: 3 }), false);
-    assert.equal(insideOrOnTriangle(a, b, c, { x: 1, y: -1e-6 }), false);
+    assert.equal(insideOrOnTriangle(a, b, c, { x: 1, y: -1e-12 }), false);
   });
 });

@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlas64, IAutoMovieBicubicAtlasTessellation64, IAutoMovieBicubicAtlasVertex64, IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieBicubicAtlas64,
+  IAutoMovieBicubicAtlasTessellation64,
+  IAutoMovieCanonicalBoundaryPhase64,
+} from "@automovie/interface";
 
 import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
 import { bicubicAtlasVertex64 } from "./bicubicAtlasVertex64";
+import type {
+  IAutoMovieBicubicAtlasVertex64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasVertex64";
 
 const ids: number[] = Array.from({ length: 16 }, (_: unknown, i: number): number => i);
 const plane: AutoMovieVector3Tuple[] = ids.map((id: number): AutoMovieVector3Tuple => [id % 4, 0, Math.floor(id / 4)]);

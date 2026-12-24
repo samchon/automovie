@@ -27,7 +27,7 @@ function bottle(fill: number) {
 }
 
 function door() {
-  return impact(AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 29, column: 17 },  kind: "hinged" }, 31));
+  return impact(AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 29, column: 17 },  hinge: "right", hardware: "lever", kind: "hinged" }, 31));
 }
 
 function strike({ reader }: ReturnType<typeof impact>, energy: number, z = 2) {
@@ -83,7 +83,7 @@ function stockBow() {
   return requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeBow.create({
       location: { file: "src/executable/cases/modelReaders.test.ts", line: 83, column: 5 },
-      kind: "crossbow", triggerTravel: 0.004,
+      kind: "crossbow", triggerTravel: 0.004, spanning: "cranequin",
     }, 7),
   ));
 }

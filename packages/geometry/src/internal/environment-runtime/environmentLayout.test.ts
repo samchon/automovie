@@ -25,7 +25,7 @@ import { supportProbes } from "./supportProbes";
 import { walkableRegions } from "./walkableRegions";
 
 function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentState {
-  return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
+  return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: { next: new Map() } },
     digestTestContent);
 }
 
@@ -75,7 +75,7 @@ test("filtered planting sites keep their draw indices and stop clearance at the 
   const accepted = sample((i) => { seen.push(i); return i !== all[0]; }, 3);
   assert.deepEqual(accepted, sites.slice(1, 4));
   assert.deepEqual(seen, all.slice(0, 4));
-  assert.throws(() => plantingPoints(area, 0.001, createRandom("1234567890abcdef"), () => true), /million cells/);
+  assert.throws(() => plantingPoints(area, 0.001, createRandom("1234567890abcdef"), () => true), /A spacing of 0.001 m leaves up to \d+ places, which take \d+ bytes/);
 });
 
 test("a ground and its finish share one preparation and one graded evaluation per reader sample", () => {
@@ -241,7 +241,7 @@ test("coincident floor seams stay traversable while only the inset wall admits t
   const patches = [0, 2, 6].map((x) => {
     const polygon = [{ x, y: 0, z: 0 }, { x: x + 2, y: 0, z: 0 }, { x: x + 2, y: 0, z: 2 }, { x, y: 0, z: 2 }];
     return environmentPatch("building", spaceId, { id: "floor" + x, kind: "floor", polygon,
-      anchor: polygon[0]!, availableStart: x }, environmentFrame(), true);
+      height: { kind: "constant", value: 0 }, availableStart: x }, environmentFrame(), true);
   });
   const portal = { id: "door", kind: "opening", spaceId, width: 1, height: 2,
     frame: environmentFrame({ x: 1, y: 0, z: 0 }) } as const;
@@ -261,8 +261,8 @@ test("a floor strip preserves the middle seam owner and lifts each patch by its 
   const spaceId = "gallery";
   const patches = [0, 2, 4].map((x) => {
     const polygon = [{ x, y: 0, z: 0 }, { x: x + 2, y: 0, z: 0 }, { x: x + 2, y: 0, z: 2 }, { x, y: 0, z: 2 }];
-    return environmentPatch("site", spaceId, { id: String(x), kind: "floor", polygon, anchor: polygon[0]!,
-      ...(x === 4 ? { rampTo: { x: 6, y: 1, z: 0 } } : {}) }, environmentFrame(), true);
+    return environmentPatch("site", spaceId, { id: String(x), kind: "floor", polygon,
+      height: x === 4 ? { kind: "plane", originHeight: -2, slopeX: 0.5, slopeZ: 0 } : { kind: "constant", value: 0 } }, environmentFrame(), true);
   });
   const result = walkableRegions({ patches, portals: [] }, spaceId, { radius: 0.25, height: 1.7 });
   const [region] = result.regions;
@@ -275,7 +275,7 @@ test("the last tile of a four-floor loop joins both of its adjacent edges", () =
   const spaceId = "hall";
   const patches = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x = 0, z = 0], i) => {
     const polygon = [{ x, y: 0, z }, { x: x + 1, y: 0, z }, { x: x + 1, y: 0, z: z + 1 }, { x, y: 0, z: z + 1 }];
-    return environmentPatch("site", spaceId, { id: String(i), kind: "floor", polygon, anchor: polygon[0]! },
+    return environmentPatch("site", spaceId, { id: String(i), kind: "floor", polygon, height: { kind: "constant", value: 0 } },
       environmentFrame(), true);
   });
   const { regions } = walkableRegions({ patches, portals: [] }, spaceId, { radius: 0.1, height: 1.7 });
@@ -288,9 +288,9 @@ test("surface finishes override material classes and disagreeing equal owners ar
   const point = { spaceId: "floor", x: 0.1, z: 0.1 };
   const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
   const wood = environmentPatch("house", "floor", { id: "wood", kind: "floor", polygon,
-    material: "wood", anchor: polygon[0]! }, environmentFrame(), true);
+    material: "wood", height: { kind: "constant", value: 0 } }, environmentFrame(), true);
   const rug = environmentPatch("house", "floor", { id: "rug", kind: "floor", polygon,
-    material: "wood", acoustic: "soft", anchor: polygon[0]! }, environmentFrame(), true);
+    material: "wood", acoustic: "soft", height: { kind: "constant", value: 0 } }, environmentFrame(), true);
   const spaces: Set<string> = new Set(["floor"]);
   assert.equal(environmentGround([wood], spaces)(point)?.acoustic, "wood");
   assert.equal(environmentGround([rug], spaces)(point)?.acoustic, "soft");

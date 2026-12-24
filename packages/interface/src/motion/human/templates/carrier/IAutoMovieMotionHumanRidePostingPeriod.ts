@@ -1,4 +1,9 @@
-/** A rising trot paced by a fixed stride time. */
+/**
+ * A rising trot paced by a fixed stride time.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanRidePostingPeriod {
   /** Discriminant of the fixed stride period. */
   type: "period";

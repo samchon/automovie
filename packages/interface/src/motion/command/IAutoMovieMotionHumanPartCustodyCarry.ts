@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
-/** Keep a prop in the hand over a named interval. */
+/**
+ * Keep a prop in the hand over a named interval.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartCustodyCarry<
   Instant extends string = string,
 > {

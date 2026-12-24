@@ -1,0 +1,49 @@
+import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
+import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
+import type { IAutoMovieResolvedRig } from "./IAutoMovieResolvedRig";
+
+/** One body of a staging with its admitted rig. */
+export interface IAutoMovieResolvedBody {
+  /** Id in the staging. */
+  readonly id: string;
+
+  /** Its rig. */
+  readonly rig: IAutoMovieResolvedRig;
+
+  /** Whether its root stays where it is unless a statement moves it. */
+  readonly fixed: boolean;
+
+  /**
+   * How it begins. `null` when a statement places it from its first moment on.
+   */
+  readonly start: IAutoMovieResolvedBody.IStart | null;
+
+  /** Number of the moment at which it begins to exist. */
+  readonly from: number;
+
+  /** Number of the moment at which it ceases to exist. */
+  readonly to: number;
+}
+export namespace IAutoMovieResolvedBody {
+  /** The state in which a body begins, for every coordinate of its rig. */
+  export interface IStart {
+    /** The frame that places the root link. */
+    readonly in: IAutoMovieResolvedFrame;
+
+    /** The root link in that frame. */
+    readonly place: IAutoMovieRigidTransform;
+
+    /** The value of each coordinate: the stated one, else its rest value. */
+    readonly values: Float64Array;
+
+    /** The rate of each coordinate per second, 0 where none is stated. */
+    readonly rates: Float64Array;
+
+    /**
+     * Velocity of the root link in world axes, as far as it is stated. A member that is
+     * absent, and `null` for both, is that of the frame `in`.
+     */
+    readonly velocity: IAutoMovieStagingVelocity | null;
+  }
+}

@@ -56,14 +56,18 @@ export namespace AutoMovieArchetypeSignPost {
    */
   export type Affordance = "post" | "face";
 
-  /** The dimensions an author may fix, in the same units. */
-  export type Fixed = "height" | "diameter" | "mass";
+  /**
+   * The dimensions an author may state, in the same units. `head` belongs to a
+   * `specimen`, since a road class fixes it. A `height` left out is the least
+   * the MUTCD allows beside a walk, and a `diameter` left out one maker's post.
+   */
+  export type Fixed = "height" | "diameter" | "head" | "mass";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "head" | "height" | "mass";
+  export type Dimension = "blankThickness" | "diameter" | "head" | "height" | "mass";
 
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
@@ -72,12 +76,17 @@ export namespace AutoMovieArchetypeSignPost {
   export interface IParams extends Partial<Record<Fixed, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
-    /** Plate thickness in metres. */
-    headHeight: number;
+    /** The sign blank's thickness, in metres. */
+    blankThickness: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 
     /** The STOP road class, drawn from the seed when omitted. */
     model?: Model;
+    /**
+     * `published`, when absent, is one of the road classes. `specimen` is a
+     * blank the author measured, who then states its `head`.
+     */
+    source?: "published" | "specimen";
   }
 }

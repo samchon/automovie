@@ -34,11 +34,8 @@ export function deriveSyntheticPolygonBones(
   for (const item of rig.value.observations) byJoint.set(item.joint, item);
 
   const editMap: Map<AutoMovieHumanJointName, number> = new Map();
-  for (const edit of edits) {
-    if (!Number.isFinite(edit.deltaMetres))
-      throw new RangeError(`Non-finite length delta for ${edit.joint}.`);
+  for (const edit of edits)
     editMap.set(edit.joint, (editMap.get(edit.joint) ?? 0) + edit.deltaMetres);
-  }
 
   const source: string = `Synthetic polygon-viewer fixture (${fixtureLabel})`;
   const T: IAutoMovieHumanInput.IBone[] = [];
@@ -61,11 +58,11 @@ export function deriveSyntheticPolygonBones(
 
       const delta: IAutoMovieVector3 = V.subtract(target, obs.center);
       const nominalLength: number = Math.hypot(delta.x, delta.y, delta.z);
-      if (!(nominalLength > 0))
+      if (nominalLength === 0)
         throw new Error(`Degenerate bone segment for ${joint}.`);
       const direction: IAutoMovieVector3 = V.scale(delta, 1 / nominalLength);
       const length: number = nominalLength + (editMap.get(joint) ?? 0);
-      if (!(length > 0 && Number.isFinite(length)))
+      if (length <= 0)
         throw new RangeError(`Edited bone length must stay positive for ${joint}.`);
 
       let offset: IAutoMovieVector3 | undefined;

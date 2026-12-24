@@ -6,8 +6,14 @@ import type { IGjkSimplex } from "./IGjkSimplex";
  * The nearest point is read into `closest` and the simplex is cut in place
  * (Ericson 2005, 5.1.5 for a triangle, 5.1.6 for a tetrahedron). Returns
  * false, with the simplex unchanged, where a tetrahedron holds the origin.
+ *
+ * @param boundary Read the nearest face of a tetrahedron even where the
+ *   origin lies inside it.
  */
-export function reduceGjkSimplex(simplex: IGjkSimplex): boolean {
+export function reduceGjkSimplex(
+  simplex: IGjkSimplex,
+  boundary: boolean = false,
+): boolean {
   const points: Float64Array = simplex.points;
   if (simplex.count === 2) {
     segment(simplex, points, 0, 1);
@@ -27,6 +33,7 @@ export function reduceGjkSimplex(simplex: IGjkSimplex): boolean {
   let bestCount: number = 0;
   for (let f: number = 0; f < 16; f += 4) {
     if (
+      !boundary &&
       !outside(points, FACES[f]!, FACES[f + 1]!, FACES[f + 2]!, FACES[f + 3]!)
     )
       continue;

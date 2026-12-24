@@ -99,9 +99,10 @@ describe("validateMeshSkin", (): void => {
       joints: [{ bone: "spine", parent: "hips" }],
       swings: [{ bone: "spine", parent: "hips" }],
       turns: [0, 0, 0, 1],
+      carriers: ["spine"],
       moved: [1],
-      corners: [0, 1, 2],
-      shares: [0.5, 0.25, 0.25],
+      places: rows([0, 3], [0, 1, 2]),
+      reflection: [0],
     };
     const skin = {
       joints: ["hips"],
@@ -122,6 +123,9 @@ describe("validateMeshSkin", (): void => {
       }),
       [`${at}.joints[0].bone`, `${at}.swings[0].parent`],
     );
+    // A carrier is a bone or a helper, one per blend slot.
+    assert.deepEqual(paths({ carriers: ["leftUpperArmTwist"] }), [`${at}.carriers[0]`]);
+    assert.deepEqual(paths({ carriers: ["spine", "hips"] }), [`${at}.carriers`]);
     const { network } = correctives;
     assert.deepEqual(
       paths({
@@ -142,16 +146,51 @@ describe("validateMeshSkin", (): void => {
       ],
     );
     assert.deepEqual(
-      paths({ moved: [1, 1], corners: [0, 1, 3, -1, 0, 0], shares: [2, 0, 0] }),
+      paths({
+        moved: [1, 1],
+        places: { ...rows([0, 2], [0, 3]), values: Float32Array.of(2, 0) },
+      }),
       [
         `${at}.moved[1]`,
-        `${at}.shares`,
-        `${at}.corners[2]`,
-        `${at}.corners[3]`,
-        `${at}.shares[0]`,
+        `${at}.places.columns[1]`,
+        `${at}.places.starts`,
+        `${at}.places.values[0]`,
+        `${at}.reflection`,
       ],
     );
+    // A row past the moved vertices serves a reflection the skin dropped.
+    const spare: object = rows([0, 1, 3], [0, 1, 2]);
+    assert.deepEqual(paths({ places: spare, reflection: [1] }), []);
+    assert.deepEqual(paths({ places: spare, reflection: [2] }), [
+      `${at}.reflection[0]`,
+    ]);
     assert.deepEqual(paths({ moved: [2] }), [`${at}.moved[0]`]);
+    const fold = {
+      center: { x: 0, y: 0, z: 0 },
+      radius: { x: 1, y: 1, z: 1 },
+      share: 0.5,
+      swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 } }],
+      from: 0.5,
+      to: 1,
+    };
+    assert.deepEqual(paths({ folds: { passes: 1, places: [fold] } }), []);
+    assert.deepEqual(
+      paths({
+        folds: {
+          passes: 1,
+          places: [
+            { ...fold, radius: { x: 1, y: 0, z: 1 }, to: 0.5 },
+            { ...fold, swings: [{ bone: "head", parent: "neck" }] },
+          ],
+        },
+      }),
+      [
+        `${at}.folds.places[0].radius.y`,
+        `${at}.folds.places[0].to`,
+        `${at}.folds.places[1].swings[0].bone`,
+        `${at}.folds.places[1].swings[0].parent`,
+      ],
+    );
     assert.ok(
       check(
         { ...skin, correctives, strain: { maximum: 1, radii: [0] } },
@@ -160,7 +199,7 @@ describe("validateMeshSkin", (): void => {
     );
   });
 
-  test("admits eight influences per vertex and rejects mismatched stride or invalid influences count", (): void => {
+  test("admits any positive number of influences and refuses another length or count", (): void => {
     assert.deepEqual(
       check({
         joints: ["hips", "spine"],
@@ -180,12 +219,20 @@ describe("validateMeshSkin", (): void => {
       wrongLength.map((item) => item[1]),
       ["$s.boneIndices", "$s.weights"],
     );
-    const badStride = check({
-      joints: ["hips", "spine"],
-      influences: 6,
-      boneIndices: [0, 1, 0, 0],
-      weights: [0.5, 0.5, 0, 0],
-    });
-    assert.ok(badStride.some((item) => item[1] === "$s.influences"));
+    for (const influences of [1, 6, 20])
+      assert.deepEqual(
+        check({
+          joints: ["hips"],
+          influences,
+          boneIndices: new Array<number>(influences).fill(0),
+          weights: Array.from({ length: influences }, (_: unknown, slot: number): number => (slot === 0 ? 1 : 0)),
+        }),
+        [],
+      );
+    for (const influences of [0, -4, 2.5])
+      assert.deepEqual(
+        check({ joints: ["hips"], influences, boneIndices: [0], weights: [1] }).map((item) => item[1]),
+        ["$s.influences"],
+      );
   });
 });

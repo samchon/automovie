@@ -12,4 +12,4 @@ Preserve the distinction between an observation, a prediction from an admitted p
 
 Relate the measured posture to the posture used for binding. A matching joint name alone cannot establish that the pivot, axis and material region correspond. Preserve each side and digit through joins and changes of detail. Separate the regions that carry skin weights from the controls that drive them. Distinct toe regions can share a motion channel.
 
-A coarse figure and a detailed surface can have different outlines. Judge their agreement at the shared joints and action sites. If a representation lacks the material region an action needs, identify that limitation before claiming contact.
+A coarse figure and a detailed surface can have different outlines. Judge their agreement at the shared joints and contact sites. If a representation lacks the material region a contact needs, identify that limitation before claiming contact.

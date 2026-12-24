@@ -9,7 +9,7 @@ import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPla
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -50,7 +50,7 @@ export function environmentFurnishing(
   const placed: IItem[] = [];
   const extents = new Map<IEnvironmentInput.IModel, Box>();
   const world = prepareCompose(frame);
-  const eps: number = SURFACE_EDGE_TOLERANCE;
+  const eps: number = placeWeldDistance([...outline, frame.position]);
   for (const hole of interior?.slice(1) ?? []) for (const ring of planPieces(hole))
     zones.push({ name: "flight or void", ring, bounds: bounds(ring) });
   for (const area of body.keepClear ?? []) {
@@ -241,8 +241,7 @@ export function environmentFurnishing(
         const x = environmentSpan(span, hi - lo, rel.along) - span / 2 - (lo + hi) / 2;
         pose = prepareCompose(base)(environmentFrame({ x, y, z: (rel.gap ?? 0) - box.min.z }));
         if (!rel.gap) wall = rel.wall;
-      } else if (rel.type === "furnishing") throw new RangeError("Unresolved group relation");
-      else {
+      } else {
         const other = resolve(rel.piece);
         const target = extent(other.piece);
         const at = prepareCompose(other.pose);

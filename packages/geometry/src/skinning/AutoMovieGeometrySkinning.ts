@@ -3,7 +3,6 @@ import {
   type IAutoMovieHelperPose,
   type IAutoMovieMesh,
   type IAutoMovieMeshMorphTarget,
-  type IAutoMovieMeshSkinCorrectives,
   type IAutoMoviePose,
   type IAutoMovieQuaternion,
   type IAutoMovieResolvedBone,
@@ -23,24 +22,30 @@ import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from 
 import { prepareMorphTargetWeights as prepareMorphTargetWeightsOwner } from "../internal/skinning/prepareMorphTargetWeights";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
-import { prepareSkinCorrectives as prepareSkinCorrectivesOwner } from "../internal/skinning/prepareSkinCorrectives";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
+import { prepareSkinNormals as prepareSkinNormalsOwner } from "../internal/skinning/prepareSkinNormals";
+import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
+import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal/skinning/resolveSmoothVertices";
 import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } from "../internal/skinning/resolveSkinRollHelperRotation";
 
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieGeometrySkinning {
   /**
-   * Prepare pose-driven morph target weights, one per target.
+   * Prepare driven morph target weights, one per target.
    *
-   * A target without a driver yields `undefined`. Supports both single-axis
-   * and multi-factor compound drivers, each reading a humanoid bone's angle
-   * from the pose's joints or a skeleton helper's from its helpers.
+   * A target without a driver yields `undefined`. A joint factor reads a
+   * humanoid bone's angle from the pose's joints or a skeleton helper's from
+   * its helpers. An expression factor reads an undriven target's weight by name
+   * from `expression`, and zero where it answers none.
    */
   export function prepareMorphTargetWeights(
     targets: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[],
-  ): (pose: IAutoMoviePose) => (number | undefined)[] {
+  ): (
+    pose: IAutoMoviePose,
+    expression?: (target: string) => number | undefined,
+  ) => (number | undefined)[] {
     return prepareMorphTargetWeightsOwner(targets);
   }
 
@@ -89,23 +94,71 @@ export namespace AutoMovieGeometrySkinning {
   }
 
   /**
-   * Prepare a skin's corrective network: the displacement of each rest vertex,
-   * `[x, y, z, ...]` in metres, at one set of posed bones. `prepareSkinMesh`
-   * and `prepareSkinMeshInto` already add it, so only a draw that blends the
-   * joints itself reads it here.
+   * Prepare what one pose adds to each rest vertex of a corrected skin,
+   * `[x, y, z, ...]` in metres: the network's displacements and the fairing of
+   * the skin's folds. `prepareSkinMesh` and `prepareSkinMeshInto` already add
+   * it, so only a draw that blends the joints itself reads it here.
    *
-   * @param correctives The network and the skin's binding to it.
+   * @param mesh A mesh whose skin has correctives.
    * @param rest The skeleton's rest bones, where every displacement is zero.
-   * @param vertexCount The skin's vertices.
-   * @returns The evaluator. Its buffer is zero away from `correctives.moved`
-   *   and valid until the next pose.
+   * @param helpers The skeleton's helpers.
+   * @returns The evaluator. Its buffer is zero away from the vertices the
+   *   network moves and valid until the next pose.
    */
-  export function prepareSkinCorrectives(
-    correctives: IAutoMovieMeshSkinCorrectives,
+  export function prepareSkinOffsets(
+    mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-    vertexCount: number,
-  ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
-    return prepareSkinCorrectivesOwner(correctives, rest, vertexCount);
+    helpers?: readonly IAutoMovieHelperBone[],
+  ): (
+    posed: readonly IAutoMovieResolvedBone[],
+    helperPoses?: readonly IAutoMovieHelperPose[],
+  ) => Float64Array {
+    return prepareSkinOffsetsOwner(mesh, rest, helpers);
+  }
+
+  /**
+   * Prepare the rest normals of a corrected skin for a draw that blends the
+   * joints itself. A normal of the displaced rest shape is wrong at a deep bend,
+   * where that shape folds over itself. These are the normals of the posed
+   * surface, carried back through each vertex's blend, so the draw's own turn
+   * restores them.
+   *
+   * Copies of a point with the same normal, such as those of a texture seam, get
+   * one normal. A mesh without normals is shaded copy by copy.
+   *
+   * @param mesh A skinned mesh in its rest shape.
+   * @param vertices The vertices to shade.
+   * @param rest The skeleton's rest bones.
+   * @param helpers The skeleton's helpers.
+   * @returns The evaluator. `offsets` are what `prepareSkinOffsets` gives for the
+   *   same pose. It writes unit normals into `out`, `[x, y, z, ...]` by source
+   *   vertex, and leaves every other vertex alone.
+   */
+  export function prepareSkinNormals(
+    mesh: IAutoMovieMesh,
+    vertices: Int32Array,
+    rest: readonly IAutoMovieResolvedBone[],
+    helpers?: readonly IAutoMovieHelperBone[],
+  ): (
+    posed: readonly IAutoMovieResolvedBone[],
+    offsets: Float64Array,
+    out: Float64Array,
+    helperPoses?: readonly IAutoMovieHelperPose[],
+  ) => void {
+    return prepareSkinNormalsOwner(mesh, vertices, rest, helpers);
+  }
+
+  /**
+   * Map each vertex to the first one that shares its point and its normal. It
+   * joins the copies that a texture seam made of one smooth point, and leaves a
+   * hard edge or a mesh without normals apart.
+   *
+   * @returns The first vertex of each vertex's group, by vertex.
+   */
+  export function resolveSmoothVertices(
+    mesh: Pick<IAutoMovieMesh, "positions" | "normals" | "physicalVertices">,
+  ): Int32Array {
+    return resolveSmoothVerticesOwner(mesh);
   }
 
   /**

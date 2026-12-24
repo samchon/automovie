@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { deserialize, serialize } from "node:v8";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometrySkinKeys,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHelperPose,
@@ -223,34 +228,39 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       ],
     );
     // Each part keeps its rest place, skinned wholly to its bone, but the
-    // tongue, which its helpers under the jaw share; a lower part slides by
-    // each jaw channel's target beyond the joint's turn.
+    // tongue, which its helpers under the jaw share; the lower teeth and gum
+    // slide by each jaw channel's target beyond the joint's turn, the tongue by
+    // its base.
     const tongueHelpers = new Set<string>(
       (prepared.skeleton.helpers ?? [])
         .filter((h) => h.bone.toLowerCase().includes("tongue"))
         .map((h) => h.bone),
     );
-    assert.equal(tongueHelpers.size, 11);
+    assert.equal(tongueHelpers.size, 9);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
       // Preparation quantizes base attributes to single precision for the
       // compact archive; the authored coordinate survives as its binary32 value.
       assert.equal(part.mesh.positions[0], Math.fround(0.09));
       const skin = part.mesh.skin!;
-      assert.equal(skin.joints[0], part.bone);
+      assert.equal(skin.joints[0], part.name === "mouth.tongue" ? "tongueBase" : part.bone);
       for (let v: number = 0; v < skin.weights.length / 4; ++v) {
         let sum: number = 0;
         for (let k: number = 0; k < 4; ++k) sum += skin.weights[4 * v + k]!;
         assert.ok(Math.abs(sum - 1) < 1e-6);
       }
       if (part.name === "mouth.tongue")
-        assert.ok(skin.joints.slice(1).every((j) => tongueHelpers.has(j)));
+        assert.ok(skin.joints.every((j) => tongueHelpers.has(j)));
       else {
         assert.deepEqual(skin.joints, [part.bone]);
         assert.ok(skin.weights.every((w, k) => w === (k % 4 === 0 ? 1 : 0)));
       }
-      assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
+      if (part.name !== "mouth.tongue")
+        assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
+      else assert.ok((part.mesh.targets ?? []).every(({ name }) => name.startsWith("viseme_")));
     }
+    // This jaw has no registered guidance and opens about its centre alone. The
+    // other channels also slide it, and the tongue's base with it.
     // Every ARKit jaw channel turns the jaw joint; tongueOut moves the tongue
     // helpers.
     assert.deepEqual(
@@ -260,9 +270,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         .sort(),
       [
         ["jawForward", "jaw"],
+        ["jawForward", "tongueBase"],
         ["jawLeft", "jaw"],
+        ["jawLeft", "tongueBase"],
         ["jawOpen", "jaw"],
         ["jawRight", "jaw"],
+        ["jawRight", "tongueBase"],
       ],
     );
     assert.ok(
@@ -279,7 +292,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       ["CH", "DD", "E", "FF", "I", "O", "PP", "RR", "SS", "TH", "U", "aa", "kk", "nn"],
     );
     assert.deepEqual(
-      [...new Set(visemeJoints.filter((j) => j.joint !== "jaw").map((j) => j.viseme))].sort(),
+      [...new Set(visemeJoints.filter((j) => j.joint !== "jaw" && j.joint !== "tongueBase").map((j) => j.viseme))].sort(),
       ["CH", "DD", "RR", "SS", "TH", "kk", "nn"],
     );
     assert.ok(
@@ -287,6 +300,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     // Each viseme keeps its own target on the face.
     const bodyTargets = new Set((prepared.bodyMesh.targets ?? []).map((t) => t.name));
+    assert.equal(bodyTargets.size, prepared.bodyMesh.targets?.length, "two targets share a name");
     for (const viseme of ["aa", "PP", "TH", "kk", "U"])
       assert.ok(bodyTargets.has(`viseme_${viseme}`), `viseme_${viseme}`);
 
@@ -657,6 +671,38 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     instance.dispose();
   });
 
+  test("a preparation that finds its stages kept gives the same archive", (): void => {
+    const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
+    const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const mesh: ReturnType<typeof syntheticMesh> = syntheticMesh();
+    const kept: Map<string, Buffer> = new Map();
+    const ran: string[] = [];
+    const archive = (): Uint8Array => {
+      const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(mesh, frames, {
+        ...face,
+        // An answer returns as a file would give it, and the input is what it was then.
+        keep: <I, O>(stage: string, run: (input: I) => O, input: I): O => {
+          const name: string = createHash("sha256")
+            .update(AutoMovieGeometrySkinKeys.describe([stage, input]))
+            .digest("hex");
+          const known: Buffer | undefined = kept.get(name);
+          if (known !== undefined) return deserialize(known) as O;
+          ran.push(stage);
+          const answer: O = run(input);
+          kept.set(name, serialize(answer));
+          return answer;
+        },
+      });
+      return AutoMovieHumanPreparedSkin.encode(
+        prepared, "sha256:" + "0".repeat(64), 64 * 1024 ** 2,
+      );
+    };
+    const first: Uint8Array = archive();
+    assert.deepEqual(ran, ["body", "face", "contact"]);
+    assert.deepEqual(archive(), first);
+    assert.equal(ran.length, 3);
+  });
+
   test.each([false, true])("the body rig uses 8-slot linear twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
@@ -664,11 +710,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       contact,
     };
     // Enclose the skeleton with a lateral face just beyond each hand.
-    // Project the middle finger onto it so the transfer has a nearby source
-    // with an outward normal. The remote corners still require inpainting.
-    const finger: IAutoMovieHumanSegmentFrame = frames.get("middle.middle")!;
-    const x: number = finger.origin[0] / 1000;
-    const y: number = finger.origin[1] / 1000;
+    // Project the elbow onto it so the transfer has a nearby source with an
+    // outward normal, where the corrective network moves the skin. The remote
+    // corners still require inpainting.
+    const elbow: IAutoMovieHumanSegmentFrame = frames.get("forearm")!;
+    const x: number = elbow.origin[0] / 1000;
+    const y: number = elbow.origin[1] / 1000;
     const mesh: IAutoMovieConstructionRealization.IMesh = {
       owners: ["trunk", "hand", "hand.mirror"],
       positions: [
@@ -759,7 +806,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.deepEqual(loaded.positions(), positions);
     loaded.dispose();
     assert.ok(positions.every(Number.isFinite));
-    // The left arm carries its hand sample at vertex 8.
+    // The left arm carries its elbow sample at vertex 8.
     assert.ok(Math.hypot(
       positions[24]! - x,
       positions[25]! - y,

@@ -5,7 +5,10 @@ import { evaluateConstraint } from "../internal/validation-diagnostics/evaluateC
 
 /** Conservative visibility from declared rooms and sight lines. */
 export namespace AutoMovieGeometryVisibility {
-  /** Ambiguous placement keeps every room visible. */
+  /**
+   * Hide the rooms that no straight line from the camera reaches through the
+   * declared openings. Ambiguous placement keeps every room visible.
+   */
   export function rooms(input: IAutoMovieRoomVisibilityQuery) {
     return evaluateConstraint("$input", () => roomVisibility(input));
   }

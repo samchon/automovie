@@ -8,8 +8,8 @@ export namespace AutoMovieArchetypeIcePatch {
    * local Y=0, its width follows X, and its length follows Z. The slab extends
    * down by its thickness. Place it as a fixed stage prop.
    *
-   * @param params The scene identity and optional positive dimensions in metres.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @param params The scene identity and the slab's three sizes.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
   export function create(
@@ -27,11 +27,11 @@ export namespace AutoMovieArchetypeIcePatch {
     location: IAutoMovieCompilerLocation;
     /** Unique scene prop id. */
     id?: string;
-    /** Extent along X, 2.4 metres by default. */
-    width?: number;
-    /** Extent along Z, 4 metres by default. */
-    length?: number;
-    /** Depth below the stage plane, 0.025 metres by default. */
-    thickness?: number;
+    /** Extent along X, in metres. */
+    width: number;
+    /** Extent along Z, in metres. */
+    length: number;
+    /** Depth below the stage plane, in metres. */
+    thickness: number;
   }
 }

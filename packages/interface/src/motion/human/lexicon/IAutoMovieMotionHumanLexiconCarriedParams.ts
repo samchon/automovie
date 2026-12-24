@@ -4,6 +4,9 @@ import type { IAutoMovieMotionHumanCarried } from "../templates/interaction/IAut
 /**
  * Open parameters of the carried lexicon family, keyed by each runtime export
  * name.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconCarriedParams {
   /** Be carried by another person. */

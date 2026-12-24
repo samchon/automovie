@@ -1,36 +1,31 @@
 import type {
   IAutoMovieDecodedProductionAudioAsset,
-  IAutoMovieProductionAudioProcessing,
-  IAutoMovieProductionWaveSourceFormat,
 } from "@automovie/interface";
 
+import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import { describeSourceFormat } from "./describeSourceFormat";
 
-/** Report the decoded channel layout, downmix and sample-rate conversion. */
+/** Report the declared format, the mix and the sample-rate conversion. */
 export function describeWaveAudioMetadata(
-  sourceRate: number,
-  channels: IAutoMovieProductionWaveSourceFormat["channels"],
-  header: IAutoMovieProductionWaveSourceFormat["header"],
-  encoding: IAutoMovieProductionWaveSourceFormat["encoding"],
+  format: AutoMovieIngestAudio.IWaveFormat,
+  matrix: readonly [readonly number[]],
   outputRate: number,
 ): Pick<IAutoMovieDecodedProductionAudioAsset, "sourceFormat" | "processing"> {
-  const resampled: boolean = sourceRate !== outputRate;
-  const processing: IAutoMovieProductionAudioProcessing =
-    channels === 1
-      ? {
-          kind: resampled ? "resample" : "copy",
-          outputChannels: 1,
-          outputSampleRate: outputRate,
-          matrix: [[1]],
-        }
-      : {
-          kind: resampled ? "downmix-resample" : "downmix",
-          outputChannels: 1,
-          outputSampleRate: outputRate,
-          matrix: [[0.5, 0.5]],
-        };
+  const resampled: boolean = format.sampleRate !== outputRate;
+  const kept: boolean = matrix[0].length === 1 && matrix[0][0] === 1;
   return {
-    sourceFormat: describeSourceFormat(sourceRate, channels, header, encoding),
-    processing,
+    sourceFormat: describeSourceFormat(format),
+    processing: {
+      kind: kept
+        ? resampled
+          ? "resample"
+          : "copy"
+        : resampled
+          ? "downmix-resample"
+          : "downmix",
+      outputChannels: 1,
+      outputSampleRate: outputRate,
+      matrix: [[...matrix[0]]],
+    },
   };
 }

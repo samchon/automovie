@@ -33,6 +33,9 @@ import type { IAutoMovieProficiencyLevel } from "./IAutoMovieProficiencyLevel";
  * for every action except the families its `skills` name. An action's
  * `manner.consistency` overrides the timing and path skill used for that
  * action's `variation` offsets.
+ *
+ * @todo Waits for the engine to play any declaration with changed parameter
+ *   values. Then a named set of those values replaces this type.
  */
 export type IAutoMovieProficiency =
   | IAutoMovieProficiencyLevel

@@ -9,14 +9,13 @@ export namespace IAutoMovieCubicOval64 {
    */
   export interface IAxesBySimpsonResult {
     /**
-     * Lateral support separation in millimetres for the normalized-and-scaled
-     * cubic oval.
+     * Extent in millimetres of the normalized-and-scaled cubic oval along its
+     * first axis.
      */
     breadthMm: number;
 
     /**
-     * Anterior-to-posterior support separation in millimetres for the same
-     * cubic oval.
+     * Extent in millimetres of the same cubic oval along its second axis.
      */
     depthMm: number;
   }

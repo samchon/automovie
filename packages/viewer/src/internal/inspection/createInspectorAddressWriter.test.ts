@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import { AutoMovieRenderCapture } from "@automovie/render";
 
 import { createCaptureRequest } from "../test/viewer/createCaptureRequest";
 import { createInspectorAddressWriter } from "./createInspectorAddressWriter";
-import { formatInspectorAddress } from "./formatInspectorAddress";
 import { readInspectorAddress } from "./readInspectorAddress";
 
 describe("createInspectorAddressWriter", (): void => {
@@ -30,7 +30,7 @@ describe("createInspectorAddressWriter", (): void => {
       { sampling: { kind: "at", seconds: [1.5] }, views: ["front@ortho"] },
       { parts: ["hero/**"], marks: ["edge"], color: [{ pattern: "hero/arm", color: 0xff8800 }] },
     );
-    const query: string = formatInspectorAddress(request);
+    const query: string = AutoMovieRenderCapture.formatPlanAddress(request);
     write(query);
     write(query);
     write("");

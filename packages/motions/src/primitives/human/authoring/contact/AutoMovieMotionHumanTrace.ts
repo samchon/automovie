@@ -66,6 +66,10 @@ export namespace AutoMovieMotionHumanTrace {
    *   contact held with the surface, the pace or the points' times, the elbow
    *   and the instants.
    * @returns The trace, with a contact over each stretch on the surface.
+   * @todo Waits for a path that a surface of the body follows and for a contact
+   *   that leaves a turn free. The compiler refuses both here, and it follows a held
+   *   point with a fixed turn alone. A palm that wipes goes through a `trace` stage
+   *   of `AutoMovieMotionHumanReach.arm` until then.
    */
   export function along<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases">,

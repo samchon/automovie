@@ -24,12 +24,17 @@ import type {
   IAutoMovieWind,
 } from "@automovie/interface";
 
+import { floorPlane } from "../../../internal/ballistics/floorPlane";
+
 /**
  * Props that move by themselves: their own joints, a roll, a slide, a fall, a
  * break, the wind, and the bodies a released ball strikes. A {@link line} runs
  * between other things and a {@link drag} follows one.
  */
 export namespace AutoMovieMotionProp {
+  /** The floor under loose bodies: a world height in metres, or a plane by a point and its upward normal. */
+  export type Floor = floorPlane.Floor;
+
   /** A rigid entity and what it is let go with. */
   export interface IRootMotion<Motion> {
     /** The displayed prop, whose root the movement places. */
@@ -87,8 +92,8 @@ export namespace AutoMovieMotionProp {
     /** The film second it is let go. */
     start: number;
 
-    /** The level ground's world height, metres. */
-    ground: number;
+    /** The ground it lands on. */
+    ground: Floor;
   }
 
   /** A falling plate in the shot's authored wind. */
@@ -115,13 +120,13 @@ export namespace AutoMovieMotionProp {
     geometry: IFractureGeometry;
   }
 
-  /** A fracture whose pieces fall to a level floor. */
+  /** A fracture whose pieces fall to a floor. */
   export interface IFractureFall extends IFracture {
     /** The last film second, after the cue. */
     end: number;
 
-    /** Height of the level floor in world metres. */
-    floor: number;
+    /** The floor the pieces fall to. */
+    floor: Floor;
 
     /** The floor's sliding friction; the pieces stay where they land when absent. */
     friction?: number;
@@ -175,8 +180,14 @@ export namespace AutoMovieMotionProp {
   /** The playing surface, the released ball and the loose targets. */
   export type IDeck = Omit<
     IAutoMovieMotionHumanPrecisionDeck,
-    "maximumSteps" | "floorBounds"
-  >;
+    "duration" | "maximumSteps" | "floor" | "floorBounds"
+  > & {
+    /** The backup floor below the modelled surface. */
+    floor: Floor;
+
+    /** The last film second of the result, after `release`. */
+    end: number;
+  };
 
   /** A delivery and the standing bodies to watch. */
   export interface IToppled {
@@ -220,13 +231,13 @@ export namespace AutoMovieMotionProp {
     return { type: "rigid", bodies: [], breaks: { ...broken(props), held: true } };
   }
 
-  /** Break a prop and drop its pieces from rest onto a level floor. */
+  /** Break a prop and drop its pieces from rest onto a floor. */
   export function fractureFall(props: IFractureFall): IAutoMovieMotionMovementRigid {
     return {
       type: "rigid",
       bodies: [],
       breaks: broken(props),
-      planes: [level(props.floor, props.friction)],
+      planes: [floorPlane(props.floor, props.friction === undefined ? {} : { friction: props.friction })],
       end: props.end,
     };
   }
@@ -239,12 +250,16 @@ export namespace AutoMovieMotionProp {
       type: "rigid",
       bodies: [],
       breaks: { ...broken(props), velocities: props.velocities },
-      planes: [level(props.floor, props.friction)],
+      planes: [floorPlane(props.floor, props.friction === undefined ? {} : { friction: props.friction })],
       end: props.end,
     };
   }
 
-  /** Break a prop and bring each piece to rest where it meets the floor. */
+  /**
+   * Break a prop and bring each piece to rest where it meets the floor.
+   *
+   * No friction is stated, so a piece stops where it lands and does not slide.
+   */
   export function fractureSettle(
     props: Omit<IFractureFall, "friction">,
   ): IAutoMovieMotionMovementRigid {
@@ -325,7 +340,7 @@ export namespace AutoMovieMotionProp {
           ...release,
         },
       ],
-      planes: [level(ground)],
+      planes: [floorPlane(ground)],
     };
   }
 
@@ -401,7 +416,7 @@ export namespace AutoMovieMotionProp {
    * the green.
    */
   export function bake(props: IDeck): IAutoMovieMotionMovementRigid {
-    const { release, duration, surface, ball, targets, floor } = props;
+    const { release, end, surface, ball, targets, floor } = props;
     return {
       type: "rigid",
       bodies: [
@@ -409,8 +424,8 @@ export namespace AutoMovieMotionProp {
         { ...placed(ball), velocity: ball.velocity },
         ...targets.map(placed),
       ],
-      planes: [level(floor)],
-      end: release + duration,
+      planes: [floorPlane(floor)],
+      end,
     };
 
     function placed(
@@ -519,14 +534,5 @@ export namespace AutoMovieMotionProp {
   function broken(props: IFracture): IAutoMovieMotionRigidBreak {
     const { source, time, by, geometry } = props;
     return { source, time, ...(by === undefined ? {} : { by }), ...geometry };
-  }
-
-  /** A level plane at a world height. */
-  function level(height: number, friction?: number): IAutoMovieMotionSupportPlane {
-    return {
-      point: { x: 0, y: height, z: 0 },
-      normal: { x: 0, y: 1, z: 0 },
-      ...(friction === undefined ? {} : { friction }),
-    };
   }
 }

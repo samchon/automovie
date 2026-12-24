@@ -4,6 +4,9 @@ import type { IAutoMovieMotionHumanQuantityScattered } from "../authoring/IAutoM
 /**
  * A target the prop reaches when released at an angle above the horizontal (a
  * shot given by its release angle); the release speed follows.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanCustodyAimAngle {
   /** The variant. */

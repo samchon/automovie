@@ -1,6 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 
 /** NC State Extension's Plant Toolbox entry for the oxeye daisy. */
@@ -12,18 +13,18 @@ export const FLOWER_BANDS: Readonly<
   Partial<Record<AutoMovieArchetypeFlower.Dimension, IAutoMovieModelBand>>
 > = {
   height: AutoMovieArchetypeBand.metres(
-    0.3048,
-    0.9144,
+    AutoMovieArchetypeUnits.FOOT,
+    3 * AutoMovieArchetypeUnits.FOOT,
     `${NC_STATE}: height 1 ft to 3 ft`,
   ),
   bloom: AutoMovieArchetypeBand.metres(
-    0.0254,
-    0.0508,
+    AutoMovieArchetypeUnits.INCH,
+    2 * AutoMovieArchetypeUnits.INCH,
     `${NC_STATE}: a single bloom measures 1-2 inches in diameter`,
   ),
   leaf: AutoMovieArchetypeBand.metres(
-    0.0762,
-    0.1524,
+    3 * AutoMovieArchetypeUnits.INCH,
+    6 * AutoMovieArchetypeUnits.INCH,
     `${NC_STATE}: leaf length 3-6 inches`,
   ),
 };

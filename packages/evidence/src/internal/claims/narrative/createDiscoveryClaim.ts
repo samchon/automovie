@@ -1,11 +1,14 @@
-import type { IEvidenceClaim } from "@wrtnlabs/evidence";
+import type {
+  IEvidenceClaim,
+  IEvidenceMarkdownReference,
+} from "@wrtnlabs/evidence";
 
-import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
 import { createContractRoot } from "../../contracts/createContractRoot";
-import { createDiscoveryReferences } from "../../contracts/references/createDiscoveryReferences";
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
-import { constructionStage } from "../../manuscript/constructionStage";
-import { productionLayers } from "../../manuscript/productionLayers";
+import { createDutyReference } from "../../contracts/references/createDutyReference";
+import { createLocalContractReference } from "../../contracts/references/createLocalContractReference";
+import type { IStory } from "../../manuscript/IStory";
+import type { IStoryDuty } from "../../manuscript/IStoryDuty";
+import type { IStoryLayer } from "../../manuscript/IStoryLayer";
 
 /**
  * Creates the open-world discovery claim for one layer.
@@ -39,24 +42,33 @@ import { productionLayers } from "../../manuscript/productionLayers";
  * yet reached owes none.
  */
 export function createDiscoveryClaim(
-  props: IProductionConfigProps,
-  layer: AuthoredLayer,
+  story: IStory,
+  layer: IStoryLayer,
 ): IEvidenceClaim {
-  const route: readonly AuthoredLayer[] = productionLayers(props);
-  const disabled: boolean = route
-    .slice(route.indexOf(layer))
-    .every(
-      (later: AuthoredLayer): boolean =>
-        constructionStage(props, later) !== "evidence",
-    );
+  const language: IEvidenceMarkdownReference | undefined =
+    createLocalContractReference({
+      location: story.location,
+      scope: "language",
+      file: "discovery/questions.md",
+      checklist: false,
+      exclusion: true,
+    });
   return {
-    name: `the ${layer} work-specific contract accounts for its open-world discovery duties`,
+    name: `the ${layer.name} work-specific contract accounts for its open-world discovery duties`,
     type: "markdown",
-    root: createContractRoot(props, "work"),
+    root: createContractRoot(story, "work"),
     files: ["work/**/*.md"],
     evidenceExcludeCarriers: ["work/discovery/results.md"],
     symbol: "file",
-    disabled,
-    reference: createDiscoveryReferences(props, layer),
+    disabled: story.layers
+      .slice(story.layers.indexOf(layer))
+      .every((later: IStoryLayer): boolean => later.stage !== "evidence"),
+    reference: [
+      ...layer.duties
+        .filter((duty: IStoryDuty): boolean => duty.family === "discovery")
+        .map((duty: IStoryDuty) => createDutyReference(story, duty))
+        .filter((reference) => reference !== undefined),
+      ...(language === undefined ? [] : [language]),
+    ],
   };
 }

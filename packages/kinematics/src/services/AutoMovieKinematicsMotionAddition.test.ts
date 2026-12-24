@@ -1,0 +1,427 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingAddition,
+  IAutoMovieStagingInterval,
+  IAutoMovieStagingManner,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { prepareDampedOscillator } from "../internal/secondary-motion/damped-oscillator/prepareDampedOscillator";
+import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawCurve } from "../internal/test/drawCurve";
+import { drawRig } from "../internal/test/drawRig";
+import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
+import { layAdditions } from "../internal/test/layAdditions";
+import { readStaged } from "../internal/test/readStaged";
+import { refuseStaged } from "../internal/test/refuseStaged";
+import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
+import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
+
+const evaluate = (curve: IAutoMovieStagedCurve | null | undefined, second: number): number => {
+  if (!curve) return Number.NaN;
+  const piece: number = Math.max(0, curve.times.subarray(0, -1).filter((time) => time <= second).length - 1);
+  const u: number = second - (curve.times[piece] ?? 0);
+  return [0, 1, 2, 3].reduce((sum, power) => sum + (curve.coefficients[4 * piece + power] ?? 0) * u ** power, 0);
+};
+const location = HORSE_TROTS_STAGING.location;
+const always: IAutoMovieStagingInterval = { type: "interval", from: { type: "instant", id: "start" }, to: null };
+const wave = (id: string, amplitude: number, period: number): IAutoMovieStagingAddition => ({
+  type: "addition", id, location, during: always, ramp: 0, law: { type: "wave", period, sines: [{ amplitude, phase: 0 }] },
+  on: [{ type: "coordinate", coordinate: { body: "horse", of: "loin", axis: "flex" }, factor: 2 }],
+});
+
+describe("Additions over a movement", (): void => {
+  /** Values of the first turn of the back at a second, over a body at rest for some seconds. */
+  const add = (additions: readonly (IAutoMovieStagingAddition | IAutoMovieStagingManner)[], end: number): ((second: number) => number) => {
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
+      ...HORSE_TROTS_STAGING, end: { type: "instant", id: "stop" },
+      statements: [
+        { type: "instant", id: "start", location, at: { type: "second", second: 0 } },
+        { type: "instant", id: "stop", location, at: { type: "second", second: end } },
+        ...additions,
+      ],
+    }));
+    const seconds = Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? end));
+    const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
+    const numbers = Int32Array.from(staging.statements.flatMap((one, index) => (one.statement.type === "addition" || one.statement.type === "manner" ? [index] : [])));
+    const { pieces } = acceptStaged(AutoMovieKinematicsMotionAddition.add({
+      staging, schedule, additions: numbers, follows: [], tolerance: { distance: 1e-4, angle: 1e-3, time: 1e-3 },
+      pieces: staging.bodies.map((body, index) => ({
+        body: index, interval: { start: 0, end }, holder: -1, place: null, attitude: null, coordinates: body.rig.coordinates.map(() => null),
+        still: Float64Array.from(body.rig.coordinates, (one) => one.rest),
+      })),
+    }));
+    const flex: number = (staging.bodies[1]?.rig.coordinates ?? []).findIndex((one) => one.of === "loin" && one.axis === "flex");
+    const curve = pieces.find((one) => one.body === 1)?.coordinates[flex];
+    return (second) => evaluate(curve, second);
+  };
+
+  test("two waves sum up in either order", (): void => {
+    const [first, second] = [wave("one", 1, 2), wave("two", 0.5, 0.7)];
+    const [ahead, back] = [add([first, second], 4), add([second, first], 4)];
+    for (const at of [0.3, 1.1, 2.6]) {
+      const expected: number = 2 * Math.sin((2 * Math.PI * at) / 2) + Math.sin((2 * Math.PI * at) / 0.7);
+      assert.ok(Math.abs(ahead(at) - expected) < 2e-3);
+      assert.equal(ahead(at), back(at));
+    }
+  });
+
+  test("noise depends on the second and the seed alone", (): void => {
+    const noise = (seed: number): IAutoMovieStagingAddition => ({ ...wave("one", 1, 1), law: { type: "noise", seed, frequency: 1.5, parts: 3 } });
+    const [short, long, other] = [add([noise(4)], 2), add([noise(4)], 5), add([noise(5)], 2)];
+    for (const at of [0.4, 0.9, 1.7]) {
+      assert.ok(Math.abs(short(at) - long(at)) < 2e-3);
+      assert.ok(Math.abs(short(at)) <= 2 + 1e-3);
+    }
+    assert.ok(Math.abs(short(0.9) - other(0.9)) > 1e-3);
+  });
+
+  test("a ramp starts from nothing", (): void => {
+    const value = add([{ ...wave("one", 1, 0.5), ramp: 1 }], 4);
+    assert.ok(Math.abs(value(0)) < 1e-9);
+    assert.ok(Math.abs(value(4)) < 1e-6);
+    assert.ok(Math.abs(value(2.125) - 2) < 2e-3);
+  });
+
+  test("a spread follows its seed and is nothing at a spread of 0", (): void => {
+    const drawn = (seed: number, free: number): IAutoMovieStagingManner => ({ type: "manner", id: "loose", location, body: "horse", during: always, shift: { free }, seed });
+    const [one, same, other, none] = [add([drawn(4, 1)], 3), add([drawn(4, 1)], 3), add([drawn(5, 1)], 3), add([drawn(4, 0)], 3)];
+    const seconds: readonly number[] = [0.2, 1.1, 2.7];
+    for (const at of seconds) assert.equal(one(at), same(at));
+    assert.ok(seconds.some((at) => Math.abs(one(at) - other(at)) > 1e-6));
+    for (const at of seconds) assert.ok(Number.isNaN(none(at)) || none(at) === 0);
+  });
+
+  test("a decay follows its formula", (): void => {
+    const value = add([{ ...wave("one", 1, 1), law: { type: "decay", from: { type: "instant", id: "start" }, frequency: 2, damping: 0.2, start: "speed" } }], 3);
+    const [w, damped] = [4 * Math.PI, 4 * Math.PI * Math.sqrt(1 - 0.04)];
+    for (const at of [0.1, 0.4, 1])
+      assert.ok(Math.abs(value(at) - (2 * Math.exp(-0.2 * w * at) * Math.sin(damped * at)) / damped) < 2e-3);
+  });
+});
+
+describe("Laws over a chain of hinges", (): void => {
+  type Addition = IAutoMovieStagingAddition;
+  /** Greatest error that `layAdditions` allows a turn, degrees. */
+  const ERROR: number = 1e-3;
+  const at = (id: string): IAutoMovieInstantReference => ({ type: "instant", id });
+  const during = (from: string, to: string | null = null): IAutoMovieStagingInterval => ({ type: "interval", from: at(from), to: to === null ? null : at(to) });
+  const on = (link: number, factor: number = 1, delay: number = 0): Addition["on"][number] =>
+    ({ type: "coordinate", coordinate: { body: "drawn", of: `j${link}`, axis: "turn" }, factor, delay });
+  const lay = (id: string, law: Addition["law"], targets: Addition["on"], more: Partial<Addition> = {}): Addition =>
+    ({ type: "addition", id, location, during: during("start"), ramp: 0, law, on: targets, ...more });
+  const sine = (period: number, amplitude: number = 1, phase: number = 0): Addition["law"] => ({ type: "wave", period, sines: [{ amplitude, phase }] });
+  const every = (from: number, to: number, count: number): readonly number[] => Array.from({ length: count + 1 }, (_, index) => from + ((to - from) * index) / count);
+  const read = (curve: IAutoMovieStagedCurve, second: number, order: 0 | 1 | 2 = 0): number => evaluateStagedCurve(curve, second, order)[0]!;
+  const miss = (curve: IAutoMovieStagedCurve, expected: (second: number) => number, seconds: readonly number[]): number =>
+    seconds.reduce((most, second) => Math.max(most, Math.abs(read(curve, second) - expected(second))), 0);
+  /** Greatest jump of a value, a rate or half an acceleration at the knots within a curve. */
+  const jump = ({ times, coefficients }: IAutoMovieStagedCurve, order: 0 | 1 | 2): number => {
+    let most: number = 0;
+    for (let piece: number = 0; piece < times.length - 2; ++piece) {
+      const u: number = times[piece + 1]! - times[piece]!;
+      const [a, b, c, d] = coefficients.subarray(4 * piece, 4 * piece + 4);
+      const before: number = order === 0 ? a! + u * (b! + u * (c! + u * d!)) : order === 1 ? b! + u * (2 * c! + 3 * u * d!) : c! + 3 * u * d!;
+      most = Math.max(most, Math.abs(before - coefficients[4 * (piece + 1) + order]!));
+    }
+    return most;
+  };
+  const prepareDraw = (seed: number): (() => number) => {
+    let count: number = 0;
+    return () => AutoMovieGeometryMath.seededValue(seed, count++);
+  };
+  const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+  const warned = (answer: IAutoMovieStagingResult<unknown>): readonly string[] => (answer.success ? (answer.warnings ?? []).map((one) => one.kind) : assert.fail());
+
+  test("ten additions give equal bytes in every order", (): void => {
+    const draw = prepareDraw(71);
+    const all: readonly Addition[] = Array.from({ length: 10 }, (_, index) => {
+      const laws: readonly Addition["law"][] = [
+        { type: "wave", period: 0.3 + 2 * draw(), sines: [{ amplitude: draw(), phase: draw() }, { amplitude: draw(), phase: draw() }] },
+        { type: "noise", seed: index, frequency: 0.5 + 2 * draw(), parts: 1 + (index % 3) },
+        { type: "keys", curve: { keys: [{ at: at("start"), value: draw() }, { at: at("middle"), value: draw(), rate: draw() }, { at: at("late"), value: draw() }] } },
+        { type: "decay", from: at("middle"), frequency: 1 + draw(), damping: draw(), start: "displacement" },
+      ];
+      return lay(`law-${index}`, laws[index % 4]!, [on(1, 10 * draw() - 5)], { ramp: draw(), size: 1 + draw() });
+    });
+    const ask = (additions: readonly Addition[]): IAutoMovieStagedCurve => layAdditions({
+      rig: drawRig([-1, 0]), end: 4, additions, instants: { middle: 1.3, late: 2.9 }, below: { 0: drawCurve(prepareDraw(5), "scalar", [0, 1.1, 2.2, 4]) },
+    }).curveOf(0);
+    const first: IAutoMovieStagedCurve = ask(all);
+    for (let round: number = 1; round <= 20; ++round) {
+      const order = all.map((one, index) => ({ one, key: AutoMovieGeometryMath.seededValue(round, index) })).sort((a, b) => a.key - b.key).map(({ one }) => one);
+      const other: IAutoMovieStagedCurve = ask(order);
+      assert.deepEqual(other.times, first.times);
+      assert.deepEqual(other.coefficients, first.coefficients);
+    }
+  });
+
+  test("keys with rates are the cubic through them, and stay beyond them", (): void => {
+    const law = (second: number): number => 2 - 3 * second + second * second * second;
+    const rate = (second: number): number => 3 * second * second - 3;
+    const seconds: readonly number[] = [0.5, 1.25, 3];
+    const curve = layAdditions({
+      rig: drawRig([-1, 0]), end: 4, instants: { a: 0.5, b: 1.25, c: 3 },
+      additions: [lay("keyed", { type: "keys", curve: { keys: ["a", "b", "c"].map((id, index) => ({ at: at(id), value: law(seconds[index]!), rate: rate(seconds[index]!) })) } }, [on(1)])],
+    }).curveOf(0);
+    assert.ok(miss(curve, (second) => law(Math.min(3, Math.max(0.5, second))), every(0, 4, 1000)) < 1e-11);
+  });
+
+  test("a wave stays within its error and has the pieces of its bound", (): void => {
+    for (const [frequency, end] of [[0.1, 10], [2, 3], [20, 1]] as const)
+      for (const amplitude of [0.01, 1, 100]) {
+        const curve = layAdditions({ rig: drawRig([-1, 0]), end, additions: [lay("wave", sine(1 / frequency, amplitude), [on(1)])] }).curveOf(0);
+        const omega: number = 2 * Math.PI * frequency;
+        assert.ok(miss(curve, (second) => amplitude * Math.sin(omega * second), every(0, end, 2000)) <= ERROR * (1 + 1e-6));
+        assert.equal(curve.times.length - 1, Math.max(1, Math.ceil(end / ((384 * ERROR) / (amplitude * omega ** 4)) ** 0.25)));
+      }
+  });
+
+  test("a swing stays within its error at every damping", (): void => {
+    const none = { x: 0, y: 0, z: 0 };
+    for (const damping of [0.01, 0.3, 0.5, Math.SQRT1_2, 1, 1.6, 3])
+      for (const [frequency, end] of [[0.1, 10], [2, 6], [20, 1]] as const)
+        for (const size of [0.1, 30])
+          for (const start of ["displacement", "speed"] as const) {
+            const omega: number = 2 * Math.PI * frequency;
+            const factor: number = start === "speed" ? size * omega : size;
+            const curve = layAdditions({
+              rig: drawRig([-1, 0]), end, additions: [lay("swing", { type: "decay", from: at("start"), frequency, damping, start }, [on(1, factor)])],
+            }).curveOf(0);
+            const [value, rate] = start === "speed" ? [none, { ...none, x: factor }] : [{ ...none, x: factor }, none];
+            const exact = prepareDampedOscillator(omega, damping)({ value, rate }, none, none);
+            assert.ok(miss(curve, (second) => exact(second).value.x, every(0, end, 1500)) <= ERROR * (1 + 1e-6), `${damping} ${frequency} ${size} ${start}`);
+          }
+  });
+
+  test("a wave keeps its phase while its period changes", (): void => {
+    const end: number = 3;
+    const curve = layAdditions({
+      rig: drawRig([-1, 0]), end, instants: { stop: end },
+      additions: [lay("wave", { type: "wave", period: { keys: [{ at: at("start"), value: 2 }, { at: at("stop"), value: 0.5 }] }, sines: [{ amplitude: 5, phase: 0.1 }] }, [on(1)])],
+    }).curveOf(0);
+    const steps: number = 1e5;
+    let phase: number = 0;
+    for (let step: number = 1; step <= steps; ++step) {
+      phase += end / steps / (2 - 1.5 * smooth((step - 0.5) / steps));
+      if (step % 100 === 0) assert.ok(Math.abs(read(curve, (end * step) / steps) - 5 * Math.sin(2 * Math.PI * (phase + 0.1))) <= ERROR * 1.001);
+    }
+    assert.ok(jump(curve, 0) < 1e-11);
+    assert.ok(jump(curve, 1) < 1e-9);
+  });
+
+  test("noise is smooth, stays within 1 and differs from seed to seed", (): void => {
+    for (const parts of [1, 3, 6]) {
+      const end: number = 6000;
+      const curves = [3, 4].map((seed) => layAdditions({ rig: drawRig([-1, 0]), end, additions: [lay("noise", { type: "noise", seed, frequency: 1.5, parts }, [on(1)])] }).curveOf(0));
+      const values: readonly (readonly number[])[] = curves.map(({ times, coefficients }) => Array.from({ length: times.length - 1 }, (_, piece) => coefficients[4 * piece]!));
+      const square = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * b[index]!, 0) / a.length;
+      const [first, second] = [values[0]!, values[1]!];
+      assert.ok(values.flat().every((one) => Math.abs(one) <= 1));
+      assert.ok(Math.abs(square(first, second)) / Math.sqrt(square(first, first) * square(second, second)) < 0.05);
+      for (const curve of curves) for (const order of [0, 1, 2] as const) assert.ok(jump(curve, order) < 1e-7);
+    }
+    // Numbers that lie evenly in [-1, 1) have the variance 1/3, and the squares of the four weights sum to 151/315 over a step.
+    const long = layAdditions({ rig: drawRig([-1, 0]), end: 16000, additions: [lay("noise", { type: "noise", seed: 9, frequency: 1.5, parts: 1 }, [on(1)])] }).curveOf(0);
+    const samples: readonly number[] = Array.from({ length: long.times.length - 1 }, (_, piece) => {
+      const [a, b, c, d] = long.coefficients.subarray(4 * piece, 4 * piece + 4);
+      const u: number = ((piece * 0.618034) % 1) * (long.times[piece + 1]! - long.times[piece]!);
+      return a! + u * (b! + u * (c! + u * d!));
+    });
+    assert.ok(Math.abs(samples.reduce((sum, one) => sum + one * one, 0) / samples.length - 151 / 945) < 0.01);
+  });
+
+  test("a wave along a chain has the same shape one joint further after each delay", (): void => {
+    const [period, joints] = [0.9, 12];
+    const { curveOf } = layAdditions({
+      rig: drawRig(Array.from({ length: joints + 1 }, (_, link) => link - 1)), end: 3,
+      additions: [lay("wave", sine(period, 8), Array.from({ length: joints }, (_, index) => on(index + 1, 1, (index * period) / joints)))],
+    });
+    for (const second of every(period, 2.9, 50))
+      for (let joint: number = 1; joint < joints; ++joint)
+        assert.ok(Math.abs(read(curveOf(joint), second + period / joints) - read(curveOf(joint - 1), second)) < 1e-9);
+  });
+
+  test("a trailing joint reads the finished movement of the one ahead", (): void => {
+    const [a, b, c] = [1, 2, 3].map((seed) => drawCurve(prepareDraw(seed), "scalar", [0, 0.8, 2.1, 3]));
+    const { curveOf } = layAdditions({
+      rig: drawRig([-1, 0, 1, 2]), end: 3, below: { 0: a!, 1: b!, 2: c! },
+      additions: [
+        lay("last", { type: "lag", of: { body: "drawn", of: "j2", axis: "turn" }, delay: 0.2 }, [on(1)]),
+        lay("next", { type: "lag", of: { body: "drawn", of: "j3", axis: "turn" }, delay: 0.3 }, [on(2)]),
+      ],
+    });
+    const trail = (ahead: (second: number) => number, own: IAutoMovieStagedCurve, delay: number) => (second: number): number =>
+      read(own, second) + ahead(Math.max(0, second - delay)) - ahead(second);
+    const next = trail((second) => read(c!, second), b!, 0.3);
+    assert.ok(miss(curveOf(1), next, every(0, 3, 1000)) < 1e-9);
+    assert.ok(miss(curveOf(0), trail(next, a!, 0.2), every(0, 3, 1000)) < 1e-9);
+  });
+
+  test("a joint that stops at once swings on by the speed that it had", (): void => {
+    const [speed, omega, damping] = [60, 4 * Math.PI, 0.3];
+    const below: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1, 4), coefficients: Float64Array.of(0, speed, 0, 0, speed, 0, 0, 0) };
+    const swing: Addition = lay("overshoot", { type: "decay", from: at("stop"), frequency: 2, damping, start: "motion" }, [on(1)]);
+    const { answer, curveOf } = layAdditions({ rig: drawRig([-1, 0]), end: 4, instants: { stop: 1 }, below: { 0: below }, additions: [swing] });
+    const peak: number = every(1, 1.5, 5000).reduce((most, second) => Math.max(most, read(curveOf(0), second) - speed), 0);
+    const root: number = Math.sqrt(1 - damping * damping);
+    assert.ok(Math.abs(peak - (speed / omega) * Math.exp((-damping * Math.acos(damping)) / root)) <= ERROR);
+    assert.ok(jump(curveOf(0), 1) < 1e-6);
+    assert.deepEqual(warned(answer), []);
+    assert.deepEqual(warned(layAdditions({ rig: drawRig([-1, 0]), end: 4, instants: { stop: 1 }, additions: [swing] }).answer), ["conflict"]);
+  });
+
+  test("a size, a measure and a ramp scale a law together", (): void => {
+    const values: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 4), coefficients: Float64Array.of(0, 1, 0, 0) };
+    const scaled: Addition = lay("scaled", sine(0.9, 3), [on(1)], {
+      ramp: 1, size: { keys: [{ at: at("start"), value: 1 }, { at: at("stop"), value: 3 }] },
+      follows: { measure: { type: "coordinate", coordinate: { body: "drawn", of: "j1", axis: "turn" } }, factors: [{ at: 1, factor: 0.5 }, { at: 3, factor: 2 }] },
+    });
+    const asked = { rig: drawRig([-1, 0]), end: 4, instants: { stop: 4 }, additions: [scaled] };
+    const curve = layAdditions({ ...asked, follows: [{ addition: 0, values }] }).curveOf(0);
+    const expected = (second: number): number => 3 * Math.sin((2 * Math.PI * second) / 0.9) * (1 + 2 * smooth(second / 4))
+      * (0.5 + 0.75 * Math.min(2, Math.max(0, second - 1))) * smooth(second) * smooth(4 - second);
+    assert.ok(miss(curve, expected, every(0, 4, 3000)) <= ERROR * (1 + 1e-6));
+    assert.equal(refuseStaged(layAdditions(asked).answer)[0]?.kind, "missing");
+  });
+
+  test("a frame gets its shift and its turn over time, and no coordinate changes", (): void => {
+    const { answer } = layAdditions({
+      rig: drawRig([-1, 0]), end: 2,
+      additions: [lay("shaken", sine(0.7), [{ type: "frame", frame: { type: "world" }, in: { type: "world" }, move: { x: 0, y: 0.02, z: -0.01 }, turn: { x: 3, y: 0, z: 0 } }])],
+    });
+    const { frames, pieces } = acceptStaged(answer);
+    assert.equal(pieces.length, 0);
+    assert.equal(frames.length, 1);
+    for (const second of every(0, 2, 500)) {
+      const law: number = Math.sin((2 * Math.PI * second) / 0.7);
+      const [x, y, z] = evaluateStagedCurve(frames[0]!.move, second);
+      assert.ok(Math.abs(x!) === 0);
+      assert.ok(Math.hypot(y! - 0.02 * law, z! + 0.01 * law) <= 1.001e-4);
+      assert.ok(Math.abs(evaluateStagedCurve(frames[0]!.turn, second)[0]! - 3 * law) <= ERROR * 1.001);
+    }
+  });
+
+  test("what has no answer is refused by its kind", (): void => {
+    const lag = (id: string, own: number, ahead: number): Addition => lay(id, { type: "lag", of: { body: "drawn", of: `j${ahead}`, axis: "turn" }, delay: 0.1 }, [on(own)]);
+    const kinds = (additions: readonly Addition[], end: number = 2, rig: IAutoMovieRig = drawRig([-1, 0, 1, 2])): readonly string[] =>
+      refuseStaged(layAdditions({ rig, end, additions, instants: { stop: end, never: Number.NaN } }).answer).map(({ kind }) => kind);
+    assert.deepEqual(kinds([lag("a", 1, 2), lag("b", 2, 3), lag("c", 3, 1)]), ["cycle"]);
+    assert.deepEqual(kinds([lag("alone", 1, 1)]), ["cycle"]);
+    assert.deepEqual(kinds([lay("stops", { type: "wave", period: { keys: [{ at: at("start"), value: 1 }, { at: at("stop"), value: 0 }] }, sines: [{ amplitude: 1, phase: 0 }] }, [on(1)])]), ["range"]);
+    assert.deepEqual(kinds([lay("fast", sine(0.001, 100), [on(1)])], 1000), ["range"]);
+    assert.deepEqual(kinds([lay("silent", { type: "keys", curve: { keys: [{ at: at("never"), value: 1 }] } }, [on(1)])]), ["missing"]);
+    const open: IAutoMovieRig = { ...drawRig([-1, 0]), channels: [{ id: "glow", unit: "1", range: null, rest: 0 }] };
+    assert.deepEqual(kinds([lay("glow", sine(1), [{ type: "coordinate", coordinate: { body: "drawn", of: "glow" }, factor: 1 }])], 2, open), ["missing"]);
+  });
+
+  test("an addition that begins with a jump within the movement is told", (): void => {
+    const ask = (ramp: number): readonly string[] => warned(layAdditions({
+      rig: drawRig([-1, 0]), end: 3, instants: { late: 1 }, additions: [lay("late", sine(1, 2, 0.25), [on(1)], { during: during("late"), ramp })],
+    }).answer);
+    assert.deepEqual(ask(0), ["conflict"]);
+    assert.deepEqual(ask(0.5), []);
+  });
+
+  test("other names change no curve", (): void => {
+    const rig: IAutoMovieRig = drawRig([-1, 0, 1]);
+    const other: IAutoMovieRig = {
+      ...rig, id: "other", links: rig.links.map((one) => ({ ...one, id: `part-${one.id}` })),
+      joints: (rig.joints ?? []).map((one) => ({ ...one, id: `bend-${one.id}`, parent: `part-${one.parent}`, child: `part-${one.child}` })),
+    };
+    const ask = (own: IAutoMovieRig, prefix: string): IAutoMovieStagedCurve => {
+      const targets: Addition["on"] = [{ type: "coordinate", coordinate: { body: "any", of: `${prefix}j2`, axis: "turn" }, factor: 3 }];
+      return layAdditions({ rig: own, end: 2, additions: [lay(`${prefix}wave`, sine(0.6), targets), lay(`${prefix}noise`, { type: "noise", seed: 2, frequency: 2, parts: 2 }, targets)] }).curveOf(1);
+    };
+    assert.deepEqual(ask(other, "bend-"), ask(rig, ""));
+  });
+
+  test("one declaration swims a row of hinges and drives a row of slides", (): void => {
+    const [period, joints] = [1.2, 9];
+    const turns: IAutoMovieRig = drawRig(Array.from({ length: joints + 1 }, (_, link) => link - 1));
+    const slides: IAutoMovieRig = {
+      ...turns,
+      joints: (turns.joints ?? []).map((joint, index) => ({
+        ...joint,
+        motion: { type: "axes" as const, axes: [{ id: "turn", motion: "slide" as const, direction: { x: 0, y: 1, z: 0 }, range: { least: -5, most: 5 }, rest: 0.1 * index }] },
+      })),
+    };
+    for (const [rig, error, size] of [[turns, ERROR, 2], [slides, 1e-4, 0.05]] as const) {
+      const { answer, curveOf } = layAdditions({
+        rig, end: 6,
+        additions: [
+          lay("wave", sine(period), Array.from({ length: joints }, (_, index) => on(index + 1, size * (index + 1), (index * period) / joints))),
+          lay("wander", { type: "noise", seed: 8, frequency: 0.3, parts: 2 }, [{ type: "frame", frame: { type: "world" }, in: { type: "world" }, turn: { x: 0, y: 5, z: 0 } }]),
+        ],
+      });
+      assert.equal(acceptStaged(answer).frames.length, 1);
+      for (let index: number = 0; index < joints; ++index) {
+        const [rest, delay] = [rig === slides ? 0.1 * index : 0, (index * period) / joints];
+        assert.ok(miss(curveOf(index), (second) => rest + (second < delay ? 0 : size * (index + 1) * Math.sin((2 * Math.PI * (second - delay)) / period)), every(0, 6, 500)) <= error * 1.001);
+      }
+    }
+  });
+});
+
+describe("Draws of a manner", (): void => {
+  const FREE: number = 2;
+  const manner = (seed: number, free: number): IAutoMovieStagingManner => ({ type: "manner", id: "loose", location, body: "drawn", during: always, shift: { free }, seed });
+  const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const world: IAutoMovieResolvedFrameFixed = { type: "fixed", body: -1, link: -1, site: -1, transform: still };
+  /** The curves of a chain of three hinges that is held between two seconds, and once more later. */
+  const draw = (seed: number, free: number, later: string | null = null): readonly IAutoMovieStagedCurve[] => {
+    const held = { a: world, b: { ...world, body: 0, link: 2 } };
+    const { curveOf } = layAdditions({
+      rig: drawRig([-1, 0, 1, 2]), end: 4, additions: [manner(seed, free)],
+      relations: [{ id: "held", ...held, from: 1, to: 2 }, ...(later === null ? [] : [{ id: later, ...held, from: 2.5, to: 3 }])],
+    });
+    return [0, 1, 2].map(curveOf);
+  };
+  const read = (curve: IAutoMovieStagedCurve | undefined, second: number, order: 0 | 1 = 0): number => evaluateStagedCurve(curve, second, order)[0]!;
+
+  test("a number stays while a wish holds, and the change rests there and is nothing at both ends", (): void => {
+    for (const curve of draw(3, FREE)) {
+      const number: number = read(curve, 1);
+      assert.ok(number !== 0);
+      for (const second of [1, 1.3, 1.99, 2]) {
+        assert.equal(read(curve, second), number);
+        assert.ok(Math.abs(read(curve, second, 1)) < 1e-12);
+      }
+      for (const second of [0, 4]) assert.ok(Math.abs(read(curve, second)) < 1e-12);
+      for (let second: number = 0; second <= 4; second += 0.05) assert.ok(Math.abs(read(curve, second)) <= Math.abs(number) * (1 + 1e-12));
+    }
+  });
+
+  test("the numbers of many seeds have the spread that is stated", (): void => {
+    const numbers: readonly number[] = Array.from({ length: 1000 }, (_, seed) => read(draw(seed, FREE)[0], 1.5));
+    const mean: number = numbers.reduce((sum, one) => sum + one, 0) / numbers.length;
+    const spread: number = Math.sqrt(numbers.reduce((sum, one) => sum + (one - mean) ** 2, 0) / numbers.length);
+    // A normal number cut at two deviations has the variance 1 - 4 φ(2) / (2 Φ(2) - 1).
+    const expected: number = FREE * Math.sqrt(1 - (4 * Math.exp(-2)) / Math.sqrt(2 * Math.PI) / 0.9544997361036416);
+    assert.ok(Math.abs(mean) < (4 * expected) / Math.sqrt(numbers.length));
+    assert.ok(Math.abs(spread - expected) < (4 * expected) / Math.sqrt(2 * numbers.length));
+    assert.ok(numbers.every((one) => Math.abs(one) <= 2 * FREE));
+  });
+
+  test("a wider spread enlarges the same draw, and no other statement changes it", (): void => {
+    const [plain, wide, beside, renamed] = [draw(6, FREE), draw(6, 2 * FREE), draw(6, FREE, "other"), draw(6, FREE, "another")];
+    plain.forEach((curve, index) => {
+      for (const second of [0.4, 1.5, 3.1]) assert.equal(read(wide[index], second), 2 * read(curve, second));
+      for (const second of [0.4, 1.5]) {
+        assert.equal(read(beside[index], second), read(curve, second));
+        assert.equal(read(renamed[index], second), read(curve, second));
+      }
+    });
+    assert.ok(new Set(plain.map((curve) => read(curve, 1.5))).size === 3);
+  });
+});

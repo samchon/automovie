@@ -20,7 +20,7 @@ test("disjoint sheets with like normals stay within leaf work", (): void => {
   );
   function candidates(): Set<number> {
     const pairs: Set<number> = new Set();
-    visitMeshSelfPairs(tree, tree.box, 0.001, (a: number, b: number): void => {
+    visitMeshSelfPairs(tree, tree.box, 0.001, 1e-15, (a: number, b: number): void => {
       pairs.add(Math.min(a, b) * count + Math.max(a, b));
     }, normals);
     return pairs;

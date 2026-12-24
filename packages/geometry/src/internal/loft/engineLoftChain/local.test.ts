@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { local } from "./local";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const slopes: number[] = [0, 0, 0, 0, 0, 0, 0, 0];
 const chain: IAutoMovieLoftChain = {

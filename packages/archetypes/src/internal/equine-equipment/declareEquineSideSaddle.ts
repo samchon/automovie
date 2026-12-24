@@ -1,11 +1,9 @@
 import { declareBars } from "../vehicle-structures/declareBars";
-import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
 import { declareEquineStirrup } from "./declareEquineStirrup";
 import { placeEquineBack } from "./placeEquineBack";
-import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * The side saddle: a flat seat, its two heads, one stirrup on the near side and
@@ -20,13 +18,16 @@ export function declareEquineSideSaddle(
   d: IEquineTackProps<"sidesaddle">,
 ): IEquineTackForm[] {
   const { near, rise } = d;
+  const {
+    thickness, fixed, fixedFrom, fixedTo, hold, leaping: bow, leapingFrom, leapingTo, spine, bar, barHeight,
+  } = d.fit.side;
   const color = "#3a2a20";
   const half: number = d.seatWidth / 2;
   // The front edge of the seat's top, on the median plane.
   const front = { part: "saddle", align: { y: "max", z: "max" } } as const;
   const leaping = {
-    from: { ...front, offset: { x: 0.1, y: -0.01, z: -0.16 } },
-    to: { ...front, offset: { x: 0.17, y: -0.06, z: -0.08 } },
+    from: { ...front, offset: leapingFrom },
+    to: { ...front, offset: leapingTo },
   };
   return [
     {
@@ -38,7 +39,7 @@ export function declareEquineSideSaddle(
           shape: {
             type: "box",
             width: d.seatWidth,
-            height: 0.04,
+            height: thickness,
             depth: d.seatSize,
           },
         },
@@ -47,11 +48,11 @@ export function declareEquineSideSaddle(
             id: "fixed-head",
             color,
             share: 0,
-            radius: 0.025,
-            from: { ...front, offset: { x: near, z: -0.06 } },
-            to: { ...front, offset: { x: near, y: rise, z: -0.02 } },
+            radius: fixed,
+            from: { ...front, offset: { x: near, z: fixedFrom } },
+            to: { ...front, offset: { x: near, y: rise, z: fixedTo } },
           },
-          { id: "leaping-head", color, share: 0, radius: 0.02, ...leaping },
+          { id: "leaping-head", color, share: 0, radius: bow, ...leaping },
         ]),
       ],
       connections: [
@@ -67,10 +68,10 @@ export function declareEquineSideSaddle(
           at: {
             part: "saddle",
             align: { x: "max", y: "max" },
-            offset: { z: -0.06 },
+            offset: { z: fixedFrom },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
-          depth: half + 0.02,
+          depth: half + spine,
           width: d.seatSize / 2,
           footrests: { left: "leftStirrup" },
         },
@@ -84,8 +85,8 @@ export function declareEquineSideSaddle(
             axes: "model",
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          aperture: 0.05,
-          length: 0.08,
+          aperture: 2 * fixed,
+          length: hold,
         },
         {
           id: "leapingHead",
@@ -98,31 +99,21 @@ export function declareEquineSideSaddle(
             facing: { out: { x: 0, y: -1, z: 0 } },
           },
           to: leaping.to,
-          aperture: 0.04,
+          aperture: 2 * bow,
         },
       ],
     },
     declareEquineStirrup({
       side: "left",
+      fit: d.fit.stirrup,
+      across: d.fit.tree.twist,
       // The bar is on the tree, over the barrel as the riding saddle's is, so
       // the leather lies on the flank of a narrow horse too.
-      bar: (ahead) =>
-        placeEquineBack(d.saddleBehind, {
-          x: EQUINE_SADDLE_TREE_WIDTHS.twist / 2,
-          y: 0.02,
-          z: ahead,
-        }),
-      tread: (ahead) =>
-        placeEquineBeside(
-          placeEquineBack(d.saddleBehind, {
-            // The seat's 0.04 m top, down by the measured drop.
-            y: 0.04 - d.stirrupDrop,
-            z: ahead,
-          }),
-          1,
-          0.03,
-        ),
-      ahead: -0.12,
+      saddleBehind: d.saddleBehind,
+      barHeight,
+      // The seat's top, down by the measured drop.
+      treadHeight: thickness - d.stirrupDrop,
+      ahead: bar,
       width: d.stirrupWidth,
       drop: d.stirrupDrop,
       letOut: d.letOut, takeUp: d.takeUp, swing: d.swing, segments: d.segments,

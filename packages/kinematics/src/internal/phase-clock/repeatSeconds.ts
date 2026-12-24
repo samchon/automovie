@@ -14,8 +14,9 @@ export function repeatSeconds(
       return "service";
     const { radius, turns = 1 } = path;
     if (typeof radius !== "number" || typeof turns !== "number") return "service";
-    if (!(radius > 0 && speed > 0 && Number.isSafeInteger(turns) && turns >= 1)) return "timing";
-    const seconds = 2 * Math.PI * (radius / speed) * turns;
+    if (!(radius > 0 && speed > 0 && Number.isSafeInteger(turns) && turns !== 0)) return "timing";
+    // A negative number of turns runs the circle the other way, in the same time.
+    const seconds = 2 * Math.PI * (radius / speed) * Math.abs(turns);
     return seconds > 0 && Number.isFinite(seconds) ? seconds : "timing";
   }
   if (operation.type !== "of") return "service";

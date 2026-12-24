@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import { phaseProduct } from "./phaseProduct";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 describe("phaseProduct", () => {
   test("weighs both phase jets by the first two weights", () => {

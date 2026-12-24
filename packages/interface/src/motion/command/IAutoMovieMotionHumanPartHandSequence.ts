@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
-/** An ordered sequence of finger poses on the enclosing clock. */
+/**
+ * An ordered sequence of finger poses on the enclosing clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartHandSequence<
   Instant extends string = string,
 > {

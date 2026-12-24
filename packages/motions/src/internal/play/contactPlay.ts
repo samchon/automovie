@@ -6,11 +6,13 @@ import type {
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+
 /** Bind the same phase sequence to every role, keeping each occurrence's own partners. */
 export function contactPlay(
   name: string, timing: contactPlay.Timing, operations: readonly contactPlay.Operand[],
   enter: string, leave: string, cast?: contactPlay.Cast,
-): contactPlay.Play {
+): IAutoMovieMotionHumanPlay {
   const props: IAutoMovieMotionHumanPhases.ISequence<string, string> = {
     phases: [
       { name: "approach", length: timing.approach, fixed: true, event: false },
@@ -24,7 +26,6 @@ export function contactPlay(
 
 /** Companion types and sequence helper for {@link contactPlay}. */
 export namespace contactPlay {
-  export type Play = IAutoMovieMotionHumanPlay;
   export type Operand = IAutoMovieMotionHumanOperand<string>;
 
   export interface Timing extends IAutoMovieMotionHumanTemplateParams {
@@ -63,7 +64,7 @@ export namespace contactPlay {
   export function sequence(
     name: string, props: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     operations: readonly Operand[], enter: string, cast?: Cast,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const roles: Record<string, IAutoMovieMotionHumanAgreedRole<string, string>> = {};
     if (cast)
       for (const participant of cast.participants) {
@@ -78,7 +79,7 @@ export namespace contactPlay {
       law: {
         type: "human",
         timing: cast ? { type: "agreed", act: name, role: cast.role, roles } : { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "contact", over: ["base"], chained: true }],
         policy: { decisive: enter },
       },

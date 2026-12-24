@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSemanticMask } from "@automovie/interface";
 
 import { admitControlChannelMask } from "./admitControlChannelMask";
-import type { IControlChannelWriter } from "./IControlChannelWriter";
+import type { IControlChannelReport } from "./IControlChannelReport";
 
 function palette(digest: string): IAutoMovieSemanticMask {
   return {
@@ -17,22 +17,22 @@ function palette(digest: string): IAutoMovieSemanticMask {
 }
 
 describe("admitControlChannelMask", (): void => {
-  test("keeps the first frame's palette, or null for the positional ramp", (): void => {
+  test("keeps the first frame's palette, or null for the colours by name", (): void => {
     const first: IAutoMovieSemanticMask = palette("sha256:a");
-    const semantic: Pick<IControlChannelWriter, "mask"> = { mask: undefined };
+    const semantic: Pick<IControlChannelReport, "mask"> = { mask: undefined };
     admitControlChannelMask(semantic, 0, first);
     assert.equal(semantic.mask, first);
-    const positional: Pick<IControlChannelWriter, "mask"> = { mask: undefined };
-    admitControlChannelMask(positional, 0, null);
-    assert.equal(positional.mask, null);
+    const named: Pick<IControlChannelReport, "mask"> = { mask: undefined };
+    admitControlChannelMask(named, 0, null);
+    assert.equal(named.mask, null);
   });
 
   test("admits a later frame whose palette has the same digest and keeps the first object", (): void => {
     const first: IAutoMovieSemanticMask = palette("sha256:a");
-    const writer: Pick<IControlChannelWriter, "mask"> = { mask: first };
+    const writer: Pick<IControlChannelReport, "mask"> = { mask: first };
     admitControlChannelMask(writer, 3, palette("sha256:a"));
     assert.equal(writer.mask, first);
-    const ramp: Pick<IControlChannelWriter, "mask"> = { mask: null };
+    const ramp: Pick<IControlChannelReport, "mask"> = { mask: null };
     admitControlChannelMask(ramp, 3, null);
     assert.equal(ramp.mask, null);
   });
@@ -44,7 +44,7 @@ describe("admitControlChannelMask", (): void => {
       [null, palette("sha256:a")],
     ];
     for (const [kept, next] of cases) {
-      const writer: Pick<IControlChannelWriter, "mask"> = { mask: kept };
+      const writer: Pick<IControlChannelReport, "mask"> = { mask: kept };
       assert.throws(
         () => admitControlChannelMask(writer, 7, next),
         /^Error: Control frame 7 painted its mask with another palette than frame 0$/,

@@ -1,5 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
 import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 import { share } from "./share";
@@ -21,8 +22,15 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * The source also holds the back leg below the waistband (314-316 and 325-327),
  * which two `clamp` constructions state.
  */
-export function briefsPoints(face: "front" | "back"): readonly Construction[] {
+export function briefsPoints(
+  face: "front" | "back",
+  { frontExposure, backExposure }: Underwear.IBriefsCut,
+): readonly Construction[] {
   const { reduction, dip, front, back } = UMBRA_BLOCK;
+  // 307-321: the plain curve's weight against full coverage, of a back leg that shows
+  // no more than the plain curve does.
+  const plain: number = 2 * backExposure;
+  const { turn, handle } = back.middle;
   const way: 1 | -1 = face === "front" ? 1 : -1;
   // A level of the source's sheet, at the depth a figure states.
   const level = (depth: string): Coordinate =>
@@ -97,7 +105,7 @@ export function briefsPoints(face: "front" | "back"): readonly Construction[] {
             id: "gussetFront",
             x: share("x", { x: 0, y: 0 }, "gusset", 1),
             y: {
-              ...share("y", "gusset", "legHandle", front.gusset),
+              ...share("y", "gusset", "legHandle", frontExposure),
               plus: { narrow: -1 },
             },
           },
@@ -153,6 +161,8 @@ export function briefsPoints(face: "front" | "back"): readonly Construction[] {
       y: gussetward("backLegHandle"),
     },
     // 275-290.
+    // @todo Waits for the engine to give the direction of a curve at a place. Then `plain`
+    //   alone is found, and the two probes beside it go.
     ...[-back.probe.reach, 0, back.probe.reach].map(
       (reach, i): Construction => ({
         type: "along",
@@ -171,7 +181,7 @@ export function briefsPoints(face: "front" | "back"): readonly Construction[] {
       id: "fullness",
       from: { x: of({ seat: back.full.x }), y: level("full") },
       to: "plain",
-      fraction: back.middle.plain,
+      fraction: plain,
     },
     // 314-316.
     clamped("middle", "fullness", bound),
@@ -185,10 +195,10 @@ export function briefsPoints(face: "front" | "back"): readonly Construction[] {
           "angle",
           "plainBefore",
           "plainAfter",
-          back.middle.plain,
-          way * back.middle.turn + half,
+          plain,
+          way * (1 - plain) * turn + half,
         ),
-        length: of({ seat: back.middle.handle }),
+        length: of({ seat: plain * handle.plain + (1 - plain) * handle.full }),
       }),
     ),
     clamped("middleOut", "reach", bound),

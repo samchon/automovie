@@ -2,7 +2,10 @@ import { AutoMovieArchetypeWindowCovering } from "../../models/architecture/inte
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { facingPromise } from "./internal/facingPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
+import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
 type Changes = Partial<
@@ -11,6 +14,7 @@ type Changes = Partial<
 
 const FILE = "src/executable/cases/windowCoveringCases.ts";
 const CURTAIN = AutoMovieArchetypeWindowCovering.REFERENCE.curtain;
+const CLOTH = AutoMovieArchetypeWindowCovering.REFERENCE.curtainPanel;
 const BLINDS = AutoMovieArchetypeWindowCovering.REFERENCE.blinds;
 
 const curtain = (changes: Changes = {}) =>
@@ -21,6 +25,18 @@ const curtain = (changes: Changes = {}) =>
     ...changes,
   });
 
+/** The curtain on its author's own fittings, six rings a side. */
+const fitted = (
+  fittings: Partial<AutoMovieArchetypeWindowCovering.ICurtainFittings>,
+) =>
+  AutoMovieArchetypeWindowCovering.create({
+    location: { file: FILE, line: 33, column: 3 },
+    kind: "curtain",
+    ...CURTAIN,
+    spacings: 5,
+    fittings,
+  });
+
 const blinds = (changes: Changes = {}) =>
   AutoMovieArchetypeWindowCovering.create({
     location: { file: FILE, line: 25, column: 3 },
@@ -29,24 +45,29 @@ const blinds = (changes: Changes = {}) =>
     ...changes,
   });
 
-const refused = (create: IArchetypeCase["create"]): IArchetypeCase => ({
-  create,
-  refused: true,
-});
+const cloth = (changes: Changes = {}) =>
+  AutoMovieArchetypeWindowCovering.create({
+    location: { file: FILE, line: 34, column: 3 },
+    kind: "curtainPanel",
+    ...CLOTH,
+    ...changes,
+  });
 
-/** The cloth hangs together: neighbouring pleat faces meet in their fold. */
-const folds = (within: number): readonly IArchetypePromise[] =>
-  [0, 4, 9].map((ring) => ({
-    name: `the left pleat faces ${ring} and ${ring + 1} meet in a fold`,
-    read: {
-      type: "distance",
-      from: { parts: [`left-pleat-${ring}`], align: { x: "max" } },
-      to: { parts: [`left-pleat-${ring + 1}`], align: { x: "min" } },
-      along: "x",
-    },
-    equals: 0,
-    within,
-  }));
+/** Each pair of neighbouring hooks hangs as far apart along the rod. */
+const evenHooks = (apart: number): readonly IArchetypePromise[] =>
+  (["left", "right"] as const).flatMap((side) =>
+    [0, 4, 9].map((hook) => ({
+      name: `the ${side} hooks ${hook} and ${hook + 1} hang evenly`,
+      read: {
+        type: "distance",
+        from: { site: `${side}Hook${side === "left" ? hook : hook + 1}` },
+        to: { site: `${side}Hook${side === "left" ? hook + 1 : hook}` },
+        along: "x",
+      },
+      equals: apart,
+      within: 1e-9,
+    })),
+  );
 
 /** The clear height below the blind's head rail. */
 const underHead = (slat: string): IArchetypePromise["read"] => ({
@@ -63,7 +84,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       {
-        name: "the closed panels meet at the middle",
+        name: "the closed hems meet at the middle",
         read: {
           type: "distance",
           from: { site: "rightDrawEdge" },
@@ -74,45 +95,63 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the closed panels cover their widths",
+        name: "the closed sides cover their widths",
         read: {
           type: "distance",
-          from: { parts: ["right-pleat-10"], align: { x: "min" } },
-          to: { parts: ["left-pleat-10"], align: { x: "max" } },
+          from: { site: "rightHook10" },
+          to: { site: "leftHook10" },
           along: "x",
         },
         equals: 2 * CURTAIN.panelWidth,
         within: 1e-9,
       },
       {
-        name: "the closed pleats stand as deep as stated",
-        read: { type: "extent", parts: ["left-pleat-5"], along: "z" },
-        equals: CURTAIN.pleatDepth + CURTAIN.panelThickness,
-        within: 1e-9,
-      },
-      {
-        name: "the panels hang just above the floor",
+        name: "the hems hang just above the floor",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["left-pleat-5"], align: { y: "min" } },
+          to: { site: "leftHemFoot" },
           along: "y",
         },
         least: 0.05,
         most: 0.3,
       },
       {
-        name: "the rings hang from the top of the rod",
+        name: "a hook lies at the lowest point of its ring",
         read: {
           type: "distance",
           from: { parts: ["left-ring-5"], align: { y: "min" } },
-          to: { parts: ["left-pleat-5"], align: { y: "max" } },
+          to: { site: "leftHook5" },
           along: "y",
         },
         equals: 0,
         within: 1e-3,
       },
-      ...folds(1e-9),
+      facingPromise("leftHook5", "y", 180),
+      facingPromise("rightHemFoot", "y", 180),
+      ...evenHooks((CURTAIN.panelWidth - CURTAIN.hemWidth) / 10),
+    ],
+  },
+  "window-covering-curtain-cloth": {
+    create: () => cloth(),
+    promises: [
+      spanPromise("x", "width"),
+      spanPromise("y", "length"),
+      spanPromise("z", "thickness"),
+      {
+        name: "the cloth weighs its area",
+        read: { type: "mass" },
+        equals: CLOTH.width * CLOTH.length * CLOTH.arealMass,
+        within: 1e-9,
+      },
+      {
+        name: "the heading lies at the model's origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "heading" } },
+        equals: 0,
+        within: 1e-9,
+      },
+      facingPromise("heading", "y", 0),
+      facingPromise("lowerHem", "y", 180),
     ],
   },
   "window-covering-curtain-drawn": {
@@ -131,11 +170,11 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the outer end of the left panel stays on the rod",
+        name: "the outermost left hook stays on the rod",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["left-ring-10"] },
+          to: { site: "leftHook10" },
           along: "x",
         },
         equals: CURTAIN.panelWidth,
@@ -153,53 +192,98 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the gathered pleats are deeper than the closed ones",
-        read: { type: "extent", parts: ["left-pleat-5"], along: "z" },
-        least: CURTAIN.pleatDepth * 1.2,
-        most: 2 * CURTAIN.wallGap,
+        name: "the gathered rings stand clear of one another",
+        read: { type: "gap", from: ["left-ring-4"], to: ["left-ring-5"] },
+        least: 0.001,
       },
-      {
-        name: "the right pleats gather as the left ones",
-        read: { type: "extent", parts: ["right-pleat-5"], along: "z" },
-        equals: {
-          read: { type: "extent", parts: ["left-pleat-5"], along: "z" },
-        },
-        within: 1e-9,
-      },
-      ...folds(CURTAIN.panelThickness),
+      ...evenHooks(
+        (CURTAIN.panelWidth - CURTAIN.hemWidth - CURTAIN.drawTravel) / 10,
+      ),
     ],
   },
   "window-covering-curtain-half-drawn": {
     create: () => curtain(),
     state: { track: CURTAIN.drawTravel / 2 },
-    promises: folds(CURTAIN.panelThickness),
+    promises: evenHooks(
+      (CURTAIN.panelWidth - CURTAIN.hemWidth - CURTAIN.drawTravel / 2) / 10,
+    ),
+  },
+  "window-covering-curtain-of-own-rings": {
+    create: () => fitted({ ring: 1.3, tube: 0.15, finial: 1.2, bracket: 0.5 }),
+    promises: [
+      {
+        name: "the sixth hook ends five spacings",
+        read: {
+          type: "distance",
+          from: { site: "leftHook0" },
+          to: { site: "leftHook5" },
+          along: "x",
+        },
+        equals: CURTAIN.panelWidth - CURTAIN.hemWidth,
+        within: 1e-9,
+      },
+      {
+        name: "a wider ring hangs lower under the rod",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "leftHook5" },
+          along: "y",
+        },
+        equals: CURTAIN.mountHeight - 2.1 * CURTAIN.rodDiameter,
+        within: 1e-9,
+      },
+      {
+        name: "a ring is as wide as its author says",
+        read: { type: "extent", parts: ["left-ring-2"], along: "y" },
+        equals: 2.9 * CURTAIN.rodDiameter,
+        within: 1e-3,
+      },
+    ],
+  },
+  "window-covering-curtain-of-tight-rings": {
+    create: () => fitted({ ring: 0.55 }),
+    refused: "The rod passes through its rings.",
   },
   "window-covering-curtain-past-stop": {
     create: () => curtain(),
     state: { track: CURTAIN.drawTravel * 1.1 },
     refused: true,
   },
-  "window-covering-curtain-panels-past-rod": refused(() =>
-    curtain({ panelWidth: 0.99 }),
-  ),
-  "window-covering-curtain-hem-under-floor": refused(() =>
-    curtain({ mountHeight: 2.03 }),
-  ),
-  "window-covering-curtain-drawn-too-far": refused(() =>
-    curtain({ drawTravel: 0.88 }),
-  ),
-  "window-covering-curtain-pleats-in-wall": refused(() =>
-    curtain({ wallGap: 0.08 }),
-  ),
-  "window-covering-curtain-long-wand": refused(() =>
-    curtain({ wandLength: 2.1 }),
-  ),
-  "window-covering-curtain-wide-wand": refused(() =>
-    curtain({ wandDiameter: 0.05 }),
-  ),
-  "window-covering-curtain-blinds-dimension": refused(() =>
-    curtain({ slatDepth: 0.05 }),
-  ),
+  ...refusalCases(curtain, {
+    "window-covering-curtain-sides-past-rod": [
+      { panelWidth: 0.99 },
+      "Both closed sides hang between the ends of the rod.",
+    ],
+    "window-covering-curtain-hem-under-floor": [
+      { mountHeight: 2.03 },
+      "below what carries the model",
+    ],
+    "window-covering-curtain-drawn-too-far": [
+      { drawTravel: 0.88 },
+      "The gathered rings stand beside one another.",
+    ],
+    "window-covering-curtain-rings-in-wall": [
+      { wallGap: 0.02 },
+      "The rings slide clear of the wall.",
+    ],
+    "window-covering-curtain-long-wand": [
+      { wandLength: 2.1 },
+      "The wand ends above the bottom of the hem.",
+    ],
+    "window-covering-curtain-wide-wand": [
+      { wandDiameter: 0.05 },
+      "The wand hangs in front of the leading hem.",
+    ],
+  }),
+  "window-covering-curtain-blinds-dimension": {
+    create: () => curtain({ slatDepth: 0.05 }),
+    refused: true,
+  },
+  "window-covering-curtain-cloth-rod-dimension": {
+    create: () => cloth({ hemWidth: 0.04 }),
+    refused: true,
+  },
   "window-covering-blinds-rest": {
     create: () => blinds(),
     promises: [
@@ -264,7 +348,7 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => blinds(),
     state: travelEndState("lift"),
     promises: [
-      travelEndPromise("lift"),
+      travelPromise("lift"),
       {
         name: "the stack closes up below the head rail",
         read: underHead("slat-24"),
@@ -342,44 +426,57 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
   "window-covering-blinds-closed-backward": {
     create: () => blinds(),
     state: travelEndState("slatTilt", "reverse"),
-    promises: [travelEndPromise("slat0", "reverse")],
+    promises: [travelPromise("slat0", "reverse")],
   },
   "window-covering-blinds-past-stop": {
     create: () => blinds(),
     state: { lift: BLINDS.drop },
     refused: true,
   },
-  "window-covering-blinds-bar-under-floor": refused(() =>
-    blinds({ mountHeight: 1.1 }),
-  ),
-  "window-covering-blinds-too-many-slats": refused(() =>
-    blinds({ slatCount: 240 }),
-  ),
-  "window-covering-blinds-thick-slats": refused(() =>
-    blinds({ slatThickness: 0.006 }),
-  ),
-  "window-covering-blinds-deep-slats": refused(() =>
-    blinds({ slatDepth: 0.06 }),
-  ),
-  "window-covering-blinds-long-wand": refused(() =>
-    blinds({ wandLength: 1.19 }),
-  ),
-  "window-covering-blinds-thick-wand": refused(() =>
-    blinds({ wandDiameter: 0.03 }),
-  ),
-  "window-covering-blinds-thick-tassel": refused(() =>
-    blinds({ tasselDiameter: 0.03 }),
-  ),
-  "window-covering-blinds-thick-cord": refused(() =>
-    blinds({ cordDiameter: 0.02 }),
-  ),
-  "window-covering-blinds-long-cord": refused(() =>
-    blinds({ cordLength: 1.2 }),
-  ),
-  "window-covering-blinds-tilt-past-upright": refused(() =>
-    blinds({ tiltTravel: 120 }),
-  ),
-  "window-covering-blinds-curtain-dimension": refused(() =>
-    blinds({ drawTravel: 0.1 }),
-  ),
+  ...refusalCases(blinds, {
+    "window-covering-blinds-bar-under-floor": [
+      { mountHeight: 1.1 },
+      "bottom-bar reaches",
+    ],
+    "window-covering-blinds-too-many-slats": [
+      { slatCount: 240 },
+      "The lowered slats hang farther apart than in the stack.",
+    ],
+    "window-covering-blinds-thick-slats": [
+      { slatThickness: 0.006 },
+      "The stacked slats lie on one another.",
+    ],
+    "window-covering-blinds-deep-slats": [
+      { slatDepth: 0.06 },
+      "The slats stack below the head rail.",
+    ],
+    "window-covering-blinds-long-wand": [
+      { wandLength: 1.19 },
+      "The tilt wand ends above the bottom of the blind.",
+    ],
+    "window-covering-blinds-thick-wand": [
+      { wandDiameter: 0.03 },
+      "The tilt wand hangs in front of the slats.",
+    ],
+    "window-covering-blinds-thick-tassel": [
+      { tasselDiameter: 0.03 },
+      "The tassel hangs in front of the slats.",
+    ],
+    "window-covering-blinds-thick-cord": [
+      { cordDiameter: 0.02 },
+      "The tassel holds the end of the cord.",
+    ],
+    "window-covering-blinds-long-cord": [
+      { cordLength: 1.2 },
+      "tassel reaches",
+    ],
+  }),
+  "window-covering-blinds-tilt-past-upright": {
+    create: () => blinds({ tiltTravel: 120 }),
+    refused: true,
+  },
+  "window-covering-blinds-curtain-dimension": {
+    create: () => blinds({ drawTravel: 0.1 }),
+    refused: true,
+  },
 };

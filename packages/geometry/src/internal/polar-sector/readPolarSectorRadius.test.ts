@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { IAutoMoviePolarSector } from "@automovie/interface";
 
 import { readPolarSectorRadius } from "./readPolarSectorRadius";
+import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
 
 describe("readPolarSectorRadius", () => {
   const angles: number[] = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];

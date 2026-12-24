@@ -6,6 +6,10 @@ import type { IAutoMovieMotionFrameTarget } from "../frame/IAutoMovieMotionFrame
  *
  * Each line runs across the way from one of its points to the other's. Nothing
  * moves to meet it; a point outside is refused.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartStayBetween<
   Instant extends string = string,

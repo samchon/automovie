@@ -10,4 +10,10 @@ export const SPRINGBOARD_UNITS: Readonly<
   width: "m",
   height: "m",
   mass: "kg",
+  front: "m",
+  crest: "m",
+  arch: "m",
+  deck: "m",
+  base: "m",
+  spring: "m",
 };

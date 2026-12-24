@@ -32,12 +32,11 @@ export function humanHandBonesOf(
   diagnostics: IAutoMovieLoftContract.IDiagnostic[],
 ): IAutoMovieHumanHandBones.IOutput {
   if (
-    !Number.isFinite(scale) || scale <= 0 ||
-    !Number.isFinite(given.length) || !(given.length > given.palm) ||
-    !(given.palm > HUMAN_ARM_BONES_STYLION_WRIST * scale) ||
-    !Number.isFinite(given.breadth) || given.breadth <= 0 ||
-    !Number.isFinite(given.thumb) || given.thumb <= 0 ||
-    !wrist.every(Number.isFinite)
+    scale <= 0 ||
+    given.length <= given.palm ||
+    given.palm <= HUMAN_ARM_BONES_STYLION_WRIST * scale ||
+    given.breadth <= 0 ||
+    given.thumb <= 0
   )
     throw new Error(
       "A hand needs positive dimensions with hand length beyond its palm",
@@ -132,8 +131,9 @@ export function humanHandBonesOf(
     IAutoMovieHumanHandBones.Finger,
     IAutoMovieHumanHandBones.IDigit
   >;
+  const taken: readonly (number | undefined)[] = [given.index, undefined, given.ring, given.little];
   for (let index: number = 0; index < NAMES.length; index++) {
-    const length: number = external * prior.external[index]!;
+    const length: number = taken[index] ?? external * prior.external[index]!;
     const web: number = WEB[index]! * length;
     const first: number = web + prior.joints[index]![0]! * length;
     const second: number = web + prior.joints[index]![1]! * length;

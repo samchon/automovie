@@ -108,10 +108,27 @@ describe("checkArchetypeCase", (): void => {
   });
 
   it("reports a model that accepts what it must refuse", (): void => {
-    assert.equal(checkArchetypeCase({ create, refused: true }).length, 1);
+    assert.deepEqual(checkArchetypeCase({ create, refused: "Any reason." }), [
+      "the model accepts what it must refuse",
+    ]);
+  });
+
+  it("takes a refusal only for the reason the case states", (): void => {
+    const state = { nobody: 1 };
     assert.deepEqual(
-      checkArchetypeCase({ create, state: { nobody: 1 }, refused: true }),
+      checkArchetypeCase({
+        create,
+        state,
+        refused: "Invalid coordinates for nobody",
+      }),
       [],
     );
+    const found: string[] = checkArchetypeCase({
+      create,
+      state,
+      refused: "The top is higher than its legs.",
+    });
+    assert.equal(found.length, 1);
+    assert.ok(found[0]!.includes("Invalid coordinates for nobody"));
   });
 });

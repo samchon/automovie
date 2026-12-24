@@ -1,17 +1,17 @@
 import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieMeasureFeatureEdges,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FEATURE_COSINE } from "./FEATURE_COSINE";
 import type { IMeasureFeatureEdgesSide } from "./IMeasureFeatureEdgesSide";
 import type { IMeasureFeatureEdgesSidesEntry } from "./IMeasureFeatureEdgesSidesEntry";
-import { LIST_LIMIT } from "./LIST_LIMIT";
 import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
 
 const prepareClosestSegment = AutoMovieGeometrySegmentGeometryOperations.prepareClosestSegment;
+const preparePointSegmentLength = AutoMovieGeometrySegmentGeometryOperations.preparePointSegmentLength;
 const add = AutoMovieGeometryVector3.add;
 const cross = AutoMovieGeometryVector3.cross;
 const dot = AutoMovieGeometryVector3.dot;
@@ -21,9 +21,12 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function measureFeatureEdges(
   props: IAutoMovieMeasureFeatureEdges.IProps,
 ): IAutoMovieMeasureFeatureEdges.IResult {
-  const { positions, indices, reach }: IAutoMovieMeasureFeatureEdges.IProps =
+  const { positions, indices, reach, angle }: IAutoMovieMeasureFeatureEdges.IProps =
     props;
   if (reach <= 0) throw new Error("feature edge reach must be above zero");
+  if (angle <= 0 || angle >= 180)
+    throw new Error("feature edge angle must lie between 0 and 180 degrees");
+  const flat: number = AutoMovieGeometryMath.cos((angle * Math.PI) / 180);
   if (positions.length % 3 !== 0 || indices.length % 3 !== 0)
     throw new Error(
       "Feature edge positions and indices must be complete triples.",
@@ -100,7 +103,7 @@ export function measureFeatureEdges(
     ];
     const n1: IAutoMovieVector3 = normals[first]!;
     const n2: IAutoMovieVector3 = normals[second]!;
-    if (dot(n1, n2) >= FEATURE_COSINE) continue;
+    if (dot(n1, n2) >= flat) continue;
     const [p, q, r]: IAutoMovieVector3[] = corners[second]!;
     const centroid: IAutoMovieVector3 = scale(add(add(p!, q!), r!), 1 / 3);
     edges.push({
@@ -114,29 +117,41 @@ export function measureFeatureEdges(
     });
   }
 
-  // 3. Each triangle's edges within reach.
-  const segments = edges.map(({ a, b }) => ({
+  // 3. Each triangle's edges within reach that are nearest to some point of
+  // it. The distance to a segment is convex, so its largest value over a
+  // triangle is at a corner. An edge farther everywhere than another edge of
+  // its kind is at its farthest is nearest nowhere.
+  const segments = edges.map(({ a, b, convex }) => ({
     segment: prepareClosestSegment(a, b),
     end: b,
+    distance: preparePointSegmentLength(a, b),
+    convex,
   }));
   const triangles: number[][] = corners.map(
     (triangle: IAutoMovieVector3[]): number[] => {
       const distanceToTriangle: ReturnType<
         typeof prepareSegmentTriangleDistance
       > = prepareSegmentTriangleDistance(triangle);
-      return segments
-        .map(
-          (
-            { segment, end },
-            index: number,
-          ): [number, number] => [distanceToTriangle(segment, end), index],
+      let convexBound: number = reach;
+      let concaveBound: number = reach;
+      const near: [number, number][] = [];
+      segments.forEach(({ segment, end, distance, convex }, index: number): void => {
+        const least: number = distanceToTriangle(segment, end);
+        if (least > (convex ? convexBound : concaveBound)) return;
+        near.push([least, index]);
+        const most: number = Math.max(...triangle.map(distance));
+        if (convex) convexBound = Math.min(convexBound, most);
+        else concaveBound = Math.min(concaveBound, most);
+      });
+      return near
+        .filter(
+          ([least, index]: [number, number]): boolean =>
+            least <= (segments[index]!.convex ? convexBound : concaveBound),
         )
-        .filter(([distance]: [number, number]): boolean => distance <= reach)
         .sort(
           (x: [number, number], y: [number, number]): number =>
             x[0] - y[0] || x[1] - y[1],
         )
-        .slice(0, LIST_LIMIT)
         .map(([, index]: [number, number]): number => index);
     },
   );

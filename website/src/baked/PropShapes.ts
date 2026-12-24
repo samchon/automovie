@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import { SceneArchetype, SceneTrack } from "@automovie/gallery";
 import type { IPlaygroundComposition, ITake } from "@automovie/gallery";
+import { hideReplacedParts } from "../scenes/internal/scene-playback/hideReplacedParts";
 import { withSceneFractureParts } from "../scenes/internal/scene-playback/withSceneFractureParts";
 
 /**
@@ -60,7 +61,9 @@ export namespace PropShapes {
    * @param objects The placed objects.
    * @param take The recorded figures and prop track layout.
    * @param compiler Optional compiler session to reuse across props.
-   * @returns One shape per object, in order; an object whose producer is missing has no parts.
+   * @returns One shape per prop of the take, in order; water and draped cloth,
+   *   which the take draws as surfaces, have no parts.
+   * @throws {Error} When a placed object cannot be built, naming the object.
    */
   export function of(
     objects: readonly IPlaygroundComposition.IObject[],
@@ -75,11 +78,6 @@ export namespace PropShapes {
     }
     const water: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
     const fractures = new Map(take.fractures?.map((fracture) => [fracture.subject, fracture]));
-    const hiddenParts = new Map<string, string>();
-    for (const textile of take.textiles ?? []) {
-      hiddenParts.set(textile.subject, textile.part);
-      if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
-    }
     const owned: boolean = compiler === undefined;
     const session: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
     const point: THREE.Vector3 = new THREE.Vector3();
@@ -97,14 +95,15 @@ export namespace PropShapes {
           : "impact" in fracture ? fracture.impact : fracture.from;
         try {
           model = AutoMovieRenderSceneLayout.buildModel(
-            withSceneFractureParts(SceneArchetype.drawn(placed, take.figures, session), fracture),
+            withSceneFractureParts(SceneArchetype.drawn(placed, take.figures, objects, session), fracture),
           );
-        } catch {
-          return { subject, parts };
+        } catch (error: unknown) {
+          throw new Error(
+            `The prop ${subject}, made by ${placed.producer}, cannot be drawn`,
+            { cause: error },
+          );
         }
-        const hidden = hiddenParts.get(subject);
-        if (hidden !== undefined)
-          model.parts.get(hidden)?.traverse((node) => { node.visible = false; });
+        hideReplacedParts(take, subject, model.parts);
         const driven: Map<THREE.Object3D, number> = new Map();
         const shardParts = new Set(fracture?.parts.map(({ id }) => model.parts.get(id)));
         const order: readonly string[] = take.track.orders[take.figures.length + index]!;

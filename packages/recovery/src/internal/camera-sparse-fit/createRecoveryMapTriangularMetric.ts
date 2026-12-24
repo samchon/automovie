@@ -9,6 +9,7 @@ import {
 import {
   validateRecoveryMapMetricScales,
 } from "../camera-calibration/validateRecoveryMapMetricScales";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { validateRecoveryMapMetricRow } from "./validateRecoveryMapMetricRow";
 
 /**
@@ -26,20 +27,20 @@ export function createRecoveryMapTriangularMetric(
   validateRecoveryMapMetricScales(cameraScales, pointScales);
   if (camera.length !== cameraWidth || pointScales.length !== triangles.length)
     throw new Error(
-      "camera-feasible: matching owned factor and positive original scales required",
+      "camera-map: matching owned factor and positive original scales required",
     );
   for (let axis: number = 0; axis < cameraWidth; axis++) {
     const row: readonly number[] | undefined = camera[axis];
     if (row?.length !== cameraWidth)
       throw new Error(
-        "camera-feasible: matching owned factor and positive original scales required",
+        "camera-map: matching owned factor and positive original scales required",
       );
   }
   for (let point: number = 0; point < triangles.length; point++) {
     const rows: readonly (readonly number[])[] | undefined = triangles[point];
     if (rows?.length !== 3)
       throw new Error(
-        "camera-feasible: matching owned factor and positive original scales required",
+        "camera-map: matching owned factor and positive original scales required",
       );
     for (let axis: number = 0; axis < 3; axis++) {
       const row: readonly number[] | undefined = rows[axis];
@@ -49,14 +50,14 @@ export function createRecoveryMapTriangularMetric(
         row.length > cameraWidth + 4
       )
         throw new Error(
-          "camera-feasible: matching owned factor and positive original scales required",
+          "camera-map: matching owned factor and positive original scales required",
         );
     }
   }
   function divide(value: number, pivot: number): number {
     const answer: number = value / pivot;
     if (pivot === 0 || isRecoveryCameraArithmeticOverflow(answer))
-      throw new Error("camera-feasible: unresolved triangular metric action");
+      throw new RecoverySolverRefusal("nonfinite", "camera-map: unresolved triangular metric action");
     return answer;
   }
   const pointCount: number = triangles.length;
@@ -161,12 +162,12 @@ export function createRecoveryMapTriangularMetric(
     whiten: (row: IAutoMovieSimplexAtom): IAutoMovieSimplexAtom => {
       const result: IAutoMovieSimplexAtom | null = tryWhiten(row);
       if (result === null)
-        throw new Error("camera-feasible: unresolved triangular metric action");
+        throw new RecoverySolverRefusal("nonfinite", "camera-map: unresolved triangular metric action");
       return result;
     },
     unwhiten: (step: readonly number[]): number[] => {
       if (step.length !== width)
-        throw new Error("camera-feasible: metric width mismatch");
+        throw new Error("camera-map: metric width mismatch");
       const cameraStep: number[] = step.slice(0, cameraWidth);
       for (let axis: number = cameraWidth - 1; axis >= 0; axis--) {
         let value: number = cameraStep[axis]!;
@@ -195,12 +196,12 @@ export function createRecoveryMapTriangularMetric(
           physical.push(local[axis]! / pointScales[point]![axis]!);
       }
       if (physical.some(isRecoveryCameraArithmeticOverflow))
-        throw new Error("camera-feasible: nonrepresentable physical step");
+        throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable physical step");
       return physical;
     },
     toPhysicalCovector: (value: readonly number[]): number[] => {
       if (value.length !== width)
-        throw new Error("camera-feasible: metric covector width mismatch");
+        throw new Error("camera-map: metric covector width mismatch");
       const physical: number[] = new Array<number>(width).fill(0);
       for (let column: number = 0; column < cameraWidth; column++)
         for (let row: number = 0; row <= column; row++)
@@ -222,7 +223,7 @@ export function createRecoveryMapTriangularMetric(
       for (let axis: number = 0; axis < cameraWidth; axis++)
         physical[axis]! *= cameraScales[axis]!;
       if (physical.some(isRecoveryCameraArithmeticOverflow))
-        throw new Error("camera-feasible: nonrepresentable physical covector");
+        throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable physical covector");
       return physical;
     },
   };

@@ -1,4 +1,8 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshReduction,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -18,6 +22,7 @@ import type {
 
 import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
 import { prepareGarmentSection } from "../garment-wearer/prepareGarmentSection";
+import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { bounds } from "./bounds";
 import { heldOpeningBudget } from "./heldOpeningBudget";
 import { humanFinding } from "./humanFinding";
@@ -33,11 +38,12 @@ import { separated } from "./separated";
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
   layers: readonly Pick<IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
-    "id" | "at" | "clearance" | "fabric" | "stretch">[],
+    "id" | "at" | "clearance" | "fabric" | "stretch" | "fastened">[],
   cuts: readonly IAutoMovieGarmentCut[],
   centers: Readonly<Record<string, IAutoMovieVector3>>,
   vertices?: readonly number[],
   solver?: IAutoMovieGarmentSolver,
+  stance: IAutoMovieModelProducts.ILayer["stance"] = [],
 ): IAutoMovieResult<IAutoMovieModelProducts["layers"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
@@ -49,6 +55,7 @@ export function placeDressingLayers(
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
   let section: ReturnType<typeof prepareGarmentSection> | undefined;
+  let bearing: ReturnType<typeof bear> | undefined;
   for (const [index, layer] of layers.entries()) {
     const cut: IAutoMovieGarmentCut = cuts[index]!;
     const topology: IAutoMovieGarmentTopology | null = cut.topology;
@@ -58,10 +65,6 @@ export function placeDressingLayers(
     }
     if (!topology || !topology.indices.length) {
       refuse("closure", "Missing sewn triangles.");
-      continue;
-    }
-    if (cut.closures.length) {
-      refuse("unsupported", "The cut requires a verified closure placement.");
       continue;
     }
     let origin: IAutoMovieVector3;
@@ -77,10 +80,14 @@ export function placeDressingLayers(
     } else origin = layer.at;
     const initialErrors: number = errors.length;
     if (cut.holds.length) {
-      if (cut.holds.length !== 1 || cut.holds[0]!.opening !== "waist") {
+      // One origin places the garment, so it gives the level of one opening.
+      if (cut.holds.length !== 1) {
         refuse("unsupported", "Missing a registered support plane for each held opening.");
         continue;
       }
+      // The pieces stand about the centre of the held opening.
+      const { level } = cut.holds[0]!;
+      if (level !== undefined) origin = { ...origin, y: origin.y + level };
       if (!section) {
         const selected: Set<number> | undefined = vertices && new Set(vertices);
         section = prepareGarmentSection(selected
@@ -110,15 +117,20 @@ export function placeDressingLayers(
       return { x: left.x * value.x - left.z * value.z, y: value.y, z: left.z * value.x + left.x * value.z };
     }
     const drape: boolean = cut.holds.length > 0 || topology.panels.some((panel) => panel !== topology.panels[0]) ||
-      topology.seams.length > 0;
+      topology.seams.length > 0 || cut.folds.length > 0 || cut.closures.length > 0;
+    const worn = {
+      fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch,
+      ...(layer.fastened && { fastened: layer.fastened }),
+    };
     if (drape) {
       if (!solver) {
         refuse("unsupported", "The dressing service requires a sewn shell solver.");
         continue;
       }
       if (placed.length !== index) continue;
+      bearing ??= bear(wearer);
       const solved = solver.wear(cut, {
-        wearer, at: origin, fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch,
+        wearer: bearing, at: origin, ...worn, clearance: layer.clearance + WEARER_DEVIATION,
       }, left, placed.map((other, i) => ({
         positions: other.surface.mesh.positions, indices: other.surface.mesh.indices!,
         clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
@@ -223,7 +235,8 @@ export function placeDressingLayers(
       };
     }
     placed.push({
-      id: layer.id, origin: { ...origin }, cut, rest,
+      id: layer.id, origin: { ...origin }, cut, rest, stance,
+      support: worn,
       surface: {
         domain: layer.id, step: 0, bounds: box,
         mesh: {
@@ -237,4 +250,12 @@ export function placeDressingLayers(
     });
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: placed };
+}
+
+/** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */
+function bear(
+  { positions, indices, joints }: IAutoMovieModelProducts["wearer"],
+): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints"> {
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, WEARER_DEVIATION);
+  return { positions: vertices.flatMap((v) => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]), indices: faces, joints };
 }

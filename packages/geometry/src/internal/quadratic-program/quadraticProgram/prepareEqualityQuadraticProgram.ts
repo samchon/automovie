@@ -1,10 +1,4 @@
-import {
-  type IAutoMovieCreateQuadraticFactor,
-  type IAutoMovieQuadraticConicProgram,
-  type IAutoMovieQuadraticRow,
-  type IAutoMovieSolveQuadraticKernel,
-  type IAutoMovieSolveQuadraticProgram,
-} from "@automovie/interface";
+import { type IAutoMovieCreateQuadraticFactor, type IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
@@ -15,6 +9,9 @@ import { createQuadraticFactor } from "./createQuadraticFactor";
 import { createQuadraticMemory } from "./createQuadraticMemory";
 import { measureQuadraticProgramResult } from "./measureQuadraticProgramResult";
 import { solveQuadraticInterior } from "./solveQuadraticInterior";
+import type { IAutoMovieQuadraticConicProgram } from "../../../math/algebra/IAutoMovieQuadraticConicProgram";
+import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Prepare an equality-row program for repeated right-hand sides.

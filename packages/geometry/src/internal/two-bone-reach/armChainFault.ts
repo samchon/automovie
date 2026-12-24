@@ -10,7 +10,7 @@ import type {
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { cross, length, normalize } from "../vectors/vector3";
-import { PARALLEL_SINE } from "./PARALLEL_SINE";
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 import { axisText } from "./axisText";
 
 export function armChainFault(
@@ -35,7 +35,7 @@ export function armChainFault(
   // rest offset directly: both vectors are read in that one bone-local frame.
   const fore: IAutoMovieVector3 = hand.rest.translation;
   const foreLength: number = length(fore);
-  if (foreLength < 1e-6) return null;
+  if (foreLength === 0) return null;
 
   const flexion: IAutoMovieVector3 | undefined =
     skeletonJointAxes(skeleton, jointAxes)[
@@ -43,10 +43,11 @@ export function armChainFault(
     ]?.flexion;
   if (flexion === undefined) return null;
   const hingeLength: number = length(flexion);
-  if (hingeLength < 1e-6) return null;
+  if (hingeLength === 0) return null;
 
   const sine: number = length(cross(normalize(flexion), normalize(fore)));
-  if (sine >= PARALLEL_SINE) return null;
+  // A hinge merely close to parallel still bends the arm, weakly.
+  if (sine > nestedCoordinateRounding(1)) return null;
 
   return {
     side,

@@ -84,10 +84,14 @@ export namespace AutoMovieArchetypeGarmentStorage {
     | "railDiameter"
     | "lowerRailHeight";
 
-  /** Every measurement of both kinds, plus empty `mass` in kilograms. */
+  /**
+   * Every measurement of both kinds, plus empty `mass` in kilograms and the
+   * height of a hanger's arms at their joint, `shoulderStock`.
+   */
   export type Dimension =
     | ClothesHangerDimension
     | GarmentRackDimension
+    | "shoulderStock"
     | "mass";
 
   /** Units of every measurement. */
@@ -102,6 +106,8 @@ export namespace AutoMovieArchetypeGarmentStorage {
 
     /** Selects the shaped clothes hanger. */
     kind: "clothesHanger";
+    /** Height of the arms at their joint, metres; 1.7 of `stock` by default. */
+    shoulderStock?: number;
 
     /** Empty mass in kilograms. */
     mass: number;

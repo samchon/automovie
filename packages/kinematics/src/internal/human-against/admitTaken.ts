@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IStrikeLocator } from "../human-strike/IStrikeLocator";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
@@ -14,12 +15,14 @@ export function admitTaken(
   snapshot: IPerformanceSnapshot,
   reader: Reader,
   locators: readonly IStrikeLocator[],
+  visit?: IGoalContext["visit"],
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const humans = snapshot.timing.humans ?? [];
   const witnesses = new Map<IStrikeLocator, readonly [attack: Reader.IAction, grip: Reader.ICustody]>();
   for (const strike of locators) {
     if (!strike.taken) continue;
     const { row } = strike;
+    visit?.(row);
     const parry = matchingParry(strike, humans, locators);
     if (!parry || witnesses.has(parry.locator) || locators.some(({ row: other }) =>
         other !== row && other.performer === row.performer && other.action === row.action))
@@ -34,6 +37,7 @@ export function admitTaken(
     for (const [index, requirement] of (part.props.require?.held ?? []).entries()) {
       const { prop, side, takenBy } = requirement;
       if (!takenBy) continue;
+      visit?.(row);
       const parry = locators.find(({ row: other }) =>
         other.performer === takenBy.performer && other.action === takenBy.action);
       const witness = parry && witnesses.get(parry);

@@ -1,0 +1,52 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeBoat.Dimension;
+type Laws = Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>;
+
+/** Half the span between the oarlocks. */
+const HALF: IAutoMovieModelDeclaration.IArithmetic<Dimension> = scaled(
+  0.5,
+  quantity<Dimension>("beam"),
+);
+
+/**
+ * The sizes that follow the hull's own until their author states them, by kind.
+ *
+ * The run of full beam is an authored share of the length: a quarter, and a half
+ * on the fuller launch, whose crew sits along it.
+ *
+ * A sculled oar is Shaw and Tenney's rule: half the span plus 2 in inboard, and
+ * the whole oar 25/7 of that (WoodenBoat,
+ * https://www.woodenboat.com/online-exclusives/choosing-proper-length-oars). The
+ * rowing thwart is WoodenBoat's oar geometry table: its near edge 0.22 of the
+ * span ahead of the locks and its top 0.17 below them
+ * (https://www.woodenboat.com/sites/default/files/bonus-content/oar-geometry-calculation-table.pdf).
+ *
+ * On a launch two rowers share a thwart, each with one oar, so the handles end
+ * short of the middle by an authored 0.06 m each. The same ratio gives the oars'
+ * length.
+ */
+export const BOAT_LAWS: Readonly<
+  Record<AutoMovieArchetypeBoat.Kind, Readonly<Laws>>
+> = {
+  rowboat: {
+    parallel: scaled(0.25, quantity<Dimension>("length")),
+    lockAft: scaled(0.22, quantity<Dimension>("beam")),
+    lockOverSeat: scaled(0.17, quantity<Dimension>("beam")),
+    oarInboard: sum(HALF, 2 * AutoMovieArchetypeUnits.INCH),
+    oarLength: scaled(25 / 7, quantity<Dimension>("oarInboard")),
+  },
+  canoe: { parallel: scaled(0.25, quantity<Dimension>("length")) },
+  launch: {
+    parallel: scaled(0.5, quantity<Dimension>("length")),
+    oarInboard: difference(HALF, 0.06),
+    oarLength: scaled(25 / 7, quantity<Dimension>("oarInboard")),
+  },
+};

@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieEventSound,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,6 +15,9 @@ export interface ISoundOccurrenceSample {
 
   /** The shot camera's position at the occurrence. */
   listener: IAutoMovieVector3;
+
+  /** The shot camera's rotation at the occurrence. */
+  listenerRotation: IAutoMovieQuaternion;
 
   /** Distance from the listener to the centroid, in metres. */
   distanceMeters: number;
@@ -40,8 +45,17 @@ export interface ISoundOccurrenceSample {
    */
   pan: number;
 
+  /**
+   * Vector to the centroid in the camera's frame over `rmsDistanceMeters`. Its
+   * length is the share of the source that lies that way.
+   */
+  direction: IAutoMovieVector3;
+
   /** Level at the root-mean-square distance. */
   attenuation: number;
+
+  /** The sound that the event declares for itself. */
+  sound?: IAutoMovieEventSound;
 
   /** What struck what, for a contact. */
   contact?: IAutoMovieProductionSoundEvent.IContact;

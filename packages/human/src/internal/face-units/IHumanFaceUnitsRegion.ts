@@ -17,7 +17,10 @@ export interface IHumanFaceUnitsRegion {
   /** Each region vertex warped by the spline, three per vertex, metres. */
   warped: Float64Array;
 
-  /** The warped region subdivided. */
+  /** Each region vertex laid on the face, three per vertex, metres. */
+  laid: Float64Array;
+
+  /** The region laid on the face and subdivided. */
   subdivision: IHumanFaceUnitsSubdivision;
 
   /** The face's vertices bound to the subdivided region. */
@@ -28,4 +31,7 @@ export interface IHumanFaceUnitsRegion {
 
   /** The rims' vertices beside the binding. */
   rims: number[];
+
+  /** Lip of each skin vertex beside the mouth: +1 upper, -1 lower, 0 elsewhere. */
+  lipSides: Int8Array;
 }

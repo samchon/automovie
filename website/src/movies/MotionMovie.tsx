@@ -86,8 +86,7 @@ export default function MotionMovie(props: {
                       )
                 }
                 onLoad={(take: IScenePlayer): void => {
-                  clock.duration = take.duration;
-                  clock.fps = take.fps;
+                  clock.load(take);
                   clock.seek(clock.time);
                   setReady(true);
                 }}

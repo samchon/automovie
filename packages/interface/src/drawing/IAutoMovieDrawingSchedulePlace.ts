@@ -13,6 +13,9 @@ import type { IAutoMovieDrawingSpacePlace } from "./IAutoMovieDrawingSpacePlace"
  * Review state is not part of a place. A schedule is a pure reading of one
  * design revision, while whether somebody has looked at a zone is a fact about
  * a review, which belongs to the review record and joins to this by id.
+ *
+ * @todo Waits for the engine's one root of a scene. Then one place, a node
+ *   and the nodes above and beside it, replaces this union.
  */
 export type IAutoMovieDrawingSchedulePlace =
   | IAutoMovieDrawingSpacePlace

@@ -1,6 +1,5 @@
 import type {
-  AutoMovieInspectionDepthPreset,
-  AutoMovieInspectionPosePreset,
+  IAutoMovieDepthRange,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionFrameRate,
@@ -14,11 +13,15 @@ import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivit
 
 /** Inputs for drawing and encoding one subject's video. */
 export interface IAutoMovieRenderDrawnVideoProps {
-  /** The opened draw session. */
+  /**
+   * The opened draw session. One without `depth` cannot measure a shot's
+   * depth, so its depth channel keeps the range of a single picture.
+   */
   session: Pick<
     AutoMovieRenderDrawSession,
     "subject" | "frame" | "speak" | "flow"
-  >;
+  > &
+    Partial<Pick<AutoMovieRenderDrawSession, "depth">>;
   /** Encoding controls; the frame format comes from the subject. */
   spec: Omit<IAutoMovieRenderSpec, "frameFormat">;
   /** Folder for frame files. */
@@ -31,8 +34,16 @@ export interface IAutoMovieRenderDrawnVideoProps {
   write: (path: string, data: Uint8Array) => Promise<void>;
   /** Read one sound-list file whole. */
   read: (path: string) => Promise<Uint8Array>;
-  /** Run FFmpeg with the arguments and completed draw record. */
-  encode: (
+  /**
+   * Encode no sound, though the subject has some. Its dialogue still moves the
+   * mouths. A transparent layer is always silent.
+   */
+  silent?: boolean;
+  /**
+   * Run FFmpeg on the written frame files with the arguments and completed draw
+   * record. A host gives either this or `streamEncode`, which wins over it.
+   */
+  encode?: (
     args: readonly string[],
     drawn: Pick<
       IAutoMovieDrawnVideoResult,
@@ -43,6 +54,12 @@ export interface IAutoMovieRenderDrawnVideoProps {
   controls?: IAutoMovieRenderDrawnVideoProps.IControlOutput;
   /** Draw a transparent layer instead of the opaque film. */
   background?: "scene" | "transparent";
+  /**
+   * Memory for frames drawn ahead of the one being written, in bytes; 2^28 when
+   * absent. More are asked for only while they shorten the time of a frame, and
+   * the written files do not depend on it.
+   */
+  aheadBytes?: number;
   /** Observe requests and completions at the native frame and file boundaries. */
   observe?: (activity: IAutoMovieRenderDrawActivity) => void;
   /**
@@ -65,8 +82,9 @@ export namespace IAutoMovieRenderDrawnVideoProps {
   /** The guide passes drawn beside the film and where they are written. */
   export interface IControlOutput {
     /**
-     * The control passes, admitted by `AutoMovieRenderDraw.admitControlPasses`
-     * before any frame is drawn.
+     * Ids of the passes to draw beside the film, the subject's own among them,
+     * admitted by `AutoMovieRenderDraw.admitControlPasses` before any frame is
+     * drawn.
      */
     passes: readonly string[];
     /**
@@ -75,15 +93,26 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      */
     frameDir: string;
     /**
-     * The depth pass's normalization; `linear` when absent. Written to the
-     * channel's convention record.
+     * The depth pass's normalization; `linear` when absent. `linear` and
+     * `inverse` measure the nearest and the farthest visible surface over all
+     * frames of each shot before the first is drawn, so a surface at one
+     * distance keeps its grey through the shot. A stated range holds for the
+     * whole film. `relative` stretches every frame alone. Written to the
+     * channel's convention record with the ranges in metres.
      */
-    depth?: AutoMovieInspectionDepthPreset;
+    depth?: IAutoMovieDepthRange | IAutoMovieDepthRange["law"] | "relative";
     /**
-     * What the pose pass draws; `coco18` when absent. Written to the
-     * channel's convention record.
+     * The settings of the pose pass in the text of a request, which name what
+     * it draws, a landmark set of the subject's own among it; `coco18` when
+     * absent. Written to the channel's convention record.
      */
-    pose?: AutoMovieInspectionPosePreset;
+    pose?: string;
+    /**
+     * Settings of the other passes by pass id, in the text of a request, such
+     * as `{ outline: "0.01" }`; the defaults of a pass that is left out.
+     * Written to each channel's convention record.
+     */
+    settings?: Readonly<Record<string, string>>;
     /**
      * Points to follow through the film, recorded beside the channels. They
      * need at least one pass.

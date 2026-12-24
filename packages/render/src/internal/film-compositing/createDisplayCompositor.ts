@@ -25,9 +25,9 @@ import { admitDisplayCompositorSize } from "./admitDisplayCompositorSize";
  * The two sources mix as associated colour, colour times alpha, with alpha at
  * the same weight, and return to straight colour, as `mixStraightAlpha` does
  * on bytes: a transparent source's black then darkens no half-covered edge,
- * and two opaque sources mix exactly as straight colour. A fade mixes toward
- * opaque black, or with `transparent` toward a fully transparent pixel, so
- * only alpha falls.
+ * and two opaque sources mix exactly as straight colour. The second source may
+ * be a plain colour in display bytes; toward a fully transparent one only alpha
+ * falls.
  */
 export function createDisplayCompositor(
   width: number,
@@ -44,8 +44,8 @@ export function createDisplayCompositor(
       outgoing: { value: sources[0] },
       incoming: { value: sources[1] },
       alpha: { value: 0 },
-      fade: { value: false },
-      fadeTransparent: { value: false },
+      plain: { value: false },
+      plainBytes: { value: new THREE.Vector4() },
       copyBacking: { value: false },
       sourcePremultiplied: { value: false },
       outputPremultiplied: { value: false },
@@ -57,7 +57,7 @@ export function createDisplayCompositor(
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `precision highp float;
         uniform highp sampler2D outgoing; uniform highp sampler2D incoming;
-        uniform float alpha; uniform bool fade; uniform bool fadeTransparent;
+        uniform float alpha; uniform bool plain; uniform vec4 plainBytes;
         uniform bool copyBacking;
         uniform bool sourcePremultiplied; uniform bool outputPremultiplied;
         uniform bool outputSRGB;
@@ -71,7 +71,7 @@ export function createDisplayCompositor(
           vec4 first = texture2D(outgoing, vUv);
           if (copyBacking) { gl_FragColor = first; return; }
           first = straight(first);
-          vec4 second = fade ? vec4(0.0, 0.0, 0.0, fadeTransparent ? 0.0 : 255.0) : straight(texture2D(incoming, vUv));
+          vec4 second = plain ? plainBytes : straight(texture2D(incoming, vUv));
           // Mix associated colour and alpha at one weight, then return to
           // straight colour; for two opaque bytes this is the straight mix.
           vec4 mixed = mix(vec4(first.rgb * first.a / 255.0, first.a), vec4(second.rgb * second.a / 255.0, second.a), alpha);

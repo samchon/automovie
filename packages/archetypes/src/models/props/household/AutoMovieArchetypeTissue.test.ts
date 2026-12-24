@@ -22,13 +22,16 @@ describe("AutoMovieArchetypeTissue", (): void => {
     }
   });
 
-  test("keeps a read sheet size: 198 to 210 mm by 203 to 213 mm", (): void => {
-    for (let seed: number = 0; seed < 10; seed++) {
-      const tissue = prepareStationery(AutoMovieArchetypeTissue.create({ location: { file: "src/models/props/household/AutoMovieArchetypeTissue.test.ts", line: 27, column: 40 }, ...CARE_INPUTS.tissue }, seed));
-      const width: number = archetypeExtent(tissue.reader, "x").size;
-      const length: number = archetypeExtent(tissue.reader, "z").size;
-      assert.ok(width >= 0.203 - 1e-12 && width <= 0.213 + 1e-12, `width ${width}`);
-      assert.ok(length >= 0.198 - 1e-12 && length <= 0.21 + 1e-12, `length ${length}`);
+  test("takes every stated sheet size and weight", (): void => {
+    for (const [length, width, thickness, mass] of [
+      [0.198, 0.203, 0.0001, 0.0012],
+      [0.21, 0.213, 0.0005, 0.0016],
+      [0.4, 0.38, 0.001, 0.006],
+    ] as const) {
+      const tissue = prepareStationery(AutoMovieArchetypeTissue.create({ location: { file: "src/models/props/household/AutoMovieArchetypeTissue.test.ts", line: 32, column: 40 }, length, width, thickness, mass }));
+      for (const [axis, size] of [["x", width], ["y", thickness], ["z", length]] as const)
+        assert.ok(Math.abs(archetypeExtent(tissue.reader, axis).size - size) <= 1e-12, `${axis} ${size}`);
+      assert.equal(tissue.model.properties?.mass, mass);
     }
   });
 });

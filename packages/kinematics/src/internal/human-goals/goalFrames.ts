@@ -116,6 +116,17 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         if (row.performer === id) sites.add(handSite(part.props.side, "grip"));
         if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
       }
+      if (part.type === "reachPoint") {
+        visit(part.props.target, row.performer);
+        if (row.performer === id) {
+          sites.add(handSite(part.props.side, "indexTip"));
+          sites.add(handSite(part.props.side, "palm"));
+        }
+      }
+      if (part.type === "traceSwipe") {
+        visit(part.props.screen, row.performer);
+        if (row.performer === id) sites.add(handSite(part.props.side, "indexPad"));
+      }
       if (part.type === "reachFace" && row.performer === id) {
         sites.add(part.props.region);
         sites.add(handSite(part.props.side, part.props.surface));
@@ -139,11 +150,10 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         visit(goal.target, row.performer);
         if (windup?.target) visit(windup.target, row.performer);
         if (bend?.type === "pole") visit(bend.target, row.performer);
-        if (row.performer === id) {
-          const side = limb?.startsWith("left") ? "left" : "right";
+        if (row.performer === id && limb) {
+          const side = limb.startsWith("left") ? "left" : "right";
           const { effector } = goal;
-          if (!effector) sites.add(limb
-            ? (limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right") : "forehead");
+          if (!effector) sites.add((limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right"));
           else if (effector.type === "held") sites.add(handSite(side, "grip"));
           else {
             const site = effectorSite(effector, side);
@@ -194,9 +204,13 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         }
       }
       if (part.type === "meetingLink") {
-        for (const { effector, on } of part.props.holds) {
-          if (row.performer === id && effector.type === "hand")
+        for (const { effector, kind, on, at } of part.props.holds) {
+          if (row.performer === id && effector.type === "hand") {
             sites.add(handSite(effector.side, effector.surface));
+            // Closing fingers hold with the palm, whatever surface the effector names.
+            if (kind === "grip") sites.add(handSite(effector.side));
+          }
+          if (at) visit(at, row.performer);
           if (row.performer === id && effector.type === "forearm") {
             sites.add(effector.side === "left" ? "forearmLeft" : "forearmRight");
             sites.add(effector.side === "left" ? "wristLeft" : "wristRight");

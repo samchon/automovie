@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
-/** The `kind: "slider"` variant of `Mechanism`. */
+/**
+ * The `kind: "slider"` variant of `Mechanism`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanOperateMechanismSlider {
   /** A drawer or slider moved along its axis. */
   kind: "slider";

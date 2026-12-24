@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieQuadraticRow, IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
+import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import { solveQuadraticProgram } from "./solveQuadraticProgram";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * The feasible-direction subproblem of a curved boundary x^2 - y < 0 at the

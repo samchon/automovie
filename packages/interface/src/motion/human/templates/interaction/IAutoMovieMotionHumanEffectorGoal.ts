@@ -11,6 +11,9 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
  * take the defaults keys `contact.point`, `contact.turn` and `reach.margin`;
  * an absent delay is the performer's draw of the generic reaction range
  * (`AutoMovieMotionHumanVariation.reaction`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export type IAutoMovieMotionHumanEffectorGoal =
   IAutoMovieMotionGoal<IAutoMovieMotionHumanEffector>;

@@ -3,7 +3,8 @@
  *
  * These bound the foreground, hair and footwear included; they are not the
  * vertex or the standing surface until a person confirms them. A side whose
- * foreground reaches the photo's edge is unobserved and null.
+ * foreground reaches the edge of the part the detector read is unobserved and
+ * null.
  */
 export interface IPhotoSilhouetteExtent {
   /** Highest edge row, or null when the foreground reaches the top. */

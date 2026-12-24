@@ -64,8 +64,17 @@ export function createRecoveryCameraChart(
     [view.width - 1, view.height - 1],
   ];
   const rays: [number, number, number][] = [];
-  const tolerance: number =
-    256 * Number.EPSILON * Math.max(1, view.width, view.height);
+  /**
+   * What rounding can add to one coordinate of `K (K^-1 p)`. Each of the two
+   * products sums three terms, which bounds the error by `6 eps |K| |K^-1| |p|`.
+   */
+  function boundRounding(point: readonly number[], axis: number): number {
+    let sum: number = 0;
+    for (let k: number = 0; k < 3; k++)
+      for (let j: number = 0; j < 3; j++)
+        sum += Math.abs(matrix[3 * axis + k]! * inverse[3 * k + j]! * [...point, 1][j]!);
+    return 6 * Number.EPSILON * sum;
+  }
   for (const point of coordinates) {
     const ray: [number, number, number] = AutoMovieGeometryMatrix3.apply(inverse, [
       ...point,
@@ -79,8 +88,11 @@ export function createRecoveryCameraChart(
     if (
       back.some((v: number): boolean => Math.abs(v) === Infinity) ||
       ray.some((v: number): boolean => Math.abs(v) === Infinity) ||
-      Math.abs(back[0] - point[0]) > tolerance ||
-      Math.abs(back[1] - point[1]) > tolerance ||
+      // A pixel keeps its identity while the rounding stays within half a pixel.
+      [0, 1].some((axis: number): boolean => {
+        const bound: number = boundRounding(point, axis);
+        return bound >= 0.5 || Math.abs(back[axis]! - point[axis]!) > bound;
+      }) ||
       back[2] !== 1
     )
       return refuse(

@@ -117,7 +117,7 @@ export function simulateRigidScene(
       return refuse("target", "targets[" + i + "]", "Each target must be finite with a unit rotation.", i / rate, id);
   }
   if (body.rootStiffness < 0 || body.rootDamping < 0 || body.maximumRootForce < 0 ||
-      material.friction < 0 || material.friction > 1)
+      material.friction < 0)
     return refuse("body", "bodies", "Tracking and friction parameters are outside their ranges.");
   if (body.balance || body.supportTracking || body.rootTorque || body.releaseOnContact ||
       body.targets.some((target) => target.bindings?.length || target.pointBounds?.length ||

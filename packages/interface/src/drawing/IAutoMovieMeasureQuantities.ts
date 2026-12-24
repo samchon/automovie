@@ -15,18 +15,21 @@ export namespace IAutoMovieMeasureQuantities {
    * openings by kind and model occurrences by model. Nothing is looked up,
    * defaulted or carried over from a previous revision.
    *
-   * Every subject in {@link AutoMovieCoreQuantitySubjects} gets one finding, so an
+   * Every {@link AutoMovieQuantitySubject} gets one finding, so an
    * absent quantity is a stated zero rather than a missing row. A finding names
-   * its largest owners up to the bound, counts and sums the rest, and says
+   * its largest owners up to `maxContributors`, counts and sums the rest, and says
    * whether its total is exact; the space-volume total is approximate because
    * overlapping cells are summed. What cannot be measured is a gap. The digest
    * is SHA-256 over the canonical JSON of every other field.
+   *
+   * @todo Waits for the engine's one root of a scene. Then it takes the
+   *   place of the built environment here.
    */
   export interface IProps {
     /** Design the quantities are measured from. */
     environment: IAutoMovieBuiltEnvironment;
 
-    /** Named-owner bound; defaults to the exported maximum. */
+    /** How many owners a finding names; absent names every one. */
     maxContributors?: number;
   }
 }

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMedium } from "@automovie/interface";
+import type { IAutoMovieLight, IAutoMovieMedium } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import { buildMediumShader } from "./buildMediumShader";
 import type { IMediumLight } from "./IMediumLight";
@@ -10,26 +12,21 @@ import type { IMediumLightShadow } from "./IMediumLightShadow";
 
 const medium: IAutoMovieMedium = { scattering: 0.1, absorption: 0.2, anisotropy: 0 };
 
-function light(kind: IMediumLight["kind"], shadow: IMediumLightShadow["kind"] | null): IMediumLight {
+function light(type: IAutoMovieLight["type"], shadow: IMediumLightShadow["kind"] | null = null): IMediumLight {
+  const kind: ILightKind = LIGHT_KINDS[type];
   return {
     kind,
-    color: new THREE.Vector3(1, 1, 1),
-    position: new THREE.Vector3(),
-    direction: new THREE.Vector3(0, 0, -1),
-    range: 0,
-    cone: -1,
-    across: new THREE.Vector3(),
-    up: new THREE.Vector3(),
+    values: { uColor: new THREE.Vector3(1, 1, 1), ...kind.medium.values(kind.create()) },
     shadow:
       shadow === null
         ? null
-        : { kind: shadow, map: new THREE.Texture(), matrix: new THREE.Matrix4(), bias: 0, near: 0.1, far: 10 },
+        : { kind: shadow, map: new THREE.Texture(), views: shadow === "point" || shadow === "cube" ? [] : [{ matrix: new THREE.Matrix4(), tile: new THREE.Vector4(0, 0, 1, 1) }], bias: 0, near: 0.1, far: 10 },
   };
 }
 
 function declared(shader: string): Map<string, string> {
   const names: Map<string, string> = new Map();
-  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (\w+) (\w+);$/gmu)) names.set(name, type);
+  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (\w+) (\w+)(?:\[\d+\])?;$/gmu)) names.set(name, type);
   return names;
 }
 
@@ -48,6 +45,7 @@ describe("buildMediumShader", (): void => {
       light("spot", "vsm"),
       light("spot", "basic"),
       light("point", "point"),
+      light("point", "cube"),
       light("point", null),
       light("area", null),
     ];
@@ -62,26 +60,34 @@ describe("buildMediumShader", (): void => {
       light("spot", "vsm"),
       light("spot", "basic"),
       light("point", "point"),
+      light("point", "cube"),
     ]);
     const types: Map<string, string> = declared(shader);
     assert.equal(types.get("uShadow0"), "sampler2DShadow");
     assert.equal(types.get("uShadow1"), "sampler2D");
     assert.equal(types.get("uShadow2"), "sampler2D");
     assert.equal(types.get("uShadow3"), "samplerCubeShadow");
-    assert.match(shader, /float flatShadow0\(vec3 x\)/u);
-    assert.match(shader, /float pointShadow3\(vec3 x\)/u);
+    assert.equal(types.get("uShadow4"), "samplerCube");
+    assert.match(shader, /float shadow0\(vec3 x\)/u);
+    assert.match(shader, /float shadow3\(vec3 x\)/u);
   });
 
   test("unrolls one term per light, with a cone test only for a spot and a shadow call only for a shadowed light", (): void => {
     const shader: string = buildMediumShader([light("spot", null), light("point", "point"), light("directional", null)]);
-    const terms: string[] = shader.split("\n").filter((line: string): boolean => line.includes("light += visible"));
+    const terms: string[] = shader.split(/^vec3 scatter\d\(/mu).slice(1);
     assert.equal(terms.length, 3);
+    assert.equal(shader.match(/inscatter \+= scatter\d\(/gu)?.length, 3);
     const [spot = "", point = "", sun = ""] = terms;
     assert.match(spot, /uCone0/u);
     assert.doesNotMatch(point, /uCone1/u);
+    assert.equal(shader.split("float window(").length, 2);
+    assert.doesNotMatch(shader, /float panel\(/u);
     assert.match(spot, /float visible = 1\.0;/u);
-    assert.match(point, /float visible = pointShadow1\(x\);/u);
+    assert.match(point, /float visible = shadow1\(x\);/u);
     assert.match(sun, /vec3 toward = -uDirection2;/u);
+    // A shadow's edge can hide between few samples.
+    assert.match(spot, /int count = 4;/u);
+    assert.match(point, /int count = 64;/u);
   });
 
   test("never indexes a sampler array, which GLSL ES 3.00 allows only with constant expressions", (): void => {

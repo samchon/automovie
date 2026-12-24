@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieActionEvent,
+
   IAutoMovieBuildup,
   IAutoMovieCaptureInstant,
   IAutoMovieClassifyPlaybackBoundary,
@@ -18,6 +18,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderPickDescriber } from "../scene/inspection/IAutoMovieRenderPickDescriber";
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderDrawView } from "./IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotionTrailSource";
 
@@ -32,8 +34,8 @@ import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotion
  * resolves to. A production's film and a motion case both fit it; nothing in it
  * names what kind of subject it is.
  *
- * Every reader, `marks`, `views`, `optics`, `shading`, `inspectPlaced` and
- * `beforeDraw`, describes the subject as last placed, by `seek` or `seekShot`,
+ * Every reader, `marks`, `views`, `optics`, `shading`, `inspectPlaced`,
+ * `placedSteps` and `beforeDraw`, describes the subject as last placed, by `seek` or `seekShot`,
  * and is asked right after that placement; its `seconds` is the output second
  * drawn. After `seekShot` it describes the placed shot at its own shot-local
  * time, so a transition's outgoing tail takes its own exposure, white balance,
@@ -50,8 +52,14 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /** The scene drawn, owned by the subject until `dispose`. */
   scene: THREE.Scene;
 
-  /** Delivery camera used by `film`; other views borrow its field of view and clips. */
-  camera: THREE.PerspectiveCamera;
+  /**
+   * Delivery camera used by `film`; other views borrow its clips and its field
+   * of view, or its height in metres when it is parallel.
+   *
+   * A picture gives a perspective or orthographic camera its aspect. A camera
+   * of another kind keeps its projection, whatever the picture's shape.
+   */
+  camera: THREE.Camera;
 
   /** Running time in seconds. */
   durationSeconds: number;
@@ -94,8 +102,11 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /** Named times included in captions and capture records. */
   instants?: readonly IAutoMovieCaptureInstant[];
 
-  /** Supply the performers' action events, which the inspector's time slider offers. */
-  actionEvents?: readonly IAutoMovieActionEvent[];
+  /**
+   * Supply the subject's events of any kind on its clock, in any order. The
+   * inspector marks each on its time slider.
+   */
+  events?: readonly IAutoMovieRenderDrawScene.IEvent[];
 
   /**
    * Supply one record per played source event occurrence.
@@ -125,6 +136,22 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    */
   references?: Readonly<Record<string, THREE.Texture>>;
 
+  /**
+   * Passes of the subject's own beside the built-in ones, such as a picture of
+   * each part's speed.
+   *
+   * A request, the inspector and a capture name one as they name `depth`, with
+   * the settings it declares.
+   */
+  passes?: readonly IAutoMovieRenderPass[];
+
+  /**
+   * What the owners of the subject's objects tell of a picked point beside its
+   * node, copy, bone and material, such as the wheel of a car or the panel of a
+   * coat. The inspector and a capture's record carry it with the hit.
+   */
+  pickDescribers?: readonly IAutoMovieRenderPickDescriber[];
+
   /** Supply marks for the last placed second. */
   marks?: (seconds: number) => readonly IAutoMovieMark[];
 
@@ -132,7 +159,8 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * Bind the mark reader to requested kinds.
    *
    * Declared kinds may be skipped when unselected. Keep undeclared kinds for
-   * colour admission. Use `marks` for full subject discovery.
+   * colour admission. A subject's description is read before anything is placed,
+   * so it asks for the undeclared kinds only.
    */
   prepareMarks?: (
     asks: (kind: string) => boolean,
@@ -140,11 +168,19 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   ) => NonNullable<IAutoMovieRenderDrawScene["marks"]>;
 
   /**
-   * Read source observations after a trail seek.
+   * What the owners of the subject's motions, checks and declarations read of
+   * its objects along a trail.
    *
-   * Read once per object and second. With no trail paths, skip these reads.
+   * Read once per object and second. With no trail paths, skip these reads. A
+   * line to draw beside the trail, such as an authored route, is a mark.
    */
-  inspectMotionTrail?: IAutoMovieRenderMotionTrailSource;
+  motionTrails?: IAutoMovieRenderMotionTrailSource;
+
+  /**
+   * Values an inspector shows beside the picture, such as the pressure in a
+   * boiler. The page that mounts the subject supplies the panel that reads each.
+   */
+  reports?: readonly IAutoMovieRenderDrawScene.IReport[];
 
   /** Split trails at shot-local breaks in the subject's sequence. */
   trailDiscontinuities?: IAutoMovieClassifyPlaybackBoundary.IProps["discontinuities"];
@@ -177,10 +213,19 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   ) => IAutoMovieInspectionDiagnostics;
 
   /**
+   * Run any number of further steps on the settled scene, in this order.
+   *
+   * The host runs them between `inspectPlaced` and `beforeDraw`, observations
+   * before drawing work, and lifts an inspection that would disturb one. A gear
+   * train can measure its gaps in one step and a mirror draw itself in another.
+   */
+  placedSteps?: readonly IAutoMovieRenderDrawScene.IPlacedStep<TRenderer>[];
+
+  /**
    * Run host-renderer work after placing each frame, layer or sub-frame sample.
    *
-   * Run against original materials before applying the pass. Restore the host's
-   * render target before returning.
+   * Run against original materials before applying the pass. The host puts its
+   * own render target, viewport and scissor back afterwards.
    */
   beforeDraw?: (renderer: TRenderer, seconds: number) => void;
 
@@ -222,6 +267,108 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
 /** Types shared by the draw and review hosts of a placed subject. */
 export namespace IAutoMovieRenderDrawScene {
+  /** An instant of the subject worth going to, whatever happens at it. */
+  export interface IEvent {
+    /** The event's id as its declaration gives it. */
+    readonly id: string;
+
+    /** Seconds on the subject's own clock. */
+    readonly seconds: number;
+
+    /** Where the event is declared, such as `<entry id>/<shot id>` in a film. */
+    readonly source?: string;
+
+    /** What a reader sees: the declaration's label, or its id without one. */
+    readonly label: string;
+  }
+
+  /** One piece of work on the scene as placed, before an inspection changes it. */
+  export type IPlacedStep<TRenderer = THREE.WebGLRenderer> =
+    | IObserveStep
+    | IPrepareStep<TRenderer>;
+
+  /** What every step on a placed scene states. */
+  export interface IPlacedStepIdentity {
+    /** The step's name, which no other step of the subject has. */
+    readonly id: string;
+
+    /**
+     * Effects of an inspection that would make the step read something else
+     * than the placed scene, as bits of `AutoMovieRenderInspectionEffect`. Its
+     * `SURFACES` suit a measurement and its `APPEARANCE` a picture.
+     */
+    readonly disturbedBy: number;
+  }
+
+  /** A step that reads the placed scene and reports what it found. */
+  export interface IObserveStep extends IPlacedStepIdentity {
+    /** Discriminates an observation. */
+    readonly phase: "observe";
+
+    /**
+     * Read the sample and return its findings and coverage, or undefined for
+     * nothing to report. Leave the scene as it was.
+     */
+    readonly run: (
+      sample: IPlacedSample,
+    ) => IAutoMovieInspectionDiagnostics | undefined;
+  }
+
+  /** A step that draws into targets of its own, such as a mirror or a screen. */
+  export interface IPrepareStep<TRenderer = THREE.WebGLRenderer>
+    extends IPlacedStepIdentity {
+    /** Discriminates drawing work. */
+    readonly phase: "prepare";
+
+    /**
+     * Draw with the host's renderer at the output second. The host puts the
+     * render target, viewport and scissor back. A host without a renderer
+     * leaves the step out and says so.
+     */
+    readonly run: (renderer: TRenderer, seconds: number) => void;
+  }
+
+  /**
+   * The part of a renderer that is put back after a `prepare` step. A double
+   * without viewports has only its target put back.
+   */
+  export interface IStepRenderer
+    extends Partial<
+      Pick<
+        THREE.WebGLRenderer,
+        | "getActiveCubeFace"
+        | "getActiveMipmapLevel"
+        | "getViewport"
+        | "setViewport"
+        | "getScissor"
+        | "setScissor"
+        | "getScissorTest"
+        | "setScissorTest"
+      >
+    > {
+    /** The target drawn into now; null is the canvas. */
+    getRenderTarget(): THREE.WebGLRenderTarget | null;
+
+    /** Draw into a target, or the canvas when null. */
+    setRenderTarget(
+      target: THREE.WebGLRenderTarget | null,
+      face?: number,
+      level?: number,
+    ): void;
+  }
+
+  /** One value of the subject for every picture. */
+  export interface IReport {
+    /** Names the value among the subject's own, such as `boiler.pressure`. */
+    readonly id: string;
+
+    /**
+     * The value at the second last placed, or undefined when there is none. The
+     * output second is given, as to the scene's other readers.
+     */
+    readonly read: (seconds: number) => unknown;
+  }
+
   /**
    * The same settled delivery scene for any host, before the view or overlays
    * select what the audience sees.
@@ -237,7 +384,7 @@ export namespace IAutoMovieRenderDrawScene {
     readonly scene: THREE.Scene;
 
     /** The delivery camera and its projection at the subject's raster. */
-    readonly camera: THREE.PerspectiveCamera;
+    readonly camera: THREE.Camera;
 
     /** Delivery raster width in pixels before supersampling. */
     readonly width: number;
@@ -269,6 +416,6 @@ export namespace IAutoMovieRenderDrawScene {
     readonly renderer: THREE.WebGLRenderer;
 
     /** Native samples along each side of an output pixel. */
-    readonly factor: 1 | 2;
+    readonly factor: number;
   };
 }

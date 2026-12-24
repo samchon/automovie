@@ -1,22 +1,31 @@
 import type { IFaceModel } from "./IFaceModel";
 import type { IProjection } from "./IProjection";
 
-/** Estimate a length in the same units as its projected chord. */
+/**
+ * Estimate each corrected chord in the same unit as its projection.
+ *
+ * A field stays `null` when the model abstains or a chord it reads was not
+ * measured.
+ */
 export function correctFaceSpans(
   model: IFaceModel,
   projection: IProjection,
-): (number | null)[] {
-  const row = projection.inputs.map(
-    (value, j) => (value - model.mean[j]) / model.scale[j],
-  );
-  return model.weights.map((weights, i) => {
-    if (!model.enabled[i]) return null;
-    const missing = weights.reduce((sum, w, j) => sum + w * row[j], model.intercept[i]);
+): Record<string, number | null> {
+  const row: number[] = model.inputs.map((name: string, j: number): number =>
+    ((projection.spans[name] ?? NaN) / projection.unit - model.mean[j]!) / model.scale[j]!);
+  return Object.fromEntries(model.weights.map((weights: readonly number[], i: number): [string, number | null] => {
+    const axis: string = model.axes[i]!;
+    if (!model.enabled[i]) return [axis, null];
+    const missing: number = weights.reduce(
+      (sum: number, w: number, j: number): number => sum + w * row[j]!,
+      model.intercept[i]!,
+    );
     // The lost fraction 1 - projected/spatial is in [0,1). Do not
     // extrapolate beyond the largest loss seen on the training meshes.
-    if (missing < 0 || missing > model.maximum[i]) return null;
-    const value = projection.spans[i] / (1 - missing);
-    // Detects arithmetic overflow when dividing by the remaining visible fraction.
-    return value < Infinity ? value : null;
-  });
+    if (missing < 0 || missing > model.maximum[i]!) return [axis, null];
+    const value: number = (projection.spans[axis] ?? NaN) / (1 - missing);
+    // Detects arithmetic overflow when dividing by the remaining visible
+    // fraction, and a chord nobody measured.
+    return [axis, value < Infinity ? value : null];
+  }));
 }

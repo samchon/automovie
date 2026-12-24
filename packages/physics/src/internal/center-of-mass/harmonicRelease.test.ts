@@ -52,6 +52,10 @@ test("exact nonlinear pendulum matches energy conservation and elliptic quarter-
   assert.ok(nclose(sixty.release, ellipticSeries(0.25), 1e-12));
   assert.ok(nclose(sixty.distance, g, 1e-12));
 
+  // The time of a fall is the root of its height, so the greatest height still has one.
+  const far = AutoMoviePhysicsBalance.harmonicRelease(0, g, Number.MAX_VALUE);
+  assert.ok(nclose(far.air / (Math.SQRT2 * Math.sqrt(Number.MAX_VALUE / g)), 1, 1e-15));
+
   assert.throws(() => AutoMoviePhysicsBalance.harmonicRelease(1, 0, 1), RangeError);
   assert.throws(() => AutoMoviePhysicsBalance.harmonicRelease(1, -0.5, 1), RangeError);
   assert.throws(() => AutoMoviePhysicsBalance.harmonicRelease(1, 1, -1), RangeError);

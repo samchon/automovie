@@ -15,7 +15,7 @@ const input: IAutoMovieMeasureRenderInventory.IProps = {
     entries: [], unaddressed: [], digest: "empty",
   },
   settings: {
-    width: 1280, height: 720, pixelRatio: 2, shadows: true, shadowType: "pcf", toneMapping: "none", exposure: 1,
+    width: 1280, height: 720, pixelRatio: 2, shadowType: "pcf", toneMapping: "none", exposure: 1,
   },
 };
 
@@ -29,6 +29,51 @@ test("measures one full-resolution linear film pass and distinguishes an unknown
   assert.equal(unsized.value.totals.textureBytes, null);
   assert.equal(unsized.value.totals.textures, null);
   assert.deepEqual(unsized.value.gaps.map((gap) => gap.metric), ["textures", "textureBytes"]);
+});
+
+test("leaves a total open when one drawable does not state its cost", (): void => {
+  const cost = { triangles: 900, vertices: 1200, drawCalls: 1, instanceSlots: 300, geometryBytes: 48_000 };
+  const totals = (cost_: typeof cost | null) => {
+    const measured = measureRenderInventory({ ...input, subject: { ...input.subject, drawables: [
+      { id: "hair:mane", kind: "hair", label: null, owner: null, nodes: ["mane"], materials: [], cost: cost_ },
+    ] } });
+    assert.ok(measured.success);
+    const { triangles, vertices, drawCalls, instanceSlots, geometryBytes, nodes } = measured.value.totals;
+    return [triangles, vertices, drawCalls, instanceSlots, geometryBytes, nodes];
+  };
+  // The film pass adds two triangles and one draw.
+  assert.deepEqual(totals(cost), [902, 1200, 2, 300, 48_000, 1]);
+  assert.deepEqual(totals(null), [null, null, null, null, null, 1]);
+});
+
+test("counts the mesh that a flame draws", (): void => {
+  const measured = measureRenderInventory({ ...input, subject: { ...input.subject, flames: [
+    { id: "coal", node: "brazier", emitter: "bed", seed: 1, size: { kind: "ember", radius: 0.01 } },
+  ] } });
+  assert.ok(measured.success);
+  const { triangles, vertices, drawCalls } = measured.value.totals;
+  // A disc of 32 corners, beside the film pass.
+  assert.deepEqual([triangles, vertices, drawCalls], [34, 33, 2]);
+});
+
+test("refuses a filter only when the stated backend cannot draw it", (): void => {
+  const scene = {
+    ...input.subject.scene,
+    lights: [{
+      id: "lamp", type: "point" as const, color: { r: 1, g: 1, b: 1, a: null, hex: null }, intensity: 1, range: 0, castShadow: true,
+      transform: {
+        translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+      },
+    }],
+  };
+  const lit = { ...input, settings: { ...input.settings!, shadowType: "vsm" as const }, subject: { ...input.subject, scene } };
+  const paths = (point: readonly ("pcf" | "vsm")[]): string[] => {
+    const measured = measureRenderInventory({ ...lit, capabilities: { shadowFilters: { point } } });
+    return measured.success ? [] : measured.errors.map((error) => error.path);
+  };
+  assert.ok(measureRenderInventory(lit).success);
+  assert.deepEqual(paths(["pcf", "vsm"]), []);
+  assert.deepEqual(paths(["pcf"]), ["$input.lights[0].castShadow"]);
 });
 
 test("reports all absent model references alongside invalid sizing and keeps the next request independent", (): void => {

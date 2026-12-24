@@ -1,0 +1,116 @@
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import { solveMoments } from "../internal/moment-times/solveMoments";
+
+/** Give every moment its second. */
+export namespace AutoMovieKinematicsMomentTimes {
+  /** What is asked. */
+  export interface IProps {
+    /** The moments. Number 0 is the begin and stands at 0 seconds. */
+    readonly moments: readonly IAutoMovieResolvedMoment[];
+
+    /**
+     * Every bound between them: those of the author and those that the needed
+     * times of paths and the limits of the rigs add.
+     */
+    readonly durations: readonly IAutoMovieResolvedDuration[];
+
+    /** Seconds within which two times are one. */
+    readonly tolerance: number;
+
+    /**
+     * Every event. One that is still open is handed over as one that never comes,
+     * because the plan up to it is the same.
+     */
+    readonly events: readonly IEvent[];
+
+    /**
+     * Wanted seconds that the poses decide: those of a distance, and those in which
+     * a stated speed comes about when nothing else is wanted. A distance without an
+     * entry counts as that of its measured case.
+     */
+    readonly wanted: readonly IWanted[];
+
+    /** Statements that a moment calls off, so that they press on nothing after it. */
+    readonly cuts: readonly ICut[];
+  }
+
+  /** One statement that may be called off. */
+  export interface ICut {
+    /** Number of the moment that calls it off. */
+    readonly moment: number;
+
+    /** Number of its first moment. */
+    readonly from: number;
+
+    /** Number of its last moment. */
+    readonly to: number;
+  }
+
+  /** The seconds that are wanted for one duration. */
+  export interface IWanted {
+    /** Number of the duration. */
+    readonly duration: number;
+
+    /** Seconds. */
+    readonly seconds: number;
+  }
+
+  /** The answer of one event. */
+  export interface IEvent {
+    /** Number of the moment. */
+    readonly moment: number;
+
+    /** The second at which it happened, or `null` when it never comes. */
+    readonly second: number | null;
+  }
+
+  /** The seconds that were found. */
+  export interface ITimes {
+    /** The second of each moment. Not a number for one that never comes. */
+    readonly seconds: Float64Array;
+
+    /** Preferred durations that gave way, and those that an event left no time for. */
+    readonly missed: readonly IAutoMovieResolvedSchedule.IMiss[];
+
+    /**
+     * Numbers of durations that a limit of a body alone decides, because nobody wanted
+     * any. The movement is then the hardest effort, which is worth a warning.
+     */
+    readonly hurried: Int32Array;
+  }
+
+  /**
+   * Find seconds that meet every bound and come nearest to every preference.
+   *
+   * Bounds never give way. They come first, then what is preferred, and then what only
+   * a limit bounds becomes as short as it may. A later one never costs an earlier one
+   * anything. Among the times that the bounds allow, the greatest change of a preferred
+   * duration in proportion to it is least, then the next greatest, and so on. So one
+   * set of times is the answer, whatever the order of the lists.
+   *
+   * An event and a moment that calls something off change nothing before them: every
+   * earlier second stays as it was planned without them, and the rest is planned
+   * again. A moment that is counted back from an event cannot come before it. It comes
+   * with the event, and its duration is listed as missed.
+   *
+   * Bounds that contradict each other are refused as `conflict`. The finding
+   * names every statement and limit of one ring and the seconds that are missing
+   * in it. Each bound is met within the tolerance, so a ring that misses less is no
+   * contradiction. A moment that waits for one that never comes never comes either.
+   * What it would have ended lasts to the end of the staging.
+   *
+   * What the poses decide is read once for each call, so the caller asks again when
+   * it has changed.
+   *
+   * The cost grows with the moments times the durations.
+   */
+  export function solve(props: IProps): IAutoMovieStagingResult<ITimes> {
+    return solveMoments(props);
+  }
+}

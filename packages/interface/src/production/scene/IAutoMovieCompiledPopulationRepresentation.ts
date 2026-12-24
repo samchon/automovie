@@ -15,14 +15,10 @@ export namespace IAutoMovieCompiledPopulationRepresentation {
    * drawn the same way: through the tiers the population design declares, or
    * through one `near` tier of the base model group when it declares none, each
    * bound to its model group digest and runtime model id. The member radius is
-   * the largest radius over those tiers, where a tier whose group has no known
-   * radius borrows the base group's, and one with neither is half a metre; no
-   * member is ever smaller than a centimetre for projection. The kernel does
-   * not verify supplied estimates against geometry; the fallback is an estimate
-   * for missing geometry, and any enclosure proof belongs to the host.
-   *
-   * Radii are supplied by the host, which measures its own model groups and
-   * adopted proxies, so this reads a table and never inspects geometry.
+   * the largest over those tiers. A tier's radius is the one the table states,
+   * or the reach of its group's surface from the root in the rest pose. A tier
+   * with neither takes the base group's, and a population whose base has neither
+   * is refused: a flower and a ship have no size in common to fall back on.
    *
    * The caller chooses which declared tiers apply: a formation's anonymous
    * batch drops the `hero` tier, which is drawn by named nodes, while an
@@ -46,14 +42,13 @@ export namespace IAutoMovieCompiledPopulationRepresentation {
     /**
      * Borrowed model groups keyed by authored group ID. Missing or unencodable
      * models produce distinct marker digests; neither marker proves valid model
-     * content.
+     * content. A present group is measured when no radius is stated for it.
      */
     models: ReadonlyMap<string, IAutoMovieModel>;
 
     /**
-     * Borrowed root-centred model-space radius estimates in metres by group ID.
-     * Missing tier values use the base value then 0.5 m; supplied NaN or
-     * infinity is not rejected here.
+     * Borrowed root-centred model-space radii in metres by group ID, each
+     * positive and finite. A stated radius takes the place of the measured one.
      */
     projectionRadii: ReadonlyMap<string, number>;
   }
@@ -71,9 +66,8 @@ export namespace IAutoMovieCompiledPopulationRepresentation {
     lod: IAutoMovieCompiledFormationLod[];
 
     /**
-     * Maximum tier estimate after tier/base/0.5 m fallback, with a 0.01 m floor
-     * for finite inputs. No measurement or enclosure verification occurs in
-     * this operation.
+     * Largest stated or measured tier radius, metres. A measured one holds the
+     * rest pose; a motion that reaches farther needs a stated one.
      */
     projectionRadius: number;
   }

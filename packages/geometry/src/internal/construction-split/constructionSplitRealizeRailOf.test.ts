@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSkinCut,
-  IAutoMovieConstructionSplit,
-  IAutoMovieLoftChain,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -15,6 +10,13 @@ import { ConstructionSplitSeam } from "../test/engine/construction/ConstructionS
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("constructionSplitRealizeRailOf", (): void => {
   const chain: IAutoMovieLoftChain = ConstructionNativeContinuation.chain(
@@ -121,7 +123,7 @@ describe("constructionSplitRealizeRailOf", (): void => {
         ? ConstructionSplitSeam.split(ConstructionSplitSeam.profile())
         : ConstructionSplitFan.split({ outer: ConstructionSplitFan.OUTER });
       root.children[0] = { ...root.children[0], rail: 1 };
-      const realized: IAutoMovieConstructionRealization.IWithoutSkin =
+      const realized: IAutoMovieGeometryRealization.IWithoutSkin =
         AutoMovieGeometryConstruction.realize({ name: "split", root }, { skin: false, chord: 0.01 });
       assert.equal(realized.body.faces.length, 1);
       assert.equal(realized.body.faces[0]!.chain, "trunk");

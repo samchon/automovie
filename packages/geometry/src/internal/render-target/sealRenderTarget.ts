@@ -8,6 +8,7 @@ import {
 
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { digestRenderText } from "../render-id-encoding/digestRenderText";
+import { canonicalize } from "../canonical-json/canonicalize";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function sealRenderTarget(
@@ -38,10 +39,6 @@ export function sealRenderTarget(
       throw new Error(
         `render target settings.${field} must be above zero, but was ${value}`,
       );
-  if (settings.shadows === (settings.shadowType === "none"))
-    throw new Error(
-      `render target settings.shadowType "${settings.shadowType}" contradicts shadows=${settings.shadows}`,
-    );
   const assets: IAutoMovieRenderTargetAsset[] = [...props.assets].sort(
     (
       left: IAutoMovieRenderTargetAsset,
@@ -67,7 +64,7 @@ export function sealRenderTarget(
       "render target textureDigest must carry one exact lowercase SHA-256 digest",
     );
   const protocol: IAutoMovieRenderTarget["protocol"] =
-    "automovie.render-target.v2";
+    "automovie.render-target.v4";
   return {
     protocol,
     textureDigest: props.textureDigest,
@@ -75,24 +72,14 @@ export function sealRenderTarget(
     settings,
     assets,
     digest: digestRenderText(
-      JSON.stringify([
+      // The whole record, so a new setting changes the identity by itself.
+      canonicalize({
         protocol,
-        [renderer.api, renderer.vendor, renderer.device],
-        [
-          settings.width,
-          settings.height,
-          settings.pixelRatio,
-          settings.shadows,
-          settings.shadowType,
-          settings.toneMapping,
-          settings.exposure,
-        ],
-        assets.map((asset: IAutoMovieRenderTargetAsset): string[] => [
-          asset.path,
-          asset.digest,
-        ]),
-        props.textureDigest,
-      ]),
+        textureDigest: props.textureDigest,
+        renderer,
+        settings,
+        assets,
+      }),
     ),
   };
 }

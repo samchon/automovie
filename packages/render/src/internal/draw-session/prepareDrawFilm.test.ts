@@ -12,6 +12,8 @@ import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm
 import type { AutoMovieRenderTransitionDisplays } from "../../scene/animation/AutoMovieRenderTransitionDisplays";
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyProps } from "../film-compositing/IDrawBeautyProps";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
+import { DEPTH_PASS } from "../render-passes/DEPTH_PASS";
 import { composeDrawLayers } from "./composeDrawLayers";
 import type { IDrawFilm } from "./IDrawFilm";
 import { prepareDrawFilm } from "./prepareDrawFilm";
@@ -89,6 +91,18 @@ describe("prepareDrawFilm", (): void => {
     } finally {
       compiler.close();
     }
+  });
+
+  test("samples nothing in a pass that averages no samples", async (): Promise<void> => {
+    const draw: IPrepareWorld = world(true);
+    const plain: IDrawFilm<AutoMovieRenderDrawFilm.IRenderer> = film(draw, null, null);
+    const picture: (camera: THREE.Camera) => void = await prepareDrawFilm({
+      ...plain,
+      props: { ...plain.props, pass: DEPTH_PASS },
+    });
+    assert.deepEqual(draw.journal, []);
+    picture(draw.lens);
+    assert.deepEqual(draw.journal, ["surface"]);
   });
 
   test("samples nothing for a subject without optics", async (): Promise<void> => {
@@ -194,7 +208,12 @@ function world(optics: boolean): IPrepareWorld {
             .join(" + ");
         },
       },
-      shade: "beauty",
+      pass: BEAUTY_PASS,
+      values: {},
+      surface: (): void => {
+        state.display = "surface";
+        state.journal.push(state.display);
+      },
       seconds: 1.5,
       width: 320,
       height: 180,

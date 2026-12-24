@@ -1,4 +1,4 @@
-import type { IAutoMovieModelShapeNet, IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieModelShapeNet, IAutoMovieVector2 } from "@automovie/interface";
 
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarCross } from "../planar-intersection/planarCross";
@@ -10,7 +10,7 @@ import { planarCuts } from "./planarCuts";
 /** Intersect the actual ellipse, independently of the resolution used for its rim. */
 export function netBed(
   shape: IAutoMovieModelShapeNet.IBed,
-  draw: (a: IAutoMovieProfilePoint, b: IAutoMovieProfilePoint, column: boolean) => void,
+  draw: (a: IAutoMovieVector2, b: IAutoMovieVector2, column: boolean) => void,
 ): void {
   const { rows, columns, outline } = shape;
   if (!(Number.isInteger(rows) && Number.isInteger(columns) && rows >= 0 && columns >= 0 && rows + columns > 0))

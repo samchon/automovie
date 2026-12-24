@@ -105,14 +105,17 @@ export namespace prepareGalleryModel {
     affordance(id: string): IAutoMovieAffordance;
   }
 
-  /** Gallery keys address scalar joints in their authored units. */
+  /**
+   * Pose named joints in their authored units: one number for a joint with one
+   * axis, or every coordinate in the order of the joint's axes.
+   */
   export function pose<Model extends IPoseable>(
     model: Model,
-    state: Readonly<Partial<Record<string, number>>>,
+    state: Readonly<Partial<Record<string, number | readonly number[]>>>,
   ): IAutoMovieResult<Model, IAutoMovieError, null> {
     const coordinates: Record<string, readonly number[]> = Object.create(null);
     for (const [name, value] of Object.entries(state))
-      if (value !== undefined) coordinates[name] = [value];
+      if (value !== undefined) coordinates[name] = typeof value === "number" ? [value] : value;
     const result = model.reader.read({ type: "pose", state: coordinates });
     if (!result.success) return result;
     return { ...result, value: frame(model, [...result.value.parts], [...result.value.affordances]) };

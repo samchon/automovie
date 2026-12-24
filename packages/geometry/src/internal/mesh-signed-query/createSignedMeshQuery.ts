@@ -1,13 +1,18 @@
 import type {
   IAutoMovieMesh,
+  IAutoMovieSignedMeshQuery,
   IAutoMovieSignedMeshQueryHit,
   IAutoMovieSignedMeshQueryOptions,
 } from "@automovie/interface";
 
+import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import type { IFlatEdge } from "./IFlatEdge";
+import { signedFeatureError } from "./signedFeatureError";
+import { spreadFlatNormals } from "./spreadFlatNormals";
 
 function fastHypot3(x: number, y: number, z: number): number {
   const s: number = x * x + y * y + z * z;
@@ -20,25 +25,30 @@ function nextPow2(value: number): number {
   return size;
 }
 
-function unitError(): Error {
-  return new Error(
-    "Signed mesh features need nonzero normals without overflow.",
-  );
-}
-
+/**
+ * Compile one oriented surface for repeated signed nearest-point queries.
+ *
+ * A triangle without area is a segment of its neighbours' edges. It supports no
+ * hit, the faces around it meet across it, and the query lists it as `flat`.
+ */
 export function createSignedMeshQuery(
   mesh: IAutoMovieMesh,
   options?: IAutoMovieSignedMeshQueryOptions,
-): (point: readonly number[]) => IAutoMovieSignedMeshQueryHit {
+): IAutoMovieSignedMeshQuery {
   const boundary: IAutoMovieSignedMeshQueryOptions["boundary"] =
     options?.boundary;
   if (boundary !== undefined && boundary !== "open" && boundary !== "closed")
     throw new Error("Signed mesh boundary must be open or closed.");
-  const indices: number[] = triangleIndicesOf(mesh, "Signed mesh queries");
+  const indices: number[] | Uint16Array | Uint32Array = triangleIndicesOf(
+    mesh,
+    "Signed mesh queries",
+  );
   if (indices.length === 0)
     throw new Error("Signed mesh queries need a nonempty surface.");
-  const positions: number[] = mesh.positions;
+  // Read each input coordinate once, whatever is measured from it below.
+  const positions: ArrayLike<number> = mesh.positions.slice();
   const vertCount: number = positions.length / 3;
+  const near: number = meshWeldDistance(positions);
   const vertices: Int32Array = new Int32Array(vertCount);
   const corners: Float64Array = new Float64Array(positions.length);
   const vertTableSize: number = nextPow2(Math.max(8, vertCount * 2));
@@ -48,7 +58,7 @@ export function createSignedMeshQuery(
   const hashU32: Uint32Array = new Uint32Array(hashF64.buffer);
   let uniqueVerts: number = 0;
 
-  // Read each input coordinate once and weld exact binary64 triples (-0 === +0).
+  // Weld exact binary64 triples (-0 === +0).
   for (let v: number = 0; v < vertCount; ++v) {
     const at: number = 3 * v;
     const x: number = positions[at]!;
@@ -92,6 +102,9 @@ export function createSignedMeshQuery(
   const vertUnitN: Float64Array = new Float64Array(3 * uniqueVerts);
   const vertFirstTri: Int32Array = new Int32Array(uniqueVerts).fill(-1);
   const vertTriCount: Int32Array = new Int32Array(uniqueVerts);
+  const vertSolid: Uint8Array = new Uint8Array(uniqueVerts);
+  const flat: number[] = [];
+  const thin: number[] = [];
   const rim: Uint8Array = new Uint8Array(uniqueVerts);
 
   const triV: Int32Array = new Int32Array(3 * triCount);
@@ -100,7 +113,8 @@ export function createSignedMeshQuery(
   const triAC: Float64Array = new Float64Array(3 * triCount);
   const triRawN: Float64Array = new Float64Array(3 * triCount);
   const triUnitN: Float64Array = new Float64Array(3 * triCount);
-  const triGram: Float64Array = new Float64Array(4 * triCount);
+  const triU: Float64Array = new Float64Array(3 * triCount);
+  const triW: Float64Array = new Float64Array(3 * triCount);
   const triSegLen2: Float64Array = new Float64Array(3 * triCount);
   const triBox: Float64Array = new Float64Array(6 * triCount);
 
@@ -189,6 +203,11 @@ export function createSignedMeshQuery(
     triV[at] = i0;
     triV[at + 1] = i1;
     triV[at + 2] = i2;
+    if (i0 === i1 || i1 === i2 || i2 === i0) {
+      // The two edges left of it are one, and its neighbours share that one.
+      flat.push(t);
+      continue;
+    }
 
     const p0: number = 3 * i0;
     const p1: number = 3 * i1;
@@ -217,29 +236,34 @@ export function createSignedMeshQuery(
     const cny: number = abz * acx - abx * acz;
     const cnz: number = abx * acy - aby * acx;
     const nLen: number = fastHypot3(cnx, cny, cnz);
+    const aa: number = abx * abx + aby * aby + abz * abz;
+    const bb: number = acx * acx + acy * acy + acz * acz;
+    const cc: number = bcx * bcx + bcy * bcy + bcz * bcz;
+    const abLen: number =
+      aa > 1e-200 && aa < 1e200 ? Math.sqrt(aa) : Math.hypot(abx, aby, abz);
+    const acLen: number =
+      bb > 1e-200 && bb < 1e200 ? Math.sqrt(bb) : Math.hypot(acx, acy, acz);
+    const bcLen: number =
+      cc > 1e-200 && cc < 1e200 ? Math.sqrt(cc) : Math.hypot(bcx, bcy, bcz);
     // Own norm can overflow binary64 on large edge cross products.
-    if (nLen <= 0 || nLen === Infinity) throw unitError();
-    const invNLen: number = 1 / nLen;
+    if (!(nLen < Infinity) || abLen * acLen * abLen * acLen === Infinity)
+      throw new Error(
+        `Signed mesh triangle arithmetic must not overflow: triangle ${t}, vertices ${indices.slice(at, at + 3).join(",")}, points ${JSON.stringify([[ax, ay, az], [bx, by, bz], [cx, cy, cz]])}.`,
+      );
+    // A corner that stands off the longest edge by no more than the mesh's weld
+    // distance is a point of that edge.
+    const solid: boolean = nLen > near * Math.max(abLen, acLen, bcLen);
+    if (!solid) {
+      flat.push(t);
+      thin.push(t);
+    }
+    const invNLen: number = solid ? 1 / nLen : 0;
     const rnx: number = cnx * invNLen;
     const rny: number = cny * invNLen;
     const rnz: number = cnz * invNLen;
 
-    const aa: number = abx * abx + aby * aby + abz * abz;
-    const bb: number = acx * acx + acy * acy + acz * acz;
-    const cc: number = bcx * bcx + bcy * bcy + bcz * bcz;
-    const abac: number = abx * acx + aby * acy + abz * acz;
-    const spans: number = aa * bb;
-    const shared: number = abac * abac;
-    const determinant: number = spans - shared;
-    // Overflow in either Gram product leaves an unrepresentable determinant.
-    if (spans === Infinity || shared === Infinity || determinant <= 0)
-      throw new Error(
-        `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${t}, vertices ${indices.slice(at, at + 3).join(",")}, determinant ${determinant}, points ${JSON.stringify([[ax, ay, az], [bx, by, bz], [cx, cy, cz]])}.`,
-      );
-
     const uLen: number = fastHypot3(rnx, rny, rnz);
-    if (uLen <= 0 || uLen === Infinity) throw unitError();
-    const invULen: number = 1 / uLen;
+    const invULen: number = solid ? 1 / uLen : 0;
     triAB[at] = abx;
     triAB[at + 1] = aby;
     triAB[at + 2] = abz;
@@ -252,11 +276,14 @@ export function createSignedMeshQuery(
     triUnitN[at] = rnx * invULen;
     triUnitN[at + 1] = rny * invULen;
     triUnitN[at + 2] = rnz * invULen;
-    const gAt: number = 4 * t;
-    triGram[gAt] = aa;
-    triGram[gAt + 1] = bb;
-    triGram[gAt + 2] = abac;
-    triGram[gAt + 3] = determinant;
+    // Shares along ab and ac of a point of the plane: each is its product with
+    // the other edge turned in the plane, over twice the triangle's area.
+    triU[at] = (acy * rnz - acz * rny) * invNLen;
+    triU[at + 1] = (acz * rnx - acx * rnz) * invNLen;
+    triU[at + 2] = (acx * rny - acy * rnx) * invNLen;
+    triW[at] = (rny * abz - rnz * aby) * invNLen;
+    triW[at + 1] = (rnz * abx - rnx * abz) * invNLen;
+    triW[at + 2] = (rnx * aby - rny * abx) * invNLen;
 
     const bAt: number = 6 * t;
     triBox[bAt] = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
@@ -267,19 +294,6 @@ export function createSignedMeshQuery(
     triBox[bAt + 5] = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
 
     // Corner 0 (i0): edges i0->i1 (ab) and i0->i2 (ac)
-    const abLen: number =
-      aa > 1e-200 && aa < 1e200 ? Math.sqrt(aa) : Math.hypot(abx, aby, abz);
-    const acLen: number =
-      bb > 1e-200 && bb < 1e200 ? Math.sqrt(bb) : Math.hypot(acx, acy, acz);
-    const bcLen: number =
-      cc > 1e-200 && cc < 1e200 ? Math.sqrt(cc) : Math.hypot(bcx, bcy, bcz);
-    if (
-      abLen <= 0 || abLen === Infinity ||
-      acLen <= 0 || acLen === Infinity ||
-      bcLen <= 0 || bcLen === Infinity
-    )
-      throw unitError();
-
     const invAb: number = 1 / abLen;
     const invAc: number = 1 / acLen;
     const invBc: number = 1 / bcLen;
@@ -316,6 +330,11 @@ export function createSignedMeshQuery(
     vertRawN[p2 + 1] = vertRawN[p2 + 1]! + rny * ang2;
     vertRawN[p2 + 2] = vertRawN[p2 + 2]! + rnz * ang2;
 
+    if (solid) {
+      vertSolid[i0] = 1;
+      vertSolid[i1] = 1;
+      vertSolid[i2] = 1;
+    }
     if (vertFirstTri[i0] === -1) vertFirstTri[i0] = t;
     vertTriCount[i0] = vertTriCount[i0]! + 1;
     if (vertFirstTri[i1] === -1) vertFirstTri[i1] = t;
@@ -365,6 +384,24 @@ export function createSignedMeshQuery(
     else if (edgeTri1[e2] === -1) edgeTri1[e2] = t;
   }
 
+  if (flat.length === triCount) throw signedFeatureError();
+  const flatEdges: Map<number, IFlatEdge> | undefined =
+    thin.length === 0
+      ? undefined
+      : spreadFlatNormals({
+          flat: thin,
+          near,
+          corners,
+          triV,
+          triE,
+          edgeLow,
+          edgeHigh,
+          edgeTri0,
+          edgeTri1,
+          triRawN,
+          vertRawN,
+        });
+
   const open: boolean = boundary === "open";
   const edgeUnitN: Float64Array = new Float64Array(3 * edgeCount);
   for (let e: number = 0; e < edgeCount; ++e) {
@@ -379,20 +416,21 @@ export function createSignedMeshQuery(
           ? "Signed sheet queries require singly or oppositely paired edges."
           : "Signed mesh queries require paired oppositely wound edges.",
       );
+    if (deg === 1) {
+      rim[edgeLow[e]!] = 1;
+      rim[edgeHigh[e]!] = 1;
+    }
+    if (flatEdges?.has(e)) continue;
     const off: number = 3 * e;
     const rx: number = edgeRawN[off]!;
     const ry: number = edgeRawN[off + 1]!;
     const rz: number = edgeRawN[off + 2]!;
     const len: number = fastHypot3(rx, ry, rz);
-    if (len <= 0 || len === Infinity) throw unitError();
+    if (len <= 0 || len === Infinity) throw signedFeatureError();
     const invLen: number = 1 / len;
     edgeUnitN[off] = rx * invLen;
     edgeUnitN[off + 1] = ry * invLen;
     edgeUnitN[off + 2] = rz * invLen;
-    if (deg === 1) {
-      rim[edgeLow[e]!] = 1;
-      rim[edgeHigh[e]!] = 1;
-    }
   }
 
   // Zero-allocation O(V + F) single-fan check via opposite half-edge walk.
@@ -435,28 +473,44 @@ export function createSignedMeshQuery(
       throw new Error(
         "A signed mesh vertex cannot join disconnected surface fans.",
       );
+    // No hit rests on a vertex that only triangles without area use.
+    if (vertSolid[v] === 0) continue;
     const off: number = 3 * v;
     const rx: number = vertRawN[off]!;
     const ry: number = vertRawN[off + 1]!;
     const rz: number = vertRawN[off + 2]!;
     const len: number = fastHypot3(rx, ry, rz);
-    if (len <= 0 || len === Infinity) throw unitError();
+    if (len <= 0 || len === Infinity) throw signedFeatureError();
     const invLen: number = 1 / len;
     vertUnitN[off] = rx * invLen;
     vertUnitN[off + 1] = ry * invLen;
     vertUnitN[off + 2] = rz * invLen;
   }
 
+  // Triangles without area stay out of the search; its order names the rest.
+  const solids: number[] = [];
+  if (flat.length > 0) {
+    const skipped: Set<number> = new Set(flat);
+    for (let t: number = 0; t < triCount; ++t)
+      if (!skipped.has(t)) solids.push(t);
+  }
   const bvh: IRayHierarchy = buildRayHierarchy(
     corners.subarray(0, 3 * uniqueVerts),
-    triV,
+    flat.length === 0
+      ? triV
+      : Int32Array.from({ length: 3 * solids.length }, (_: unknown, k: number): number =>
+          triV[3 * solids[Math.floor(k / 3)]! + (k % 3)]!,
+        ),
   );
   const bvhBox: Float64Array = bvh.box;
   const leftChild: Int32Array = bvh.leftChild;
   const rightChild: Int32Array = bvh.rightChild;
   const first: Int32Array = bvh.first;
   const span: Int32Array = bvh.span;
-  const order: Int32Array = bvh.order;
+  const order: Int32Array =
+    flat.length === 0
+      ? bvh.order
+      : bvh.order.map((t: number): number => solids[t]!);
   const rootLowX: number = bvhBox[0]!;
   const rootLowY: number = bvhBox[1]!;
   const rootLowZ: number = bvhBox[2]!;
@@ -494,7 +548,7 @@ export function createSignedMeshQuery(
     return xy + dz * dz;
   }
 
-  return (point: readonly number[]): IAutoMovieSignedMeshQueryHit => {
+  function read(point: readonly number[]): IAutoMovieSignedMeshQueryHit {
     if (point.length !== 3)
       throw new Error("Signed mesh queries require XYZ coordinates.");
     const px: number = point[0]!;
@@ -540,21 +594,10 @@ export function createSignedMeshQuery(
       const vx: number = qx - ax;
       const vy: number = qy - ay;
       const vz: number = qz - az;
-      const abx: number = triAB[at]!;
-      const aby: number = triAB[at + 1]!;
-      const abz: number = triAB[at + 2]!;
-      const acx: number = triAC[at]!;
-      const acy: number = triAC[at + 1]!;
-      const acz: number = triAC[at + 2]!;
-      const dab: number = vx * abx + vy * aby + vz * abz;
-      const dac: number = vx * acx + vy * acy + vz * acz;
-      const gAt: number = 4 * t;
-      const aa: number = triGram[gAt]!;
-      const bb: number = triGram[gAt + 1]!;
-      const abac: number = triGram[gAt + 2]!;
-      const det: number = triGram[gAt + 3]!;
-      const u: number = (dab * bb - dac * abac) / det;
-      const w: number = (dac * aa - dab * abac) / det;
+      const u: number =
+        vx * triU[at]! + vy * triU[at + 1]! + vz * triU[at + 2]!;
+      const w: number =
+        vx * triW[at]! + vy * triW[at + 1]! + vz * triW[at + 2]!;
       if (u > 0 && w > 0 && u + w < 1) {
         if (offset2 < bestDist2 || (offset2 === bestDist2 && t < bestTri)) {
           bestDist2 = offset2;
@@ -570,6 +613,12 @@ export function createSignedMeshQuery(
         return;
       }
 
+      const abx: number = triAB[at]!;
+      const aby: number = triAB[at + 1]!;
+      const abz: number = triAB[at + 2]!;
+      const acx: number = triAC[at]!;
+      const acy: number = triAC[at + 1]!;
+      const acz: number = triAC[at + 2]!;
       const i1: number = triV[at + 1]!;
       const i2: number = triV[at + 2]!;
       const p1: number = 3 * i1;
@@ -788,11 +837,30 @@ export function createSignedMeshQuery(
     const distance: number = Math.sqrt(bestDist2);
     if (bestNormalKind < 0)
       throw new Error("Signed mesh query arithmetic must remain finite.");
-    const nOff: number = 3 * bestNormalIdx;
-    const rawArr: Float64Array =
+    let nOff: number = 3 * bestNormalIdx;
+    let rawArr: ArrayLike<number> =
       bestNormalKind === 0 ? triRawN : bestNormalKind === 1 ? edgeRawN : vertRawN;
-    const unitArr: Float64Array =
+    let unitArr: ArrayLike<number> =
       bestNormalKind === 0 ? triUnitN : bestNormalKind === 1 ? edgeUnitN : vertUnitN;
+    const beside: IFlatEdge | undefined =
+      bestNormalKind === 1 ? flatEdges?.get(bestNormalIdx) : undefined;
+    if (beside !== undefined) {
+      const low: number = 3 * edgeLow[bestNormalIdx]!;
+      const high: number = 3 * edgeHigh[bestNormalIdx]!;
+      const tx: number = corners[high]! - corners[low]!;
+      const ty: number = corners[high + 1]! - corners[low + 1]!;
+      const tz: number = corners[high + 2]! - corners[low + 2]!;
+      const share: number = segmentShare(
+        (bestPx - corners[low]!) * tx + (bestPy - corners[low + 1]!) * ty + (bestPz - corners[low + 2]!) * tz,
+        tx * tx + ty * ty + tz * tz,
+      );
+      let piece: number = 0;
+      while (piece < beside.ends.length && beside.ends[piece]! < share) ++piece;
+      nOff = 3 * piece;
+      rawArr = beside.raw;
+      unitArr = beside.unit;
+      bestBoundary = beside.rim[piece]!;
+    }
     const signedDistance: number =
       Math.sign(
         (px - bestPx) * rawArr[nOff]! +
@@ -812,5 +880,6 @@ export function createSignedMeshQuery(
       feature: bestFeature,
       boundary: bestBoundary,
     };
-  };
+  }
+  return Object.assign(read, { flat });
 }

@@ -2,28 +2,37 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import type { DogCohort } from "./DogCohort";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
 /**
  * A Husky's upright ears, as wide apart as its eyes and as thick as its forefoot
  * is round, each rooted inside the skull on the line from the poll.
+ *
+ * @param headRadius Radius of the head, metres.
+ * @param scale The dog's height over its cohort's own.
+ * @param color The coat's colour.
  */
 export function declareDogEars(
   cohort: DogCohort,
   headRadius: number,
+  scale: number,
+  color: string,
 ): IQuadrupedFragment<never> {
-  const { eyes, ear, foreCircumference } = DOG_BODY_MEASURES[cohort];
+  const { eyes, ear } = DOG_BODY_MEASURES[cohort];
   const { CENTIMETRE } = AutoMovieArchetypeUnits;
-  const radius: number = (CENTIMETRE / (2 * Math.PI)) * foreCircumference;
-  const height: number = CENTIMETRE * ear;
-  const under: number = -radius;
+  const radius = quantity("boneRadius");
+  const height: number = CENTIMETRE * ear * scale;
+  const under = scaled(-1, radius);
+  const beside: number = 0.5 * CENTIMETRE * eyes * scale;
   const ears = [
-    ["leftEar", 0.5 * CENTIMETRE * eyes],
-    ["rightEar", -0.5 * CENTIMETRE * eyes],
+    ["leftEar", beside],
+    ["rightEar", -beside],
   ] as const;
   return {
     parts: ears.map(([id]) => ({
       id,
-      color: "#8a8c90",
+      color,
       shape: { type: "cylinder", radius, height },
     })),
     connections: ears.map(([id, x]) => {

@@ -1,4 +1,5 @@
-import type { IAutoMovieStationHermite } from "@automovie/interface";
+import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
+
 
 /** One interval's endpoints, weights and combined derivative rows. */
 export interface IControls {

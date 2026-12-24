@@ -4,8 +4,8 @@
  * - `shaft`: the shaft, a bar both hands hold at sites along it.
  * - `grip`: a shovel's D grip at its top, held from above; a fishing rod's grip
  *   at its butt, taken from `-Z`; one hand at the middle of an axe's handle.
- * - `upperGrip`, `lowerGrip`: a mop's two hand places on its shaft, at 0.73
- *   and 0.53 of the shaft above the pad.
+ * - `upperGrip`, `lowerGrip`: a broom's or mop's two hand places on its shaft,
+ *   at the heights its author gives.
  * - `face`: the working side of the head, facing down onto the floor or the
  *   ground; an axe's edge, facing `+Z`, its `+X` along the edge; a rammer
  *   head's or a handspike's lower end, facing down; a worm's point, `+Y` down
@@ -16,6 +16,8 @@
  * - `pouch`: a sling's pouch a stone sits in, facing up.
  * - `spur`: an atlatl's hook, whose groove takes the dart's butt, facing back
  *   along the shaft; its `grip` is the handle at the butt.
+ * - `step`: the tread over a shovel's blade, where a foot drives it, facing up.
+ * - `tilt`, `roll`: the two hinges of a mop's pad, about `X` and about `Z`.
  * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
  * - `point`: the floor point under an axe's head, facing down.
  * - `rammer`, `sponge`: a sponge and rammer's two heads by name, each facing
@@ -26,6 +28,9 @@ export type LongImplementDrawAffordance =
   | "shaft"
   | "grip"
   | "face"
+  | "step"
+  | "tilt"
+  | "roll"
   | "point"
   | "edge"
   | "strike"

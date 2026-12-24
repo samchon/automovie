@@ -1,10 +1,10 @@
-import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieConvexSpaceCell,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 import type { IPlane } from "./IPlane";
 import { unitPlane } from "./unitPlane";
 
@@ -18,8 +18,10 @@ const subtract = AutoMovieGeometryVector3.subtract;
 /**
  * Enumerate finite convex-cell corners in world metres.
  *
- * Use the common observation tolerance for degenerate planes, coincident
- * intersections and containment. Order follows the first defining plane
+ * Three unit normals span no corner when their determinant is no larger than
+ * their rounding. A corner moves by the rounding of the plane offsets divided by
+ * that determinant, which is the slack of its containment and of its
+ * coincidence with another corner. Order follows the first defining plane
  * triple.
  */
 export function enumerateConvexCellVertices(
@@ -31,6 +33,7 @@ export function enumerateConvexCellVertices(
     if (unit !== null) planes.push(unit);
   }
   const vertices: IAutoMovieVector3[] = [];
+  const slacks: number[] = [];
   for (let i: number = 0; i < planes.length; i++)
     for (let j: number = i + 1; j < planes.length; j++)
       for (let k: number = j + 1; k < planes.length; k++) {
@@ -39,7 +42,7 @@ export function enumerateConvexCellVertices(
         const c: IPlane = planes[k]!;
         const bc: IAutoMovieVector3 = cross(b.normal, c.normal);
         const determinant: number = dot(a.normal, bc);
-        if (Math.abs(determinant) <= OBSERVATION_EPSILON) continue;
+        if (Math.abs(determinant) <= nestedCoordinateRounding(1)) continue;
         const point: IAutoMovieVector3 = scale(
           add(
             add(
@@ -56,23 +59,27 @@ export function enumerateConvexCellVertices(
           ),
           1 / determinant,
         );
+        const slack: number =
+          nestedCoordinateRounding(
+            Math.max(Math.abs(a.offset), Math.abs(b.offset), Math.abs(c.offset), length(point)),
+          ) / Math.abs(determinant);
         if (
           planes.some(
             (plane: IPlane): boolean =>
               dot(plane.normal, point) >
-              plane.offset + OBSERVATION_EPSILON,
+              plane.offset + slack,
           )
         )
           continue;
         if (
           vertices.some(
-            (known: IAutoMovieVector3): boolean =>
-              length(subtract(known, point)) <=
-              OBSERVATION_EPSILON,
+            (known: IAutoMovieVector3, index: number): boolean =>
+              length(subtract(known, point)) <= slack + slacks[index]!,
           )
         )
           continue;
         vertices.push(point);
+        slacks.push(slack);
       }
   return vertices;
 }

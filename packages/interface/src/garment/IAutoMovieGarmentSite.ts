@@ -75,11 +75,11 @@ export namespace IAutoMovieGarmentSite {
     readonly at: IRun | ILine | IOpening;
 
     /**
-     * How far something can go in, against `+Y`, in metres.
-     *
-     * @exclusiveMinimum 0
+     * How far something can go in, against `+Y`, in metres and above zero. It
+     * may read the figures and the unknowns, and on a mouth stated by a run or a
+     * line also the points of that piece.
      */
-    readonly depth: number;
+    readonly depth: IAutoMovieGarmentDeclaration.Coordinate;
   }
 
   /** A stretch of a run. Its cloth lies on one side of it. */
@@ -129,6 +129,11 @@ export namespace IAutoMovieGarmentSite {
    * The whole of an opening, such as the end of a sleeve. `+Y` points away from
    * the cloth it ends, and `+X` from its centre toward the start of the first
    * run that bounds it.
+   *
+   * An opening that is only part of a rim, such as the hem of an open coat, is
+   * closed by a straight line between its ends, and its first run is the one at
+   * the end that has the cloth to its left. An opening in separate parts has no
+   * one frame and is refused.
    */
   export interface IOpening {
     readonly type: "opening";

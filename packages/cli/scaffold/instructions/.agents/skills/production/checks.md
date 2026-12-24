@@ -6,6 +6,12 @@ Import the measuring code statically from the check module and name that module 
 
 Name the participant, effector, prop and interval in the check's `scope`.
 
+### Kinds of its own
+
+<!-- @reference `AutoMovieHostProduction.ICheckKind` in `@automovie/host`. -->
+
+When no installed kind can judge a result, such as a printed schedule, export `kinds` from the check module with a list of `AutoMovieHostProduction.ICheckKind` from `@automovie/host`. Give each a name no installed kind has. Type its targets as `IAutoMovieProductionCheck<Check>` with the kind's own check type.
+
 ## First witness
 
 As soon as the first staged passage provides a check's witness, run that check with `pnpm run check --subject <name> --only <check> --run`.
@@ -24,14 +30,14 @@ Give the check an ID such as `camera` and run `pnpm run check --subject <name> -
 
 ## Acting rhythm checks
 
-<!-- @reference `IAutoMovieCompilerMotionAudit.humanVerdicts` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
+<!-- @reference `IAutoMovieCompilerMotionAudit.humanVerdicts`, `continuity` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
 
-Use a `kind: "validate"` check to request the compiler's `motion.audit.humanVerdicts` on the prepared performance. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each warning's performer and film span in a draft preview.
+Use a `kind: "validate"` check to request the compiler's motion audit on the prepared performance. `motion.audit.humanVerdicts` judges the Human performers and refuses a performance without one. For any other performer, request `motion.audit.continuity` with its ID, which finds joint jumps and abrupt turns. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each warning's performer and film span in a draft preview.
 
 ## Handoff
 
 At handoff, run `pnpm run check --subject <name> --require <stage>`. Add `--run` to execute measurements or validations and refresh configured captures. `--only` limits execution. The stage still requires every listed check to pass. Record the result and keep a failing stage open.
 
-Rerun stale checks after changes to loaded source or inputs. Rerun headless validations after changes to the resolved AutoMovie SDK.
+Rerun stale checks after changes to loaded source or inputs, and after an update of AutoMovie that changes the form of its receipts. Rerun headless validations after changes to the resolved AutoMovie SDK.
 
 Use `kind: "delivery"` for an AutoMovie render with its published report. For an externally assembled cut, bind the executable check to the delivered file and measure its decoded streams against the profile. Record observed cue times in the film's acceptance record.

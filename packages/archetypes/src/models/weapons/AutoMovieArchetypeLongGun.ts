@@ -6,9 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
+import { LONG_GUN_BUILD } from "../../internal/firearm-geometry/LONG_GUN_BUILD";
+import { LONG_GUN_CALIBRES } from "../../internal/firearm-geometry/LONG_GUN_CALIBRES";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
+import type { ILongGunLockSizes } from "../../internal/stage-mechanisms/ILongGunLockSizes";
 import { LONG_GUN_FORE_END } from "../../internal/stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_KINDS } from "../../internal/stage-mechanisms/LONG_GUN_KINDS";
+import { LONG_GUN_LOCK_SIZES } from "../../internal/stage-mechanisms/LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_NAMES } from "../../internal/stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../../internal/stage-mechanisms/LONG_GUN_TRIGGER";
 import { LONG_GUN_UNITS } from "../../internal/stage-mechanisms/LONG_GUN_UNITS";
@@ -33,8 +37,8 @@ export namespace AutoMovieArchetypeLongGun {
    * @param params The kind, a carbine's model and any dimension the author
    *   fixes.
    * @param seed The seed that picks the model left free and draws every
-   *   dimension left free inside its band; absent, the first model and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, a model or dimension
+   *   left free is refused.
    * @returns The model, or every finding about the parameters.
    */
   export function create(
@@ -59,14 +63,102 @@ export namespace AutoMovieArchetypeLongGun {
   /** Each kind's model name. */
   export const NAMES: Readonly<Record<Kind, string>> = LONG_GUN_NAMES;
 
-  /**
-   * The fore-end's diameter where the hand holds it, metres: an estimate inside
-   * the 30 to 50 mm power grip range of CCOHS
-   * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
-   */
+  /** Authored diameter of the fore-end where the hand holds it, metres. */
   export const FORE_END: number = LONG_GUN_FORE_END;
 
-  /** The trigger's pull, metres: an estimate, not published for either gun. */
+  /** The measures of a gun's build where its author gives none, authored, metres. */
+  export const BUILD: Readonly<IBuild> = LONG_GUN_BUILD;
+
+  /**
+   * How a long gun is built between its butt, its trigger and its muzzle, metres.
+   * No source was read for these, and guns differ in each.
+   */
+  export interface IBuild {
+    /** The barrel's outside radius. */
+    barrelRadius: number;
+
+    /**
+     * The bore's diameter; the kind's in `CALIBRES` when absent, and a musket's
+     * ball with its windage.
+     */
+    calibre?: number;
+
+    /** A musket's bore's width over its ball's, and its breech plug. */
+    windage: number;
+    plug: number;
+
+    /** The stock's width. */
+    stockWidth: number;
+
+    /** The butt's height. */
+    stockHeight: number;
+
+    /** The butt's middle below the barrel's line. */
+    stockDrop: number;
+
+    /** Half the stock's width and height at its neck. */
+    stockNeck: number;
+
+    /** The stock's density against the steel's, a ratio. */
+    stockDensity: number;
+
+    /** The room behind the trigger that the stock leaves for the firing hand. */
+    handRoom: number;
+
+    /** The radius of the wrist or buffer tube. */
+    wristRadius: number;
+
+    /** The wrist's front end behind the trigger, inside the receiver. */
+    wristEnd: number;
+
+    /** The receiver's width. */
+    receiverWidth: number;
+
+    /** The receiver's height. */
+    receiverHeight: number;
+
+    /** The receiver's rear end behind the trigger. */
+    receiverBack: number;
+
+    /** The grip's radius. */
+    gripRadius: number;
+
+    /** The grip behind the trigger. */
+    gripBack: number;
+
+    /** The grip's upper end below the barrel's line. */
+    gripDrop: number;
+
+    /** The grip's length. */
+    gripLength: number;
+
+    /** The trigger's middle below the barrel's line. */
+    triggerDrop: number;
+
+    /** The fore-end's diameter where the hand holds it. */
+    foreEndDiameter: number;
+
+    /** The fore-end's length. */
+    foreEndLength: number;
+
+    /** The fore-end's density against the steel's, a ratio. */
+    foreEndDensity: number;
+  }
+
+  /**
+   * The bore's diameter of each breech-loading kind where its author gives none,
+   * metres. Authored near the usual cartridge of the kind; no source was read.
+   */
+  export const CALIBRES: Readonly<Record<Exclude<Kind, "musket">, number>> =
+    LONG_GUN_CALIBRES;
+
+  /** The sizes of each mechanism where the author gives none, all of them authored. */
+  export const LOCK: Readonly<ILock> = LONG_GUN_LOCK_SIZES;
+
+  /** The sizes of the long guns' mechanisms, by mechanism. */
+  export type ILock = ILongGunLockSizes;
+
+  /** Authored pull of the trigger, metres. */
   export const TRIGGER: number = LONG_GUN_TRIGGER;
 
   /**
@@ -93,6 +185,10 @@ export namespace AutoMovieArchetypeLongGun {
    * - `bolt`, `boltSlide`, `magazine`: a bolt action's lift, its draw and its
    *   magazine.
    * - `lever`, `hammer`: a lever action's lever and the hammer that follows it.
+   * - `action`: the breech block of a carbine, a shotgun or a lever action, a
+   *   slider that opens the ejection port; it follows the pump or the lever.
+   * - `ejection`: the port in the receiver's right wall, a socket facing `-X`,
+   *   where a spent case leaves once the block is back.
    */
   export type Affordance =
     | "grip"
@@ -116,7 +212,9 @@ export namespace AutoMovieArchetypeLongGun {
     | "boltSlide"
     | "magazine"
     | "lever"
-    | "hammer";
+    | "hammer"
+    | "action"
+    | "ejection";
 
   /**
    * The free dimensions, metres unless stated:
@@ -174,7 +272,7 @@ export namespace AutoMovieArchetypeLongGun {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's models whole, the default first: the Colt sheet's weights, 6.9
+   * Each kind's models whole: the Colt sheet's weights, 6.9
    * lb (3.13 kg), 6.5 lb (2.95 kg) and 6.4 lb (2.90 kg); the Short Land
    * musket's length and barrel (Museums Victoria ST 21813); the M1903's 43.46
    * in and 8.69 lb (TM 9-1270, 1944, par. 4, pp. 18-19,
@@ -214,11 +312,23 @@ export namespace AutoMovieArchetypeLongGun {
      */
     model?: IKindModels[K];
 
+    /**
+     * `published` takes the read guns' figures and `specimen` the author's own,
+     * every one of which it then requires and no model; `published` when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Measures of the build that differ from `BUILD`. */
+    build?: Readonly<Partial<IBuild>>;
+
+    /** Sizes of the mechanisms that differ from `LOCK`. */
+    lock?: { readonly [M in keyof ILock]?: Partial<ILock[M]> };
+
     /** The model's id, unique in a scene; `longGun` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension a model leaves, by kind. */
+  /** The figures of each kind's published guns that no model holds, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LONG_GUN_BANDS;

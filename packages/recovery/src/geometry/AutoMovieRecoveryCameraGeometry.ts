@@ -174,9 +174,10 @@ export namespace AutoMovieRecoveryCameraGeometry {
   }
 
   /**
-   * Refine a calibrated epipolar candidate under its pixel support policy. Run
-   * at most three fixed-inlier refits. Report qualified convergence only after
-   * the inlier population stabilizes and its local fit terminates.
+   * Refine a calibrated epipolar candidate under its pixel support policy. Refit
+   * until the inlier population stays or an earlier one returns. Report
+   * qualified convergence only in the first case and when the local fit
+   * terminates.
    */
   export function refineEpipolarModel(
     matrix: readonly number[],
@@ -269,8 +270,9 @@ export namespace AutoMovieRecoveryCameraGeometry {
   }
 
   /**
-   * Fit calibrated epipolar support from at least eight tentative pixel pairs
-   * under the supplied calibrated charts, trial limits and pixel gate. Report
+   * Fit calibrated epipolar support from at least five tentative pixel pairs
+   * under the supplied calibrated charts, trial limits and pixel gate. The points
+   * may lie on a plane. Report
    * finite support, numerical refusals and whether the conditional trial target
    * was met. The result remains conditional on the observations.
    */
@@ -287,7 +289,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
     ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryEpipolarConsensusFitting.IResult,
-    IAutoMovieRecoveryError.IInterruption,
+    IAutoMovieRecoveryError.ICancelled,
     null
   > {
     return fitRecoveryEpipolarConsensus(
@@ -318,7 +320,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
     ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryHomographyConsensusFitting.IResult,
-    IAutoMovieRecoveryError.IInterruption,
+    IAutoMovieRecoveryError.ICancelled,
     null
   > {
     return fitRecoveryHomographyConsensus(
@@ -334,8 +336,9 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Register one calibrated view against distinct existing landmarks in their
    * map gauge. Pixel residuals use the supplied threshold and intrinsics.
    * Return a candidate pose and reasons if the support, local fit or
-   * conditional trial target fails. The optional proposal observer runs once
-   * per draw; observer exceptions propagate.
+   * conditional trial target fails. Flat sets serve as well as solid ones; when
+   * a second pose meets the policy too, `alternatives` holds it. The optional
+   * proposal observer runs once per draw; observer exceptions propagate.
    */
   export function fitResectionConsensus(
     points: readonly (readonly [number, number, number])[],
@@ -347,7 +350,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
     onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint | undefined = undefined,
     onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
-  ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
+  ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ICancelled> {
     return fitRecoveryResectionConsensus(
       points,
       pixels,
@@ -362,10 +365,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
   }
 
   /**
-   * Initialize a calibrated camera from at least six nonplanar world points and
-   * paired pixel observations. The pose uses the supplied world gauge. An
-   * optional trace receives completed normalization and factorization evidence.
-   * Planar or undecided designs throw.
+   * Initialize a calibrated camera from at least three world points and paired
+   * pixel observations. The points may be flat but not on one line. The pose
+   * uses the supplied world gauge, and the other local minima are returned
+   * beside it. An optional trace receives the stage reached and the poses found.
+   * Designs that leave the pose open throw.
    */
   export function fitResectionDesign(
     points: readonly (readonly [number, number, number])[],

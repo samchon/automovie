@@ -18,16 +18,16 @@ export namespace AutoMovieRenderProceduralShading {
    * a `module` piece's hashed offset added. The mapping is affine in the vertex
    * attributes, so interpolation across a triangle is exact.
    *
-   * The fragment stage computes the kind's pattern value once and then replaces
+   * The fragment stage computes the pattern's value once and then replaces
    * the base colour after the colour map (vertex colours still multiply it),
    * the roughness after the roughness map, and perturbs the shading normal
    * after the normal maps by the height `value × relief`: the screen-space
    * derivatives of the height and the view-space position give Blinn's bump
    * (Blinn 1978, "Simulation of wrinkled surfaces", SIGGRAPH) in Mikkelsen's
    * surface-gradient form, the same construction three uses for bump maps.
-   * Every uniform is set once here from the surface; the program key names the
-   * kind and whether a piece is sampled, so materials of one kind share a
-   * program.
+   * Every uniform is set once here from the surface; the program key is the
+   * pattern's own source and whether a piece is sampled, so patterns that
+   * differ only in their numbers share a program.
    */
   export function applySurface(
     material: THREE.MeshStandardMaterial,

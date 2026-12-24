@@ -1,5 +1,6 @@
 import type {
   IAutoMovieRecoveryCameraConsensus,
+  IAutoMovieRecoveryCameraPairAlternative,
   IAutoMovieRecoveryCameraRelativePose,
 } from "../..";
 import type { IAutoMovieRecoveryCameraPairEstimate } from "./IAutoMovieRecoveryCameraPairEstimate";
@@ -18,4 +19,11 @@ export interface IAutoMovieRecoveryCameraPairEstimateAccepted
 
   /** Rotation and unit-baseline translation in the first camera's frame. */
   pose: IAutoMovieRecoveryCameraRelativePose;
+
+  /**
+   * Other motions that pass all checks too, best first. Two views of a plane can
+   * leave one, which only a further view decides. The consensus describes
+   * the motion that explained the pairs best.
+   */
+  alternatives: IAutoMovieRecoveryCameraPairAlternative[];
 }

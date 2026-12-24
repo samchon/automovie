@@ -1,17 +1,13 @@
 import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
-import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
-import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
-import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
-import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
+import { FILM_OCCLUSION_DEFAULTS } from "./FILM_OCCLUSION_DEFAULTS";
 import type { FilmMaskSlots } from "./FilmMaskSlots";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
@@ -27,10 +23,8 @@ import { restoreFilmDestination } from "./restoreFilmDestination";
  * a depth and view-space normal prepass at the beauty raster with the
  * background and display overlays off, the horizon search, then its blur.
  *
- * When any mesh in the scene carries a formation cycle, dual-quaternion or
- * eight-slot skin, CSR sparse GPU morph layout or leaves turning in the wind,
- * the prepass swaps each mesh
- * onto a cached vertex-matched `MeshNormalMaterial` instead of binding the
+ * When any mesh in the scene has a bound vertex deformation or a cutout, the
+ * prepass swaps each mesh onto a cached vertex-matched `MeshNormalMaterial` instead of binding the
  * unpatched `scene.overrideMaterial`, keeping depth and view-space normals
  * aligned with the beauty pass (#5149).
  */
@@ -68,23 +62,15 @@ export function occludeFilmIndirectStage(
     let repeatedSample: boolean = props.sample > 0;
     for (let i: number = 0; i < meshes.length; ++i) {
       const mesh: THREE.Mesh = meshes[i]!;
-      const cycle: IAutoMovieRenderFormationCycle | null =
-        readBoundFormationCycle(mesh);
-      const dual: boolean = readDualQuaternionSkinning(mesh);
-      const eight: boolean = readEightSlotSkinning(mesh);
-      const sparse: boolean = readSparseMorphMesh(mesh);
-      const leaves: ILeafFlutter | null = readBoundLeafFlutter(mesh);
+      const deformations: readonly IVertexDeformation[] =
+        readVertexDeformations(mesh);
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
           stage,
-          cycle,
-          dual,
-          eight,
-          sparse,
+          deformations,
           source,
           masks,
-          leaves,
         );
         if (normal !== stage.normal) {
           if (repeatedSample && !stage.lastNormalVariants.has(normal))
@@ -102,14 +88,11 @@ export function occludeFilmIndirectStage(
     // samples reuse that layer without aging the other side of the transition.
     // A changed set always advances retirement, even within the shutter.
     if (!repeatedSample || live.size !== stage.lastNormalVariants.size) {
-      for (const [cycle, modes] of stage.normalVariants) {
-        for (const [key, variant] of modes)
-          if (!live.has(variant) && !stage.lastNormalVariants.has(variant)) {
-            modes.delete(key);
-            variant.dispose();
-          }
-        if (modes.size === 0) stage.normalVariants.delete(cycle);
-      }
+      for (const [key, variant] of stage.normalVariants)
+        if (!live.has(variant) && !stage.lastNormalVariants.has(variant)) {
+          stage.normalVariants.delete(key);
+          variant.dispose();
+        }
       stage.lastNormalVariants = live;
     }
     prepared = true;
@@ -142,11 +125,17 @@ export function occludeFilmIndirectStage(
     stage.inverseProjection.copy(inverse);
     stage.resolution.set(props.width, props.height);
     o.uRadius!.value = occlusion.radius;
+    o.uFalloff!.value = occlusion.falloff ?? FILM_OCCLUSION_DEFAULTS.falloff;
+    o.uThin!.value = occlusion.thin ?? FILM_OCCLUSION_DEFAULTS.thin;
+    o.uDirections!.value =
+      occlusion.directions ?? FILM_OCCLUSION_DEFAULTS.directions;
+    o.uSteps!.value = occlusion.steps ?? FILM_OCCLUSION_DEFAULTS.steps;
     o.uSample!.value = props.sample;
     drawFilmIndirectPass(stage, renderer, stage.occlusion, targets.raw);
     const b: Record<string, THREE.IUniform> = stage.blur.uniforms;
     b.tVisibility!.value = targets.raw.texture;
     b.tDepth!.value = targets.normal.depthTexture;
+    b.tNormal!.value = targets.normal.texture;
     stage.blurInverseProjection.copy(inverse);
     stage.blurResolution.set(props.width, props.height);
     drawFilmIndirectPass(stage, renderer, stage.blur, targets.visibility);
@@ -155,11 +144,10 @@ export function occludeFilmIndirectStage(
   } catch (error) {
     const cleanup: Array<() => void> = [];
     if (!prepared) {
-      // Earlier meshes can have rebound slots or admitted fresh cycles.
+      // Earlier meshes can have rebound slots or admitted fresh deformations.
       // Do not keep partial bindings across retries.
-      for (const modes of stage.normalVariants.values())
-        for (const variant of modes.values())
-          cleanup.push((): void => variant.dispose());
+      for (const variant of stage.normalVariants.values())
+        cleanup.push((): void => variant.dispose());
       stage.normalVariants.clear();
       stage.lastNormalVariants.clear();
     }

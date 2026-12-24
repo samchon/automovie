@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { materialGrip } from "../../../internal/play/materialGrip";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { linkedWalk } from "../../../internal/social-act/linkedWalk";
@@ -22,8 +23,13 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanTextile as Textile } from "../../everyday/tasks/AutoMovieMotionHumanTextile";
 import { AutoMovieMotionHumanExchange as Exchange } from "../handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanHandling as Handling } from "../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 
 type Operand = contactPlay.Operand;
 type Timing = contactPlay.Timing;
@@ -96,14 +102,14 @@ export namespace AutoMovieMotionHumanCollaboration {
     doorway?: IDoorway;
     /** What the leader looks round for while going backward; none when absent. */
     glance?: IAutoMovieMotionFrameTarget;
-    /** Metres the hips sink and degrees the trunk tips to the grips, both ways. */
-    squat: { metres: number; pitchDegrees: number };
+    /** Degrees the knees bend and the trunk tips to the grips, both ways. */
+    squat: { kneeDegrees: number; pitchDegrees: number };
     /** Seconds down to the grips, up with the piece, on the first leg, down with it and up free. */
     seconds: Record<"approach" | "lift" | "carry" | "lower" | "rise", number>;
   }
 
   /** Authored squat of a two-person lift. */
-  export const FURNITURE_SQUAT = { metres: 0.32, pitchDegrees: 25 } as const;
+  export const FURNITURE_SQUAT = { kneeDegrees: 100, pitchDegrees: 25 } as const;
 
   /**
    * Two people squat, lift one piece together, walk it to its place, turning it
@@ -124,10 +130,10 @@ export namespace AutoMovieMotionHumanCollaboration {
       subject: props[role].performer, side, site: holds[role][side], start: "gripped", end: "set",
     })));
     function dip(start: string, deepest: string, end: string): Operand {
-      return { type: "trunkCrouch", props: {
-        depth: squat.metres, pitch: squat.pitchDegrees, start, end,
+      return AutoMovieMotionHumanTrunk.crouch({
+        depth: { type: "knee", degrees: squat.kneeDegrees }, pitch: squat.pitchDegrees, start, end,
         rise: { start, end: deepest }, fall: { start: deepest, end },
-      } };
+      });
     }
     function move(role: "leader" | "follower"): IAutoMovieMotionHumanPlay {
       return supportedPlay({
@@ -147,11 +153,9 @@ export namespace AutoMovieMotionHumanCollaboration {
               { time: "arrived", pose: poses.arrived }, { time: "set", pose: poses.set },
             ],
           }),
-          ...(role === "follower" || props.glance === undefined ? [] : [{
-            type: "lookAt" as const, props: {
-              target: props.glance, recruit: "head" as const, start: "lifted", end: "arrived",
-            },
-          }]),
+          ...(role === "follower" || props.glance === undefined ? [] : [AutoMovieMotionHumanLook.at({
+            target: props.glance, recruit: "head" as const, start: "lifted", end: "arrived",
+          })]),
         ],
       });
     }
@@ -163,8 +167,6 @@ export namespace AutoMovieMotionHumanCollaboration {
     performer: string;
     /** The hand that takes and gives. */
     hand: AutoMovieHumanSide;
-    /** The side of the next person down the line. */
-    downstream: AutoMovieHumanSide;
   }
 
   /** One carried item, from its source to its place on the target pile. */
@@ -185,7 +187,10 @@ export namespace AutoMovieMotionHumanCollaboration {
     /** The two hands on one item: the seconds both hold it and the width between them, metres. */
     joint: { dwell: number; width: number };
     placement: IAutoMovieMotionHumanMeeting.ISharePlacement;
-    /** How far the trunk turns to a neighbour, degrees, and the hips shift over the near foot, metres. */
+    /**
+     * The most the trunk turns toward a neighbour, degrees, and the shift of the hips toward
+     * them, metres. The way of both is read from where the neighbour stands.
+     */
     reach: { turnDegrees: number; shiftMetres: number };
     /** Clearances and opening of the last hand, as in a single set-down. */
     putDown: Record<"setback" | "retreat" | "releaseSeconds", number>;
@@ -227,6 +232,10 @@ export namespace AutoMovieMotionHumanCollaboration {
           giver: giver.performer, receiver: receiver.performer, giverAction, receiverAction,
           giverHand: giver.hand, receiverHand: receiver.hand,
           prop, handle: handles[(i + 1) % 2]!, outcome: "transfer",
+          body: {
+            giver: reaching(receiver.performer, props.reach),
+            receiver: reaching(giver.performer, props.reach),
+          },
           meeting: Meeting.share({
             kind: "handover", prop, ...props.joint, placement: props.placement,
             roles: [
@@ -238,44 +247,49 @@ export namespace AutoMovieMotionHumanCollaboration {
         return [
           {
             performer: giver.performer, action: giverAction,
-            play: turned(Exchange.handOver(handover), giver.downstream, props.reach),
+            play: Exchange.handOver(handover),
           },
           {
             performer: receiver.performer, action: receiverAction,
-            play: turned(Exchange.receive(handover), other(receiver.downstream), props.reach),
+            play: Exchange.receive(handover),
           },
         ];
       }),
       {
         performer: last.performer, action: `stack-${prop}`,
-        play: Handling.putDown({ prop, hand: last.hand, ...target, ...props.putDown }),
+        play: Handling.putDown({ type: "world", prop, hand: last.hand, ...target, ...props.putDown }),
       },
     ]);
   }
 
   /** One person pulling a rope. */
   export interface IPuller extends Actor {
-    /** The rope site and place along it, in shares, under each hand. */
-    grips: Sides<{ site: string; along?: number }>;
-    /** Where the soles dig in after each heave, in heave order. */
-    steps: readonly Sides<IAutoMovieMotionFrameTarget>[];
+    /** The rope particle each hand closes on, and where it lies then. */
+    grasp: Sides<Textile.IPinch>;
+    /** Where the hands hold the rope taut before the first heave. */
+    taut: Sides<IAutoMovieMotionFrameTarget>;
+    /** What each heave does to this puller, in heave order. */
+    heaves: readonly {
+      /** Where the heave brings the hands. */
+      hands: Sides<IAutoMovieMotionFrameTarget>;
+      /** Where the soles dig in after it. */
+      soles: Sides<IAutoMovieMotionFrameTarget>;
+    }[];
     /** The leading foot of each step back. */
     lead: AutoMovieHumanSide;
   }
 
-  /** One heave on a rope and where it brings it. */
+  /** The clock of one heave, shared by everyone on the rope. */
   export interface IHeave {
     /** Seconds of the pull before the feet dig in again, and of the two steps. */
     pullSeconds: number;
     stepSeconds: number;
-    /** The rope at its end; the last one is the outcome. */
-    pose: IAutoMovieMotionHumanCustody.IKey["pose"];
   }
 
   /** The body of someone who pulls backward. */
   export interface IPullingStance {
-    /** Metres the hips sink and degrees the trunk tips forward over them. */
-    crouch: { metres: number; pitchDegrees: number };
+    /** Degrees the knees bend and the trunk tips forward over them. */
+    crouch: { kneeDegrees: number; pitchDegrees: number };
     /** The lean away from the pull, degrees, or the force it answers. */
     lean: number | IAutoMovieMotionHumanTrunk.IForceAngle;
     /** Degrees the back straightens in each heave. */
@@ -284,20 +298,20 @@ export namespace AutoMovieMotionHumanCollaboration {
 
   /** Authored stances: digging in on a rope and hauling someone over an edge. */
   export const PULLING_STANCES = {
-    tugOfWar: { crouch: { metres: 0.18, pitchDegrees: 5 }, lean: 30, heaveDegrees: 10 },
-    haulUp: { crouch: { metres: 0.25, pitchDegrees: 20 }, lean: 18, heaveDegrees: 15 },
+    tugOfWar: { crouch: { kneeDegrees: 75, pitchDegrees: 5 }, lean: 30, heaveDegrees: 10 },
+    haulUp: { crouch: { kneeDegrees: 90, pitchDegrees: 20 }, lean: 18, heaveDegrees: 15 },
   } as const satisfies Record<string, IPullingStance>;
 
   /** Two teams on one rope, everyone heaving on one clock. */
   export interface ITugOfWar extends IAutoMovieMotionHumanTemplateParams {
     mode: "tugOfWar";
     pullers: readonly [IPuller, IPuller, ...IPuller[]];
+    /** The soft cord. */
     rope: string;
-    frame: IAutoMovieMotionFrameTarget;
-    /** The rope as it is taken up. */
-    rest: IAutoMovieMotionHumanCustody.IKey["pose"];
+    /** Each heave; every puller states its own part of all of them. */
     heaves: readonly [IHeave, ...IHeave[]];
     stance: IPullingStance;
+    /** Seconds to the rope, to draw it taut and to let go of it. */
     seconds: Record<"approach" | "taut" | "relax", number>;
   }
 
@@ -315,7 +329,8 @@ export namespace AutoMovieMotionHumanCollaboration {
     lunge: { side: AutoMovieHumanSide; to: IAutoMovieMotionFrameTarget; back: IAutoMovieMotionFrameTarget };
     /** The partner's stumble backward. */
     stumble: IAutoMovieMotionHumanBase.IRoute;
-    crouch: { metres: number; pitchDegrees: number };
+    /** Degrees the rescuer's knees bend and the trunk tips forward in the lunge. */
+    crouch: { kneeDegrees: number; pitchDegrees: number };
     leanDegrees: number;
     seconds: Record<"lunge" | "grasp" | "yank" | "hold" | "release", number>;
   }
@@ -356,38 +371,31 @@ export namespace AutoMovieMotionHumanCollaboration {
   }
 
   function tugOfWar(props: ITugOfWar): readonly IAutoMovieMotionHumanPlay[] {
-    const { heaves, pullers, seconds } = props;
+    const { pullers, rope, seconds } = props;
     const participants = pullers.map(({ performer, action }, i) => ({
       performer, action, role: `puller${i + 1}`,
     }));
-    const names = heaves.map((_, i) => ({
+    const names = props.heaves.map((_, i) => ({
       pull: `pull${i + 1}`, step: `step${i + 1}`,
-      next: i + 1 === heaves.length ? "won" : `pull${i + 2}`,
+      next: i + 1 === props.heaves.length ? "won" : `pull${i + 2}`,
     }));
     const phases: Phase[] = [
       { name: "approach", length: seconds.approach, fixed: true, event: false },
       { name: "taken", length: seconds.taut, fixed: true },
-      ...heaves.flatMap((heave, i): Phase[] => [
+      ...props.heaves.flatMap((heave, i): Phase[] => [
         { name: names[i]!.pull, length: heave.pullSeconds, fixed: true },
         { name: names[i]!.step, length: heave.stepSeconds, fixed: true },
       ]),
       { name: "won", length: seconds.relax, fixed: true },
     ];
-    const holders = pullers.flatMap(({ performer, grips }) => SIDES.map((side) => ({
-      subject: performer, side, ...grips[side], start: "taken", end: "won",
-    })));
-    const path = [
-      { time: "taken", pose: props.rest }, { time: "pull1", pose: props.rest },
-      ...heaves.map(({ pose }, i) => ({ time: names[i]!.next, pose })),
-    ];
-    return pullers.map(({ steps, lead }, i) => supportedPlay({
+    return pullers.map(({ grasp, heaves, lead, taut }, i) => supportedPlay({
       name: "tugOfWar", phases, decisive: "pull1",
       cast: { role: participants[i]!.role, participants },
       ...(props.manner === undefined ? {} : { manner: props.manner }),
       base: AutoMovieMotionHumanBase.footwork({
         start: "start", end: "end",
-        steps: steps.flatMap((soles, n) => {
-          const { pull, step, next } = names[n]!;
+        steps: names.flatMap(({ pull, step, next }, n) => {
+          const { soles } = heaves[n]!;
           return [
             { side: lead, leave: pull, time: step, target: soles[lead] },
             { side: other(lead), leave: step, time: next, target: soles[other(lead)] },
@@ -396,13 +404,17 @@ export namespace AutoMovieMotionHumanCollaboration {
       }),
       work: [
         ...pulling(props.stance, "taken", "won", "end"),
-        { type: "add", props: {
-          angles: { spine: [-props.stance.heaveDegrees, 0, 0] }, repeat: { count: heaves.length },
+        AutoMovieMotionHumanPose.add({
+          angles: { spine: [-props.stance.heaveDegrees, 0, 0] }, repeat: { count: names.length },
           start: "pull1", end: "won",
-        } },
-        Custody.share({
-          prop: props.rope, holders, approach: "together", path, frame: props.frame,
         }),
+        ...SIDES.map((side) => materialGrip({
+          side, prop: rope, particle: grasp[side].particle, release: "won", back: "end",
+          stages: [
+            { time: "taken", to: grasp[side].at }, { time: "pull1", to: taut[side] },
+            ...names.map(({ next }, n) => ({ time: next, to: heaves[n]!.hands[side] })),
+          ],
+        })),
       ],
     }));
   }
@@ -431,18 +443,19 @@ export namespace AutoMovieMotionHumanCollaboration {
           ],
         }),
         work: [
-          { type: "trunkCrouch", props: {
-            depth: crouch.metres, pitch: crouch.pitchDegrees, start: "start", end: "end",
+          AutoMovieMotionHumanTrunk.crouch({
+            depth: { type: "knee", degrees: crouch.kneeDegrees }, pitch: crouch.pitchDegrees,
+            start: "start", end: "end",
             rise: { start: "start", end: "grasped" }, fall: { start: "relax", end: "end" },
-          } },
-          { type: "trunkLean", props: {
+          }),
+          AutoMovieMotionHumanTrunk.lean({
             toward: { type: "heading", azimuth: 180 }, angle: props.leanDegrees, share: "ankles",
             start: "yanked", end: "relax",
-          } },
-          { type: "gripOn", props: {
+          }),
+          AutoMovieMotionHumanGrip.on({
             side, target: place(props.grasped, partner.performer),
             start: "start", time: "grasped", release: "relax", back: "end",
-          } },
+          }),
           handGoal({
             side: other(side), surface: "palm", align: "contact", touch: true,
             target: place(props.caught, partner.performer), start: "caught", end: "relax",
@@ -482,14 +495,14 @@ export namespace AutoMovieMotionHumanCollaboration {
     return [
       sequence(act.name, contactPlay.clock(props, act.phases), [
         ...pulling(stance, "locked", "footUp", "stood"),
-        { type: "add", props: {
+        AutoMovieMotionHumanPose.add({
           angles: { spine: [-stance.heaveDegrees, 0, 0] }, repeat: { count: heaves.length },
           start: "heave1", end: "kneeUp",
-        } },
-        { type: "gripOn", props: {
+        }),
+        AutoMovieMotionHumanGrip.on({
           side, target: place(wrist, climber.performer),
           start: "start", time: "locked", release: "stood", back: "end",
-        } },
+        }),
       ], act.decisive, { role: "rescuer", participants }),
       supportedPlay({
         ...act, cast: { role: "climber", participants },
@@ -517,15 +530,16 @@ export namespace AutoMovieMotionHumanCollaboration {
   /** How fast a guard goes up and how it is braced. */
   export interface IGuard {
     stepSeconds: number;
-    crouchMetres: number;
+    /** Degrees the knees bend. */
+    kneeDegrees: number;
     /** Degrees the trunk leans into the threat. */
     leanDegrees: number;
   }
 
   /** Authored guards: a calm step between and an urgent one. */
   export const BLOCK_INTENSITIES = {
-    calm: { stepSeconds: 1.2, crouchMetres: 0.03, leanDegrees: 0 },
-    urgent: { stepSeconds: 0.55, crouchMetres: 0.1, leanDegrees: 8 },
+    calm: { stepSeconds: 1.2, kneeDegrees: 30, leanDegrees: 0 },
+    urgent: { stepSeconds: 0.55, kneeDegrees: 55, leanDegrees: 8 },
   } as const satisfies Record<string, IGuard>;
 
   export interface IBlockAndShield extends IAutoMovieMotionHumanTemplateParams, IGuard {
@@ -562,9 +576,9 @@ export namespace AutoMovieMotionHumanCollaboration {
         { name: "relax", length: props.withdrawSeconds, fixed: true },
       ],
     };
-    const watching: Operand = { type: "lookAt", props: {
+    const watching: Operand = AutoMovieMotionHumanLook.at({
       target: threat, recruit: "head", start: "start", end: "end",
-    } };
+    });
     return [
       supportedPlay({
         ...act, cast: { role: "protector", participants },
@@ -572,14 +586,14 @@ export namespace AutoMovieMotionHumanCollaboration {
           ...props.route, facing: threat, start: "start", end: "ready",
         }),
         work: [
-          { type: "trunkCrouch", props: {
-            depth: props.crouchMetres, pitch: 0, start: "start", end: "end",
+          AutoMovieMotionHumanTrunk.crouch({
+            depth: { type: "knee", degrees: props.kneeDegrees }, pitch: 0, start: "start", end: "end",
             rise: { start: "start", end: "ready" }, fall: { start: "relax", end: "end" },
-          } },
-          { type: "trunkLean", props: {
+          }),
+          AutoMovieMotionHumanTrunk.lean({
             toward: { type: "target", target: threat }, angle: props.leanDegrees,
             start: "ready", end: "relax",
-          } },
+          }),
           ...arms.map(({ side, on }) => handGoal({
             side, surface: "palm", shape: "flat", align: "contact", touch: true,
             target: place(on, props.protected.performer), start: "ready", end: "relax",
@@ -593,12 +607,10 @@ export namespace AutoMovieMotionHumanCollaboration {
           facing: "entry", ...props.retreat, start: "start", end: "ready",
         }),
         work: [
-          ...(peek === undefined ? [] : [{
-            type: "trunkLean" as const, props: {
-              toward: { type: "heading" as const, azimuth: peek.side === "left" ? 90 : -90 },
-              angle: peek.degrees, share: "spine" as const, start: "ready", end: "relax",
-            },
-          }]),
+          ...(peek === undefined ? [] : [AutoMovieMotionHumanTrunk.lean({
+            toward: { type: "heading" as const, azimuth: peek.side === "left" ? 90 : -90 },
+            angle: peek.degrees, share: "spine" as const, start: "ready", end: "relax",
+          })]),
           handGoal({
             side: clutch.side, surface: "palm", align: "contact", touch: true,
             target: place(clutch.on, protector.performer), start: "ready", end: "relax",
@@ -610,54 +622,44 @@ export namespace AutoMovieMotionHumanCollaboration {
   }
 }
 
-/** Sit back against a pull. */
+/**
+ * Sit back against a pull.
+ *
+ * @todo The compiler lacks the load of a grip on a cord or on another body. It then replaces
+ *   the authored lean and depth, and the pull moves the other side of the cord by the same
+ *   force.
+ */
 function pulling(
   { crouch, lean }: AutoMovieMotionHumanCollaboration.IPullingStance,
   start: string, ease: string, end: string,
 ): Operand[] {
   const window = { start, end, fall: { start: ease, end } };
   return [
-    { type: "trunkCrouch", props: { depth: crouch.metres, pitch: crouch.pitchDegrees, ...window } },
-    { type: "trunkLean", props: {
+    AutoMovieMotionHumanTrunk.crouch({
+      depth: { type: "knee", degrees: crouch.kneeDegrees }, pitch: crouch.pitchDegrees, ...window,
+    }),
+    AutoMovieMotionHumanTrunk.lean({
       toward: { type: "heading", azimuth: 180 }, angle: lean, share: "ankles", ...window,
-    } },
+    }),
   ];
 }
 
-/** Turn a hand-over toward a neighbour, the hips going over that foot. */
-function turned(
-  play: IAutoMovieMotionHumanPlay, toward: AutoMovieHumanSide,
+/** Turn toward a neighbour through a hand-over, the hips going over the near foot. */
+function reaching(
+  neighbour: string,
   reach: AutoMovieMotionHumanCollaboration.IBucketBrigade["reach"],
-): IAutoMovieMotionHumanPlay {
-  const left = toward === "left";
+): Operand[] {
+  const target = { type: "root", entity: neighbour } as const;
   const window = {
     start: "start", end: "end",
     rise: { start: "start", end: "contact" }, fall: { start: "release", end: "end" },
   };
-  return {
-    ...play,
-    law: {
-      ...play.law,
-      parts: [
-        { type: "inputs", name: "neighbour", over: ["base"], chained: true },
-        { type: "inputs", name: "custody", over: ["base", "neighbour"] },
-      ],
-    },
-    binding: {
-      ...play.binding,
-      groups: {
-        ...play.binding!.groups,
-        neighbour: [
-          { type: "trunkLean", props: {
-            toward: { type: "heading", azimuth: left ? 90 : -90 }, shift: reach.shiftMetres,
-            share: "hips", ...window,
-          } },
-          { type: "trunkTurn", props: {
-            by: { type: "yaw", degrees: left ? reach.turnDegrees : -reach.turnDegrees },
-            share: "hips", ...window,
-          } },
-        ],
-      },
-    },
-  };
+  return [
+    AutoMovieMotionHumanTrunk.lean({
+      toward: { type: "target", target }, shift: reach.shiftMetres, share: "hips", ...window,
+    }),
+    AutoMovieMotionHumanTrunk.turn({
+      by: { type: "target", target, most: reach.turnDegrees }, share: "hips", ...window,
+    }),
+  ];
 }

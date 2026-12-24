@@ -5,6 +5,9 @@ import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
  * poses at even phases of one period, as a motion law displayed them (sampled
  * by the population layer of the motions package), so a background member
  * plays the march the foreground members march instead of a generic gait.
+ *
+ * @todo Waits for the engine to play one period of any motion for a crowd. Then
+ *   a period with its root displacement replaces this take.
  */
 export interface IAutoMovieFormationPoseTake {
   /** The take's name, as a gait's: the name a population cue selects. */

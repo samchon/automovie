@@ -12,6 +12,8 @@ import type { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/Auto
 import type { IFabricBend } from "./IFabricBend";
 import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
+import { measurePackedAreas } from "./measurePackedAreas";
+import { packingPenalty } from "./packingPenalty";
 import { prepareFabricTangent } from "./prepareFabricTangent";
 import type { IFabricStrainLimit } from "./IFabricStrainLimit";
 import { holdFabricStrain } from "./holdFabricStrain";
@@ -27,7 +29,8 @@ const READ: number = 0.01;
 /**
  * St Venant-Kirchhoff energy with independent warp, weft and shear moduli.
  * Differentiate through C = FᵀF, as in Mueller et al., Strain Based
- * Dynamics (2014), to recover the external force holding each vertex.
+ * Dynamics (2014), to recover the external force holding each vertex. That energy is
+ * finite for a face without area, so a face resists below its packed area.
  */
 export function prepareFabricPotential(
   fabric: IAutoMovieGarmentFabric,
@@ -40,6 +43,7 @@ export function prepareFabricPotential(
   limit?: IFabricStrainLimit,
 ): Fabric.IPotential {
   const stress = new Float64Array(7);
+  const packed: Float64Array = measurePackedAreas(fabric.thickness, elements);
   const angles: Float64Array = new Float64Array(bends.length);
   const moments: Float64Array = new Float64Array(bends.length);
   const scratch: Float64Array = new Float64Array(12);
@@ -56,17 +60,11 @@ export function prepareFabricPotential(
     fabric.bending > 0 &&
     meanArea > 0 &&
     fabric.bending <= 1e-4 * Math.max(fabric.warp, fabric.weft) * meanArea;
-  let least: number = Infinity;
-  for (const { vertices, area, warp, weft } of elements) {
+  for (const { vertices, stretching } of elements)
     for (const v of vertices)
-      resolution[v] = Math.min(resolution[v]!, area * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
-    // The inverse of the shape gradients gives the flat sides.
-    least = Math.min(least, 2 * area * Math.min(Math.hypot(weft[0], warp[0]), Math.hypot(weft[1], warp[1]),
-      Math.hypot(weft[0] + weft[1], warp[0] + warp[1])));
-  }
+      resolution[v] = Math.min(resolution[v]!, stretching * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
   return {
     resolution,
-    blur: READ * least,
     loose: limit ? Math.sqrt(limit.start) - 1 : 0,
     stretch: limit ? Math.sqrt(limit.end) - 1 : Infinity,
     evaluate,
@@ -131,7 +129,7 @@ export function prepareFabricPotential(
     gradient?.fill(0);
     let membrane: number = 0;
     for (let i: number = 0; i < elements.length; ++i) {
-      const { vertices, area, warp, weft } = elements[i]!;
+      const { vertices, stretching: area, warp, weft } = elements[i]!;
       const a: number = vertices[0] * 3;
       const b: number = vertices[1] * 3;
       const c: number = vertices[2] * 3;
@@ -182,6 +180,12 @@ export function prepareFabricPotential(
       let t: number = yarnStress(fabric.weft, vv);
       let g: number = fabric.shear * shear;
       membrane += area * ((uu - 1) * s / 2 + (vv - 1) * t / 2 + shear * g) / 2;
+      if (square < packed[i]! * packed[i]!) {
+        membrane += area * packingPenalty(packed[i]!, Math.max(fabric.warp, fabric.weft), square, stress);
+        s += stress[0]! * vv;
+        t += stress[0]! * uu;
+        g -= stress[0]! * shear;
+      }
       if (limit) {
         const extra = strainPenalty(limit,
           uu + loads[3 * i]!, vv + loads[3 * i + 1]!, shear + loads[3 * i + 2]!, stress);
@@ -212,20 +216,22 @@ export function prepareFabricPotential(
     let bending: number = 0;
     // Zero Poisson coupling, as for the membrane. Integrate the squared
     // Frobenius norm, then differentiate the same quadratic form. Each
-    // hinge receives the contributions of both incident triangles.
+    // hinge receives the contributions of both incident triangles. A fold
+    // bends from its rest angle, theta - theta_bar in libuipc 60ff5bae
+    // (Apache-2.0), finite_element/constitutions/discrete_shell_bending_function.h.
     for (let j: number = 0; j < bends.length; ++j)
       angles[j] = bends[j]!.angle(xyz);
     if (gradient) moments.fill(0);
     let boundaryBending: number = 0;
     for (let i: number = 0; i < curvature.length; ++i) {
       const weights: readonly IFabricCurvature[] = curvature[i]!;
-      const stiffness: number = fabric.bending * elements[i]!.area;
+      const stiffness: number = fabric.bending * elements[i]!.folding;
       let a: number = 0;
       let b: number = 0;
       let c: number = 0;
       for (let w: number = 0; w < weights.length; ++w) {
         const weight: IFabricCurvature = weights[w]!;
-        const angle: number = angles[weight.bend]!;
+        const angle: number = angles[weight.bend]! - bends[weight.bend]!.rest;
         a += weight.xx * angle;
         b += weight.xy * angle;
         c += weight.yy * angle;

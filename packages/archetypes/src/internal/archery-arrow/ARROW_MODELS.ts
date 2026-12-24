@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
 
 /**
- * Historical war arrow specimens whole, the default first:
+ * Historical war arrow specimens whole:
  *
  * - `westminster`: the Westminster Abbey arrow, 11 mm across at the shoulder
  *   and 50 g (Aston and Spencer, pp. 27-29).

@@ -11,9 +11,12 @@ import type { IAutoMovieBodyContact } from "./IAutoMovieBodyContact";
 import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
 import type { IAutoMovieMeshGeometry } from "./IAutoMovieMeshGeometry";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
-import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { AutoMovieModelUnit } from "./declaration/AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./declaration/IAutoMovieModelBand";
+import type { IAutoMovieModelFriction } from "./declaration/IAutoMovieModelFriction";
+import type { IAutoMovieModelLine } from "./declaration/IAutoMovieModelLine";
+import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
+import type { IAutoMovieModelYield } from "./declaration/IAutoMovieModelYield";
 
 /**
  * A declared model at rest, as the model compiler computes it.
@@ -75,11 +78,23 @@ export interface IAutoMovieCompiledModel<
   /** Kinetic coefficient of the same pair; `null` when no source measured it. */
   kineticFriction: number | null;
 
-  /** What each part's surface is made of, for the parts that state it. */
-  surfaces: Readonly<Record<string, AutoMovieModelMaterial>>;
+  /** Identifier of the material of each part's surface, for the parts that state it. */
+  surfaces: Readonly<Record<string, string>>;
 
-  /** The material the model is made of; `null` for a drawn-only model. */
-  material: AutoMovieModelMaterial | null;
+  /**
+   * Record of each material the model states itself, by identifier. Absent when it
+   * names common materials only.
+   */
+  substances?: Readonly<Record<string, IAutoMovieModelSubstance>>;
+
+  /** Each part's own measured friction pairs, for the parts that state them. */
+  frictions: Readonly<Record<string, readonly IAutoMovieModelFriction[]>>;
+
+  /** How each part gives way, for the parts that do. */
+  yields: Readonly<Record<string, IAutoMovieModelYield>>;
+
+  /** Identifier of the material the model is made of; `null` for a drawn-only model. */
+  material: string | null;
 
   /** The class it sounds as when struck; absent for what is no struck solid. */
   acoustic?: AutoMovieAcousticMaterial;
@@ -266,11 +281,21 @@ export namespace IAutoMovieCompiledModel {
     /** The other end. */
     to: ILineEnd;
 
-    /** Radius, metres. */
-    radius: number;
+    /** Radius, metres, or `null` for a flat line. */
+    radius: number | null;
+
+    /**
+     * The rectangle across a flat line, or `null` for a round one. `across` is a
+     * unit direction in the frame of what `from` is fixed to: its part, its
+     * affordance or the model itself.
+     */
+    section: IAutoMovieModelLine.ISection | null;
 
     /** Rest length, metres, or `null` for a line that is never slack. */
     length: number | null;
+
+    /** What was measured of its matter, or `null` for a line that is only drawn. */
+    matter: IAutoMovieModelLine.IMatter | null;
   }
 
   /** Where a line is made fast. */

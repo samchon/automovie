@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /**
  * Express a species' reference measures, in metres, as proportions of its height
@@ -15,10 +18,11 @@ export function buildQuadrupedBodyProfile({
   fore,
   hind,
   colors,
-}: IQuadrupedBodyProfileProps): AutoMovieArchetypeQuadrupedBody.IBody {
+}: IQuadrupedBodyProfileProps): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const h: number = m.withers;
   const over = (value: number): number => value / h;
-  const barrel: number = m.girth / (2 * Math.PI);
+  const radius = (value: QuadrupedProportion): QuadrupedProportion =>
+    typeof value === "number" ? over(value) : value;
   const share = (
     lengths: QuadrupedProportionsLimbValues,
   ): QuadrupedProportionsLimbValues => [
@@ -31,21 +35,25 @@ export function buildQuadrupedBodyProfile({
     lengths: {
       fore: share(fore),
       hind: share(hind),
-      // The body behind the pelvis' run, less the barrel's radius.
-      trunk: over(m.body - m.body * c.pelvisRun - barrel),
+      // The body ahead of the pelvis' run.
+      trunk: over(m.body - m.body * c.pelvisRun),
+      breast: true,
     },
     stance: { fore: c.forePitch, hind: c.hindPitch },
     back: 1 - c.withersRadius,
     buttock: over(m.body),
     withers: c.withersRadius,
-    neck: { root: c.neckRootDrop, radius: over(m.neckRadius) },
+    neck: { root: c.neckRootDrop, radius: radius(m.neckRadius) },
     head: {
       poll: { length: over(m.neck), pitch: c.neckPitch },
       nose: {
-        length: over(m.head - m.headDiameter),
+        length:
+          typeof m.headRadius === "number"
+            ? over(m.head - 2 * m.headRadius)
+            : difference(m.head, scaled(2, m.headRadius)),
         pitch: -c.headPitch,
       },
-      radius: (0.5 * m.headDiameter) / h,
+      radius: radius(m.headRadius),
       mouth: 0,
     },
     tail: {
@@ -60,10 +68,8 @@ export function buildQuadrupedBodyProfile({
       cannon: c.barRadii[2],
       pastern: c.barRadii[3],
     },
-    section: { across: 1 / (2 * Math.PI), along: 1 / (2 * Math.PI) },
-    track: {
-      shoulders: over(barrel - barrel * c.inset),
-    },
+    section: { across: 1, along: 1 },
+    track: { flank: 1 - c.inset },
     colors,
   };
 }

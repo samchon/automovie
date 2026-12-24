@@ -55,6 +55,11 @@ export function prepareRecoveryPlanarSource(
     domain: { start: 0, end },
     breaks,
     knots,
+    degree: spans.reduce(
+      (degree: number, span: IRecoveryPlanarSpan): number =>
+        Math.max(degree, span.u[0]!.length - 1, span.v[0]!.length - 1),
+      0,
+    ),
     evaluate: (t: number): AutoMovieVector2Tuple => read(t, 0),
     derivative: read,
   };

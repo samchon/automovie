@@ -1,17 +1,30 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
+import { AXLE } from "./AXLE";
+import type { IBarRow } from "./IBarRow";
 import { PRAM_BANDS } from "./PRAM_BANDS";
+import { PRAM_REFERENCE } from "./PRAM_REFERENCE";
 import { PRAM_UNITS } from "./PRAM_UNITS";
-import { PRAM_WHEEL } from "./PRAM_WHEEL";
 import { UPRIGHT } from "./UPRIGHT";
+import { declareBars } from "./declareBars";
+import { declarePramHood } from "./declarePramHood";
+import { declareSpokedWheel } from "./declareSpokedWheel";
+import { declareTrayWalls } from "./declareTrayWalls";
 
 type Dim = AutoMovieArchetypePram.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
+type Bar = Bind<IBarRow>;
 
 const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
   required: true,
@@ -22,162 +35,370 @@ const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
   source: "Authored pram bassinet or push-bar measurement in metres.",
 };
 
-/** A bassinet on a four-wheeled chassis, pushed by a bar at its back. */
+/** Authored thickness of the brake's pedal, metres. */
+const PEDAL: number = 0.012;
+
+/** Authored room between a wheel and what stands beside or over it, metres. */
+const BESIDE: number = 0.005;
+
+/** Authored wall of a wheel's hub round its axle, metres. */
+const HUB: number = 0.008;
+
+/** Two sides, left at +X. */
+const SIDES = [
+  { side: "Left", edge: "max", sign: 1, swivel: "frontLeftSwivel" },
+  { side: "Right", edge: "min", sign: -1, swivel: "frontRightSwivel" },
+] as const;
+
+/** Two ends, front at +Z. */
+const ENDS = [
+  { end: "front", edge: "max", sign: 1 },
+  { end: "back", edge: "min", sign: -1 },
+] as const;
+
+const TUBE = { color: "#8a8d91", density: MATERIAL_DENSITIES.aluminium } as const;
+
+/**
+ * A bassinet on a four-wheeled chassis, pushed by a bar at its back. Its front
+ * wheels trail behind upright pins and turn to follow it, unless they are fixed.
+ *
+ * @todo The compiler has no running gear whose castors follow the way a pushed
+ *   carrier goes, and no brake that holds a wheel: the swivels, and wheels whose
+ *   brake is set, are left to a performance.
+ */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
-  const { location, id, ...fixed } = params;
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const handleHeight = { dimension: "handleHeight" } as const;
-  const mass = { dimension: "mass" } as const;
-  const clearance = { dimension: "clearance" } as const;
-  const depth = { dimension: "depth" } as const;
-  const floor = { dimension: "floor" } as const;
-  const reach = { dimension: "reach" } as const;
-  const grip = { dimension: "grip" } as const;
+  const { brake } = params;
+  const free: boolean = params.frontWheels !== "fixed";
+  const width = quantity<Dim>("width");
+  const depth = quantity<Dim>("depth");
+  const floor = quantity<Dim>("floor");
+  const reach = quantity<Dim>("reach");
+  const grip = quantity<Dim>("grip");
+  const wall = quantity<Dim>("wall");
+  const thickness = quantity<Dim>("wheelWidth");
 
-  const bed: Bind<number> = { operator: "-", left: length, right: reach };
-  const barLength: Bind<number> = { operator: "-", left: width, right: 0.1 };
-  const ahead: Bind<number> = { operator: "*", left: 0.5, right: bed };
-  const behind: Bind<number> = {
-    operator: "-",
-    left: { operator: "*", left: -0.5, right: bed },
-    right: reach,
-  };
-  const gripRadius: Bind<number> = { operator: "*", left: 0.5, right: grip };
+  const frontRadius: Bind<number> = scaled(0.5, quantity<Dim>("frontWheelDiameter"));
+  const rearRadius: Bind<number> = scaled(0.5, quantity<Dim>("rearWheelDiameter"));
+  const gripRadius: Bind<number> = scaled(0.5, grip);
+  // The whole length runs from the push bar's back over its reach, the bassinet
+  // and the front wheels, whose axle lies under the bassinet's front.
+  const bed: Bind<number> = difference(
+    difference(quantity<Dim>("length"), reach),
+    sum(frontRadius, gripRadius),
+  );
+  const ahead: Bind<number> = scaled(0.5, bed);
+  const behind: Bind<number> = difference(scaled(-0.5, bed), reach);
+  // The bassinet's outside, as wide as between the wheels.
+  const across: Bind<number> = difference(width, scaled(2, thickness));
+  // From one leg's middle to the other's, each beside its wheel.
+  const barLength: Bind<number> = difference(across, sum(grip, 2 * BESIDE));
+  const middle: Bind<number> = scaled(0.5, difference(width, thickness));
+  // A trailing wheel's crown passes over it to the pin it turns about.
+  const crown: Bind<number> = sum(scaled(2, frontRadius), sum(BESIDE, gripRadius));
+  const pin: Bind<number> = sum(ahead, quantity<Dim>("castorTrail"));
+  const head: Bind<number> = sum(crown, scaled(3, gripRadius));
+  const cloth = { color: "#3a4a6b", density: MATERIAL_DENSITIES.foamRubber };
+  const walls = declareTrayWalls<Dim>({
+    floor: "bassinet",
+    width: across,
+    depth: bed,
+    rise: difference(depth, floor),
+    wall,
+    finish: cloth,
+  });
+  const hood = declarePramHood(params.hood, across);
+  const wheels = ENDS.flatMap(({ end, sign: along }) =>
+    SIDES.map(({ side, sign, swivel }) => {
+      const radius = end === "front" ? frontRadius : rearRadius;
+      const at = {
+        part: null,
+        offset: { x: scaled(sign, middle), y: radius, z: scaled(along, ahead) },
+        ...AXLE,
+      };
+      return {
+        id: `${end}${side}` as const,
+        at,
+        rides: end === "front" && free ? swivel : null,
+        wheel: declareSpokedWheel<Dim>({
+          id: `${end}${side}Wheel`,
+          at,
+          radius,
+          build: {
+            width: thickness,
+            tyre: quantity<Dim>("tyreDepth"),
+            rim: quantity<Dim>("wheelRim"),
+            hub: sum(gripRadius, HUB),
+            hubLength: thickness,
+            axle: gripRadius,
+            spoke: scaled(0.5, quantity<Dim>("spokeDiameter")),
+            spokes: params.spokes ?? 8,
+          },
+          finish: {
+            tyre: { color: "#1d1f22", density: MATERIAL_DENSITIES.rubber, surface: "rubber" },
+            rim: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
+            spoke: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
+          },
+        }),
+      };
+    }),
+  );
+  const bar = (id: string, from: Bar["from"], to: Bar["to"], color: string = TUBE.color): Bar => ({
+    id, radius: gripRadius, from, to, density: TUBE.density, color,
+  });
+  const point = (x: Bind<number>, y: Bind<number>, z: Bind<number>) => ({
+    part: null,
+    offset: { x, y, z },
+  });
   return {
     type: "model",
-    location,
-    id: id ?? "pram",
+    location: params.location,
+    id: params.id ?? "pram",
     name: "pram",
-    draw: {
-      family: "pram",
-      units: PRAM_UNITS,
-      seed,
-      fixed,
-      bands: PRAM_BANDS,
-      limits: {
-        clearance: { ...POSITIVE_LENGTH, source: "Authored bassinet clearance above rear wheels." },
-        depth: { ...POSITIVE_LENGTH, source: "Authored bassinet depth." },
-        floor: {
-          ...POSITIVE_LENGTH,
-          maximum: "depth",
-          open: "both",
-          source: "Authored bassinet floor height inside depth.",
+    draw: withReference<Dim>(
+      {
+        family: "pram",
+        units: PRAM_UNITS,
+        seed,
+        fixed: params,
+        choices: { size: specimenChoice<Dim>(params.size, PRAM_BANDS, PRAM_UNITS) },
+        limits: {
+          wheelWidth: { ...POSITIVE_LENGTH, source: "Measure a wheel's thickness with its tyre." },
+          clearance: { ...POSITIVE_LENGTH, source: "Authored bassinet clearance above rear wheels." },
+          depth: { ...POSITIVE_LENGTH, source: "Authored bassinet depth." },
+          floor: {
+            ...POSITIVE_LENGTH,
+            maximum: "depth",
+            open: "both",
+            source: "Authored bassinet floor height inside depth.",
+          },
+          reach: {
+            ...POSITIVE_LENGTH,
+            maximum: "length",
+            open: "both",
+            source: "Authored push-bar reach behind the bassinet.",
+          },
+          grip: { ...POSITIVE_LENGTH, source: "Authored push-bar diameter." },
         },
-        reach: {
-          ...POSITIVE_LENGTH,
-          maximum: "length",
-          open: "both",
-          source: "Authored push-bar reach behind the bassinet.",
-        },
-        grip: { ...POSITIVE_LENGTH, source: "Authored push-bar diameter." },
+        constraints: [
+          {
+            terms: { length: 1, reach: -1, frontWheelDiameter: -0.5, grip: -0.5, wall: -2.5 },
+            minimum: 0,
+            reason: "Bassinet interior must leave positive length ahead of the push bar.",
+          },
+          {
+            terms: { width: 1, wheelWidth: -2, grip: -1, wall: -2.5 },
+            minimum: 0,
+            reason: "The bassinet's interior lies between the wheels.",
+          },
+          {
+            terms: { reach: 1, grip: 0.5, rearWheelDiameter: -0.5 },
+            minimum: 0,
+            reason: "The rear wheels stand under the push bar's reach.",
+          },
+          ...(["frontWheelDiameter", "rearWheelDiameter"] as const).map((wheel) => ({
+            terms: { [wheel]: 0.5, tyreDepth: -1, wheelRim: -1, grip: -0.5 },
+            minimum: HUB,
+            reason: "A wheel's spokes reach from its hub to its rim.",
+          })),
+          ...(free
+            ? [
+                {
+                  terms: {
+                    rearWheelDiameter: 1, clearance: 1, frontWheelDiameter: -1, grip: -2,
+                  },
+                  minimum: BESIDE,
+                  reason: "The front wheels turn about their pins under the bassinet.",
+                },
+              ]
+            : []),
+        ],
       },
-      constraints: [
-        {
-          terms: { reach: 1, length: -1 },
-          maximum: -0.04,
-          reason: "Bassinet interior must leave positive length ahead of the push bar.",
-        },
-      ],
-    },
+      PRAM_REFERENCE,
+    ),
     parts: [
-      ...(
-        [
-          ["frontLeftWheel", 1, 1, PRAM_WHEEL.front],
-          ["frontRightWheel", -1, 1, PRAM_WHEEL.front],
-          ["backLeftWheel", 1, -1, PRAM_WHEEL.rear],
-          ["backRightWheel", -1, -1, PRAM_WHEEL.rear],
-        ] as const
-      ).map(([wheel, side, end, radius]): Bind<IAutoMovieModelElement> => {
-        const z: Bind<number> = { operator: "*", left: end, right: ahead };
-        const xCenter: Bind<number> = { operator: "*", left: side / 2, right: width };
-        return {
-          id: wheel,
-          shape: {
-            type: "strut",
-            radius,
-            from: {
-              part: null,
-              offset: {
-                x: { operator: "-", left: xCenter, right: 0.015 },
-                y: radius,
-                z,
-              },
-            },
-            to: {
-              part: null,
-              offset: {
-                x: { operator: "+", left: xCenter, right: 0.015 },
-                y: radius,
-                z,
-              },
-            },
-          },
-          color: "#1d1f22",
-        };
-      }),
+      ...wheels.flatMap(({ wheel }) => wheel.parts),
       {
+        // The floor, whose top is the bed.
         id: "bassinet",
-        shape: {
-          type: "box",
-          width: { operator: "-", left: width, right: 0.06 },
-          height: depth,
-          depth: bed,
-        },
-        color: "#3a4a6b",
+        shape: { type: "box", width: across, height: floor, depth: bed },
+        ...cloth,
       },
-      ...(
-        [
-          ["leftPushRod", "max", 1],
-          ["rightPushRod", "min", -1],
-        ] as const
-      ).map(([rod, edge, side]): Bind<IAutoMovieModelElement> => ({
-        id: rod,
-        shape: {
-          type: "strut",
-          radius: gripRadius,
-          from: {
-            part: "bassinet",
-            align: { x: edge, y: "max", z: "min" },
-            offset: { x: -side * 0.02 },
-          },
-          to: {
-            part: null,
-            offset: {
-              x: { operator: "*", left: side / 2, right: barLength },
-              y: handleHeight,
-              z: behind,
+      ...walls.parts,
+      ...hood.parts,
+      ...declareBars<Dim>([
+        ...ENDS.filter(({ end }) => end === "back" || !free).map(({ end }) =>
+          bar(`${end}Axle`, { part: `${end}RightWheel` }, { part: `${end}LeftWheel` }),
+        ),
+        // A leg stands on each axle inside its wheel, or on the pin over a wheel
+        // that turns, under the corner of the bassinet.
+        ...ENDS.flatMap(({ end, edge, sign }) =>
+          SIDES.map(({ side, edge: outer, sign: outward }) =>
+            bar(
+              `${end}${side}Leg`,
+              end === "front" && free
+                ? point(scaled(outward, middle), head, pin)
+                : {
+                    part: `${end}Axle`,
+                    axes: "model",
+                    offset: { x: scaled(outward / 2, barLength) },
+                  },
+              {
+                part: "bassinet",
+                align: { x: outer, y: "min", z: edge },
+                offset: { x: scaled(-outward, wall), z: scaled(-sign, wall) },
+              },
+            ),
+          ),
+        ),
+        // One arm inside each front wheel carries its axle and turns with it.
+        ...(free
+          ? SIDES.flatMap(({ side, sign }): Bar[] => {
+              const inside = scaled(sign / 2, barLength);
+              const over = scaled(sign, middle);
+              return [
+                bar(`front${side}Stub`, point(inside, frontRadius, ahead), point(over, frontRadius, ahead)),
+                bar(`front${side}Arm`, point(inside, frontRadius, ahead), point(inside, crown, ahead)),
+                bar(`front${side}Crown`, point(inside, crown, ahead), point(over, crown, pin)),
+                bar(`front${side}Pin`, point(over, crown, pin), point(over, head, pin)),
+              ];
+            })
+          : []),
+        ...(
+          [
+            ["leftPushRod", "leftWall", "min", 1],
+            ["rightPushRod", "rightWall", "max", -1],
+          ] as const
+        ).map(([rod, on, inner, side]) =>
+          bar(
+            rod,
+            { part: on, align: { x: inner, y: "max", z: "min" } },
+            point(scaled(side / 2, barLength), quantity<Dim>("handleHeight"), behind),
+          ),
+        ),
+        bar(
+          "bar",
+          { part: "rightPushRod", align: { y: "max" } },
+          { part: "leftPushRod", align: { y: "max" } },
+          "#2c2f33",
+        ),
+      ]),
+      ...(brake === undefined
+        ? []
+        : [
+            {
+              id: "brakeLever",
+              shape: {
+                type: "box" as const,
+                width: brake.pedalWidth,
+                height: PEDAL,
+                depth: brake.pedalLength,
+              },
+              color: "#2c2f33",
+              density: MATERIAL_DENSITIES.nylon,
             },
-          },
-        },
-        color: "#8a8d91",
-      })),
-      {
-        id: "bar",
-        shape: {
-          type: "strut",
-          radius: gripRadius,
-          from: { part: "rightPushRod", align: { y: "max" } },
-          to: { part: "leftPushRod", align: { y: "max" } },
-        },
-        color: "#2c2f33",
-      },
+          ]),
     ],
+    repeats: wheels.flatMap(({ wheel }) => wheel.repeats),
     connections: [
+      ...(brake === undefined
+        ? []
+        : [
+            {
+              // The pedal reaches back from the middle of the rear axle.
+              parent: {
+                part: "backAxle",
+                ...UPRIGHT,
+                offset: { z: scaled(-1, gripRadius) },
+              },
+              child: { part: "brakeLever", align: { z: "max" as const } },
+            },
+          ]),
       {
         parent: {
           part: null,
-          offset: {
-            y: { operator: "+", left: 2 * PRAM_WHEEL.rear, right: clearance },
-          },
+          offset: { y: sum(quantity<Dim>("rearWheelDiameter"), quantity<Dim>("clearance")) },
         },
         child: { part: "bassinet", align: { y: "min" } },
       },
+      ...walls.connections,
+      ...wheels.flatMap(({ wheel }) => wheel.connections),
+      ...hood.connections,
+    ],
+    joints: [
+      ...wheels.map(({ id, at, rides, wheel }) => ({
+        id: `${id}Spin` as const,
+        kind: "knob" as const,
+        at,
+        travel: 360,
+        carries: wheel.moving,
+        rides,
+      })),
+      ...(free
+        ? SIDES.map(({ side, sign, swivel }) => ({
+            id: swivel,
+            kind: "hinge" as const,
+            at: {
+              ...point(scaled(sign, middle), crown, pin),
+              facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+            },
+            travel: 180,
+            reverse: 180,
+            carries: [
+              `front${side}Stub`, `front${side}Arm`, `front${side}Crown`, `front${side}Pin`,
+            ],
+            rides: null,
+          }))
+        : []),
+      ...hood.joints,
+      ...(brake === undefined
+        ? []
+        : [
+            {
+              id: "brake" as const,
+              kind: "hinge" as const,
+              // Turned about the axle, the pedal's free end goes down.
+              at: {
+                part: "backAxle",
+                axes: "model" as const,
+                facing: {
+                  out: { x: -1, y: 0, z: 0 },
+                  along: { x: 0, y: 0, z: -1 },
+                },
+              },
+              travel: brake.travel,
+              carries: ["brakeLever"],
+              rides: null,
+            },
+          ]),
     ],
     sites: [
+      ...(brake === undefined
+        ? []
+        : [
+            {
+              id: "brakePedal",
+              kind: "surface",
+              at: {
+                part: "brakeLever",
+                align: { y: "max" },
+              },
+              width: brake.pedalWidth,
+              depth: brake.pedalLength,
+            } as const,
+          ]),
+      {
+        // Beside the middle, where a brake's pedal stands.
+        id: "axleStep",
+        kind: "surface",
+        at: {
+          part: "backAxle",
+          ...UPRIGHT,
+          offset: { x: scaled(0.25, barLength), y: gripRadius },
+        },
+      },
       {
         id: "handle",
         kind: "bar",
@@ -190,15 +411,25 @@ export function createPramArchetype(
       {
         id: "bassinet",
         kind: "surface",
-        at: {
-          part: "bassinet",
-          align: { y: "min" },
-          offset: { y: floor },
-        },
-        width: barLength,
-        depth: { operator: "-", left: bed, right: 0.04 },
+        at: { part: "bassinet", align: { y: "max" } },
+        width: difference(across, scaled(2, wall)),
+        depth: difference(bed, scaled(2, wall)),
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    relations: free
+      ? [
+          {
+            // Whichever way each front wheel has turned.
+            type: "apart",
+            things: ["frontLeftWheel", "frontRightWheel"],
+            from: [
+              "bassinet", "backLeftWheel", "backRightWheel", "frontLeftLeg", "frontRightLeg",
+              "backLeftLeg", "backRightLeg",
+            ],
+          },
+          { type: "apart", things: ["frontLeftWheel"], from: ["frontRightWheel"] },
+        ]
+      : [],
+    physics: { mass: quantity<Dim>("mass"), material: "composite", acoustic: "metal" },
   };
 }

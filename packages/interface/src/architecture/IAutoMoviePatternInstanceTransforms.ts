@@ -1,4 +1,4 @@
-import type { IAutoMoviePatternFaceFrame } from "./IAutoMoviePatternFaceFrame";
+import type { IAutoMovieOrientedPlane } from "../geometry/primitive/IAutoMovieOrientedPlane";
 import type { IAutoMoviePatternFacet } from "./IAutoMoviePatternFacet";
 import type { IAutoMovieSurfacePatternResult } from "./IAutoMovieSurfacePatternResult";
 
@@ -45,10 +45,10 @@ export namespace IAutoMoviePatternInstanceTransforms {
     result: IAutoMovieSurfacePatternResult;
 
     /**
-     * Default world-metre origin and approximately orthonormal axes for
-     * developed U/V metres.
+     * Default world plane of the pattern: developed U runs along its `x` and V
+     * along its `y`.
      */
-    frame: IAutoMoviePatternFaceFrame;
+    frame: IAutoMovieOrientedPlane;
 
     /** Panels the folded or curved zones return onto; the rest use `frame`. */
     facets?: readonly IAutoMoviePatternFacet[];

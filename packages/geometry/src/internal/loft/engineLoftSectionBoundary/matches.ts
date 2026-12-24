@@ -1,9 +1,9 @@
-import type {
-  IAutoMovieLoftSectionBoundaryControls,
-  IAutoMovieLoftViewRead,
-} from "@automovie/interface";
 
 import { transform } from "./transform";
+import type {
+  IAutoMovieLoftSectionBoundaryControls,
+} from "../../../geometry/loft/IAutoMovieLoftSectionBoundaryControls";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 /** Tell whether copied controls still match the endpoint inputs exactly. */
 export function matches(

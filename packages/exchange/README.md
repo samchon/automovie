@@ -1,6 +1,6 @@
 # `@automovie/exchange`
 
-Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Write a finished cut as an OpenTimelineIO file for an editing application. Your application owns file and network access.
+Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, MIDI and MusicXML scores, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Write a finished cut as an OpenTimelineIO file for an editing application. Your application owns file and network access.
 
 ## Install
 
@@ -9,7 +9,7 @@ Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, WAVE audio, PPM image
 
 ## Decode WAVE audio
 
-Pass the file bytes and the output sample rate in hertz. The decoder returns mono samples and throws on unsupported or malformed WAVE input.
+Pass the file bytes and the output sample rate in hertz. `decodeAsset` returns mono samples. It keeps a single channel and averages the front left and right. For any other speakers, pass `matrix`, one row with a weight for each channel. It throws on unsupported or malformed input.
 
 ```ts
 import { AutoMovieIngestAudio } from "@automovie/exchange";
@@ -22,6 +22,10 @@ export function decodeRain(bytes: Uint8Array) {
   });
 }
 ```
+
+Both read every channel count, whole numbers of up to 32 bits, 32-bit and 64-bit floats, and RF64 and BW64 files. `decodeSound` keeps the channels apart and names their speakers. Pass `matrix` to mix them, one row of weights for each output.
+
+`admitRecording` checks a spoken line against its text and sound file. Its receipt states the line, the text, the rate, the length and the digest of the file, and may add phonemes and an origin. An actor's recording and a generated voice pass the same check. `admitReceipt` reads the receipts of generated lines that carry their generator's fields.
 
 ## Import motion
 
@@ -48,11 +52,33 @@ export function readTake(
 }
 ```
 
-`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Create an `AutoMovieCompiler` from `@automovie/compiler`. Pass the returned `source` and `motion` to `compiler.motion.author.retarget` with each target figure. Call `compiler.close()` when finished. Declare the soles and palms that must stay put in `contacts.sites`, and the result reports how far each one slips on that figure. `omitted` lists every track the motion leaves out.
+`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Create an `AutoMovieCompiler` from `@automovie/compiler`. Pass the returned `source` and `motion` to `compiler.motion.author.retarget` with each target figure. Call `compiler.close()` when finished. Declare the soles and palms that must stay put in `contacts.sites`, and the result reports how far each one slips on that figure. `omitted` lists every track the motion leaves out. `source.reading.findings` lists what the reader had to change or leave out, such as a rotation that was not a unit quaternion.
 
-Keep the result under `receipt.key`. The key changes with the bytes, the reader or any choice that changes the motion. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
+Keep the result under `receipt.key`. The key is a digest of what was read, your choices and the converted motion, so it changes only when one of them does. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
 
 Convert FBX to GLB first, for example with Blender. Record the original file, converter, stack, interval, unit and losses in `file.conversion`.
+
+## Inspect a model
+
+`AutoMovieIngestGltf.inspect(bytes)` reads any glTF, GLB or VRM file, whatever body it shows. It returns the nodes, skins, declared joint maps and takes, and lists in `findings` what may not serve your use. Pass `resolveResource` when the file refers to external buffers or images.
+
+Match the nodes to the joints of your rig with `AutoMovieIngestJoints`. `bind` takes the pairs of names that you state and reports the missing and ambiguous ones. `propose` reads the naming conventions of a rig and returns pairs to confirm. `humanoid` is the rig of the human body. Declare your own joints and conventions for any other body.
+
+For a document that glTF Transform has already parsed, `AutoMovieIngestDocument.skeletons` returns the rest and bind of every joint in every skin.
+
+## Read a score
+
+`AutoMovieIngestMidi.decode(bytes)` returns one score for each piece in the file, and `AutoMovieIngestMusicXml.decode(text)` returns the score of an uncompressed document. A score keeps the notes as written. Its `played` list gives the bars in performance order, with repeats and jumps taken. Check `unsupported` for what was not interpreted.
+
+A meter such as 6/4 may have two beats or six. The score marks it `ambiguous` and reads it as six until you pass `grouping`.
+
+The `read` functions return only the sounded MIDI keys and report the rest in `unsupported`.
+
+## Read pictures and fonts
+
+`AutoMovieIngestPpmImage.decodeAll` reads every image of a binary PPM file at its stored depth. `decode` reads a single 8-bit image. Both need the transfer convention and size limits.
+
+`AutoMovieIngestFont.decode` returns the outlines, metrics and kerning of a TrueType font. Pass `languages` to choose the language of its names, and `script` and `language` to choose its kerning. `font.names.all` lists every name in every language, `chooseName` picks one of them later, and `names` reads them without decoding the font. `font.findings` tells what the file states wrongly about itself. A composite glyph with more points than the font declares is refused.
 
 ## Write an asset
 
@@ -73,3 +99,18 @@ export async function deliver(props: AutoMovieExport.IProps) {
 For external resources, pass a resolver to `prepare` that returns the requested bytes or `null`. Admission checks the request against the captured generation. Preparation checks the conversion and exposes a preview in `prepared.value.report`. If you stop before consuming a successful admission or prepared writer, call its `dispose()`.
 
 On failure, inspect `errors` and the partial report in `value`. On success, keep `value.report` with the project and save `value.files` using their relative names. For a production, read `timeline.json` to locate the shot documents. Check `value.cleanupError` for a failure to release the source after writing.
+
+## Upgrade
+
+These changes ask for an edit in code that was written against an earlier version:
+
+- `IAutoMovieMotionImport.IReading` has no `version`. Compare `receipt.key` to learn whether an imported motion changed.
+- `readGltf` and `readVrma` report what they repair or leave out in `source.reading.findings`, where they used to refuse the file. Check that list if your code relied on the error.
+- `AutoMovieIngestFont.decode` refuses a composite glyph with more points than `maxCompositePoints` of the font declares.
+- The source format of a WAVE file may be of any encoding, channel count and speaker layout. Code that took it for 16-bit PCM in one or two channels must test its fields.
+- A surface whose mesh changes its triangles in time is written as several meshes that switch. The first keeps the id of the surface, and the next ones are named `<id>#2`, `<id>#3` and so on.
+
+These changes need no edit:
+
+- `schema` of `IAutoMovieExportTimeline` is optional, deprecated and ignored.
+- `garmentSurfaces` takes the seconds of the record when you pass none.

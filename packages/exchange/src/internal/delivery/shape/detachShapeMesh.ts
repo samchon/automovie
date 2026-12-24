@@ -1,39 +1,36 @@
-import type {
-  IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
-} from "@automovie/interface";
+import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
-import type { IShapeBuffers } from "./IShapeBuffers";
-
-/** Read prepared attributes through their views, never through boxing accessors. */
+/**
+ * Compose a mesh from edited members, prepared arrays and the members it had. A prepared
+ * array is used as it is, never through the accessor that would box it.
+ *
+ * @todo Waits for the prepared meshes of the human and render packages to hold their typed
+ *   arrays in the streams of `IAutoMovieMesh`, which admit them. They still travel beside the
+ *   mesh under a hidden property that `readPreparedMeshBuffers` reads. Then `buffers` goes.
+ */
 export function detachShapeMesh(
   mesh: IAutoMovieMesh,
-  buffers: IShapeBuffers | undefined,
-  positions?: number[],
-  normals?: number[],
-  targets: IAutoMovieMeshMorphTarget[] | undefined = mesh.targets,
+  buffers:
+    | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
+    | undefined,
+  edited: Partial<IAutoMovieMesh> = {},
 ): IAutoMovieMesh {
   if (!buffers)
-    return positions && normals
-      ? { ...mesh, positions, normals, ...(targets ? { targets } : {}) }
-      : mesh;
-  const colors: number[] | undefined = buffers.colors
-    ? Array.from(buffers.colors)
-    : mesh.colors;
-  const reliefWeights: number[] | undefined = buffers.reliefWeights
-    ? Array.from(buffers.reliefWeights)
-    : mesh.reliefWeights;
-  return {
-    positions: positions ?? (buffers.positions ? Array.from(buffers.positions) : mesh.positions),
-    normals: normals ?? (buffers.normals ? Array.from(buffers.normals) : mesh.normals),
-    indices: buffers.indices ? Array.from(buffers.indices) : mesh.indices,
-    uvs: buffers.uvs ? Array.from(buffers.uvs) : mesh.uvs,
-    skin: mesh.skin,
-    ...(colors ? { colors } : {}),
-    ...(reliefWeights ? { reliefWeights } : {}),
-    ...(mesh.physicalVertices ? { physicalVertices: mesh.physicalVertices } : {}),
-    ...(mesh.partSkin ? { partSkin: mesh.partSkin } : {}),
-    ...(targets ? { targets } : {}),
-    ...(mesh.contact ? { contact: mesh.contact } : {}),
-  };
+    return Object.keys(edited).length ? { ...mesh, ...edited } : mesh;
+  const { MESH_MEMBERS, MESH_STREAM_NAMES } = AutoMovieGeometryRenderInventoryOperations;
+  const result: Partial<IAutoMovieMesh> = {};
+  for (const name of Object.keys(MESH_MEMBERS) as (keyof IAutoMovieMesh)[])
+    if (edited[name] === undefined && MESH_MEMBERS[name] === "structure")
+      keep(name, mesh[name]);
+  for (const name of MESH_STREAM_NAMES)
+    if (edited[name] === undefined) keep(name, buffers[name] ?? mesh[name]);
+  return { ...result, ...edited } as IAutoMovieMesh;
+
+  function keep<K extends keyof IAutoMovieMesh>(
+    name: K,
+    value: IAutoMovieMesh[K] | undefined,
+  ): void {
+    if (value !== undefined) result[name] = value;
+  }
 }

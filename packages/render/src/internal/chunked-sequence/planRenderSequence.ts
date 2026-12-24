@@ -4,14 +4,23 @@ import type {
   IAutoMovieSequenceRenderPlan,
 } from "@automovie/interface";
 
-import { frameName } from "../capture-guides/frameName";
-import { renderPathStem } from "../capture-layout/renderPathStem";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
-import { framePattern } from "../encoded-media/framePattern";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
+import { framePattern } from "../capture-guides/framePattern";
+import { portableFileName } from "../capture-layout/portableFileName";
+import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { frameSamples } from "./frameSamples";
 
-/** Publish the same edit and grid used for capture and sidecars. */
+/**
+ * Publish the same edit and grid used for capture and sidecars.
+ *
+ * The default folder and video take the sequence title in any script. One plan
+ * does not know the other sequences of a production: titles that differ only
+ * in letter case need their own `frameDir` and `outputPath` on a file system
+ * that ignores case.
+ */
 export function planRenderSequence(
   props: IAutoMoviePlanSequenceRenderProps,
 ): IAutoMovieSequenceRenderPlan {
@@ -37,10 +46,11 @@ export function planRenderSequence(
       ...(entry.play.playbackRate === 1 ? {} : { playbackRate: entry.play.playbackRate }),
     });
   }
-  const stem: string = renderPathStem(id);
+  const stem: string = portableFileName(id);
   const frameDir: string = props.frameDir ?? `frames/${stem}`;
   const outputPath: string = props.outputPath ?? `${stem}.mp4`;
-  const inputPattern: string = `${frameDir}/${framePattern()}`;
+  const files: IAutoMovieRenderFrameSequence = describeFrames({ folder: frameDir, count: times.length });
+  const inputPattern: string = framePattern(files);
   return {
     target: { kind: "sequence", id },
     ...(schedule.editorialMarkers.length === 0 ? {} : { editorialMarkers: [...schedule.editorialMarkers] }),
@@ -51,12 +61,16 @@ export function planRenderSequence(
     times,
     shots,
     transitionSpans: [...schedule.transitionSpans],
-    frames: frameSamples(schedule, frameDir),
+    frames: frameSamples(schedule, files),
     frameDir,
-    firstFrame: `${frameDir}/${frameName(0)}`,
-    lastFrame: `${frameDir}/${frameName(times.length - 1)}`,
+    firstFrame: framePath(files, 0),
+    lastFrame: framePath(files, times.length - 1),
     inputPattern,
     outputPath,
-    ffmpegArgs: ffmpegArgs(props.spec, inputPattern, outputPath),
+    ffmpegArgs: writeVideoArguments({
+      spec: props.spec,
+      frames: { type: "files", pattern: inputPattern },
+      outputPath,
+    }),
   };
 }

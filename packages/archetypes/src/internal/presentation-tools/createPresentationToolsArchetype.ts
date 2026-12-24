@@ -2,14 +2,16 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { PRESENTATION_BUILD } from "./PRESENTATION_BUILD";
+import { PRESENTATION_UNITS } from "./PRESENTATION_UNITS";
 import { declareBoardEraser } from "./declareBoardEraser";
 import { declareLaserPointer } from "./declareLaserPointer";
 import { declareWhiteboardMarker } from "./declareWhiteboardMarker";
-import { PRESENTATION_UNITS } from "./PRESENTATION_UNITS";
+import { declareWhiteboardMarkerCap } from "./declareWhiteboardMarkerCap";
 
 type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 
-/** A whiteboard marker, a board eraser or a laser pointer. */
+/** A whiteboard marker, its cap, a board eraser or a laser pointer. */
 export function createPresentationToolsArchetype(
   params: AutoMovieArchetypePresentationTools.IParams,
   seed?: number,
@@ -17,27 +19,67 @@ export function createPresentationToolsArchetype(
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
 > {
-  const draw = authoredKindDraw<Dimension, AutoMovieArchetypePresentationTools.Kind>(
+  const build: AutoMovieArchetypePresentationTools.IBuild = {
+    ...PRESENTATION_BUILD,
+    ...params.build,
+  };
+  const draw = authoredKindDraw<
+    Dimension,
+    AutoMovieArchetypePresentationTools.Kind
+  >(
     "presentationTools",
     PRESENTATION_UNITS,
     {
-      whiteboardMarker: ["length", "diameter", "tipLength", "capLength", "mass"],
+      whiteboardMarker: ["length", "diameter", "tipLength", "mass"],
+      whiteboardMarkerCap: ["diameter", "tipLength", "capLength", "mass"],
       boardEraser: ["length", "width", "bodyHeight", "feltThickness", "mass"],
-      laserPointer: ["length", "diameter", "buttonDiameter", "buttonTravel", "mass"],
+      laserPointer: [
+        "length",
+        "diameter",
+        "buttonDiameter",
+        "buttonTravel",
+        "mass",
+      ],
     },
     params.kind,
     params,
     seed,
-    params.kind === "whiteboardMarker"
-      ? [{ terms: { capLength: 1, tipLength: -1 }, minimum: 0, reason: "The cap covers the tip." }]
-      : params.kind === "laserPointer"
+    [
+      {
+        terms: { length: 1, tipLength: -2 },
+        minimum: 0,
+        reason: "The barrel is longer than its plug.",
+      },
+      {
+        terms: { capLength: 1, tipLength: -1.25 },
+        minimum: 0,
+        reason: "The cap closes over the tip.",
+      },
+      ...(params.kind === "whiteboardMarkerCap"
         ? [
-            { terms: { diameter: 1, buttonTravel: -2 }, minimum: 0, reason: "The button's travel stays inside the body." },
-            { terms: { diameter: 1, buttonDiameter: -1 }, minimum: 0, reason: "The button is no wider than the body." },
+            {
+              // The marker it fits has the same diameter and the same build.
+              terms: { diameter: build.bore - build.plug },
+              minimum: 0,
+              reason: "The cap goes on over the marker's neck.",
+            },
           ]
-        : [],
+        : []),
+      {
+        terms: { diameter: 0.2, buttonTravel: -1 },
+        minimum: 0,
+        reason: "The button's travel stays inside the body.",
+      },
+    ],
   );
-  if (params.kind === "whiteboardMarker") return declareWhiteboardMarker(params, draw);
-  if (params.kind === "boardEraser") return declareBoardEraser(params, draw);
-  return declareLaserPointer(params, draw);
+  switch (params.kind) {
+    case "whiteboardMarker":
+      return declareWhiteboardMarker(params, draw, build);
+    case "whiteboardMarkerCap":
+      return declareWhiteboardMarkerCap(params, draw, build);
+    case "boardEraser":
+      return declareBoardEraser(params, draw, build);
+    case "laserPointer":
+      return declareLaserPointer(params, draw, build);
+  }
 }

@@ -22,6 +22,9 @@ export function prepareFigureTracks(
   clock: Pick<SceneTrack.ITrack, "fps" | "frames" | "duration">,
 ): AutoMovieGeometryKinematicsOperations.ISkeletonTrackPlayback {
   const specs: AutoMovieGeometryKinematicsOperations.IPlaybackJointSpec[] = [];
+  const starts: readonly number[] = orders.map((_order: readonly string[], group: number): number =>
+    orders.slice(0, group).reduce((sum: number, order: readonly string[]): number => sum + order.length, 0));
+  type Plants = NonNullable<AutoMovieGeometryKinematicsOperations.IPlaybackJointSpec["plants"]>[number][];
   let offset: number = 0;
   for (const [group, figure] of figures.entries()) {
     const order: readonly string[] = orders[group]!;
@@ -29,10 +32,10 @@ export function prepareFigureTracks(
     const boneMeta = new Map<string, SceneTrack.IFigure["bones"][number]>();
     for (const entry of figure.bones) boneMeta.set(entry.bone, entry);
     const rowByBone = new Map<string, number>();
-    const plants = new Map<string, { start: number; end: number }[]>();
-    for (const { bone, start, end } of figure.plants ?? []) {
-      const windows = plants.get(bone) ?? [];
-      windows.push({ start, end });
+    const plants: Map<string, Plants> = new Map();
+    for (const { bone, start, end, carrier } of figure.plants ?? []) {
+      const windows: Plants = plants.get(bone) ?? [];
+      windows.push({ start, end, ...(carrier === undefined ? {} : { carrier: entryOf(carrier) }) });
       plants.set(bone, windows);
     }
     for (let i: number = 0; i < order.length; ++i) rowByBone.set(order[i]!, offset + i);
@@ -55,6 +58,11 @@ export function prepareFigureTracks(
       });
     }
     offset += order.length;
+  }
+  function entryOf({ group, bone }: { readonly group: number; readonly bone: string }): number {
+    const index: number = orders[group]?.indexOf(bone) ?? -1;
+    if (index < 0) throw new Error(`The track holds no entry ${bone} in group ${group} to carry a part.`);
+    return starts[group]! + index;
   }
   return AutoMovieGeometryKinematicsOperations.prepareSkeletonTrackPlayback(
     specs,

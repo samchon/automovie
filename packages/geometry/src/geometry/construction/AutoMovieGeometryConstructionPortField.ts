@@ -1,7 +1,7 @@
-import type { IAutoMovieConstructionPortField } from "@automovie/interface";
 
 import { constantConstructionPortField } from "../../internal/construction-port/constantConstructionPortField";
 import { periodicConstructionPortField } from "../../internal/construction-port/periodicConstructionPortField";
+import type { IAutoMovieConstructionPortField } from "./IAutoMovieConstructionPortField";
 
 /**
  * A periodic scalar on a port's clock, read with the two derivatives a band's

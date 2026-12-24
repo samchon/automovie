@@ -36,8 +36,11 @@ const kid = AutoMovieMotionHumanChain.subject("kid")
       duration: 1,
     } })
   // ...
-  .play({ name: "gesture", template: AutoMovieMotionHumanEveryday.gesture, params: { kind: "wave", hand: "left" } })
-  .sync({ of: "goodnight-wave", event: "strokeStart", offset: 0.3 });
+  .play({ name: "wave", template: AutoMovieMotionHumanGestureGreeting.wave, params: {
+      ...AutoMovieMotionHumanGestureGreeting.WAVES.friendly,
+      sides: ["left"],
+    } })
+  .sync({ of: "goodnight-wave", event: "stroke", offset: 0.3 });
 ```
 
 This abridged excerpt is from the [goodnight](/scenes/goodnight/) scene study, which plays beside its whole code. The child looks at the parent's face. Later the child waves with the left hand, timed to start 0.3 seconds after the stroke of the parent's wave, which the parent's chain names `goodnight-wave`.

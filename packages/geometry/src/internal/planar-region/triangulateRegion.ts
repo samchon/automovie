@@ -1,6 +1,6 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -22,8 +22,8 @@ import { trianglesOf } from "./trianglesOf";
  * no hole bridge or ear in an admitted region.
  */
 export function triangulateRegion(
-  outer: readonly IAutoMovieProfilePoint[],
-  holes: ReadonlyArray<readonly IAutoMovieProfilePoint[]>,
+  outer: readonly IAutoMovieVector2[],
+  holes: ReadonlyArray<readonly IAutoMovieVector2[]>,
   label: string,
 ): IAutoMovieResult<IAutoMovieRegionTriangulation, IAutoMovieGeometryError, null> {
   const admitted = canonicalRegion(outer, holes, label);

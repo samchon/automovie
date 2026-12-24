@@ -9,12 +9,12 @@ import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
 
 /**
- * Analyze the exact limited stereo master and measure mixed peaks near expected
+ * Analyze the exact limited master and measure mixed peaks near expected
  * event times.
  *
  * Loudness and true peak come from the master loop or one BS.1770-5 meter pass.
  * The sample peak, the samples outside [−1, 1] and the longest run of frames
- * under 1e−5 on both channels come from one scan of the same samples.
+ * under 1e−5 on every channel come from one scan of the same samples.
  */
 export function analyzeProductionSound(
   plan: IAutoMovieProductionSoundPlan,
@@ -25,25 +25,30 @@ export function analyzeProductionSound(
     "integratedLufs" | "truePeakDbtp"
   >,
 ): IAutoMovieProductionSoundAnalysis {
-  const sampleFrames: number = pcm.length >>> 1;
+  const { channels }: IAutoMovieProductionSoundPlan = plan;
+  const sampleFrames: number = Math.floor(pcm.length / channels);
+  function loudest(frame: number): number {
+    let size: number = 0;
+    for (let at: number = frame * channels; at < (frame + 1) * channels; ++at) size = Math.max(size, Math.abs(pcm[at]!));
+    return size;
+  }
   let peak: number = 0;
   let clipping: number = 0;
   let longestSilence: number = 0;
   let silence: number = 0;
   for (let frame: number = 0; frame < sampleFrames; ++frame) {
-    const left: number = Math.abs(pcm[frame * 2]!);
-    const right: number = Math.abs(pcm[frame * 2 + 1]!);
-    const maxSample: number = left > right ? left : right;
+    const maxSample: number = loudest(frame);
     if (maxSample > peak) peak = maxSample;
-    if (left > 1) ++clipping;
-    if (right > 1) ++clipping;
+    if (maxSample > 1)
+      for (let at: number = frame * channels; at < (frame + 1) * channels; ++at)
+        if (Math.abs(pcm[at]!) > 1) ++clipping;
     if (maxSample < 1e-5) {
       if (++silence > longestSilence) longestSilence = silence;
     } else silence = 0;
   }
   let measured: typeof measuredMaster = measuredMaster;
   if (measured === undefined) {
-    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
+    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(plan.layout?.speakers ?? channels, plan.sampleRate);
     meter.push(pcm);
     measured = meter.measure();
   }
@@ -53,7 +58,7 @@ export function analyzeProductionSound(
   const { numerator, denominator } = clock.frameRate;
   return {
     version: 2,
-    sampleRate: 48_000,
+    sampleRate: plan.sampleRate,
     sampleFrames,
     runtimeSeconds: sampleFrames / plan.sampleRate,
     integratedLoudness: measured.integratedLufs,
@@ -83,10 +88,7 @@ export function analyzeProductionSound(
           sample <= Math.min(sampleFrames - 1, expected + radius);
           ++sample
         ) {
-          const value: number = Math.max(
-            Math.abs(pcm[sample * 2]!),
-            Math.abs(pcm[sample * 2 + 1]!),
-          );
+          const value: number = loudest(sample);
           if (value > peakValue) {
             peakValue = value;
             peakSample = sample;

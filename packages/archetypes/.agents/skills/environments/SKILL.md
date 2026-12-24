@@ -9,7 +9,7 @@ Start with what must happen in the space. A doorway may need to admit a person c
 
 | Task | Read |
 | --- | --- |
-| Choose the controls and relationships a layout exposes | [Model and environment declarations](../construction/principle.md) |
+| Choose the controls and relationships a layout exposes | [Declarations](../construction/principle.md) |
 | Identify a usable region on a moving part | [Contacts](../construction/contacts.md) |
 | Check an assembled space through the SDK | [Environment contract](../contracts/environments.md) |
 

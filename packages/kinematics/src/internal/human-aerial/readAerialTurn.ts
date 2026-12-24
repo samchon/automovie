@@ -3,30 +3,19 @@ import {
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion as Rotation, IAutoMovieVector3 as Vector } from "@automovie/interface";
-import type { AutoMoviePhysicsMomentumOperations as Momentum } from "@automovie/physics";
+import type { IAutoMovieQuaternion as Rotation } from "@automovie/interface";
 
-/**
- * Read the attitude of a flight at any second, and how far the root lies from
- * the course that joins its release and its touchdown.
- *
- * The mass centre flies the parabola of the course between its own places at
- * those two instants, and the root hangs from it:
- * `root = centre - rotation * centre(pose)`.
- *
- * @param shift Metres from the course's end to the root as the body touches down.
- */
+import type { integrateAerialTurn } from "./integrateAerialTurn";
+
+/** Interpolate the solved orientation and its world derivative without replaying the flight. */
 export function readAerialTurn(
-  records: readonly Momentum.IFreeFlightRotationRecord[],
-  entry: Rotation,
-  shift: Vector = { x: 0, y: 0, z: 0 },
+  records: ReturnType<typeof integrateAerialTurn>["records"], entry: Rotation, arrival = entry,
 ) {
-  const first = records[0]!, last = records[records.length - 1]!;
-  const start = first.time;
-  const initial = Q.rotateVector(entry, first.centre);
-  const final = V.add(shift, Q.rotateVector(Q.multiply(entry, last.q), last.centre));
+  const initial = Q.rotateVector(entry, records[0]!.centre);
+  const final = Q.rotateVector(arrival, records[records.length - 1]!.centre);
+  const start = records[0]!.time;
   // Shift the ballistic chord from root endpoints to centre-of-mass endpoints.
-  const drift = V.scale(V.subtract(final, initial), 1 / (last.time - start));
+  const drift = V.scale(V.subtract(final, initial), 1 / (records[records.length - 1]!.time - start));
   const rows = records.map(({ time, q, spin, centre, velocity }) => {
     const rotation = Q.multiply(entry, q);
     const turn = Q.rotateVector(entry, spin);

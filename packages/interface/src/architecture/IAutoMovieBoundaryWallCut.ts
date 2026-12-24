@@ -1,32 +1,39 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieWallOpening } from "../geometry/primitive/IAutoMovieWallOpening";
+import type { IAutoMoviePlanarRegion } from "../geometry/primitive/IAutoMoviePlanarRegion";
 
 /**
- * The rectangular wall panel and cut voids one boundary's own face implies.
+ * The wall of one boundary face and the openings cut through it, each of any
+ * outline.
  *
- * Produced by built-environment boundary wall-cut derivation. The panel is
- * the axis-aligned bounding rectangle of the face outline in local XY, centred
- * on its plane. Each void bounds `outlineHull`'s straight arc-enclosing ring,
- * which can remain non-convex, measured from the panel's lower-left corner. A
- * profile-less opening contributes no void.
+ * The outlines are in the face's own XY, in metres. The standing wall is what is
+ * left when the openings are subtracted from the wall, extruded by its depth.
  */
 export interface IAutoMovieBoundaryWallCut {
-  /** Panel extent along the boundary's local X, in metres. */
-  width: number;
+  /** Outline of the wall with any holes it has by itself. */
+  wall: IAutoMoviePlanarRegion;
 
-  /** Panel extent along the boundary's local Y, in metres. */
-  height: number;
-
-  /** Panel extent along local Z: the face thickness, in metres. */
+  /** Thickness of the wall along the face's local Z, in metres. */
   depth: number;
 
-  /** World position of the panel's own centre, on the face plane. */
+  /** World position of the outlines' origin, on the face plane. */
   origin: IAutoMovieVector3;
 
-  /** World rotation of the panel, the boundary face's own rotation object. */
+  /** World rotation of the face. */
   rotation: IAutoMovieQuaternion;
 
-  /** Kernel voids, each keyed by the architectural opening that declared it. */
-  openings: IAutoMovieWallOpening[];
+  /** The openings, which may touch, overlap or cross the edge of the wall. */
+  openings: IAutoMovieBoundaryWallCut.IOpening[];
+}
+
+/** Members of the cut wall. */
+export namespace IAutoMovieBoundaryWallCut {
+  /** One opening through the whole wall. */
+  export interface IOpening {
+    /** The architectural opening that declared it. */
+    id: string;
+
+    /** Outline of the void in the wall's XY. */
+    outline: IAutoMoviePlanarRegion;
+  }
 }

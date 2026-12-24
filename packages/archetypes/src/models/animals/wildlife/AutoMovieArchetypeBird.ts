@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { BIRD_BANDS } from "../../../internal/bird-geometry/BIRD_BANDS";
+import { BIRD_BUILD } from "../../../internal/bird-geometry/BIRD_BUILD";
 import { BIRD_UNITS } from "../../../internal/bird-geometry/BIRD_UNITS";
 import { createBird } from "../../../internal/bird-geometry/createBird";
 
@@ -18,11 +19,13 @@ export namespace AutoMovieArchetypeBird {
    *
    * The wings and the legs are articulated; the bones' lengths are the mean
    * adult male rock pigeon's of Johnston (1990, Wilson Bulletin 102:213-225),
-   * scaled by the drawn length against the band's middle; the wing's mean
+   * scaled by the drawn length against the build's `boneLength`; the wing's mean
    * chord is the span over the pigeon's aspect ratio 6.5 (Pennycuick 1990,
-   * DOI 10.1242/jeb.150.1.171).
+   * DOI 10.1242/jeb.150.1.171). A leg turns as far as guineafowl's joints do;
+   * the hocks bend and twist, the toes only bend.
    *
-   * @param params Source location, optional model id and fixed dimensions.
+   * @param params Source location, optional model id, build and dimensions, the
+   *   pigeon's or a specimen's.
    * @param seed Draws unfixed banded dimensions.
    * @returns The standing, articulated pigeon model declaration.
    */
@@ -64,7 +67,160 @@ export namespace AutoMovieArchetypeBird {
 
     /** The scene model id, which defaults to bird. */
     id?: string;
+
+    /**
+     * Whether the dimensions are the rock pigeon's published ones or a
+     * specimen's, all stated by the author; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What the bird is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a bird is made to, beside its dimensions. */
+  export interface IBuild {
+    /** Its humerus on a bird `boneLength` long, metres. */
+    humerus: number;
+
+    /** Its ulna on that bird, metres. */
+    ulna: number;
+
+    /** Its tibiotarsus on that bird, metres. */
+    tibiotarsus: number;
+
+    /** Its tarsometatarsus on that bird, metres. */
+    tarsometatarsus: number;
+
+    /** Its middle toe on that bird, metres. */
+    middleToe: number;
+
+    /** The length of the bird these bones belong to, metres; another keeps their shares. */
+    boneLength: number;
+
+    /** The standing tarsus off the vertical, forward, degrees. */
+    tarsusSlope: number;
+
+    /** The standing tibia off the vertical, backward, degrees. */
+    tibiaSlope: number;
+
+    /** The whole flexing travel of the leg at the body, half each way from rest, degrees. */
+    kneeFlexion: number;
+
+    /** Its whole travel sideways, half each way, degrees. */
+    kneeAbduction: number;
+
+    /** Its whole turn about the tibia, half each way, degrees. */
+    kneeTwist: number;
+
+    /** The whole flexing travel of the hock from the straight leg, degrees. */
+    hockFlexion: number;
+
+    /** The hock's whole turn about the tarsus, half each way, degrees. */
+    hockTwist: number;
+
+    /** The turn of the toes on the tarsus each way from rest, degrees. */
+    toeTurn: number;
+
+    /** The span squared over the wing area. */
+    aspectRatio: number;
+
+    /** The trunk's radius, a share of the length as every measure down to `legRadius`. */
+    trunkRadius: number;
+
+    /** From the trunk's middle to each of its round ends. */
+    trunkReach: number;
+
+    /** The head's middle above the breast's top. */
+    neckRise: number;
+
+    /** The head's middle ahead of the breast's. */
+    neckReach: number;
+
+    /** The neck's radius. */
+    neckRadius: number;
+
+    /** The head's radius. */
+    headRadius: number;
+
+    /** The bill ahead of the head. */
+    bill: number;
+
+    /** The bill's radius. */
+    billRadius: number;
+
+    /** The tail's width. */
+    tailWidth: number;
+
+    /** The thickness of a wing and the tail. */
+    wingThickness: number;
+
+    /** The shoulder ahead of the trunk's middle. */
+    shoulderAhead: number;
+
+    /** A leg's radius. */
+    legRadius: number;
+
+    /** The shoulder from the trunk's axis, a share of the trunk's radius. */
+    shoulderInset: number;
+
+    /** The leg from the trunk's middle, a share of the trunk's radius. */
+    legInset: number;
+
+    /** The shoulder above the trunk's axis, a share of the trunk's radius. */
+    shoulderRise: number;
+
+    /** The neck's root above the breast's middle, a share of the trunk's radius. */
+    neckRoot: number;
+
+    /** The tail's root behind the rump's middle, a share of the trunk's radius. */
+    tailRoot: number;
+
+    /** The bill's root ahead of the head's middle, a share of the head's radius. */
+    billRoot: number;
+
+    /** The part of the tibiotarsus inside the belly, a share of that bone. */
+    tibiaHidden: number;
+
+    /** The chord at the wrist over the wing's mean chord. */
+    armChord: number;
+
+    /** The chord at the tip over the mean chord. */
+    tipChord: number;
+
+    /** The share of the arm chord ahead of the hinges. */
+    leadShare: number;
+
+    /** The shoulder's turn each way from level, degrees. */
+    stroke: number;
+
+    /** The wrist's turn back from the spread wing, degrees. */
+    tuck: number;
+
+    /** Its colours, stated together. */
+    colors: Readonly<IColors>;
+  }
+
+  /** The colours of a bird. */
+  export interface IColors {
+    /** The trunk, the tail and the arm wings. */
+    plumage: string;
+
+    /** The head and the neck. */
+    hood: string;
+
+    /** The hand wings. */
+    primaries: string;
+
+    /** The bill. */
+    bill: string;
+
+    /** The legs and the toes. */
+    legs: string;
+  }
+
+  /** The rock pigeon's build, with the measured values' sources. */
+  export const BUILD: Readonly<IBuild> = BIRD_BUILD;
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

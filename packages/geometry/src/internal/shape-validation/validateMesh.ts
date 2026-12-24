@@ -8,6 +8,7 @@ import { validateBufferLength } from "./validateBufferLength";
 import { validateMeshSkin } from "./validateMeshSkin";
 import { validateMeshTargets } from "./validateMeshTargets";
 import { validateSkinInfluences } from "./validateSkinInfluences";
+import { validateSkinWidth } from "./validateSkinWidth";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
 /**
@@ -57,6 +58,14 @@ export function validateMesh(
       collector,
     );
   }
+
+  mesh.moreUvs?.forEach((uvs: ArrayLike<number>, index: number): void => {
+    const at: string = `${path}.moreUvs[${index}]`;
+    if (index >= 3)
+      collector.push("range", at, "a mesh carries at most three coordinate sets beside uvs", index);
+    validateTupleBuffer(uvs, 2, at, collector);
+    validateBufferLength(uvs, vertexCount * 2, at, "a coordinate set must contain one uv pair per position vertex", collector);
+  });
 
   if (mesh.colors !== undefined) {
     validateTupleBuffer(mesh.colors, 3, `${path}.colors`, collector);
@@ -132,13 +141,16 @@ export function validateMesh(
         mesh.partSkin,
       );
     // The joints name the owning model's parts, which the model judges.
-    validateSkinInfluences(
-      mesh.partSkin,
-      mesh.partSkin.joints.length,
-      vertexCount,
-      `${path}.partSkin`,
-      collector,
-    );
+    const width: number | null = validateSkinWidth(mesh.partSkin.influences, `${path}.partSkin`, collector);
+    if (width !== null)
+      validateSkinInfluences(
+        mesh.partSkin,
+        mesh.partSkin.joints.length,
+        vertexCount,
+        `${path}.partSkin`,
+        collector,
+        width,
+      );
   }
 
   if (mesh.targets !== undefined)

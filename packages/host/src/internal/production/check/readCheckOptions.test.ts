@@ -5,7 +5,8 @@ import { readCheckOptions } from "./readCheckOptions";
 
 describe("readCheckOptions", () => {
   test("defaults to read-only status for the production entry", () => {
-    assert.equal(readCheckOptions([]).run, false);
+    const { run, module, explicitModule } = readCheckOptions([], "checks.ts");
+    assert.deepEqual([run, module, explicitModule], [false, "checks.ts", false]);
   });
 
   test("keeps a stage gate independent of ordered and deduplicated checks", () => {
@@ -21,7 +22,7 @@ describe("readCheckOptions", () => {
         "--require=delivery",
         "--run",
         "--json",
-      ]),
+      ], "checks.ts"),
       {
         module: "src/cut check.ts",
         explicitModule: true,
@@ -41,6 +42,6 @@ describe("readCheckOptions", () => {
       [["--subject=  "], /must not be blank/u],
       [["--only="], /must not be blank/u],
     ] as const)
-      assert.throws(() => readCheckOptions(args), reason);
+      assert.throws(() => readCheckOptions(args, "checks.ts"), reason);
   });
 });

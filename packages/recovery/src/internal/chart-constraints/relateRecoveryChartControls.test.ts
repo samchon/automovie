@@ -16,8 +16,6 @@ const affine: Relations = {
       ],
     },
   ],
-  maxTerms: 2,
-  maxDepth: 1,
 };
 
 function relate(input: Relations): IAutoMovieRecoveryChartControlRelations.IResult {
@@ -52,17 +50,37 @@ test("eliminates signed and cancelling fixed terms in original registry order", 
     "exact zero cancellation keeps the fixed contribution",
   );
   assert.deepStrictEqual(
-    relate({ ...affine, relations: [], maxDepth: 0 }).independent,
+    relate({ ...affine, relations: [] }).independent,
     [1, 2],
-    "zero depth admits an independent registry",
+    "a registry without relations is independent",
   );
 });
 
-test("refuses unknown IDs, zero-weight cycles, overflow and invalid dependency budgets", (): void => {
+test("flattens a chain of any length and an expression of any number of terms", (): void => {
+  const length: number = 300;
+  // Control k + 1 is control k plus one fresh control, so the last holds all.
+  const chained = relate({
+    controls: 2 * length + 1,
+    fixed: [],
+    relations: Array.from({ length }, (_, k) => ({
+      id: length + 1 + k,
+      terms: [
+        { id: k === 0 ? 0 : length + k, weight: 1 },
+        { id: k + 1, weight: 2 },
+      ],
+    })),
+  });
+  assert.equal(chained.maximumDepth, length);
+  assert.equal(chained.maximumTerms, length + 1);
+  assert.deepEqual(
+    chained.expressions[2 * length]!.terms,
+    Array.from({ length: length + 1 }, (_, id) => ({ id, weight: id === 0 ? 1 : 2 })),
+  );
+});
+
+test("refuses unknown IDs, zero-weight cycles and overflow", (): void => {
   const relationRefusals: [string, Partial<Relations>, string][] = [
-    ["negative registry count", { controls: -1 }, "sparse/depth budgets"],
-    ["zero term cap", { maxTerms: 0 }, "sparse/depth budgets"],
-    ["negative depth cap", { maxDepth: -1 }, "sparse/depth budgets"],
+    ["negative registry count", { controls: -1 }, "representable control count"],
     [
       "outside fixed ID",
       { fixed: [{ id: 3, pointMm: [1, 2, 3] }] },

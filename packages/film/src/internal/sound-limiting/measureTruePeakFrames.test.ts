@@ -55,6 +55,22 @@ describe("measureTruePeakFrames", (): void => {
     for (let d: number = -2; d <= 11; ++d) assert.equal(edge[2 + d], middle[30 + d], `offset ${d}`);
   });
 
+  test("each frame's peak is the largest of its channels, for any number of them", (): void => {
+    const mono: Float32Array[] = [30, 3, 57].map((at, n): Float32Array => {
+      const one: Float32Array = new Float32Array(60);
+      one[at] = 0.9 - 0.2 * n;
+      return one;
+    });
+    const alone: Float32Array[] = mono.map((one): Float32Array => {
+      const peaks: Float32Array = new Float32Array(60);
+      measureTruePeakFrames(one, peaks, undefined, 1);
+      return peaks;
+    });
+    const all: Float32Array = new Float32Array(60);
+    measureTruePeakFrames(Float32Array.from({ length: 180 }, (_, n): number => mono[n % 3]![Math.floor(n / 3)]!), all, undefined, 3);
+    assert.deepEqual([...all], [...all.keys()].map((n): number => Math.max(...alone.map((peaks): number => peaks[n]!))));
+  });
+
   test("the largest frame peak is at least the sample peak of either channel", (): void => {
     const pcm: Float32Array = impulse(60, 30, -0.5);
     pcm[41] = 0.75;

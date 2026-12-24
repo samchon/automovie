@@ -1,0 +1,142 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { IPoseProblem } from "./IPoseProblem";
+import type { IPoseRow } from "./IPoseRow";
+import type { IPoseState } from "./IPoseState";
+import { keyRows } from "./keyRows";
+import { movePose } from "./movePose";
+import { prepareBalance } from "./prepareBalance";
+import { prepareSeries } from "./prepareSeries";
+import { readState } from "./readState";
+import { rowError } from "./rowError";
+
+/** Tolerances within which a wish counts as met. */
+const MET: number = 0.1;
+
+/** Tolerances beyond which a bounded row counts as passed. */
+const PASSED: number = 0.01;
+
+/** Part of its width below which a step is small. */
+const SMALL: number = 1e-3;
+
+/** Greatest number of rounds. A near target takes 3 to 7. */
+const ROUNDS: number = 12;
+
+/** Longest step for which one straight line is trusted: radians, and as a part of the reach. */
+const TURN: number = 1;
+const SHIFT: number = 0.7;
+
+/** What the first try found. */
+interface IDirectTry {
+  /** The answer, or `null` when the full solver has to look. */
+  readonly state: IPoseState | null;
+
+  /** Rounds that it took. */
+  readonly rounds: number;
+}
+
+/**
+ * Look for the pose that meets everything at once, with the least departure.
+ *
+ * As long as every wish can be met no rank gives way to another. Then all wishes are
+ * equations of one small matrix. A range or a bounded wish that is passed joins them, and
+ * leaves when it does not hold the pose back.
+ *
+ * A pose in which everything holds already and nothing is eased comes back to the last bit.
+ */
+export function tryDirect(problem: IPoseProblem, start: IPoseState, limit: number, spared?: ReadonlyMap<number, readonly number[]>): IAutoMovieStagingResult<IDirectTry> {
+  const { freedoms, bodies } = problem;
+  const count: number = freedoms.length;
+  const holds = ({ misses }: IPoseState): boolean => misses.every(({ most }) => most <= MET);
+  if (holds(start) && start.ease.offsets.every((offset: number): boolean => offset === 0)) return { success: true, value: { state: start, rounds: 0 } };
+
+  const series = prepareSeries(freedoms);
+  /** Unknowns at a bound, with the side. */
+  const pressed: Int8Array = new Int8Array(count);
+  /** Bounded rows that count as equations, with the side. */
+  const joined: Map<string, 1 | -1> = new Map();
+  let now: IPoseState = start;
+  const join = (state: IPoseState): boolean => {
+    const keys: readonly string[] = keyRows(state.rows);
+    let anew: boolean = false;
+    state.rows.flat().forEach((row: IPoseRow, index: number): void => {
+      const error: number = rowError(row);
+      if (row.lower === row.upper || Math.abs(error) <= PASSED || joined.has(keys[index]!)) return;
+      joined.set(keys[index]!, error > 0 ? 1 : -1);
+      anew = true;
+    });
+    return anew;
+  };
+  join(start);
+
+  const last: number = Math.min(ROUNDS, limit);
+  for (let round: number = 1; round <= last; ++round) {
+    const { ease, box } = now;
+    const keys: readonly string[] = keyRows(now.rows);
+    const equations = now.rows.flat().flatMap((row: IPoseRow, index: number) => {
+      const side: 1 | -1 | undefined = joined.get(keys[index]!);
+      if (row.lower !== row.upper && side === undefined) return [];
+      return [{ row, key: keys[index]!, side: row.lower === row.upper ? 0 : side!, target: side === 1 ? row.upper : row.lower }];
+    });
+    const free: Uint8Array = Uint8Array.from(pressed, (side: number): number => (side === 0 ? 1 : 0));
+    const fixed: Float64Array = Float64Array.from(pressed, (side: number, unknown: number): number => (side === 0 ? -ease.offsets[unknown]! : side < 0 ? box.least[unknown]! : box.most[unknown]!));
+    const solve = (sense: Float64Array | null): { readonly step: Float64Array; readonly loads: Float64Array; readonly pulls: Float64Array } => {
+      const matrix: readonly Float64Array[] = equations.map(({ row }): Float64Array => (row.growing !== null && sense !== null && sense[row.growing.unknown]! > 0 ? row.growing.change : row.change));
+      const balance = prepareBalance(matrix, ease.weights, free);
+      const loads: Float64Array = balance.load(Float64Array.from(equations, ({ target }, index: number): number =>
+        fixed.reduce((left: number, change: number, unknown: number): number => left - matrix[index]![unknown]! * change, target)));
+      const step: Float64Array = balance.pull(loads).map((change: number, unknown: number): number => change + fixed[unknown]!);
+      // What the rows want of every unknown, whether it is free or not.
+      const pulls: Float64Array = ease.weights.map((weight: number, unknown: number): number =>
+        matrix.reduce((sum: number, row: Float64Array, index: number): number => sum + loads[index]! * row[unknown]!, 0) / weight);
+      return { step, loads, pulls };
+    };
+    let answer = solve(null);
+    const { step: first } = answer;
+    if (equations.some(({ row }) => row.growing !== null && first[row.growing.unknown]! > 0)) answer = solve(first);
+    const { step, loads, pulls } = answer;
+
+    const within: boolean = now.misses.every(({ most }) => most <= 1);
+    const factor: number = series(within ? step : null);
+    let anew: boolean = false;
+    for (const [unknown, change] of step.entries()) {
+      if (free[unknown] === 0) continue;
+      const wanted: number = factor * change;
+      const cut: number = Math.min(Math.max(wanted, box.least[unknown]!), box.most[unknown]!);
+      if (cut !== wanted) {
+        pressed[unknown] = cut < wanted ? 1 : -1;
+        anew = true;
+      }
+      step[unknown] = cut;
+    }
+    const far: boolean = step.some((change: number, unknown: number): boolean => {
+      const { kind, body } = freedoms[unknown]!;
+      return Math.abs(change) > (kind === "shift" || kind === "slide" ? SHIFT * bodies[body]!.reach : TURN);
+    });
+    const beyond: boolean = box.lines.some(({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL);
+    if (far || beyond) return { success: true, value: { state: null, rounds: round } };
+
+    const next: IAutoMovieStagingResult<IPoseState> = readState(problem, movePose(problem, now.pose, step), spared);
+    if (!next.success) return next;
+    if (join(next.value)) anew = true;
+    const small: boolean = step.every((change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width);
+    if (within && small && !anew) {
+      let wrong: boolean = false;
+      pressed.forEach((side: number, unknown: number): void => {
+        if (side === 0 || side * (pulls[unknown]! - ease.offsets[unknown]!) >= 0) return;
+        pressed[unknown] = 0;
+        wrong = true;
+      });
+      equations.forEach(({ key, side }, index: number): void => {
+        // A value that is too great is held down by a load below 0.
+        if (side === 0 || side * loads[index]! <= 0) return;
+        joined.delete(key);
+        wrong = true;
+      });
+      if (!wrong) return { success: true, value: { state: holds(next.value) ? next.value : null, rounds: round } };
+      series(null);
+    }
+    now = next.value;
+  }
+  return { success: true, value: { state: null, rounds: Math.max(last, 0) } };
+}

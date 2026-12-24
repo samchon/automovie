@@ -33,3 +33,4 @@ export * from "./AutoMovieArchetypeSurfboard";
 export * from "./AutoMovieArchetypeTransitionRack";
 export * from "./AutoMovieArchetypeVaultingPole";
 export * from "./AutoMovieArchetypeWaterPoloBall";
+export * from "./AutoMovieArchetypePogoStick";

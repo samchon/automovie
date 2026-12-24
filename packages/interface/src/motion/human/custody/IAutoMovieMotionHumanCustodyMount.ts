@@ -1,4 +1,9 @@
-/** Mounted on another prop's socket, riding that prop's joints. */
+/**
+ * Mounted on another prop's socket, riding that prop's joints.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanCustodyMount {
   /** The variant's tag: `mount`. */
   type: "mount";

@@ -1,13 +1,11 @@
-import type {
-  IAutoMovieOrientSweep,
-  IAutoMovieSweepOrientation,
-} from "@automovie/interface";
 
 import { conjugateQuaternionRow } from "../quaternion-rows/conjugateQuaternionRow";
 import { multiplyQuaternionRows } from "../quaternion-rows/multiplyQuaternionRows";
 import { normalizeQuaternionRow } from "../quaternion-rows/normalizeQuaternionRow";
 import { quaternionRowFromBasis } from "../quaternion-rows/quaternionRowFromBasis";
 import { searchSorted } from "../sorted-search/searchSorted";
+import type { IAutoMovieOrientSweep } from "../../geometry/sweep/IAutoMovieOrientSweep";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
 
 /** Prepare in-place station rotations for the sweep's section planes. */
 export function orientSweep(

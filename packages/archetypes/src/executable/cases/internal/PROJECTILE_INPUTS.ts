@@ -9,6 +9,16 @@ export const PROJECTILE_INPUTS = {
     mass: 0.068,
     pinch: 0.03,
   },
+  arrowSpecimen: {
+    sizes: "specimen" as const, length: 0.76, diameter: 0.008, mass: 0.026,
+    head: 0.025, headWidth: 0.01, headMass: 0.007, pinch: 0.012,
+    fletching: { length: 0.05, height: 0.012, place: 0.03, mass: 0.001 },
+  },
+  boltSpecimen: {
+    sizes: "specimen" as const, length: 0.4, diameter: 0.012, mass: 0.07,
+    head: 0.06, headWidth: 0.016, pinch: 0.02,
+    fletching: { length: 0.12, height: 0.014, place: 0.04, mass: 0.002 },
+  },
   boltMet33754: {
     model: "met33754" as const,
     diameter: 0.0136,

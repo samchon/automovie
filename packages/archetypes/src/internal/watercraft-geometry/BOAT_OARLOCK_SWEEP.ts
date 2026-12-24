@@ -1,8 +1,9 @@
 /**
- * How far a rowboat's oar turns in its oarlock to either side of square,
- * degrees: 62, the greatest gate angle of the men's single sculls (Holt et al.
- * 2020, Frontiers in Sports and Active Living 2:589013, Table 1). Those are
- * sliding-seat boats and no source read gives a fixed thwart's, so this is a
- * provisional value.
+ * Authored turn of a rowboat's oar in its oarlock to either side of square,
+ * degrees.
+ *
+ * It is the greatest gate angle measured in men's single sculls, which have
+ * sliding seats, taken for a fixed thwart (Holt et al. 2020, Frontiers in
+ * Sports and Active Living 2:589013, Table 1).
  */
 export const BOAT_OARLOCK_SWEEP: number = 62;

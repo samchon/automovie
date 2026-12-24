@@ -1,6 +1,7 @@
 import type {
   AutoMovieTextureBinding,
   IAutoMovieImage,
+  IAutoMovieRenderCapabilities,
   IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -60,9 +61,21 @@ import type { AutoMovieRenderTextureLoader } from "./AutoMovieRenderTextureLoade
 export class AutoMovieRenderTextureCache {
   private readonly cache: ITextureCache;
 
-  /** Build a cache over one host-owned loader. */
-  public constructor(load: AutoMovieRenderTextureLoader) {
-    const cache: ITextureCache = createTextureCache(load);
+  /**
+   * Build a cache over one host-owned loader.
+   *
+   * With the `capabilities` of the renderer that will draw it, {@link prime}
+   * also rejects an image that renderer cannot store, instead of leaving its
+   * surface black.
+   */
+  public constructor(
+    load: AutoMovieRenderTextureLoader,
+    capabilities?: Pick<IAutoMovieRenderCapabilities, "textureEdge">,
+  ) {
+    const cache: ITextureCache = createTextureCache(
+      load,
+      capabilities?.textureEdge ?? null,
+    );
     this.cache = cache;
     this.resolve = (binding: AutoMovieTextureBinding): THREE.Texture =>
       resolveTextureCacheBinding(cache, binding);

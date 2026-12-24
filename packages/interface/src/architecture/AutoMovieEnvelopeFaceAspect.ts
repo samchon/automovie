@@ -12,5 +12,9 @@
  * `Math.SQRT1_2` (45 degrees): above it is `roof`, below
  * its negative is `underside`, and everything else, a face at exactly
  * forty-five degrees included, is `facade`.
+ *
+ * @todo Waits for the engine's one root of a scene. Then the surfaces of any part
+ *   of it go to `AutoMovieGeometryObservationOperations.chooseViewpoints`, and no
+ *   side of a building needs a kind of its own.
  */
 export type AutoMovieEnvelopeFaceAspect = "facade" | "roof" | "underside";

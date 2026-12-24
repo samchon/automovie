@@ -84,7 +84,7 @@ test("a moving bit changes the grip, span, extent and drawn caps together", (): 
   assert.ok(vclose(motion.value.placement.translation, root.position, 1e-12));
   for (const parts of [motion.value.parts, pose.value.parts])
     cylinder(parts, "rein", 6.25, { x: 1.125, y: 1.5, z: 0 }, along);
-  const vertices: number[] = mesh.value.mesh.positions;
+  const vertices: ArrayLike<number> = mesh.value.mesh.positions;
   let low: number = Infinity;
   let high: number = -Infinity;
   for (let i: number = 0; i < vertices.length; i += 3) {
@@ -172,6 +172,69 @@ test("a span moves only its anchors and a full pose shares those same reads", ()
   assert.ok(vclose(axis(pose.affordances.find((s) => s.id === "hand")!.frame, "x"), { x: 0, y: 1, z: 0 }, 1e-12));
   assert.equal(parts, 1);
   assert.equal(sites, model.affordances.length);
+});
+
+test("a flat line keeps its width where its first end carries it, square to the line", (): void => {
+  const record: IModelRecord = assembleModel({
+    id: "rig", name: "rig", family: "case", dimensions: {}, stands: false,
+    provenance: { bands: {}, models: {}, figures: {}, units: {} }, sites: [],
+    // The arm's own X lies along the model's -Z, and it turns about Y.
+    connections: [{ parent: { part: null, turn: { y: 90 } }, child: { part: "arm" } }],
+    parts: [{ id: "arm", shape: { type: "box", width: 1, depth: 1, height: 1 }, density: 0 }],
+    joints: [{ id: "turn", kind: "hinge", at: { part: null }, carries: ["arm"], travel: 90 }],
+    physics: { mass: 1, material: "leather" }, entity: { effectors: [] }, materials: [], images: [], fragments: [],
+    lines: ["part", "model"].map((axes): IAutoMovieModelLine => ({
+      id: axes, from: { part: "arm", ...(axes === "model" && { axes }) }, to: { part: null, offset: { y: 4 } },
+      // The width leans half along the line and is laid square to it.
+      section: { width: 0.05, thickness: 0.002, across: { x: 1, y: 1, z: 0 } },
+    })),
+  }, (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
+    const result = modelForms({ shape, physical });
+    assert.ok(result.success);
+    return result.value;
+  }, digestTestContent);
+  // Both straps weigh the same, a rectangle four metres long.
+  assert.ok(nclose(record.model.masses.part!, 0.5, 1e-12) && nclose(record.model.masses.model!, 0.5, 1e-12));
+  const reader: IAutoMovieModelReader = modelReader(record, { tables: ["pose"], sites: [] });
+  for (const [turn, widths] of [
+    [0, { part: { x: 0, y: 0, z: -1 }, model: { x: 1, y: 0, z: 0 } }],
+    [90, { part: { x: -1, y: 0, z: 0 }, model: { x: 0, y: 0, z: -1 } }],
+  ] as const) {
+    const pose = reader.read({ type: "pose", state: { turn: [turn] } });
+    assert.ok(pose.success);
+    for (const id of ["part", "model"] as const) {
+      const strap: IAutoMovieModelPart = pose.value.parts.find((part) => part.id === id)!;
+      assert.deepEqual(strap.geometry, { type: "primitive", shape: { type: "box", width: 0.05, height: 4, depth: 0.002 } });
+      assert.ok(vclose(axis(strap.transform!, "x"), widths[id], 1e-12));
+      assert.ok(vclose(axis(strap.transform!, "y"), { x: 0, y: 1, z: 0 }, 1e-12));
+    }
+  }
+  const flat = (across: IAutoMovieVector3, radius?: number): IAutoMovieModelLine => ({
+    id: "strap", from: { part: null }, to: { part: "bit" }, ...(radius !== undefined && { radius }),
+    section: { width: 0.05, thickness: 0.002, across },
+  });
+  for (const [line, reason] of [
+    [flat({ x: 0, y: 2, z: 0 }), /width of line strap lies along the line/],
+    [flat({ x: 1, y: 0, z: 0 }, 0.01), /needs a radius or a section/],
+  ] as const) {
+    const refused = modelAttempt("model.assembly", () => compile([line]));
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.reason, reason);
+  }
+});
+
+test("the measured matter of a line reaches the compiled line and changes nothing that is drawn", (): void => {
+  const matter: IAutoMovieModelLine.IMatter = { stretch: null, bend: 0.002, twist: 0, damping: 0.1, source: "test" };
+  const [plain, measured] = [compile([rein]), compile([{ ...rein, matter }])];
+  assert.deepEqual(plain.model.spans.map((line) => line.matter), [null]);
+  assert.deepEqual(measured.model.spans, [{ ...plain.model.spans[0]!, matter }]);
+  assert.deepEqual([measured.model.parts, measured.model.masses], [plain.model.parts, plain.model.masses]);
+  assert.notEqual(measured.key, plain.key);
+  for (const wrong of [{ stretch: 0 }, { bend: -1 }, { twist: -1 }, { damping: -1 }]) {
+    const refused = modelAttempt("model.assembly", () => compile([{ ...rein, matter: { ...matter, ...wrong } }]));
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map((error) => error.segments), [["lines", 0]]);
+  }
 });
 
 test("missing, negative and unrepresentable line inputs report their own source rows", (): void => {

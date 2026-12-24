@@ -50,9 +50,9 @@ function converted(): IAutoMovieExternalMotionSource {
 }
 
 describe("imported motion receipts", (): void => {
-  test("identify the bytes, the reader and the declared options", (): void => {
+  test("identify the bytes and the declared options", (): void => {
     assert.deepEqual(AutoMovieIngestMotion.readGltf(BYTES).reading, {
-      format: "gltf", version: 1, digest: sha256(BYTES), byteLength: BYTES.byteLength, resources: [], options: null,
+      format: "gltf", digest: sha256(BYTES), byteLength: BYTES.byteLength, resources: [], options: null, findings: [],
     });
     const text: Uint8Array = new TextEncoder().encode(
       "HIERARCHY ROOT Hips { OFFSET 0 0 0 CHANNELS 1 Xrotation } MOTION Frames: 2 Frame Time: 0.1 1 2",
@@ -60,7 +60,7 @@ describe("imported motion receipts", (): void => {
     const basis = { x: 0, y: 0, z: 0, w: 1 };
     const { reading }: IAutoMovieMotionImport = AutoMovieIngestMotion.readBvh(text, { metersPerUnit: 0.01, basis, maxValues: 100 });
     assert.deepEqual(reading, {
-      format: "bvh", version: 1, digest: sha256(text), byteLength: text.byteLength, resources: [], options: { metersPerUnit: 0.01, basis },
+      format: "bvh", digest: sha256(text), byteLength: text.byteLength, resources: [], options: { metersPerUnit: 0.01, basis }, findings: [],
     });
   });
 
@@ -90,9 +90,15 @@ describe("imported motion receipts", (): void => {
     assert.equal(prepare(AutoMovieIngestMotion.readGltf(new Uint8Array(BYTES))).receipt.key, key);
     // Where the file came from decides nothing about its motion.
     assert.equal(prepare(source, { file: converted() }).receipt.key, key);
+    assert.equal(prepare({ ...source, reading: { ...source.reading, digest: sha256(new Uint8Array([9])) } }).receipt.key, key);
+    // One read value that differs is another motion, whoever changed it.
+    const moved: IAutoMovieMotionImport = structuredClone(source);
+    const path = moved.takes[0]!.tracks.find(
+      ({ channel }): boolean => channel.kind === "node" && channel.path === "translation",
+    )!;
+    path.values = path.values.map((value: number, index: number): number => (index === 0 ? value + 0.01 : value));
     const keys: string[] = [
-      prepare({ ...source, reading: { ...source.reading, version: 2 } }),
-      prepare({ ...source, reading: { ...source.reading, digest: sha256(new Uint8Array([9])) } }),
+      prepare(moved),
       prepare(source, { mapping: source.mapping.filter(({ bone }): boolean => bone !== "head") }),
       prepare(source, { skeleton: "other" }),
       prepare(source, { motionId: "other" }),
@@ -177,6 +183,11 @@ describe("imported motion receipts", (): void => {
         compiler.close();
       }
     });
-    for (const height of heights) assert.ok(Math.abs(height - 0.05) < 0.02, `${height}`);
+    // The right leg is straight at the first second, so the foot stands at the rest of its
+    // figure: 0.05 m on the source and 0.05 m times `legs` on the target. A contact of the
+    // source may hold it at 0.05 m, so it is at most 0.3 * 0.05 m away. The rest is rounding
+    // of the file's 32-bit metres, whose step at 1 m is 2^-23.
+    for (const height of heights)
+      assert.ok(Math.abs(height - 0.05) <= 0.3 * 0.05 + 4 * 2 ** -23, `${height}`);
   });
 });

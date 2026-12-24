@@ -5,39 +5,47 @@ import {
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
-import type * as THREE from "three";
+
+import { refuseCamera } from "../display/refuseCamera";
 
 /**
- * The camera the inspector draws a placed second through: the request's view,
+ * The camera the inspector draws a placed second through: one of the request's views,
  * written as `text`, resolved against the subject's delivery camera and named
  * views at `seconds`, a named view with a focus framed on what the inspection
  * selects.
  *
- * The delivery camera first takes the subject raster's aspect, as a capture of
- * the subject sets it, so a view frames what a capture of the same view frames
- * whatever the canvas's shape.
+ * A copy of the delivery camera takes the subject raster's aspect, as a capture
+ * of the subject sets it, so a view frames what a capture of the same view
+ * frames whatever the canvas's shape. The subject's own camera keeps its
+ * numbers.
+ *
+ * @returns The camera with its record.
+ * @throws When the view's camera can draw no picture.
  */
 export function resolveInspectorCamera(
   props: IResolveInspectorCameraProps,
-): THREE.Camera {
+): AutoMovieRenderInspectionCamera.IResolveViewResult {
   const { instance, text }: typeof props = props;
-  const aspect: number = instance.width / instance.height;
-  if (instance.camera.aspect !== aspect) {
-    instance.camera.aspect = aspect;
-    instance.camera.updateProjectionMatrix();
-  }
   const view: IAutoMovieInspectionView =
     AutoMovieRenderInspectionRequest.parseView(text);
-  return props.resolveView({
-    view,
-    text,
-    bounds: view.type === "named" ? props.inspection.bounds(view.focus) : null,
-    camera: instance.camera,
-    ...(instance.views === undefined ? {} : { views: instance.views }),
-    seconds: props.seconds,
-    width: instance.width,
-    height: instance.height,
-  }).camera;
+  const resolved: AutoMovieRenderInspectionCamera.IResolveViewResult =
+    props.resolveView({
+      view,
+      text,
+      bounds:
+        view.type === "named" ? props.inspection.bounds(view.focus) : null,
+      camera: props.copyCamera(
+        instance.camera,
+        instance.width / instance.height,
+      ),
+      ...(instance.views === undefined ? {} : { views: instance.views }),
+      seconds: props.seconds,
+      width: instance.width,
+      height: instance.height,
+    });
+  const refusal: string | null = refuseCamera(resolved.camera);
+  if (refusal !== null) throw new Error(refusal);
+  return resolved;
 }
 
 interface IResolveInspectorCameraProps {
@@ -47,12 +55,17 @@ interface IResolveInspectorCameraProps {
   resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
 
   /**
+   * The stand-in for the delivery camera held for the same purpose.
+   */
+  copyCamera: ReturnType<typeof AutoMovieRenderInspectionCamera.createCopy>;
+
+  /**
    * The created subject, placed at `seconds`.
    */
   instance: Pick<IAutoMovieRenderDrawScene, "camera" | "views" | "width" | "height">;
 
   /**
-   * The view's text, the request's first view.
+   * The view's text.
    */
   text: string;
 

@@ -1,0 +1,9 @@
+import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+
+/** The build of a laptop. All of it is authored: none was measured. */
+export const LAPTOP_BUILD: AutoMovieArchetypeLaptop.IBuild = {
+  floor: 0.4,
+  press: 0.2,
+  gap: 0.12,
+  display: { width: 0.96, height: 0.92 },
+};

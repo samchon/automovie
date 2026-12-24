@@ -1,4 +1,4 @@
-import type { IAutoMovieModelShapeGrowth } from "@automovie/interface";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 
 const DEGREE: number = 180 / Math.PI;
 
@@ -9,12 +9,9 @@ const DEGREE: number = 180 / Math.PI;
  * radius and width replace the preset's.
  *
  * The preset is a drawn oak, not a measured one, and its levels have its own
- * unit. No Douglas-fir preset exists there, so that species keeps its crown ball.
+ * unit.
  */
-export const TREE_OAK_WOOD: Pick<
-  IAutoMovieModelShapeGrowth,
-  "seed" | "habit" | "levels" | "pull"
-> = {
+export const TREE_OAK_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
   seed: 35729,
   habit: "fork",
   pull: { direction: { x: 0, y: 1, z: 0 }, strength: 0.02 * DEGREE },

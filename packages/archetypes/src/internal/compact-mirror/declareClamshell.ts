@@ -1,47 +1,99 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import { CLAMSHELL_BUILD } from "./CLAMSHELL_BUILD";
 import type { IClamshell } from "./IClamshell";
 
 type Dimension = "diameter" | "thickness";
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Name<Id> = IAutoMovieModelDeclaration.IBind<Id, Dimension>;
 
 /**
- * Declare a round clamshell standing on its base, hinged at its `-Z` edge, its
- * lid opening upward and back, its mirror facing down when shut.
+ * Declare a round clamshell standing on its base, its hinge behind its `-Z`
+ * edge, its lid opening upward and back, its mirror facing down when shut.
  *
- * The caller's dimensions `diameter` and `thickness` are the closed case.
+ * The caller's dimensions `diameter` and `thickness` are the closed case. The
+ * hinge stands behind the case, so that the lid's back edge clears the base.
  *
  * @param names The ids of the hinge, the base grip, the mirror face, the
  *   opening tab and, when the pan is a place, the pan.
- * @returns The declared parts, connections, joint and sites.
+ * @param made What the case is made to, over the authored build.
+ * @returns The declared constraints, parts, connections, joint and sites.
  */
-export function declareClamshell<Id extends string>(names: {
-  hinge: Name<Id>;
-  grip: Name<Id>;
-  face: Name<Id>;
-  tab: Name<Id>;
-  pan?: Name<Id>;
-}): IClamshell<Id> {
+export function declareClamshell<Id extends string>(
+  names: {
+    hinge: Name<Id>;
+    grip: Name<Id>;
+    face: Name<Id>;
+    tab: Name<Id>;
+    pan?: Name<Id>;
+  },
+  made?: Partial<AutoMovieArchetypeCompactMirror.IClamshellBuild>,
+): IClamshell<Id> {
+  const { knuckle, ...build } = { ...CLAMSHELL_BUILD, ...made };
+  const near: number = knuckle.width / 2 + knuckle.play;
+  const far: number = near + knuckle.width;
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("thickness");
   const radius = scaled(0.5, diameter);
   const half = scaled(0.5, thickness);
   const quarter = scaled(0.25, thickness);
-  const chamfer = scaled(0.1, thickness);
+  const chamfer = scaled(build.chamfer, thickness);
   const inner = difference<Dimension>(radius, scaled(2, chamfer));
   const insideRadius = difference<Dimension>(radius, scaled(3, chamfer));
   const insideWidth = scaled(2, insideRadius);
-  const lid = ["lidRim", "lidCover", "mirror", "tab"];
+  const axisZ = scaled(-1, sum<Dimension>(radius, scaled(1.2, chamfer)));
+  const leafFront = scaled(-0.97, radius);
+  const tabWidth = scaled(build.tab, diameter);
+  const knuckles: readonly {
+    readonly id: "hingeLeft" | "hingeRight" | "hingeLid";
+    readonly from: Bind;
+    readonly to: Bind;
+    readonly leafFoot: Bind;
+  }[] = [
+    {
+      id: "hingeLeft",
+      from: scaled(near, radius),
+      to: scaled(far, radius),
+      leafFoot: difference(half, chamfer),
+    },
+    {
+      id: "hingeRight",
+      from: scaled(-far, radius),
+      to: scaled(-near, radius),
+      leafFoot: difference(half, chamfer),
+    },
+    {
+      id: "hingeLid",
+      from: scaled(-knuckle.width / 2, radius),
+      to: scaled(knuckle.width / 2, radius),
+      leafFoot: half,
+    },
+  ];
+  const constraints: IAutoMovieModelConstraint<Dimension>[] = [
+    {
+      terms: { thickness: 1, diameter: -0.1 },
+      minimum: 0,
+      reason: "The case's wall holds the hinge.",
+    },
+    {
+      terms: { diameter: 0.5, thickness: -1 },
+      minimum: 0,
+      reason: "The shut case is flatter than it is wide.",
+    },
+  ];
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "baseFloor",
@@ -54,7 +106,7 @@ export function declareClamshell<Id extends string>(names: {
           { y: quarter, outer: radius },
         ],
       },
-      color: "#2d2f36",
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -67,7 +119,7 @@ export function declareClamshell<Id extends string>(names: {
           { y: quarter, outer: radius, inner },
         ],
       },
-      color: "#2d2f36",
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -77,26 +129,31 @@ export function declareClamshell<Id extends string>(names: {
         radius: insideRadius,
         height: scaled(0.2, thickness),
       },
-      color: "#d9a58c",
+      color: build.panColor,
       surface: "plastic",
     },
-    {
-      id: "barrel",
+    ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
+      id,
       shape: {
         type: "strut",
         radius: chamfer,
-        from: {
-          part: null,
-          offset: { x: scaled(-0.3, radius), y: half, z: scaled(-1, radius) },
-        },
-        to: {
-          part: null,
-          offset: { x: scaled(0.3, radius), y: half, z: scaled(-1, radius) },
-        },
+        from: { part: null, offset: { x: from, y: half, z: axisZ } },
+        to: { part: null, offset: { x: to, y: half, z: axisZ } },
       },
-      color: "#8a8d91",
-      surface: "steel",
-    },
+      color: build.caseColor,
+      surface: "plastic",
+    })),
+    ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
+      id: `${id}Leaf`,
+      shape: {
+        type: "box",
+        width: difference(to, from),
+        height: chamfer,
+        depth: difference(leafFront, axisZ),
+      },
+      color: build.caseColor,
+      surface: "plastic",
+    })),
     {
       id: "lidRim",
       shape: {
@@ -107,7 +164,7 @@ export function declareClamshell<Id extends string>(names: {
           { y: quarter, outer: radius, inner },
         ],
       },
-      color: "#2d2f36",
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -121,7 +178,7 @@ export function declareClamshell<Id extends string>(names: {
           { y: quarter, outer: difference(radius, chamfer) },
         ],
       },
-      color: "#2d2f36",
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -131,7 +188,7 @@ export function declareClamshell<Id extends string>(names: {
         radius: insideRadius,
         height: scaled(0.05, thickness),
       },
-      color: "#cfe4ee",
+      color: build.glassColor,
       roughness: 0,
       surface: "glass",
       drawn: true,
@@ -140,12 +197,12 @@ export function declareClamshell<Id extends string>(names: {
       id: "tab",
       shape: {
         type: "box",
-        width: scaled(0.2, diameter),
+        width: tabWidth,
         height: quarter,
-        depth: scaled(2, chamfer),
+        depth: scaled(0.3, thickness),
       },
-      color: "#8a8d91",
-      surface: "steel",
+      color: build.caseColor,
+      surface: "plastic",
     },
   ];
   const connections: Node<IAutoMovieModelConnection>[] = [
@@ -158,6 +215,15 @@ export function declareClamshell<Id extends string>(names: {
       parent: { part: "baseFloor", align: { y: "max" } },
       child: { part: "pan", align: { y: "min" } },
     },
+    ...knuckles.map<Node<IAutoMovieModelConnection>>(
+      ({ id, from, leafFoot }) => ({
+        parent: { part: null, offset: { x: from, y: leafFoot, z: axisZ } },
+        child: {
+          part: `${id}Leaf`,
+          align: { x: "min", y: "min", z: "min" },
+        },
+      }),
+    ),
     {
       parent: { part: "baseRim", align: { y: "max" } },
       child: { part: "lidRim", align: { y: "min" } },
@@ -171,7 +237,11 @@ export function declareClamshell<Id extends string>(names: {
       child: { part: "mirror", align: { y: "max" } },
     },
     {
-      parent: { part: "lidRim", align: { y: "max", z: "max" } },
+      parent: {
+        part: "lidRim",
+        align: { y: "max", z: "max" },
+        offset: { z: scaled(-0.04, radius) },
+      },
       child: { part: "tab", align: { y: "max", z: "min" } },
     },
   ];
@@ -181,16 +251,24 @@ export function declareClamshell<Id extends string>(names: {
       kind: "hinge",
       at: {
         part: null,
-        offset: { y: half, z: scaled(-1, radius) },
+        offset: { y: half, z: axisZ },
         facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
-      travel: 150,
-      carries: lid,
+      travel: build.opening,
+      carries: [
+        "lidRim",
+        "lidCover",
+        "mirror",
+        "tab",
+        "hingeLid",
+        "hingeLidLeaf",
+      ],
       rides: null,
     },
   ];
   const sites: Node<IAutoMovieModelSite<Id>>[] = [
     {
+      // Held from below across the base, clear of the pan and the lid.
       id: names.grip,
       kind: "handle",
       symmetry: "half",
@@ -198,11 +276,10 @@ export function declareClamshell<Id extends string>(names: {
         part: "baseFloor",
         align: { y: "max" },
         axes: "model",
-        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
       grip: "precision",
-      aperture: half,
-      length: diameter,
+      aperture: diameter,
     },
     {
       id: names.face,
@@ -228,7 +305,7 @@ export function declareClamshell<Id extends string>(names: {
       },
       grip: "precision",
       aperture: quarter,
-      length: scaled(0.2, diameter),
+      length: tabWidth,
     },
     ...(names.pan !== undefined
       ? [
@@ -243,5 +320,5 @@ export function declareClamshell<Id extends string>(names: {
         ]
       : []),
   ];
-  return { parts, connections, joints, sites };
+  return { constraints, parts, connections, joints, sites };
 }

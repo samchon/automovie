@@ -8,11 +8,9 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
-const recoil: number = 1.6;
-
 /** Field gun at battery on the origin facing +Z, fixed during the crew drill. */
 const GUN: IPlaygroundComposition.IObject = {
-  ...object("gun", "createCannon", "fieldGun", 0, 0, 0, 0, { recoil }),
+  ...object("gun", "createCannon", "fieldGun", 0, 0, 0, 0, { recoil: 1.6 }),
   fixed: true,
 };
 
@@ -26,33 +24,16 @@ interface ICannonMarks {
   readonly rammerShaftY: number;
 }
 
-function measureCannonMarks(compiler?: AutoMovieCompiler): ICannonMarks {
-  const owned = compiler === undefined;
-  const session = compiler ?? new AutoMovieCompiler();
-  try {
-    const gunModel: SceneArchetype.Model = SceneArchetype.model(GUN, undefined, session);
-    return {
-      muzzle: gunModel.affordance("muzzle").frame.translation,
-      vent: gunModel.affordance("vent").frame.translation,
-      screw: gunModel.affordance("screw").frame.translation,
-      lanyard: gunModel.affordance("lanyard").frame.translation,
-      rammerShaftY: SceneArchetype.model(RAMMER_BASE, undefined, session).affordance("shaft").frame.translation.y,
-    };
-  } finally {
-    if (owned) session.close();
-  }
+function measureCannonMarks(compiler: AutoMovieCompiler): ICannonMarks {
+  const gunModel: SceneArchetype.Model = SceneArchetype.model(GUN, undefined, compiler);
+  return {
+    muzzle: gunModel.affordance("muzzle").frame.translation,
+    vent: gunModel.affordance("vent").frame.translation,
+    screw: gunModel.affordance("screw").frame.translation,
+    lanyard: gunModel.affordance("lanyard").frame.translation,
+    rammerShaftY: SceneArchetype.model(RAMMER_BASE, undefined, compiler).affordance("shaft").frame.translation.y,
+  };
 }
-
-/** Published battery marks shared by the crew scene and its individual drills. */
-export const CANNON_DRILL: {
-  readonly gun: IPlaygroundComposition.IObject;
-  readonly recoil: number;
-  readonly measure: (compiler?: AutoMovieCompiler) => ICannonMarks;
-} = {
-  gun: GUN,
-  recoil,
-  measure: measureCannonMarks,
-};
 
 const CANNON_CREW_ABOUT: SceneBuild.IAbout = {
   id: "cannon-crew",

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IFaceSample } from "./IFaceSample";
+import { HM08_FACE_SITES } from "./HM08_FACE_SITES";
 import { sampleFace } from "./sampleFace";
 
 /**
@@ -66,15 +67,15 @@ test("ends the lower vermilion on HM08's vermilion line, where MediaPipe 17 ends
   const [, height, forward]: readonly [number, number, number] = vermilionLine(LOWER_LIP);
   const stomionHeight: number = (UPPER_MARGIN[1] + LOWER_LIP[0]![1]) / 2;
   const stomionForward: number = (UPPER_MARGIN[2] + LOWER_LIP[0]![2]) / 2;
-  const sample: IFaceSample = sampleFace(vertices);
+  const sample: IFaceSample = sampleFace(vertices, HM08_FACE_SITES);
   const front: number = stomionHeight - height;
   const spatial: number = Math.hypot(front, stomionForward - forward);
   assert.ok(
-    Math.abs(sample.projection.spans[2]! - front) < 1e-12,
-    `projected lower vermilion ${sample.projection.spans[2]} is not ${front}`,
+    Math.abs(sample.projection.spans["face.mouth.lowerVermilionHeight"]! - front) < 1e-12,
+    `projected lower vermilion ${sample.projection.spans["face.mouth.lowerVermilionHeight"]} is not ${front}`,
   );
   assert.ok(
-    Math.abs(sample.lengths[2]! - spatial) < 1e-12,
-    `lower vermilion label ${sample.lengths[2]} is not ${spatial}`,
+    Math.abs(sample.lengths["face.mouth.lowerVermilionHeight"]! - spatial) < 1e-12,
+    `lower vermilion label ${sample.lengths["face.mouth.lowerVermilionHeight"]} is not ${spatial}`,
   );
 });

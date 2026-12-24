@@ -14,10 +14,8 @@ type Dimension = AutoMovieArchetypeTurnstile.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const ARMS = [0, 1, 2] as const;
-
-/** Share of the arm its root in the head takes up before a hand has room. */
-const ROOT: number = 0.25;
+const TURNS = [0, 1, 2] as const;
+const ARMS: readonly string[] = TURNS.map((k) => `arm-${k}`);
 
 /**
  * Three arms on a hub that leans half a right angle out of the cabinet's inner
@@ -62,7 +60,7 @@ export function declareTripodBarrier(): ITurnstileAssembly {
         color: "#55595f",
         shape: { type: "sphere", radius: hubRadius },
       },
-      ...ARMS.map(
+      ...TURNS.map(
         (k): Node<IAutoMovieModelElement> => ({
           id: `arm-${k}`,
           color: "#c9ced3",
@@ -88,18 +86,20 @@ export function declareTripodBarrier(): ITurnstileAssembly {
         kind: "hinge",
         at: hubEnd,
         travel: 360,
-        carries: ["hub", "head", ...ARMS.map((k) => `arm-${k}`)],
+        carries: ["hub", "head", ...ARMS],
         rides: null,
       },
     ],
     sites: [
       {
+        // A hand has room from where the arm leaves the hub's round head.
         id: "armBar",
         kind: "bar",
         symmetry: "round",
         at: {
           part: "arm-0",
-          align: { y: { share: ROOT } },
+          align: { y: "min" },
+          offset: { x: hubRadius },
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
@@ -121,6 +121,10 @@ export function declareTripodBarrier(): ITurnstileAssembly {
         minimum: 0,
         reason: "The level arm stops short of the passage's far side.",
       },
+      // @todo A relation is read at a joint's ends and not between them, and a
+      // full turn ends where it starts. When the engine reads one through a
+      // joint's whole travel, the relations below keep the turning arms off the
+      // floor and the cabinet, and these two constraints go.
       {
         terms: { armHeight: 1, armLength: -1, armDiameter: -0.5 },
         minimum: 0,
@@ -131,25 +135,23 @@ export function declareTripodBarrier(): ITurnstileAssembly {
         minimum: 0,
         reason: "An arm hanging straight down clears the cabinet.",
       },
+    ],
+    relations: [
+      { type: "above", things: ARMS },
       {
-        terms: { hubReach: 1, hubDiameter: -0.5 },
-        minimum: 0,
-        reason: "The hub's round head stands clear of the cabinet's face.",
+        type: "apart",
+        things: ["head", ...ARMS],
+        from: ["cabinet-right", "plinth-right"],
       },
       {
-        terms: { cabinetHeight: 1, armHeight: -1, hubReach: -1, hubDiameter: -1 },
-        minimum: 0,
-        reason: "The hub's root lies inside the cabinet below its top.",
+        type: "inside",
+        things: [{ part: "hub", end: "y-min" }],
+        of: "cabinet-right",
       },
       {
-        terms: { cabinetWidth: 1, hubDiameter: -1 },
-        minimum: 0,
-        reason: "The hub's root lies inside the cabinet's width.",
-      },
-      {
-        terms: { armLength: 1, hubDiameter: -0.5 / ROOT },
-        minimum: 0,
-        reason: "The held run of the arm starts outside the hub's head.",
+        type: "apart",
+        things: ARMS.map((part) => ({ part, end: "y-max" as const })),
+        from: ["head"],
       },
     ],
   };

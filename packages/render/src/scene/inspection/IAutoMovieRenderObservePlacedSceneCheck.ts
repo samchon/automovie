@@ -62,13 +62,22 @@ export namespace IAutoMovieRenderObservePlacedSceneCheck {
     readonly maxPenetration: number;
   }
 
-  /** An authored track's raw clip findings, prepared by its source owner. */
+  /**
+   * Violations its source owner has already measured: an authored track's raw
+   * clip findings, or those of a check the production adds under its own name.
+   */
   export interface IResolvedViolations {
     /** Selects the authored track admission result. */
     readonly kind: "track";
-    /** Source path of the authored track. */
+    /**
+     * Name of the production's own check. Omit it for the authored track check.
+     *
+     * @minLength 1
+     */
+    readonly check?: string;
+    /** Source path of the authored track, or of what the own check measured. */
     readonly path: string;
-    /** Canonical raw clip findings prepared once by the source owner. */
+    /** Canonical raw findings prepared once by the source owner. */
     readonly violations?: readonly IAutoMovieConstraintViolation[];
   }
 

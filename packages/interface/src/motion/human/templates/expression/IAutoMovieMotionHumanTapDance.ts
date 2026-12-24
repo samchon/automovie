@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanDance } from "./IAutoMovieMotionHumanDance";
  * event `strike{k}{Side}{Part}` on its beat subdivision, naming the foot and
  * the part (ball, heel or flat) that meets the floor then, so a sound can be
  * placed from it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTapDance {
   /** The steps. */

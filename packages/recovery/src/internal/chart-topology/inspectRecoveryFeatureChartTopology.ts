@@ -1,20 +1,23 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
+import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
+import { walkRecoveryBoundaryCycles } from "../mesh-topology/walkRecoveryBoundaryCycles";
+import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 import type { IRecoveryChartIncidence } from "./IRecoveryChartIncidence";
 import { prepareRecoveryChartIncidence } from "./prepareRecoveryChartIncidence";
 
 /**
- * Creates a feature-chart topology observer with the supplied edge identity
- * and failure policies.
+ * Creates an observer of an oriented triangle surface: its edges, borders,
+ * components and measured faces. Whatever is no surface calls `fail`.
  */
 export function inspectRecoveryFeatureChartTopology(
-  fail: (reason: string) => never,
-  edge: (a: number, b: number) => string,
+  fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
 ): (
   vertices: readonly Readonly<AutoMovieVector3Tuple>[],
   triangles: readonly (readonly [number, number, number])[],
@@ -24,7 +27,7 @@ export function inspectRecoveryFeatureChartTopology(
     triangles: readonly (readonly [number, number, number])[],
   ): IAutoMovieRecoveryObservedMeshTopology {
     const incident: number[][] = Array.from(vertices, (): number[] => []),
-      vertexEdges: string[][] = Array.from(vertices, (): string[] => []);
+      vertexEdges: number[][] = Array.from(vertices, (): number[] => []);
     const adjacent: number[][] = Array.from(triangles, (): number[] => []);
     const areas: number[] = [],
       normals: Readonly<AutoMovieVector3Tuple>[] = [];
@@ -32,10 +35,7 @@ export function inspectRecoveryFeatureChartTopology(
       prepareRecoveryChartIncidence({
         vertices,
         triangles,
-        edgeKey: edge,
         fail,
-        invalidArea: "a triangle area is collapsed",
-        duplicate: "duplicate triangles are unsupported",
         onFace: (
           face: number,
           triangle: readonly [number, number, number],
@@ -51,7 +51,7 @@ export function inspectRecoveryFeatureChartTopology(
         },
       });
     if (incident.some((rows: number[]): boolean => !rows.length))
-      fail("unused vertices do not belong to a chart");
+      fail("unused vertices do not belong to a chart", "invalid-input");
     const next: Map<number, number> = new Map(),
       incoming: Set<number> = new Set();
     for (const [key, rows] of edges) {
@@ -61,10 +61,10 @@ export function inspectRecoveryFeatureChartTopology(
       const p: Readonly<AutoMovieVector3Tuple> = vertices[row.a]!,
         q: Readonly<AutoMovieVector3Tuple> = vertices[row.b]!,
         length: number = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-      if (length <= 0) fail("an edge length is collapsed");
+      if (length <= 0) fail("an edge length is collapsed", "collapsed");
       if (rows.length === 1) {
         if (next.has(row.a) || incoming.has(row.b))
-          fail("boundary arcs branch at one occurrence");
+          fail("boundary arcs branch at one occurrence", "not-manifold");
         next.set(row.a, row.b);
         incoming.add(row.b);
       } else if (
@@ -72,70 +72,42 @@ export function inspectRecoveryFeatureChartTopology(
         row.a !== rows[1]!.b ||
         row.b !== rows[1]!.a
       )
-        fail("edge incidence is nonmanifold or winding is incoherent");
+        fail(
+          "edge incidence is nonmanifold or winding is incoherent",
+          "not-manifold",
+        );
       else {
         adjacent[row.face]!.push(rows[1]!.face);
         adjacent[rows[1]!.face]!.push(row.face);
       }
     }
     for (let id: number = 0; id < vertices.length; id++) {
-      const link: Map<number, Set<number>> = links[id]!,
-        first: number = link.keys().next().value!,
-        visited: Set<number> = new Set([first]),
-        queue: number[] = [first];
-      for (let k: number = 0; k < queue.length; k++)
-        for (const to of link.get(queue[k]!)!)
-          if (!visited.has(to)) {
-            visited.add(to);
-            queue.push(to);
-          }
-      const degrees: number[] = [...link.values()].map(
-        (set: Set<number>): number => set.size,
-      ),
-        ends: number = degrees.filter(
-          (degree: number): boolean => degree === 1,
-        ).length;
+      const border: boolean = next.has(id);
       if (
-        visited.size !== link.size ||
-        degrees.some((degree: number): boolean => degree < 1 || degree > 2) ||
-        (next.has(id)
-          ? ends !== 2 || !incoming.has(id)
-          : ends !== 0 || incoming.has(id))
+        border !== incoming.has(id) ||
+        classifyRecoveryVertexLink(links[id]!).kind !== (border ? "path" : "circle")
       )
-        fail("a vertex link is not a boundary path or interior circle");
+        fail(
+          "a vertex link is not a boundary path or interior circle",
+          "not-manifold",
+        );
     }
-    const cycles: number[][] = [],
-      visited: Set<number> = new Set();
-    for (const first of next.keys()) {
-      if (visited.has(first)) continue;
-      const cycle: number[] = [];
-      let at: number = first;
-      do {
-        if (visited.has(at) || !next.has(at))
-          fail("boundary traversal does not form disjoint cycles");
-        visited.add(at);
-        cycle.push(at);
-        at = next.get(at)!;
-      } while (at !== first);
-      if (cycle.length < 3)
-        fail("a boundary cycle has fewer than three occurrences");
-      cycles.push(cycle);
-    }
-    const components: number[][] = [],
-      faceComponent: Int32Array = new Int32Array(triangles.length).fill(-1);
-    for (let face: number = 0; face < triangles.length; face++)
-      if (faceComponent[face] === -1) {
-        const queue: number[] = [face],
-          id: number = components.length;
-        faceComponent[face] = id;
-        for (let k: number = 0; k < queue.length; k++)
-          for (const to of adjacent[queue[k]!]!)
-            if (faceComponent[to] === -1) {
-              faceComponent[to] = id;
-              queue.push(to);
-            }
-        components.push(queue);
-      }
+    const cycles: number[][] | null = walkRecoveryBoundaryCycles(next);
+    if (cycles === null)
+      return fail(
+        "boundary traversal does not form disjoint cycles",
+        "not-manifold",
+      );
+    if (cycles.some((cycle: number[]): boolean => cycle.length < 3))
+      fail("a boundary cycle has fewer than three occurrences", "not-manifold");
+    const components: number[][] = walkRecoveryComponents(
+      adjacent.keys(),
+      (face: number): number[] => adjacent[face]!,
+    );
+    const faceComponent: Int32Array = new Int32Array(triangles.length);
+    components.forEach((faces: number[], id: number): void => {
+      for (const face of faces) faceComponent[face] = id;
+    });
     return {
       edges,
       vertexEdges,

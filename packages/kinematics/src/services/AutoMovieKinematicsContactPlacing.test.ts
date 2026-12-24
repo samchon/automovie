@@ -1,0 +1,243 @@
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedRig,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+  IAutoMovieRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingRelation,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { GROUND_RIG } from "../internal/test/GROUND_RIG";
+import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
+import { SIX_LEGGED_RIG } from "../internal/test/SIX_LEGGED_RIG";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { readStaged } from "../internal/test/readStaged";
+import { relateBodies } from "../internal/test/relateBodies";
+import { AutoMovieKinematicsContactPlacing } from "./AutoMovieKinematicsContactPlacing";
+import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
+import { AutoMovieKinematicsReach } from "./AutoMovieKinematicsReach";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
+
+describe("Places of contacts that rest", (): void => {
+  const speed: number = 3;
+  /** Three passes of 0.7 seconds, each contact 0.3 seconds long, along a direction in the plane. */
+  const places = (x: number, z: number, turn: IAutoMovieRigidTransform["rotation"]): readonly (readonly [statement: IAutoMovieResolvedStatement, place: AutoMovieKinematicsContactPlacing.IPlace, middle: number])[] => {
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
+      ...HORSE_TROTS_STAGING,
+      statements: HORSE_TROTS_STAGING.statements.flatMap((statement): readonly IAutoMovieStagingStatement[] =>
+        statement.type === "cycle" ? [{ ...statement, until: { type: "passes", count: 3 } }] : statement.type === "instant" ? [statement] : []),
+    }));
+    const seconds = Float64Array.from(staging.moments, (moment, index) => {
+      if (index === 0) return 0;
+      const name: string = moment.statement?.path.at(-1) ?? "";
+      const later: number = name.startsWith("fore-right") || name.startsWith("hind-left") ? 0.35 : 0;
+      return moment.second ?? 0.7 * (moment.statement?.passes[0] ?? 3) + later + (name.endsWith("-up") ? 0.3 : 0);
+    });
+    const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
+    const end: number = schedule.phases.at(-1)?.interval.end ?? 0;
+    const pieces: IAutoMovieResolvedPieces = {
+      body: 1, interval: { start: 0, end }, holder: -1, coordinates: (staging.bodies[1]?.rig.coordinates ?? []).map(() => null),
+      still: Float64Array.from(staging.bodies[1]?.rig.coordinates ?? [], (one) => one.rest),
+      place: { kind: "place", width: 3, times: Float64Array.of(0, end), coefficients: Float64Array.of(0, speed * x, 0, 0, 1.58, 0, 0, 0, 0, speed * z, 0, 0) },
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, end), coefficients: Float64Array.from([turn.x, turn.y, turn.z, turn.w].flatMap((value) => [value, 0, 0, 0])) },
+    };
+    return acceptStaged(AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces: [pieces] })).flatMap((place) => {
+      const statement = staging.statements[place.statement];
+      return statement ? [[statement, place, ((seconds[statement.from] ?? 0) + (seconds[statement.to] ?? 0)) / 2] as const] : [];
+    });
+  };
+
+  test("each end stands under its rest place in the middle of its contact", (): void => {
+    const found = places(0, 1, { x: 0, y: 0, z: 0, w: 1 });
+    assert.equal(found.length, 12);
+    for (const [statement, place, middle] of found) {
+      const name: string = statement.address.path.at(-1) ?? "";
+      const fore: boolean = name.startsWith("fore");
+      const side: number = name.includes("left") ? 0.2 : -0.2;
+      assert.ok(Math.abs((place.values[0] ?? 0) - side) < 1e-6);
+      assert.ok(Math.abs((place.values[2] ?? 0) - (speed * middle + (fore ? 1.3 : -0.3))) < 1e-6);
+      assert.ok(Number.isNaN(place.values[1]));
+    }
+  });
+
+  test("another direction of travel turns the places with it", (): void => {
+    const half: number = Math.sqrt(0.5);
+    const [ahead, aside] = [places(0, 1, { x: 0, y: 0, z: 0, w: 1 }), places(1, 0, { x: 0, y: half, z: 0, w: half })];
+    ahead.forEach(([, place], index) => {
+      assert.ok(Math.abs((aside[index]?.[1].values[0] ?? 0) - (place.values[2] ?? 0)) < 1e-6);
+      assert.ok(Math.abs((aside[index]?.[1].values[2] ?? 0) + (place.values[0] ?? 0)) < 1e-6);
+    });
+  });
+});
+
+describe("Places of a body with six equal chains", (): void => {
+  type Hold = NonNullable<IAutoMovieStagingRelation["hold"]>;
+  type Root = (second: number) => IAutoMovieRigidTransform;
+  const STILL: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const WORLD: IAutoMovieResolvedFrameFixed = { type: "fixed", body: -1, link: -1, site: -1, transform: STILL };
+  const REST: Hold = { x: { type: "rested" }, z: { type: "rested" }, turnY: { type: "rested" }, turnX: { type: "open" }, turnZ: { type: "open" } };
+  const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: SIX_LEGGED_RIG }));
+  const turn = (degrees: number): IAutoMovieRigidTransform["rotation"] => ({ x: 0, y: Math.sin((degrees * Math.PI) / 360), z: 0, w: Math.cos((degrees * Math.PI) / 360) });
+  const tip = (end: number, body: number = 0): IAutoMovieResolvedFrameFixed => ({
+    type: "fixed", body, link: rig.links.findIndex(({ id }) => id === `lower-${end}`), site: end, transform: { position: { x: 0, y: 0, z: 0.6 }, rotation: turn(0) },
+  });
+  const near = (value: number | undefined, expected: number, within: number): void =>
+    assert.ok(value !== undefined && Math.abs(value - expected) <= within, `${value} is not ${expected} within ${within}`);
+
+  /** Curves of a root that meet its places at every twentieth of a second and are even between them. */
+  const move = (body: number, root: Root, end: number, coordinates: number): IAutoMovieResolvedPieces => {
+    const count: number = Math.round(20 * end);
+    const times: Float64Array = Float64Array.from({ length: count + 1 }, (_, index) => index / 20);
+    const write = (read: (at: IAutoMovieRigidTransform) => readonly number[]): Float64Array => Float64Array.from(Array.from({ length: count }, (_, index) => {
+      const [from, to] = [read(root(index / 20)), read(root((index + 1) / 20))];
+      return from.flatMap((value, c) => [value, 20 * ((to[c] ?? 0) - value), 0, 0]);
+    }).flat());
+    return {
+      body, interval: { start: 0, end }, holder: -1, coordinates: Array.from({ length: coordinates }, () => null), still: new Float64Array(coordinates),
+      place: { kind: "place", width: 3, times, coefficients: write(({ position: { x, y, z } }) => [x, y, z]) },
+      attitude: { kind: "attitude", width: 4, times, coefficients: write(({ rotation: { x, y, z, w } }) => [x, y, z, w]) },
+    };
+  };
+  interface IAsk {
+    readonly relations: relateBodies.IProps["relations"];
+    readonly end: number;
+    readonly root?: Root;
+    readonly start?: IAutoMovieRigidTransform;
+    readonly hold?: Hold;
+    readonly declared?: IAutoMovieRig;
+    readonly ground?: Root;
+  }
+  const ask = ({ relations, end, root, start, hold = REST, declared = SIX_LEGGED_RIG, ground }: IAsk): ReturnType<typeof AutoMovieKinematicsContactPlacing.place> => {
+    const { staging, schedule } = relateBodies({ bodies: [{ rig: declared }, { rig: GROUND_RIG, fixed: true }], relations, end });
+    return AutoMovieKinematicsContactPlacing.place({
+      schedule,
+      staging: {
+        ...staging,
+        bodies: staging.bodies.map((body, index) => ({
+          ...body,
+          start: index === 1 || start
+            ? {
+              in: WORLD, place: (index === 0 && start) || STILL, velocity: null,
+              values: Float64Array.from(body.rig.coordinates, (one) => one.rest), rates: new Float64Array(body.rig.coordinates.length),
+            }
+            : null,
+        })),
+        statements: staging.statements.map((one) => ({ ...one, statement: { ...one.statement, hold } as typeof one.statement })),
+      },
+      pieces: [...(root ? [move(0, root, end, 12)] : []), ...(ground ? [move(1, ground, end, 0)] : [])],
+    });
+  };
+  const only = (answer: ReturnType<typeof AutoMovieKinematicsContactPlacing.place>): AutoMovieKinematicsContactPlacing.IPlace => acceptStaged(answer)[0] ?? assert.fail();
+  const kind = (answer: ReturnType<typeof AutoMovieKinematicsContactPlacing.place>): string | undefined => (answer.success ? undefined : answer.errors[0]?.kind);
+  const ahead = (speed: number, height: number = 0.4): Root => (second) => ({ position: { x: speed * second, y: height, z: 0 }, rotation: turn(0) });
+  const ground: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 1, link: 0, site: 0, transform: STILL };
+
+  // Where a chain ends that keeps its rest values, by the lengths and angles of its two links.
+  const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+  const stand: number = 0.6 * Math.sin(radians(50)) - 0.5 * Math.sin(radians(20));
+  const out: number = 0.4 + 0.5 * Math.cos(radians(20)) + 0.6 * Math.cos(radians(50));
+
+  test("a body that begins on its ground stays where it stands, also under the next statement", (): void => {
+    const contact = { a: ground, b: tip(0) };
+    const places = acceptStaged(ask({
+      relations: [{ id: "second", ...contact, from: 1, to: 2 }, { id: "first", ...contact, from: 0, to: 1 }], end: 2,
+      root: ahead(0.2, stand), start: { position: { x: 0, y: stand, z: 0 }, rotation: turn(0) },
+    }));
+    assert.deepEqual(places.map(({ statement }) => statement), [0, 1]);
+    for (const place of places) {
+      near(place.values[0], 0, 1e-9);
+      near(place.values[2], out, 1e-9);
+      assert.deepEqual([place.at, place.moved, place.by], [0, 0, null]);
+    }
+  });
+
+  test("a turn that rests alone follows the carrier in the middle", (): void => {
+    const hold: Hold = { turnY: { type: "rested" }, turnX: { type: "open" }, turnZ: { type: "open" } };
+    for (const end of [0, 1, 4]) {
+      const root: Root = (second) => ({ position: { x: 0, y: 0.4, z: 0 }, rotation: turn(30 * second) });
+      const place = only(ask({ relations: [{ id: "turning", a: WORLD, b: tip(end), from: 1, to: 2 }], end: 3, root, hold }));
+      const expected: number = 45 + 60 * end;
+      near(place.values[4], expected > 180 ? expected - 360 : expected, 1e-3);
+      assert.ok([0, 1, 2, 3, 5].every((index) => Number.isNaN(place.values[index])));
+      // The same relation with the end as its first frame states the turn of the ground.
+      const turned = only(ask({ relations: [{ id: "turning", a: tip(end), b: WORLD, from: 1, to: 2 }], end: 3, root, hold }));
+      near(turned.values[4], -(place.values[4] ?? 0), 1e-9);
+    }
+  });
+
+  test("a frame without a rest place, two ends and a stated moment are refused by their kind", (): void => {
+    const still: Root = ahead(0);
+    const hub: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 0, link: 0, site: -1, transform: STILL };
+    assert.equal(kind(ask({ relations: [{ id: "one", a: WORLD, b: hub }], end: 1, root: still })), "missing");
+    assert.equal(kind(ask({ relations: [{ id: "one", a: tip(1), b: tip(0) }], end: 1, root: still })), "unsupported");
+    assert.equal(kind(ask({
+      relations: [{ id: "one", a: WORLD, b: tip(0) }], end: 1, root: still, hold: { ...REST, x: { type: "rested", at: { type: "instant", id: "then" } } },
+    })), "unsupported");
+    assert.equal(kind(ask({ relations: [{ id: "one", a: WORLD, b: tip(0) }], end: 1 })), "missing");
+  });
+
+  test("waits for the reach of chains: six ends on a circle stand at the angles of their middles", (): void => {
+    const root: Root = (second) => ({
+      position: { x: 2 * Math.cos(radians(30 * second)), y: 0.4, z: -2 * Math.sin(radians(30 * second)) }, rotation: turn(30 * second),
+    });
+    const relations = Array.from({ length: 12 }, (_, index) => ({ id: `step-${index}`, a: ground, b: tip(index % 6), from: 0.5 * index + 0.25, to: 0.5 * index + 0.35 }));
+    const deck: Root = (second) => ({ position: { x: 3 * second, y: 0, z: 1 }, rotation: turn(10) });
+    const carried: Root = (second) => {
+      const [under, own] = [deck(second), root(second)];
+      const [sine, cosine] = [Math.sin(radians(10)), Math.cos(radians(10))];
+      const { x, y, z } = own.position;
+      return { position: { x: under.position.x + cosine * x + sine * z, y, z: under.position.z - sine * x + cosine * z }, rotation: turn(10 + 30 * second) };
+    };
+    const [still, moving] = [acceptStaged(ask({ relations, end: 6, root })), acceptStaged(ask({ relations, end: 6, root: carried, ground: deck }))];
+    assert.equal(still.length, 12);
+    still.forEach((place, index) => {
+      const [angle, side] = [radians(30 * (0.5 * index + 0.3)), radians(60 * index)];
+      const [x, z] = [2 + 0.9 * Math.sin(side), 0.9 * Math.cos(side)];
+      near(place.values[0], Math.cos(angle) * x + Math.sin(angle) * z, 1e-6);
+      near(place.values[2], Math.cos(angle) * z - Math.sin(angle) * x, 1e-6);
+      assert.equal(place.by, null);
+      for (const direction of [0, 2, 4]) near(moving[index]?.values[direction], place.values[direction] ?? Number.NaN, 1e-6);
+    });
+  });
+
+  test("waits for the reach of chains: a carrier is refused above the speed that both ends of a contact allow", (): void => {
+    const bound = acceptStaged(AutoMovieKinematicsReach.bound({
+      rig, from: { link: 0, transform: { position: { x: 0, y: 0, z: 0.4 }, rotation: turn(0) } }, to: { link: tip(0).link, transform: tip(0).transform },
+      free: rig.ends[0]?.coordinates ?? null, values: Float64Array.from(rig.coordinates, (one) => one.rest),
+    }));
+    // One place serves both ends if it is as far to the side of the way as the least reach asks.
+    const beside: number = Math.max(0.4, bound.least);
+    const greatest: number = 2 * Math.sqrt(bound.most ** 2 - beside ** 2);
+    const step = (speed: number): ReturnType<typeof AutoMovieKinematicsContactPlacing.place> =>
+      ask({ relations: [{ id: "step", a: WORLD, b: tip(0), from: 1, to: 2 }], end: 3, root: ahead(speed) });
+    assert.equal(step(0.999 * greatest).success, true);
+    const refused = step(1.01 * greatest);
+    assert.equal(kind(refused), "missed");
+    near(Number(refused.success ? Number.NaN : refused.errors[0]?.value), Math.hypot(0.505 * greatest, beside) - bound.most, 1e-6);
+  });
+
+  test("waits for the reach of chains: an end beyond the border comes back square to it", (): void => {
+    const root: Root = () => ({ position: { x: 0, y: 0.5, z: 49.2 }, rotation: turn(0) });
+    const place = only(ask({ relations: [{ id: "edge", a: ground, b: tip(0), from: 0.5, to: 1 }], end: 1, root }));
+    near(place.values[0], 0, 1e-9);
+    near(place.values[2], 50, 1e-9);
+    near(place.moved, 0.1, 1e-9);
+    assert.deepEqual(place.by, { type: "limit", body: "ground", part: "top", field: "surface", limit: { value: 0, unit: "m" } });
+  });
+
+  test("waits for the reach of chains: a rest place that hangs does not lean with its carrier", (): void => {
+    const lean: IAutoMovieRigidTransform["rotation"] = { x: Math.sin(radians(5)), y: 0, z: 0, w: Math.cos(radians(5)) };
+    const root: Root = () => ({ position: { x: 0, y: 0.5, z: 0 }, rotation: lean });
+    const hanging: IAutoMovieRig = { ...SIX_LEGGED_RIG, ends: (SIX_LEGGED_RIG.ends ?? []).map((end) => ({ ...end, hangs: true })) };
+    const place = (declared: IAutoMovieRig): number | undefined =>
+      only(ask({ relations: [{ id: "stand", a: WORLD, b: tip(0), from: 0.5, to: 1 }], end: 1, root, declared })).values[2];
+    near(place(hanging), 0.9, 1e-9);
+    near(place(SIX_LEGGED_RIG), 0.9 * Math.cos(radians(10)) - 0.4 * Math.sin(radians(10)), 1e-9);
+  });
+});

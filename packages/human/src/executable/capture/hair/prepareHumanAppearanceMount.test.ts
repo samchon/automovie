@@ -17,7 +17,6 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { HUMAN_HAIR_CARD } from "../../../internal/hair-material/HUMAN_HAIR_CARD";
 import { appendHumanContactFold } from "../../../internal/test/skin-rig/appendHumanContactFold";
 import { HUMAN_APPEARANCE_LOOKS } from "./HUMAN_APPEARANCE_LOOKS";
 import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
@@ -86,11 +85,12 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
     ];
     for (let i: number = 0; i < loop.length; ++i)
       indices.push(loop[i]!, loop[(i + 1) % loop.length]!, port);
-    for (let y: number = 5; y <= 32; ++y)
-      for (let z: number = -18; z <= 18; ++z) {
-        // A 20 mm radius at the crest, which flat brow strips can clear.
+    // The brow reaches past the lateral corner of its eye.
+    const low: number = sign === 1 ? -18 : -26;
+    for (let y: number = 3; y <= 34; ++y)
+      for (let z: number = low; z <= low + 44; ++z) {
         const k: number = vertex(0, 20 - (y - 22) * (y - 22) / 40, y, centre + z);
-        if (y !== 5 && z !== -18) indices.push(k - 38, k - 1, k, k - 38, k, k - 37);
+        if (y !== 3 && z !== low) indices.push(k - 46, k - 1, k, k - 46, k, k - 45);
       }
   }
   const box: THREE.BoxGeometry = new THREE.BoxGeometry(0.25, 0.25, 0.25).translate(-0.125, 0, 0);
@@ -176,29 +176,38 @@ function brows(instance: IAutoMovieRenderModelInstance): THREE.Mesh<THREE.Buffer
   );
 }
 
-/** Roots of every full cut. */
-const GUIDES: number = 1601;
+/** Corners of one hair of 18 mm: seven rows of two. */
+const HAIR: number = 14;
 
 /**
- * Corners and index entries of one straight guide's card, whose 19 steps each
- * take two triangles.
+ * Bytes of a cut's buffer: fourteen float32 a corner and one uint32 an index
+ * entry. The corner keeps its place, normal, picture place and colour, and its
+ * way from the middle of the hair, by which thin strands are drawn. Two
+ * triangles join two rows of a ribbon, once for each of its sides.
  */
-const CORNERS: number = 2 * 20;
-const ENTRIES: number = 6 * 19;
+function bytes(guides: number): number {
+  return guides * (HAIR * 14 * 4 + 12 * (HAIR / 2 - 1) * 4);
+}
 
-/** Eight float32 a corner and one uint16 an index entry. */
-const BYTES: number = GUIDES * (CORNERS * 8 * 4 + ENTRIES * 2);
+/** Hairs that a geometry's draw range shows. */
+function countHairs(geometry: THREE.BufferGeometry): number {
+  return Math.min(geometry.index!.count, geometry.drawRange.count) / (12 * (HAIR / 2 - 1));
+}
 
 /**
- * Largest distance from a card's root to the same barycentric point of the
- * cranial triangle it lies on, skinned on the CPU by Three.
+ * Largest distance from a hair's root to the same barycentric point of the
+ * cranial triangle it lies on, skinned on the CPU by Three, over some 200 hairs
+ * of the whole cut.
  */
 function misregistration(figure: IFigure, hair: THREE.Mesh): number {
-  const positions: number[] = figure.skin.bodyMesh.positions;
+  const positions: number[] | Float32Array = figure.skin.bodyMesh.positions;
   const corners: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     hair.geometry.getAttribute("position");
   let worst: number = 0;
-  for (let i: number = 0; i < corners.count; i += CORNERS) {
+  assert.equal(corners.count % HAIR, 0);
+  const guides: number = corners.count / HAIR;
+  for (let guide: number = 0; guide < guides; guide += Math.ceil(guides / 200)) {
+    const i: number = guide * HAIR;
     const root: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(corners, i)
       .add(new THREE.Vector3().fromBufferAttribute(corners, i + 1)).multiplyScalar(0.5);
     let expected: THREE.Vector3 | undefined;
@@ -229,7 +238,7 @@ test("hair mounted on a turned head follows the skinned scalp and keeps its guid
     const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
     mount.apply({ hair: crop });
     const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
-    assert.equal(mesh.name, "scalp.cards");
+    assert.equal(mesh.name, "scalp.strands");
     // Float32 corners near a quarter metre round below 0.1 micrometre.
     assert.ok(misregistration(subject, mesh) < 1e-6);
     turn(subject, -0.4, -0.9, 0.5);
@@ -242,37 +251,43 @@ test("hair mounted on a turned head follows the skinned scalp and keeps its guid
     const red: THREE.MeshPhysicalMaterial = mesh.material;
     assert.equal(mesh.geometry, cards);
     assert.notEqual(red, brown);
-    assert.ok(brown.map !== null && brown.normalMap !== null);
-    assert.equal(red.map, brown.map);
-    // One RGBA8 colour image and one normal image serve every single dye.
-    assert.deepEqual({ ...mount.profile.hair }, {
-      cuts: 1, bytes: BYTES, guides: GUIDES,
-      atlasBytes: 2 * 4 * HUMAN_HAIR_CARD.width * HUMAN_HAIR_CARD.height, coverageBuilds: 1, materials: 2,
-    });
+    // The strands' shades serve every single dye.
+    assert.ok(brown.vertexColors && red.vertexColors);
+    const guides: number = countHairs(cards);
+    assert.deepEqual({ ...mount.profile.hair }, { cuts: 1, bytes: bytes(guides), guides, materials: 2 });
+    // Gray hair holds two colours of strand, so it has a buffer of its own.
+    mount.apply({ hair: { ...crop, color: "gray" } });
+    assert.notEqual(mesh.geometry, cards);
+    const shades: ArrayLike<number> = mesh.geometry.getAttribute("color").array;
+    const tints: Set<number> = new Set();
+    for (let i: number = 0; i < shades.length; i += 3 * HAIR) tints.add(Number((shades[i]! / shades[i + 2]!).toFixed(4)));
+    assert.equal(tints.size, 2);
+    assert.deepEqual(Array.from(mesh.geometry.getAttribute("position").array), snapshot);
+    mount.apply({ hair: crop });
+    const again: THREE.BufferGeometry = mesh.geometry;
     mount.apply(undefined);
     assert.equal(head.children.length, 0);
     assert.equal(mount.profile.hair.guides, 0);
     mount.apply({ hair: crop });
     assert.equal(drawn(head), mesh);
-    assert.equal(mesh.geometry, cards);
+    assert.equal(mesh.geometry, again);
     assert.equal(mesh.material, brown);
 
     let released: number = 0;
     function count(): void { ++released; }
-    cards.addEventListener("dispose", count);
-    for (const resource of [brown.map, brown.normalMap, brown, red]) resource.addEventListener("dispose", count);
-    // A new cut samples its own guides. Showing it releases the replaced cut.
+    for (const resource of [again, brown, red]) resource.addEventListener("dispose", count);
+    // A new cut grows its own hairs. Showing it releases the replaced cut.
     mount.apply({ hair: { ...crop, style: "short" } });
     assert.equal(released, 1);
-    assert.equal(mount.profile.hair.cuts, 2);
-    assert.equal(mount.profile.hair.guides, GUIDES);
-    assert.equal(mount.profile.hair.bytes, BYTES);
+    assert.equal(mount.profile.hair.cuts, 4);
+    assert.equal(mount.profile.hair.guides, guides);
+    assert.equal(mount.profile.hair.bytes, bytes(guides));
     mount.apply({ hair: crop });
     assert.deepEqual(Array.from(mesh.geometry.getAttribute("position").array), snapshot);
     mount.dispose();
     mount.dispose();
     assert.equal(head.children.length, 0);
-    assert.equal(released, 5);
+    assert.equal(released, 3);
   } finally {
     instance.dispose();
     template.dispose();
@@ -291,14 +306,18 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     const browPair: NonNullable<IHumanAppearanceChoice["browPair"]> = {
       left: { color: "brown" }, right: { color: "brown" },
     };
-    mount.apply({ hair, browPair });
     const color: THREE.BufferAttribute = body.geometry.getAttribute("color") as THREE.BufferAttribute;
-    const version: number = color.version;
+    const own: THREE.TypedArray = color.array;
+    const bare: number[] = Array.from(own);
+    mount.apply({ hair, browPair });
+    // The skin darkens under the hair, down to the least light a cut leaves.
+    const shaded: number[] = Array.from(color.array);
+    assert.ok(Math.min(...shaded) >= 0.4 - 1e-6 && Math.min(...shaded) < 0.95 && Math.max(...shaded) === 1);
     const mesh: THREE.Mesh = drawn(head);
     const original: THREE.Material | THREE.Material[] = mesh.material;
     const [left, right]: ReturnType<typeof brows> = brows(instance);
     assert.deepEqual([left!.name, right!.name], ["brows.left", "brows.right"]);
-    const strips: THREE.BufferGeometry = left!.geometry;
+    const hairs: THREE.BufferGeometry = left!.geometry;
     const brown: THREE.MeshPhysicalMaterial = left!.material;
     checks = 0;
     hair.color = "red";
@@ -306,32 +325,34 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     hair.length = 24;
     mount.apply({ hair, browPair });
     assert.equal(checks, 2);
+    const version: number = color.version;
     assert.notEqual(mesh.material, original);
     assert.equal(left!.material, brown);
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const other: THREE.MeshPhysicalMaterial = right!.material;
     browPair.left.color = "red";
     mount.apply({ hair, browPair });
-    // A dye paints that side a new image on the same strips.
+    // A dye keeps the hairs of its side.
     assert.deepEqual(brows(instance), [left, right]);
-    assert.equal(left!.geometry, strips);
+    assert.equal(left!.geometry, hairs);
     assert.notEqual(left!.material, brown);
     assert.equal(right!.material, other);
     assert.equal(mesh.geometry, geometry);
     assert.equal(mount.profile.hair.cuts, 2);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, strips: 2 });
-    browPair.right.density = 0.5;
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, hairs: 2 });
     browPair.left.thickness = 1.2;
     mount.apply({ hair, browPair });
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, strips: 3 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, hairs: 3 });
     assert.equal(left!.parent, null);
-    assert.notEqual(right!.material, other);
     assert.equal(brows(instance).length, 2);
     browPair.left.density = 0;
     mount.apply({ hair, browPair });
     assert.deepEqual(brows(instance), [right]);
-    // The skin's own colours are never touched.
+    // A brow leaves the skin's colours alone, and shaving brings its own back.
     assert.equal(color.version, version);
+    mount.apply({ browPair });
+    assert.equal(color.array, own);
+    assert.deepEqual(Array.from(own), bare);
   } finally {
     mount.dispose();
     instance.dispose();
@@ -392,7 +413,6 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
       assert.ok(error instanceof AggregateError);
       assert.deepEqual(error.errors.map((item: Error): string => item.message), [
         "hair.length 1600 mm is outside the 0 to 1500 mm contract.",
-        "hair.curl VI has no sourced curve below 1.2 cm.",
         "hair.hairline triangular has no measured boundary.",
         "browPair.left.thickness 3 is outside 0.3 to 2.",
         "browPair.right.density NaN is outside 0 to 1.",
@@ -400,7 +420,7 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
       return true;
     });
     assert.equal(mount.profile.hair.cuts, 0);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, lines: 0, strips: 0 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, lines: 0, hairs: 0 });
     assert.equal(head.children.length, 0);
 
     // Hair reads the first frame of an eye, but a brow refuses an eye with two.
@@ -423,7 +443,7 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
     assert.equal(mount.profile.hair.cuts, 2);
     assert.notEqual(shown.geometry, geometry);
     assert.equal(brows(instance).length, 2);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, strips: 2 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, lines: 2, hairs: 2 });
 
     mount.dispose();
     assert.equal(brows(instance).length, 0);
@@ -468,7 +488,8 @@ test("contact projected onto the drawn body keeps the appearance mount until a r
       mount.apply({ hair: crop });
       assert.equal(drawn(head), shown);
       assert.deepEqual(Array.from(shown.geometry.getAttribute("position").array), corners);
-      const raised: number[] = skin.bodyMesh.positions.map(
+      const raised: number[] = Array.from(
+        skin.bodyMesh.positions,
         (value: number, index: number): number => index % 3 === 1 ? value + 0.001 : value,
       );
       instance.applyShape({ positions: new Map([["body", raised]]) });
@@ -491,28 +512,24 @@ test("distance thins nested guides and widens them without a new cut, and full d
     const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const indices: number[] = Array.from(geometry.index!.array);
-    /** First corner of each drawn card, its guide's identity. */
-    function guides(): number[] {
-      const count: number = Math.min(geometry.index!.count, geometry.drawRange.count);
-      return Array.from(geometry.index!.array).slice(0, count)
-        .filter((_: number, i: number): boolean => i % ENTRIES === 0)
-        .map((corner: number): number => corner / CORNERS);
-    }
+    const guides: number = countHairs(geometry);
+    const half: number = Math.floor(guides / 2);
     const plain: THREE.Vector3[] = [0, 1].map((i: number): THREE.Vector3 =>
       mesh.getVertexPosition(i, new THREE.Vector3()));
 
     // Within the near distance nothing is added to the buffers.
     mount.apply({ hair: crop }, 1);
     assert.equal(geometry.morphAttributes.position, undefined);
-    assert.deepEqual(Array.from(geometry.index!.array), indices);
-    mount.apply({ hair: crop }, 5);
-    const far: number[] = guides();
-    assert.equal(far.length, 800);
     mount.apply({ hair: crop }, 3);
-    const middle: number[] = guides();
-    assert.equal(middle.length, 1200);
-    assert.deepEqual(middle.slice(0, 800), far);
+    assert.equal(countHairs(geometry), Math.floor(0.75 * guides));
     mount.apply({ hair: crop }, 5);
+    assert.equal(countHairs(geometry), half);
+    // The nearer half covers both sides of the head as the whole does. Drawn
+    // without replacement, its right share strays by less than 0.02.
+    const places: ArrayLike<number> = geometry.getAttribute("position").array;
+    let right: number = 0;
+    for (let guide: number = 0; guide < half; ++guide) if (places[3 * HAIR * guide + 2]! > 0) ++right;
+    assert.ok(Math.abs(right / half - 0.5) < 0.02);
     const wide: THREE.Vector3[] = [0, 1].map((i: number): THREE.Vector3 =>
       mesh.getVertexPosition(i, new THREE.Vector3()));
     // Two root corners move apart to twice the width about a fixed root.
@@ -520,21 +537,21 @@ test("distance thins nested guides and widens them without a new cut, and full d
     assert.ok(Math.abs(wide[0]!.distanceTo(wide[1]!) - 2 * plain[0]!.distanceTo(plain[1]!)) < 1e-6);
     assert.ok(wide[0]!.add(wide[1]!).distanceTo(plain[0]!.clone().add(plain[1]!)) < 1e-6);
     // Three float32 per corner join the resident bytes.
-    assert.equal(mount.profile.hair.bytes, BYTES + GUIDES * CORNERS * 12);
+    assert.equal(mount.profile.hair.bytes, bytes(guides) + guides * HAIR * 12);
 
-    // A dye keeps the distance, and returning to full detail draws every card.
+    // A dye keeps the distance, and returning to full detail draws every hair.
     mount.apply({ hair: { ...crop, color: "red" } }, 5);
-    assert.deepEqual(guides(), far);
+    assert.equal(countHairs(geometry), half);
     mount.apply({ hair: crop });
     assert.equal(mesh.geometry, geometry);
-    assert.deepEqual(guides().sort((a: number, b: number): number => a - b),
-      Array.from({ length: GUIDES }, (_: unknown, i: number): number => i));
+    assert.equal(countHairs(geometry), guides);
+    assert.deepEqual(Array.from(geometry.index!.array), indices);
     assert.ok(mesh.getVertexPosition(0, new THREE.Vector3()).equals(plain[0]!));
     assert.equal(mount.profile.hair.cuts, 1);
     assert.throws((): void => mount.apply({ hair: crop }, NaN), /camera distance/u);
     // A new cut takes the distance at once.
     mount.apply({ hair: { ...crop, style: "short" } }, 5);
-    assert.equal(mesh.geometry.drawRange.count, 800 * ENTRIES);
+    assert.equal(countHairs(mesh.geometry), half);
   } finally {
     mount.dispose();
     instance.dispose();
@@ -549,6 +566,7 @@ test("draped cuts and shaped hairlines replace the shown crop, and one past the 
     mount.apply({ hair: crop });
     const shown: THREE.BufferGeometry = drawn(head).geometry;
     const original: number[] = Array.from(shown.getAttribute("position").array);
+    const guides: number = countHairs(shown);
     // The vertex stands 125 mm over the eyes and the neck joint 250 mm below.
     assert.throws((): void => mount.apply({ hair: { ...crop, style: "bob", length: 376 } }), /shoulders/u);
     assert.equal(drawn(head).geometry, shown);
@@ -556,15 +574,25 @@ test("draped cuts and shaped hairlines replace the shown crop, and one past the 
     mount.apply({ hair: { ...crop, style: "bob", length: 250 } });
     const bob: ArrayLike<number> = drawn(head).geometry.getAttribute("position").array;
     const box: THREE.Box3 = new THREE.Box3().setFromArray(Array.from(bob));
-    // The hem hangs 250 mm under the vertex. A card's half width of 9 mm may
-    // tilt below it.
-    assert.ok(box.min.y <= -0.125 + 1e-6 && box.min.y >= -0.134 - 1e-6);
-    assert.equal(mount.profile.hair.guides, GUIDES);
+    // The hem hangs 250 mm under the vertex, uneven by the 4 mm of its cut.
+    assert.ok(box.min.y <= -0.121 && box.min.y >= -0.129, `${box.min.y}`);
+    // Long hair takes fewer hairs of the same budget.
+    assert.ok(mount.profile.hair.guides > 0 && mount.profile.hair.guides < guides);
 
+    // An M-shaped line recedes at the front corners of the box, 45 to 57 mm over
+    // its middle, so a sixth of the hair over them goes. This head is so large that both
+    // lines fill the budget, so the corners tell them apart and not the count.
+    const corners = (): number => {
+      const at: ArrayLike<number> = drawn(head).geometry.getAttribute("position").array;
+      let count: number = 0;
+      for (let i: number = 0; i < at.length; i += 3)
+        if (at[i]! > -0.01 && Math.abs(at[i + 2]!) > 0.05 && Math.abs(at[i + 2]!) < 0.09) ++count;
+      return count;
+    };
+    mount.apply({ hair: crop });
+    const full: number = corners();
     mount.apply({ hair: { ...crop, hairline: "mShaped" } });
-    const receded: number[] = Array.from(drawn(head).geometry.getAttribute("position").array);
-    assert.equal(receded.length, original.length);
-    assert.notDeepEqual(receded, original);
+    assert.ok(corners() < 0.9 * full, `${corners()} of ${full}`);
     mount.apply({ hair: crop });
     assert.deepEqual(Array.from(drawn(head).geometry.getAttribute("position").array), original);
   } finally {

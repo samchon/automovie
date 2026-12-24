@@ -1,12 +1,11 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { GLOVE_BANDS } from "../../../internal/wearable-geometry/GLOVE_BANDS";
 import { GLOVE_KINDS } from "../../../internal/wearable-geometry/GLOVE_KINDS";
+import { GLOVE_REFERENCE } from "../../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GLOVE_UNITS } from "../../../internal/wearable-geometry/GLOVE_UNITS";
 import { createGloveArchetype } from "../../../internal/wearable-geometry/createGloveArchetype";
 
@@ -24,23 +23,69 @@ export namespace AutoMovieArchetypeGlove {
    * The affordance ids:
    *
    * - `hand`: the wrist opening, its `+Y` out of it toward `-Z`.
-   * - `pocket`: the catching face, facing up, a half of the width and a third of
-   *   the length.
+   * - `pocket`: the catching face on the palm, in the corner between the web and
+   *   the fingers, facing up.
+   * - `fold`: the hinge that shuts the glove.
    */
-  export type Affordance = "hand" | "pocket";
+  export type Affordance = "hand" | "pocket" | "fold";
 
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `length`: from the wrist's end to the fingers' tips.
-   * - `width`: across the palm.
+   * - `length`: from the wrist's end to the tip of the first finger, or of the
+   *   mitt's finger section.
+   * - `width`: across the palm at the fingers' base.
+   * - `thickness`: the closed glove on its back; open, it lies half as high.
    * - `mass`: kilograms.
+   * - `middleLength`, `ringLength`, `littleLength`: a fielder's other fingers,
+   *   each from the wrist's end to its tip.
+   * - `thumbLength`, `thumbWidth`: the thumb, from the wrist's end and across.
+   * - `heelLength`: from the wrist's end to the crotch, where the web begins.
+   * - `fingerRoot`: from the wrist's end to where the fingers leave the palm.
+   * - `tipLength`, `tipShare`: a finger's narrowing end and its last section as
+   *   a share of the finger's own.
+   * - `corner`: what each edge of a finger is cut by.
+   * - `leather`: one side's leather with its padding.
+   * - `webTop`, `webBottom`: from the first finger to the thumb at the web's top
+   *   and at the crotch.
+   * - `webDepth`, `webThickness`, `webGap`: the web from the crotch to its top,
+   *   its leather, and what lies open between two of its straps.
+   * - `strapWidth`, `backOpening`: the strap over the wrist and the opening
+   *   between it and the glove's back.
+   * - `pocketWidth`, `pocketLength`: the pocket across and along the palm; a half
+   *   of the width and a third of the length where not given.
+   * - `foldAngle`: degrees the glove shuts by; 180 lays the thumb on the palm.
    */
-  export type Dimension = "thickness" | "length" | "width" | "mass";
+  export type Dimension =
+    | "thickness"
+    | "length"
+    | "width"
+    | "mass"
+    | "middleLength"
+    | "ringLength"
+    | "littleLength"
+    | "thumbLength"
+    | "thumbWidth"
+    | "heelLength"
+    | "fingerRoot"
+    | "tipLength"
+    | "tipShare"
+    | "corner"
+    | "leather"
+    | "webTop"
+    | "webBottom"
+    | "webDepth"
+    | "webThickness"
+    | "webGap"
+    | "strapWidth"
+    | "backOpening"
+    | "pocketWidth"
+    | "pocketLength"
+    | "foldAngle";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, the closed thickness, the mass, and any other
+   * dimension the author measures. A mitt also needs its width.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
@@ -48,6 +93,19 @@ export namespace AutoMovieArchetypeGlove {
     thickness: number;
     /** Which glove. */
     kind: Kind;
+
+    /** The hand that wears it, the left when absent. */
+    hand?: "left" | "right";
+
+    /** Straps of the web between the thumb and the first finger, five when absent. */
+    webStraps?: number;
+
+    /**
+     * Whether the Official Baseball Rules bound the sizes, as they do when
+     * absent. A `free` glove, such as a child's or one for softball, has its
+     * author's sizes.
+     */
+    rules?: "official" | "free";
 
     /** The model's id, unique in a scene; `glove` when absent. */
     id?: string;
@@ -57,11 +115,15 @@ export namespace AutoMovieArchetypeGlove {
    * A baseball glove: a fielder's glove or a catcher's mitt.
    *
    * It lies on its back on the floor, the pocket up, the fingers toward `+Z`
-   * and the wrist opening toward `-Z`, its centre over the origin. `hand` is
+   * and the wrist opening toward `-Z`, the middle of its palm across and of its
+   * length along over the origin. `hand` is
    * the wrist opening the hand slides into, its `+Y` out of the opening;
    * `pocket` the catching face a ball comes to, facing up. A glove is worn on
    * the hand (`IHumanProp.worn`), so a catch reads the pocket where the hand
    * carries it.
+   *
+   * The hinge `fold` shuts it: the thumb, its heel and the web turn over the
+   * palm about the palm's edge beside the first finger.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -80,13 +142,13 @@ export namespace AutoMovieArchetypeGlove {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = GLOVE_KINDS;
 
-  /** Each dimension's unit, which its band and any model's figure for it share. */
+  /** Each dimension's unit, which its limit and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = GLOVE_UNITS;
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = GLOVE_BANDS;
+  /** What a glove measures where its author says nothing, by kind. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = GLOVE_REFERENCE;
 }

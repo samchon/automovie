@@ -1,17 +1,18 @@
 import type { IAutoMovieCompilerFilm, IAutoMovieSequenceRenderFrame } from "@automovie/interface";
 
-import { frameName } from "../capture-guides/frameName";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { framePath } from "../capture-guides/framePath";
 
 /** Manifest order is incoming first, independent of which layer dominates. */
 export function frameSamples(
   schedule: IAutoMovieCompilerFilm.ISchedule,
-  frameDir: string,
+  files: IAutoMovieRenderFrameSequence,
 ): IAutoMovieSequenceRenderFrame[] {
   return schedule.frames.map((frame): IAutoMovieSequenceRenderFrame => {
     const address: IAutoMovieSequenceRenderFrame.IFrame = {
       index: frame.index,
       timeSeconds: frame.productionSecond,
-      path: `${frameDir}/${frameName(frame.index)}`,
+      path: framePath(files, frame.index),
     };
     const incoming: IAutoMovieCompilerFilm.ISource | undefined = frame.sources.at(-1);
     if (incoming === undefined)
@@ -26,6 +27,11 @@ export function frameSamples(
         alpha: frame.transition.progress,
         kind: frame.transition.kind,
       },
+      ...(frame.weights === undefined ? {} : {
+        layers: frame.sources.map(({ entryId, shotId, shotSecond }): IAutoMovieSequenceRenderFrame.ILayer => ({
+          shot: shotId, shotTimeSeconds: shotSecond, weight: frame.weights![frame.entries.indexOf(entryId)]!,
+        })),
+      }),
     };
   });
 }

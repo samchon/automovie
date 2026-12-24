@@ -52,8 +52,8 @@ test("skips stationary bounds and preserves clone exclusions when one or both pa
   assert.deepEqual(findMotionCandidatePairs(start, sample(1)), []);
   assert.equal(reads, 0);
 
-  // A half-metre translation meets the threshold for the unit boxes.
-  root.getObjectByName("arm")!.position.x = 0.5;
+  // However little a part moves, its pair is examined.
+  root.getObjectByName("arm")!.position.x = 0.001;
   assert.deepEqual(findMotionCandidatePairs(start, sample(2)), [
     ["arm", "prop"],
   ]);

@@ -41,8 +41,10 @@ export namespace AutoMovieArchetypeTightrope {
    * The free dimensions, metres unless stated:
    *
    * - `height`: the wire above the floor.
-   * - `span`: between the anchors.
+   * - `span`: between the two posts, walked from end to end.
    * - `diameter`: the wire's thickness.
+   * - `postRadius`: a post's radius.
+   * - `overhang`: a post's head above the wire.
    * - `mass`: kilograms.
    */
   export type Dimension = "height" | "span" | "diameter" | "postRadius" | "overhang" | "mass";

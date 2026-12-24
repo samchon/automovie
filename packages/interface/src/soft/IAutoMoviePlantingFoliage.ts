@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMoviePlantingLeafAttachment } from "./IAutoMoviePlantingLeafAttachment";
 
 /**
@@ -49,4 +50,13 @@ export interface IAutoMoviePlantingFoliage {
    * the twig's centre line and its `+y` along the twig.
    */
   attachment?: IAutoMoviePlantingLeafAttachment;
+
+  /**
+   * The leaf that is drawn and measured: an indexed mesh with normals and
+   * texture coordinates, of unit size, its middle at the origin and its `+y`
+   * from base to tip, so the base's `y` is -0.5. Texture `v` runs from 0 at the
+   * base to 1 at the tip. Absent, a blade folded along its midrib, its edges
+   * raised by one unit of `z` on its upper face.
+   */
+  leaf?: IAutoMovieMesh;
 }

@@ -16,7 +16,7 @@ import { AutoMovieArchetypePoolEdge } from "./AutoMovieArchetypePoolEdge";
  * above the water, 0.5 m square and falling at most 10 degrees, backstroke
  * grips 0.3 to 0.6 m above the water.
  */
-const PLATFORM = { ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 19, column: 46 }, kind: "startingPlatform", ledgeWidth: 0.12, platformHeight: 0.6, slope: 10, gripHeight: 0.35 } as const;
+const PLATFORM = { ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 19, column: 46 }, kind: "startingPlatform", ledgeWidth: 0.12, platformHeight: 0.6, slope: 10, gripHeight: 0.35, grip: 0.03, handRoom: 0.07 } as const;
 const FREEBOARD: number = 0.3;
 const SIZE: number = 0.5;
 const SLOPE: number = (10 * Math.PI) / 180;
@@ -73,5 +73,29 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
     const reader = requireArchetypeFixture(compiler.model.prepare(block, { tables: ["extent"], sites: [] }));
     near(block.model.affordances.find((site) => site.id === "backstrokeGrip")!.frame.translation.y, -FREEBOARD + 0.35, "grip height");
     assert.ok(archetypeExtent(reader, "z", ["backstroke-grip"]).high <= 1e-12, "grip within the wall");
+  });
+
+  test("refuses a backstroke grip that would run into the platform's front", (): void => {
+    const result = compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...PLATFORM, gripHeight: 0.52 }, 1));
+    assert.ok(!result.success);
+    const above = compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...PLATFORM, platformHeight: 0.5, gripHeight: 0.58 }, 1));
+    assert.ok(!above.success);
+    assert.match(JSON.stringify(above), /The backstroke grip hangs under the platform's front\./);
+  });
+
+  test("takes the author's own top, thick enough to leave a high grip no room", (): void => {
+    const block = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...PLATFORM, slab: 0.08 }, 1)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(block, { tables: ["extent"], sites: [] }));
+    const { min, max } = requireArchetypeFixture(reader.read({ type: "extent", state: {}, parts: ["top"], along: NORMAL }));
+    near(max - min, 0.08, "top");
+    const high = { ...PLATFORM, gripHeight: 0.47 };
+    assert.ok(compiler.model.compile(AutoMovieArchetypePoolEdge.create(high, 1)).success);
+    assert.ok(!compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...high, slab: 0.08 }, 1)).success);
+  });
+
+  test("sets the pedestal the hand's room behind the backstroke bar", (): void => {
+    const block = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...PLATFORM, handRoom: 0.05 }, 1)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(block, { tables: ["extent"], sites: [] }));
+    near(archetypeExtent(reader, "z", ["backstroke-grip"]).low - archetypeExtent(reader, "z", ["pedestal"]).high, 0.05, "room behind the bar");
   });
 });

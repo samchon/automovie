@@ -3,6 +3,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 /**
  * Points struck in order, with a rise between each one and the next, as a baton
  * or a stick rebounds from every beat.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanTraceRebound {
   /** The variant's tag. */

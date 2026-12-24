@@ -1,9 +1,9 @@
-import type {
-  IAutoMovieCompileSweepGuideOutput,
-  IAutoMovieSweep,
-} from "@automovie/interface";
+import type { IAutoMovieSweep } from "@automovie/interface";
 
 import { compileSweepProfile } from "./compileSweepProfile";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
 
 /** Compile a guide's wrapped angle and positive radius profile. */
 export function compileSweepGuide(

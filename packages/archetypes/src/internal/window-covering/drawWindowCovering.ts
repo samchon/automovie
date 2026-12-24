@@ -5,25 +5,32 @@ import type {
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { CURTAIN_PLEATS } from "./CURTAIN_PLEATS";
+import { CURTAIN_FITTINGS } from "./CURTAIN_FITTINGS";
+import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
 import { WINDOW_COVERING_UNITS } from "./WINDOW_COVERING_UNITS";
 
 type Dimension = AutoMovieArchetypeWindowCovering.Dimension;
 
 const CURTAIN_LIMITS = authoredLimits<Dimension>(WINDOW_COVERING_UNITS, {
   width: "The length of the rod along X.",
-  drop: "The hanging length of the panels.",
+  drop: "The hanging length of the leading hems.",
   mountHeight: "The height of the rod's axis above the floor.",
   wallGap: "The distance from the rod's axis to the wall behind it.",
-  panelWidth: "The width each closed panel covers.",
-  hemWidth: "The width of the flat hem at each leading edge.",
-  pleatDepth: "The depth of the closed panels' pleats from front to back.",
-  panelThickness: "The thickness of the pleated cloth.",
+  panelWidth: "The width each closed side covers.",
+  hemWidth: "The width of the stiff hem at each leading edge.",
+  hemThickness: "The thickness of the stiff hems.",
   rodDiameter: "The diameter of the rod.",
   drawTravel: "The way each leading edge draws aside.",
   wandLength: "The length of the draw wand.",
   wandDiameter: "The diameter of the draw wand.",
-  mass: "The mass of the rod, rings, panels and wand.",
+  mass: "The mass of the rod, rings, hems and wand without the cloth.",
+});
+
+const CURTAIN_PANEL_LIMITS = authoredLimits<Dimension>(WINDOW_COVERING_UNITS, {
+  width: "The width of the cloth laid flat.",
+  length: "The hanging length of the cloth.",
+  thickness: "The thickness of the cloth.",
+  arealMass: "The mass of a square metre of the cloth.",
 });
 
 const BLINDS_LIMITS: ReturnType<typeof authoredLimits<Dimension>> = {
@@ -62,59 +69,70 @@ const BLINDS_LIMITS: ReturnType<typeof authoredLimits<Dimension>> = {
   },
 };
 
-const CURTAIN_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
-  {
-    terms: { width: 1, panelWidth: -2, rodDiameter: -2 },
-    minimum: 0,
-    reason: "Both closed panels hang between the ends of the rod.",
-  },
-  {
-    terms: { mountHeight: 1, drop: -1, rodDiameter: -1.5 },
-    minimum: 0,
-    reason: "The panels hang clear of the floor.",
-  },
-  {
-    terms: {
-      panelWidth: 1,
-      hemWidth: -1,
-      drawTravel: -1,
-      panelThickness: -2 * CURTAIN_PLEATS,
+/**
+ * The order in which a curtain's parts lie along and before its rod.
+ *
+ * @todo The compiler's relations read distances at the ends of a joint's travel
+ *   between parts of the model. None states that things keep their order along a
+ *   line, which rings drawn past one another would break while apart, or that they
+ *   keep before the wall, a plane of the room. Such relations replace these sums.
+ */
+function curtainConstraints(
+  params: AutoMovieArchetypeWindowCovering.ICurtainParams,
+): readonly IAutoMovieModelConstraint<Dimension>[] {
+  const { ring, tube, finial } = { ...CURTAIN_FITTINGS, ...params.fittings };
+  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  return [
+    {
+      terms: { rodDiameter: ring - tube - 0.5 },
+      minimum: 0,
+      reason: "The rod passes through its rings.",
     },
-    minimum: 0,
-    reason: "The gathered pleats keep room for their cloth.",
-  },
-  {
-    terms: {
-      wallGap: 1,
-      pleatDepth: -0.5,
-      panelWidth: -0.5 / CURTAIN_PLEATS,
-      hemWidth: 0.5 / CURTAIN_PLEATS,
+    {
+      terms: { width: 1, panelWidth: -2, rodDiameter: -2 * (finial + tube) },
+      minimum: 0,
+      reason: "Both closed sides hang between the ends of the rod.",
     },
-    minimum: 0,
-    reason: "The gathered pleats deepen without reaching the wall.",
-  },
-  {
-    terms: { drop: 1, wandLength: -1 },
-    minimum: 0,
-    reason: "The wand ends above the bottom of the panels.",
-  },
-  {
-    terms: { hemWidth: 1, wandDiameter: -1 },
-    minimum: 0,
-    reason: "The wand hangs in front of the leading hem.",
-  },
-];
+    {
+      // A ring is as thick along the rod as its bar.
+      terms: {
+        panelWidth: 1,
+        hemWidth: -1,
+        drawTravel: -1,
+        rodDiameter: -2 * tube * spacings,
+      },
+      minimum: 0,
+      reason: "The gathered rings stand beside one another.",
+    },
+    {
+      terms: { wallGap: 1, rodDiameter: -(ring + tube) },
+      minimum: 0,
+      reason: "The rings slide clear of the wall.",
+    },
+    {
+      terms: { drop: 1, wandLength: -1 },
+      minimum: 0,
+      reason: "The wand ends above the bottom of the hem.",
+    },
+    {
+      terms: { hemWidth: 1, wandDiameter: -1 },
+      minimum: 0,
+      reason: "The wand hangs in front of the leading hem.",
+    },
+  ];
+}
 
-/** What keeps the parts of a blind of this many slats apart. */
+/**
+ * The order in which the parts of a blind of this many slats lie.
+ *
+ * @todo The compiler's relations read every combination of the joints' ends, and
+ *   a blind is raised only with its slats level. A relation that names the pose it
+ *   holds in replaces these sums, except the cord's fit in its tassel.
+ */
 function blindsConstraints(
   slatCount: number,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
   return [
-    {
-      terms: { mountHeight: 1, drop: -1 },
-      minimum: 0,
-      reason: "The lowered bar hangs above the floor.",
-    },
     {
       terms: {
         drop: 1,
@@ -155,19 +173,15 @@ function blindsConstraints(
       minimum: 0,
       reason: "The tassel holds the end of the cord.",
     },
-    {
-      terms: {
-        mountHeight: 1,
-        cordLength: -1,
-        tasselLength: -1,
-        drop: -1,
-        bottomHeight: 1,
-        stackPitch: slatCount + 1,
-      },
-      minimum: 0,
-      reason: "The tassel stays above the floor when the blind is raised.",
-    },
   ];
+}
+
+/** The order of the chosen kind's parts; the cloth has one part. */
+function constraintsOf(
+  params: AutoMovieArchetypeWindowCovering.IParams,
+): readonly IAutoMovieModelConstraint<Dimension>[] {
+  if (params.kind === "curtain") return curtainConstraints(params);
+  return params.kind === "blinds" ? blindsConstraints(params.slatCount) : [];
 }
 
 /** The dimensions of the window covering family. */
@@ -175,23 +189,27 @@ export function drawWindowCovering(
   params: AutoMovieArchetypeWindowCovering.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  // A dimension of the other kind reaches the chosen kind's limits and is
+  // A dimension of another kind reaches the chosen kind's limits and is
   // refused.
-  const { location: _location, id: _id, kind, ...fixed } = params;
+  const { location: _location, id: _id, kind, ...sizes } = params;
+  const {
+    spacings: _spacings,
+    fittings: _fittings,
+    ...fixed
+  }: Partial<AutoMovieArchetypeWindowCovering.ICurtainParams> &
+    Partial<Record<Dimension, number>> = sizes;
   return {
     family: "windowCovering",
     units: WINDOW_COVERING_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    constraints:
-      params.kind === "curtain"
-        ? CURTAIN_CONSTRAINTS
-        : blindsConstraints(params.slatCount),
+    constraints: constraintsOf(params),
     choices: {
       kind: {
         value: kind,
         options: {
           curtain: { limits: CURTAIN_LIMITS },
+          curtainPanel: { limits: CURTAIN_PANEL_LIMITS },
           blinds: { limits: BLINDS_LIMITS },
         },
       },

@@ -1,9 +1,9 @@
 import { AutoMovieGeometryShapeValidationOperations } from "../../operations/AutoMovieGeometryShapeValidationOperations";
 import {
+  AutoMovieMorphTargetDriverFactor,
   IAutoMovieDrivenCurvePoint,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMorphTargetDriver,
-  IAutoMovieMorphTargetDriverFactor,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -17,8 +17,12 @@ const EXPRESSION_PRESETS = AutoMovieGeometryShapeValidationOperations.EXPRESSION
  * Require each morph target to carry a unique name, one delta triple per
  * vertex for positions and for non-null normals, or, when sparse, strictly
  * increasing in-range integer indices with one triple per index (a glTF sparse
- * accessor), and, when driven, a skeleton bone, a nonempty strictly increasing
- * curve and a name no expression writes.
+ * accessor), and, when driven, at least one factor, each of a skeleton bone or
+ * an undriven target with a nonempty strictly increasing curve, and a name no
+ * expression writes.
+ *
+ * An expression factor may name a preset or ARKit channel that this mesh has no
+ * target for, since expressions write one weight to every part of a model.
  *
  * Expressions write preset and ARKit names without regard to case. A
  * collision would replace a driven weight. The strain solve needs that
@@ -42,6 +46,12 @@ export function validateMeshTargets(
     [...EXPRESSION_PRESETS, ...ARKIT_CHANNELS].map((name: string): string =>
       name.toLowerCase(),
     ),
+  );
+  const drivers: Map<string, boolean> = new Map(
+    targets.map(({ name, driver }: IAutoMovieMeshMorphTarget): [string, boolean] => [
+      name,
+      (driver ?? null) !== null,
+    ]),
   );
   targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
     const tp: string = `${path}[${i}]`;
@@ -102,61 +112,48 @@ export function validateMeshTargets(
         `driven morph target "${target.name}" shares its name with an expression preset or ARKit channel, which expressions overwrite`,
         target.name,
       );
-    if (!boneNames.has(driver.bone) && !helperNames.has(driver.bone))
+    if (driver.factors.length === 0)
       collector.push(
         "type",
-        `${tp}.driver.bone`,
-        `driver bone "${driver.bone}" is neither a bone nor a helper of this model's skeleton`,
-        driver.bone,
+        `${tp}.driver.factors`,
+        "driver needs at least one factor",
+        driver.factors,
       );
-    const points: IAutoMovieDrivenCurvePoint[] = driver.curve.points;
-    if (points.length === 0)
-      collector.push(
-        "type",
-        `${tp}.driver.curve.points`,
-        "driver curve needs at least one point",
-        points,
-      );
-    points.forEach((point: IAutoMovieDrivenCurvePoint, k: number): void => {
-      const pp: string = `${tp}.driver.curve.points[${k}]`;
-      if (k > 0 && point.source <= points[k - 1]!.source)
-        collector.push(
-          "range",
-          `${pp}.source`,
-          `curve sources must strictly increase, but ${point.source} follows ${points[k - 1]!.source}`,
-          point.source,
-        );
-    });
-    const factors: readonly IAutoMovieMorphTargetDriverFactor[] =
-      driver.factors ?? [];
-    factors.forEach(
-      (factor: IAutoMovieMorphTargetDriverFactor, f: number): void => {
+    driver.factors.forEach(
+      (factor: AutoMovieMorphTargetDriverFactor, f: number): void => {
         const fp: string = `${tp}.driver.factors[${f}]`;
-        if (!boneNames.has(factor.bone) && !helperNames.has(factor.bone))
+        if (factor.type === "joint") {
+          if (!boneNames.has(factor.bone) && !helperNames.has(factor.bone))
+            collector.push(
+              "type",
+              `${fp}.bone`,
+              `driver bone "${factor.bone}" is neither a bone nor a helper of this model's skeleton`,
+              factor.bone,
+            );
+        } else if (
+          drivers.get(factor.target) ??
+          !expressionNames.has(factor.target.toLowerCase())
+        )
           collector.push(
             "type",
-            `${fp}.bone`,
-            `driver factor bone "${factor.bone}" is neither a bone nor a helper of this model's skeleton`,
-            factor.bone,
+            `${fp}.target`,
+            `driver target "${factor.target}" is no undriven target whose weight an expression writes`,
+            factor.target,
           );
-        const fPoints: IAutoMovieDrivenCurvePoint[] = factor.curve.points;
-        if (fPoints.length === 0)
+        const points: IAutoMovieDrivenCurvePoint[] = factor.curve.points;
+        if (points.length === 0)
           collector.push(
             "type",
             `${fp}.curve.points`,
-            "driver factor curve needs at least one point",
-            fPoints,
+            "driver curve needs at least one point",
+            points,
           );
-        fPoints.forEach((
-          point: IAutoMovieDrivenCurvePoint,
-          k: number,
-        ): void => {
-          const pp: string = `${fp}.curve.points[${k}]`;
-          if (k > 0 && point.source <= fPoints[k - 1]!.source)
+        points.forEach((point: IAutoMovieDrivenCurvePoint, k: number): void => {
+          if (k > 0 && point.source <= points[k - 1]!.source)
             collector.push(
               "range",
-              `${pp}.source`,
-              `curve sources must strictly increase, but ${point.source} follows ${fPoints[k - 1]!.source}`,
+              `${fp}.curve.points[${k}].source`,
+              `curve sources must strictly increase, but ${point.source} follows ${points[k - 1]!.source}`,
               point.source,
             );
         });

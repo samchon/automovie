@@ -2,10 +2,12 @@
 
 `@automovie/compiler` is AutoMovie's executable SDK boundary. It owns declaration sessions, incremental database state, lazy family registration, dependency tracking, stored results, archive adoption and the binding of prepared readers to revisions. Domain algorithms belong to the implementation packages, and the authoring AST and shared data contracts to `@automovie/interface`.
 
+Sessions, the database and dependency tracking treat every query alike, by its declared inputs, recorded reads, result and findings. Like the [general engine](../../.agents/skills/project/SKILL.md#general-engine), they hold no branch, field or table for one action, body part or body. A new motion or body changes no file in this package.
+
 Keep the public surface in one entry and the import free of domain work.
 
 - Expose the entire public SDK through `src/index.ts`. Never export a package subpath.
-- Importing the SDK initializes no domain table and installs no query. Install a family's queries in the database on its first request.
+- Install a family's queries and initialize its tables on its first request, never on import, and check it under [loading](.agents/skills/verification/SKILL.md#loading).
 - Import implementation packages statically and only through their public roots.
 - Keep database storage, session internals and tracking details private.
 

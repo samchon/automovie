@@ -1,12 +1,8 @@
 import type {
   IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileRegion,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
-  IAutoMoviePreparedConstructionProfile,
   IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -17,6 +13,14 @@ import { createConstructionProfileInside } from "./createConstructionProfileInsi
 import { createConstructionProfileInterval } from "./createConstructionProfileInterval";
 import { createConstructionProfileJoined } from "./createConstructionProfileJoined";
 import { createConstructionProfilePhase } from "./createConstructionProfilePhase";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
+import type {
+  IAutoMoviePreparedConstructionProfile,
+} from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function createConstructionProfile(
   source: IAutoMovieConstructionProfileSource,

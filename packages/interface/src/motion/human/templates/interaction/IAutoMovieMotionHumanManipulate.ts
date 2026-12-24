@@ -8,6 +8,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  *
  * The prop's sites are its affordances, whose `+Y` points out of the site. Press
  * them with `AutoMovieMotionHumanHand.pressSites`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanManipulate {
   /** A digit of a hand. */

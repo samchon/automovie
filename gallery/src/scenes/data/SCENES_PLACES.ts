@@ -1,50 +1,22 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieBodyMeasure, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, to, world, site }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
-
-function faceOf(entity: string): IAutoMovieMotionFrameTarget {
-  return { type: "site", entity, site: "face" };
-}
-
-const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
+const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
   axes: "heading",
   y: { metres: 0.08 },
   z: { shares: { forearm: 0.85 } },
-};
-
-const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
-  ...WATCH_TARGET,
   facing: {
     y: { x: 0, y: 0, z: -1 },
     z: { x: 0, y: 1, z: 0 },
-  },
-};
-
-const SHOULDER_ORBIT = {
-  enter: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, 10, 0] as const, rightShoulder: [0, 10, 0] as const },
-  },
-  peak: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, -8, 0] as const, rightShoulder: [0, -8, 0] as const },
-  },
-  leave: {
-    duration: 0.4,
-    peak: 0.2,
-    angles: { leftShoulder: [0, 6, 0] as const, rightShoulder: [0, 6, 0] as const },
   },
 };
 
@@ -75,11 +47,12 @@ const KNOCK: IAutoMovieMotionFrameTarget = world(0.05, 1.4, 0.97);
 const KERB: Pick<IAutoMovieVector3, "x" | "z"> = { x: 2, z: 0.31 };
 
 /**
- * How far a standing person's toes lie ahead of their floor point, metres (an
- * estimate across the site's bodies), from which a climb measures where its
- * stairs or ladder begin.
+ * How far a standing person's toes lie ahead of their floor point, metres, from
+ * which a climb measures where its stairs or ladder begin.
  */
-const TOE: number = 0.2;
+function toes({ footLength, heel }: IAutoMovieBodyMeasure): number {
+  return footLength - heel;
+}
 
 /**
  * The flight climbed on the stairs-and-ladder scene: the stairs are placed with
@@ -103,12 +76,14 @@ const STAIRS: IStairGeometry = {
  */
 const LADDER: ILadderGeometry = { rungs: 4, placed: 8, spacing: 0.3, start: 0.15 };
 
-/**
- * The climb's window, seconds: the ladder template's slowest measured cadence,
- * 17 rungs a minute (Barron et al. 2017), takes the novice 14.1 s over the
- * four rungs, and the rest leaves time for the hands' first reach.
- */
-const LADDER_SECONDS: number = 16;
+/** The slowest measured ladder cadence, rungs a minute (Barron et al. 2017), at which the novice climbs. */
+const LADDER_CADENCE: number = 17;
+
+/** Seconds the hands take to reach their first rung before the climb. */
+const LADDER_REACH: number = 1.9;
+
+/** The climb's window, seconds: the hands' first reach and the rungs at the slowest cadence. */
+const LADDER_SECONDS: number = LADDER_REACH + (LADDER.rungs * 60) / LADDER_CADENCE;
 
 /**
  * The everyday scenes at a door, a dressing table, a counter and a flight of
@@ -133,17 +108,16 @@ export const SCENES_PLACES: readonly IScene[] = [
           hold: 0.2,
           recover: 0.35,
           hand: "right",
-          subject: "att",
+          strokes: 2,
           strokeSeconds: 0.5,
-          to: { type: "site", site: "cheekRight" },
         }),
         act("look", {
-          target: faceOf("trv"),
+          target: site("trv", "face"),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
         }),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("nod", SCENE_GESTURES.nod),
         // The tote crosses the counter as left luggage is returned: the
         // attendant sets it down on the traveller's side of the top, and the
         // traveller takes it up by its strap once it is let go.
@@ -163,7 +137,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           },
           { anchor: "ll-set" },
         ),
-        act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
         act("wipe", {
           hand: "right",
           on: work(-0.15),
@@ -176,8 +150,8 @@ export const SCENES_PLACES: readonly IScene[] = [
       ]),
       // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
       person("trv", "m2", -0.42, 0.3, 65, [
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+        act("checkWatch", SCENE_GESTURES.watch),
+        act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
         // His grip closes a beat (the scene's 0.6 s) after the attendant's
         // fingers have opened.
         act(
@@ -202,8 +176,8 @@ export const SCENES_PLACES: readonly IScene[] = [
             },
           },
         ),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
-        act("gesture", galleryGestureStroke({ kind: "wave", hand: "left", count: 2 })),
+        act("nod", SCENE_GESTURES.nod),
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
         act("hurry", { to: to(-2.2, -0.5), stride: 0.78, armSwing: 1.1 }),
       ]),
     ],
@@ -248,14 +222,14 @@ export const SCENES_PLACES: readonly IScene[] = [
           fall: 0.3,
         }),
         act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
         act("look", {
-          target: faceOf("bea"),
+          target: site("bea", "face"),
           rise: 0.3,
           hold: 0.35,
           fall: 0.3,
         }),
-        act("gestureBeckon", {}, { anchor: "door-beckon" }),
+        act("beckon", SCENE_GESTURES.beckon, { anchor: "door-beckon" }),
         act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
       ]),
@@ -269,12 +243,12 @@ export const SCENES_PLACES: readonly IScene[] = [
           target: PHONE_TARGET,
         }),
         act("look", {
-          target: faceOf("ada"),
+          target: site("ada", "face"),
           rise: 0.2,
           hold: 0.2,
           fall: 0.2,
         }),
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         // Only the wait may be interrupted by the beckon.
         act("stand", { hold: 4 }),
         act(
@@ -283,12 +257,13 @@ export const SCENES_PLACES: readonly IScene[] = [
           {
             sync: {
               of: "door-beckon",
-              event: "strokeStart",
+              event: "stroke",
               latency: "reaction",
             },
           },
         ),
         act("shoulderPat", {
+          count: 2,
           side: "left",
           approach: 0.3,
           hold: 0.6,
@@ -302,7 +277,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
       ]),
     ],
-    [object("door", "createDoor", "hinged", 0, 1)],
+    [object("door", "createDoor", "hinged", 0, 1, 0, 0, { hinge: "right", hardware: "lever" })],
   ),
   scene(
     {
@@ -337,7 +312,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           use: {
             tip: "wear",
             line: "worn",
-            at: { region: "crown" },
+            at: { type: "region", region: "crown" },
             round: true,
           },
         }),
@@ -373,19 +348,14 @@ export const SCENES_PLACES: readonly IScene[] = [
           step: 0.45,
           lower: 0.5,
           settle: 0.35,
+          hands: 0.5,
           hold: 0.6,
           rise: true,
           posture: {},
         }),
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [SHOULDER_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
         act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
       ]),
     ],
     [
@@ -408,7 +378,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       ),
     ],
   ),
-  scene(
+  SceneBuild.staged(
     {
       id: "stairs-and-ladder",
       title: "Stairs and ladder",
@@ -419,8 +389,9 @@ export const SCENES_PLACES: readonly IScene[] = [
       needs: [],
     },
     "climb",
-    [
-      person("dot", "f1", -1.5, 0, 0, [
+    { dot: "f1", eve: "m1", fin: "m2" },
+    ({ dot, eve, fin }) => ({ performers: [
+      person("dot", dot.body, -1.5, 0, 0, [
         act("climbStairs", {
           pattern: "stepOverStep",
           count: STAIRS.count,
@@ -429,17 +400,17 @@ export const SCENES_PLACES: readonly IScene[] = [
           start: STAIRS.start,
         }),
         act("look", {
-          target: faceOf("eve"),
+          target: site("eve", "face"),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
         }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
-        act("gesture", galleryGestureStroke({ kind: "clap", count: 4 })),
+        act("cheer", SCENE_GESTURES.cheer),
+        act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 4 } }),
         act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
-        act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
       ]),
-      person("eve", "m1", 0.5, 0, 0, [
+      person("eve", eve.body, 0.5, 0, 0, [
         act("climbLadder", {
           ladder: "ladder",
           rungs: LADDER.rungs,
@@ -450,7 +421,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           seconds: LADDER_SECONDS,
         }),
       ]),
-      person("fin", "m2", 2, -1, 0, [
+      person("fin", fin.body, 2, -1, 0, [
         // Stop 0.285 m before the kerb's near side (`KERB`), so every cast's
         // toes stand short of it: the step over refuses a foot that already
         // stands over the obstacle.
@@ -480,22 +451,21 @@ export const SCENES_PLACES: readonly IScene[] = [
           ],
         }),
         act("look", {
-          target: faceOf("eve"),
+          target: site("eve", "face"),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
         }),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
-    ],
-    [
+    ], objects: [
       {
         ...object(
           "stairs",
           "createStairs",
           undefined,
           -1.5,
-          TOE + STAIRS.start,
+          toes(dot.measure) + STAIRS.start,
           0,
           0,
           {
@@ -503,6 +473,7 @@ export const SCENES_PLACES: readonly IScene[] = [
             riser: STAIRS.riser,
             tread: STAIRS.tread,
             mass: 40,
+            rail: "both",
           },
         ),
         fixed: true,
@@ -514,7 +485,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           "createLadder",
           "fixed",
           0.5,
-          TOE + LADDER.start,
+          toes(eve.measure) + LADDER.start,
           180,
           0,
           {
@@ -531,7 +502,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         ...object("kerb", "createKerb", "kerb", KERB.x, KERB.z, 180),
         fixed: true,
       },
-    ],
+    ] }),
   ),
 ];
 

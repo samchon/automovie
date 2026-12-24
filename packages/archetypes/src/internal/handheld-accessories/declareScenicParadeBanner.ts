@@ -4,13 +4,20 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 
-/** A panel between two upright poles, one centred on each of its sides. */
+/**
+ * A panel between two upright poles, one centred on each of its sides. A
+ * measured cloth hangs limp between its two seams.
+ *
+ * @todo Waits for the engine to let two rigid rests of one model move apart,
+ *   joined by a limp part. Then each carrier moves one pole by itself.
+ */
 export function declareScenicParadeBanner(
   draw: IAutoMovieModelDraw<ScenicParadeBannerDimension>,
-  params: Pick<AutoMovieArchetypeScenicParadeBanner.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeScenicParadeBanner.IParams, "id" | "location" | "sheet">,
 ): IAutoMovieModelDeclaration<
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
@@ -25,8 +32,8 @@ export function declareScenicParadeBanner(
   const radius = { operator: "*", left: 0.5, right: poleDiameter } as const;
   const center = { operator: "*", left: 0.5, right: bare } as const;
   const poles = [
-    { id: "leftPole", grip: "leftGrip", side: "min" },
-    { id: "rightPole", grip: "rightGrip", side: "max" },
+    { id: "leftPole", grip: "leftGrip", seam: "leftSeam", side: "min" },
+    { id: "rightPole", grip: "rightGrip", seam: "rightSeam", side: "max" },
   ] as const;
   return {
     type: "model", id: params.id ?? "scenicParadeBanner", location: params.location,
@@ -37,6 +44,7 @@ export function declareScenicParadeBanner(
         id: "panel",
         color: "#885149",
         shape: { type: "box", width, height: panelHeight, depth },
+        ...sheetOf(params.sheet, "x", poles.map(({ seam }) => seam)),
       },
       ...poles.map(
         ({ id: pole }) =>
@@ -83,6 +91,23 @@ export function declareScenicParadeBanner(
             grip: "power",
             aperture: poleDiameter,
             length: bare,
+          }) as const,
+      ),
+      ...poles.map(
+        ({ seam, side }) =>
+          ({
+            id: seam,
+            kind: "surface",
+            at: {
+              part: "panel",
+              align: { x: side, z: "min" },
+              facing: {
+                out: { x: 0, y: 0, z: -1 },
+                along: { x: 1, y: 0, z: 0 },
+              },
+            },
+            width: poleDiameter,
+            depth: panelHeight,
           }) as const,
       ),
       {

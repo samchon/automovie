@@ -115,7 +115,7 @@ export function fitRecoveryImageSupportLoft(
       }
       samples[row] = { yMm: prepared.stations[row]!, values: vals };
     }
-    let last: string = "No coefficient space satisfied all observations";
+    let last: string = `the views share ${samples.length} common heights, and one cubic span needs 4`;
     for (
       let count: number = 1;
       count <= policy.maxSpans && count + 3 <= samples.length;
@@ -243,7 +243,6 @@ export function fitRecoveryImageSupportLoft(
               enclosure: "not-certified",
             },
           },
-          cohort: observation.cohort,
           sources: observation.views.map(
             (
               view: (typeof observation.views)[number],

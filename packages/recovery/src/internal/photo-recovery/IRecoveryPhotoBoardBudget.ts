@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryCameraMapBudget } from "@automovie/interface";
 
-/** Limits for corner observations and the dense numerical calibration only. */
+/** Limits for the corner observations and iterations of a calibration. */
 export type IRecoveryPhotoBoardBudget = Pick<
   IAutoMovieRecoveryCameraMapBudget,
-  "maxObservations" | "maxResectionTrials" | "maxRefinementIterations" | "maxLinearEntries" | "maxSingularSweeps"
+  "maxObservations" | "maxResectionTrials" | "maxRefinementIterations" | "maxSingularSweeps"
 >;

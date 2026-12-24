@@ -118,6 +118,16 @@ describe("measureMeshClearance", () => {
     }
   });
 
+  test("reads a tilted lid along its own normal", () => {
+    // A lid 0.2 m above its seat, both turned about X so that their normal is (0, 0.6, 0.8).
+    const turn = ([x, y, z]: number[], lift: number): number[] => [x!, 0.8 * y! + 0.6 * (z! + lift), -0.6 * y! + 0.8 * (z! + lift)];
+    const corners: number[][] = [[0, 0, 0], [2, 0, 0], [0, 2, 0]];
+    const seat: IAutoMovieMesh = mesh(corners.map((c) => turn(c, 0)));
+    const lid: IAutoMovieMesh = mesh(corners.map((c) => turn(c, 0.2)));
+    reads("tilted", measureMeshClearance(lid, seat, { x: 0, y: 6, z: 8 }), [0.2]);
+    reads("reversed", measureMeshClearance(seat, lid, { x: 0, y: 6, z: 8 }), [-0.2]);
+  });
+
   test("keeps zero clearance and refuses malformed or unrepresentable mesh bounds", () => {
     const unit: IAutoMovieMesh = mesh(
       [

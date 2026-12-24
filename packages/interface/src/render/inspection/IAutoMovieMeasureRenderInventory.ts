@@ -1,3 +1,4 @@
+import type { IAutoMovieRenderCapabilities } from "../scene/IAutoMovieRenderCapabilities";
 import type { IAutoMovieRenderSubject } from "../scene/IAutoMovieRenderSubject";
 import type { IAutoMovieRenderTargetSettings } from "../scene/IAutoMovieRenderTargetSettings";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
@@ -54,5 +55,10 @@ export namespace IAutoMovieMeasureRenderInventory {
     mask: IAutoMovieSemanticMask;
     /** Renderer fallback when the scene declares no environment. */
     settings?: IAutoMovieRenderTargetSettings;
+    /**
+     * What the drawing backend can do. Omitted before a backend is chosen: the
+     * inventory then refuses nothing for a limit of a backend.
+     */
+    capabilities?: Pick<IAutoMovieRenderCapabilities, "shadowFilters">;
   }
 }

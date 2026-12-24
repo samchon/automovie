@@ -1,0 +1,42 @@
+import type { IAutoMovieStagedMotion } from "@automovie/interface";
+
+import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import type { ILooseSpan } from "./ILooseSpan";
+import type { ISection } from "./ISection";
+import type { ITimeGroup } from "./ITimeGroup";
+
+/** A motion in the order in which it is read. Nothing in it changes between two readings. */
+export interface IPlayback {
+  /** The motion. */
+  readonly motion: IAutoMovieStagedMotion;
+
+  /** Which bodies the answer holds, by the number of the body. */
+  readonly asked: readonly boolean[];
+
+  /** The moving curves of the computed bodies. */
+  readonly groups: readonly ITimeGroup[];
+
+  /** Every value as it stands before a curve writes over it. */
+  readonly still: Float64Array;
+
+  /** Where the first component of each curve lies in the values, -1 for one that no computed body uses. */
+  readonly curves: Int32Array;
+
+  /**
+   * Where the value of each coordinate lies in the values, for each computed body. That of
+   * one which is not read is no number.
+   */
+  readonly coordinates: readonly (Int32Array | null)[];
+
+  /** What is computed of each computed body beside its velocities, by the number of the body. */
+  readonly wants: readonly AutoMovieKinematicsTreeSweep.IWant[];
+
+  /** The blocks of each loose part of each asked body. */
+  readonly loose: readonly (readonly (readonly ILooseSpan[])[])[];
+
+  /** The second at which each section begins, rising. */
+  readonly begins: Float64Array;
+
+  /** The sections. */
+  readonly sections: readonly ISection[];
+}

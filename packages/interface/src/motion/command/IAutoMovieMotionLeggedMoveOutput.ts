@@ -4,7 +4,13 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionLeggedMoved } from "../entity/legged/IAutoMovieMotionLeggedMoved";
 import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 
-/** The requested leggedMove result of one command. */
+/**
+ * The requested leggedMove result of one command.
+ *
+ * @todo Waits for the engine's one evaluator with typed inputs, outputs and
+ *   declared dependencies. Then ordinary channels of that evaluator replace
+ *   this type.
+ */
 export interface IAutoMovieMotionLeggedMoveOutput {
   /** The result category. */
   readonly type: "leggedMove";

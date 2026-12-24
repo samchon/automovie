@@ -38,6 +38,8 @@ export function visitMeshGap(
           );
           if (d2 < best.distance2) {
             best.distance2 = d2;
+            best.first = here;
+            best.second = there;
             if (d2 === 0) return;
           }
         }

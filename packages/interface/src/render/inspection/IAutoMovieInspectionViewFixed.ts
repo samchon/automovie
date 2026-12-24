@@ -2,9 +2,9 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 
 /**
  * A camera at one point looking at another, in world metres; its text is
- * `x,y,z:tx,ty,tz`, optionally followed by `@ortho=<metres per pixel>` and
- * `@up=x,y,z`, so every camera a record keeps can be written as a fixed view
- * that draws it again.
+ * `x,y,z:tx,ty,tz`, optionally followed by `@ortho=<metres per pixel>`,
+ * `@up=x,y,z` and `@clip=near,far`, so every camera a record keeps can be
+ * written as a fixed view that draws it again.
  */
 export interface IAutoMovieInspectionViewFixed {
   /** Discriminant. */
@@ -29,4 +29,18 @@ export interface IAutoMovieInspectionViewFixed {
    * of sight; null for world `+Y`.
    */
   up: IAutoMovieVector3 | null;
+
+  /**
+   * Depths of the clip planes along the line of sight, metres, `near` positive
+   * and less than `far`. Absent, a perspective camera takes the subject's own
+   * and an orthographic one a quarter and three and a half times the distance
+   * to the target.
+   */
+  clip?: {
+    /** Depth nearer than which nothing is drawn, metres. */
+    near: number;
+
+    /** Depth farther than which nothing is drawn, metres. */
+    far: number;
+  };
 }

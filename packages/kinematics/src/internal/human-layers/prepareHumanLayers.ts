@@ -28,8 +28,8 @@ type Prepared = IAutoMovieResult<IHumanLayer | null, Registry.IRelative<string>,
 
 /**
  * Prepare what a performer's carriage and layers add to the body, in the order
- * of the layers. The blinks of an `eyes` layer and the brows of a
- * `speechCadence` layer show on the face and are not among them.
+ * of the layers. The blinks of an `eyes` layer, the brows of a `speechCadence`
+ * layer and the tension of a carriage show on the face and are not among them.
  */
 export function prepareHumanLayers(
   { performer, seed, mood, layers, lines = [], led, seen, interval }: prepareHumanLayers.IProps,
@@ -67,7 +67,7 @@ export function prepareHumanLayers(
   if (mood) {
     const worn: Prepared = preparePosturalMood({ performer, interval, mood, span: { index: 0, ...interval, fade: 0 } });
     if (!worn.success) return worn;
-    prepared.push(worn.value!);
+    if (worn.value) prepared.push(worn.value);
   }
   for (const span of layers) {
     const built: Prepared = prepare(span);

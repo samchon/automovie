@@ -71,9 +71,12 @@ describe("AutoMovieArchetypeScissors", (): void => {
         Math.abs(hold.frame.translation.z - (z.low + z.high) / 2) <= 1e-12,
         `${id} z`,
       );
+      const { ring: bore, bow } = publication.model.dimensions;
+      assert.ok(bore !== undefined && bow !== undefined);
+      assert.equal(hold.aperture, bore, `${id} is open to its bore`);
       assert.ok(
-        hold.aperture !== undefined && Math.abs(hold.aperture - x.size) <= 1e-12,
-        `${id} across the ring`,
+        Math.abs(x.size - (bore + 2 * bow)) <= 1e-12,
+        `${id} has a rim round the bore`,
       );
     }
     const thumbRing = publication.model.affordances.find(
@@ -85,5 +88,30 @@ describe("AutoMovieArchetypeScissors", (): void => {
     assert.ok(thumbRing !== undefined && fingerRing !== undefined);
     assert.equal(thumbRing.rides, "pivot");
     assert.equal(fingerRing.rides, undefined);
+  });
+
+  test("crosses its halves, so that parting the rings parts the blades", (): void => {
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeScissors.create({ location: LOCATION }),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const open = { pivot: [30] };
+    const blade = archetypeExtent(reader, "x", ["blade-upper"]);
+    const ring = archetypeExtent(reader, "x", ["ring-thumb"]);
+    const opened = archetypeExtent(reader, "x", ["blade-upper"], open);
+    const parted = archetypeExtent(reader, "x", ["ring-thumb"], open);
+    assert.ok(opened.high > blade.high + 0.03, "the moving blade opens to +X");
+    assert.ok(parted.low < ring.low - 0.03, "while its ring opens to -X");
+    // The two steels lie on each other in the pivot's plane.
+    assert.ok(
+      Math.abs(
+        archetypeExtent(reader, "y", ["blade-lower"]).high -
+          archetypeExtent(reader, "y", ["blade-upper"]).low,
+      ) <= 1e-12,
+    );
   });
 });

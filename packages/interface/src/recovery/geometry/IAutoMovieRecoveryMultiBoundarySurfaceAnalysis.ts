@@ -7,10 +7,9 @@ export namespace IAutoMovieRecoveryMultiBoundarySurfaceAnalysis {
    */
   export interface IResult {
     /**
-     * Undirected edge-incidence registry with the actual incident faces or
-     * master-control bindings.
+     * The directed face incidences of each undirected edge, under its number.
      */
-    edges: Map<string, IResultEdgesEntryItem[]>;
+    edges: Map<number, IResultEdgesEntryItem[]>;
 
     /** Per-vertex neighbour maps used by the source topology and seam traversal. */
     adjacency: Map<number, number>[];

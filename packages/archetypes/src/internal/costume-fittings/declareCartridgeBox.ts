@@ -1,23 +1,33 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { CARTRIDGE_BOX_PLACES } from "../stage-mechanisms/CARTRIDGE_BOX_PLACES";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { CARTRIDGE_BOX_BUILD } from "./CARTRIDGE_BOX_BUILD";
 import { FACING_WEARER } from "./FACING_WEARER";
-import { HOLSTER_SLOTS } from "./HOLSTER_SLOTS";
+import { UPRIGHT } from "./UPRIGHT";
+import { declareSleeve } from "./declareSleeve";
+import { drawHolster } from "./drawHolster";
+
+/** The bright sheet of the tins. */
+const TIN: string = "#b9bcc0";
 
 /**
- * A cartridge box on its bottom, its back to the wearer at `x = 0`: the box,
- * the flap hinged along its back top edge, the loose cartridges' places on its
- * top and the loops at its back.
+ * A cartridge box on its bottom, its back to the wearer at `x = 0`: the hollow
+ * box, the flap hinged along its back top edge, the tins' upper parts with the
+ * loose cartridges' places on their floor, and at its back two loops for a waist
+ * belt over two for a shoulder belt.
  */
 export function declareCartridgeBox(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string; slots?: number },
-): IAutoMovieModelDeclaration<
+  params: Parameters<typeof drawHolster>[1] & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    build?: Partial<AutoMovieArchetypeHolster.IBoxBuild>;
+  },
+  seed?: number,
+):IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
@@ -29,24 +39,95 @@ export function declareCartridgeBox(
   const flapOpen = { dimension: "flapOpen" } as const;
   const mass = { dimension: "mass" } as const;
   const leather: string = "#1f1a17";
-  const loops = {
-    part: "box",
-    align: { x: "min" },
-    facing: FACING_WEARER,
+  const { tins, sheet, loops, belt, strap } = {
+    ...CARTRIDGE_BOX_BUILD,
+    ...params.build,
+  };
+  /** Where a belt lies in its loops, on the leather at the box's back. */
+  const hook = (height: number) =>
+    ({
+      part: null,
+      offset: { x: -loops.leather, y: height },
+      facing: FACING_WEARER,
+    }) as const;
+  /** The box's loops: a waist belt runs along `Z`, a shoulder belt up. */
+  const rings = [
+    { id: "beltLoop", height: belt, turn: undefined },
+    { id: "strapLoop", height: strap, turn: UPRIGHT },
+  ].flatMap(({ id, height, turn }) =>
+    (["Rear", "Front"] as const).map((end) => ({
+      id: `${id}${end}`,
+      turn,
+      offset: { y: height, z: (end === "Front" ? 0.5 : -0.5) * loops.apart },
+    })),
+  );
+  const wall = { dimension: "wall" } as const;
+  const walls = { operator: "*", left: 2, right: wall } as const;
+  const opening = {
+    across: { operator: "-", left: thickness, right: walls },
+    along: { operator: "-", left: length, right: walls },
   } as const;
-  const slots: number = params.slots ?? HOLSTER_SLOTS.pouch!.slots;
+  const floor = {
+    type: "box",
+    width: opening.across,
+    height: wall,
+    depth: opening.along,
+  } as const;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "holster",
     name: "cartridge box",
-    draw,
+    draw: drawHolster("pouch", params, seed),
     parts: [
+      declareSleeve(
+        "box",
+        leather,
+        { across: thickness, along: length, height: depth },
+        wall,
+      ),
+      { id: "bottom", color: leather, shape: floor },
       {
-        id: "box",
-        color: leather,
-        shape: { type: "box", width: thickness, height: depth, depth: length },
+        id: "tins",
+        color: TIN,
+        shape: {
+          type: "box",
+          width: tins.across,
+          height: sheet,
+          depth: tins.along,
+        },
       },
+      {
+        id: "tinWalls",
+        color: TIN,
+        shape: {
+          type: "extrusion",
+          outer: rectangleOutline<AutoMovieArchetypeHolster.Dimension>(
+            tins.across,
+            tins.along,
+          ),
+          holes: tins.tins.map((tin) =>
+            rectangleOutline<AutoMovieArchetypeHolster.Dimension>(
+              tins.across - 2 * sheet,
+              tin.length - 2 * sheet,
+              { x: 0, y: -(tin.start + 0.5 * tin.length) },
+            ),
+          ),
+          depth: tins.deep,
+        },
+      },
+      ...rings.map(({ id }) =>
+        declareSleeve<AutoMovieArchetypeHolster.Dimension>(
+          id,
+          leather,
+          {
+            across: loops.gap + 2 * loops.leather,
+            along: loops.reach + 2 * loops.leather,
+            height: loops.breadth,
+          },
+          loops.leather,
+        ),
+      ),
       {
         id: "lid",
         color: leather,
@@ -61,10 +142,31 @@ export function declareCartridgeBox(
     connections: [
       {
         parent: { part: null },
-        child: { part: "box", align: { x: "min", y: "min" } },
+        child: { part: "box", align: { x: "min", z: "min" }, turn: UPRIGHT },
       },
       {
-        parent: { part: "box", align: { y: "max" } },
+        parent: { part: "box", align: { z: "min" }, turn: UPRIGHT },
+        child: { part: "bottom", align: { y: "min" } },
+      },
+      {
+        parent: {
+          part: "box",
+          align: { z: "max" },
+          offset: { z: -tins.deep },
+          turn: UPRIGHT,
+        },
+        child: { part: "tins", align: { y: "max" } },
+      },
+      {
+        parent: { part: "tins", align: { y: "max" } },
+        child: { part: "tinWalls", align: { z: "min" }, turn: UPRIGHT },
+      },
+      ...rings.map(({ id, turn, offset }) => ({
+        parent: { part: null, offset },
+        child: { part: id, align: { x: "max" as const }, turn },
+      })),
+      {
+        parent: { part: "box", align: { z: "max" }, turn: UPRIGHT },
         child: { part: "lid", align: { y: "min" } },
       },
     ],
@@ -74,27 +176,53 @@ export function declareCartridgeBox(
         kind: "hinge",
         at: {
           part: "box",
-          align: { x: "min", y: "max" },
+          align: { x: "min", z: "max" },
+          axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         travel: flapOpen,
         carries: ["lid"],
       },
     ],
+    repeats: [
+      {
+        course: {
+          type: "places",
+          places: tins.tins.flatMap(({ start, length: tin, rows }) =>
+            Array.from({ length: 2 * rows }, (_, index) => ({
+              part: "tins",
+              align: { y: "max" as const },
+              spread: {
+                index: Math.floor(index / 2),
+                count: rows,
+                course: {
+                  type: "line" as const,
+                  along: "z" as const,
+                  align: "min" as const,
+                  length: tin,
+                  space: "around" as const,
+                },
+              },
+              offset: { x: index % 2 === 0 ? -tins.column : tins.column, z: start },
+            })),
+          ),
+        },
+        count: { dimension: "slots" },
+        first: 1,
+        sites: [{ id: "slot", kind: "socket", at: { part: null } }],
+      },
+    ],
     sites: [
-      ...CARTRIDGE_BOX_PLACES.rows
-        .flatMap((z) => CARTRIDGE_BOX_PLACES.columns.map((x) => ({ x, z })))
-        .slice(0, slots)
-        .map(
-          (offset, index) =>
-            ({
-              id: `slot${index + 1}` as `slot${number}`,
-              kind: "socket",
-              at: { part: "box", align: { y: "max" }, offset },
-            }) as const,
-        ),
-      { id: "strap", kind: "hook", at: loops },
-      { id: "belt", kind: "hook", at: loops },
+      { id: "strap", kind: "hook", at: hook(strap) },
+      { id: "belt", kind: "hook", at: hook(belt) },
+    ],
+    relations: [
+      { type: "apart", things: ["tins", "tinWalls"], from: ["box", "bottom"] },
+      {
+        type: "apart",
+        things: ["lid"],
+        from: rings.map(({ id }) => id),
+      },
     ],
     physics: { mass, material: "composite", acoustic: "soft" },
   };

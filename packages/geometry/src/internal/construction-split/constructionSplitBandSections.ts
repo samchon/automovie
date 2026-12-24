@@ -1,15 +1,13 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionBandProfile64,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IConstructionSplitBandSectionsResultItem } from "./IConstructionSplitBandSectionsResultItem";
 import { constructionSplitBandClamped } from "./constructionSplitBandClamped";
 import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
+import type {
+  IAutoMovieConstructionBandProfile64,
+} from "../../geometry/construction/IAutoMovieConstructionBandProfile64";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Build a profiled band's interior cross sections, in increasing share.

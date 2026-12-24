@@ -13,3 +13,19 @@ Test each source function's promise through the public SDK: what it promises, th
 | --- | --- |
 | Specify a family or a shared component | [Models](models.md) |
 | Specify a usable layout | [Environments](environments.md) |
+
+## Verdict
+
+In this repository, each public function has a statement below `predicate/` with one `##` section for each clause of its page above. Compare the section with the source, including every helper, type and shared table the function reaches. Then end it with exactly one of these lines:
+
+```md
+- satisfied: true
+- satisfied: false
+```
+
+- Write `true` only when the source keeps the whole clause, including what the section does not mention.
+- Write `false` when any part of the clause is broken or unproven. Before the line, name the part, its place in the source and the repair.
+
+Repair a `false` in the source, then write the section again. Never reach `true` by rewording the section or narrowing the clause.
+
+Run `pnpm evidence` to list every section whose line is missing, malformed or `false`. It cannot detect a `true` that the source contradicts. Change such a line to `false`.

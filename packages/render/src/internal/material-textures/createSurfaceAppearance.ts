@@ -6,6 +6,8 @@ import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/I
 import type { ISurfaceVertexAdapter } from "../scene-assembly/ISurfaceVertexAdapter";
 import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { DRAW_BINDINGS } from "../skeletal-pose/DRAW_BINDINGS";
+import type { DrawBinding } from "../skeletal-pose/DrawBinding";
 import type { ISparseMorphUniforms } from "../skeletal-pose/ISparseMorphUniforms";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { SPARSE_MORPH_UNIFORMS } from "../skeletal-pose/SPARSE_MORPH_UNIFORMS";
@@ -87,12 +89,16 @@ export function createSurfaceAppearance(
             readMaterialShaderPatches(material);
           if (patches.length !== 0)
             MATERIAL_SHADER_PATCHES.set(copy, [...patches]);
+          const bindings: readonly DrawBinding[] | undefined =
+            DRAW_BINDINGS.get(material);
+          if (bindings !== undefined) {
+            copy.onBeforeRender = material.onBeforeRender;
+            DRAW_BINDINGS.set(copy, bindings);
+          }
           const sparseUniforms: ISparseMorphUniforms | undefined =
             readSparseMorphUniforms(material);
-          if (sparseUniforms !== undefined) {
-            copy.onBeforeRender = material.onBeforeRender;
+          if (sparseUniforms !== undefined)
             SPARSE_MORPH_UNIFORMS.set(copy, sparseUniforms);
-          }
           copy.vertexColors = true;
           copy.needsUpdate = true;
           return copy;

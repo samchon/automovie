@@ -7,9 +7,7 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionView,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstruction } from "../../geometry/construction/AutoMovieGeometryConstruction";
@@ -18,6 +16,10 @@ import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeomet
 import { createConstructionSharedLoop } from "../solid-construction/createConstructionSharedLoop";
 import { ConstructionRead } from "../test/engine/construction/ConstructionRead";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const constructionPortAddress = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
@@ -61,7 +63,7 @@ describe("constructionPortRealize", () => {
     assert.ok(res.success);
     return res.value;
   };
-  const realize = (root: IAutoMovieConstructionNode): IAutoMovieConstructionRealization.IRealization =>
+  const realize = (root: IAutoMovieConstructionNode): IAutoMovieGeometryRealization.IRealization =>
     AutoMovieGeometryConstruction.realize({ name: "made", root }, { chord: 1e-4 });
 
   test("opens a bent slit whose band leaves both rims as a crease", () => {
@@ -318,11 +320,10 @@ describe("constructionPortRealize", () => {
         from: 0,
         to: 0.5,
       },
-      parameter: { type: "arc" },
       loop: joinLoop,
       partWidth: { type: "chord", value: 0.004 },
       hostWidth: { type: "chord", value: 0.004 },
-      continuity: "G2",
+      continuity: { part: "curvature", host: "curvature" },
       count,
       rows: 4,
       tolerance: 1e-5,
@@ -346,7 +347,7 @@ describe("constructionPortRealize", () => {
     const wallReal = realize(
       ConstructionShapes.cylinder("wall", ConstructionShapes.DOWN, 0.08, 0.2),
     );
-    const branchReal: IAutoMovieConstructionRealization.IRealization = realize(branch);
+    const branchReal: IAutoMovieGeometryRealization.IRealization = realize(branch);
     const wallSurface: IAutoMovieSolidSurface = ConstructionRead.surface(
       wallReal,
       "wall",

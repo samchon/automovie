@@ -54,6 +54,8 @@ test("compacts two charts through one shared physical edge and its endpoint cont
   assert.equal(result.counts.compiledCharts, 2);
   assert.equal(result.counts.patches, 2);
   assert.equal(result.counts.sharedCubicAuthorities, 7);
+  // No source surface was compared, so the atlas reports no fit to one.
+  assert.equal(result.recipe.sourceFit, undefined);
   const [left, right] = result.recipe.patches;
   assert.equal(left!.controlIds[3], right!.controlIds[0]);
   assert.equal(left!.controlIds[15], right!.controlIds[12]);
@@ -78,6 +80,36 @@ test("compacts two charts through one shared physical edge and its endpoint cont
       ["left.u0.v0", 1],
       ["right.u0.v0", 3],
     ],
+  );
+});
+
+test("omits a chart with the code of its cause and keeps the others", (): void => {
+  const nameless: IAutoMovieRecoveryEventChartInput = planarChart("nameless", 6);
+  nameless.chart.bottom.pieces[0]!.source.authority = " ";
+  const invalid = assembleRecoveryFieldComplex(
+    { id: "strip", charts: [planarChart("left", 0), nameless], observationComplete: true },
+    POLICY,
+  );
+  assert.equal(invalid.counts.compiledCharts, 1);
+  assert.deepStrictEqual(
+    invalid.unsupported.map((row) => [row.id, row.code]),
+    [["nameless", "invalid-input"]],
+  );
+  const limited = assembleRecoveryFieldComplex(
+    { id: "strip", charts: [planarChart("left", 0), planarChart("right", 3)], observationComplete: true },
+    { ...POLICY, maxCharts: 1 },
+  );
+  assert.deepStrictEqual(
+    limited.unsupported.map((row) => [row.id, row.code]),
+    [["right", "limit"]],
+  );
+  const repeated = assembleRecoveryFieldComplex(
+    { id: "strip", charts: [planarChart("same", 0), planarChart("same", 3)], observationComplete: true },
+    POLICY,
+  );
+  assert.deepStrictEqual(
+    repeated.unsupported.map((row) => [row.id, row.code]),
+    [["same", "conflict"], ["same", "conflict"]],
   );
 });
 

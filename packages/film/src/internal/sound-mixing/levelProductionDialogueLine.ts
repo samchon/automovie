@@ -1,44 +1,40 @@
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
-import { DIALOGUE_LEVELLING_RANGE_DB } from "./DIALOGUE_LEVELLING_RANGE_DB";
-import type { ILevelProductionDialogueLineProps } from "./ILevelProductionDialogueLineProps";
+import type { ISoundStage } from "../spatial-sound/ISoundStage";
+import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
 import type { ILevelProductionDialogueLineResult } from "./ILevelProductionDialogueLineResult";
 
 /**
  * Measure one dialogue line as the mixer places it, with its levelling gain.
  *
- * The mixer adds a mono line equally to both channels after its edge fade, so
- * the line is measured as that dual-mono stereo pair, which reads 3.01 LU above
- * the same samples measured as mono. A line shorter than one 400 ms gating
- * block is measured as one block over its whole length. The gain is the target
- * minus the measured loudness, bounded to ±12 dB, the range #4053 allows the
- * mix to correct.
+ * The mixer plays a mono line without a place equally from every full-range
+ * loudspeaker, so the line is measured as all of them play it. In a stereo pair
+ * that reads 3.01 LU above the same samples measured as mono. A line shorter than
+ * one 400 ms gating block is measured as one block over its whole length. The
+ * gain is the target minus the measured loudness, whatever its size.
  *
- * @param props The line's id, its placed samples' source, its edge fade and the
- *   target.
- * @returns The line's loudness as placed in LUFS and its gain in dB.
- * @throws When the line needs more than that range, or no block lifts it over
- *   the −70 LUFS absolute gate: it was generated at a level the mix should not
- *   hide. The refusal names its measured loudness.
+ * @param samples The mono samples, after their edge fade.
+ * @param sampleRate Samples per second.
+ * @param targetLufs The dialogue target in LUFS.
+ * @param stage The loudspeakers that play the line.
+ * @param gainsAt The gain of each channel at a sample, read in rising order.
+ * @returns The line's loudness as placed in LUFS and its gain in dB, or null
+ *   when no block reaches the −70 LUFS absolute gate.
  */
 export function levelProductionDialogueLine(
-  props: ILevelProductionDialogueLineProps,
-): ILevelProductionDialogueLineResult {
-  const samples: ArrayLike<number> = props.samples;
-  const placed: Float32Array = new Float32Array(samples.length * 2);
-  for (let index: number = 0; index < samples.length; ++index) {
-    const value: number = samples[index]! * props.fade(index);
-    placed[index * 2] = value;
-    placed[index * 2 + 1] = value;
+  samples: Float32Array<ArrayBufferLike>,
+  sampleRate: number,
+  targetLufs: number,
+  { channels, everywhere, speakers }: ISoundStage = STEREO_STAGE,
+  gainsAt: (at: number) => ArrayLike<number> = (): ArrayLike<number> => everywhere,
+): ILevelProductionDialogueLineResult | null {
+  const placed: Float32Array = new Float32Array(samples.length * channels);
+  for (const [at, value] of samples.entries()) {
+    const gains: ArrayLike<number> = gainsAt(at);
+    for (let channel: number = 0; channel < channels; ++channel)
+      placed[at * channels + channel] = value * gains[channel]!;
   }
-  const measured: number | null = measureIntegratedLoudness(placed);
-  if (measured === null)
-    throw new Error(
-      `Dialogue line "${props.id}" measures below the −70 LUFS absolute gate as placed; it cannot be levelled to ${props.targetLufs} LUFS.`,
-    );
-  const gainDb: number = props.targetLufs - measured;
-  if (Math.abs(gainDb) > DIALOGUE_LEVELLING_RANGE_DB)
-    throw new Error(
-      `Dialogue line "${props.id}" measures ${measured.toFixed(2)} LUFS as placed and needs ${gainDb.toFixed(2)} dB to reach ${props.targetLufs} LUFS, beyond the ±${DIALOGUE_LEVELLING_RANGE_DB} dB the mix corrects; generate it nearer the target.`,
-    );
-  return { measuredLufs: measured, gainDb };
+  const measuredLufs: number | null = measureIntegratedLoudness(placed, sampleRate, speakers);
+  return measuredLufs === null
+    ? null
+    : { measuredLufs, gainDb: targetLufs - measuredLufs };
 }

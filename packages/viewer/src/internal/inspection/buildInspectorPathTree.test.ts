@@ -6,23 +6,31 @@ import { buildInspectorPathTree } from "./buildInspectorPathTree";
 
 describe("buildInspectorPathTree", (): void => {
   function node(
-    name: string,
     path: string,
-    pattern: string | null,
-    drawn: boolean,
+    pattern: string,
+    objects: number,
     children: IAutoMovieViewerInspectorPathNode[] = [],
   ): IAutoMovieViewerInspectorPathNode {
-    return { name, path, pattern, drawn, children };
+    return {
+      name: path.slice(path.lastIndexOf("/") + 1),
+      ...{ path, pattern, objects, children },
+      drawn: objects !== 0,
+    };
   }
 
-  test("lists paths in first appearance order and distinguishes prefixes", (): void => {
-    assert.deepEqual(buildInspectorPathTree(["hero/torso", "hero/torso/arm", "prop", "hero/torso", ""]), [
-      node("hero", "hero", "hero/**", false, [
-        node("torso", "hero/torso", "hero/torso", true, [node("arm", "hero/torso/arm", "hero/torso/arm", true)]),
-      ]),
-      node("prop", "prop", "prop/**", true),
-      node("", "", null, true),
-    ]);
+  test("lists paths in first appearance order, counts their objects and selects each path itself", (): void => {
+    assert.deepEqual(
+      buildInspectorPathTree(["hero/torso", "hero/torso/arm", "pipe*2", "hero/torso", ""]),
+      [
+        node("hero", "!hero/**", 0, [
+          node("hero/torso", "!hero/torso/**", 2, [
+            node("hero/torso/arm", "!hero/torso/arm/**", 1),
+          ]),
+        ]),
+        node("pipe*2", "!pipe%2A2/**", 1),
+        node("", "!/**", 1),
+      ],
+    );
   });
 
   test("builds no tree from no paths", (): void => {

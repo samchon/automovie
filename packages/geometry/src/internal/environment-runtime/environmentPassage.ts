@@ -2,9 +2,11 @@ import type {
   IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { slopeBetween } from "../surface-ground/slopeBetween";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -70,8 +72,8 @@ export function environmentPassage(
     const left = { x: -width / 2, y, z: a };
     const right = { x: width / 2, y, z: a };
     const patch = environmentPatch(owner, owner, {
-      id: name, kind: top === y ? "floor" : "ramp", anchor: { x: 0, y, z: a },
-      ...(top === y ? {} : { rampTo: { x: 0, y: top, z: b } }),
+      id: name, kind: top === y ? "floor" : "ramp",
+      height: slopeBetween({ x: 0, y, z: a }, { x: 0, y: top, z: b }),
       polygon: [left, right, { ...right, y: top, z: b }, { ...left, y: top, z: b }],
       ...(finish.material ? { material: finish.material } : {}),
     }, frame, true);
@@ -90,19 +92,19 @@ export function environmentPassage(
     const path = body[side];
     const land: IAutoMovieRigidTransform = anchor(path);
     const key: string = qualify(path);
-    const opening = state.fixtures.get(JSON.stringify(path));
+    const opening = pathValue(state.fixtures, path);
     const check = body.fit ? body.fit.includes(side) : opening?.kind === "opening";
     if (check) {
       if (opening?.kind !== "opening") fail([side], "Expected a passage opening");
       const across = rotateVector(land.rotation, { x: 1, y: 0, z: 0 });
       const deviation: number = Math.abs(dx * across.x + dz * across.z);
-      if (deviation > SURFACE_EDGE_TOLERANCE)
+      if (deviation > placeWeldDistance([from, to]))
         fail([side], `${Math.asin(Math.min(1, deviation / run)) * 180 / Math.PI} degrees off square`);
       const left = anchor([...path, "clear", "left"]).position;
       const right = anchor([...path, "clear", "right"]).position;
       const head = anchor([...path, "clear", "head"]).position;
       const span: number = Math.hypot(right.x - left.x, right.z - left.z);
-      if (span + SURFACE_EDGE_TOLERANCE < width) fail(["width"], "Passage exceeds the " + side + " opening width");
+      if (span + placeWeldDistance([left, right]) < width) fail(["width"], "Passage exceeds the " + side + " opening width");
       if (head.y - land.position.y < (headroom ?? 0))
         fail(["headroom"], "Passage exceeds the " + side + " opening height");
     }

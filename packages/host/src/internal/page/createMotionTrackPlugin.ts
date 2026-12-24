@@ -5,7 +5,7 @@ import { readProductionSdkIdentity } from "../production/imports/readProductionS
 import { createCompilerStorage } from "./createCompilerStorage";
 import { loadCompilerBundle } from "./loadCompilerBundle";
 import type * as Esbuild from "esbuild";
-import { realpath } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import type { Plugin } from "vite";
@@ -13,15 +13,23 @@ import type { Plugin } from "vite";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IMotionArchive } from "./IMotionArchive";
+import { asksPreparation } from "./asksPreparation";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
 
 /**
- * Prepare independent modules in a production's motion-tracks directories.
- * Keep one current result per imported entry until the Vite server closes.
+ * Prepare the motion modules of a production that ask for it, so that the page
+ * downloads their recorded motion and never computes it. A module asks with the
+ * directive `"use prepared"` at its top, wherever it lies, or by lying in a
+ * folder named `motion-tracks`. Keep one current result per imported entry
+ * until the Vite server closes.
+ *
+ * @todo Waits for `AutoMovieCompiler` to archive any value a module computes,
+ *   such as a cloth or a table; it archives compiled motion only. Then the same directive prepares those, and a module need
+ *   not export declarations, a performance and rates.
  */
 export function createMotionTrackPlugin(root: string, port: number): Plugin {
-  const folder: string = path.resolve(root, "src");
+  const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
@@ -72,14 +80,18 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
     },
     async load(id: string): Promise<string | null> {
       if (
-        !id.endsWith(".ts") ||
-        path.basename(path.dirname(id)) !== "motion-tracks" ||
-        !isProductionCheckPathWithin(folder, id)
+        !/\.[cm]?tsx?$/u.test(id) ||
+        !isProductionCheckPathWithin(folder, id) ||
+        path.relative(folder, id).split(/[\\/]/u).includes("node_modules")
       )
         return null;
       const requested: number = ++revision;
       const entry: string = await realpath(id);
-      if (!isProductionCheckPathWithin(await realpath(folder), entry))
+      if (
+        !isProductionCheckPathWithin(await realpath(folder), entry) ||
+        (path.basename(path.dirname(id)) !== "motion-tracks" &&
+          !asksPreparation(await readFile(entry, "utf8")))
+      )
         return null;
       if (closed) throw new Error("The motion server has closed");
       const previous: Promise<undefined> = pending;

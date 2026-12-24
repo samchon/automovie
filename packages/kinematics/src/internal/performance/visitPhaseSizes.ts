@@ -15,7 +15,6 @@ interface IVisitors {
   reference?(key: Performance.IActionKey): void;
   side?(rule: Context.IData<IAutoMovieMotionHumanSideRule>): void;
   operation?(length: Extract<Length, { type: "operation" }>): void;
-  latency?(length: Extract<Length, { type: "latency" }>): void;
   entered?(length: Extract<Length, { type: "entered" }>): Length | undefined;
   choose?(length: Extract<Length, { type: "sided" | "oneFooted" }>): Length | undefined;
 }
@@ -24,7 +23,7 @@ interface IVisitors {
 export function visitPhaseSizes(
   sequence: IPhaseRequest["sequence"],
   lengths: Readonly<Partial<Record<string, number>>> | undefined,
-  { need, reference, side, operation, choose, entered, latency }: IVisitors,
+  { need, reference, side, operation, choose, entered }: IVisitors,
 ): void {
   function visit(length?: Context.IData<Phases.Length>): void {
     if (!length || typeof length === "number") return;
@@ -43,12 +42,12 @@ export function visitPhaseSizes(
       case "cycle":
       case "default":
       case "fault":
+      case "latency":
       case "paced":
       case "parameter":
       case "range":
       case "scattered":
       case "transport": return;
-      case "latency": latency?.(length); break;
       case "operation": operation?.(length); break;
       case "scaled": if (length.duration > 0) need?.(length.by); break;
       case "longest": length.of.forEach(visit); break;

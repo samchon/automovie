@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryHumanoidRomOperations as HumanoidRom,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMotionSampling as Sampling,
@@ -16,6 +17,7 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose as Joint,
+  IAutoMovieJointSumLimit as SumLimit,
   IAutoMovieMotionPhasesSpan,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
@@ -29,6 +31,7 @@ import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import type { poseKeys } from "./poseKeys";
 import { resolveFrame } from "./resolveFrame";
+import { splitAngle } from "./splitAngle";
 
 type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
 type Result = IAutoMovieResult<Keys & {
@@ -68,11 +71,16 @@ const SACCADE_SECONDS_PER_DEGREE = 0.0022;
 const SACCADE_SATURATION_DEGREES = 30;
 // Panjabi et al. (1994): lumbar-to-thoracic axial rotation split during trunk turning.
 const SPINE_TWIST_SHARE = 0.4;
-const CHEST_TWIST_SHARE = 0.6;
+// The range of a joint that does not turn.
+const STILL = { min: 0, max: 0 };
 // Default tilt ramp fraction when no explicit rise/fall duration is authored.
 const DEFAULT_TILT_RAMP_FRACTION = 0.1;
-const MAX_SUBDIVISION_DEPTH = 10;
 const MIN_SUBDIVISION_SPAN = 1e-4;
+// The turn by which a line of sight misses a place a metre away by what film resolves.
+const SIGHT_DEGREES: number = Math.atan(Film.FILM_REFINEMENT) / Q.DEG2RAD;
+// The share of a span at which its line is checked. In the middle a ramp that is
+// as slow at its end as at its start lies on its line however far it leaves it elsewhere.
+const CHECKED: number = (3 - Math.sqrt(5)) / 2;
 
 function isArmBone(bone: string, side: AutoMovieHumanSide): boolean {
   return bone.startsWith(side)
@@ -95,24 +103,26 @@ function interpolateJoints(a: readonly INumericJoint[], b: readonly INumericJoin
   return result;
 }
 
-function maxMidpointError(
-  a: readonly INumericJoint[],
-  b: readonly INumericJoint[],
+/**
+ * Whether joints lie further from the line between two keys than film resolves.
+ *
+ * An eye looks where the trunk, the neck, the head and the eye together turn it,
+ * so what each of them is off adds up.
+ */
+function departs(
+  line: readonly INumericJoint[],
   actual: readonly INumericJoint[],
-): number {
-  let max = 0;
-  for (let i = 0; i < a.length; ++i) {
-    const ja = a[i]!;
-    const jb = b[i]!;
-    const jc = actual[i]!;
-    const df = Math.abs((ja.flexion + (jb.flexion - ja.flexion) * 0.5) - jc.flexion);
-    const da = Math.abs((ja.abduction + (jb.abduction - ja.abduction) * 0.5) - jc.abduction);
-    const dt = Math.abs((ja.twist + (jb.twist - ja.twist) * 0.5) - jc.twist);
-    if (df > max) max = df;
-    if (da > max) max = da;
-    if (dt > max) max = dt;
+  aims: boolean,
+): boolean {
+  let carried = 0, eye = 0;
+  for (let i = 0; i < line.length; ++i) {
+    const a = line[i]!, b = actual[i]!;
+    const off = Math.max(Math.abs(a.flexion - b.flexion), Math.abs(a.abduction - b.abduction), Math.abs(a.twist - b.twist));
+    if (off > Film.FILM_REFINEMENT_ANGLE) return true;
+    if (a.bone === "leftEye" || a.bone === "rightEye") eye = Math.max(eye, off);
+    else if (!a.bone.endsWith("UpperArm")) carried += off;
   }
-  return max;
+  return aims && carried + eye > SIGHT_DEGREES;
 }
 
 function buildPreparedReader(
@@ -143,6 +153,7 @@ function buildPreparedReader(
 function prepareKeyTable(
   seedTimes: readonly number[],
   solve: (t: number, left: boolean) => IAutoMovieResult<INumericJoint[], IAutoMovieCompilerFinding, null>,
+  aims: boolean,
 ): IAutoMovieResult<{ readonly samples: readonly IPreparedKey[]; readonly times: number[] }, IAutoMovieCompilerFinding, null> {
   const unique = [...new Set(seedTimes)].sort((a, b) => a - b);
   const start = unique[0]!;
@@ -156,28 +167,28 @@ function prepareKeyTable(
     solved.push({ time, left: left.value, right: right.value });
   }
   const output: IPreparedKey[] = [solved[0]!];
-  function refine(a: IPreparedKey, b: IPreparedKey, depth: number): IAutoMovieResult<true, IAutoMovieCompilerFinding, null> {
+  function refine(a: IPreparedKey, b: IPreparedKey): IAutoMovieResult<true, IAutoMovieCompilerFinding, null> {
     const span = b.time - a.time;
-    if (depth >= MAX_SUBDIVISION_DEPTH || span <= MIN_SUBDIVISION_SPAN) {
+    if (span <= MIN_SUBDIVISION_SPAN) {
       output.push(b);
       return { success: true, value: true };
     }
-    const mid = 0.5 * (a.time + b.time);
+    const mid = a.time + CHECKED * span;
     const actual = solve(mid, false);
     if (!actual.success) return actual;
-    if (maxMidpointError(a.right, b.left, actual.value) <= Film.FILM_REFINEMENT_ANGLE) {
+    if (!departs(interpolateJoints(a.right, b.left, CHECKED), actual.value, aims)) {
       output.push(b);
       return { success: true, value: true };
     }
     const leftMid = solve(mid, true);
     if (!leftMid.success) return leftMid;
     const midKey: IPreparedKey = { time: mid, left: leftMid.value, right: actual.value };
-    const first = refine(a, midKey, depth + 1);
+    const first = refine(a, midKey);
     if (!first.success) return first;
-    return refine(midKey, b, depth + 1);
+    return refine(midKey, b);
   }
   for (let i = 0; i + 1 < solved.length; ++i) {
-    const res = refine(solved[i]!, solved[i + 1]!, 0);
+    const res = refine(solved[i]!, solved[i + 1]!);
     if (!res.success) return res;
   }
   return { success: true, value: { samples: output, times: output.map((k) => k.time) } };
@@ -317,7 +328,7 @@ export function prepareLook(
           },
         ],
       };
-    });
+    }, false);
     if (!table.success) return table;
     return { success: true, value: {
       start, end, times: table.value.times, relative: true, neutral: true,
@@ -382,21 +393,47 @@ export function prepareLook(
   // Derive cervical and trunk recruitment envelopes directly from the rig's ROM.
   const headTwistRom = limits.get("head")?.twist;
   const headFlexRom = limits.get("head")?.flexion;
-  const spineTwistRom = limits.get("spine")?.twist;
-  const chestTwistRom = limits.get("chest")?.twist;
-  const headYawMin = headTwistRom?.min ?? 0;
-  const headYawMax = headTwistRom?.max ?? 0;
+  // The neck takes what the head cannot, so both together bound the yaw above the trunk.
+  const neckTwistRom = chain.has("neck") ? limits.get("neck")?.twist : undefined;
+  const headYawMin = (headTwistRom?.min ?? 0) + (neckTwistRom?.min ?? 0);
+  const headYawMax = (headTwistRom?.max ?? 0) + (neckTwistRom?.max ?? 0);
   const headPitchMin = headFlexRom?.min ?? 0;
   const headPitchMax = headFlexRom?.max ?? 0;
-  const trunkYawMin = (spineTwistRom?.min ?? 0) + (chestTwistRom?.min ?? 0);
-  const trunkYawMax = (spineTwistRom?.max ?? 0) + (chestTwistRom?.max ?? 0);
+  const trunkRanges = [limits.get("spine")?.twist ?? STILL, limits.get("chest")?.twist ?? STILL] as const;
+  // The limits that the turns of both joints share. The audit alone reads one that weighs them unlike.
+  const weightOf = ({ of }: SumLimit, bone: Bone): number | undefined =>
+    of.find((term) => term.bone === bone && term.axis === "twist")?.weight;
+  const sumLimits = (skeleton.sumLimits ?? HumanoidRom.DEFAULT_HUMANOID_SUM_LIMITS).filter((limit) =>
+    weightOf(limit, "spine") !== undefined && weightOf(limit, "spine") === weightOf(limit, "chest"));
+  const sums = Rom.prepareJointSumLimits({ bones: skeleton.bones, sumLimits });
+  /** Turn the trunk on by an angle, as far as its joints and the limits they share leave room. */
+  function turnTrunk(joints: ReadonlyMap<Bone, Joint>, angle: number): readonly [INumericJoint, INumericJoint] {
+    const spine = joints.get("spine"), chest = joints.get("chest");
+    const from = [spine?.twist ?? 0, chest?.twist ?? 0] as const;
+    function turned(delta: number): readonly [INumericJoint, INumericJoint] {
+      const { angles } = splitAngle({ from, delta, share: SPINE_TWIST_SHARE, ranges: trunkRanges });
+      return [
+        { bone: "spine", flexion: spine?.flexion ?? 0, abduction: spine?.abduction ?? 0, twist: angles[0] },
+        { bone: "chest", flexion: chest?.flexion ?? 0, abduction: chest?.abduction ?? 0, twist: angles[1] },
+      ];
+    }
+    const wanted = turned(angle);
+    let over = 0;
+    sums.scan([...new Map<Bone, Joint>([...joints, ["spine", wanted[0]], ["chest", wanted[1]]]).values()],
+      ({ limit, actual, bound }) => {
+        const past = (actual - bound) / weightOf(sumLimits[limit]!, "spine")!;
+        if (Math.abs(past) > Math.abs(over)) over = past;
+      });
+    return over === 0 ? wanted : turned(wanted[0].twist + wanted[1].twist - from[0] - from[1] - over);
+  }
+  const upright: ReadonlyMap<Bone, Joint> = new Map();
   const beyond = (angle: number): number => Math.sign(angle) * Math.max(0, Math.abs(angle) - EYE_EXCURSION_DEGREES);
   function split(yawAngle: number, pitchAngle: number) {
     const headYaw = Math.min(headYawMax, Math.max(headYawMin, beyond(yawAngle)));
     const headPitch = Math.min(headPitchMax, Math.max(headPitchMin, beyond(pitchAngle)));
-    const turn = recruit === "eyes" || recruit === "head"
-      ? 0 : Math.min(trunkYawMax, Math.max(trunkYawMin, beyond(yawAngle) - headYaw));
-    return { yaw: yawAngle, headYaw, headPitch, turn };
+    if (recruit === "eyes" || recruit === "head") return { yaw: yawAngle, headYaw, headPitch, turn: 0 };
+    const [spine, chest] = turnTrunk(upright, beyond(yawAngle) - headYaw);
+    return { yaw: yawAngle, headYaw, headPitch, turn: spine.twist + chest.twist };
   }
   const initialAim = split(yaw, pitch);
   const { headYaw, headPitch, turn } = initialAim;
@@ -557,19 +594,9 @@ export function prepareLook(
     }
     if (recruit !== "eyes") {
       const rotation = aimTurn * trunk(t);
-      if (canTurn) {
-        const oldSpine = joints.get("spine");
-        joints.set("spine", {
-          bone: "spine", flexion: oldSpine?.flexion ?? 0, abduction: oldSpine?.abduction ?? 0,
-          twist: clamp("spine", "twist", (oldSpine?.twist ?? 0) + rotation * SPINE_TWIST_SHARE),
-        });
-        output.push("spine");
-        const oldChest = joints.get("chest");
-        joints.set("chest", {
-          bone: "chest", flexion: oldChest?.flexion ?? 0, abduction: oldChest?.abduction ?? 0,
-          twist: clamp("chest", "twist", (oldChest?.twist ?? 0) + rotation * CHEST_TWIST_SHARE),
-        });
-        output.push("chest");
+      if (canTurn) for (const joint of turnTrunk(joints, rotation)) {
+        joints.set(joint.bone, joint);
+        output.push(joint.bone);
       }
       const rest = pose(joints, true);
       const azimuth = (aimHeadYaw + rotation) * Q.DEG2RAD;
@@ -623,7 +650,7 @@ export function prepareLook(
     return { success: true, value: result };
   }
 
-  const table = prepareKeyTable([...knots], solveAt);
+  const table = prepareKeyTable([...knots], solveAt, true);
   if (!table.success) return table;
   return { success: true, value: {
     ...(fixation ? { fixation } : {}),

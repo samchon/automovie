@@ -5,17 +5,60 @@ import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArche
 import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { liesOn } from "./internal/liesOn";
 import { siteOnTop } from "./internal/siteOnTop";
 import { siteSpans } from "./internal/siteSpans";
-import { standsOnFloor } from "./internal/standsOnFloor";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
-const castersOnFloor: IArchetypePromise = standsOnFloor("caster-");
+/** Each caster rolls on the floor: its axle stands its radius above it. */
+const castersOnFloor = (diameter: number): IArchetypePromise[] =>
+  [1, 2, 3, 4].map((k) => ({
+    name: `the axle of caster ${k} stands its radius above the floor`,
+    read: {
+      type: "distance",
+      from: { at: { y: 0 } },
+      to: { site: `caster${k}Roll` },
+      along: "y",
+    },
+    equals: diameter / 2,
+    within: 1e-9,
+  }));
+
+/** The three stages of each column still reach into one another. */
+const COLUMNS: readonly IArchetypePromise[] = ["head", "foot"].flatMap((at) =>
+  (
+    [
+      ["inner", "middle"],
+      ["middle", "outer"],
+    ] as const
+  ).map(([upper, lower]) => ({
+    name: `the ${upper} stage of the ${at} column stands at least 2 cm in the ${lower} one`,
+    read: {
+      type: "distance",
+      from: { parts: [`column-${upper}-${at}`], align: { y: "min" } },
+      to: { parts: [`column-${lower}-${at}`], align: { y: "max" } },
+      along: "y",
+    },
+    least: 0.02,
+  })),
+);
+
+/** A height over the floor. */
+const stands = (
+  name: string,
+  to: { site: string } | { parts: string[]; align: { y: "min" | "max" } },
+  height: number,
+): IArchetypePromise => ({
+  name,
+  read: { type: "distance", from: { at: { y: 0 } }, to, along: "y" },
+  equals: height,
+  within: 1e-9,
+});
 
 const mattressOnSupport = (support: string, mattress: string): IArchetypePromise =>
   liesOn(mattress, support);
@@ -61,7 +104,8 @@ function slatRow(row: string, lower: string, upper: string): IArchetypePromise[]
 
 /** A stretcher at any litter height: casters, deck at the litter height, mattress on it. */
 const GURNEY: readonly IArchetypePromise[] = [
-  castersOnFloor,
+  ...castersOnFloor(0.2),
+  ...COLUMNS,
   {
     name: "the litter's deck stands the litter height over the floor",
     read: {
@@ -250,6 +294,190 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+      stands("the ladder's stile stands on the floor", { parts: ["ladder"], align: { y: "min" } }, 0),
+      {
+        name: "no step of the ladder is longer than 0.3 m",
+        each: "rung-",
+        read: {
+          type: "distance",
+          from: { parts: ["$"], align: { y: "max" } },
+          to: { parts: ["$next"], align: { y: "max" } },
+          along: "y",
+        },
+        most: 0.3,
+        least: 0.2,
+      },
+      {
+        name: "a rung reaches from the stile to the foot's post",
+        each: "rung-",
+        read: {
+          type: "distance",
+          from: { parts: ["$"], align: { z: "max" } },
+          to: { parts: ["post-1"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the ladder stands clear of the upper bed's frame",
+        read: {
+          type: "distance",
+          from: { parts: ["base-upper"], align: { x: "max" } },
+          to: { parts: ["rung-0"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0.004,
+      },
+    ],
+  },
+  "bed-bunk-specimen": {
+    create: () =>
+      AutoMovieArchetypeBunkBed.create({
+        location,
+        sizes: "specimen",
+        width: 0.8,
+        length: 1.9,
+        overallLength: 2,
+        overallWidth: 0.88,
+        height: 1.7,
+        gap: 1,
+        clearance: 0.3,
+        thickness: 0.12,
+        mass: 60,
+        build: { post: 0.06, guardMattress: 0.14, rung: 0.034, rungSpacing: 0.25 },
+      }),
+    promises: [
+      stands("the lower support stands at the author's clearance", { parts: ["base-lower"], align: { y: "max" } }, 0.3),
+      stands("the upper support stands the author's gap above it", { parts: ["base-upper"], align: { y: "max" } }, 1.3),
+      {
+        name: "the guard tops 0.13 m over the author's thickest mattress",
+        each: "guard-",
+        read: {
+          type: "distance",
+          from: { parts: ["base-upper"], align: { y: "max" } },
+          to: { parts: ["$"], align: { y: "max" } },
+          along: "y",
+        },
+        least: 0.14 + 0.13 - 1e-3,
+        most: 0.14 + 0.13 + 1e-9,
+      },
+      {
+        name: "no step of the ladder is longer than the author's 0.25 m",
+        each: "rung-",
+        read: {
+          type: "distance",
+          from: { parts: ["$"], align: { y: "max" } },
+          to: { parts: ["$next"], align: { y: "max" } },
+          along: "y",
+        },
+        most: 0.25,
+      },
+    ],
+  },
+  "bed-crib-specimen": {
+    create: () =>
+      AutoMovieArchetypeCrib.create({
+        location,
+        sizes: "specimen",
+        width: 0.6,
+        length: 1.2,
+        height: 0.95,
+        rail: 0.65,
+        thickness: 0.1,
+        mass: 18,
+        build: { slat: 0.016, slatGap: 0.05 },
+      }),
+    promises: [
+      stands("the support lies the author's rail below the top", { parts: ["support"], align: { y: "max" } }, 0.3),
+      {
+        name: "no clear gap between slats exceeds the author's 5 cm",
+        each: "slat-side-a-",
+        read: { type: "gap", from: ["$"], to: ["$next"] },
+        most: 0.05,
+      },
+    ],
+  },
+  "bed-mattress-specimen": {
+    create: () =>
+      AutoMovieArchetypeMattress.create({
+        location,
+        sizes: "specimen",
+        width: 1.6,
+        length: 2,
+        thickness: 0.3,
+        mass: 35,
+      }),
+    promises: [
+      stands("the surface lies the author's thickness up", { site: "surface" }, 0.3),
+      {
+        name: "the mattress is as wide as the author's",
+        read: { type: "extent", parts: ["mattress"], along: "x" },
+        equals: 1.6,
+        within: 1e-9,
+      },
+    ],
+  },
+  "bed-mattress-specimen-of-a-catalogue-size": {
+    create: () =>
+      AutoMovieArchetypeMattress.create({
+        location,
+        sizes: "specimen",
+        size: "double",
+        width: 1.6,
+        length: 2,
+        thickness: 0.3,
+        mass: 35,
+      }),
+    refused: "Unknown option on size",
+  },
+  "bed-gurney-lifted": {
+    create: () =>
+      AutoMovieArchetypeGurney.create(
+        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.527 },
+        5,
+      ),
+    state: { lift: 0.864 - 0.527 },
+    promises: [
+      ...castersOnFloor(0.2),
+      ...COLUMNS,
+      stands("the raised litter stands at the sheet's 0.864 m", { parts: ["base"], align: { y: "max" } }, 0.864),
+      siteOnTop("surface", "mattress"),
+    ],
+  },
+  "bed-gurney-lifted-too-far": {
+    create: () =>
+      AutoMovieArchetypeGurney.create(
+        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
+        5,
+      ),
+    state: { lift: 0.3 },
+    refused: true,
+  },
+  "bed-gurney-specimen": {
+    create: () =>
+      AutoMovieArchetypeGurney.create({
+        location,
+        sizes: "specimen",
+        width: 0.6,
+        length: 1.9,
+        overallLength: 2,
+        overallWidth: 0.64,
+        litter: 0.7,
+        thickness: 0.08,
+        mass: 60,
+        build: {
+          lowest: 0.6,
+          highest: 0.9,
+          caster: 0.15,
+          siderail: { rise: 0.3, thickness: 0.03 },
+        },
+      }),
+    promises: [
+      ...castersOnFloor(0.15),
+      ...COLUMNS,
+      stands("the litter stands at the author's height", { parts: ["base"], align: { y: "max" } }, 0.7),
+      stands("the left rail tops the author's rise over the mattress", { site: "leftRail" }, 0.7 + 0.08 + 0.3),
     ],
   },
   "bed-gurney": {
@@ -312,7 +540,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the headboard rises at least to the mattress's top; how far above it is a construction estimate no source states",
+        name: "the headboard rises at least to the mattress's top; how far above it is authored",
         read: {
           type: "distance",
           from: { parts: ["mattress"], align: { y: "max" } },
@@ -323,6 +551,171 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "bed-platform-specimen": {
+    create: () =>
+      AutoMovieArchetypePlatformBed.create({
+        location,
+        kind: "double",
+        sizes: "specimen",
+        width: 1.8,
+        length: 2,
+        height: 0.45,
+        thickness: 0.22,
+        footHeight: 0.1,
+        mass: 80,
+        build: { headboardRise: 0.6, footRadius: 0.025 },
+      }),
+    promises: [
+      stands("the surface stands at the author's height", { site: "surface" }, 0.45),
+      stands("the headboard tops the author's rise above it", { parts: ["headboard"], align: { y: "max" } }, 1.05),
+      stands("a side board hangs the author's foot height over the floor", { parts: ["side-board-left"], align: { y: "min" } }, 0.1),
+      {
+        name: "the mattress is as wide as the author's",
+        read: { type: "extent", parts: ["mattress"], along: "x" },
+        equals: 1.8,
+        within: 1e-9,
+      },
+    ],
+  },
+  "bed-hospital-sat-up": {
+    create: () =>
+      AutoMovieArchetypeHospitalBed.create(
+        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        3,
+      ),
+    state: { backrestTurn: 60 },
+    promises: [
+      {
+        name: "the head section's far edge rises by its length at 60 degrees (GoBed II)",
+        read: {
+          type: "distance",
+          from: { site: "surface" },
+          to: { parts: ["mattressBack"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.4 * 2.13 * Math.sin(Math.PI / 3),
+        within: 1e-9,
+      },
+      siteOnTop("surface", "mattress"),
+    ],
+  },
+  "bed-hospital-turned-too-far": {
+    create: () =>
+      AutoMovieArchetypeHospitalBed.create(
+        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        3,
+      ),
+    state: { backrestTurn: 61 },
+    refused: true,
+  },
+  "bed-single-low": {
+    create: () =>
+      AutoMovieArchetypePlatformBed.create(
+        { location, kind: "single", ...FURNITURE_INPUTS.bed.single, height: 0.35 },
+        6,
+      ),
+    promises: [
+      mattressOnSupport("base", "mattress"),
+      surfaceOnMattress("surface", "mattress"),
+      {
+        name: "the mattress's top stands as low as its author says",
+        read: { type: "distance", from: { at: {} }, to: { site: "surface" }, along: "y" },
+        equals: 0.35,
+      },
+    ],
+  },
+  "bed-hospital-lowered-rails-down": {
+    create: () =>
+      AutoMovieArchetypeHospitalBed.create(
+        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.737 },
+        3,
+      ),
+    state: { lift: 0.368 - 0.737, leftRailDrop: 0.22, rightRailDrop: 0.22 },
+    promises: [
+      ...castersOnFloor(0.152),
+      ...COLUMNS,
+      stands("the lowered litter stands at the sheet's 0.368 m", { parts: ["base"], align: { y: "max" } }, 0.368),
+      ...(["left", "right"] as const).flatMap((side): IArchetypePromise[] => [
+        {
+          name: `the dropped ${side} rail is level with the mattress`,
+          read: {
+            type: "distance",
+            from: { site: "surface" },
+            to: { site: `${side}Rail` },
+            along: "y",
+          },
+          equals: 0,
+          within: 1e-9,
+        },
+        {
+          name: `the dropped ${side} rail stays over the floor`,
+          read: {
+            type: "distance",
+            from: { at: { y: 0 } },
+            to: { parts: [`rail-${side}`], align: { y: "min" } },
+            along: "y",
+          },
+          least: 0.12,
+        },
+      ]),
+    ],
+  },
+  "bed-hospital-specimen": {
+    create: () =>
+      AutoMovieArchetypeHospitalBed.create({
+        location,
+        sizes: "specimen",
+        width: 0.85,
+        length: 2,
+        overallLength: 2.2,
+        overallWidth: 0.95,
+        litter: 0.45,
+        thickness: 0.12,
+        rail: 0.25,
+        mass: 140,
+        build: {
+          lowest: 0.4,
+          highest: 0.8,
+          caster: 0.126,
+          casterSpread: 0.3,
+          backrest: 0.45,
+          backrestTurn: 70,
+        },
+      }),
+    state: { backrestTurn: 70 },
+    promises: [
+      ...castersOnFloor(0.126),
+      ...COLUMNS,
+      stands("the patient surface stands at the author's height", { site: "surface" }, 0.57),
+      stands("the left rail tops the author's rise over it", { site: "leftRail" }, 0.82),
+      {
+        name: "the head section's far edge rises by its length at the author's 70 degrees",
+        read: {
+          type: "distance",
+          from: { site: "surface" },
+          to: { parts: ["mattressBack"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.45 * 2 * Math.sin((70 * Math.PI) / 180),
+        within: 1e-9,
+      },
+    ],
+  },
+  "bed-hospital-below-its-lift": {
+    create: () =>
+      AutoMovieArchetypeHospitalBed.create({
+        location,
+        ...FURNITURE_INPUTS.bed.hospital,
+        width: 0.91,
+        length: 2.13,
+        overallLength: 2.394,
+        overallWidth: 1.016,
+        rail: 0.22,
+        litter: 0.4,
+        build: { lowest: 0.45 },
+      }),
+    refused: "Negative travel",
+  },
   "bed-hospital": {
     create: () =>
       AutoMovieArchetypeHospitalBed.create(
@@ -330,10 +723,26 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         3,
       ),
     promises: [
-      castersOnFloor,
+      ...castersOnFloor(0.152),
+      ...COLUMNS,
       mattressOnSupport("base", "mattress"),
+      mattressOnSupport("backrest", "mattressBack"),
       surfaceOnMattress("surface", "mattress"),
-      ...surfaceAsMattress("surface", "mattress"),
+      surfaceOnMattress("surface", "mattressBack"),
+      ...(["x", "z"] as const).map(
+        (along): IArchetypePromise => ({
+          name: `the surface spans both mattress sections along ${along}`,
+          read: { type: "extent", parts: ["mattress", "mattressBack"], along },
+          equals: {
+            read: {
+              type: "size",
+              site: "surface",
+              of: along === "x" ? "width" : "depth",
+            },
+          },
+          within: 1e-9,
+        }),
+      ),
       {
         name: "each siderail tops 0.22 m over the patient surface (GoBed II)",
         read: {

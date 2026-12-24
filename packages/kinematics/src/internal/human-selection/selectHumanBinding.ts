@@ -5,22 +5,38 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { exchangeSide } from "../human-mirror/exchangeSide";
+import { reflectValue } from "../human-mirror/reflectValue";
 import { motionFailure } from "../motion/motionFailure";
 import type { IHumanSelection } from "./IHumanSelection";
 import { humanAgainst } from "./humanAgainst";
 import { selectHumanSide } from "./selectHumanSide";
 
+/**
+ * Choose the inputs an action is entered with.
+ *
+ * Mirroring an outer binding mirrors its branches, so a side rule is read in
+ * its image: the hand the image acts with chooses the branch declared for the
+ * other one. The result says `mirror` when it is still to be reflected, and two
+ * mirrors cancel.
+ */
 export function selectHumanBinding(
   binding: Context.IData<IAutoMovieMotionHumanInput["binding"]>,
   state: IHumanSelection,
 ): IAutoMovieResult<Context.IData<IAutoMovieMotionHumanInput["binding"]>, Registry.IRelative<string>, null> {
   const path: string[] = [];
+  let mirrored: boolean = false;
   while (binding) {
+    if (binding.mirror) mirrored = !mirrored;
     if (binding.sided) {
-      const side: ReturnType<typeof selectHumanSide> = selectHumanSide(binding.sided.by, state, [...path, "sided", "by"]);
+      const { by } = binding.sided;
+      const side: ReturnType<typeof selectHumanSide> = selectHumanSide(
+        mirrored ? reflectValue(by, { performer: state.performer, row: {}, local: false }) as typeof by : by,
+        state, [...path, "sided", "by"]);
       if (!side.success) return side;
-      path.push("sided", side.value);
-      binding = binding.sided[side.value];
+      const branch: "left" | "right" = mirrored ? exchangeSide(side.value) as "left" | "right" : side.value;
+      path.push("sided", branch);
+      binding = binding.sided[branch];
     } else if (binding.against) {
       const match: ReturnType<typeof humanAgainst> = humanAgainst(binding.against.when, state,
         [...path, "against", "when"]);
@@ -41,11 +57,14 @@ export function selectHumanBinding(
       })) };
       if (!match.value) {
         const { instead: _, ...ordinary } = binding;
-        return { success: true, value: ordinary };
+        binding = ordinary;
+        break;
       }
       path.push("instead", "play");
       binding = binding.instead.play;
     } else break;
   }
-  return { success: true, value: binding };
+  if (!binding || !!binding.mirror === mirrored) return { success: true, value: binding };
+  const { mirror: _, ...stated } = binding;
+  return { success: true, value: mirrored ? { ...stated, mirror: true } : stated };
 }

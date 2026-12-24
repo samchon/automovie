@@ -11,6 +11,7 @@ import { prepareProjectileDragFlight as prepareDrag } from "../internal/projecti
 import { resolvePlaneImpact as planeImpact } from "../internal/projectile-flight/resolvePlaneImpact";
 import { resolveSphereImpactResponse as sphereImpactResponse } from "../internal/projectile-flight/resolveSphereImpactResponse";
 import { resolveSweptSphereBounds as sweptSphereBounds } from "../internal/projectile-flight/resolveSweptSphereBounds";
+import { solveAimedFlight as aimedFlight } from "../internal/projectile-flight/solveAimedFlight";
 import { solveAimedLaunch as aimedLaunch } from "../internal/projectile-flight/solveAimedLaunch";
 import { solveBallFlight as flight } from "../internal/projectile-flight/solveBallFlight";
 import { solveBallisticLaunch as internalSolveBallisticLaunch } from "../internal/projectile-flight/solveBallisticLaunch";
@@ -23,6 +24,8 @@ export namespace AutoMoviePhysicsPhysicalAirOperations {
   export type IBallisticLaunchResult = internalIBallisticLaunchResult;
   export const freeFallTime = fall;
   export const solveBallFlight = flight;
+  /** Solve the flight that passes a point, through still air when the body has drag. */
+  export const solveAimedFlight = aimedFlight;
   export const solveAimedLaunch = aimedLaunch;
   /** Solve closed-form ballistic launch duration and velocity (Drake `a09e1934`). */
   export const solveBallisticLaunch = internalSolveBallisticLaunch;

@@ -127,8 +127,11 @@ export namespace AutoMovieRenderExport {
   }
 
   /**
-   * Capture a hard-cut clock once, without acquiring any models or resources.
-   * Refuse gaps, overlaps and subframe spans. Acquire each requested generation
+   * Capture a film's clock once, without acquiring any models or resources.
+   * Entries may overlap or leave gaps, on whole output frames. The generation of
+   * a requested range has a segment for every occurrence shown in it, so the
+   * segments of a range inside a transition overlap and those of a range with a
+   * gap leave it open. Refuse subframe spans. Acquire each requested generation
    * separately, advancing inherited state from the film opening before trimming.
    * An evaluator exception releases the lease and propagates to the caller.
    */
@@ -164,7 +167,7 @@ export namespace AutoMovieRenderExport {
     acquire(request: IAutoMovieExportProduction): IPin<State> | null;
   }
 
-  /** Immutable generation with explicit continuity across hard cuts. */
+  /** Immutable generation with explicit continuity from entry to entry. */
   export interface IPin<State> extends Omit<IAutoMovieExportSource.IGeneration,
     "production" | "scenes" | "clips" | "outcomes"> {
     /** Initial prop, light and other inherited state before the first entry. */
@@ -210,21 +213,24 @@ export namespace AutoMovieRenderExport {
     readonly clip: IAutoMovieExportSource.IClip | null;
 
     /**
-     * Omitted native tracks. The adapter reports the ones active in the
-     * selected range without publishing cue content or loading resources.
+     * Omitted native tracks of any kind the shot has. The adapter reports the
+     * ones active in the selected range without publishing cue content or
+     * loading resources. A motion that `clip` carries is not omitted.
      */
-    readonly omitted?: Pick<IAutoMovieShotDisplay,
-      "surfaceGraphics" | "practicalSurfaces" | "flames" | "polygonBodyCues" | "footfalls" | "cameraIntent">;
+    readonly omitted?: Partial<Omit<IAutoMovieShotDisplay,
+      "id" | "name" | "scene" | "duration" | "camera" | "fonts" | "interactions">>;
 
     /** Report other unrepresented tracks. The adapter adds the shot scope. */
     readonly outcomes: readonly IAutoMovieExportOutcome[];
   }
 
   /**
-   * Bind admitted camera and light tracks on one non-looping occurrence.
+   * Bind admitted camera and light tracks on one occurrence. A looping clip is
+   * written out to the end of the occurrence, and a value that jumps where its
+   * cycle starts anew does so within one binary32 step of time.
    * Attach the clip to the staged scene or include it in prepareClip's
    * additional list. Static properties stay on the inherited opening scene.
-   * Supply already composed channels for looping or layered motion.
+   * Supply already composed channels for layered motion.
    */
   export function prepareOptics(
     props: IOptics,

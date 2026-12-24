@@ -206,7 +206,7 @@ export function serviceNetworkNodes(): IAutoMovieServiceNode[] {
           system: "vent",
           medium: "vent-air",
           direction: "out",
-          position: { x: 1, y: 1.2, z: 1 },
+          position: { x: 1, y: 1.2, z: 0.8 },
         }),
       ],
     }),

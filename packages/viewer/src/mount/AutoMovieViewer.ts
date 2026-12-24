@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
@@ -31,6 +32,30 @@ export namespace AutoMovieViewer {
     stop: () => void;
   }
 
+  /** One finished drawing of a mount. */
+  export interface IDrawing {
+    /** The canvas that shows it. */
+    readonly canvas: HTMLCanvasElement;
+
+    /** Scene second drawn. */
+    readonly seconds: number;
+
+    /** How many drawings the mount finished before this one. */
+    readonly index: number;
+  }
+
+  /**
+   * The seconds a mount asks its producer for. An omitted field keeps the
+   * mount's own clock: film seconds from 0 in real time, without an end and
+   * between frames too.
+   */
+  export type IMountClock = Partial<
+    Pick<
+      IAutoMovieCompilerFilm.ITransport,
+      "clock" | "interval" | "grid" | "rate" | "mode"
+    >
+  >;
+
   /** Graphics context and frame producer settings for a mount. */
   export interface IMountOptions {
     /**
@@ -44,6 +69,32 @@ export namespace AutoMovieViewer {
      * Defaults to the device pixel ratio. Capture hosts pin it for fixed output.
      */
     pixelRatio?: number;
+
+    /**
+     * Hear the size the picture is drawn with, first before the first frame
+     * and then on each change. Its `wanted` is set when the graphics device
+     * gives fewer pixels than asked for; throw to refuse that.
+     */
+    onSize?: (size: AutoMovieViewerDisplay.IDrawingSize) => void;
+
+    /**
+     * Hear why the camera can draw no picture, and null once it can again.
+     *
+     * The mount then draws nothing and goes on. Without this it stops with the
+     * reason as its error.
+     */
+    onRefused?: (reason: string | null) => void;
+
+    /** What the mount plays; from 0 in real time and without an end by default. */
+    clock?: IMountClock;
+
+    /**
+     * Hear each finished drawing before the browser shows it.
+     *
+     * Copy the canvas inside this call to keep its pixels, since the browser
+     * may clear the drawing buffer afterwards. An error stops the mount.
+     */
+    onDrawn?: (drawing: IDrawing) => void;
 
     /**
      * Creation-time buffer preservation for readback, false by default.
@@ -86,11 +137,15 @@ export namespace AutoMovieViewer {
 
   /**
    * Mount a render loop with one producer call per animation frame.
+   *
+   * The camera may be of any class and may hang on a moving object. It follows
+   * the canvas's size as {@link AutoMovieViewerDisplay.IViewportCamera} tells;
+   * a camera that keeps its projection is drawn in its own shape between bars.
    */
   export function mount(
     canvas: HTMLCanvasElement,
     scene: THREE.Scene,
-    camera: THREE.PerspectiveCamera,
+    camera: THREE.Camera | AutoMovieViewerDisplay.IViewportCamera,
     onFrame: AutoMovieViewer.FrameProducer,
     options?: AutoMovieViewer.IMountOptions,
   ): AutoMovieViewer.IHandle {

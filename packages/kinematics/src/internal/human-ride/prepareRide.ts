@@ -26,7 +26,6 @@ interface ISpan {
   readonly mounted?: Extract<IHumanAction.Part, { type: "ride" }>["props"];
 }
 
-/** State every ride of a performance, one span after the other for each rider. */
 export function prepareRide(
   snapshot: IPerformanceSnapshot,
   context: IGoalContext,
@@ -55,6 +54,7 @@ export function prepareRide(
   for (const list of pending.values()) list.sort((a, b) => b.start - a.start);
   for (const action of rides) {
     const { row, parts } = action;
+    context.visit?.(row);
     const { performer, interval: { start, end } } = row;
     const list: ISpan[] = spans.get(performer) ?? [];
     const previous: ISpan | undefined = list.at(-1);
@@ -79,18 +79,32 @@ export function prepareRide(
     }
     let release: Reader.ISubject | undefined;
     if (carried && previous?.bars) {
-      // The hands let go where the reference of the ride last held them.
+      // Fit the incoming hands against the final steering frame only once,
+      // after replacing the spawn placement with the carried root.
       const held = grips?.get(performer)?.({ filmSecond: start, side: "left" },
         { ...previous.bars, root: owner.root });
-      release = held?.value ?? undefined;
+      if (!held) return motionFailure("motion.ride", "reference", performer,
+        "the final steering pose", "The releasing hands have no entry solve.", [row.action]);
+      if (!held.success) return { ...held, value: null };
+      release = held.value;
     }
     const queued = pending.get(performer);
     const candidates = active.get(performer) ?? [];
     while (queued?.length && queued.at(-1)!.start < start) candidates.push(queued.pop()!);
     const inherited = candidates.filter((item) => item.end >= start);
+    if (trip?.type === "ride" && trip.props.posture === "astride")
+      for (const side of ["left", "right"] as const) {
+        const target = trip.props.feet?.[side];
+        const plants = inherited.filter((c) => c.kind === "plant" && c.part === side + "Foot");
+        const support = plants[0]?.support;
+        if (!target || plants.length !== 1 || support?.kind !== "prop" ||
+            support.subject !== target.entity || support.point !== target.site)
+          return motionFailure("motion.ride", "contact", side, "one entered plant on the named peg",
+            "The rider did not transfer this foot onto the carrier.", [performer, row.action, side]);
+      }
     const first: number = contacts.length;
-    const result = prepareRideSpan({ snapshot, context, action, owner, riders, prior: inherited, contacts, goals: arms, consumed,
-      mounted: previous?.end === start ? previous.mounted : undefined, release });
+    const result = prepareRideSpan(snapshot, context, action, owner, riders, inherited, contacts, arms, consumed,
+      previous?.end === start ? previous.mounted : undefined, release);
     if (!result.success) return result;
     active.set(performer, [...inherited.filter((item) => item.end > start), ...contacts.slice(first)]);
     list.push({ start, end, at: result.value,
@@ -113,6 +127,5 @@ export function prepareRide(
       return span.at(left ? { filmSecond, side: "left" } : instant);
     });
   }
-  const unbalanced = new Map([...spans].map(([id, list]) => [id, list.map(({ start, end }) => ({ start, end }))]));
-  return { success: true, value: { roots, arms, contacts, consumed, unbalanced } };
+  return { success: true, value: { roots, arms, contacts, consumed } };
 }

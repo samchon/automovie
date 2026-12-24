@@ -1,8 +1,6 @@
 import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieSolidBody,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionRealization } from "@automovie/interface";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 

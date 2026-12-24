@@ -2,7 +2,12 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
 
-/** A defender following an attacker while protecting a point or prop site. */
+/**
+ * A defender following an attacker while protecting a point or prop site.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanCourtGuard {
   /** The already-placed attacker's subject. */
   opponent: string;

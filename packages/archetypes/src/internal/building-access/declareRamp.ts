@@ -1,36 +1,160 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
-import { RAMP_LANDING } from "./RAMP_LANDING";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeRamp.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+type Place = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+const SIDES = [
+  { side: "left", sign: 1 },
+  { side: "right", sign: -1 },
+] as const;
 
 /**
- * A thin slab whose upper face lies in the slope, a block under its upper half
- * and a landing level with the rise.
+ * A solid wedge from the floor line to the crest and a landing level with the
+ * rise, with a handrail beside each railed side.
  *
- * The slab's thickness is picture only. It starts a millimetre above the point
- * where its lower face would meet the floor, so the toe it leaves out is lower
- * than the slab is thick. The block's front edge meets the slab's lower face at
- * the middle of the incline.
+ * The wedge's lower front edge is the floor line itself, so its face runs down to
+ * the floor without a step. A rail stands on posts against the ramp's outer side,
+ * so the whole width stays clear between two rails. Its gripping top is
+ * `railHeight` above the face: the sloped bar's axis lies its radius square below
+ * that line, and a level bar goes on past either end.
  */
 export function declareRamp(
-  params: AutoMovieArchetypeRamp.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeRamp.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRamp.Affordance,
-  AutoMovieArchetypeRamp.Dimension
-> {
-  const { id = "ramp", location } = params;
-  const slope = { dimension: "slope" } as const;
-  const rise = { dimension: "rise" } as const;
-  const width = { dimension: "width" } as const;
-  const mass = { dimension: "mass" } as const;
-  const run = { dimension: "run" } as const;
-  const length = { dimension: "length" } as const;
-  const slab: number = 0.01;
-  const color: string = "#b9b4a8";
+  params: AutoMovieArchetypeRamp.IParams & Readonly<{ rail: AutoMovieArchetypeRamp.Rail }>,
+  draw: IAutoMovieModelDraw<Dimension>,
+  build: AutoMovieArchetypeRamp.IBuild,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeRamp.Affordance, Dimension> {
+  const { id = "ramp", location, rail } = params;
+  const rise = quantity<Dimension>("rise");
+  const width = quantity<Dimension>("width");
+  const run = quantity<Dimension>("run");
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("railDiameter");
+  const radius = scaled<Dimension>(0.5, diameter);
+  const color: string = build.color;
+  /** The wedge cut along the run at one of its sides. */
+  const section = (side: 1 | -1) => {
+    const x = scaled(0.5 * side, width);
+    return [
+      { x, y: 0, z: 0 },
+      { x, y: 0, z: run },
+      { x, y: rise, z: run },
+    ] as const;
+  };
+  // Up the slope, with `+Y` square out of it.
+  const facing = {
+    out: { x: 0, y: run, z: scaled(-1, rise) },
+    along: { x: 0, y: rise, z: run },
+  } as const;
+  const parts: Node<IAutoMovieModelElement>[] = [];
+  const repeats: Node<IAutoMovieModelRepeat>[] = [];
+  const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeRamp.Affordance>>[] =
+    [];
+  for (const { side, sign } of SIDES) {
+    if (rail !== "both" && rail !== side) continue;
+    const x = sum<Dimension>(
+      scaled(0.5 * sign, width),
+      scaled(0.5 * sign, diameter),
+    );
+    /** Where the sloped axis passes the upright plane at a place of the run. */
+    const over = (z: 0 | typeof run) => ({
+      part: null,
+      cast: {
+        from: {
+          part: null,
+          offset: { x, y: quantity<Dimension>("railHeight") },
+          facing,
+          reach: { y: scaled(-1, radius) },
+        },
+        toward: facing.along,
+        stop: {
+          plane: {
+            part: null,
+            offset: { z },
+            facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          },
+          behind: true as const,
+        },
+      },
+      axes: "model" as const,
+    });
+    const low = over(0);
+    const high = over(run);
+    const start = { ...low, offset: { z: -build.extension } };
+    const end = { ...high, offset: { z: build.extension } };
+    const foot = (z: IAutoMovieModelDeclaration.IBind<number, Dimension>): Place => ({
+      part: null,
+      offset: { x, z },
+    });
+    for (const [name, from, to] of [
+      ["rail-foot", start, low],
+      ["rail", low, high],
+      ["rail-top", high, end],
+      ["post-low", foot(-build.extension), start],
+      ["post-high", foot(sum<Dimension>(run, build.extension)), end],
+    ] as const)
+      parts.push({
+        id: `${name}-${side}`,
+        color: build.railColor,
+        shape: { type: "strut", radius, from, to },
+      });
+    parts.push({
+      id: `post-${side}`,
+      color: build.railColor,
+      shape: {
+        type: "strut",
+        radius,
+        from: {
+          part: null,
+          cast: {
+            from: { part: null },
+            toward: { x: 0, y: -1, z: 0 },
+            stop: { plane: { part: "landing", align: { y: "min" } } },
+          },
+        },
+        to: { part: null },
+      },
+    });
+    repeats.push({
+      parts: [`post-${side}`],
+      at: { ...low, facing },
+      course: { type: "line", along: "x", align: "min", length },
+      spacing: { most: build.posts },
+    });
+    sites.push(
+      {
+        id: `${side}Rail`,
+        kind: "bar",
+        symmetry: "round",
+        at: { part: `rail-${side}`, axes: "model", facing },
+        grip: "power",
+        aperture: diameter,
+        length: { between: [low, high] },
+      },
+      // The glide line of a hand along the sloped bar, foot to head.
+      {
+        id: `${side}Handrail`,
+        kind: "bar",
+        symmetry: "round",
+        at: { ...low, facing },
+        to: high,
+        grip: "power",
+        aperture: diameter,
+      },
+    );
+  }
   return {
     type: "model",
     id,
@@ -41,71 +165,30 @@ export function declareRamp(
       {
         id: "incline",
         color,
-        shape: {
-          type: "plate",
-          width,
-          thickness: slab,
-          from: {
-            part: null,
-            facing: {
-              out: {
-                x: 0,
-                y: run,
-                z: { operator: "*", left: -1, right: rise },
-              },
-            },
-            reach: {
-              z: {
-                operator: "+",
-                left: { operator: "/", left: slab, right: slope },
-                right: 0.001,
-              },
-            },
-          },
-          to: { part: "landing", align: { y: "max", z: "min" } },
-          lies: "below",
-        },
-      },
-      {
-        id: "support",
-        color,
-        shape: {
-          type: "box",
-          width,
-          height: {
-            operator: "-",
-            left: { operator: "*", left: 0.5, right: rise },
-            right: slab,
-          },
-          depth: { operator: "*", left: 0.5, right: run },
-        },
+        shape: { type: "loft", outer: [section(-1), section(1)] },
       },
       {
         id: "landing",
         color,
-        shape: { type: "box", width, height: rise, depth: RAMP_LANDING },
+        shape: { type: "box", width, height: rise, depth: build.landing },
       },
+      ...parts,
     ],
     connections: [
       {
         parent: { part: null, offset: { z: run } },
         child: { part: "landing", align: { y: "min", z: "min" } },
       },
-      {
-        parent: { part: "landing", align: { y: "min", z: "min" } },
-        child: { part: "support", align: { y: "min", z: "max" } },
-      },
     ],
+    repeats,
     sites: [
       {
         id: "slope",
         kind: "surface",
         at: {
           part: "incline",
-          align: { y: "max", z: "max" },
-          offset: {
-            z: { operator: "*", left: -0.5, right: length },
-          },
+          offset: { y: scaled(0.5, rise), z: scaled(0.5, run) },
+          facing: { out: facing.out, along: { x: 1, y: 0, z: 0 } },
         },
         width,
         depth: length,
@@ -125,9 +208,14 @@ export function declareRamp(
         kind: "surface",
         at: { part: "landing", align: { y: "max" } },
         width,
-        depth: RAMP_LANDING,
+        depth: build.landing,
       },
+      ...sites,
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }

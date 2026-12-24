@@ -16,8 +16,8 @@ export interface IAutoMovieIrradianceProbe {
   coefficients: number[];
 
   /**
-   * Whether the probe lies in open space: false when more than a quarter of its
-   * cube's texels see back faces, which puts it inside a solid.
+   * Whether the probe lies in open space: false when more than half of all
+   * directions meet back faces, which puts it inside a solid.
    */
   valid: boolean;
 }

@@ -41,6 +41,9 @@ describe("humanVisemeJoints", (): void => {
       },
     ],
     MOTIONS,
+    new Map([["viseme_aa", {
+      joint: "tongueBase", flexion: 0, abduction: 0, twist: 0, translation: { x: 0.006, y: -0.002, z: 0 },
+    }]]),
   );
 
   test("turns the jaw by each viseme's jaw motion", (): void => {
@@ -53,6 +56,12 @@ describe("humanVisemeJoints", (): void => {
     assert.equal(jaw.translation, undefined);
   });
 
+  test("slides the tongue's base with the viseme's jaw", (): void => {
+    assert.deepEqual(joints[1], {
+      viseme: "aa", joint: "tongueBase", flexion: 0, abduction: 0, twist: 0, translation: { x: 0.006, y: -0.002, z: 0 },
+    });
+  });
+
   test("sums each field's motions of its sign at its magnitude per helper, as the pose reader does", (): void => {
     const tip = joints.find((j) => j.viseme === "DD" && j.joint === "tongueTip")!;
     assert.ok(Math.abs(tip.flexion - 15) <= 1e-12);
@@ -60,6 +69,6 @@ describe("humanVisemeJoints", (): void => {
     const body = joints.find((j) => j.viseme === "DD" && j.joint === "tongueBody")!;
     assert.ok(Math.abs(body.flexion - 1.25) <= 1e-12);
     assert.ok(Math.abs(body.translation!.y + 0.00075) <= 1e-12);
-    assert.equal(joints.length, 3);
+    assert.equal(joints.length, 4);
   });
 });

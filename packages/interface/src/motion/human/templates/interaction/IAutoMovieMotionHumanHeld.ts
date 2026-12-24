@@ -21,6 +21,9 @@ import type { IAutoMovieMotionHumanTouchEffector } from "./IAutoMovieMotionHuman
  * Whether the hand holds the prop is the entry state's fact
  * (`IAutoMovieMotionHumanEntryState.holds`), never a judgment from how near it
  * lies.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHeld {
   /** A prop in the hand that holds it. */

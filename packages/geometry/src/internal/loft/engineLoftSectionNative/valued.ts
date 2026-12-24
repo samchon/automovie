@@ -1,13 +1,10 @@
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-  IAutoMovieViewChain,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { controls } from "./controls";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const lists = AutoMovieGeometryLoftSectionNativeOperations.lists;
 

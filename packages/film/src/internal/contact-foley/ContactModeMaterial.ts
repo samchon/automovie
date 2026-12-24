@@ -1,4 +1,4 @@
 import type { IBeamContactMode } from "./IBeamContactMode";
-import type { IThudContactMode } from "./IThudContactMode";
+import type { IGivenContactMode } from "./IGivenContactMode";
 
-export type ContactModeMaterial = IThudContactMode | IBeamContactMode;
+export type ContactModeMaterial = IGivenContactMode | IBeamContactMode;

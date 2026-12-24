@@ -10,6 +10,8 @@ import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
 import { advanceGarmentPair } from "../garment-barrier/advanceGarmentPair";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
+import { findMisplacedOverlays } from "../garment-wear/findMisplacedOverlays";
+import { listGarmentTies } from "./listGarmentTies";
 import { minimizeGarment } from "./minimizeGarment";
 import { prepareGarmentDescent } from "./prepareGarmentDescent";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
@@ -91,7 +93,7 @@ function stitch(wall: boolean, acceleration: number): { result: ReturnType<typeo
 }
 
 /** Let the strip fall from level onto an optional ledge and return its load on the hand. */
-function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; contacts: IGarmentContacts; load: number } {
+function hang(ledge: boolean, wrapped: boolean = false): { result: ReturnType<typeof minimizeGarment>; contacts: IGarmentContacts; load: number } {
   const { topology, potential } = sheet();
   const { flat, indices, masses } = topology;
   const held: ReadonlySet<number> = new Set(Array.from({ length: HELD }, (_, i) => i));
@@ -105,7 +107,7 @@ function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; con
   contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
   const result = minimizeGarment({
     potential, contacts, masses, held, weight: GRAVITY, activation: 1e-3, offset: 0.002,
-    acceleration: 0.01, steps: 900,
+    acceleration: 0.01, steps: 900, wrapped,
   });
   const gradient: Float64Array = new Float64Array(3 * flat.length);
   assert.ok(potential.evaluate(contacts.positions.slice(0, 3 * flat.length), gradient).success);
@@ -115,6 +117,16 @@ function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; con
 }
 
 describe("garmentNewton", () => {
+  it("lets a wrapped cloth settle no longer than two seconds, where it lies nearly at rest", () => {
+    const [still, settled] = [hang(true), hang(true, true)];
+    assert.ok(settled.result.settled && settled.result.closed);
+    // From half a second to two seconds in steps of 40 ms.
+    assert.ok(settled.result.steps >= 13 && settled.result.steps <= 50, `${settled.result.steps}`);
+    const [a, b] = [still, settled].map(({ contacts }) => contacts.positions);
+    const apart: number = a!.reduce((most, v, i) => Math.max(most, Math.abs(v - b![i]!)), 0);
+    assert.ok(apart < 0.003, `${apart}`);
+  });
+
   it("assembles force and restores trial positions only for the cloth", () => {
     const { topology: { flat, indices, masses }, potential } = sheet();
     const held = new Set<number>();
@@ -231,6 +243,71 @@ describe("garmentNewton", () => {
     for (let i: number = 0; i < size; i += 3)
       if (held.contacts.positions[i]! > 0.15 && held.contacts.positions[i]! < 0.25)
         assert.ok(held.contacts.positions[i + 1]! > -0.02 + 0.002);
+  });
+
+  it("rests a folded sheet at its fold's angle, with the outer faces together", () => {
+    const { topology: { flat, ...topology } } = sheet();
+    const column: number = COLUMNS / 2;
+    const middle: number = LENGTH * column / COLUMNS;
+    const edges: [number, number][] = Array.from({ length: ROWS }, (_, j) =>
+      [HELD * column + j, HELD * column + j + 1]);
+    // The same sheet cut along the fold and sewn there. The fold is stated on the
+    // near piece alone.
+    const copies: number[] = Array.from({ length: HELD }, (_, j) => HELD * column + j);
+    const far = (face: number): boolean =>
+      topology.indices.slice(3 * face, 3 * face + 3).some((v) => flat[v]!.x > middle);
+    const cut = {
+      ...topology, flat: [...flat, ...copies.map((v) => flat[v]!)],
+      particles: [...topology.particles, ...copies],
+      panels: [...flat.map(({ x }) => x > middle ? "far" : "sheet"), ...copies.map(() => "far")],
+      indices: topology.indices.map((v, i) => far(Math.floor(i / 3)) && copies.includes(v)
+        ? flat.length + copies.indexOf(v) : v),
+    };
+    /** Bending energy and reaction of the sheet with its far half turned about the fold. */
+    const bend = (rest: number, turned: number, sewn = false): { bending: number; pull: number } => {
+      const prepared = prepareGarmentFabric(
+        { ...(sewn ? cut : { ...topology, flat }), folds: [{ id: "roll", degrees: rest, edges }] },
+        { panels: ["sheet", "far"].map((id) => ({ id, grain: { x: 1, y: 0 }, edges: [] })) }, fabric,
+      );
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      const angle: number = turned * Math.PI / 180;
+      // Counterclockwise faces face +Z, so a wing that rises turns toward its outer side.
+      const xyz: Float64Array = Float64Array.from(flat.flatMap(({ x, y }) => x <= middle ? [x, y, 0]
+        : [middle + Math.cos(angle) * (x - middle), y, Math.sin(angle) * (x - middle)]));
+      const gradient: Float64Array = new Float64Array(xyz.length);
+      const energy = prepared.value.potential().evaluate(xyz, gradient);
+      assert.ok(energy.success, JSON.stringify(energy));
+      return { bending: energy.value.bending, pull: Math.max(...gradient.map(Math.abs)) };
+    };
+    const flatness: number = bend(0, 60).bending;
+    assert.ok(flatness > 0);
+    for (const angle of [60, -60]) {
+      for (const sewn of [false, true]) {
+        const resting = bend(angle, angle, sewn);
+        assert.ok(resting.bending < 1e-20 * flatness && resting.pull < 1e-9, JSON.stringify({ sewn, resting }));
+      }
+      // The energy is quadratic in the angle away from rest.
+      assert.ok(nclose(bend(angle, 0).bending, flatness, 1e-9 * flatness));
+      assert.ok(nclose(bend(angle, -angle).bending, 4 * flatness, 1e-9 * flatness));
+    }
+  });
+
+  it("names the one-cell strips that would bend across their width under their own weight", () => {
+    const strip = (width: number): number => {
+      const flat: IAutoMovieVector2[] = Array.from({ length: 10 }, (_, i) => ({ x: 0.05 * Math.floor(i / 2), y: width * (i % 2) }));
+      const indices: number[] = Array.from({ length: 4 }, (_, i) => [2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3]).flat();
+      const prepared = prepareGarmentFabric({ flat, indices, masses: flat.map(() => 1), panels: flat.map(() => "sheet"),
+        particles: flat.map((_, i) => i), seams: [], rims: [] }, { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] }, fabric);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      // Every face along the strip still bears its bending on its hinges.
+      const bent: Float64Array = Float64Array.from(flat.flatMap(({ x, y }) => [x, y, x * x]));
+      const energy = prepared.value.potential().energy(bent);
+      assert.ok(energy.success && energy.value.bending > 0);
+      return prepared.value.unresolvedFaces.length;
+    };
+    const length: number = Math.cbrt(fabric.bending / (fabric.density * GRAVITY));
+    assert.equal(strip(0.9 * length), 0);
+    assert.equal(strip(1.1 * length), 8);
   });
 
   it("holds an overstretched sheet harder until it slackens again", () => {
@@ -354,6 +431,38 @@ describe("garmentNewton", () => {
     // Nothing that a barrier would refuse to start from.
     assert.ok(contacts.collect().every(({ edges, vertices, offset }) =>
       advanceGarmentPair(edges, vertices, contacts.positions, new Float64Array(27), offset, 1) === 1));
+  });
+
+  it("holds a sewn-on piece one thickness off the face below, on the side it starts", () => {
+    const corners: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.1 }];
+    const flat: IAutoMovieVector2[] = [...corners, ...corners];
+    const topology: IAutoMovieGarmentTopology = {
+      flat, indices: [0, 1, 2, 3, 4, 5], masses: flat.map(() => fabric.density * 0.005 / 3),
+      panels: flat.map(() => "sheet"), particles: flat.map((_, i) => i), seams: [], rims: [],
+      overlays: [{ id: "patch", side: "outer", above: [3, 4, 5], below: [0, 1, 2] }],
+    };
+    const closures = [{ id: "low", left: 0, right: 3 }, { id: "high", left: 1, right: 5 }];
+    assert.deepEqual(listGarmentTies({ ...topology, closures }, ["high"]), [[3, 0], [4, 1], [5, 2], [1, 5]]);
+    for (const height of [0.01, -0.01]) {
+      const start: number[] = flat.flatMap(({ x, y }, i) => [x, y, i < 3 ? 0 : height]);
+      assert.equal(findMisplacedOverlays(topology, start).length, height > 0 ? 0 : 1);
+      const prepared = Fabric.prepare(topology, { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] }, fabric);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      const contacts = prepareGarmentContacts({
+        count: 6, held: new Set(), indices: topology.indices, thickness: fabric.thickness, activation: 1e-3, obstacles: [],
+        rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
+      });
+      contacts.positions.set(start);
+      const result = minimizeGarment({
+        potential: prepared.value.potential(), contacts, masses: topology.masses, held: new Set(), weight: 0,
+        activation: 1e-3, offset: 0.002, acceleration: 0.01, steps: 900, ties: listGarmentTies(topology),
+      });
+      assert.ok(result.settled, JSON.stringify(result));
+      for (let i: number = 0; i < 3; ++i) {
+        const gap: number = Math.sign(height) * (contacts.positions[3 * (i + 3) + 2]! - contacts.positions[3 * i + 2]!);
+        assert.ok(gap > fabric.thickness && gap < fabric.thickness + 1e-3, `${gap}`);
+      }
+    }
   });
 
   it("joins stitched corners exactly, and reports a seam that a wall keeps open", () => {

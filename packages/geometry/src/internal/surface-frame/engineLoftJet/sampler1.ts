@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISurfaceJet1 } from "./ISurfaceJet1";
 import { prepareSampler1 } from "./prepareSampler1";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Prepare a first-order station-scoped jet reader `(p, s, t)` for a

@@ -11,10 +11,10 @@ export namespace AutoMovieArchetypeBowl {
    * The upward `rim` is the opening height. The `inside` rectangle lies on the
    * round floor, and the two-hand `body` grips from underneath.
    *
-   * @param params Optional scene ID and a complete bowl catalogue model. The
-   *   default ID is `vessel`.
-   * @param seed Numeric seed for an omitted model. Omit it for `ikea365`, 0.16
-   *   metres across and 0.07 metres high, with a provisional packed mass.
+   * @param params Optional scene ID, a complete bowl catalogue model or a
+   *   specimen's own sizes, and build. The default ID is `bowl`.
+   * @param seed Numeric seed for an omitted model. Without it an omitted model
+   *   is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -39,12 +39,12 @@ export namespace AutoMovieArchetypeBowl {
   /** Upward `rim` and supported `inside`, plus a two-hand underside `body` grip. */
   export type Affordance = "body" | "inside" | "rim";
 
-  /** Optional scene ID and a complete recorded bowl model. */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeVessel.IParams,
-    "location" | "id"
+  /** Optional scene ID, a recorded bowl model or a specimen's sizes, and build. */
+  export interface IParams extends Omit<
+    AutoMovieArchetypeVessel.IKindParams<"bowl">,
+    "kind" | "model" | "lid"
   > {
-    /** Selects one IKEA or Thomas bowl. Omit the model and seed for `ikea365`. */
+    /** Selects one IKEA or Thomas bowl. A published bowl needs it without a seed. */
     model?: Model;
   }
 }

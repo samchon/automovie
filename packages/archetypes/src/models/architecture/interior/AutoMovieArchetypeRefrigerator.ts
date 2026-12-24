@@ -1,14 +1,16 @@
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { REFRIGERATOR_BUILD } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_BUILD";
 import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */
 export namespace AutoMovieArchetypeRefrigerator {
   /**
    * A wall-backed fridge-freezer with right-hinged doors, attached handles and
-   * four shelf landing surfaces.
+   * the build's shelves as landing surfaces, four where none are stated.
    *
-   * The cabinet is hollow with four shelves; each door carries its handle. The
+   * Fridge and freezer are open rooms behind their doors, with a divider between
+   * them; each door carries its handle on two mounts. The
    * fixture is centred on X, with its back at Z = 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
@@ -28,18 +30,21 @@ export namespace AutoMovieArchetypeRefrigerator {
 
   /**
    * The affordance ids. The fridge-freezer faces `+Z` with its back at `Z = 0`,
-   * the freezer in the lower 87/302 of its height and the fridge above:
+   * the freezer's room the build's share of the height inside, 87/302 where none
+   * is stated, and the fridge's above it:
    *
    * - `fridgeDoor`, `freezerDoor`: each door's hinge on its `+X` edge in the
    *   door's front plane, halfway up the door, its `+Y` the vertical axis and
-   *   its `+X` along the leaf toward `-X`. Each opens up to 90 degrees toward
-   *   `+Z` and carries its leaf and handle bar.
+   *   its `+X` along the leaf toward `-X`. Each opens toward `+Z` by the build's
+   *   `swing`, 90 degrees where none is stated, and carries its leaf and handle
+   *   bar.
    * - `fridgeHandle`, `freezerHandle`: each door's handle bar near its free `-X`
-   *   edge, standing 4 cm out from the door, a handle one hand pulls in a power
+   *   edge, standing out from the door, a handle one hand pulls in a power
    *   grip; any turn about it is the same grasp. The fridge's sits at
-   *   `pullHeight`, the freezer's at the freezer door's top. Each frame has
+   *   `pullHeight`, the freezer's bar ends at the freezer door's top. Each frame
+   *   is at the bar's middle and has
    *   `+X` up the bar and `+Y` along `+Z`, and rides its door.
-   * - `shelf1` to `shelf4`: the fridge's glass shelves from the bottom up, at
+   * - `shelf1`, `shelf2` and on: the fridge's glass shelves from the bottom up, at
    *   even steps inside it, each an unrotated stack-top with `+Y` up whose
    *   footprint is the inside width by the shelf's depth, where food is set.
    */
@@ -58,5 +63,68 @@ export namespace AutoMovieArchetypeRefrigerator {
     readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /**
+     * Whether the sizes are the published ones or a specimen's of the author's
+     * own, who then states every one; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a fridge-freezer is made to, metres unless stated. */
+  export interface IBuild {
+    /** The freezer's share of the height inside, beside the fridge's. */
+    freezer: number;
+
+    /** How many shelves the fridge has. */
+    shelves: number;
+
+    /** Degrees each door opens. */
+    swing: number;
+
+    /** The thickness of the walls and of the divider. */
+    wall: number;
+
+    /** The thickness of a door. */
+    door: number;
+
+    /** The thickness of a glass shelf. */
+    glass: number;
+
+    /** A shelf's density against the insulated walls'. */
+    glassDensity: number;
+
+    /** The bar on each door. */
+    handle: IHandle;
+
+    /** Colour of the cabinet and its doors, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the handles and their mounts, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the shelves, as `#rrggbb`. */
+    shelfColor: string;
+  }
+
+  /** A door's bar, metres. */
+  export interface IHandle {
+    /** Its radius. */
+    radius: number;
+
+    /** Its length. */
+    length: number;
+
+    /** How far its front stands out from the door. */
+    reach: number;
+
+    /** The radius of the two mounts that hold it. */
+    mount: number;
+  }
+
+  /** The build a fridge-freezer takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = REFRIGERATOR_BUILD;
 }

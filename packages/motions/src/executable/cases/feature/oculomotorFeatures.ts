@@ -2,7 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanOculomotor as Eyes } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanOculomotor";
-import { actingCase, actingEvent, actingRests, actingShows } from "./actingCase";
+import { actingCase, actingEvent, actingRests, actingShows, actingSpares } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -39,7 +39,7 @@ export function oculomotorFeatures(): readonly IMotionFeatureCase[] {
       actingShows("eyeBlinkLeft", "blink1Shut", 0.9),
       actingShows("cheekSquintLeft", "blink1Shut", 0.4),
       { type: "show", channel: "eyeBlinkRight", maximum: 0.2, during: { type: "at", instants: [actingEvent("blink1Shut")] } },
-      actingRests("cheekSquintRight", "blink1Shut"),
+      actingSpares("cheekSquintRight", "blink1Shut"),
     ]),
     saccadeCase("eye-only", Eyes.saccade({ mode: "eyeOnly", target: TARGET, hold: 1, back: 0.4 }), [
       ...aimedAt("back"),

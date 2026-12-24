@@ -1,0 +1,29 @@
+import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { validateSkinInfluences } from "./validateSkinInfluences";
+
+/** Whether one vertex whose first weights are these is admitted. */
+function admits(weights: readonly number[], slots: number): boolean {
+  let faults: number = 0;
+  const sink = { push: (): void => void ++faults, range: (): void => undefined };
+  const row: number[] = Array.from({ length: slots }, (_: unknown, slot: number): number => weights[slot] ?? 0);
+  validateSkinInfluences({ boneIndices: row.map((): number => 0), weights: row }, 1, 1, "$", sink as unknown as IAutoMovieViolationAppendRangeSink, slots);
+  return faults === 0;
+}
+
+describe("validateSkinInfluences", () => {
+  it("allows each stored weight the rounding of its storage and an empty slot none", () => {
+    assert.ok(admits([1 - 1.9e-7], 4));
+    assert.ok(!admits([1 - 2.1e-7], 4));
+    assert.ok(admits([0.5, 0.5 - 3.9e-7], 4));
+    assert.ok(!admits([0.5, 0.5 - 4.1e-7], 8));
+    assert.ok(admits([0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125 - 1.5e-6], 8));
+  });
+
+  it("admits equal shares stored in single precision", () => {
+    for (let count: number = 1; count <= 8; ++count)
+      assert.ok(admits(Array.from({ length: count }, (): number => Math.fround(1 / count)), 8), `${count}`);
+  });
+});

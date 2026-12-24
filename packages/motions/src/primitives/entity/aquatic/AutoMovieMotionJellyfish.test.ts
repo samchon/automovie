@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionJellyfish } from "./AutoMovieMotionJellyfish";
+import { AutoMovieMotionJet } from "./AutoMovieMotionJet";
 import { AutoMovieMotionSquid } from "./AutoMovieMotionSquid";
 import { playMovement } from "../../../internal/test/motions/entity/playMovement";
 
@@ -29,6 +30,7 @@ const pulse = {
  */
 for (const [name, movement] of [
   ["jellyfish", AutoMovieMotionJellyfish.pulse(pulse)],
+  ["scallop", AutoMovieMotionJet.swim(pulse)],
   ["squid", AutoMovieMotionSquid.jet(pulse)],
 ] as const)
   test(`a ${name}'s pulses drive it along the course and name their phases`, (): void => {
@@ -46,4 +48,32 @@ for (const [name, movement] of [
     );
     assert.ok(travelled.z > 0.01, `it travels ${travelled.z} m ahead`);
     assert.ok(Math.abs(travelled.x) <= 1e-9 && Math.abs(travelled.y) <= 1e-9);
+  });
+
+/** A wider bell drives further, another course goes its own way, and a turned jet comes back. */
+for (const [name, swim] of [
+  ["jellyfish", AutoMovieMotionJellyfish.pulse],
+  ["scallop", AutoMovieMotionJet.swim],
+  ["squid", AutoMovieMotionSquid.jet],
+] as const)
+  test(`a ${name} goes by the size of its bell and turns back when told`, (): void => {
+    const way = (more: Partial<Parameters<typeof swim>[0]>): ((time: number) => number) => {
+      const moved = playMovement(swim({ ...pulse, direction: { x: 0.6, y: 0.8, z: 0 }, ...more }));
+      if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+      const body = moved.value.bodies[0]!;
+      return (time) => {
+        const { x, y, z } = AutoMovieGeometryVector3.subtract(body.pose(time).root.position, body.pose(0).root.position);
+        const along: number = 0.6 * x + 0.8 * y;
+        assert.ok(Math.hypot(x - 0.6 * along, y - 0.8 * along, z) <= 1e-9, "it leaves its course");
+        return along;
+      };
+    };
+    const small = way({});
+    const large = way({ radius: 0.18 });
+    assert.ok(small(3) > 0.01 && large(3) > small(3) * 1.1, `${small(3)} and ${large(3)} m`);
+    // Each settled pulse carries it as far as the last.
+    assert.ok(Math.abs(small(3) - 3 * small(1)) <= 1e-6);
+    const back = way({ count: 6, reverseAt: 2 });
+    assert.ok(back(6) < back(2), `${back(2)}, then ${back(6)} m`);
+    assert.equal(playMovement(swim({ ...pulse, contraction: 0.7, refill: 0.6 })).success, false);
   });

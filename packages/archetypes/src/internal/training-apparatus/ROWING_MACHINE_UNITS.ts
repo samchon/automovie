@@ -31,4 +31,7 @@ export const ROWING_MACHINE_UNITS: Readonly<
   seatTravel: "m",
   handleTravel: "m",
   mass: "kg",
+  chain: "m",
+  fanDiameter: "m",
+  fanThickness: "m",
 };

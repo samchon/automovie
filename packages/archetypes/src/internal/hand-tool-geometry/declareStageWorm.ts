@@ -5,13 +5,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
-import { FIELD_IMPLEMENTS_WORM } from "./FIELD_IMPLEMENTS_WORM";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
+import { declareWormBranch } from "./declareWormBranch";
 
 /**
- * An iron worm on an ash staff. The coil and the socket together carry the iron's
- * measured weight, shared by volume, and the staff the rest of the total.
+ * An iron worm on an ash staff: two pointed branches wound round an open middle
+ * below a conical socket. The iron carries its measured weight, shared by
+ * volume, and the staff the rest of the total.
  */
 export function declareStageWorm(
   params: AutoMovieArchetypeStageWorm.IParams,
@@ -20,39 +24,51 @@ export function declareStageWorm(
   AutoMovieArchetypeStageWorm.Affordance,
   LongImplementDrawDimension
 > {
-  const length = { dimension: "length" } as const;
-  const mass = { dimension: "mass" } as const;
-  const { iron, socket, socketDiameter, circle, wormMass } =
-    FIELD_IMPLEMENTS_WORM;
+  const ironLength = quantity<LongImplementDrawDimension>("ironLength");
+  const socketLength = quantity<LongImplementDrawDimension>("socketLength");
   const staff: IStageImplementRod = {
     id: "staff",
     color: "#c8a874",
-    radius: { operator: "*", left: 0.5, right: { dimension: "shaftDiameter" } },
-    height: { operator: "-", left: length, right: iron },
+    radius: scaled(0.5, quantity("shaftDiameter")),
+    height: difference(quantity("length"), ironLength),
   };
-  return declareStageFieldImplement({
+  const branches = [
+    declareWormBranch("branchLeft", 0),
+    declareWormBranch("branchRight", 180),
+  ];
+  const iron = branches.flatMap(({ parts }) => parts);
+  const implement = declareStageFieldImplement({
     id: params.id,
     location: params.location,
     name: "worm",
     draw,
+    foot: difference(ironLength, socketLength),
     rods: [
-      {
-        id: "coil",
-        color: "#4a4d52",
-        radius: circle / 2,
-        height: iron - socket,
-      },
       {
         id: "socket",
         color: "#4a4d52",
-        radius: socketDiameter / 2,
-        height: socket,
+        radius: scaled(0.5, quantity("neckDiameter")),
+        top: scaled(0.5, quantity("socketDiameter")),
+        height: socketLength,
       },
       staff,
     ],
     held: staff,
     face: "along",
-    mass,
-    shares: [{ parts: ["coil", "socket"], mass: wormMass }],
+    mass: { dimension: "mass" },
+    shares: [
+      {
+        parts: ["socket", ...iron.map(({ id }) => id)],
+        mass: quantity("ironMass"),
+      },
+    ],
   });
+  return {
+    ...implement,
+    parts: [...iron, ...implement.parts],
+    connections: [
+      ...branches.map(({ connection }) => connection),
+      ...(implement.connections ?? []),
+    ],
+  };
 }

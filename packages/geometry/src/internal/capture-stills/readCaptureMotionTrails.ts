@@ -6,27 +6,19 @@ import type {
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
-import { MAXIMUM_TRAIL_PATHS } from "./MAXIMUM_TRAIL_PATHS";
-import { MAXIMUM_TRAIL_SEGMENTS } from "./MAXIMUM_TRAIL_SEGMENTS";
-import { MAXIMUM_TRAIL_TIMES } from "./MAXIMUM_TRAIL_TIMES";
-import { isTrailMotionSample } from "./isTrailMotionSample";
-import { isTrailRoute } from "./isTrailRoute";
+import { isTrailChannels } from "./isTrailChannels";
+import { isTrailSample } from "./isTrailSample";
 
 /**
- * Admit only complete source-backed numeric traces from a stored still row:
- * at most 1,201 sample times across 64 selected paths.
+ * Admit only complete clocked numeric traces from a stored still row, of any
+ * number of paths, sample times and channels. A row stored before trails had
+ * channels has none of them and is refused.
  */
 export function readCaptureMotionTrails(
   value: unknown,
   readTime: (value: unknown) => IAutoMovieInspectionDiagnostics.ITime | null,
 ): readonly IAutoMovieInspectionTrail[] | null {
-  if (
-    !Array.isArray(value) ||
-    value.length === 0 ||
-    value.length > MAXIMUM_TRAIL_SEGMENTS
-  )
-    return null;
-  const pathCounts: Map<string, number> = new Map();
+  if (!Array.isArray(value) || value.length === 0) return null;
   return readCaptureValues(value, function readTrail(
     item: unknown,
   ): IAutoMovieInspectionTrail | null {
@@ -37,7 +29,6 @@ export function readCaptureMotionTrails(
       typeof trail.stationary !== "boolean" ||
       !Array.isArray(trail.times) ||
       trail.times.length === 0 ||
-      trail.times.length > MAXIMUM_TRAIL_TIMES ||
       !Array.isArray(trail.positions) ||
       trail.positions.length !== trail.times.length * 3 ||
       !trail.positions.every(
@@ -45,28 +36,17 @@ export function readCaptureMotionTrails(
       )
     )
       return null;
-    const count: number =
-      (pathCounts.get(trail.path) ?? 0) + trail.times.length;
-    if (count > MAXIMUM_TRAIL_TIMES) return null;
-    pathCounts.set(trail.path, count);
-    if (pathCounts.size > MAXIMUM_TRAIL_PATHS) return null;
-
-    const motion: ICaptureRecordFields | null = readCaptureRecordFields(
-      trail.motion,
-    );
+    const times: readonly unknown[] = trail.times;
     if (
-      motion === null ||
-      !Array.isArray(motion.samples) ||
-      motion.samples.length !== trail.times.length ||
-      (motion.route !== undefined && !isTrailRoute(motion.route))
+      !Array.isArray(trail.samples) ||
+      trail.samples.length !== times.length ||
+      !isTrailChannels(trail.channels, times)
     )
       return null;
-    const times: readonly unknown[] = trail.times;
-    const routed: boolean = motion.route !== undefined;
     let previous: number = 0;
     const samples: readonly IAutoMovieInspectionTrail.ISample[] | null =
       readCaptureValues(
-        motion.samples,
+        trail.samples,
         function readSample(
           value: unknown,
           index: number,
@@ -78,7 +58,7 @@ export function readCaptureMotionTrails(
             typeof time !== "number" ||
             time < previous ||
             fields === null ||
-            !isTrailMotionSample(fields, routed)
+            !isTrailSample(fields)
           )
             return null;
           const clock: IAutoMovieInspectionDiagnostics.ITime | null =
@@ -93,8 +73,6 @@ export function readCaptureMotionTrails(
     if (samples === null) return null;
     const admitted: IAutoMovieInspectionTrail =
       item as IAutoMovieInspectionTrail;
-    return samples === motion.samples
-      ? admitted
-      : { ...admitted, motion: { ...admitted.motion, samples } };
+    return samples === trail.samples ? admitted : { ...admitted, samples };
   });
 }

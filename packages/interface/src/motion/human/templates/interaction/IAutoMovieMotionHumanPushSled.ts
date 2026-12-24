@@ -34,6 +34,9 @@ import type { IAutoMovieMotionHumanWalkFacing } from "../locomotion/IAutoMovieMo
  *
  * First pass: the load slides with the grip and is not dragged by a friction;
  * the push's force and the slowing it brings to the walk are not modelled.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPushSled {
   /** Parameters. */

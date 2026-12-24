@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 
-/** Opt-in planar clearance while preparing one person's journey. */
+/**
+ * Opt-in planar clearance while preparing one person's journey.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanTravelAvoidance {
   /** Previously placed performers to pass; all such performers with `all`. */
   subjects?: readonly string[] | "all";

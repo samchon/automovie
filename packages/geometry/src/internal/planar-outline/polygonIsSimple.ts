@@ -1,9 +1,9 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { segmentsTouch } from "./segmentsTouch";
 
 export function polygonIsSimple(
-  polygon: readonly IAutoMoviePlanarPoint[],
+  polygon: readonly IAutoMovieVector2[],
 ): boolean {
   const count: number = polygon.length;
   for (let left: number = 0; left < count; ++left)

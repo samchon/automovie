@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { COIN_BUILD } from "../../../internal/coin/COIN_BUILD";
 import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
 import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
 
@@ -33,10 +34,43 @@ export namespace AutoMovieArchetypeCoin {
   /** Diameter and thickness in metres and the mass in kilograms. */
   export type Dimension = "diameter" | "thickness" | "mass";
 
-  /** Source location, optional scene ID and every dimension. */
+  /** How a coin is struck, in shares of its diameter and thickness. */
+  export interface IBuild {
+    /** Width of the flat faces inside the rim, of the diameter. */
+    face: number;
+
+    /** How far the rim stands over each face, of the thickness. */
+    relief: number;
+
+    /** The bevel round both edges. */
+    edge: IEdge;
+
+    /** Colour of the rim, as `#rrggbb`. */
+    rimColor: string;
+
+    /** Colour of the faces, as `#rrggbb`. */
+    faceColor: string;
+  }
+
+  /** The bevel of a rim. */
+  export interface IEdge {
+    /** How far it draws the diameter in. */
+    inset: number;
+
+    /** Its height, of the thickness. */
+    height: number;
+  }
+
+  /** The build of a coin whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = COIN_BUILD;
+
+  /** Source location, optional scene ID, every dimension and the build. */
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** How the coin is struck, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
   /** Units of every dimension. */
@@ -49,9 +83,24 @@ export namespace AutoMovieArchetypeCoin {
   > = {};
 
   /** One authored coin in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  export const REFERENCE = {
     diameter: 0.024,
     thickness: 0.002,
     mass: 0.0057,
-  };
+  } as const satisfies Readonly<Record<Dimension, number>>;
+
+  /**
+   * Issued coins by the sizes their issuers state: the quarter dollar of the
+   * United States Mint
+   * (https://www.usmint.gov/learn/coins-and-medals/circulating-coins/quarter)
+   * and the one and two euro coins of the European Central Bank
+   * (https://www.ecb.europa.eu/euro/coins/common).
+   */
+  export const STANDARDS = {
+    quarterDollar: { diameter: 0.02426, thickness: 0.00175, mass: 0.00567 },
+    oneEuro: { diameter: 0.02325, thickness: 0.00233, mass: 0.0075 },
+    twoEuro: { diameter: 0.02575, thickness: 0.0022, mass: 0.0085 },
+  } as const satisfies Readonly<
+    Record<string, Readonly<Record<Dimension, number>>>
+  >;
 }

@@ -47,14 +47,7 @@ export function createRecoverySceneInput(
       maxDescriptorPairs: 100000,
       maxTracks: 100,
       maxObservations: 300,
-      maxLinearEntries: 25000,
       maxViews: 5,
-      maxCameraAttempts: 20,
-      maxTotalResectionTrials: 2048,
-      maxTriangulations: 1024,
-      maxJointFits: 32,
-      maxLinearWork: 10000000000,
-      maxResidentLinearEntries: 250000,
     },
   };
 }

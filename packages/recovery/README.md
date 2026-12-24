@@ -21,7 +21,66 @@ node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 
 The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount.
 
-Allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHairWorker-v1.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. Check the overlay before accepting a color.
+Allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` or `PhotoDetector.segment` call owns a `PhotoSegmentWorker.js` worker until completion or cancellation. Deploy a fresh output directory to omit files of earlier releases. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. Check the overlay before accepting a color.
+
+#### Run other detectors
+
+A detection lists every person, face or other subject in `instances`, each with named points, a score and an optional foreground. `person` and `face` repeat the best one of each. Pass several regions to `AutoMovieRecoveryPhotoSession.read` to read several faces.
+
+The detectors are a document. `PHOTO_MODEL_SET` is the packaged one: BlazePose Full as `person` and Face Mesh as `face`. Copy it to change a model, or describe one for an animal:
+
+```json
+{
+  "detectors": [{
+    "id": "horse",
+    "engine": "engines/horse.js",
+    "reads": "photo",
+    "graphs": { "pose": {
+      "folder": "horse/1",
+      "source": "https://example.org/horse/{name}",
+      "files": [{ "name": "horse.onnx", "bytes": 1234, "sha256": "<64 hexadecimal digits>" }]
+    } },
+    "points": { "withers": 4, "croup": 7 }
+  }],
+  "notice": "Source and licence of the model."
+}
+```
+
+`engine` names `blazepose`, `face-mesh` or a module you place below the model directory. Its default export is an `IPhotoEngine`, which receives the verified files by role and answers with points and masks. Install the files with `install.cjs public --models set.json`, and add `--idle 120` when a server pauses longer than 30 seconds. Pass the document as the fourth argument of the session:
+
+```ts
+import { AutoMovieRecoveryPhotoSession, readPhotoModelSet } from "@automovie/recovery/photo";
+
+const set = readPhotoModelSet(await (await fetch("/models/photo/set.json")).json());
+const session = new AutoMovieRecoveryPhotoSession("/models/photo", { pixels: 4_000_000 }, ["webgl", "cpu"], set);
+```
+
+The second argument states what your device can hold. Without it a file of any length is read, and each detector gets the pixels its document states. The third lists backends in order of preference. When one fails, the session stays with the next.
+
+#### Segment a photo with another model
+
+`PhotoDetector.segment` gives each pixel of a photo a class. The packaged set has the segmenter `hair`, which `PhotoDetector.hair` uses. Add your own under `segmenters`:
+
+```json
+{
+  "detectors": [],
+  "segmenters": [{
+    "id": "coat",
+    "engine": "tflite-segmenter",
+    "classes": ["background", "coat", "mane"],
+    "graphs": { "model": {
+      "folder": "coat/1",
+      "source": "https://example.org/coat/{name}",
+      "files": [{ "name": "coat.tflite", "bytes": 1234, "sha256": "<64 hexadecimal digits>" }]
+    } },
+    "options": { "black": -1, "white": 1 }
+  }]
+}
+```
+
+`tflite-segmenter` runs a TensorFlow Lite file with float32 or float16 weights that takes one image and answers with one value per class. The photo keeps its proportions at any size. `black` and `white` are the input values of the darkest and the brightest byte, 0 and 1 unless you state others. Set `probabilities` to `true` when the file already ends in a softmax or sigmoid. The error names any operator that is missing. For another format, name a module below the model directory as with detectors, and let it answer with one mask per class. A set without `segmenters` keeps the packaged one.
+
+#### Supply the coefficient files
 
 The installer includes the synthetic face projection model with its decoder. Custom `PhotoModelLoader` implementations must handle `face-v2.json.gz`. Its training target spans the full lower vermilion, so a renamed `face-v1.json.gz` cannot replace it. Serve both `face-v2.json.gz` and `body-v1.json.gz` as the exact gzip bytes from the installer. Each SDK version pins its own body preview, independent of subsequent training runs.
 
@@ -29,7 +88,7 @@ The facial correction estimates projection loss on synthetic meshes. It cannot e
 
 ### Confirm the observations
 
-Photograph the same upright subject from the front and side with a level camera. Return the marks you confirm on each view. Coordinates are pixel centres after image orientation, with the origin at the top left. The callback can open an editor or use previously reviewed marks.
+Photograph the same upright person from the front and side with a level camera. [Other angles](#measure-any-subject-from-any-angle) work too. Return the marks you confirm on each view. Coordinates are pixel centres after image orientation, with the origin at the top left. The callback can open an editor or use previously reviewed marks.
 
 ```ts
 import { recover, type IPhotoRequest } from "@automovie/recovery/photo";
@@ -55,17 +114,112 @@ async function measurePerson(
 
 Pass `{ head: existingHuman.head }` as the baseline. For each view, return `{ levels: { stature: crownY, floor: floorY }, spans: {} }` and add visible spans such as `chestBreadth: { y, left, right }` on the front or `chestDepth: { y, left, right }` on the side. Omit occluded sites. Supply stature in millimetres or give a view a known reference using `length` in millimetres and `pixels`. Without scale, the report keeps ratios to height and the corresponding metric fields stay absent.
 
-Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the neutral front face. The crop uses whole pixels of the oriented image. Without scale, the fit preserves baseline face width. Perspective, expression and clothing can distort the apparent dimensions. Inspect `face` and `measurement.fields` in memory. The report includes image marks. Keep photos, marks and the report out of saved records.
+Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the neutral front face. The crop uses whole pixels of the oriented image. Without scale, the fit preserves baseline face width. Add `limits: AutoMovieHumanParameters.limits("head")` from `@automovie/human` to keep the baseline for values that a head cannot have. For another face detector, add `sites` with its point numbers by name, as in `MEDIAPIPE_FACE_SITES`. Perspective, expression and clothing can distort the apparent dimensions. Inspect `face` and `measurement.fields` in memory. The report includes image marks. Keep photos, marks and the report out of saved records.
 
 For an existing detector or a non-browser host, pass an `IPhotoReader` in `reader`. Its `read` method receives the blob, optional face crop and abort signal. The caller owns that reader and its resources. With confirmed marks alone, call `measureMarks(views, stature)` to skip detection and asset installation.
 
 To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. The saved parameters include accepted portrait values but omit the list of estimated fields. Review `face` before saving.
 
-For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected and corrected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatched document returns `null`. To carry evidence through an edit, call `portraitEvidence(edited.author, document, value.author)`. Only unchanged fields retain their sources. Editing the width used as an assumed scale invalidates all dependent estimates.
+For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected and corrected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatched document returns `null`. To carry evidence through an edit, call `portraitEvidence(edited.author, document, value.author)`. Only unchanged fields retain their sources. Editing the width used as an assumed scale drops every value read at that scale. `recordFit` does the same for the parameters of any other subject.
 
 To estimate missing fields from survey data, pass a proposal with `baseline`, `measurement` and `prior` to `resolve`. Use the recovered `parameters.head` in that baseline to retain the portrait fit. Passing the original head discards the fit.
 
 Keep `value.author.identity` as the editable record. Save `value.estimate.identity` separately when a survey estimate exists. Call `AutoMovieHumanParameters.replay(authorIdentity, estimateIdentity)` to check the measurements and regenerate predictions. An edit to a survey measurement invalidates the old evidence. Saving the resolved `value.parameters` as the editable record would turn predicted measurements into author inputs.
+
+### Measure any subject from any angle
+
+`measureSubject` reads a car, a horse or a table the same way. Declare its landmarks and sections once:
+
+```ts
+import { HUMAN_PHOTO_SUBJECT, measureSubject, turnPhotoView } from "@automovie/recovery/photo";
+import type { IAutoMovieRecoveryPhotoSubject } from "@automovie/interface";
+
+// The car drives along X, and Y points up.
+const car: IAutoMovieRecoveryPhotoSubject<"height" | "wheelbase" | "width" | "length"> = {
+  views: HUMAN_PHOTO_SUBJECT.views,
+  up: [0, 1, 0],
+  base: "ground",
+  distances: [
+    { field: "height", from: "ground", to: "roof", direction: [0, 1, 0] },
+    { field: "wheelbase", from: "rear hub", to: "front hub", direction: [1, 0, 0] },
+  ],
+  sections: [{
+    name: "body",
+    outline: 1,
+    measures: [
+      { field: "width", direction: [0, 0, 1] },
+      { field: "length", direction: [1, 0, 0] },
+    ],
+  }],
+  scales: ["wheelbase", "height"],
+  height: "height",
+};
+const quarter = turnPhotoView(car.views.front!, { yaw: 35 });
+```
+
+- Give each photo a `type`: the name of a declared view, or a rotation such as `quarter`. A rotation found by `AutoMovieRecoveryPhotoCalibration.locate` fits too.
+- Mark landmarks in `levels` by row, or in `points` by column and row. The wheelbase above needs points.
+- Mark the outline of an oblique photo under the name of its section, such as `body`. It mixes width and length. Two photos at different angles separate them, and `outline` states the shape: 1 for a rectangle, 2 for an ellipse. The report says `undetermined` until enough angles exist.
+- Read `amplification` before you trust an oblique result. It tells how strongly an error of the marks grows. Photos one degree apart give about 70, photos at a right angle about 1.
+- Pass known lengths as the third argument, such as `{ wheelbase: 2700 }`. The measures in `scales` carry the scale to photos that do not show it.
+
+`compareSubject` projects edited measures or a mesh into the same photos. `listPhotoSites` lists what an editor can offer for one angle. People use `HUMAN_PHOTO_SUBJECT` through `measureMarks`, `compareMarks` and `recover`, with the views `front`, `side` and `back` or any rotation.
+
+### Measure a part from a detector's points
+
+`measurePart` measures any rigid part that a detector marks with points, such as a horse's skull or a car's front. The face in `HUMAN_PHOTO_FACE` is one such part. Give each point a name, the places of at least four of them on the part, and the lengths to read:
+
+```ts
+import { measurePart, type IPhotoPart } from "@automovie/recovery/photo";
+
+const lamp: IPhotoPart = {
+  shape: {
+    hub: { position: [0, 0, 60], weight: 1 },
+    left: { position: [90, 0, 0], weight: 1 },
+    right: { position: [-90, 0, 0], weight: 1 },
+    top: { position: [0, 90, 0], weight: 1 },
+  },
+  tiltDegrees: 30,
+  scale: "width",
+  conditions: {},
+  spans: [{ field: "width", from: ["right"], to: ["left"], direction: [1, 0, 0] }],
+};
+const fit = measurePart(lamp, { hub: [0], left: [1], right: [2], top: [3] }, points, { mmPerPixel: 0.5 });
+```
+
+The places turn the part toward the camera, and each length is corrected for its turn. A length tilted out of the picture by more than `tiltDegrees` is left open with the reason `view`.
+
+### Fit any model to its photos
+
+`fitSubject` finds the parameters that make a model look like its photos. The model is yours: a chair, a dog or a car. State its parameters and return named points, and a triangle surface if you compare outlines:
+
+```ts
+import { fitSubject, type IPhotoSubjectModel } from "@automovie/recovery/photo";
+
+// A table by width and height in metres, Y up.
+const table: IPhotoSubjectModel = {
+  parameters: [
+    { path: "width", start: 1, minimum: 0.3, maximum: 4, step: 0.001 },
+    { path: "height", start: 0.7, minimum: 0.2, maximum: 1.5, step: 0.001 },
+  ],
+  evaluate: ([width, height]) => ({
+    landmarks: new Map([
+      ["left foot", [-width! / 2, 0, 0]],
+      ["right foot", [width! / 2, 0, 0]],
+      ["left corner", [-width! / 2, height!, 0]],
+    ]),
+  }),
+};
+const result = fitSubject(table, [{
+  camera: { type: "perspective", intrinsic, pose, free: ["pose"] },
+  landmarks: [{ name: "left foot", pixel: [410, 822], deviationPx: 1 }, /* ... */],
+}]);
+```
+
+- Take `pose` from `AutoMovieRecoveryPhotoCalibration.locate`. For a distant camera of unknown lens, use `type: "parallel"`.
+- Read `source` of each parameter. `unresolved` means that no photo fixes it. Without a known size, its `ratio` to another parameter is given; pass one measured distance in `lengths` to fix the size.
+- Add a `prior` to a parameter to complete what the photos do not show. `share` says how much of the value the photos determine.
+- Set `outlierDeviations` when some marks may be grossly wrong.
 
 ### Check the regenerated subject
 
@@ -73,7 +227,7 @@ Use `compareMarks(views, measures, observedStature)` with dimensions measured on
 
 A correct width can occur at the wrong height. For a waist span with a floor mark and a model waist height, `rowResidual` gives the projected row minus the marked row, positive downward. An absent height leaves this comparison unavailable.
 
-Compare the regenerated surface separately. Keep one reader from `AutoMovieHumanBodyLaw.prepareSections()` and call it with each set of reopened parameters. On success, pass its value to `AutoMovieRecoveryHumanPhoto.compareSurface(views, sections, observedStature)`. The same call also accepts an existing indexed mesh. It cuts the neutral geometry at each marked height above the floor. The material charts separate the torso from the arms. An ambiguous or missing torso section supplies no width. A matching parameter alone cannot verify the generated shape.
+Compare the regenerated surface separately. Keep one reader from `AutoMovieHumanBodyLaw.prepareSections()` and call it with each set of reopened parameters. On success, pass its value to `AutoMovieRecoveryHumanPhoto.compareSurface(views, sections, observedStature)`. The same call also accepts an existing indexed mesh. It cuts the neutral geometry at each marked height above the floor. The owners named by the subject's sections separate the torso from the arms. An ambiguous or missing torso section supplies no width. A matching parameter alone cannot verify the generated shape.
 
 For a held-out perspective view, call `AutoMovieRecoveryHumanPhoto.project(view, candidate)` with corrected pixels, camera calibration and a fixed pose. Use the same units for translation and posed 3D sites. Keep the observed visible sites fixed across candidates. The result gives unweighted pixel errors and optional silhouette overlap. Mark excluded pixels with 255 only on the observation. Empty point sets and empty foreground unions yield null scores.
 
@@ -81,11 +235,23 @@ If you have board observations, call `AutoMovieRecoveryPhotoCalibration.prepare`
 
 Use `correct(capture, pixel)` for the camera anchors. Pass the remaining original points, optional labelled mask and pose to `AutoMovieRecoveryPhotoCalibration.observe`. Reuse its corrected view with `project` for every candidate. The mask sampler pulls from the nearest original cell and excludes pixels outside the verified region. A failed point correction rejects the observation set so a candidate cannot benefit from a missing point.
 
-With an independently known camera orientation, `AutoMovieRecoveryPhotoCalibration.locate` estimates translation from two corresponding 3D sites and corrected pixels. Supply a third site away from their common line to check orientation. Use `suppliedDistance: null` when scale is unknown. For a measured distance, supply its provenance, value in metres, uncertainty if known and local measurement revision. Refit after changing a measurement. The result is conditional on the supplied orientation and scale. Reserve other sites for evaluating the regenerated subject.
+`AutoMovieRecoveryPhotoCalibration.locate` finds the camera of a photo from 3D sites of any subject and their corrected pixels. State what you know of the camera's orientation:
+
+| Orientation | Supply | Anchors |
+| --- | --- | --- |
+| known exactly | `rotation` | at least 2 |
+| known approximately | `rotation` and `rotationUncertaintyRadians`, with a pixel uncertainty on the view or on each anchor | at least 2 |
+| unknown | nothing | at least 3 |
+
+Three anchors without an orientation can fit up to four cameras. The other cameras stand in `alternatives`, and a fourth anchor or a `validation` site decides between them. `validation` lists sites that take no part in the fit. Each anchor also reports `heldOutErrorPx`, the pixels by which the camera fitted without that anchor misses it, or `null` if too few anchors remain.
+
+The pose uses the unit of your sites. If the sites are in metres, set `siteUnitM: 1`. To learn the unit, list measured lengths between two sites in `distances`, each with its source and its error bound in metres. `scale` then gives the metres per unit and its bounds. Lengths that contradict each other or the stated unit are refused by name. Without lengths or a unit, `scale` is `null`. Refit after changing a measurement, and reserve other sites for evaluating the regenerated subject.
 
 ### Export an MPFB preview
 
-For a separate synthetic mesh preview, call `estimatePhotoControls` from `@automovie/recovery/photo` with the silhouette profile. Pass the returned controls and errors to `mpfbControls`, edit the slider values and save `mpfbDocument(rows)` as a local `.mhm` file. Skip the export if either estimate or conversion returns `null`. The errors describe held-out synthetic meshes. Keep these sliders separate from the person's measurements. Human regeneration uses the editable parameter record.
+For a separate synthetic mesh preview, call `estimatePhotoControls` from `@automovie/recovery/photo` with the silhouette profile. Pass the returned controls and errors to `mpfbControls`, edit the slider values and save `mpfbDocument(rows)` as a local `.mhm` file. Skip the export if either estimate or conversion returns `null`. The errors describe held-out synthetic meshes. Keep these sliders separate from the person's measurements. The profile must use the views and levels of the model, `PHOTO_FIT_VIEWS` and `PHOTO_FIT_LEVELS` for the packaged one.
+
+A model of another body needs no other program. Its coefficient document names its controls with their ranges, its views, levels and penalty, and the errors measured for each set of views. Pass the file's name, length and SHA-256 as the third argument of `estimatePhotoControls`, read its views and levels with `loadPhotoControlLayout`, and give the returned `names` to `mpfbControls`. `loadFaceFit` takes another face document the same way as its second argument. Human regeneration uses the editable parameter record.
 
 ## Example
 

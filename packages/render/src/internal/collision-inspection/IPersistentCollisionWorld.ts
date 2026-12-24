@@ -8,6 +8,7 @@ import type { IDynamicAabbTree } from "./IDynamicAabbTree";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
+import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 
 /**
@@ -30,6 +31,8 @@ export interface IPersistentCollisionWorld {
   readonly nodes: readonly IPersistentSceneNode[];
   readonly proxies: readonly IPersistentBodyProxy[];
   readonly proxyById: ReadonlyMap<string, IPersistentBodyProxy>;
+  /** Batches of instances and cords, each with the parts it gives. */
+  readonly batches: readonly IPersistentCollisionBatch[];
   readonly assemblies: readonly IPersistentAssemblyEntry[];
   readonly bodies: readonly string[];
   readonly owners: ReadonlyMap<string, ICollisionPartOwner>;
@@ -43,6 +46,4 @@ export interface IPersistentCollisionWorld {
   readonly queryStack: IDynamicAabbNode[];
   readonly dirtyProxies: number[];
   readonly dirtyPairs: Set<IPersistentBroadphasePair>;
-  /** True when the scene contains instanced batches or cords requiring full collection. */
-  readonly unsupportedForPersistent: boolean;
 }

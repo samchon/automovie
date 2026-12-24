@@ -2,12 +2,12 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSweepSpine,
-  IAutoMovieSweepTransport,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { transportSweepSpine } from "./transportSweepSpine";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Prepare a spine transport from the authored path. */
 export function loadSweepSpine(

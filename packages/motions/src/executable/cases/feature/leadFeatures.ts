@@ -2,6 +2,7 @@ import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanAnimalLeading } from "../../../templates/carrier/AutoMovieMotionHumanAnimalLeading";
@@ -22,7 +23,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       const release = event("release");
       return {
         name: `lead-animal-hold-${hand}-${duration}s`,
-        location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 25, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         props: [dog(hand)],
         composition: lead({ on: "dog", hand, duration, transition }),
@@ -68,7 +69,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       // gave: its value is that id, and the missing-affordance axis is the one
       // every grip service of the compiler uses.
       name: "lead-animal-without-the-lead",
-      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 71, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [dog("right")],
       composition: lead({ on: "dog", hand: "right", point: "absent", duration: 2, transition: 0.5 }),
@@ -103,12 +104,12 @@ function lead(
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 106, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "leadAnimal",
-      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 111, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanAnimalLeading.leadAnimal(params),
     });
 }
@@ -122,9 +123,9 @@ function lead(
 function dog(hand: "right" | "left"): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "dog",
-    location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 125, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeDog.create({
-        location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 127, column: 9 },
+        location: here(),
         mass: AutoMovieArchetypeDog.REFERENCE.mass,
         collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
       }, 1),

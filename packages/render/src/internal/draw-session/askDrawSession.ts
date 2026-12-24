@@ -42,7 +42,8 @@ export async function askDrawSession<Result>(
     // A refusal is read through `bounded`, after the earlier call answers.
     void answer.catch((): undefined => undefined);
     const bounded: Promise<Result> = earlier.then(
-      (): Promise<Result> => boundDrawTask(session.timeout, what, answer),
+      (): Promise<Result> => 
+        boundDrawTask(session.timeout, what, answer, session.progress),
     );
     session.answered = bounded
       .then((): void => undefined)

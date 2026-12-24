@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -83,14 +84,14 @@ function tipHat(stage: IStage): IMotionFeatureCase {
   });
   return {
     name: "dress-tip-hat",
-    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 84, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [dressCaseWearable(HAT_WEARABLE_SPEC, TAKEN, headwear(stage, "hat").body)]; },
     get composition() {
       const tip = need(stage.tip, "Hat tipping needs lifted and seated targets and approach, lift, lower and recovery seconds.");
       return putOn(HAT_CASE, stage).play({
         id: "tipHat",
-        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 91, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanWardrobe.tipHat({ ...tip, prop: "item", hand: "right", brim: "hold" }),
       });
     },
@@ -124,13 +125,13 @@ function presentHand(stage: IStage): IMotionFeatureCase {
   const palm: IMotionFeaturePoint = { type: "socket", socket: "palmLeft" };
   return {
     name: "dress-present-hand",
-    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 125, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       const visit = need(stage.present, "Presenting the left palm needs a target and approach and recovery seconds.");
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "present",
-        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 131, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanWardrobe.presentHand({ ...visit, side: "left", hold: 2 }),
       });
     },
@@ -170,7 +171,7 @@ function dress(spec: IDressCaseSpec, stage: IStage): IMotionFeatureCase {
   const stroke: IMotionFeatureCase.Span = { type: "at", instants: ["stroke"] };
   return {
     name: `dress-${spec.item}`,
-    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 171, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [dressCaseWearable(spec.wearable, TAKEN, headwear(stage, spec.item).body)]; },
     get composition() { return putOn(spec, stage); },
@@ -201,15 +202,15 @@ function putOn(spec: IDressCaseSpec, stage: IStage) {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 202, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({
         prop: "item", handle: "hold", hand: "right", lift: pickup, gripClosed: 0.15,
-        use: { tip: "wear", line: "worn", at: { region: spec.wornRegion }, round: spec.round },
+        use: { tip: "wear", line: "worn", at: { type: "region", region: spec.wornRegion }, round: spec.round },
       }),
     })
     .play({
       id: "dress",
-      location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 210, column: 7 },
+      location: here(),
       ...spec.play({ ...dress, prop: "item", hand: "right" }),
     });
 }

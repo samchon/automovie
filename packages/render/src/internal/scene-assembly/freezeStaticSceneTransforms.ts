@@ -1,68 +1,24 @@
-import * as THREE from "three";
-
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import type * as THREE from "three";
 
 /**
- * Bake `matrix` and `matrixWorld` once and disable per-frame local TRS
- * recomposition (`matrixAutoUpdate = false`) on every provably static subtree
- * under `root` in a single top-down pass, keeping all time-varying nodes and
- * their descendants live (`matrixAutoUpdate = true`).
+ * Compose the local matrix of every node below `root` once and stop composing
+ * it in each frame, except for the nodes that a writer states as its own.
  *
- * Adapted from `UsdGeomXformCache::TransformMightBeTimeVarying`
- * (`PixarAnimationStudios/OpenUSD@ab07024aee`
- * `pxr/usd/usdGeom/xformCache.h:103-105`, Modified Apache-2.0 — algorithm)
- * and Bevy's static/dynamic transform propagation split
- * (`bevyengine/bevy@a4caf9f0a0` `crates/bevy_transform/src/systems.rs:201`,
- * MIT/Apache-2.0).
+ * Nothing here knows a kind of node. A writer that is not stated composes the
+ * matrix itself after it wrote the transform, as every writer of this package
+ * does, and world matrices still follow a moving ancestor.
+ *
+ * @param written The nodes whose transform is written without composing.
  */
 export function freezeStaticSceneTransforms(
   root: THREE.Object3D,
-  dynamicRoots?: ReadonlySet<THREE.Object3D>,
-): { readonly frozenCount: number; readonly dynamicCount: number } {
+  written: Iterable<THREE.Object3D> = [],
+): void {
+  const live: ReadonlySet<THREE.Object3D> = new Set(written);
+  root.traverse((node: THREE.Object3D): void => {
+    if (node === root || live.has(node)) return;
+    node.updateMatrix();
+    node.matrixAutoUpdate = false;
+  });
   root.updateMatrixWorld(true);
-  let frozenCount: number = 0;
-  let dynamicCount: number = 0;
-
-  function visit(node: THREE.Object3D, ancestorDynamic: boolean): void {
-    const nodeDynamic: boolean =
-      ancestorDynamic || isNodeOwnTimeVarying(node, dynamicRoots);
-    if (node !== root) {
-      if (nodeDynamic) {
-        node.matrixAutoUpdate = true;
-        ++dynamicCount;
-      } else {
-        node.updateMatrix();
-        node.matrixAutoUpdate = false;
-        ++frozenCount;
-      }
-    }
-    for (let i: number = 0; i < node.children.length; ++i)
-      visit(node.children[i]!, nodeDynamic);
-  }
-
-  visit(root, false);
-  return { frozenCount, dynamicCount };
-}
-
-function isNodeOwnTimeVarying(
-  node: THREE.Object3D,
-  dynamicRoots?: ReadonlySet<THREE.Object3D>,
-): boolean {
-  if (dynamicRoots !== undefined && dynamicRoots.has(node)) return true;
-  if (node instanceof THREE.Bone) return true;
-  if (node instanceof THREE.Camera) return true;
-  if (isAutoMovieSkinnedMesh(node)) return true;
-  if (
-    node instanceof THREE.Mesh &&
-    node.morphTargetInfluences !== undefined &&
-    node.morphTargetInfluences.length > 0
-  )
-    return true;
-  const data: Record<string, unknown> = node.userData;
-  return (
-    data.automovieTransformTimeVarying === true ||
-    data.automovieMorphTargetDrivers !== undefined ||
-    data.automovieFormationCycle !== undefined ||
-    data.automovieLeafFlutter !== undefined
-  );
 }

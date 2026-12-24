@@ -3,6 +3,8 @@ import type {
   IAutoMovieCaptureComparisonProps,
 } from "@automovie/interface";
 
+import type { ITupleMap } from "../inspection-identity/ITupleMap";
+import { createTupleMap } from "../inspection-identity/createTupleMap";
 import { CAPTURE_AMBIGUOUS_CAUSE } from "./CAPTURE_AMBIGUOUS_CAUSE";
 import type { ICaptureRowGroup } from "./ICaptureRowGroup";
 import type { ICaptureRowPair } from "./ICaptureRowPair";
@@ -26,28 +28,29 @@ export function pairCaptureRows(
   earlier: readonly IAutoMovieCaptureCellRecord[],
   current: readonly IAutoMovieCaptureCellRecord[],
 ): ICaptureRowPair[] {
-  const groups: Map<string, ICaptureRowGroup> = groupCaptureRows(
+  const groups: readonly ICaptureRowGroup[] = groupCaptureRows(
     { earlier, current },
-    (row: IAutoMovieCaptureCellRecord): string =>
-      JSON.stringify([
-        captureClockAddress(row, match),
-        row.pass,
-        row.selection.kind,
-        row.selection.kind === "whole"
-          ? row.selection.parts
-          : row.selection.unit,
-        row.stage ?? null,
-        match === "cell" ? row.view : null,
-      ]),
+    (row: IAutoMovieCaptureCellRecord): ITupleMap.Key => [
+      ...captureClockAddress(row, match),
+      row.pass,
+      row.stage ?? null,
+      match === "cell" ? row.view : null,
+      row.selection.kind,
+      ...(row.selection.kind === "whole"
+        ? row.selection.parts
+        : [row.selection.unit]),
+    ],
   );
-  const earlierSeconds: Set<string> | null =
-    match === "time"
-      ? new Set(earlier.map((row) => captureClockAddress(row, match)))
-      : null;
-  const currentSeconds: Set<string> | null =
-    match === "time"
-      ? new Set(current.map((row) => captureClockAddress(row, match)))
-      : null;
+  function clocks(
+    rows: readonly IAutoMovieCaptureCellRecord[],
+  ): ITupleMap<true> | null {
+    if (match !== "time") return null;
+    const held: ITupleMap<true> = createTupleMap();
+    for (const row of rows) held.set(captureClockAddress(row, match), true);
+    return held;
+  }
+  const earlierSeconds: ITupleMap<true> | null = clocks(earlier);
+  const currentSeconds: ITupleMap<true> | null = clocks(current);
   const matched: Set<IAutoMovieCaptureCellRecord> = new Set();
   const counterparts: Map<
     IAutoMovieCaptureCellRecord,
@@ -65,7 +68,7 @@ export function pairCaptureRows(
     counterparts.set(group.current[0]!, group.earlier[0]!);
     return true;
   }
-  for (const group of groups.values()) {
+  for (const group of groups) {
     if (pairUnique(group)) continue;
     if (
       match === "time" &&
@@ -74,8 +77,8 @@ export function pairCaptureRows(
     )
       for (const views of groupCaptureRows(
         group,
-        (row: IAutoMovieCaptureCellRecord): string => row.view,
-      ).values())
+        (row: IAutoMovieCaptureCellRecord): ITupleMap.Key => [row.view],
+      ))
         pairUnique(views);
 
     const oldOnly: IAutoMovieCaptureCellRecord[] = group.earlier.filter(
@@ -90,13 +93,13 @@ export function pairCaptureRows(
       continue;
     }
     for (const row of oldOnly)
-      if (currentSeconds?.has(captureClockAddress(row, match)))
+      if (currentSeconds?.get(captureClockAddress(row, match)))
         causes.set(
           row,
           "this capture has no remaining cell with the same pass and selection at this second",
         );
     for (const row of currentOnly)
-      if (earlierSeconds?.has(captureClockAddress(row, match)))
+      if (earlierSeconds?.get(captureClockAddress(row, match)))
         causes.set(
           row,
           `round ${round} has no remaining cell with the same pass and selection at this second`,

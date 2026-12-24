@@ -31,8 +31,9 @@ export function measureRenderInventory(
   const shadows: IAutoMovieResolveShadowProfile.IResult = AutoMovieGeometryShadowAdmissionOperations.resolveShadowProfile({
     lights: subject.scene.lights,
     shadows: subject.scene.environment?.shadows ?? (settings === undefined ? null : {
-      enabled: settings.shadows, type: settings.shadowType === "none" ? "pcf" : settings.shadowType,
+      enabled: settings.shadowType !== "none", type: settings.shadowType === "none" ? "pcf" : settings.shadowType,
     }),
+    ...(props.capabilities === undefined ? {} : { filters: props.capabilities.shadowFilters }),
   });
   if (!shadows.success) return { ...shadows, value: null, errors: [...errors, ...shadows.errors] };
   if (errors.length) return { success: false, value: null, errors };
@@ -80,7 +81,7 @@ export function measureRenderInventory(
     ...population, subject, gaps, add, cite,
   });
   const { triangles, drawCalls, vertices, instanceSlots, simulatedNodes, simulatedBytes,
-    fluidCells, fluidParticles, unmeasured, unsolved } = simulation;
+    fluidCells, fluidParticles, missing } = simulation;
   const passes: ReturnType<typeof measureRenderPasses> = measureRenderPasses({
     subject, byId, errors, casters, drawCalls, triangles, add,
   });
@@ -104,22 +105,22 @@ export function measureRenderInventory(
       ...errors, ...textureErrors, inventoryError("$input.subject.models", null, error.message),
     ] };
   }
-  const partial: boolean = unmeasured.length !== 0;
   const totals: IAutoMovieRenderTotals = {
-    triangles: partial || film.triangles === null ? null : passes.triangles + film.triangles,
-    vertices: partial ? null : vertices,
-    drawCalls: film.drawCalls === null ? null : passes.drawCalls + film.drawCalls,
+    triangles: missing.has("triangles") || film.triangles === null ? null : passes.triangles + film.triangles,
+    vertices: missing.has("vertices") ? null : vertices,
+    drawCalls: missing.has("drawCalls") || film.drawCalls === null ? null : passes.drawCalls + film.drawCalls,
     materials: materials.size + defaultMaterials,
     textures: textureAllocations === null || film.targets === null ? null :
       textureAllocations + feeds.targets + film.targets + morphs.textures,
     textureBytes: textureBytes === null || film.bytes === null ? null :
       textureBytes + feeds.bytes + film.bytes + morphs.bytes,
-    geometryBytes: partial ? null : geometryBytes,
+    geometryBytes: missing.has("geometryBytes") ? null : geometryBytes,
     lights: subject.scene.lights.length, shadowMaps,
     nodes: subject.scene.nodes.length + Number(population.space !== null) + simulatedNodes,
-    instanceSets: instanceSets.length, instanceSlots, instanceChunks: population.instanceChunks,
-    fluidCells: unsolved.length ? null : fluidCells,
-    fluidParticles: unsolved.length ? null : fluidParticles,
+    instanceSets: instanceSets.length, instanceSlots: missing.has("instanceSlots") ? null : instanceSlots,
+    instanceChunks: population.instanceChunks,
+    fluidCells: missing.has("fluidCells") ? null : fluidCells,
+    fluidParticles: missing.has("fluidParticles") ? null : fluidParticles,
   };
   for (const [metric, count] of Object.entries(totals))
     if (count !== null && (!Number.isSafeInteger(count) || count < 0))

@@ -1,31 +1,45 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateInsert,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanAffordance } from "../../../primitives/affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
-interface IAffordanceStage {
-  button?: AutoMovieMotionHumanAffordance.IDrive;
-  knob?: AutoMovieMotionHumanAffordance.IDrive;
-  drawer?: AutoMovieMotionHumanAffordance.IDrive;
-  door?: AutoMovieMotionHumanAffordance.IDrive;
-}
-
 /**
  * A hand reaches a part, moves it through its stroke and lets go, and meets the
  * part where the mechanism was declared.
  */
-export function affordanceFeatures(stage: IAffordanceStage = {}): readonly IMotionFeatureCase[] {
+export function affordanceFeatures(): readonly IMotionFeatureCase[] {
   return [
-    operate("button", BUTTON, { type: "region", region: "indexTipRight" }, stage.button ?? DEFAULT_BUTTON),
-    operate("knob", KNOB, { type: "socket", socket: "gripRight" }, stage.knob ?? DEFAULT_KNOB),
-    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }, stage.drawer ?? DEFAULT_DRAWER),
-    operate("door", DOOR, { type: "socket", socket: "gripRight" }, stage.door ?? DEFAULT_DOOR),
+    operate("button", BUTTON, { type: "region", region: "indexTipRight" }, DEFAULT_BUTTON),
+    operate("knob", KNOB, { type: "socket", socket: "gripRight" }, DEFAULT_KNOB),
+    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }, DEFAULT_DRAWER),
+    operate("door", DOOR, { type: "socket", socket: "gripRight" }, DEFAULT_DOOR),
   ];
+}
+
+/**
+ * How far the hand has gone in a straight line when the part has moved through its
+ * amount, metres. A stage states its amounts as numbers and its places in the world.
+ */
+function carriedBy({ mechanism, target }: AutoMovieMotionHumanAffordance.IDrive): number {
+  const amount = (value: unknown): number => {
+    if (typeof value !== "number") throw new Error("A staged part moves by a stated number");
+    return Math.abs(value);
+  };
+  if (mechanism.type === "press" || mechanism.type === "slide") return amount(mechanism.travel);
+  // A knob turns in place.
+  if (mechanism.type !== "swing") return 0;
+  if (mechanism.hinge?.type !== "world" || target.type !== "world")
+    throw new Error("A staged door and its hinge stand in the world");
+  const [hand, hinge] = [target.transform.position, mechanism.hinge.transform.position];
+  // The chord of the arc about an upright hinge.
+  return 2 * Math.hypot(hand.x - hinge.x, hand.z - hinge.z) * Math.sin(amount(mechanism.angle) * Math.PI / 360);
 }
 
 /** One hand operates one mechanism of the staged marks. */
@@ -39,11 +53,11 @@ function operate(
     throw new Error("A staged mark is a point");
   return {
     name: `affordance-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 34, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "operate",
-      location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 38, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanAffordance.operate(drive),
     }),
     promises: [
@@ -57,6 +71,10 @@ function operate(
         b: { type: "world", point: mechanism.at.at },
         during: { type: "at", instants: ["ready"] },
       },
+      {
+        type: "travel", point: hand, from: "strokeStart", to: "strokeEnd",
+        minimum: carriedBy(drive) - MOVED, maximum: carriedBy(drive) + MOVED,
+      },
     ],
   };
 }
@@ -68,6 +86,9 @@ type IStaged = Exclude<
 >;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+/** Metres a hand may be off the place its part has been moved to. */
+const MOVED: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
 /** Where each part stands, in world metres, within the ADA hardware band. */
 const BUTTON: IStaged = {

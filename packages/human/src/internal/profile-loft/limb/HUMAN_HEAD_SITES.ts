@@ -1,0 +1,32 @@
+/**
+ * Bones inside the head as shares of the head's height above and of its length
+ * ahead of the eyes, the eye as a share of that length left of the midline, and the landmarks of its skin as places and directions of
+ * `HUMAN_HEAD_FORM`. Paired landmarks are the left ones.
+ *
+ * ESTIMATE: read on one woman.
+ */
+export const HUMAN_HEAD_SITES = {
+  sella: { up: -0.0743, ahead: -0.3372 },
+  crown: { up: 0.4841, ahead: -0.5329 },
+  eye: 0.1642,
+  landmarks: {
+    vertex: { place: 2.9411, direction: 90 },
+    opisthocranion: { place: 2.3807, direction: 270 },
+    eurion: { place: 2.3976, direction: 357.51 },
+    glabella: { place: 2.1863, direction: 90 },
+    frontotemporale: { place: 2.2311, direction: 51.64 },
+    zygion: { place: 1.8663, direction: 20.81 },
+    nasion: { place: 2.0931, direction: 90 },
+    pronasale: { place: 1.8903, direction: 90 },
+    subnasale: { place: 1.8225, direction: 90 },
+    alare: { place: 1.8504, direction: 77.95 },
+    labraleSuperius: { place: 1.7638, direction: 90 },
+    labraleInferius: { place: 1.6121, direction: 90 },
+    sublabiale: { place: 1.5381, direction: 90 },
+    pogonion: { place: 1.4768, direction: 90 },
+    menton: { place: 1.2693, direction: 90 },
+    cervical: { place: 1.0589, direction: 90 },
+    gonion: { place: 1.2877, direction: 347.1 },
+    mastoid: { place: 1.8018, direction: 337.04 },
+  },
+} as const;

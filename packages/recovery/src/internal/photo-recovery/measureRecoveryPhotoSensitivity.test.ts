@@ -243,7 +243,7 @@ describe("measureRecoveryPhotoSensitivity", (): void => {
       const result: ReturnType<typeof measureRecoveryPhotoSensitivity> = measureRecoveryPhotoSensitivity(rows, [1, 1], 1, limit);
       assert.ok(!result.success);
       assert.equal(result.value, null);
-      assert.equal(result.errors[0]!.kind, limit.maxEntries === 3 ? "camera-budget" : "refused");
+      assert.equal(result.errors[0]!.kind, limit.maxEntries === 3 ? "camera-budget" : "undecided");
     }
     // One maximum finite observation fits. The Euclidean norm of two
     // independent observations of this magnitude exceeds binary64.
@@ -253,6 +253,7 @@ describe("measureRecoveryPhotoSensitivity", (): void => {
       measureRecoveryPhotoSensitivity([largest, largest], [], 1, budget);
     assert.ok(!overflow.success);
     assert.equal(overflow.value, null);
-    assert.equal(overflow.errors[0]!.kind, "refused");
+    const finding: (typeof overflow.errors)[number] = overflow.errors[0]!;
+    assert.ok(finding.kind === "undecided" && finding.value.termination === "nonfinite");
   });
 });

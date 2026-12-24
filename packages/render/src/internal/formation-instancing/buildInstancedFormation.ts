@@ -40,6 +40,7 @@ import { describeFormationTextureSources } from "./describeFormationTextureSourc
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
+import { noneVisible } from "./noneVisible";
 import { preparePopulationView } from "./preparePopulationView";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
@@ -133,7 +134,7 @@ export function buildInstancedFormation(
               });
             }
           const tiers: Map<
-            "hero" | "near" | "far",
+            IAutoMovieCompiledFormationLod["tier"],
             THREE.InstancedMesh<
               THREE.BufferGeometry<
                 THREE.NormalBufferAttributes,
@@ -188,13 +189,16 @@ export function buildInstancedFormation(
                 ),
               );
               mesh.name = `${input.formation.id}:${chunk.index}:${lod.tier}`;
+              const members: number[] = li === 0 ? slotIndices : slotIndices.slice();
+              // The mask paints each instance as the member that it shows.
+              mesh.userData.automovieSlots = members;
               // Placed collision checks read each drawn instance by its slot, and
               // leave member spacing inside the formation to its own owner.
               bindCollisionInstances(mesh, {
                 id: root.name,
                 group: { id: input.formation.id, kind: "managed-formation" },
                 region: String(chunk.index),
-                slots: li === 0 ? slotIndices : slotIndices.slice(),
+                slots: members,
               });
               if (
                 representation.cycle === null && representation.parts !== undefined
@@ -242,8 +246,8 @@ export function buildInstancedFormation(
           };
         },
       );
-      const drawableTiers: Set<"hero" | "near" | "far"> = new Set(
-        chunks.flatMap((chunk: IChunkObject): ("hero" | "near" | "far")[] => [
+      const drawableTiers: Set<IAutoMovieCompiledFormationLod["tier"]> = new Set(
+        chunks.flatMap((chunk: IChunkObject): IAutoMovieCompiledFormationLod["tier"][] => [
           ...chunk.tiers.keys(),
         ]),
       );
@@ -339,7 +343,8 @@ export function buildInstancedFormation(
         }];
       });
       const stats: IAutoMovieRenderFormationViewerStats = {
-        visible: { hero: 0, near: 0, far: 0 },
+        visible: noneVisible(input.formation.lod),
+        visibleHeroes: 0,
         culled: 0,
         removed: 0,
         heroes: input.formation.heroes.length,
@@ -410,9 +415,8 @@ export function buildInstancedFormation(
         ): void {
           if (disposed)
             throw new Error(`Formation "${input.formation.id}" is disposed.`);
-          stats.visible.hero = 0;
-          stats.visible.near = 0;
-          stats.visible.far = 0;
+          Object.assign(stats.visible, noneVisible(input.formation.lod));
+          stats.visibleHeroes = 0;
           stats.culled = 0;
           stats.removed = 0;
           const t: number = time ?? 0;
@@ -631,7 +635,7 @@ export function buildInstancedFormation(
             object.visible = frustum.intersectsSphere(
               chunkSphere.set(heroWorldPosition, worldRadius),
             );
-            if (object.visible) ++stats.visible.hero;
+            if (object.visible) ++stats.visibleHeroes;
           }
           for (const chunk of chunks) {
             chunkCenterWorld.copy(chunk.center);
@@ -656,7 +660,7 @@ export function buildInstancedFormation(
             chunk.selected = selected.tier;
             for (const [tier, mesh] of chunk.tiers)
               mesh.visible = tier === selected.tier;
-            stats.visible[selected.tier] +=
+            stats.visible[selected.tier]! +=
               chunk.runtime.anonymousCount - chunk.removed;
           }
         },

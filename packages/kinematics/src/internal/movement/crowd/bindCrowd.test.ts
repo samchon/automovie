@@ -17,6 +17,7 @@ const request: IAutoMovieCompilerRequest = {
   get model(): never { return unexpected(); },
   get motion(): never { return unexpected(); },
   get environment(): never { return unexpected(); },
+  get staging(): never { return unexpected(); },
   with: unexpected, run: unexpected,
 };
 const rotation = { x: 0, y: 0, z: 0, w: 1 };

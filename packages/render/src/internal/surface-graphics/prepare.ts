@@ -27,6 +27,7 @@ import { disposeFilmResponseStage } from "../film-compositing/disposeFilmRespons
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
 import { decodeFontSources } from "../font-decoding/decodeFontSources";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import { assignTextureColorSpace } from "../material-textures/assignTextureColorSpace";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
@@ -179,6 +180,38 @@ export async function prepare(
           `Surface graphic "${label}" has no built rigid carrier for articulation "${surface.rides}"`,
         );
 
+      const edge: number | undefined = props.capabilities?.textureEdge;
+      const oversized: IAutoMovieConstraintError[] = edge === undefined
+        ? []
+        : track.keys.flatMap((key, keyIndex): IAutoMovieConstraintError[] =>
+            key.graphic.layers.flatMap((layer, layerIndex): IAutoMovieConstraintError[] => {
+              if (layer.kind !== "feed") return [];
+              const long: number = Math.max(
+                layer.pixels,
+                AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
+                  layer,
+                  surface.width!,
+                  surface.depth!,
+                ),
+              );
+              return long <= edge
+                ? []
+                : [{
+                    domain: "constraint",
+                    kind: "range",
+                    severity: "error",
+                    path: `${path}.keys[${keyIndex}].graphic.layers[${layerIndex}].pixels`,
+                    value: layer.pixels,
+                    expected: `A raster of at most ${edge} pixels on its longer side.`,
+                    reason: `Surface graphic "${label}" feeds a raster of ${long} pixels, longer than this renderer stores`,
+                    fix: "Lower the feed's `pixels`, or draw with a renderer that stores longer textures.",
+                  }];
+            }));
+      if (oversized.length !== 0) {
+        errors.push(...oversized);
+        continue;
+      }
+
       // Decode each distinct image the track's layers name, model-scoped for
       // carried images, path-scoped for project assets.
       const images: Map<string, IAutoMovieSurfaceGraphicLayerImage> = new Map();
@@ -197,7 +230,7 @@ export async function prepare(
         );
         textures.set(id, texture);
         // Surface images are sRGB with their first row at v = 0.
-        texture.colorSpace = THREE.SRGBColorSpace;
+        assignTextureColorSpace(texture, THREE.SRGBColorSpace);
         texture.flipY = false;
         texture.needsUpdate = true;
       }

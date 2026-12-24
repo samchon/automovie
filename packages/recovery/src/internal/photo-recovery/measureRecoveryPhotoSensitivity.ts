@@ -3,13 +3,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import type { IRecoveryPhotoSensitivity } from "./IRecoveryPhotoSensitivity";
 import { fitRecoveryPhotoBox } from "./fitRecoveryPhotoBox";
-import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
 
 /**
  * Screen a physical target increment against competing camera, pose and shape changes.
@@ -73,11 +74,14 @@ export function measureRecoveryPhotoSensitivity(
       value: fitRecoveryPhotoBox(rows, radii, threshold, budget),
     };
   } catch (error) {
-    if (!isRecoveryPhotoNumericalError(error)) throw error;
-    return {
-      success: false,
-      value: null,
-      errors: [recoveryFinding("$input.design", "refused", error.message)],
-    };
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
+    return undecidedRecoveryFinding(
+      "$input.design",
+      { termination: refusal.termination },
+      "The bounded least-squares problem of the design has a representable solution.",
+      refusal.message,
+      "Scale the rows of the design, or raise the work limit that stopped the solve.",
+    );
   }
 }

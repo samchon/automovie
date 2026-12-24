@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionH
  * raised above the partner's crown, lowered around the head to the neck and
  * laid with its back on the nape, its front falling onto the chest; from then
  * it is worn on the partner's upper chest and the hands let go.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPlaceOverHead {
   /**

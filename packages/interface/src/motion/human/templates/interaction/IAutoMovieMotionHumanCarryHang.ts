@@ -9,6 +9,9 @@
  * out to the side; the arms leave their carrying pose over `SETTLE` seconds and
  * keep the walk's posture otherwise. The props stay in the hands: the law grips
  * them through its whole length and leaves them held after.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCarryHang {
   /** Parameters. */

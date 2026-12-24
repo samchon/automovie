@@ -4,7 +4,7 @@ import { extremeScale } from "../vectors/vector3/extremeScale";
  * Area-weighted vertex normals with declared seam groups pooled.
  */
 export function normalsOf(
-  positions: readonly number[],
+  positions: ArrayLike<number>,
   indices: readonly number[],
   normalGroups: readonly (readonly number[])[],
 ): number[] {

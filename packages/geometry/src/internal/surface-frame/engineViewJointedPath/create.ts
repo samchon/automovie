@@ -1,11 +1,4 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionOutlineParameter,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewJointedPath,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
@@ -15,6 +8,10 @@ import { smootherstepAcceleration } from "../../unit-step/smootherstepAccelerati
 import { smootherstepRate } from "../../unit-step/smootherstepRate";
 import type { ISample } from "./ISample";
 import { integrate } from "./integrate";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 
 const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
 

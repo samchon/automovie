@@ -8,8 +8,8 @@ export namespace AutoMovieArchetypeStageShaftProp {
   /**
    * Padded shaft stage prop.
    *
-   * A digital upright shaft with a solid padded outline and one primary grip
-   * for actor posing.
+   * A digital upright shaft with a solid padded head and one primary grip for
+   * actor posing. A halberd has an axe and a hook beside its head.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.
    * @returns The padded prop declaration.
@@ -24,16 +24,14 @@ export namespace AutoMovieArchetypeStageShaftProp {
     return createStageWeaponPropArchetype(params, seed);
   }
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
-  export type Dimension = "height" | "mass";
+  /** The sizes of `AutoMovieArchetypeStageWeaponProp.Dimension`. */
+  export type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
 
   /**
    * The stage weapon props' shared affordance ids, documented on
-   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds only
-   * the shaft's `grip`.
+   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds
+   * the shaft's `grip` and the head's `point`, and on a halberd the axe's
+   * `edge` and the hook's `rear`.
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
@@ -44,9 +42,9 @@ export namespace AutoMovieArchetypeStageShaftProp {
   export type Kind = "pike" | "shuo" | "halberd";
 
   /** The model identity, dimensions and this form's catalogue choices. */
-  export interface IParams extends Pick<
+  export interface IParams extends Omit<
     AutoMovieArchetypeStageWeaponProp.IParams,
-    "id" | "location" | "mass" | "height"
+    "kind"
   > {
     /** The profile with the required outline. */
     kind: Kind;

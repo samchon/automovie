@@ -18,4 +18,14 @@ export interface IAutoMovieSpotLight extends IAutoMovieLightBase {
    * @maximum 90
    */
   coneAngle: number;
+
+  /**
+   * Half-angle in degrees within which the beam is full, `[0, coneAngle]`. From
+   * there it fades to nothing at `coneAngle`. Omitted, or no smaller than
+   * `coneAngle`, the edge is hard.
+   *
+   * @minimum 0
+   * @maximum 90
+   */
+  innerConeAngle?: number;
 }

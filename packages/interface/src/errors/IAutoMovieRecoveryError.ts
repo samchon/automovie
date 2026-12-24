@@ -8,7 +8,6 @@ export type IAutoMovieRecoveryError =
   | IAutoMovieRecoveryError.IAdmission
   | IAutoMovieRecoveryError.ICameraBudget
   | IAutoMovieRecoveryError.IDiagnostic
-  | IAutoMovieRecoveryError.IFeasibleCapacity
   | IAutoMovieRecoveryError.IGeometry
   | IAutoMovieRecoveryError.ISceneBudget
   | IAutoMovieRecoveryError.IUndecided;
@@ -73,48 +72,27 @@ export namespace IAutoMovieRecoveryError {
     readonly kind: "cancelled";
   }
 
-  /** A caller or work ledger stopped a bounded recovery step. */
+  /** The caller or a total that the caller set ended a scene run. */
   export type IInterruption = ICancelled | ISceneBudget;
 
-  /** Resource ceiling that prevented admission of a feasible camera fit. */
-  export interface IFeasibleCapacity extends IAutoMovieErrorBase<
-    "recovery",
-    "feasible-capacity"
-  > {
-    /** Demand and declared capacity for the same resource. */
-    readonly value: IFeasibleCapacityValue;
-  }
-
-  /** Numerical resources compared before allocating a feasible fit. */
-  export interface IFeasibleCapacityValue {
-    /** Bounded resource for the requested fit. */
-    readonly resource: "resident" | "direction-entries" | "direction-work";
-
-    /** Demand in entries or units of numerical work. */
-    readonly required: number;
-
-    /** Declared capacity in the same units as the demand. */
-    readonly limit: number;
-  }
-
-  /** Scene ledger or resident storage limit that declined a work request. */
+  /** A total of the whole scene run is spent. */
   export interface ISceneBudget extends IAutoMovieErrorBase<
     "recovery",
     "scene-budget"
   > {
-    /** Requested work or retained slots and the remaining capacity. */
+    /** The spent total and what the next step needs of it. */
     readonly value: ISceneBudgetValue;
   }
 
-  /** Quantities compared when acquiring scene work or resident space. */
+  /** One count of a scene run against the caller's total. */
   export interface ISceneBudgetValue {
-    /** Ledger category or resident space. */
-    readonly resource: AutoMovieRecoverySceneWorkKind | "resident";
+    /** What is counted. */
+    readonly resource: AutoMovieRecoverySceneWorkKind;
 
-    /** Requested work or retained scalar slots. */
+    /** The count of the whole run with the step that was not taken. */
     readonly required: number;
 
-    /** Remaining work or resident capacity. */
+    /** The caller's total for the whole run. */
     readonly limit: number;
   }
 

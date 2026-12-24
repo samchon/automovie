@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { applyCaptureCanvasSize as applyCaptureCanvasSizeInternal } from "../internal/display/applyCaptureCanvasSize";
 import { controlDisplayFrame } from "../internal/display/controlDisplayFrame";
 import { createDisplayClock } from "../internal/display/createDisplayClock";
+import { createDisplayUpload } from "../internal/display/createDisplayUpload";
 import { createViewportResize as createViewportResizeInternal } from "../internal/display/createViewportResize";
 import "../internal/display/declareCompletedFrameEvent";
 import { publishDisplayFrame } from "../internal/display/publishDisplayFrame";
@@ -55,6 +56,48 @@ export namespace AutoMovieViewerDisplay {
     paint?(surface: HTMLCanvasElement): void;
     /** Retain the encoded bitmap for graphics recovery. */
     retain?(blob: Blob): void;
+    /** How to encode the picture; the browser's own default is PNG. */
+    format?: IPictureFormat;
+    /**
+     * Take an encoded display wherever it belongs, one at a time. The signal
+     * is aborted when the publication is disposed.
+     * `AutoMovieViewerDisplay.createUpload` posts it to an address.
+     */
+    send(display: ISavedDisplay, signal: AbortSignal): Promise<void>;
+    /** Hear a copy, an encoding or a send that failed; the console by default. */
+    failed?(cause: unknown): void;
+  }
+
+  /** Encoding of a saved picture, as a canvas takes it. */
+  export interface IPictureFormat {
+    /** Media type, such as `image/webp`. */
+    type: string;
+    /** Quality from 0 to 1 of a lossy type. */
+    quality?: number;
+  }
+
+  /** One encoded display and what is known of it. */
+  export interface ISavedDisplay {
+    /** The encoded picture. */
+    readonly picture: Blob;
+    /** Its facts and its place in the publication. */
+    readonly metadata: ISavedMetadata;
+  }
+
+  /** The observed facts of a display with its size and place in a publication. */
+  export interface ISavedMetadata extends IDisplayMetadata {
+    /** Width of the picture in pixels. */
+    width: number;
+    /** Height of the picture in pixels. */
+    height: number;
+    /** When it was copied, in ISO 8601. */
+    displayedAt: string;
+    /** Session it was published under. */
+    session: string;
+    /** Generation it was published under. */
+    generation: number;
+    /** Order among the displays this publication sent, from 1. */
+    sequence: number;
   }
 
   /** Canvas ports for opt-in frame events. */
@@ -128,6 +171,16 @@ export namespace AutoMovieViewerDisplay {
   /** Track committed display time independently of active requests. */
   export function createClock(): AutoMovieViewerDisplay.IClock {
     return createDisplayClock();
+  }
+
+  /**
+   * Make a `send` that posts each saved display to an address as one JSON
+   * object: its metadata, and the picture as a data URL in `png`.
+   */
+  export function createUpload(
+    address: string | URL,
+  ): AutoMovieViewerDisplay.ISaveRequest["send"] {
+    return createDisplayUpload(address);
   }
 
   /** Copy completed pixels and save them asynchronously with bounded work. */
@@ -364,15 +417,63 @@ export namespace AutoMovieViewerDisplay {
     camera: THREE.Camera;
   }
 
-  /** Renderer and perspective camera whose viewport are synchronized. */
+  /** An area of a page to draw on. */
+  export interface IDrawingArea {
+    /** Width in CSS pixels. */
+    width: number;
+    /** Height in CSS pixels. */
+    height: number;
+    /** Device pixels per CSS pixel, above 0. */
+    pixelRatio: number;
+  }
+
+  /** Two sides of a picture. */
+  export interface IDrawingExtent {
+    /** Width in pixels. */
+    readonly width: number;
+    /** Height in pixels. */
+    readonly height: number;
+  }
+
+  /** The size a picture is drawn with. */
+  export interface IDrawingSize {
+    /** The area it covers, CSS pixels. */
+    readonly css: IDrawingExtent;
+    /** Device pixels per CSS pixel it is drawn with. */
+    readonly pixelRatio: number;
+    /** The drawing buffer, device pixels. */
+    readonly device: IDrawingExtent;
+    /**
+     * The device pixels asked for when the graphics device or the browser gave
+     * fewer, otherwise null.
+     */
+    readonly wanted: IDrawingExtent | null;
+  }
+
+  /** A camera whose owner sets its projection for a new size of the picture. */
+  export interface IViewportCamera {
+    /** The camera drawn through, of any class. */
+    readonly camera: THREE.Camera;
+
+    /**
+     * Set the camera's projection for a picture of this size, CSS pixels.
+     * Called before the first picture and on each new size. Without it a
+     * perspective camera takes the picture's aspect, an orthographic one keeps
+     * its height in metres, and any other keeps its projection.
+     */
+    readonly resize?: (width: number, height: number) => void;
+  }
+
+  /** Renderer and camera whose viewport are synchronized. */
   export interface IViewportResizeRequest {
     /** Renderer whose drawing buffer is resized. */
     renderer: Pick<
       THREE.WebGLRenderer,
       "getSize" | "getPixelRatio" | "setDrawingBufferSize"
-    >;
-    /** Perspective camera whose aspect follows the CSS dimensions. */
-    camera: THREE.PerspectiveCamera;
+    > &
+      Partial<Pick<THREE.WebGLRenderer, "getContext">>;
+    /** Camera whose projection follows the CSS dimensions. */
+    camera: THREE.Camera | IViewportCamera;
   }
 
   /** Canvas style and CSS dimensions for a capture host. */

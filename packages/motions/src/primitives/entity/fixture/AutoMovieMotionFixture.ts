@@ -72,7 +72,12 @@ export namespace AutoMovieMotionFixture {
     /** Film second of the first touchdown. */
     start: number;
 
-    /** The effective rider mass and the in-place spring and support settings. */
+    /**
+     * The effective rider mass and the in-place spring and support settings.
+     *
+     * @todo Waits for a hop that reads its support length from the tip's own link.
+     *   Then `leg` goes; today nothing compares it with the model.
+     */
     hop: Omit<IAutoMovieMotionCourseHop, "type" | "start" | "distance">;
   }
 
@@ -158,6 +163,9 @@ export namespace AutoMovieMotionFixture {
    * The beam holds level until `settle`, then goes down to `limit`. Each
    * push-off sends it to the other stop in the same time. It publishes
    * `release`, `landed`, then `push1`, `land1` and so on.
+   *
+   * @todo Waits for a declaration repeated on each cue as data. Then one push to
+   *   the other stop is stated once and played at every push-off.
    */
   export function seesaw<Link extends string>(
     props: IPlaced & Omit<IAutoMovieMotionFixture.ISeesawProps<Link>, "entity" | "placement">,

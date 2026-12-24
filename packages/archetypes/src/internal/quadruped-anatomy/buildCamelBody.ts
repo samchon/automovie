@@ -5,6 +5,7 @@ import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { quantity } from "../authored-measures/quantity";
 
 /**
  * A coarse dromedary body from explicit body and limb reference cohorts.
@@ -25,17 +26,16 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  */
 export function buildCamelBody(
   cohort: CamelCohortsName,
-): AutoMovieArchetypeQuadrupedBody.IBody {
+): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
-      girth: m.girth,
       body: m.body,
       neck: m.neck,
-      neckRadius: m.neckGirth / (2 * Math.PI),
+      neckRadius: quantity("neckRadius"),
       head: m.head,
-      headDiameter: m.headBreadth,
+      headRadius: 0.5 * m.headBreadth,
       tail: CAMEL_BODY_CONSTRUCTION.tailLength * m.withers,
     },
     fore: CAMEL_LIMB_SEGMENTS.fore,

@@ -5,10 +5,12 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { type IAutoMovieCliScaffoldProps, AutoMovieCliScaffold } from "../../scaffold";
+import { INSTRUCTION_RECORD } from "./INSTRUCTION_RECORD";
+import { digestInstruction } from "./digestInstruction";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 import { writeScaffold } from "./writeScaffold";
 
-const PRODUCTION: IAutoMovieCliScaffoldProps = { kind: "production", name: "demo-film" };
+const PRODUCTION: IAutoMovieCliScaffoldProps = { kind: "production", name: "demo-film", title: "demo film" };
 
 describe("writeScaffold", () => {
   test("writes every scaffold file into a missing directory and reports them in code-unit order before the next steps", () => {
@@ -45,7 +47,7 @@ describe("writeScaffold", () => {
     });
   });
 
-  test("with force replaces the shipped instructions, removes those this version no longer ships and keeps every other existing file", () => {
+  test("with force updates the instructions it wrote, removes those this version no longer ships and keeps every other existing file", () => {
     withRoot((root: string): void => {
       const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
       const relatives: string[] = Object.keys(files);
@@ -64,6 +66,7 @@ describe("writeScaffold", () => {
         fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
         fs.writeFileSync(path.join(root, relative), "edited");
       }
+      record(root, { [instruction]: "edited", [retired]: "edited" });
 
       const report: string = writeScaffold(root, PRODUCTION, true);
       assert.equal(fs.readFileSync(path.join(root, instruction), "utf8"), files[instruction]);
@@ -80,6 +83,23 @@ describe("writeScaffold", () => {
     });
   });
 
+  test("with force keeps instructions the user changed and says so", () => {
+    withRoot((root: string): void => {
+      writeScaffold(root, PRODUCTION, false);
+      const retired: string = ".agents/skills/retired/page.md";
+      fs.mkdirSync(path.join(root, ".agents/skills/retired"));
+      for (const relative of ["AGENTS.md", retired]) fs.writeFileSync(path.join(root, relative), "mine");
+      record(root, { "AGENTS.md": "shipped", [retired]: "shipped" });
+
+      const report: string = writeScaffold(root, PRODUCTION, true);
+      for (const relative of ["AGENTS.md", retired])
+        assert.equal(fs.readFileSync(path.join(root, relative), "utf8"), "mine");
+      assert.match(report, /\n\nKept 1 instruction file whose text is not the one AutoMovie last wrote here; [^\n]+\n\n  AGENTS\.md\n/u);
+      assert.ok(report.includes(`\n\nKept 1 changed instruction file this version no longer ships\n\n  ${retired}\n`));
+      assert.equal(report.includes("Removed"), false);
+    });
+  });
+
   test("replaces a case-only instruction rename before writing the new page", (): void => {
     withRoot((root: string): void => {
       const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
@@ -93,6 +113,7 @@ describe("writeScaffold", () => {
       assert.equal(Object.hasOwn(files, retired), false);
       fs.mkdirSync(folder, { recursive: true });
       fs.writeFileSync(path.join(root, retired), "old instructions");
+      record(root, { [retired]: "old instructions" });
 
       const report: string = writeScaffold(root, PRODUCTION, true);
       // A case-insensitive lookup alone would also find the old spelling.
@@ -112,6 +133,7 @@ describe("writeScaffold", () => {
         fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
         fs.writeFileSync(path.join(root, relative), "edited");
       }
+      record(root, Object.fromEntries(retired.map((relative: string): [string, string] => [relative, "edited"])));
 
       const report: string = writeScaffold(root, PRODUCTION, true);
       assert.ok(
@@ -125,7 +147,12 @@ describe("writeScaffold", () => {
 
   test("with force removes nothing from a workspace production, which ships no instructions", () => {
     withRoot((root: string): void => {
-      const props: IAutoMovieCliScaffoldProps = { kind: "workspace-production", name: "demo-film" };
+      const props: IAutoMovieCliScaffoldProps = {
+        kind: "workspace-production",
+        name: "demo-film",
+        title: "demo film",
+        member: "demo",
+      };
       const local: string = path.join(root, ".agents", "skills", "notes.md");
       fs.mkdirSync(path.dirname(local), { recursive: true });
       fs.writeFileSync(local, "mine");
@@ -138,7 +165,11 @@ describe("writeScaffold", () => {
 
   test("with force completes an existing workspace file's catalogs and lists it as written", () => {
     withRoot((root: string): void => {
-      const props: IAutoMovieCliScaffoldProps = { kind: "workspace", name: "demo-workspace" };
+      const props: IAutoMovieCliScaffoldProps = {
+        kind: "workspace",
+        name: "demo-workspace",
+        title: "demo workspace",
+      };
       const file: string = path.join(root, "pnpm-workspace.yaml");
       const source: string = "packages:\n  - movies/*/*\n";
       fs.writeFileSync(file, source);
@@ -153,6 +184,18 @@ describe("writeScaffold", () => {
     });
   });
 });
+
+/** Leave the record of an installation that wrote these texts. */
+function record(root: string, texts: Readonly<Record<string, string>>): void {
+  fs.writeFileSync(
+    path.join(root, INSTRUCTION_RECORD),
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(texts).map(([relative, text]): [string, string] => [relative, digestInstruction(text)]),
+      ),
+    ),
+  );
+}
 
 function withRoot(run: (root: string) => void): void {
   const root: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-scaffold-")));

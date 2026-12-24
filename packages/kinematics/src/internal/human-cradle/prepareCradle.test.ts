@@ -39,14 +39,15 @@ const nape: Frame = { position: { x: 0, y: 0.34, z: -0.06 },
   rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) };
 const sway = { amplitude: 0.03, period: 1.2 };
 
-function fixture(crook: Side) {
+function fixture(crook: Side, supportingLink: number = 0.25) {
   const other: Side = crook === "left" ? "right" : "left";
   // Equal-link analytical rig (ozz-animation 744eb9d, IKTwoBoneJob Pole
   // test), scaled to a quarter metre per link with separate hand offsets.
   function bone(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number): IAutoMovieBone {
     return { bone, parent, rest: { ...Transform.identity(), translation: { x, y: 0, z: 0 } }, constraint: null };
   }
-  const right: number = -0.25, left: number = 0.25;
+  const right: number = other === "right" ? -supportingLink : -0.25;
+  const left: number = other === "left" ? supportingLink : 0.25;
   const skeleton: IAutoMovieSkeleton = { id: "rig", bones: [
     bone("hips", null, 0),
     bone("rightUpperArm", "hips", -0.125), bone("rightLowerArm", "rightUpperArm", right),
@@ -102,7 +103,7 @@ for (const side of ["left", "right"] as const) {
     const { prepare, context, hold, contacts, owner, grip, palm, rig } = fixture(side);
     const prepared = prepare(sway);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    publishHold(hold, [{ row: context.row, parts: [] }], context.rigs, context.arms, contacts);
+    publishHold(hold, [{ row: context.row, parts: [] }], context.arms, contacts);
     const carry = contacts.find((item) => item.kind === "grip");
     const bear = contacts.find((item) => item.kind === "bear");
     assert.ok(carry && carry.part === side + "Hand" && carry.start === start && carry.end === end);
@@ -156,13 +157,25 @@ for (const side of ["left", "right"] as const) {
 test("a still cradle starts at the preceding carried pose and keeps the prop fixed in the moving root", () => {
   const { hold, prepare, owner } = fixture("right");
   const before: Frame = { ...root, position: { x: 1.8, y: -0.2, z: 1.2 } };
-  hold.paths.push({ start: 0, stop: start, kept: [], action: "lift", at: () => before });
+  hold.paths.push({ start: 0, stop: start, action: "lift", at: () => before });
   assert.ok(prepare().success);
   const path = hold.paths[1]!;
   assert.ok(vclose(path.at(start, owner).position, before.position, 1e-12));
   assert.ok(vclose(path.at(held, owner).position, path.at(end, owner).position, 1e-12));
   const moved = { ...owner, root: { ...root, position: { ...root.position, z: 3 } } };
   assert.ok(nclose(path.at(end, moved).position.z - path.at(held, owner).position.z, 2, 1e-12));
+});
+
+test("a short supporting arm reaches the near quarter but cannot follow the far swing", () => {
+  // The support wrist is about 0.322 m from its shoulder at centre and
+  // over 0.34 m away at the far excursion. A third of a metre separates them.
+  const near = fixture("right", 1 / 6);
+  assert.ok(near.prepare({ ...sway, period: 4 * (end - held) }).success);
+  const full = fixture("right", 1 / 6);
+  const result = full.prepare({ ...sway, period: end - held });
+  assert.equal(result.success, false);
+  assert.equal(result.errors[0]?.kind, "reach");
+  assert.equal(full.contacts.length, 0);
 });
 
 test("a missing hold, palm, nape or clock and invalid rocking leave no partial custody", () => {

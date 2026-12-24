@@ -7,20 +7,30 @@ import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionFrameRate,
+  IAutoMovieProductionPngPicture,
   IAutoMovieProductionPngProfile,
+  IAutoMovieProductionProfileFinding,
   IAutoMovieProductionVideoProfile,
+  IAutoMovieRenderSpec,
   IAutoMovieResolveProductionPngProfileProps,
   IAutoMovieResolveProductionVideoProfileProps,
+  IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
 import { auditDecodedFrames } from "../internal/delivery-verification/auditDecodedFrames";
 import { auditDeliveryContent } from "../internal/delivery-verification/auditDeliveryContent";
 import { auditEncodedPresentation } from "../internal/delivery-verification/auditEncodedPresentation";
+import { compareEncodedPresentation } from "../internal/delivery-verification/compareEncodedPresentation";
 import { isBlockingInspectionFinding } from "../internal/delivery-verification/isBlockingInspectionFinding";
 import { isUnresolvedRequiredCoverage } from "../internal/delivery-verification/isUnresolvedRequiredCoverage";
 import { assertProductionAacProfile } from "../internal/encoded-media/assertProductionAacProfile";
 import { assertProductionPngPicture } from "../internal/encoded-media/assertProductionPngPicture";
 import { assertProductionVideoProfile } from "../internal/encoded-media/assertProductionVideoProfile";
+import { compareProductionAacProfile } from "../internal/encoded-media/compareProductionAacProfile";
+import { compareProductionVideoProfile } from "../internal/encoded-media/compareProductionVideoProfile";
+import { orderDelivery } from "../internal/encoded-media/orderDelivery";
+import { readPngPicture } from "../internal/encoded-media/readPngPicture";
 import { resolveProductionPngProfile } from "../internal/encoded-media/resolveProductionPngProfile";
 import { resolveProductionVideoProfile } from "../internal/encoded-media/resolveProductionVideoProfile";
 
@@ -29,8 +39,9 @@ export class AutoMovieRenderDelivery {
   /**
    * Decide whether a scene inspection finding blocks delivery.
    *
-   * Only a confirmed error blocks. Candidate errors and confirmed warnings stay
-   * in the audit without blocking.
+   * A confirmed finding blocks if its checker says so with `blocks`, or if it is
+   * an error and its checker says nothing. Every other finding stays in the audit
+   * without blocking.
    */
   public static isBlockingInspectionFinding(
     finding: IAutoMovieInspectionDiagnostics.IFinding,
@@ -56,20 +67,22 @@ export class AutoMovieRenderDelivery {
    * Verify an FFmpeg framemd5 listing against the exact presentation grid.
    *
    * Require one stream-zero time base and the commissioned frame count.
-   * Each frame must cover `[i / fps, (i + 1) / fps)` in native ticks.
+   * Each frame must cover `[i / rate, (i + 1) / rate)` to the nearest native
+   * tick, and exactly where the time base holds the rate exactly.
    * Report adjacent equal hashes as holds.
    *
    * @param text Complete FFmpeg framemd5 output.
    * @param expectedFrames Commissioned frame count, a positive safe integer.
-   * @param fps Commissioned frames per second, a positive safe integer.
+   * @param frameRate Commissioned frames per second, as a number or its exact
+   *   ratio.
    * @returns The admitted frames and holds.
    */
   public static auditDecodedFrames(
     text: string,
     expectedFrames: number,
-    fps: number,
+    frameRate: number | IAutoMovieProductionFrameRate,
   ): IAutoMovieDecodedFrameAudit {
-    return auditDecodedFrames(text, expectedFrames, fps);
+    return auditDecodedFrames(text, expectedFrames, frameRate);
   }
 
   /** Audit decoded delivery evidence against its commissioned content rules. */
@@ -80,9 +93,31 @@ export class AutoMovieRenderDelivery {
   }
 
   /**
-   * Audit an encoded file against its commissioned stream profile and exact
-   * duration.
+   * List every difference between an encoded file and its order: the streams
+   * and the exact duration it was commissioned with.
    */
+  public static compareEncodedPresentation(
+    probe: IAutoMovieAuditEncodedPresentationProbe,
+    expected: IAutoMovieAuditEncodedPresentationExpected,
+  ): IAutoMovieAuditEncodedPresentationExpected.IDifference[] {
+    return compareEncodedPresentation(probe, expected);
+  }
+
+  /**
+   * State what the encoded file of a plan must hold, for
+   * {@link compareEncodedPresentation}, from the render's delivery format.
+   *
+   * @param sound Whether the plan muxed a soundtrack.
+   */
+  public static orderPresentation(
+    spec: IAutoMovieRenderSpec,
+    plan: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
+    sound: boolean,
+  ): IAutoMovieAuditEncodedPresentationExpected {
+    return orderDelivery(spec, plan, sound);
+  }
+
+  /** Refuse an encoded file that differs from its order. */
   public static auditEncodedPresentation(
     probe: IAutoMovieAuditEncodedPresentationProbe,
     expected: IAutoMovieAuditEncodedPresentationExpected,
@@ -91,6 +126,20 @@ export class AutoMovieRenderDelivery {
   }
 
   private constructor() {}
+
+  /** List how a probed audio track differs from the production AAC profile. */
+  public static compareAacProfile(
+    actual: IAutoMovieProductionAudioProbe,
+  ): IAutoMovieProductionProfileFinding[] {
+    return compareProductionAacProfile(actual);
+  }
+
+  /** List how a probed video track differs from its expected delivery profile. */
+  public static compareVideoProfile(
+    props: IAutoMovieAssertProductionVideoProfileProps,
+  ): IAutoMovieProductionProfileFinding[] {
+    return compareProductionVideoProfile(props);
+  }
 
   /** Refuse a probed audio track that differs from the production AAC profile. */
   public static assertAacProfile(actual: IAutoMovieProductionAudioProbe): void {
@@ -121,7 +170,17 @@ export class AutoMovieRenderDelivery {
     assertProductionPngPicture(props);
   }
 
-  /** Resolve the PNG profile one output role must emit. */
+  /**
+   * Decode a PNG file and read the facts {@link assertPngPicture} compares. A
+   * file that is cut, damaged or no PNG is refused with the reason.
+   */
+  public static readPngPicture(
+    bytes: Uint8Array,
+  ): Promise<IAutoMovieProductionPngPicture> {
+    return readPngPicture(bytes);
+  }
+
+  /** Resolve the PNG profile the writer of one picture must emit. */
   public static resolvePngProfile(
     props: IAutoMovieResolveProductionPngProfileProps,
   ): IAutoMovieProductionPngProfile {

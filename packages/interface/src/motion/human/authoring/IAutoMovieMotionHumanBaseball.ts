@@ -28,6 +28,10 @@ import type { IAutoMovieMotionHumanRacket } from "../templates/activity/IAutoMov
  * The batting stance uses the actor's authored soles, lean and bat pose. Both
  * hands hold the named bat through the address. The swing and pitch are
  * separate actions.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanBaseball {
   /** Parameters. */

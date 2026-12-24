@@ -1,4 +1,6 @@
-import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
+import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
+
+import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import { sampleHumanIris } from "./sampleHumanIris";
 
@@ -8,8 +10,7 @@ import { sampleHumanIris } from "./sampleHumanIris";
  *
  * The globe looks along local +X about its centre. A front vertex lies at
  * radius `hypot(y, z)` from the gaze axis. The pupil and limbus radii are the
- * biometric means of `humanEyeGlobeDimensions`, scaled by this globe's
- * measured equator over the mean radial semi-axis. The mean vertex spacing
+ * person's, scaled by this globe's measured equator over the person's. The mean vertex spacing
  * inside the limbus filters the pattern, so a coarse globe shows the iris's
  * mean colour where it cannot carry fibres. The sclera and back keep factor
  * one. The factors stay fixed in the globe's frame, so gaze rotates them
@@ -17,11 +18,13 @@ import { sampleHumanIris } from "./sampleHumanIris";
  *
  * @param positions The globe's vertices about its centre, local frame, metres.
  * @param palette Linear albedo of one iris category.
+ * @param globe Eyeball of the person. Without it the mean of adults holds.
  * @returns Three factors per vertex.
  */
 export function paintHumanIris(
   positions: ArrayLike<number>,
   palette: IHumanIrisPalette,
+  globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
 ): Float32Array {
   let equator: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
@@ -30,11 +33,11 @@ export function paintHumanIris(
   if (equator <= 0)
     throw new RangeError("An iris needs a globe with a positive radius.");
   const limbus: number =
-    (humanEyeGlobeDimensions.limbusRadius *
+    (globe.limbusRadius *
       equator) /
-      humanEyeGlobeDimensions.radial;
+      globe.radial;
   const pupil: number =
-    humanEyeGlobeDimensions.pupilRadius / humanEyeGlobeDimensions.limbusRadius;
+    globe.pupilRadius / globe.limbusRadius;
   let inside: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
     if (

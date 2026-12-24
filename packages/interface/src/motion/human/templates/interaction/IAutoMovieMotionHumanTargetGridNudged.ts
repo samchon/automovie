@@ -1,7 +1,12 @@
 import type { AutoMovieMotionHumanTargetGridBase } from "./AutoMovieMotionHumanTargetGridBase";
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
-/** A named place with a nudge. */
+/**
+ * A named place with a nudge.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanTargetGridNudged
   extends
     IAutoMovieMotionHumanTargetGrid.IWithoutGrid,

@@ -4,6 +4,9 @@
  * travelling round, thrown high from one hand and passed low back from the
  * other. Shannon's juggling theorem binds the pattern: `(F + D) H = (V + D) N`
  * for flight `F`, dwell `D` and vacancy `V` per hand, `H` hands and `N` balls.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanJuggle {
   /** The patterns. */

@@ -4,8 +4,11 @@ import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMov
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";
 
+/** An authored ballpoint's point and the hold behind its tip, metres. */
+const POINT = { pointLength: 0.012, tipDiameter: 0.001, pinch: 0.03 } as const;
+
 /**
- * A cylindrical pen lying along `+Z`, its writing tip at the far end. A click
+ * A round pen lying along `+Z`, its writing tip at the far end. A click
  * pen adds the button, its joint and its share of the mass together.
  */
 export function createPenArchetype(
@@ -22,6 +25,7 @@ export function createPenArchetype(
   const draw = drawStationery(
     "pen",
     {
+      ...POINT,
       ...barrel,
       clickLength: clickButton?.length,
       clickDiameter: clickButton?.diameter,
@@ -30,7 +34,8 @@ export function createPenArchetype(
     seed,
   );
   const radius = { operator: "*", left: 0.5, right: thickness } as const;
-  const tip = { part: "barrel", align: { y: "max" }, axes: "model" } as const;
+  const tip = { part: "point", align: { y: "max" }, axes: "model" } as const;
+  const pointLength = { dimension: "pointLength" } as const;
   const clicks = clickButton !== undefined;
   return {
     type: "model", location, id: id ?? "stationery",
@@ -43,9 +48,33 @@ export function createPenArchetype(
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { z: length } },
+          to: {
+            part: null,
+            offset: {
+              z: { operator: "-", left: length, right: pointLength },
+            },
+          },
         },
         color: "#2a4d8f",
+      },
+      {
+        id: "point",
+        shape: {
+          type: "tube",
+          segments: 16,
+          stations: [
+            { y: 0, outer: radius },
+            {
+              y: pointLength,
+              outer: {
+                operator: "*",
+                left: 0.5,
+                right: { dimension: "tipDiameter" },
+              },
+            },
+          ],
+        },
+        color: "#c9ccd0",
       },
       ...(clicks
         ? [
@@ -75,6 +104,12 @@ export function createPenArchetype(
           ]
         : []),
     ],
+    connections: [
+      {
+        parent: { part: "barrel", align: { y: "max" } },
+        child: { part: "point", align: { y: "min" } },
+      },
+    ],
     joints: clicks
       ? [
           {
@@ -100,7 +135,9 @@ export function createPenArchetype(
         symmetry: "round",
         at: {
           ...tip,
-          offset: { z: -0.03 },
+          offset: {
+            z: { operator: "*", left: -1, right: { dimension: "pinch" } },
+          },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
@@ -112,6 +149,22 @@ export function createPenArchetype(
         direction: "along",
         at: { ...tip, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
+      ...(clicks
+        ? [
+            {
+              id: "clickButtonPad",
+              kind: "surface",
+              at: {
+                part: "clickButton",
+                align: { y: "max" },
+                axes: "model",
+                facing: { out: { x: 0, y: 0, z: -1 } },
+              },
+              width: { dimension: "clickDiameter" },
+              depth: { dimension: "clickDiameter" },
+            } as const,
+          ]
+        : []),
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
   };

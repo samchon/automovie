@@ -38,10 +38,7 @@ export namespace AutoMovieArchetypeUmbrella {
     return createUmbrellaArchetype(params, seed);
   }
 
-  /**
-   * The shaft's radius, metres: a construction estimate that no act reads and
-   * no band declares.
-   */
+  /** Authored radius of the shaft, metres. */
   export const SHAFT: number = UMBRELLA_SHAFT;
 
   /**
@@ -50,10 +47,7 @@ export namespace AutoMovieArchetypeUmbrella {
    */
   export const HANDLE: number = UMBRELLA_HANDLE;
 
-  /**
-   * The canopy's thickness as drawn, metres: a construction estimate that no
-   * act reads and no band declares.
-   */
+  /** Authored thickness of the canopy, metres. */
   export const CANOPY: number = UMBRELLA_CANOPY;
 
   /**
@@ -95,8 +89,8 @@ export namespace AutoMovieArchetypeUmbrella {
     /** Handle grip diameter, metres. */
     gripDiameter: number;
 
-    /** Whether the canopy is open; closed when absent. */
-    open?: boolean;
+    /** Whether the canopy is open; furled otherwise. */
+    open: boolean;
 
     /** BLUNT's model; drawn from the seed when absent. */
     model?: Model;
@@ -111,14 +105,13 @@ export namespace AutoMovieArchetypeUmbrella {
   /**
    * BLUNT's stick umbrellas read:
    *
-   * - `classic`: the Classic, 84 cm long with a 120 cm canopy, 660 g; the
-   *   default.
+   * - `classic`: the Classic, 84 cm long with a 120 cm canopy, 660 g.
    * - `exec`: the Exec, 95.5 cm long with a 138 cm canopy, 910 g.
    */
   export type Model = "classic" | "exec";
 
   /**
-   * Each model whole, the default first: closed length, open canopy and mass,
+   * Each model whole: closed length, open canopy and mass,
    * the Classic's 84 cm, 120 cm and 660 g and the Exec's 95.5 cm, 138 cm and
    * 910 g (BLUNT model comparison,
    * https://bluntumbrellas.com/pages/compare-model).

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConicFieldJet, IAutoMovieViewConic } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "./curvatures";
 import { geometry } from "./geometry";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 describe("generic conic preparation", () => {
   const extents: readonly number[] = [1, 2, 3, 4];

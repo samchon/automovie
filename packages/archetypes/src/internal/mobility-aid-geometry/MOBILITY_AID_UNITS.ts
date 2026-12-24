@@ -9,6 +9,7 @@ export const MOBILITY_AID_UNITS: Readonly<
   handleLength: "m",
   handleDiameter: "m",
   wheelWidth: "m",
+  wheelDiameter: "m",
   height: "m",
   diameter: "m",
   width: "m",

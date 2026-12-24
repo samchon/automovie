@@ -1,6 +1,10 @@
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
-import { qunit } from "../archetypes/qunit";
+/**
+ * How far the norm of a rotation computed in double precision may lie from
+ * one: 16 rounding steps, for the products and sums of one composition.
+ */
+const UNIT_ROUNDING: number = 16 * Number.EPSILON;
 
 /**
  * Check that a displayed frame has bones with finite positions and unit
@@ -10,8 +14,8 @@ import { qunit } from "../archetypes/qunit";
  *   rotations.
  * @param label Subject and film second to report on failure.
  * @throws If the frame is empty, a world coordinate is nonfinite, or either
- *   quaternion's Euclidean norm differs from one by more than 1e-6 or is
- *   nonfinite.
+ *   quaternion's Euclidean norm differs from one by more than the rounding of
+ *   double precision or is nonfinite.
  */
 export function motionHumanFrame(
   bones: IAutoMovieResolvedBones,
@@ -30,7 +34,7 @@ export function motionHumanFrame(
       ["local", shown.localRotation],
       ["world", shown.worldRotation],
     ] as const)
-      if (!qunit(rotation))
+      if (!(Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) <= UNIT_ROUNDING))
         throw new Error(
           `${label} ${bone}: a nonfinite or nonunit ${channel} rotation`,
         );

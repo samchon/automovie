@@ -27,6 +27,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * provisional.
  *
  * Events: the phrase instants.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSelfAction {
   /** Parameters. */

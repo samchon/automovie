@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
-/** Move a prop through its bound contact handles. */
+/**
+ * Move a prop through its bound contact handles.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartCustodyPush<
   Instant extends string = string,
 > {

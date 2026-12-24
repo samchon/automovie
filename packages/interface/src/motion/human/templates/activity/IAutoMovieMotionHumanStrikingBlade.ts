@@ -22,6 +22,9 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanS
  * floor at `strokeStart` and lands at `stroke`, the pelvis travels a share of
  * the foot's travel and sinks until both legs reach their feet, and the foot
  * and the pelvis come back from `relax` to `end`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStrikingBlade {
   /**

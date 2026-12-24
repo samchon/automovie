@@ -5,6 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "..";
 
+/**
+ * @todo Waits for the engine to move any body on any attachment and to end the
+ *   attachment at a declared instant. Then a body with such an attachment
+ *   replaces this type.
+ */
 export interface IAutoMovieCompilerHarmonicRelease {
   /** Release from rest at the first bottom crossing of an XY harmonic swing. */
   harmonicRelease(

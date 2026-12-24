@@ -121,8 +121,6 @@ describe("adoptExternalModelMotion", (): void => {
       /source rig has no bones/u],
     ["requires each source bone only once", ({ rig }: IAdoptionFixture): void => { rig.bones.push(rig.bones[0]!); },
       /source rig duplicates bone/u],
-    ["requires hips in the source rig", ({ rig }: IAdoptionFixture): void => { rig.bones.shift(); },
-      /missing required bone "hips"/u],
     ["matches the nearest mapped parent", ({ rig }: IAdoptionFixture): void => { rig.bones[1]!.parent = null; },
       /parent.*does not match inspected parent/u],
     ["matches rest translation after folding the helper", ({ rig }: IAdoptionFixture): void => {
@@ -147,18 +145,9 @@ describe("adoptExternalModelMotion", (): void => {
       /mapping duplicates bone/u],
     ["requires an explicit mapping for an animated node", ({ decision }: IAdoptionFixture): void => { decision.mapping.shift(); },
       /track node "node_2" has no explicit semantic mapping/u],
-    ["allows authored translation only on hips", ({ take }: IAdoptionFixture): void => {
-      take.tracks[1]!.channel = { kind: "node", node: "node_2", path: "translation" };
-    }, /translation for node "node_2" must map to hips/u],
     ["refuses non-node channels", ({ take }: IAdoptionFixture): void => {
       take.tracks[0]!.channel = { kind: "pointer", pointer: "/x", valueType: "scalar" };
     }, /semantic conversion supports only node tracks/u],
-    ["refuses scale channels for humanoid conversion", ({ take }: IAdoptionFixture): void => {
-      take.tracks[0]!.channel = { kind: "node", node: "node_0", path: "scale" };
-    }, /scale channel.*unsupported/u],
-    ["refuses weight channels for humanoid conversion", ({ take }: IAdoptionFixture): void => {
-      take.tracks[0]!.channel = { kind: "node", node: "node_0", path: "weights" };
-    }, /weights channel.*unsupported/u],
   ];
   for (const [title, change, reason] of cases)
     test(title, (): void => {
@@ -204,7 +193,7 @@ describe("adoptExternalModelMotion", (): void => {
     assert.equal(copy.bones[1]!.constraint!.twistFlexed!.max, 59);
   });
 
-  test("preserves helper bindings and owns every driver example", (): void => {
+  test("preserves helper bindings and owns every driver example and floor", (): void => {
     const { props, rig }: IAdoptionFixture = fixture();
     rig.helpers = [{
       bone: "tongueTip", parent: "chest", rest: structuredClone(rig.bones[0]!.rest),
@@ -219,9 +208,17 @@ describe("adoptExternalModelMotion", (): void => {
           helpers: [{ bone: "tongueTip", flexion: 5, abduction: null, twist: null }] },
       ],
     }];
+    rig.floors = [{
+      normal: { x: 0, y: 1, z: 0 }, offset: 0,
+      chain: [{ bone: "tongueTip", clearance: 0 }],
+      end: { position: { x: 1, y: 0, z: 0 }, clearance: 0 },
+      points: [{ position: { x: 1, y: 0, z: 0 }, joints: ["tongueTip"], weights: [1] }],
+    }];
     const copy: IAutoMovieSkeleton = AutoMovieIngestExternalModel.adoptMotion(props).handoff.sourceRig;
     assert.deepEqual(copy, rig);
     copy.helpers![0]!.rest.translation.x = 1;
+    rig.floors[0]!.points[0]!.position.x = 2;
+    assert.equal(copy.floors![0]!.points[0]!.position.x, 1);
     rig.drivers[0]!.poses[1]!.helpers[0]!.flexion = 10;
     assert.equal(rig.helpers[0]!.rest.translation.x, 0);
     assert.equal(copy.drivers![0]!.poses[1]!.helpers[0]!.flexion, 5);
@@ -242,6 +239,36 @@ describe("adoptExternalModelMotion", (): void => {
     assert.ok([0, 0, 1, 0, 0, 0, 1, 0].every((value: number, i: number): boolean => value === receipt.take.tracks[1]!.values[i]));
     assert.deepEqual(receipt.take.tracks[0]!.values, take.tracks[0]!.values);
     assert.deepEqual(take.tracks[1]!.values, [0, 0, 0, 1, 0, 0, 0, 1]);
+  });
+
+  test("carries a rig of any body with two roots, and every channel of a mapped node", (): void => {
+    const { props, motion, rig, take, decision }: IAdoptionFixture = fixture();
+    // The interface names joints by human words only, so a mast is a "chest" here.
+    const half: IAutoMovieTransform["rotation"] = { x: 0, y: 0, z: 1, w: 0 };
+    motion.nodes[1]!.transform.rotation = half;
+    motion.nodes[1]!.transform.scale = { x: 2, y: 2, z: 2 };
+    motion.nodes.push({
+      id: "node_3", index: 3, name: "Trailer", parent: null,
+      transform: { translation: { x: 0, y: 0, z: 5 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    });
+    rig.bones[1]!.rest = { translation: { x: 0, y: -3, z: 0 }, rotation: half, scale: { x: 2, y: 2, z: 2 } };
+    rig.bones.push({ bone: "head", parent: null, rest: structuredClone(motion.nodes[3]!.transform), constraint: null });
+    decision.mapping.push({ node: "node_3", bone: "head" });
+    take.tracks = [
+      { channel: { kind: "node", node: "node_2", path: "translation" }, times: [0, 1], values: [0, 2, 0, 0, 4, 0], interpolation: "linear" },
+      { channel: { kind: "node", node: "node_2", path: "scale" }, times: [0, 1], values: [1, 1, 1, 1, 3, 1], interpolation: "linear" },
+      { channel: { kind: "node", node: "node_2", path: "weights" }, times: [0, 1], values: [0, 0.5], interpolation: "linear" },
+      { channel: { kind: "node", node: "node_3", path: "translation" }, times: [0, 1], values: [0, 0, 5, 0, 0, 7], interpolation: "linear" },
+      { channel: { kind: "node", node: "node_2", path: "translation" }, times: [0], values: [0, 1, 0, 0, 2, 0, 0, 1, 0], interpolation: "cubicspline" },
+    ];
+    const receipt: IAutoMovieExternalMotionAdoptionReceipt = adoptExternalModelMotion(props);
+    // The helper stands 1 m up, points down and doubles: y becomes 1 - 2 y.
+    const wanted: number[][] = [
+      [0, -3, 0, 0, -7, 0], [2, 2, 2, 2, 6, 2], [0, 0.5], [0, 0, 5, 0, 0, 7], [0, -2, 0, 0, -3, 0, 0, -2, 0],
+    ];
+    for (const [index, values] of wanted.entries())
+      assert.ok(values.every((value: number, i: number): boolean => value === receipt.take.tracks[index]!.values[i]), `${index}`);
+    assert.deepEqual(receipt.handoff.sourceRig, rig);
   });
 
   test("requires the complete resident byte count", (): void => {

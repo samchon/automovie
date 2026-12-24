@@ -5,13 +5,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { comparePhotoMarks } from "../internal/human-photo/comparePhotoMarks";
+import { comparePhotoMarks } from "../internal/photo-measure/comparePhotoMarks";
+import { readPhotoKnown } from "../internal/photo-measure/readPhotoKnown";
+import { HUMAN_PHOTO_SUBJECT } from "./HUMAN_PHOTO_SUBJECT";
 import type { IPhotoComparison } from "./IPhotoComparison";
 import type { IPhotoMarks } from "./IPhotoMarks";
 
 /**
- * Reproject edited or independently remeasured dimensions into each level,
- * orthographic view. Supply the original measured stature to keep its scale
+ * Reproject edited or independently remeasured dimensions of a person into each
+ * photo. Supply the original measured stature to keep its scale
  * fixed across edits. An explicit reference takes precedence. Otherwise
  * use the supplied stature, then the mean height from referenced views.
  * Without a scale, compare only ratios to the edited stature. Omit missing dimensions,
@@ -23,11 +25,14 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * dimensions alone cannot identify an original reference or clothing limit.
  * Each correction bound holds other views fixed. Different spans can share marks
  * and need not attain their individual bounds simultaneously.
+ *
+ * `compareSubject` does the same for any other subject.
  */
 export function compareMarks(
   views: readonly IPhotoMarks[],
   measures: Pick<IAutoMovieHumanBodyAnatomy, AutoMovieRecoveryHumanPhotoField>,
   observedStature?: number,
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
-  return comparePhotoMarks(views, measures, observedStature);
+  return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { measures }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
+    (): string => "$input.observedStature");
 }

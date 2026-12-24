@@ -100,7 +100,7 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
                 { x: 2, y: 0, z: 1 },
                 { x: 0, y: 0, z: 1 },
               ],
-              anchor: { x: 0, y: 1, z: 0 },
+              height: { kind: "constant", value: 1 },
             },
           ],
           walkable: ["top"],

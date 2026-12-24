@@ -1,0 +1,139 @@
+import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
+import type { IHumanHairShell } from "./IHumanHairShell";
+import { easeHumanHair as ease } from "./easeHumanHair";
+
+/**
+ * Tabulate the skin that hair lies on.
+ *
+ * Ported from `scalpField` and `fromScalp` in Humanoit's
+ * src/hair-studio/scalp-field.js at ab8ca9cf (MIT). A table of 160 azimuths and
+ * 96 elevations holds the outermost skin, ears included. A spread of the
+ * highest cells bridges the hollows around the ear's rim, so hair passes over
+ * the ear. Below the jaw the skull's own lowest ring clears the neck to the
+ * side, down to the base of this neck. The source ends it 0.135 m under the eyes,
+ * the neck of its one head. A neck that is wider than that ring clears the hair
+ * by its own girth.
+ *
+ * The source fills the cells from triangles. Here each cell casts one ray at
+ * the same surface, and one that leaves through the open neck takes the
+ * distance of the cell above it.
+ *
+ * @param cranium Head the hair lies on.
+ */
+export function prepareHumanHairShell(
+  cranium: Pick<IHumanHairCranium, "centre" | "girth" | "neck" | "radius">,
+): IHumanHairShell {
+  const base: number = cranium.neck - cranium.centre[1];
+  // The girth of the neck from its base up to where the ring takes hold.
+  const girths: Float64Array = Float64Array.from({ length: TURNS * STOREYS }, (_: unknown, i: number): number =>
+    cranium.girth(
+      base + (THROAT - base) * Math.floor(i / TURNS) / (STOREYS - 1), 2 * Math.PI * (i % TURNS + 0.5) / TURNS,
+    ) ?? 0);
+  const cells: Float64Array = new Float64Array(TURNS * TIERS);
+  for (let tier: number = TIERS - 1; tier >= 0; --tier)
+    for (let turn: number = 0; turn < TURNS; ++turn) {
+      // The rim of an ear is thinner than a cell, so there a cell takes its highest ninth.
+      const rays: number = measureRim(tier, turn) < 1 ? 3 : 1;
+      let reach: number = -Infinity;
+      for (let ray: number = 0; ray < rays * rays; ++ray) {
+        const elevation: number = Math.PI * ((tier + (Math.floor(ray / rays) + 0.5) / rays) / TIERS - 0.5);
+        const azimuth: number = 2 * Math.PI * (turn + (ray % rays + 0.5) / rays) / TURNS;
+        const level: number = Math.cos(elevation);
+        reach = Math.max(
+          reach, cranium.radius([level * Math.cos(azimuth), Math.sin(elevation), level * Math.sin(azimuth)]) ?? -Infinity,
+        );
+      }
+      cells[TURNS * tier + turn] = reach === -Infinity ? cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]! : reach;
+    }
+  const table: Float64Array = cells.slice();
+  for (let tier: number = 1; tier < TIERS - 1; ++tier)
+    for (let turn: number = 0; turn < TURNS; ++turn) {
+      const at: number = TURNS * tier + turn;
+      const rim: number = measureRim(tier, turn);
+      const spread: number = rim < 1 ? 3 : 1;
+      for (let down: number = -spread; down <= spread; ++down)
+        for (let across: number = -spread; across <= spread; ++across) {
+          const row: number = Math.min(TIERS - 1, Math.max(0, tier + down));
+          const near: number = cells[TURNS * row + (turn + across + TURNS) % TURNS]!;
+          table[at] = Math.max(table[at]!, near - UNIT * Math.max(Math.abs(down), Math.abs(across)));
+        }
+      table[at]! += 5 * UNIT * Math.max(0, 1 - rim * rim) ** 2;
+    }
+
+  function read(latitude: number, azimuth: number): number {
+    const row: number = Math.min(TIERS - 1, Math.max(0, TIERS * (latitude / Math.PI + 0.5) - 0.5));
+    const column: number = TURNS * (azimuth / (2 * Math.PI) + 1) - 0.5;
+    const r: number = Math.min(TIERS - 2, Math.floor(row));
+    const c: number = Math.floor(column);
+    const v: number = row - r;
+    const u: number = column - c;
+    const left: number = c % TURNS;
+    const right: number = (c + 1) % TURNS;
+    const low: number = TURNS * r;
+    const high: number = low + TURNS;
+    return (1 - v) * ((1 - u) * table[low + left]! + u * table[low + right]!) +
+      v * ((1 - u) * table[high + left]! + u * table[high + right]!);
+  }
+
+  /** Girth of the neck at a height, between the four nearest rays. */
+  function wrap(height: number, azimuth: number): number {
+    const row: number = Math.min(STOREYS - 1, Math.max(0, (STOREYS - 1) * (height - base) / (THROAT - base)));
+    const column: number = TURNS * (azimuth / (2 * Math.PI) + 1) - 0.5;
+    const r: number = Math.min(STOREYS - 2, Math.floor(row));
+    const c: number = Math.floor(column);
+    const u: number = column - c;
+    const at = (storey: number): number => (1 - u) * girths[TURNS * storey + c % TURNS]! +
+      u * girths[TURNS * storey + (c + 1) % TURNS]!;
+    return at(r) + (row - r) * (at(r + 1) - at(r));
+  }
+
+  return {
+    radius: (x: number, y: number, z: number): number =>
+      read(Math.atan2(y, Math.hypot(x, z)), Math.atan2(z, x)),
+    clear(points: Float64Array, at: number, margin: number): void {
+      const x: number = points[at]!;
+      const y: number = points[at + 1]!;
+      const z: number = points[at + 2]!;
+      const length: number = Math.hypot(x, y, z);
+      if (y < base || length > 0.2 || length < 1e-6) return;
+      const horizontal: number = Math.hypot(x, z);
+      const neck: number = y < THROAT && horizontal > 1e-4
+        ? ease(0.041, 0.067, -y) * (1 - ease(0.3, 0.7, x / horizontal) * ease(-0.114, -0.084, y))
+        : 0;
+      const latitude: number = Math.atan2(y, horizontal);
+      const skin: number = read(latitude + neck * Math.max(0, NECK - latitude), Math.atan2(z, x));
+      const radial: number = (1 - neck) * Math.max(0, (skin + margin) / length - 1);
+      const side: number = neck === 0
+        ? 0
+        : neck * ease(base, base + 0.014, y) *
+          Math.max(0, (Math.max(
+            skin * Math.max(Math.cos(NECK), horizontal / length), wrap(y, Math.atan2(z, x)),
+          ) + margin) / horizontal - 1);
+      points[at] = x * (1 + radial + side);
+      points[at + 1] = y * (1 + radial);
+      points[at + 2] = z * (1 + radial + side);
+    },
+  };
+}
+
+/** Distance of a cell from the middle of the nearer ear, one at the end of the zone it takes. */
+function measureRim(tier: number, turn: number): number {
+  const half: number = Math.PI * (1 - Math.abs(2 * (turn + 0.5) / TURNS - 1));
+  return Math.hypot((half - Math.PI / 2) / 0.43, ((tier + 0.5) / TIERS - 0.47) * 5.5);
+}
+
+const TURNS: number = 160;
+
+const TIERS: number = 96;
+
+/** Heights at which the girth of the neck is read, 5 mm apart or closer. */
+const STOREYS: number = 32;
+
+/** Height over the centre under which hair clears the neck to the side, metres. */
+const THROAT: number = -0.041;
+
+/** Step of the source's table, 0.2 m in 255 parts. A bridge falls by one per cell. */
+const UNIT: number = 0.2 / 255;
+
+/** Elevation of the skull's lowest whole ring, radians. */
+const NECK: number = -0.91;

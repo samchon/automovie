@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Borrow the meeting data already evaluated until a terminal guard detaches it.

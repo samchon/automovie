@@ -127,11 +127,14 @@ export function poseSurfaceNetwork(
       ): IAutoMovieSurfaceNetwork.IRing => {
         const bone: AutoMovieHumanoidBone | undefined =
           bindings.rings?.[ring.name];
-        if (bone === undefined || ring.positions === undefined) return ring;
+        if (bone === undefined || ring.hold?.type !== "positions") return ring;
         const m = motion(bone);
         return {
           ...ring,
-          positions: ring.positions.map((p: IAutoMovieVector3) => m.apply(p)),
+          hold: {
+            type: "positions",
+            positions: ring.hold.positions.map((p: IAutoMovieVector3) => m.apply(p)),
+          },
         };
       },
     );

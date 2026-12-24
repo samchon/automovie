@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { nestedPointRounding } from "../../scalar-arithmetic/nestedPointRounding";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
 import type { ITwoBoneTarget } from "./ITwoBoneTarget";
 
@@ -27,9 +28,15 @@ export function prepareTwoBoneTarget(
   return (point: IAutoMovieVector3): ITwoBoneTarget | null => {
     const reach: IAutoMovieVector3 = subtract(point, source.root);
     const dist: number = length(reach);
-    if (dist < 1e-6) return null;
+    const rounding: number = nestedPointRounding(point, source.root);
+    if (dist <= rounding) return null;
     const axis: IAutoMovieVector3 = normalize(reach);
 
-    return { point, axis, lift: solve(dist).lift };
+    return {
+      point,
+      axis,
+      slack: rounding / dist,
+      lift: solve(dist).lift,
+    };
   };
 }

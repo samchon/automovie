@@ -6,13 +6,12 @@ import type { IAutoMovieRecoveryCameraPolicy } from "./IAutoMovieRecoveryCameraP
 import type { IAutoMovieRecoveryCameraView } from "./IAutoMovieRecoveryCameraView";
 
 /**
- * Three fixed RGB8 views of one asserted rigid scene, each with supplied
- * corrected pinhole intrinsics. Views zero and one form the ordered seed; view
- * two is registered against points triangulated from that seed. Keep each
- * borrowed raster unchanged until the synchronous call returns.
+ * Two or more fixed RGB8 views of one asserted rigid scene, each with supplied
+ * corrected pinhole intrinsics. The order of the views does not matter. Keep
+ * each borrowed raster unchanged until the synchronous call returns.
  */
 export interface IAutoMovieRecoveryCameraMapInput {
-  /** Resident three-view camera-map schema. */
+  /** Resident camera-map schema. */
   schema: "automovie-recovery-camera-map-input-v1";
 
   /** Nonblank identity of the asserted common scene. */
@@ -21,17 +20,20 @@ export interface IAutoMovieRecoveryCameraMapInput {
   /** Caller assertion that the views observe a single fixed scene. */
   rigidity: IAutoMovieRecoveryCameraPairInput["rigidity"];
 
-  /** Acquisition cohort retained in the output evidence. */
-  cohort: IAutoMovieRecoveryCameraPairInput["cohort"];
-
   /**
-   * Exactly three views with unique IDs and exact RGB8 populations. The first
-   * two define the seed, and the third is the resection target.
+   * Views with unique IDs and exact RGB8 populations.
    *
-   * @minItems 3
-   * @maxItems 3
+   * @minItems 2
    */
   views: IAutoMovieRecoveryCameraView[];
+
+  /**
+   * Indices of the view pair to start from. The first is the reference camera
+   * of the result, and the second stands at its unit baseline. Only the
+   * component of this pair is built. Without it, every pair with enough
+   * matches is measured and the one that fixes its points best starts.
+   */
+  seedViews?: readonly [number, number] | undefined;
 
   /**
    * Operating point for feature extraction, appearance matching, and two-view
@@ -40,13 +42,13 @@ export interface IAutoMovieRecoveryCameraMapInput {
   seedPolicy: IAutoMovieRecoveryCameraPolicy;
 
   /**
-   * Limits for seed-pair pixels, feature work per view, descriptor comparisons
-   * per pair, and pair qualification.
+   * Limits for the pixels of any one pair, feature work per view, descriptor
+   * comparisons per pair, and pair qualification.
    */
   seedBudget: IAutoMovieRecoveryCameraBudget;
 
   /**
-   * Operating thresholds for seed-point geometry, third-view resection, and
+   * Operating thresholds for point geometry, resection of further views, and
    * joint pixel reprojection.
    */
   policy: IAutoMovieRecoveryCameraMapPolicy;

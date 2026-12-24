@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
-} from "@automovie/interface";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+
 
 export function solidBodyPublish(
   body: IAutoMovieSolidBody.IBody,

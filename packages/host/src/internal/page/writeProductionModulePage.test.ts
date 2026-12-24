@@ -13,6 +13,7 @@ describe("writeProductionModulePage", () => {
       path.join(os.tmpdir(), "automovie-module-page-"),
     );
     try {
+      fs.mkdirSync(path.join(root, "node_modules"));
       fs.mkdirSync(path.join(root, "src"));
       fs.writeFileSync(path.join(root, "src", "index.ts"), "export {};\n");
       run(root);
@@ -21,7 +22,10 @@ describe("writeProductionModulePage", () => {
     }
   }
 
-  function write(root: string): AutoMovieHostProductionPage.IWrittenPage {
+  function write(
+    root: string,
+    configFile: string | false = false,
+  ): AutoMovieHostProductionPage.IWrittenPage {
     return writeProductionModulePage({
       root,
       module: path.join("src", "index.ts"),
@@ -30,7 +34,7 @@ describe("writeProductionModulePage", () => {
       body: "<main></main>",
       script: (specifier: string): string =>
         `import ${JSON.stringify(specifier)};\n`,
-    });
+    }, configFile);
   }
 
   test("writes this run's page and script into the kind's folder, importing the module relative to it", () => {
@@ -62,19 +66,15 @@ describe("writeProductionModulePage", () => {
     });
   });
 
-  test("finds the production's Vite configuration and public folder", () => {
+  test("carries the given Vite configuration and finds the public folder", () => {
     withRoot((root: string): void => {
-      fs.writeFileSync(
-        path.join(root, "vite.config.mts"),
-        "export default {};\n",
-      );
-      fs.writeFileSync(
-        path.join(root, "vite.config.ts"),
-        "export default {};\n",
-      );
+      const configFile: string = path.join(root, "site.config.ts");
       fs.mkdirSync(path.join(root, "public"));
-      const page: AutoMovieHostProductionPage.IWrittenPage = write(root);
-      assert.equal(page.configFile, path.join(root, "vite.config.ts"));
+      const page: AutoMovieHostProductionPage.IWrittenPage = write(
+        root,
+        configFile,
+      );
+      assert.equal(page.configFile, configFile);
       assert.equal(page.publicDir, path.join(root, "public"));
       page.remove();
     });
@@ -116,7 +116,7 @@ describe("writeProductionModulePage", () => {
             script: (): string => {
               throw new Error("script preparation refused");
             },
-          }),
+          }, false),
         { message: "script preparation refused" },
       );
       const folder: string = path.join(
@@ -141,12 +141,12 @@ describe("writeProductionModulePage", () => {
             title: "draw",
             body: "",
             script: (): string => "",
-          }),
+          }, false),
         {
           message: `The subject module ${path.join(root, "src", "missing.ts")} does not exist`,
         },
       );
-      assert.equal(fs.existsSync(path.join(root, "node_modules")), false);
+      assert.deepEqual(fs.readdirSync(path.join(root, "node_modules")), []);
     });
   });
 });

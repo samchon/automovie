@@ -4,8 +4,8 @@
  *
  * Identities are the model's own part identities, so a report names the same
  * things the exporter and an editor do. Both directions are counted because
- * they answer different questions: how much of a lip is compromised is not how
- * much of the tooth row is, and a caller repairing one needs its own side.
+ * they answer different questions: how much of the first part is crossed is not
+ * how much of the second is, and a caller repairing one needs its own side.
  *
  * A part measured against itself (`measureModelCrossings` with
  * `withinParts`) names itself as both `part` and `other`, and both counts are

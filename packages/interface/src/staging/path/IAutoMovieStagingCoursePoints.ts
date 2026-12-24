@@ -1,0 +1,57 @@
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
+import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
+import type { IAutoMovieStagingAttitude } from "./IAutoMovieStagingAttitude";
+
+/** A frame through points in any frame, joined with continuous curvature. */
+export interface IAutoMovieStagingCoursePoints {
+  /** The variant. */
+  readonly type: "points";
+
+  /** The frame that moves. */
+  readonly frame: IAutoMovieFrameReference;
+
+  /** The frame in which the points are stated. It may itself move. */
+  readonly in: IAutoMovieFrameReference;
+
+  /**
+   * The points in order.
+   *
+   * @minItems 1
+   */
+  readonly points: readonly IAutoMovieStagingCoursePoints.IPoint[];
+
+  /** The attitude on the way. */
+  readonly attitude: IAutoMovieStagingAttitude;
+
+  /**
+   * Metres by which the way may round a stated point. Absent, it passes through
+   * each one. The report states the greatest distance.
+   *
+   * @minimum 0
+   */
+  readonly round?: number;
+}
+export namespace IAutoMovieStagingCoursePoints {
+  /** One point of the way. */
+  export interface IPoint {
+    /** Its place, metres. */
+    readonly place: IAutoMovieVector3;
+
+    /**
+     * When it is passed. Only read by a keyed pace, which needs the last one. Two
+     * neighbours at one place with two moments say that the frame stands there from
+     * one to the other.
+     */
+    readonly at?: IAutoMovieInstantReference;
+
+    /**
+     * Velocity there, metres per second in the axes of `in`. Absent, it follows
+     * from the neighbouring points.
+     */
+    readonly velocity?: IAutoMovieVector3;
+
+    /** Whether the way may have a corner here, at which the motion rests. */
+    readonly corner?: boolean;
+  }
+}

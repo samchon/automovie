@@ -1,0 +1,380 @@
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigAxis,
+  IAutoMovieRigLink,
+  IAutoMovieRigMaterial,
+  IAutoMovieRigSolid,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
+
+type IProps = AutoMoviePhysicsLooseSimulation.IProps;
+type IBody = AutoMoviePhysicsLooseSimulation.IBody;
+type ISimulated = AutoMoviePhysicsLooseSimulation.ISimulated;
+type IState = AutoMoviePhysicsLooseSimulation.IState;
+
+describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void => {
+  const G: number = 9.81;
+  const zero = { x: 0, y: 0, z: 0 }, still = { x: 0, y: 0, z: 0, w: 1 };
+  const always = { start: -1, end: 100 };
+  const wood: IAutoMovieRigMaterial = { id: "wood", friction: 0.5, restitution: 0 };
+  function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[], rates: readonly number[] = []): IAutoMovieStagedCurve {
+    return { kind, width: values.length as 1 | 3 | 4, times: Float64Array.of(0, 100), coefficients: Float64Array.from(values.flatMap((value, k) => [value, rates[k] ?? 0, 0, 0])) };
+  }
+  function about(angle: number): readonly [number, number, number, number] {
+    return [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)];
+  }
+  function move(place: readonly number[], angle: number = 0): AutoMoviePhysicsLooseSimulation.ILed["move"] {
+    return { place: curve("place", place), attitude: curve("attitude", about(angle)) };
+  }
+  function box(id: string, half: readonly [number, number, number]): IAutoMovieRigSolid {
+    return { kind: "box", id, material: "wood", halfExtents: { x: half[0], y: half[1], z: half[2] }, transform: { position: zero, rotation: still } };
+  }
+  /** Moments of a box about its middle. */
+  function momentsOf(mass: number, [x, y, z]: readonly [number, number, number]): readonly [number, number, number] {
+    return [(mass * (y * y + z * z)) / 3, (mass * (x * x + z * z)) / 3, (mass * (x * x + y * y)) / 3];
+  }
+  function resolve(links: readonly IAutoMovieRigLink[], more: Partial<IAutoMovieResolvedRig> = {}, declared: Partial<IAutoMovieResolvedRig["rig"]> = {}): IAutoMovieResolvedRig {
+    return {
+      rig: { type: "rig", id: "one", location: { file: "rigid.ts", line: 1, column: 1 }, links, materials: [wood], ...declared }, digest: "one",
+      links: links.map(({ id }, k) => ({ id, parent: k - 1, last: links.length - 1, joint: k - 1, first: k === 0 ? -1 : k - 1, count: k === 0 ? 0 : 1 })),
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null, ...more,
+    };
+  }
+  /** A body whose root is free. */
+  function free(body: number, mass: number, moments: readonly [number, number, number], solids: readonly IAutoMovieRigSolid[]): IBody {
+    return {
+      body, loose: [], pieces: null, shape: [{ second: 0, centre: zero, inertia: Float64Array.of(...moments, 0, 0, 0), inner: zero }],
+      rig: resolve([{ id: "root", solids, mass: { mass, centre: zero, moments: { x: moments[0], y: moments[1], z: moments[2] }, products: zero } }]),
+    };
+  }
+  function crate(body: number, mass: number, half: readonly [number, number, number]): IBody {
+    return free(body, mass, momentsOf(mass, half), [box("crate", half)]);
+  }
+  function at(body: number, place: readonly number[], angle: number = 0, speeds: readonly number[] = [0, 0, 0, 0, 0, 0]): IState {
+    return { part: { body, link: null, loose: null }, places: Float64Array.of(...place, ...about(angle)), speeds: Float64Array.from(speeds), rest: null, memory: new Float64Array(0) };
+  }
+  /** Links in a row on loose hinges about z. Each reaches `length` down from its joint and has its mass in the middle. */
+  function chain(count: number, length: number, mass: number, axis: Partial<IAutoMovieRigAxis> = {}): IBody {
+    const inertia: number = (mass * length * length) / 12;
+    const own: IAutoMovieRigAxis = { id: "swing", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0, stiffness: 0, damping: 0, friction: 0, ...axis };
+    const names: readonly string[] = Array.from({ length: count + 1 }, (_, k) => (k === 0 ? "root" : `link${k}`));
+    return {
+      body: 0, loose: [0], shape: [],
+      pieces: { body: 0, interval: { start: 0, end: 100 }, holder: -1, ...move([0, 0, 0]), coordinates: names.slice(1).map(() => null), still: new Float64Array(count) },
+      rig: resolve(
+        names.map((id, k): IAutoMovieRigLink => ({ id, solids: [], mass: k === 0 ? null : { mass, centre: { x: 0, y: -length / 2, z: 0 }, moments: { x: inertia, y: 0.001 * inertia, z: inertia }, products: zero } })),
+        {
+          coordinates: names.slice(1).map((_, k) => ({
+            of: `hinge${k}`, axis: "swing", link: k + 1, motion: "turn", unit: "deg", least: own.range?.least ?? -Infinity, most: own.range?.most ?? Infinity, rest: own.rest, by: null,
+          })),
+        },
+        {
+          joints: names.slice(1).map((child, k) => ({
+            id: `hinge${k}`, parent: names[k], child, frame: { position: { x: 0, y: k === 0 ? 0 : -length, z: 0 }, rotation: still }, motion: { type: "axes", axes: [own] },
+          })),
+          loose: [{ type: "joints", id: "hangs", joints: names.slice(1).map((_, k) => `hinge${k}`) }],
+        },
+      ),
+    };
+  }
+  /** The first link of a chain turned by an angle, and the others hanging on straight. */
+  function swung(count: number, length: number, angle: number): IState {
+    const places: number[] = Array.from({ length: count }, (_, k) => [k * length * Math.sin(angle), -k * length * Math.cos(angle), 0, ...about(angle)]).flat();
+    return { part: { body: 0, link: null, loose: 0 }, places: Float64Array.from(places), speeds: new Float64Array(6 * count), rest: null, memory: new Float64Array(0) };
+  }
+  function plate(tilt: number = 0, material: IAutoMovieRigMaterial | null = { ...wood, id: "stone" }): AutoMoviePhysicsLooseSimulation.ILed {
+    return {
+      body: 9, link: 0, material, move: move([0, 0, 0], tilt),
+      solid: { kind: "box", id: "plate", material: "stone", halfExtents: { x: 5, y: 0.5, z: 2 }, transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } },
+    };
+  }
+  function answers(friction: number, restitution: number = 0): AutoMoviePhysicsLooseSimulation.IContact {
+    return {
+      statement: 7, during: always, resists: null, breaks: null, response: { friction, restitution, stated: true, compliance: null },
+      a: [{ body: 0, link: null, loose: null }], b: [{ body: 9, link: null, loose: null }],
+    };
+  }
+  function ask(props: Pick<IProps, "bodies"> & Partial<IProps>): ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> {
+    return AutoMoviePhysicsLooseSimulation.simulate({
+      led: [], holds: [], contacts: [], changes: [], outside: props.bodies.map(() => null), laws: [], gravity: { x: 0, y: -G, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.5 }, start: "settled", most: 1e12, ...props,
+    });
+  }
+  function simulate(props: Pick<IProps, "bodies"> & Partial<IProps>): ISimulated {
+    const read = ask(props);
+    assert.ok(read.success, read.success ? "" : read.errors[0].reason);
+    return read.value;
+  }
+  function refuse(props: Pick<IProps, "bodies"> & Partial<IProps>): AutoMovieStagingFindingKind {
+    const read = ask(props);
+    assert.ok(!read.success);
+    return read.errors[0].kind;
+  }
+  /** Place and attitude at the end, seven numbers for each link of a part. */
+  function last({ end }: ISimulated, part: number = 0): readonly number[] {
+    return [...end[part].places];
+  }
+  /** Turn about z of an attitude, radians. */
+  function turnOf(places: readonly number[], link: number = 0): number {
+    return 2 * Math.atan2(places[7 * link + 5], places[7 * link + 6]);
+  }
+  function near(found: number, wanted: number, most: number, what: string): void {
+    assert.ok(Math.abs(found - wanted) <= most, `${what}: ${found} instead of ${wanted}`);
+  }
+  /** Arithmetic and geometric mean, which gives the period of a pendulum of any amplitude. */
+  function mean(angle: number): number {
+    let [a, b]: [number, number] = [1, Math.cos(angle / 2)];
+    while (Math.abs(a - b) > 1e-14) [a, b] = [(a + b) / 2, Math.sqrt(a * b)];
+    return a;
+  }
+
+  test("a body in the air follows its parabola and is stored within the tolerance", (): void => {
+    const found = simulate({ bodies: [crate(0, 2, [0.1, 0.1, 0.1])], start: [at(0, [0, 5, 0], 0, [1, 2, 0, 0, 0, 0])] });
+    near(last(found)[0], 0.5, 1e-3, "way");
+    near(last(found)[1], 5 + 2 * 0.5 - (G * 0.25) / 2, 1e-3, "height");
+    const { place, attitude } = found.pieces[0];
+    assert.ok(place && attitude);
+    const final: number = place.coefficients.length - 12;
+    const length: number = place.times[place.times.length - 1] - place.times[place.times.length - 2];
+    const [k0, k1, k2, k3] = place.coefficients.subarray(final + 4, final + 8);
+    near(k0 + length * (k1 + length * (k2 + length * k3)), last(found)[1], 1e-9, "stored height at the end");
+    assert.deepEqual([place.times[0], place.times[place.times.length - 1]], [0, 0.5]);
+  });
+
+  test("a body turns in space as the equations of Euler tell", (): void => {
+    const moments: readonly [number, number, number] = [0.01, 0.02, 0.03];
+    const speed: readonly number[] = [0.2, 5, 0.1];
+    const degrees: number = 180 / Math.PI;
+    const { end } = simulate({ bodies: [free(0, 1, moments, [])], gravity: zero, interval: { start: 0, end: 1 }, start: [at(0, [0, 0, 0], 0, [0, 0, 0, ...speed.map((one) => one * degrees)])] });
+    // The body in its own axes, by a method of fourth order with steps that are far shorter.
+    function rate([a, b, c, x, y, z, w]: readonly number[]): readonly number[] {
+      return [
+        ((moments[1] - moments[2]) * b * c) / moments[0], ((moments[2] - moments[0]) * c * a) / moments[1], ((moments[0] - moments[1]) * a * b) / moments[2],
+        (w * a + y * c - z * b) / 2, (w * b + z * a - x * c) / 2, (w * c + x * b - y * a) / 2, -(x * a + y * b + z * c) / 2,
+      ];
+    }
+    let state: readonly number[] = [...speed, 0, 0, 0, 1];
+    const step: number = 1 / 4_000;
+    for (let turn: number = 0; turn < 4_000; ++turn) {
+      function by(way: readonly number[], share: number): readonly number[] {
+        return state.map((value, k) => value + share * way[k]);
+      }
+      const first = rate(state), second = rate(by(first, step / 2)), third = rate(by(second, step / 2)), fourth = rate(by(third, step));
+      state = state.map((value, k) => value + (step * (first[k] + 2 * second[k] + 2 * third[k] + fourth[k])) / 6);
+    }
+    const found: readonly number[] = [...end[0].places.subarray(3, 7)];
+    const same: number = Math.abs(found.reduce((sum, value, k) => sum + value * state[3 + k], 0));
+    near(2 * Math.acos(Math.min(1, same)) * degrees, 0, 0.3, "degrees between both attitudes");
+  });
+
+  test("a box on a slope stands below the angle of friction and slides above it", (): void => {
+    for (const degrees of [25, 30]) {
+      const tilt: number = (degrees * Math.PI) / 180;
+      const start: readonly number[] = [-0.05 * Math.sin(tilt), 0.05 * Math.cos(tilt), 0];
+      const found = last(simulate({ bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate(tilt)], contacts: [answers(0.5)], start: [at(0, start, tilt)] }));
+      const slid: number = -(found[0] - start[0]) * Math.cos(tilt) - (found[1] - start[1]) * Math.sin(tilt);
+      near(slid, Math.max(0, (G * (Math.sin(tilt) - 0.5 * Math.cos(tilt)) * 0.25) / 2), 0.001, `way at ${degrees} degrees`);
+      near(turnOf(found), tilt, 0.003, "it stays flat");
+    }
+  });
+
+  test("a high box tips when its weight falls beside its foot", (): void => {
+    for (const [degrees, tips] of [[10, false], [20, true]] as const) {
+      const tilt: number = (degrees * Math.PI) / 180;
+      const start: readonly number[] = [-0.2 * Math.sin(tilt), 0.2 * Math.cos(tilt), 0];
+      const turned: number = turnOf(last(simulate({ bodies: [crate(0, 1, [0.05, 0.2, 0.05])], led: [plate(tilt)], contacts: [answers(1)], start: [at(0, start, tilt)] }))) - tilt;
+      // Half as wide as high by a quarter: it tips from 14 degrees on.
+      if (tips) assert.ok(turned > 0.1, `tips by ${turned}`);
+      else near(turned, 0, 0.003, "stands");
+    }
+  });
+
+  test("three boxes on each other stand and bear each other", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const found = simulate({ bodies: [0, 1, 2].map((body) => crate(body, 1, half)), led: [plate()], start: [0, 1, 2].map((body) => at(body, [0, 0.1 + 0.2 * body, 0])), interval: { start: 0, end: 1 } });
+    for (const body of [0, 1, 2]) {
+      near(last(found, body)[1], 0.1 + 0.2 * body, 0.001, `height of box ${body}`);
+      near(last(found, body)[0], 0, 0.001, `side of box ${body}`);
+    }
+    const load = found.loads.find(({ body }) => body === 9);
+    assert.ok(load);
+    near(load.force.coefficients[load.force.coefficients.length - 8], -3 * G, 0.01, "weight of three");
+    assert.deepEqual(found.assumed.map(({ friction, restitution }) => [friction, restitution]), [[0.5, 0], [0.5, 0], [0.5, 0]]);
+  });
+
+  test("a ball rebounds by the share that is stated", (): void => {
+    const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius: 0.05, transform: { position: zero, rotation: still } };
+    const inertia: number = 0.4 * 0.3 * 0.05 * 0.05;
+    const [height, share]: [number, number] = [0.5, 0.6];
+    const [down, speed]: [number, number] = [Math.sqrt((2 * height) / G), Math.sqrt(2 * G * height)];
+    const found = simulate({
+      bodies: [free(0, 0.3, [inertia, inertia, inertia], [ball])], led: [plate()], contacts: [answers(0.5, share)], start: [at(0, [0, 0.05 + height, 0])],
+      interval: { start: 0, end: down + (share * speed) / G },
+    });
+    near(last(found)[1], 0.05 + share * share * height, 0.003, "top of the rebound");
+    const [event] = found.events;
+    assert.deepEqual([event.kind, event.statement], ["impact", 7]);
+    near(event.second, down, 0.001, "second of the impact");
+    near(event.impulse.y, -0.3 * (1 + share) * speed, 0.01, "what the plate receives");
+    // All of it stands in the loads too.
+    const load = found.loads.find(({ body }) => body === 9)!;
+    let sum: number = 0;
+    for (let piece: number = 0; piece + 1 < load.force.times.length; ++piece) sum += load.force.coefficients[12 * piece + 4] * (load.force.times[piece + 1] - load.force.times[piece]);
+    near(sum, event.impulse.y, 0.01, "momentum over time");
+  });
+
+  test("a box comes to rest on a surface of triangles", (): void => {
+    const mesh: IAutoMovieRigSolid = {
+      kind: "mesh", id: "floor", material: "stone", closed: false, transform: { position: zero, rotation: still },
+      positions: Float64Array.of(-3, 0, -3, 3, 0, -3, 3, 0, 3, -3, 0, 3), indices: Uint32Array.of(0, 2, 1, 0, 3, 2),
+    };
+    const found = last(simulate({ bodies: [crate(0, 1, [0.1, 0.1, 0.1])], led: [{ ...plate(), solid: mesh }], start: [at(0, [0.03, 0.15, 0.07])], interval: { start: 0, end: 1 } }));
+    near(found[1], 0.1, 0.001, "height");
+    near(Math.abs(found[6]), 1, 1e-5, "it lies flat");
+  });
+
+  test("a link on a loose hinge swings with the period of the elliptic integral", (): void => {
+    for (const [length, degrees] of [[0.6, 40], [0.3, 110]]) {
+      const angle: number = (degrees * Math.PI) / 180;
+      // A rod about its end: a third of m l² against m g l / 2.
+      const period: number = (2 * Math.PI * Math.sqrt((2 * length) / (3 * G))) / mean(angle);
+      const found = simulate({ bodies: [chain(1, length, 0.4)], start: [swung(1, length, angle)], interval: { start: 0, end: period / 2 } });
+      near(turnOf(last(found)), -angle, 0.004, "turn after half a period");
+      const [coordinate] = found.pieces[0].coordinates;
+      assert.ok(coordinate && coordinate.kind === "scalar" && found.pieces[0].place === null);
+      near(coordinate.coefficients[0], degrees, 1e-6, "stored turn at the begin, degrees");
+    }
+  });
+
+  test("a hinge with a spring rests where its moment is that of the weight", (): void => {
+    const [length, mass, stiffness]: [number, number, number] = [0.5, 0.4, 1];
+    // It would like to stand at 90 degrees. stiffness (rest - turn) = m g l / 2 sin(turn).
+    let [low, high]: [number, number] = [0, Math.PI / 2];
+    for (let turn: number = 0; turn < 60; ++turn) {
+      const angle: number = (low + high) / 2;
+      if (stiffness * (Math.PI / 2 - angle) > ((mass * G * length) / 2) * Math.sin(angle)) low = angle;
+      else high = angle;
+    }
+    const found = last(simulate({ bodies: [chain(1, length, mass, { rest: 90, stiffness, damping: 0.05 })] }));
+    near(turnOf(found), low, 0.004, "turn");
+  });
+
+  test("a hinge stops at its bound and holds by its friction", (): void => {
+    const [length, mass]: [number, number] = [0.5, 0.4];
+    const bound = last(simulate({ bodies: [chain(1, length, mass, { rest: 60, range: { least: 30, most: 90 } })] }));
+    near(turnOf(bound), Math.PI / 6, 0.004, "turn at the bound");
+    const moment: number = ((mass * G * length) / 2) * Math.sin(Math.PI / 3);
+    const start = { start: [swung(1, length, Math.PI / 3)] };
+    const held = last(simulate({ bodies: [chain(1, length, mass, { friction: 1.1 * moment })], ...start }));
+    near(turnOf(held), Math.PI / 3, 0.004, "more friction than moment holds");
+    const slides = last(simulate({ bodies: [chain(1, length, mass, { friction: 0.5 * moment })], ...start }));
+    assert.ok(turnOf(slides) < Math.PI / 3 - 0.2, "less friction does not");
+  });
+
+  test("links that swing on each other keep their energy and hang together", (): void => {
+    const [count, length, mass, angle]: [number, number, number, number] = [3, 0.3, 0.2, 1];
+    const { end: [{ places, speeds }], loads } = simulate({ bodies: [chain(count, length, mass)], start: [swung(count, length, angle)] });
+    let energy: number = 0;
+    for (let link: number = 0; link < count; ++link) {
+      const turn: number = turnOf([...places], link);
+      const [x, y]: [number, number] = [places[7 * link], places[7 * link + 1]];
+      const spin: number = (speeds[6 * link + 5] * Math.PI) / 180;
+      const [u, v]: [number, number] = [speeds[6 * link] + (spin * length * Math.cos(turn)) / 2, speeds[6 * link + 1] + (spin * length * Math.sin(turn)) / 2];
+      energy += mass * G * (y - (length / 2) * Math.cos(turn)) + (mass * (u * u + v * v)) / 2 + (mass * length * length * spin * spin) / 24;
+      if (link + 1 < count) {
+        near(places[7 * link + 7], x + length * Math.sin(turn), 0.001, "side of the next joint");
+        near(places[7 * link + 8], y - length * Math.cos(turn), 0.001, "height of the next joint");
+      }
+    }
+    const begun: number = -mass * G * length * Math.cos(angle) * [0.5, 1.5, 2.5].reduce((sum, one) => sum + one, 0);
+    near(energy, begun, 0.01 * Math.abs(begun), "energy");
+    assert.ok(loads.every(({ body }) => body === 0));
+  });
+
+  test("two bodies that are held to each other turn about their common middle", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [radius, spin, length]: [number, number, number] = [0.15, 2, 0.5];
+    const degrees: number = (spin * 180) / Math.PI;
+    const found = simulate({
+      bodies: [crate(0, 1, half), crate(1, 1, half)], gravity: zero,
+      start: [at(0, [-radius, 0, 0], 0, [0, -radius * spin, 0, 0, 0, degrees]), at(1, [radius, 0, 0], 0, [0, radius * spin, 0, 0, 0, degrees])],
+      holds: [{
+        statement: 3, during: always, turns: true, breaks: null, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+        a: { type: "link", body: 0, link: 0, at: { position: { x: radius, y: 0, z: 0 }, rotation: still } }, b: { type: "link", body: 1, link: 0, at: { position: { x: -radius, y: 0, z: 0 }, rotation: still } },
+      }],
+    });
+    for (const [body, side] of [[0, -1], [1, 1]] as const) {
+      near(last(found, body)[0], side * radius * Math.cos(spin * length), 0.0015, "place along x");
+      near(last(found, body)[1], side * radius * Math.sin(spin * length), 0.0015, "place along y");
+      near(turnOf(last(found, body)), spin * length, 0.004, "turn");
+    }
+  });
+
+  test("a cord bears a body that hangs on it, and lets it fall where it breaks", (): void => {
+    const length: number = 0.6;
+    const points: readonly number[] = Array.from({ length: 7 }, (_, k) => [0, (-length * k) / 6, 0]).flat();
+    const rope: IBody = {
+      body: 5, loose: [0], shape: [],
+      pieces: { body: 5, interval: { start: 0, end: 100 }, holder: -1, ...move([0, 0, 0]), coordinates: [], still: new Float64Array(0) },
+      rig: resolve([{ id: "root", mass: null, solids: [] }], {}, {
+        loose: [{
+          type: "cord", id: "rope", closed: false, radius: 0.004, density: 0.05, stretch: null, bend: 0, twist: 0, damping: 0, material: "wood",
+          rest: Float64Array.from(points), fixed: [{ link: "root", points: Uint32Array.of(0) }],
+        }],
+      }),
+    };
+    function hang(breaks: number | null): ISimulated {
+      return simulate({
+        bodies: [rope, crate(0, 2, [0.1, 0.1, 0.1])],
+        start: [
+          { part: { body: 5, link: null, loose: 0 }, places: Float64Array.from(points), speeds: new Float64Array(21), rest: null, memory: new Float64Array(0) }, at(0, [0, -length - 0.1, 0]),
+        ],
+        contacts: [{ statement: 1, during: always, resists: null, breaks: null, response: "passes", a: [{ body: 5, link: null, loose: 0 }], b: [{ body: 0, link: null, loose: null }] }],
+        holds: [{
+          statement: 3, during: always, turns: false, breaks, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
+          a: { type: "points", body: 5, part: 0, points: Uint32Array.of(6), weights: Float64Array.of(1) }, b: { type: "link", body: 0, link: 0, at: { position: { x: 0, y: 0.1, z: 0 }, rotation: still } },
+        }],
+      });
+    }
+    const hangs = hang(null);
+    near(last(hangs, 1)[1], -length - 0.1, 0.001, "height");
+    const load = hangs.loads.find(({ body }) => body === 5);
+    assert.ok(load);
+    near(load.force.coefficients[load.force.coefficients.length - 8], -(2 + 0.05 * length) * G, 0.05, "what the ceiling bears");
+    const falls = hang(G);
+    near(last(falls, 1)[1], -length - 0.1 - (G * 0.25) / 2, 0.01, "height after the break");
+    assert.deepEqual(falls.events.map(({ kind, statement }) => [kind, statement]), [["parted", 3]]);
+  });
+
+  test("a request that goes on gives the bits of one long request", (): void => {
+    const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], contacts: [answers(0.5)] };
+    const start = [at(0, [0, 0.12, 0], 0.2, [0.5, 0, 0, 0, 0, 0])];
+    const whole = simulate({ ...props, start });
+    const first = simulate({ ...props, start, interval: { start: 0, end: 0.25 } });
+    const second = simulate({ ...props, start: first.end, interval: { start: 0.25, end: 0.5 } });
+    assert.deepEqual(second.end, whole.end);
+    assert.deepEqual(simulate({ ...props, start }), whole);
+  });
+
+  test("what cannot be solved is refused by its cause", (): void => {
+    const body = crate(0, 1, [0.1, 0.1, 0.1]);
+    const start = [at(0, [0, 0.3, 0])];
+    assert.equal(refuse({ bodies: [body] }), "missing", "nothing tells where a free body begins");
+    assert.equal(refuse({ bodies: [{ ...body, shape: [] }], start }), "missing", "no mass over time");
+    assert.equal(refuse({ bodies: [{ ...body, rig: resolve([{ id: "root", mass: null, solids: [] }]) }], start }), "missing", "a link of unknown mass");
+    assert.equal(refuse({ bodies: [body], led: [plate(0, null)], start }), "missing", "an unknown material");
+    assert.equal(refuse({ bodies: [body], led: [plate()], start: [at(0, [0, 0.05, 0])] }), "conflict", "an overlap at the begin");
+    assert.equal(refuse({ bodies: [body], led: [plate()], start: [{ ...start[0], speeds: new Float64Array(3) }] }), "range", "too few speeds");
+    assert.equal(refuse({ bodies: [body], led: [plate()], start, most: 10 }), "undecided", "too few operations");
+    assert.equal(refuse({ bodies: [chain(1, 0.5, 1, { friction: undefined })] }), "missing", "an unknown friction");
+    const bound: IBody = chain(1, 0.5, 1);
+    assert.equal(refuse({
+      bodies: [{ ...bound, rig: { ...bound.rig, couplings: [{ type: "sum", coordinates: Int32Array.of(0), factors: Float64Array.of(1), least: 0, most: 1 }] } }],
+    }), "unsupported", "a coordinate that owes something to others");
+  });
+});

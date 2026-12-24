@@ -15,6 +15,7 @@ import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/format
 /** Two oak-card members, one metre apart, 10 m in front of the origin. */
 const compiled: IAutoMovieCompiledInstanceSet =
   AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+    projectionRadii: new Map([["card", 0.5]]),
     instanceSet: {
       id: "sprigs",
       model: "card",

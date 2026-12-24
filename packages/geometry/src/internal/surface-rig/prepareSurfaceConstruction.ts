@@ -1,13 +1,12 @@
-import type {
-  IAutoMoviePrepareSurfaceConstruction,
-  IAutoMovieSurfaceConstruction,
-  IAutoMovieSurfaceCurveRig,
-  IAutoMovieSweepRig,
-} from "@automovie/interface";
+import type { IAutoMovieSurfaceConstruction, IAutoMovieSurfaceCurveRig } from "@automovie/interface";
 
 import type { ISweepDomainPoint } from "../mesh-sweep/ISweepDomainPoint";
 import type { ISurfaceConstructionEntry } from "./ISurfaceConstructionEntry";
 import type { SurfaceConstructionWriter } from "./SurfaceConstructionWriter";
+import type {
+  IAutoMoviePrepareSurfaceConstruction,
+} from "../../geometry/surface/IAutoMoviePrepareSurfaceConstruction";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 /** Register observation writers and read them after the final rest solve. */
 export function prepareSurfaceConstruction(

@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidMeshIncidence } from "@automovie/interface";
 
 import type { ISolidMeshIncidenceHalfedge } from "./ISolidMeshIncidenceHalfedge";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 
 /**
  * List the boundary walk that starts at one incidence.

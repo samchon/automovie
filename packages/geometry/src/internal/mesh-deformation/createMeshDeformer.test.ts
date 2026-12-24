@@ -42,7 +42,7 @@ describe("createMeshDeformer", () => {
         stretch: { x: 0, y: 0, z: 0 },
       };
     }
-    const flipped: number[] = mesh.normals!.map((v: number): number => -v);
+    const flipped: number[] = Array.from(mesh.normals!).map((v: number): number => -v);
 
     const before: string = JSON.stringify(mesh);
     for (const [label, variant] of [
@@ -52,7 +52,7 @@ describe("createMeshDeformer", () => {
       ["reversed", { ...mesh, indices: [2, 1, 0], normals: flipped }],
       ["flipped normals", { ...mesh, normals: flipped }],
     ] satisfies [string, IAutoMovieMesh][]) {
-      const p: number[] = createMeshDeformer([
+      const p: ArrayLike<number> = createMeshDeformer([
         field(0.2),
       ])(variant).positions;
       assert(

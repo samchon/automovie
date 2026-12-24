@@ -1,9 +1,10 @@
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
-import { travelEndPromise } from "./internal/travelEndPromise";
-import { travelEndsState } from "./internal/travelEndsState";
+import { travelPromise } from "./internal/travelPromise";
+import { travelEndState } from "./internal/travelEndState";
 
 const FILE = "src/executable/cases/carCockpitCases.ts";
 
@@ -15,7 +16,7 @@ const sedan = (): ReturnType<IArchetypeCase["create"]> =>
       ...CAR_INPUTS.sedan,
       kind: "sedan",
       model: "corolla",
-      cockpit: { transmission: "manual" },
+      cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" },
     },
     7,
   );
@@ -28,7 +29,7 @@ const van = (): ReturnType<IArchetypeCase["create"]> =>
       ...CAR_INPUTS.van,
       kind: "van",
       model: "transitL1",
-      cockpit: { transmission: "automatic" },
+      cockpit: { transmission: "automatic", start: "key", parkingBrake: "lever" },
     },
     7,
   );
@@ -42,21 +43,29 @@ const pickup = (): ReturnType<IArchetypeCase["create"]> =>
       kind: "pickup",
       model: "ranger4x2",
       drive: "right",
-      cockpit: { transmission: "automatic" },
+      cockpit: { transmission: "automatic", start: "key", parkingBrake: "lever" },
     },
     7,
   );
 
-/** The stowed belts stay on the body, free of the seat and the door. */
+/** What holds each belt stays on the body, free of the seat and the door. */
 const belts = (
   seats: Readonly<Record<string, string>>,
 ): IArchetypePromise[] =>
-  Object.entries(seats).flatMap(([belt, seat]): IArchetypePromise[] => [
+  Object.entries(seats).flatMap(([belt, seat]): IArchetypePromise[] => {
+    // The sites write a belt's name in one word.
+    const id: string = belt.replace(/-(\w)/, (_, letter: string) =>
+      letter.toUpperCase(),
+    );
+    const held = ["reel", "guide", "anchor"].map(
+      (part) => `belt-${part}-${belt}`,
+    );
+    return [
     {
       name: `the ${belt} belt hangs beside its seat, not through it`,
       read: {
         type: "gap",
-        from: [`belt-webbing-${belt}`, `belt-tongue-${belt}`],
+        from: held,
         to: [`backrest-${seat}`, `cushion-${seat}`],
       },
       least: 0.02,
@@ -65,10 +74,20 @@ const belts = (
       name: `the ${belt} belt hangs clear of its door`,
       read: {
         type: "gap",
-        from: [`belt-webbing-${belt}`, `belt-tongue-${belt}`],
+        from: held,
         to: [`door-${belt}`],
       },
       least: 0.02,
+    },
+    {
+      name: `the stowed ${belt} webbing has a free way past the seat and door`,
+      read: {
+        type: "crossings",
+        from: { site: `${id}SeatbeltAnchor` },
+        to: { site: `${id}SeatbeltTongue` },
+        parts: [`backrest-${seat}`, `cushion-${seat}`, `door-${belt}`],
+      },
+      equals: 0,
     },
     {
       name: `the ${belt} buckle opens above its cushion`,
@@ -80,7 +99,37 @@ const belts = (
       },
       least: 0.04,
     },
-  ]);
+    {
+      name: `the ${belt} buckle is open where the tongue goes in`,
+      read: {
+        type: "crossings",
+        from: { site: `${id}SeatbeltBuckle`, offset: { y: 0.02 } },
+        to: { site: `${id}SeatbeltBuckle`, offset: { y: -0.02 } },
+        parts: [`belt-buckle-${belt}`, `belt-button-${belt}`],
+      },
+      equals: 0,
+    },
+    ...[-0.5, 0.5].flatMap((across) =>
+      [-0.5, 0.5].map((along): IArchetypePromise => {
+        const x: number = across * AutoMovieArchetypeSeatbeltTongue.REFERENCE.thickness;
+        const z: number = along * AutoMovieArchetypeSeatbeltTongue.REFERENCE.bladeWidth;
+        return {
+          name: `the reference tongue's edge at ${x}, ${z} goes into the ${belt} buckle to its shoulder`,
+          read: {
+            type: "crossings",
+            from: { site: `${id}SeatbeltBuckle`, offset: { x, y: 0.02, z } },
+            to: {
+              site: `${id}SeatbeltBuckle`,
+              offset: { x, y: -AutoMovieArchetypeSeatbeltTongue.REFERENCE.bladeLength, z },
+            },
+            parts: [`belt-buckle-${belt}`, `belt-button-${belt}`],
+          },
+          equals: 0,
+        };
+      }),
+    ),
+  ];
+  });
 
 /** Every control of the manual cockpit, which the ends of travel hold for. */
 const CONTROLS = [
@@ -121,6 +170,34 @@ const STALK_CLEAR: IArchetypePromise = {
   },
   least: 0.02,
 };
+
+/** Each stem's foot at the end of its travel is still inside what guides it. */
+const GUIDED: readonly IArchetypePromise[] = [
+  ...PEDALS.map(
+    (pedal): IArchetypePromise => ({
+      name: `the pressed ${pedal}'s stem stays off its stay`,
+      read: { type: "gap", from: [`${pedal}-stem`], to: [`${pedal}-stay`] },
+      least: 0.001,
+    }),
+  ),
+  ...PEDALS.map(
+    (pedal): IArchetypePromise => ({
+      name: `the pressed ${pedal} stays off its guide's mouth`,
+      read: { type: "gap", from: [pedal], to: [`${pedal}-guide`] },
+      least: 0.05,
+    }),
+  ),
+  {
+    name: "the pulled latch's stem is still in its cup",
+    read: {
+      type: "distance",
+      from: { parts: ["door-latch-cup-passenger"], align: { x: "max" } },
+      to: { parts: ["door-latch-stem-passenger"], align: { x: "min" } },
+      along: "x",
+    },
+    most: -0.005,
+  },
+];
 
 /** Cars with a whole cockpit at rest and at both ends of every travel. */
 export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -208,11 +285,11 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "car-cockpit-travel-ends": {
     create: sedan,
-    state: travelEndsState(
+    state: travelEndState(
       Object.fromEntries(CONTROLS.map((control) => [control, "travel"])),
     ),
     promises: [
-      ...CONTROLS.map((control) => travelEndPromise(control)),
+      ...CONTROLS.map((control) => travelPromise(control)),
       LEVERS_CLEAR,
       STALK_CLEAR,
       {
@@ -229,7 +306,12 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "gap",
           from: PEDALS.flatMap((pedal) => [pedal, `${pedal}-stem`]),
-          to: ["floor", "bonnet"],
+          to: [
+            "floor",
+            "bonnet",
+            "wheelhouse-front-left",
+            "wheelhouse-wall-front-left",
+          ],
         },
         least: 0.02,
       },
@@ -242,6 +324,8 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
             to: [
               "bonnet",
               "bonnet-lid",
+              "wing-front-left",
+              "wing-front-right",
               "wheel-front-left",
               "wheel-front-right",
             ],
@@ -251,17 +335,55 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     ],
   },
+  "car-cockpit-long-travels": {
+    create: () =>
+      AutoMovieArchetypeCar.create(
+        {
+          location: { file: FILE, line: 12, column: 3 },
+          ...CAR_INPUTS.sedan,
+          kind: "sedan",
+          model: "corolla",
+          cockpit: { transmission: "manual", start: "button", parkingBrake: "lever" },
+          pedalTravel: 0.08,
+          latchPull: 0.035,
+          hornPress: 0.012,
+          buttonPress: 0.006,
+          gearSwing: 20,
+          parkingSwing: 40,
+        },
+        7,
+      ),
+    state: travelEndState({
+      accelerator: "travel",
+      brakePedal: "travel",
+      clutchPedal: "travel",
+      passengerInteriorDoorLatch: "travel",
+      hornPad: "travel",
+      startButton: "travel",
+      gearSelector: "travel",
+      parkingBrake: "travel",
+    }),
+    promises: [
+      ...GUIDED,
+      LEVERS_CLEAR,
+      {
+        name: "the pressed horn pad does not reach the hub",
+        read: { type: "gap", from: ["horn-pad"], to: ["steering-hub", "steering-spoke"] },
+        least: 0.001,
+      },
+    ],
+  },
   "car-cockpit-reverse-ends": {
     create: sedan,
-    state: travelEndsState({
+    state: travelEndState({
       gearSelector: "reverse",
       turnSignalStalk: "reverse",
       parkingBrake: "travel",
       driverSeatBack: "travel",
     }),
     promises: [
-      travelEndPromise("gearSelector", "reverse"),
-      travelEndPromise("turnSignalStalk", "reverse"),
+      travelPromise("gearSelector", "reverse"),
+      travelPromise("turnSignalStalk", "reverse"),
       LEVERS_CLEAR,
       STALK_CLEAR,
       ...belts({ driver: "driver" }),
@@ -290,6 +412,33 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         most: -0.5,
       },
+    ],
+  },
+  "car-cockpit-buttons-pressed": {
+    create: () =>
+      AutoMovieArchetypeCar.create(
+        {
+          location: { file: FILE, line: 12, column: 3 },
+          ...CAR_INPUTS.sedan,
+          kind: "sedan",
+          model: "corolla",
+          cockpit: {
+            transmission: "automatic",
+            start: "button",
+            parkingBrake: "button",
+          },
+        },
+        7,
+      ),
+    state: travelEndState({
+      startButton: "travel",
+      parkingBrakeButton: "travel",
+      driverSeatbeltRelease: "travel",
+    }),
+    promises: [
+      travelPromise("startButton"),
+      travelPromise("parkingBrakeButton"),
+      travelPromise("driverSeatbeltRelease"),
     ],
   },
   "car-parking-brake-past-its-stop": {

@@ -1,14 +1,14 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionComposedEnd,
-  IAutoMovieConstructionSkinCut,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import type {
+  IAutoMovieConstructionComposedEnd,
+} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function sectionConstructionComposedEnd(
   name: string,

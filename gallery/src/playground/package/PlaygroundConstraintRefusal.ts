@@ -5,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { describePlaygroundFinding } from "./describePlaygroundFinding";
+
 /** Carry SDK constraints across strict gallery operations. */
 export namespace PlaygroundConstraintRefusal {
   /** The saved action has no binding in this installation. */
@@ -26,7 +28,7 @@ export namespace PlaygroundConstraintRefusal {
           existing.kind === finding.kind &&
           existing.severity === finding.severity &&
           existing.location?.subject === finding.location?.subject &&
-          existing.path === finding.path &&
+          describePlaygroundFinding.place(existing) === describePlaygroundFinding.place(finding) &&
           existing.reason === finding.reason,
       );
       if (duplicate) return;

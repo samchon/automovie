@@ -560,6 +560,30 @@ test("standalone motion and film readers outlive their own compiler sessions", a
   }
 });
 
+test("a film plays a performance that has a prop", async (): Promise<void> => {
+  const { AutoMovieCompilerFilm } = await import("./index");
+  const film = new AutoMovieCompilerFilm();
+  try {
+    const sequence = filmSequence(100, 0);
+    const [entry] = sequence.entries;
+    assert.ok(entry?.type === "play" && entry.shot.type === "shot");
+    const { shot } = entry;
+    assert.ok(shot.scene.type === "scene" && "performance" in shot.scene && shot.scene.performance.type === "performance");
+    const { location, performance } = shot.scene;
+    const production = film.prepare({ ...sequence, entries: [{ ...entry, shot: { ...shot, scene: { ...shot.scene, performance: {
+      ...performance,
+      props: [{
+        id: "crate", location, points: {},
+        frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+    } } } }] });
+    assert.ok(production.success);
+    assert.ok(production.value.frame(0).success);
+  } finally {
+    film.close();
+  }
+});
+
 test("root family instances share one lazy registry and borrow their entry lifetime", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const root = new sdk.AutoMovieCompiler();

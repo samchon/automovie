@@ -1,11 +1,10 @@
-import { ArchetypeRegistry } from "@automovie/gallery";
 import type { IPlaygroundComposition, ISceneChainNames } from "@automovie/gallery";
 import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 
-/** Read the template names and cast for the scene's displayed program. */
+/** Read the action names the scene's displayed program prints. */
 export namespace SceneChainNames {
   /** Resolve the laws the performed chains and their mutual parts call. */
-  export function actions(composition: IPlaygroundComposition): Pick<ISceneChainNames, "rows" | "mutuals"> {
+  export function read(composition: IPlaygroundComposition): ISceneChainNames {
     const rows: ISceneChainNames["rows"] = Object.create(null);
     function add(name: string): void {
       const source: MotionInventory.ISource | undefined =
@@ -33,16 +32,5 @@ export namespace SceneChainNames {
       }));
     });
     return { rows: { ...rows }, mutuals };
-  }
-
-  export function read(composition: IPlaygroundComposition): ISceneChainNames {
-    const frames: string[] = [];
-    const formats: string[] = [];
-    for (const name of ArchetypeRegistry.rootIds()) {
-      const producer: ArchetypeRegistry.IFactory | undefined = ArchetypeRegistry.get(name);
-      if (producer?.variant.key === "frame") frames.push(name);
-      else if (producer?.variant.key === "format") formats.push(name);
-    }
-    return { ...actions(composition), frames, formats };
   }
 }

@@ -1,14 +1,16 @@
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */
 export namespace AutoMovieArchetypeWashingMachine {
   /**
-   * A front-loading washing machine with a hinged round door, a physically
-   * hollow drum and a worktop. The door opens 160 degrees and carries its
-   * handle; the drum keeps its opening, the waypoint inside it and the seat a
-   * load rests on fixed in the body.
+   * A front-loading washing machine with a hinged round door, a hollow drum and a
+   * worktop. The door opens 160 degrees and carries its handle, and the drum
+   * turns in the tub without end. The opening, the waypoint inside it and the
+   * seat a load rests on stay fixed in the body. A dial on the panel turns
+   * either way.
    *
    * The construction retains the washer's round door pieces, left hinge and
    * horizontal worktop. The fixture is centred on X, with its back at Z = 0 and
@@ -31,22 +33,28 @@ export namespace AutoMovieArchetypeWashingMachine {
 
   /**
    * The affordance ids. The machine faces `+Z` with its back at `Z = 0`, and
-   * its round door's centre sits one door radius below the 0.15 m control
+   * its round door's centre sits one door radius below the build's control
    * panel:
    *
    * - `door`: the door's hinge on its `-X` edge in the door's front plane, its
    *   `+Y` the vertical axis and its `+X` along the door toward `+X`. It opens
-   *   up to 160 degrees toward `+Z` and carries the door ring and its handle.
-   * - `doorHandle`: a 0.1 m upright bar near the door's free `+X` edge, a handle
-   *   one hand pulls in a power grip round its 20 mm; any turn about it is the
+   *   toward `+Z` by the build's `swing`, 160 degrees where none is stated, and
+   *   carries the door ring and its handle.
+   * - `doorHandle`: an upright bar near the door's free `+X` edge, a handle
+   *   one hand pulls in a power grip; any turn about it is the
    *   same grasp. Its frame has `+X` up the bar and `+Y` along `+Z`, and rides
    *   the door.
+   * - `drum`: the drum's turn about the opening's axis, a crank without a stop
+   *   whose `+Y` points out along `+Z`; it carries the drum's eight-sided
+   *   shell, a flat of which lies underneath at 0 and at each eighth turn.
+   * - `dial`: the program dial at the centre of its face, a knob with `+Y` out
+   *   along `+Z` and `+X` up. Its pointer stands up at rest.
    * - `drumAperture`: the loading porthole in the body's front plane behind the
-   *   door, an aperture about 0.29 m wide and tall centred on the door's axis,
+   *   door, an aperture twice `lipRadius` wide and tall centred on the door's axis,
    *   its `+Y` pointing out along `+Z`.
    * - `loadOpening`: the porthole's centre in that plane, an unrotated socket
    *   where a load first passes in.
-   * - `drumEntry`: the drum's front behind the 3 cm rubber lip, on the same axis,
+   * - `drumEntry`: the drum's front behind the rubber lip, on the same axis,
    *   an unrotated socket.
    * - `drumSeat`: the drum floor's front edge below the entry, an unrotated
    *   socket where a load comes to rest.
@@ -54,8 +62,10 @@ export namespace AutoMovieArchetypeWashingMachine {
    *   up, its footprint the whole `width` by `depth`.
    */
   export type Affordance =
+    | "dial"
     | "door"
     | "doorHandle"
+    | "drum"
     | "drumAperture"
     | "loadOpening"
     | "drumEntry"
@@ -63,12 +73,86 @@ export namespace AutoMovieArchetypeWashingMachine {
     | "top";
 
   /** The dimensions the author may fix inside the producer's bands. */
-  export type Dimension = "depth" | "door" | "height" | "mass" | "width";
+  export type Dimension =
+    | "depth"
+    | "door"
+    | "drumDepth"
+    | "drumFlat"
+    | "height"
+    | "lipRadius"
+    | "mass"
+    | "width";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /**
+     * Whether the sizes are the published ones or a specimen's of the author's
+     * own, who then states every one; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a washing machine is made to, metres unless stated. */
+  export interface IBuild {
+    /** The height of the control panel above the door. */
+    panel: number;
+
+    /** The thickness of the door. */
+    door: number;
+
+    /** Degrees the door opens. */
+    swing: number;
+
+    /** The depth of the rubber lip round the opening. */
+    lip: number;
+
+    /** The thickness of the drum's sheet. */
+    sheet: number;
+
+    /** The room the drum turns in, at its rim, behind it and behind the lip. */
+    gap: number;
+
+    /** The radius of the drum's shaft. */
+    shaft: number;
+
+    /** The door's upright bar: length, radius and place from the door's edge. */
+    handle: {
+      length: number;
+      radius: number;
+      inset: number;
+    };
+
+    /**
+     * The program dial: radius, length, place from the `+X` side and the degrees
+     * it turns either way.
+     */
+    dial: {
+      radius: number;
+      length: number;
+      inset: number;
+      turn: number;
+    };
+
+    /** Colour of the cabinet, the tub and the lip, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the door's handle and the dial's mark, as `#rrggbb`. */
+    darkColor: string;
+
+    /** Colour of the drum and the dial, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the door's ring, as `#rrggbb`. */
+    ringColor: string;
+  }
+
+  /** The build a washing machine takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = WASHER_BUILD;
 }

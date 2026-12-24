@@ -37,6 +37,10 @@ export class AutoMovieCompilerEnvironment extends AutoMovieCompilerModule implem
     return this.services.environment.routeGraph;
   }
 
+  public get route(): IAutoMovieCompilerEnvironment["route"] {
+    return this.services.environment.route;
+  }
+
   public get collisionWorld(): IAutoMovieCompilerEnvironment["collisionWorld"] {
     return this.services.environment.collisionWorld;
   }
@@ -75,6 +79,10 @@ export class AutoMovieCompilerEnvironment extends AutoMovieCompilerModule implem
 
   public get display(): IAutoMovieCompilerEnvironment["display"] {
     return this.services.environment.display;
+  }
+
+  public get roomFaces(): IAutoMovieCompilerEnvironment["roomFaces"] {
+    return this.services.environment.roomFaces;
   }
 
   public get stations(): IAutoMovieCompilerEnvironment["stations"] {

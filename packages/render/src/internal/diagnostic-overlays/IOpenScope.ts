@@ -1,5 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import type { ITupleMap } from "../inspection-identity/ITupleMap";
 import type { IMutableCoverage } from "./IMutableCoverage";
 import type { IMutableEpisode } from "./IMutableEpisode";
 
@@ -17,7 +18,7 @@ export interface IOpenScope {
   /**
    * Episodes with checked coverage in that sample.
    */
-  episodes: Map<string, IMutableEpisode>;
+  episodes: ITupleMap<IMutableEpisode>;
 
   /**
    * Coverage ranges with an observation in that sample.

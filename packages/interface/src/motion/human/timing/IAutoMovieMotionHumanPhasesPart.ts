@@ -11,6 +11,9 @@ import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanP
  *     { name: "rise", length: { type: "part", of, share: 0.4 } },
  *     { name: "fall", length: { type: "part", of, share: 0.6 } },
  *   ];
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPhasesPart {
   /** The variant's tag. */

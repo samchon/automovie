@@ -67,6 +67,12 @@ export namespace AutoMovieArchetypeHairClip {
    * the hinge. The headband's `width` and `height` are the room inside it, the
    * height measured from its widest place up. `thickness` is the diameter of a
    * tooth, a wire or a band.
+   *
+   * The rest may be left out and then follow by authored shares. For the clip,
+   * `ring` is the height of the ring its closed teeth make, `wingWidth` a wing's
+   * width along the hinge and `wingSpread` the distance of its upper edge from
+   * the middle. For the pin, `crimp` is how far each crimp stands in from its
+   * prong.
    */
   export type Dimension =
     | "width"
@@ -75,6 +81,10 @@ export namespace AutoMovieArchetypeHairClip {
     | "length"
     | "thickness"
     | "jawAngle"
+    | "ring"
+    | "wingWidth"
+    | "wingSpread"
+    | "crimp"
     | "mass";
 
   interface IBase {
@@ -94,6 +104,12 @@ export namespace AutoMovieArchetypeHairClip {
       > {
     /** Selects the claw clip. */
     kind: "clawClip";
+    /** Height of the ring of closed teeth; 0.6 of `height` when left out. */
+    ring?: number;
+    /** A wing's width along the hinge; 0.6 of `depth` when left out. */
+    wingWidth?: number;
+    /** A wing's upper edge from the middle; a quarter of `width` when left out. */
+    wingSpread?: number;
   }
 
   /** The bobby pin's parameters. */
@@ -102,6 +118,8 @@ export namespace AutoMovieArchetypeHairClip {
       Record<"width" | "length" | "thickness" | "mass", number> {
     /** Selects the bobby pin. */
     kind: "bobbyPin";
+    /** Depth of each crimp across the pin; 0.3 of `width` when left out. */
+    crimp?: number;
   }
 
   /** The headband's parameters. */

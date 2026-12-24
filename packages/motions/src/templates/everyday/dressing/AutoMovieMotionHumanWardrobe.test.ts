@@ -15,6 +15,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
@@ -22,10 +23,7 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanWardrobe as Wardrobe } from "./AutoMovieMotionHumanWardrobe";
 
-const location = {
-  file: "packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts",
-  line: 49, column: 10,
-};
+const location = here();
 const ONE = { x: 1, y: 1, z: 1 };
 const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
 type Prop = IAutoMovieMotionPerformance.IProp;

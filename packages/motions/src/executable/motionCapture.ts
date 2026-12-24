@@ -17,6 +17,7 @@ import {
 } from "@automovie/render";
 import path from "node:path";
 
+import { authoredMotionFeatureStage } from "./cases/feature/authoredMotionFeatureStage";
 import { listMotionCaptureCases } from "./cases/listMotionCaptureCases";
 import type { IMotionCaptureCase } from "./internal/IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
@@ -86,6 +87,7 @@ export async function motionCapture(): Promise<void> {
   const cases: AsyncIterable<IMotionCaptureCase> = buildMotionCaptureCases(
     names,
     only,
+    authoredMotionFeatureStage(),
   );
 
   let failed: number = 0;

@@ -23,7 +23,6 @@ const prepared: IAutoMovieRecoveryChartFitPrepare.IResult = {
   origin: [2, 2, 2],
   scale: 4,
   slots: Int32Array.of(0),
-  maximumRowBudget: 1,
   reduced: {
     independent: [0],
     expressions: [{ constant: [0, 0, 0], terms: [{ id: 0, weight: 1 }] }],
@@ -51,6 +50,8 @@ test("assembles one normalized positional row with known Gram, RHS, rank and con
   assert.equal(result.leastSquaresConstant, 1 / 16);
   assert.equal(result.dataRowRank, 1);
   assert.equal(result.observationRank, 1);
+  assert.equal(result.conditionRatio, 1);
+  assert.deepEqual(result.unresolvedControls, []);
   assert.equal(result.maximumRowTerms, 1);
   assert.equal(result.physicalJetRows, 0);
   assert.equal(result.unseen, 0);

@@ -2,6 +2,8 @@ import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@au
 import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
 import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SEGMENTS";
 import { OX_CONSTRUCTION } from "../../../internal/quadruped-anatomy/OX_CONSTRUCTION";
+import { OX_EARS } from "../../../internal/quadruped-anatomy/OX_EARS";
+import { OX_HORNS } from "../../../internal/quadruped-anatomy/OX_HORNS";
 import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
@@ -14,19 +16,32 @@ export namespace AutoMovieArchetypeOx {
    * declaring the roper's targets: `poll` at the top of the head, `horns` between the
    * horns' bases and `hind` between the hocks.
    *
-   * @param params Authored whole-model kilograms, optional lead and yoke/pack
-   *   dimensions.
-   * @param seed Chooses a tempo when omitted.
+   * @param params Authored whole-model kilograms, and optionally the ox's own
+   *   build, horns and ears, a lead and a yoke or pack.
+   * @param seed Unused by the one cohort, whose every measure is fixed.
    * @returns The model with the requested equipment and fit limits.
    */
   export function create(
     params: AutoMovieArchetypeOx.IParams,
     seed?: number,
-  ): IAutoMovieModelDeclaration<
-    CreateCohortQuadrupedAffordance | "poll" | "horns" | "hind"
-  > {
+  ): IAutoMovieModelDeclaration<Affordance> {
     return createOxArchetype(params, seed);
   }
+
+  /**
+   * The affordance ids: those of every quadruped and its equipment, and the
+   * places a roper's loop closes on, each a surface.
+   *
+   * - `poll`: the top of the head, facing up, as wide as the head.
+   * - `horns`: on a horned ox, the middle between the horns' bases on the skull,
+   *   facing up, as wide as the bases are apart.
+   * - `hind`: the middle between the hocks, as wide as they are apart.
+   */
+  export type Affordance =
+    | CreateCohortQuadrupedAffordance
+    | "poll"
+    | "horns"
+    | "hind";
 
   /**
    * Explicit gallery mass and control distances. Neither is a measured Kathani
@@ -51,6 +66,57 @@ export namespace AutoMovieArchetypeOx {
 
     /** Yoke or pack, each with its explicitly authored physical dimensions. */
     equipment?: AutoMovieArchetypeQuadrupedEquipment.IParams;
+
+    /**
+     * The horns' own sizes, each the one of `HORNS` where it is absent, or false
+     * for a polled ox. Without horns there is no `horns` place for a loop.
+     */
+    horns?: false | Readonly<Partial<IHorns>>;
+
+    /**
+     * The ears' own sizes, each the one of `EARS` where it is absent. Ears stated
+     * in `build.body.head` take their place.
+     */
+    ears?: Readonly<Partial<IEars>>;
+  }
+
+  /** The stock horns. Their stock length and radius grow with the animal. */
+  export const HORNS: Readonly<IHorns> = OX_HORNS;
+
+  /** The stock ears. Their stock length and radius grow with the animal. */
+  export const EARS: Readonly<IEars> = OX_EARS;
+
+  /** A pair of straight horns, mirrored across the head. */
+  export interface IHorns {
+    /** Each horn's length from its base, metres. */
+    length: number;
+
+    /** Each horn's radius, metres. */
+    radius: number;
+
+    /** How far each leans out, degrees from straight up. */
+    lean: number;
+
+    /** The distance between the bases, a share of the head's width. */
+    apart: number;
+
+    /** The bases' height over the poll, a share of the head's radius. */
+    rise: number;
+
+    /** The horn's colour. */
+    color: string;
+  }
+
+  /** A pair of ears that stand straight out from the sides of the head. */
+  export interface IEars {
+    /** Each ear's length from its root, metres. */
+    length: number;
+
+    /** Each ear's radius, metres. */
+    radius: number;
+
+    /** The ear's colour. */
+    color: string;
   }
 
   /**

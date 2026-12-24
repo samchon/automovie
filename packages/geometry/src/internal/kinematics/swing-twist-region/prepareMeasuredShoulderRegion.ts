@@ -26,6 +26,15 @@ import { SCAN } from "./SCAN";
  * The contour is one standard deviation above the mean, with axial twist
  * still governed by the joint's own constraint.
  *
+ * The subjects swept the arm round its greatest voluntary range (p. 25), with
+ * the trunk held. The torso's axes run forward, to the arm's side and down. The
+ * mean alone leaves the hanging arm 19 degrees outside, so the deviation is
+ * needed. With it the hanging arm lies 3.4 degrees inside, may go back by 66 and
+ * inward by 3.25, where the arm meets the trunk (p. 69).
+ *
+ * The rays describe the positive twist axis. The right arm points against it,
+ * so a ray reads as the opposite of that arm's direction.
+ *
  * https://etd.ohiolink.edu/acprod/odb_etd/etd/r/1501/10?clear=10&p10_accession_num=osu1487266691095932
  *
  * @param constraint The calibrated shoulder's joint limits.

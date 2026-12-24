@@ -3,7 +3,8 @@ import { INSPECTION_KEYS } from "../inspection-identity/INSPECTION_KEYS";
 /**
  * Every key `parseCapturePlanRequest` reads, in the order
  * `formatCapturePlanRequest` writes them: the capture's own keys, then the
- * inspection keys.
+ * inspection keys. A pass a subject adds has its settings under its own id,
+ * which no list of names can hold.
  *
  * A host maps its source of text onto these names and nothing else, so the
  * page's address, the command line and a component's props offer the same
@@ -26,6 +27,7 @@ export const CAPTURE_PLAN_KEYS: readonly string[] = [
   "sweep",
   "margin",
   "stages",
+  "reader",
   "longest",
   "pixels",
   "smallest",

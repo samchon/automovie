@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRomTolerance as ROM_TOLERANCE,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
@@ -42,7 +43,7 @@ test("a basal joint can open out of a neutral overlap before closing on the surf
         (centre.z - a.z) * dz) / (dx * dx + dy * dy + dz * dz)));
       return Math.hypot(a.x + u * dx - centre.x, a.y + u * dy - centre.y, a.z + u * dz - centre.z) - 0.01;
     }, 1);
-  assert.ok(fit && fit.gap >= 0 && fit.gap <= 0.24 * 0.01 * Q.DEG2RAD);
+  assert.ok(fit && fit.gap >= 0 && fit.gap <= 0.24 * ROM_TOLERANCE * Q.DEG2RAD);
 });
 test("opposing thumbs retain their basal extension and measure even an embedded root", () => {
   for (const side of ["left", "right"] as const) {
@@ -123,7 +124,7 @@ function retain(rig: IRig): Reader {
   }, undefined, undefined, undefined, new Map([[request.subject, rig]]));
 }
 
-// The reference observation compares metres at 1e-9 and joint degrees at 0.01.
+// The reference observation compares metres at 1e-9 and joint degrees at the joint allowance.
 for (const side of ["left", "right"] as const)
   test(`${side} palm preserves the thumb axis and retracts by half the increase in opening`, () => {
     const reader = retain(hand(side));
@@ -139,19 +140,19 @@ for (const side of ["left", "right"] as const)
     // 0.06 cos(60) = 0.03 m, the sum of radii. Its foot lies inside 0.08 m.
     const index = near.value.digits[1]!;
     assert.equal(index.digit, "Index");
-    assert.ok(nclose(index.joints[0]!.flexion, 60, 0.01));
+    assert.ok(nclose(index.joints[0]!.flexion, 60, ROM_TOLERANCE));
     assert.ok(wide.value.digits[1]!.joints[0]!.flexion > 60);
     for (const fit of [near.value, wide.value]) {
       assert.deepEqual(fit.digits.map(({ digit }) => digit), ["Thumb", "Index", "Middle", "Ring", "Little"]);
       for (const digit of fit.digits) {
         assert.ok(nclose(digit.gap, digit.measuredGap, 1e-9));
         if (digit.digit === "Index")
-          assert.ok(digit.measuredGap >= 0 && digit.measuredGap <= 0.1 * Math.PI / 180 * 0.01, JSON.stringify(digit));
+          assert.ok(digit.measuredGap >= 0 && digit.measuredGap <= 0.1 * ROM_TOLERANCE * Q.DEG2RAD, JSON.stringify(digit));
         else {
           assert.ok(digit.measuredGap > 0);
           for (const [i, joint] of digit.joints.entries()) {
-            assert.ok(nclose(joint.maximum, [145, 5, 10][i]!, 0.01));
-            assert.ok(nclose(joint.flexion, joint.maximum, 0.01));
+            assert.ok(nclose(joint.maximum, [145, 5, 10][i]!, ROM_TOLERANCE));
+            assert.ok(nclose(joint.flexion, joint.maximum, ROM_TOLERANCE));
           }
         }
       }
@@ -161,7 +162,7 @@ for (const side of ["left", "right"] as const)
 test("a subnormal scan step cannot skip a contact between two clear poses", () => {
   const result = powerGrip(retain(hand("right")), { ...request, step: Number.MIN_VALUE });
   assert.ok(result.success);
-  assert.ok(nclose(result.value.digits[1]!.joints[0]!.flexion, 60, 0.01));
+  assert.ok(nclose(result.value.digits[1]!.joints[0]!.flexion, 60, ROM_TOLERANCE));
 });
 
 test("a closing hand measures a rigid target once and replays the aperture, hold and release in either order", () => {
@@ -221,7 +222,7 @@ test("a closing hand measures a rigid target once and replays the aperture, hold
   }
   assert.equal(angle(3), 0);
   assert.equal(angle(0.65), 10);
-  assert.ok(nclose(angle(1), 60, 0.01));
+  assert.ok(nclose(angle(1), 60, ROM_TOLERANCE));
   assert.equal(angle(0), 0);
   const held = angle(1);
   for (let i = 96; i >= 0; --i) assert.equal(angle(1 + i / 96), held);
@@ -244,7 +245,7 @@ test("an initially penetrating capsule stays signed after an off-axis wrist plac
   const index = result.value.digits[1]!;
   assert.ok(nclose(result.value.standOff, -0.015, 1e-9));
   assert.ok(nclose(index.gap, -0.015, 1e-9) && nclose(index.measuredGap, -0.015, 1e-9));
-  assert.ok(nclose(index.joints[0]!.flexion, 0, 0.01));
+  assert.ok(nclose(index.joints[0]!.flexion, 0, ROM_TOLERANCE));
 });
 
 test("an independent full-pose reading exposes a displaced capsule", () => {

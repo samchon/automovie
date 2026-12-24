@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 
-/** One authored shaker and espresso machine, not measured specimens. */
+/** One authored shaker, its cap, a machine and a tamper, not measured ones. */
 export const BAR_HOSPITALITY_REFERENCE: AutoMovieArchetypeBarHospitality.IReference =
   {
     cocktailShaker: {
@@ -11,8 +11,14 @@ export const BAR_HOSPITALITY_REFERENCE: AutoMovieArchetypeBarHospitality.IRefere
       neckDiameter: 0.042,
       shoulderHeight: 0.045,
       neckHeight: 0.02,
+      mass: 0.26,
+    },
+    shakerCap: {
+      wallThickness: 0.001,
+      neckDiameter: 0.042,
+      neckHeight: 0.02,
       capHeight: 0.035,
-      mass: 0.3,
+      mass: 0.04,
     },
     espressoMachine: {
       width: 0.34,
@@ -36,4 +42,5 @@ export const BAR_HOSPITALITY_REFERENCE: AutoMovieArchetypeBarHospitality.IRefere
       tamperHeight: 0.08,
       mass: 12,
     },
+    tamper: { tamperDiameter: 0.058, tamperHeight: 0.08, mass: 0.5 },
   };

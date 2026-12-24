@@ -1,2 +1,2 @@
-/** Manifest-owned imported model detail level, ordered hero, near, far. */
-export type AutoMovieImportedModelLodLevel = "hero" | "near" | "far";
+/** Name of one detail level of an imported model, unique in its model. */
+export type AutoMovieImportedModelLodLevel = string;

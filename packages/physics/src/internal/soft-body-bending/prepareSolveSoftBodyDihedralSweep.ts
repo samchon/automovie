@@ -15,9 +15,8 @@ import { prepareSoftBodyDihedralGradient } from "./prepareSoftBodyDihedralGradie
  * as in `prepareSolveSoftBodyCompliantSweep`, the step's sweeps accumulate one
  * multiplier per bend: dlambda = (-C - alpha~ lambda) / (sum_i w_i |grad_i|^2
  * + alpha~), alpha~ = alpha / dt^2, and particle i moves by w_i dlambda
- * grad_i. At zero multiplier this is Jolt's projection. A degenerate edge, a
- * degenerate triangle or a vanishing denominator skips the bend, at Jolt's
- * thresholds.
+ * grad_i. At zero multiplier this is Jolt's projection. A triangle without a
+ * normal or a vanishing denominator skips the bend.
  */
 export function prepareSolveSoftBodyDihedralSweep(
   bends: Int32Array<ArrayBufferLike>,

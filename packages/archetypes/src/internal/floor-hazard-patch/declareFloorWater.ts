@@ -12,7 +12,12 @@ const LOOKS = {
   wetFloorPatch: { name: "wet floor patch", color: "#a9bac6" },
 } as const;
 
-/** A level sheet of water on the floor inside the stated outline. */
+/**
+ * A level sheet of water on the floor inside the stated outline.
+ *
+ * @todo The sheet is solid and its friction one coefficient. The compiler has no
+ *   liquid film that a sole presses out and slides on at speed; one replaces both.
+ */
 export function declareFloorWater(
   params: AutoMovieArchetypeFloorHazardPatch.IWaterParams,
   seed?: number,
@@ -20,7 +25,7 @@ export function declareFloorWater(
   AutoMovieArchetypeFloorHazardPatch.Affordance,
   AutoMovieArchetypeFloorHazardPatch.Dimension
 > {
-  const { kind, location, id, footprint, ...fixed } = params;
+  const { kind, location, id, footprint, friction, ...fixed } = params;
   const thickness = { dimension: "thickness" } as const;
   return {
     type: "model",
@@ -42,6 +47,7 @@ export function declareFloorWater(
         color: LOOKS[kind].color,
         opacity: 0.6,
         roughness: 0.05,
+        friction,
         shape: {
           type: "extrusion",
           // Turned flat below, so an outline point's `y` is the floor's `-z`.

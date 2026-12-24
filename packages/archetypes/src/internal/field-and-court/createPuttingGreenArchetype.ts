@@ -11,6 +11,7 @@ export function createPuttingGreenArchetype(
   AutoMovieArchetypePuttingGreen.Affordance,
   "side"
 > {
+  const { hole: _hole, ...fixed } = params;
   return declarePuttingGreen({
     family: "puttingGreen",
     units: { side: "m" },
@@ -18,6 +19,6 @@ export function createPuttingGreenArchetype(
     limits: {
       side: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure the square green in metres." },
     },
-    fixed: params,
+    fixed,
   }, params);
 }

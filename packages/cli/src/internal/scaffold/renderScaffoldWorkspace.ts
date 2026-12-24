@@ -2,8 +2,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { IAutoMovieCliWorkspaceRequest } from "../../scaffold/IAutoMovieCliWorkspaceRequest";
-import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
+import type { ICliManifest } from "../ICliManifest";
+import { PACKAGE_ROOT } from "../PACKAGE_ROOT";
+import { readCliManifest } from "../readCliManifest";
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
+import { findLinkedSiblings } from "./findLinkedSiblings";
 
 /**
  * Read packaged catalog settings and apply them to the requested workspace.
@@ -13,7 +16,7 @@ import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
  */
 export function renderScaffoldWorkspace(
   workspace: IAutoMovieCliWorkspaceRequest.Input,
-  packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
+  packageRoot: string = PACKAGE_ROOT,
 ): string {
   const settings: IScaffoldSettings = JSON.parse(
     fs.readFileSync(
@@ -21,9 +24,7 @@ export function renderScaffoldWorkspace(
       "utf8",
     ),
   );
-  const manifest: IRenderWorkspaceManifest = JSON.parse(
-    fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"),
-  );
+  const manifest: ICliManifest = readCliManifest(packageRoot);
   const catalogs: Record<string, Record<string, string>> = {
     automovie: Object.fromEntries(
       settings.automovie.map((name: string) => [name, `^${manifest.version}`]),
@@ -34,7 +35,7 @@ export function renderScaffoldWorkspace(
     const { stringify }: typeof import("yaml") = require("yaml");
     return stringify({
       ...(workspace.kind === "workspace"
-        ? { packages: ["movies/shorts/*", "movies/series/*", "packages/*"] }
+        ? { packages: ["movies/*", "packages/*"] }
         : {}),
       catalogs,
       allowBuilds: settings.allowBuilds,
@@ -42,14 +43,16 @@ export function renderScaffoldWorkspace(
   }
   return completeScaffoldWorkspace(
     workspace.source,
-    workspace.directory,
     catalogs,
-    (directories, name) => linkedSibling(workspace.directory, directories, name),
+    (specifiers: readonly string[]): ReadonlyMap<string, string> =>
+      findLinkedSiblings(workspace.directory, specifiers),
+    workspace.member,
   );
 }
 
 /**
- * Catalog dependencies and build policy collected from shipped manifests.
+ * The SDK's packages, the ranges of the packages they and the starters need,
+ * and the build policy for those.
  */
 interface IScaffoldSettings {
   automovie: string[];
@@ -57,31 +60,3 @@ interface IScaffoldSettings {
   allowBuilds: Record<string, boolean>;
 }
 
-/**
- * Resolve a missing scoped SDK package beside the workspace's linked SDK
- * packages.
- */
-function linkedSibling(
-  root: string,
-  directories: ReadonlySet<string>,
-  name: string,
-): string | undefined {
-  if (!name.startsWith("@automovie/")) return undefined;
-  for (const directory of directories) {
-    const candidate: string = path.join(
-      directory,
-      name.slice("@automovie/".length),
-    );
-    const file: string = path.join(candidate, "package.json");
-    if (
-      fs.existsSync(file) &&
-      JSON.parse(fs.readFileSync(file, "utf8")).name === name
-    )
-      return `link:${path.relative(root, candidate).split(path.sep).join("/")}`;
-  }
-  return undefined;
-}
-
-interface IRenderWorkspaceManifest {
-  version: string;
-}

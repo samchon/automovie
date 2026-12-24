@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
@@ -25,15 +26,16 @@ export function createInkPad(
   params: AutoMovieArchetypeDeskTools.IInkPadParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const build = { ...DESK_TOOLS_BUILDS.inkPad, ...made };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const tray = quantity<Dimension>("trayHeight");
   const pad = quantity<Dimension>("padThickness");
   const lid = quantity<Dimension>("lidHeight");
   const inset = quantity<Dimension>("inset");
-  const floor = scaled(0.2, tray);
-  const lip = scaled(0.7, lid);
+  const floor = scaled(build.floor, tray);
+  const lip = scaled(build.lip, lid);
   const face = sum<Dimension>(tray, pad);
   const halfWidth = scaled(0.5, width);
   const halfDepth = scaled(0.5, depth);
@@ -108,7 +110,7 @@ export function createInkPad(
           reason: "The pad stays within the tray's depth.",
         },
         {
-          terms: { lidHeight: 0.7, padThickness: -1 },
+          terms: { lidHeight: build.lip, padThickness: -1 },
           minimum: 0,
           reason: "The shut lid clears the inked face.",
         },
@@ -172,7 +174,7 @@ export function createInkPad(
           offset: { y: tray, z: scaled(-1, halfDepth) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: 120,
+        travel: build.opening,
         carries: ["lidRim", "lidTop"],
         rides: null,
       },

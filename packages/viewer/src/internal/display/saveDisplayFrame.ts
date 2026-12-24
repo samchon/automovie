@@ -2,20 +2,19 @@ import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDispla
 import { createViewerDisplayPublication } from "./createViewerDisplayPublication";
 
 /**
- * Copy completed displays and save them asynchronously with bounded work.
+ * Copy completed displays, encode them and hand them to the caller's `send`
+ * with bounded work.
  *
  * The caller owns completion, display facts and commitment. One encode and
- * upload runs at a time and only the latest copy waits; a newer copy releases
+ * send runs at a time and only the latest copy waits; a newer copy releases
  * the surface of the one it replaces, and a failed copy keeps the pending and
- * published frames. `prepare` stages a copy without starting an upload, and
- * `commit` uploads the staged copy or copies the active display. Each upload
- * posts the PNG as a data URL with the frame's metadata to `/display`.
- * `commit` and `changed` report only whether the synchronous copy succeeded;
- * an encoding or upload failure is logged as `AUTOMOVIE_DISPLAY_SAVE` and
- * certifies no saved file.
+ * published frames. `prepare` stages a copy without starting a send, and
+ * `commit` sends the staged copy or copies the active display. `commit` and
+ * `changed` report only whether the synchronous copy succeeded; a later failure
+ * goes to `failed`, or to the console without one, and certifies no saved file.
  *
- * @param props The canvas or paint port, the metadata observer and the
- *   optional bitmap retention port.
+ * @param props The canvas or paint port, the metadata observer, the receiver
+ *   and the optional bitmap retention port.
  * @returns The publication's lifecycle controls.
  */
 export function saveDisplayFrame(
@@ -23,9 +22,13 @@ export function saveDisplayFrame(
 ): AutoMovieViewerDisplay.IPublication {
   let sequence: number = 0;
   let running: boolean = false;
+  let pending: ISnapshot | undefined;
   const cancellation: AbortController = new AbortController();
-  let reader: FileReader | undefined;
-  function snapshot(): ICreateViewerDisplaySaveSnapshotResult | undefined {
+  function fail(cause: unknown): void {
+    if (props.failed !== undefined) props.failed(cause);
+    else console.warn("The displayed frame was not saved.", cause);
+  }
+  function snapshot(): ISnapshot | undefined {
     const observed: AutoMovieViewerDisplay.IDisplayMetadata | undefined =
       props.observe();
     if (observed === undefined) return undefined;
@@ -47,131 +50,119 @@ export function saveDisplayFrame(
       }
       return {
         surface,
-        metadata: {
-          ...facts,
-          width: surface.width,
-          height: surface.height,
-          displayedAt: new Date().toISOString(),
-        },
+        facts,
+        width: surface.width,
+        height: surface.height,
+        displayedAt: new Date().toISOString(),
       };
     } catch (cause) {
-      surface.width = 0;
-      surface.height = 0;
+      drop(surface);
       throw cause;
     }
   }
-  let pending: ICreateViewerDisplaySaveSnapshotResult | undefined;
-  async function flush(): Promise<void> {
+  async function flush(session: string, generation: number): Promise<void> {
     if (pending === undefined || running || !publication.active()) return;
-    const { surface, metadata }: ICreateViewerDisplaySaveSnapshotResult =
-      pending;
+    const { surface, facts, width, height, displayedAt }: ISnapshot = pending;
     pending = undefined;
     running = true;
-    const sequenceId: number = ++sequence;
+    const order: number = ++sequence;
     try {
-      const blob: Blob = await new Promise<Blob>(
-        (
-          resolve: (value: Blob | PromiseLike<Blob>) => void,
-          reject: (reason?: unknown) => void,
-        ): void => {
-          surface.toBlob(
-            (value: Blob | null): void =>
-              value === null
-                ? reject(new Error("The displayed frame could not be encoded."))
-                : resolve(value),
-            "image/png",
-          );
-          // The standard copies pixels before asynchronous serialization.
-          surface.width = 0;
-          surface.height = 0;
-        },
-      );
+      const picture: Blob = await encode(surface, props.format);
       if (!publication.active()) return;
-      props.retain?.(blob);
-      const data: string = await new Promise<string>(
-        (
-          resolve: (value: string | PromiseLike<string>) => void,
-          reject: (reason?: unknown) => void,
-        ): void => {
-          const reading: FileReader = new FileReader();
-          reader = reading;
-          reading.onload = (): void => resolve(String(reading.result));
-          reading.onerror = (): void =>
-            reject(
-              new Error("The encoded display could not be read.", {
-                cause: reading.error,
-              }),
-            );
-          reading.onabort = (): void => reject(cancellation.signal.reason);
-          reading.readAsDataURL(blob);
+      props.retain?.(picture);
+      await props.send(
+        {
+          picture,
+          metadata: {
+            ...facts,
+            width,
+            height,
+            displayedAt,
+            session,
+            generation,
+            sequence: order,
+          },
         },
+        cancellation.signal,
       );
-      reader = undefined;
-      if (!publication.active()) return;
-      const response: Response = await fetch("/display", {
-        signal: cancellation.signal,
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...metadata, sequence: sequenceId, png: data }),
-      });
-      if (!response.ok) throw new Error(await response.text());
     } catch (cause) {
-      if (!cancellation.signal.aborted)
-        console.warn("AUTOMOVIE_DISPLAY_SAVE " + String(cause));
+      if (!cancellation.signal.aborted) fail(cause);
     } finally {
-      reader = undefined;
-      surface.width = 0;
-      surface.height = 0;
+      drop(surface);
       running = false;
-      if (pending !== undefined && publication.active()) void flush();
+      if (pending !== undefined && publication.active())
+        void flush(latest.session, latest.generation);
     }
   }
-  function copy(): boolean {
-    try {
-      const completed: ICreateViewerDisplaySaveSnapshotResult | undefined =
-        snapshot();
-      if (completed === undefined) return false;
-      if (pending !== undefined) {
-        pending.surface.width = 0;
-        pending.surface.height = 0;
-      }
-      pending = completed;
-      return true;
-    } catch (cause) {
-      console.warn("AUTOMOVIE_DISPLAY_SAVE " + String(cause));
-      return false;
-    }
-  }
+  let latest: IIdentity = { session: "", generation: 0 };
   const publication: AutoMovieViewerDisplay.IPublication =
     createViewerDisplayPublication({
-      copy,
+      copy: (): boolean => {
+        try {
+          const completed: ISnapshot | undefined = snapshot();
+          if (completed === undefined) return false;
+          if (pending !== undefined) drop(pending.surface);
+          pending = completed;
+          return true;
+        } catch (cause) {
+          fail(cause);
+          return false;
+        }
+      },
       start: (session: string, generation: number): void => {
-        // The lifecycle calls start only after a successful original copy.
-        pending!.metadata.session = session;
-        pending!.metadata.generation = generation;
-        void flush();
+        latest = { session, generation };
+        void flush(session, generation);
       },
       release: (): void => {
         cancellation.abort();
-        reader?.abort();
-        if (pending !== undefined) {
-          pending.surface.width = 0;
-          pending.surface.height = 0;
-        }
+        if (pending !== undefined) drop(pending.surface);
         pending = undefined;
       },
     });
   return publication;
 }
 
-/** A copied display surface and the metadata its upload carries. */
-interface ICreateViewerDisplaySaveSnapshotResult {
-  surface: HTMLCanvasElement;
-  metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
-    session?: string;
-    generation?: number;
-    width: number;
-    height: number;
-    displayedAt: string;
-  };
+/** Give back the pixels of a copy. */
+function drop(surface: HTMLCanvasElement): void {
+  surface.width = 0;
+  surface.height = 0;
+}
+
+/** Encode a copy and give back its pixels. */
+function encode(
+  surface: HTMLCanvasElement,
+  format: AutoMovieViewerDisplay.IPictureFormat | undefined,
+): Promise<Blob> {
+  return new Promise<Blob>(
+    (
+      resolve: (value: Blob) => void,
+      reject: (reason: unknown) => void,
+    ): void => {
+      surface.toBlob(
+        (value: Blob | null): void =>
+          value === null
+            ? reject(new Error("The displayed frame could not be encoded."))
+            : resolve(value),
+        format?.type,
+        format?.quality,
+      );
+      // The standard copies pixels before asynchronous serialization.
+      drop(surface);
+    },
+  );
+}
+
+/** A copied display and what was observed with it. */
+interface ISnapshot {
+  readonly surface: HTMLCanvasElement;
+  readonly facts: AutoMovieViewerDisplay.IDisplayMetadata;
+  readonly width: number;
+  readonly height: number;
+  readonly displayedAt: string;
+}
+
+/** The session and generation a copy is published under. */
+interface IIdentity {
+  readonly session: string;
+  readonly generation: number;
 }

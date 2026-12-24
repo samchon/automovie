@@ -1,6 +1,10 @@
 /**
- * Named world-XZ polyline whose declared width constrains formations and guides
- * compact route placement.
+ * Named world-XZ polyline and the width along it that is free to use, by
+ * whatever travels there: a walker, a vehicle or a unit.
+ *
+ * @todo Waits for the compiler to read a scene's surroundings from one root
+ *   that lists placed models and surfaces. Then that one root replaces this
+ *   type.
  */
 export interface IAutoMovieWorldRoute {
   /** Stable route id. */
@@ -14,11 +18,11 @@ export interface IAutoMovieWorldRoute {
   waypoints: Array<IAutoMovieWorldRoute.IWaypoint>;
 
   /**
-   * Finite maximum formation width in meters, strictly above zero.
+   * Usable width in metres, centred on the polyline and strictly above zero.
    *
    * @exclusiveMinimum 0
    */
-  allowedFormationWidth: number;
+  width: number;
 }
 
 /** Named shapes of `IAutoMovieWorldRoute`. */

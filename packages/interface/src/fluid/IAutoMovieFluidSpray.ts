@@ -71,12 +71,15 @@ export interface IAutoMovieFluidSpray {
   seed: number;
 
   /**
-   * Hard live-particle cap per sample, a safe integer within [1, 4096], applied
-   * after distance thinning and retaining the newest survivors.
+   * Live-particle cap per sample, a positive safe integer the production
+   * states, applied after distance thinning and retaining the newest
+   * survivors.
    *
    * @minimum 1
-   * @maximum 4096
    * @type int64
+   * @todo validateFluidDomain refuses more than 4,096. Once it compares the
+   *   measured budget with the one the production states, only that budget
+   *   limits the spray.
    */
   maxParticles: number;
 

@@ -1,147 +1,95 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieExport } from "@automovie/exchange";
-import type {
-  IAutoMovieExportFile,
-  IAutoMovieExportSource,
-  IAutoMovieCompilerFinding,
-  IAutoMovieModel,
-  IAutoMovieModelPart,
-  IAutoMovieModelPoseSample,
-  IAutoMovieModelProducts,
-  IAutoMovieResult,
-  IAutoMovieVehicleAckermann,
-} from "@automovie/interface";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelProducts } from "@automovie/interface";
+import { AutoMovieMotionVehicle } from "@automovie/motions";
 import assert from "node:assert/strict";
+import type * as THREE from "three";
 
-import { exportSedan } from "../../fixtures/e2e-template-sdk/internal/exportSedan";
+import type { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
+import { deliverPlayed } from "../../internal/export/deliverPlayed";
+import { playEntity } from "../../internal/export/playEntity";
+import { playedClip } from "../../internal/export/playedClip";
+import { playedFrames } from "../../internal/export/playedFrames";
+import { playedNodes } from "../../internal/export/playedNodes";
 
-/** Roll a compiled sedan a quarter turn, carrying both tyres and hubs. */
-export async function createExportVehicle(
-  format: "gltf" | "glb",
-): Promise<IVehicleDelivery> {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  const built: ReturnType<typeof compiler.model.compile> = compiler.model.compile(exportSedan());
-  if (!built.success) assert.fail(JSON.stringify(built.errors));
-  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> =
-    compiler.model.product(built.value, { type: "scene" });
-  const gear: IAutoMovieResult<IAutoMovieModelProducts["runningGear"], IAutoMovieCompilerFinding, null> =
-    compiler.model.product(built.value, { type: "runningGear" });
-  const reader: ReturnType<typeof compiler.model.prepare> = compiler.model.prepare(
-    built.value, { tables: ["pose"], sites: [] },
-  );
-  compiler.close();
-  if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+/** Seconds at which the readers are asked. Each is a key, so no way of joining keys matters. */
+const SECONDS: readonly number[] = [0, 0.5, 1];
+
+/** Metres of any point between two keys. */
+const BOUND: number = 1e-5;
+
+/**
+ * Drive any vehicle straight on, as far as its smallest wheel rolls in a
+ * quarter turn.
+ *
+ * The wheels, their radii and the parts that turn come from the running gear and
+ * the joints that the model publishes.
+ */
+export function createExportVehicle(
+  compiler: AutoMovieCompiler,
+  declaration: IAutoMovieModelDeclaration,
+  recipient: string,
+): IExportVehicle {
+  const gear = compiler.model.product(declaration, { type: "runningGear" });
   if (!gear.success) assert.fail(JSON.stringify(gear.errors));
-  if (!reader.success) assert.fail(JSON.stringify(reader.errors));
-  const car: IAutoMovieModel = scene.value;
   const chassis: IAutoMovieModelProducts["runningGear"] = gear.value;
-  assert.equal(chassis.type, "ackermann");
-  const radius: number = chassis.wheels[0]!.radius;
-  const indices: number[] = [];
-  for (const { spin } of chassis.wheels)
-    for (const id of built.value.model.affordances.find((site) => site.id === spin)!.parts!) {
-      const index: number = car.parts.findIndex(
-        (part: IAutoMovieModelPart): boolean => part.id === id,
-      );
-      assert.ok(index >= 0);
-      indices.push(index);
-    }
-  assert.equal(new Set(indices).size, 8);
-  const clip: IAutoMovieExportSource.IClip = {
-    id: "roll", duration: 1,
-    channels: [
-      { source: ["model", car.id], path: "translation", interpolation: "LINEAR", times: [0, 1] },
-      ...indices.map((index: number): IAutoMovieExportSource.IChannel => ({
-        source: ["model", car.id, "part", car.parts[index]!.id],
-        path: "rotation", interpolation: "LINEAR", times: [0, 1],
-      })),
-    ],
-    sample(t: number): number[][] {
-      const angle: number = 90 * t;
-      const pose: IAutoMovieResult<IAutoMovieModelPoseSample, IAutoMovieCompilerFinding, null> =
-        reader.value.read({
-          type: "pose",
-          state: {
-            frontLeftSpin: [angle], frontRightSpin: [angle],
-            rearLeftSpin: [angle], rearRightSpin: [angle],
-          },
-        });
-      assert.ok(pose.success);
-      return [[0, 0, radius * Math.PI / 2 * t], ...indices.map((
-        index: number,
-      ): number[] => {
-        const { x, y, z, w } = pose.value.parts[index]!.transform!.rotation;
-        return [x, y, z, w];
-      })];
+  assert.ok("wheels" in chassis, `${declaration.id} has no wheels.`);
+  const { wheels } = chassis;
+  const speed: number = Math.min(...wheels.map(({ radius }): number => radius)) * Math.PI / 2;
+  const drive: playEntity.IPlayed = playEntity(compiler, declaration, AutoMovieMotionVehicle.drive({
+    model: { type: "reference", target: declaration.type, id: declaration.id, location: declaration.location },
+    trajectory: {
+      start: { x: 0, z: 0, heading: 0 },
+      // Twice the way shown, so the drive goes on beyond the clip.
+      legs: [{ kind: "straight", length: 2 * speed }],
+      cruise: speed, startSpeed: speed, endSpeed: speed,
     },
+  }), SECONDS.at(-1)!);
+  const played: playEntity.IPlayed = {
+    ...drive,
+    times: [...new Set([...drive.times, ...SECONDS])].sort((a: number, b: number): number => a - b),
   };
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
-    {
-      request: {
-        type: "model",
-        model: car.id,
-        revision: "roll",
-        evaluation: { type: "clips", clips: [{ id: "roll", start: 0, end: 1 }] },
-        target: {
-          format,
-          recipient: "Blender 5.2.6 and Godot 4.8",
-          extensions: [],
-          influences: 4,
-        },
-        required: ["geometry", "material", "animation"],
-        allow: [
-          { feature: "geometry", loss: "approximated", source: null },
-          { feature: "animation", loss: "approximated", source: null },
-        ],
-        budgets: [
-          {
-            feature: "geometry",
-            metric: "position-m",
-            maximum: 1e-6,
-            coverage: "sampled",
-          },
-          {
-            feature: "animation",
-            metric: "position-m",
-            maximum: 1e-6,
-            coverage: "sampled",
-          },
-          {
-            feature: "animation",
-            metric: "angle-rad",
-            maximum: 1 / 8388608,
-            coverage: "sampled",
-          },
-        ],
-        limits: { captureBytes: 4096, outputBytes: 1024 * 1024, samples: 4 },
-      },
-      source: {
-        acquire: (): IAutoMovieExportSource.IGeneration => ({
-          revision: "roll",
-          basis: "right-handed-y-up",
-          metersPerUnit: 1,
-          captureBytes: 0,
-          models: [car],
-          clips: [clip],
-          production: null,
-          resources: [],
-          outcomes: [],
-          scenes: [],
-          release(): void {},
-        }),
-      },
-    },
-  );
-  assert.ok(admitted.success, JSON.stringify(admitted));
-  const prepared: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-  assert.ok(prepared.success, JSON.stringify(prepared));
-  const written: ReturnType<typeof prepared.value.write> = prepared.value.write();
-  assert.ok(written.success && !written.value.cleanupError);
-  return { files: written.value.files, chassis, parts: car.parts.length };
+  const clip: modelExport.IMeasuredClip = playedClip(played, BOUND);
+  return {
+    name: declaration.id,
+    seconds: SECONDS,
+    parts: playedFrames(played.model),
+    nodes: SECONDS.map((seconds: number): number[][] =>
+      playedNodes(played, played.read(seconds)).slice(1).map((world: THREE.Matrix4): number[] => world.toArray())),
+    wheels: wheels.map(({ spin, radius }): IExportVehicle.IWheel => {
+      const parts: readonly string[] | undefined = played.built.affordances.find(({ id }): boolean => id === spin)?.parts;
+      assert.ok(parts?.length, `${declaration.id}: ${spin} turns no part.`);
+      return { radius, parts };
+    }),
+    deliver: (format: "glb" | "gltf"): ReturnType<IExportVehicle["deliver"]> =>
+      deliverPlayed(played, clip, format, recipient),
+  };
 }
 
-interface IVehicleDelivery {
-  files: readonly IAutoMovieExportFile[];
-  chassis: IAutoMovieVehicleAckermann;
-  parts: number;
+/** A driven vehicle, where its parts are, and its files. */
+export interface IExportVehicle {
+  readonly name: string;
+
+  /** Seconds of `nodes`. */
+  readonly seconds: readonly number[];
+
+  /** Ids of the parts. */
+  readonly parts: readonly string[];
+
+  /** World matrix of each part at each second, column by column. */
+  readonly nodes: readonly (readonly number[])[][];
+
+  readonly wheels: readonly IExportVehicle.IWheel[];
+
+  /** Write the files, with the node of each part in the order of `parts`. */
+  deliver(format: "glb" | "gltf"): ReturnType<typeof deliverPlayed>;
+}
+
+export declare namespace IExportVehicle {
+  export interface IWheel {
+    /** Metres from its axle to the ground. */
+    readonly radius: number;
+
+    /** Ids of the parts that turn with it. */
+    readonly parts: readonly string[];
+  }
 }

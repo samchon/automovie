@@ -27,6 +27,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * `hold` hovers in place and `steps` push off virtual supports in the air. Both
  * shape the authored route and timing only: they create no world geometry and
  * no physical support.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWireFlight {
   /** The body's shape in the air. */

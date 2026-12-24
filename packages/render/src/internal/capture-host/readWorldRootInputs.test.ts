@@ -19,31 +19,21 @@ describe("readWorldRootInputs", (): void => {
     );
   });
 
-  test("refuses an empty, overlong or non-array list", (): void => {
+  test("refuses an empty or non-array list", (): void => {
     assert.equal(readWorldRootInputs([]), null);
     assert.equal(readWorldRootInputs({}), null);
-    assert.equal(
-      readWorldRootInputs(
-        Array.from({ length: 257 }, (_: unknown, index: number) => ({
-          file: `f${index}.ts`,
-          beforeSha256: BEFORE,
-          afterSha256: BEFORE,
-        })),
-      ),
-      null,
-    );
   });
 
-  test("admits exactly 256 files", (): void => {
+  test("admits a project of any number of files", (): void => {
     assert.equal(
       readWorldRootInputs(
-        Array.from({ length: 256 }, (_: unknown, index: number) => ({
+        Array.from({ length: 5000 }, (_: unknown, index: number) => ({
           file: `f${index}.ts`,
           beforeSha256: BEFORE,
           afterSha256: BEFORE,
         })),
       )?.length,
-      256,
+      5000,
     );
   });
 

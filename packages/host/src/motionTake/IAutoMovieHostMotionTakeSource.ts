@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Trusted production authoring inputs for one replayable Human take.
+ * Trusted production authoring inputs for one replayable take.
  */
 export interface IAutoMovieHostMotionTakeSource {
   /** Stable identity common to all takes in this production. */

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRegionRing,
 } from "@automovie/interface";
 
@@ -17,7 +17,7 @@ import { earClip } from "./earClip";
  * candidate is found.
  */
 export function trianglesOf(
-  points: readonly IAutoMovieProfilePoint[],
+  points: readonly IAutoMovieVector2[],
   rings: readonly IAutoMovieRegionRing[],
 ): number[] {
   return earClip(points, bridgeHoles(points, rings));

@@ -8,10 +8,21 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-function build() {
-  return requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeLungeWhip.create({
-    location: { file: "src/executable/cases/lungeWhip.test.ts", line: 12, column: 56 },
-  })));
+function compile(build?: AutoMovieArchetypeLungeWhip.IParams["build"]) {
+  return compiler.model.compile(AutoMovieArchetypeLungeWhip.create({
+    location: { file: "src/executable/cases/lungeWhip.test.ts", line: 12, column: 33 }, build,
+  }));
+}
+const build = (own?: AutoMovieArchetypeLungeWhip.IParams["build"]) => requireArchetypeFixture(compile(own));
+
+/** How far the whole whip reaches along its shaft with its folds at one angle. */
+function reach(whip: ReturnType<typeof build>, angle: number) {
+  const reader = requireArchetypeFixture(compiler.model.prepare(whip, { tables: ["extent"], sites: [] }));
+  const { min, max } = requireArchetypeFixture(reader.read({
+    type: "extent", parts: null, along: { x: 0, y: 1, z: 0 },
+    state: { lash: [angle], lashEnd: [angle], popper: [angle] },
+  }));
+  return [min, max] as const;
 }
 
 describe("a lunge whip", (): void => {
@@ -48,6 +59,34 @@ describe("a lunge whip", (): void => {
 
   test("builds the handle and stock as one upright shaft", (): void => {
     assert.ok(Math.abs(span("stock", "y")[0] - span("handle", "y")[1]) <= 1e-12);
+  });
+
+  test("keeps its lash gathered beside the stock and runs it straight on when its folds open", (): void => {
+    const { shaft, lash, popper } = AutoMovieArchetypeLungeWhip.BUILD;
+    const near = (actual: number, expected: number) =>
+      assert.ok(Math.abs(actual - expected) <= 1e-6, `${actual} is not ${expected}`);
+    near(reach(whip, 0)[1], shaft);
+    near(reach(whip, 0)[0], 0);
+    near(reach(whip, 180)[1], shaft + lash + popper);
+    // Gathered, no run of the lash comes into the stock or into the hand.
+    const stock = span("stock", "z")[0];
+    for (const id of ["lash", "lashEnd", "popper"]) {
+      assert.ok(span(id, "z")[1] <= stock + 1e-9, id);
+      assert.ok(span(id, "y")[0] >= AutoMovieArchetypeLungeWhip.BUILD.handle, id);
+    }
+  });
+
+  test("takes the author's own lengths and refuses a shaft no longer than its handle", (): void => {
+    const own = build({ shaft: 1.2, lash: 0.9, popper: 0.2, handle: 0.25, mass: 0.18 });
+    assert.ok(Math.abs(reach(own, 180)[1] - 2.3) <= 1e-6);
+    assert.ok(Math.abs(own.model.properties!.mass - 0.18) <= 1e-9);
+    for (const [field, sizes] of [
+      ["shaft", { shaft: 0.3, handle: 0.3 }], ["lash", { lash: 0 }], ["popper", { popper: -1 }],
+    ] as const) {
+      const refused = compile(sizes);
+      assert.ok(!refused.success, field);
+      assert.ok(refused.errors.some(({ segments }) => segments.includes(field)), field);
+    }
   });
 
   test("builds the same whip every time", (): void => {

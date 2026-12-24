@@ -18,6 +18,9 @@ import type { IAutoMovieJointSpherical } from "./IAutoMovieJointSpherical";
  * has no value. Axes are unit vectors in the link's rest frame. A coupled
  * joint's value comes from its leader and is set directly only through a
  * reversible coupling.
+ *
+ * @todo Waits for the engine's one joint family, whose numbered coordinates
+ *   each have an axis, a range and a unit. Then that joint replaces this type.
  */
 export type IAutoMovieJoint =
   | IAutoMovieJointFixed

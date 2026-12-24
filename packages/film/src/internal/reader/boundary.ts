@@ -41,6 +41,8 @@ export function boundary(input: IAutoMovieClassifyPlaybackBoundary.IProps): IAut
     if (!a.entry.play || !b.entry.play || a.entry.play.transition || a.entry.play.shotId !== b.entry.play.shotId ||
       subtractTime(localTime(a, a.end), b.offset).n !== 0n) cut = true;
   }
+  // A clip over the entries changes the picture where it is seen.
+  if (edit.layers.some(({ entry }): boolean => entry.start <= input.after && entry.end > input.before)) cut = true;
   let broken: boolean = false;
   for (const point of discontinuities) {
     if (point.seconds < 0) return unavailable();

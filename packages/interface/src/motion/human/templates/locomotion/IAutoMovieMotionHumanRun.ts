@@ -51,6 +51,9 @@ import type { IAutoMovieMotionHumanTravelAvoidance } from "./IAutoMovieMotionHum
  * and `arrive` when the body stands on `to`. Cut a run into a take-off at a
  * foot contact, for example `.until({ type: "event", event:
  * "leftHeelStrike3" })`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRun {
   /** Parameters. */

@@ -6,14 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { WATER_POLO_BALL_BANDS } from "../../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
+import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
 import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { createWaterPoloBallArchetype } from "../../../internal/ball-equipment/createWaterPoloBallArchetype";
 
 /** Constructs the water polo ball archetype from its recipe. */
 export namespace AutoMovieArchetypeWaterPoloBall {
   /**
-   * A single water polo ball within the senior men's regulation size band. The
-   * sphere's origin is its physical centre. That point is available to the
+   * A single water polo ball of the men's or the women's regulation size, or of
+   * its author's own. The sphere's origin is its physical centre. That point is available to the
    * single-hand ball-custody and shot-resolution owners. The prop models the
    * ball's shape and mass for staging.
    *
@@ -43,19 +44,34 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    *   frame with `+Y` up.
    */
   export type Affordance = "grip" | "top";
-  /** Ball circumference and weight. */
-  export type Dimension = "circumference" | "mass";
-  /** Scene identity and optional fixes within the size and mass bands. */
+  /** The ball's circumference, its weight and how thick its wall is. */
+  export type Dimension = "circumference" | "mass" | "wall";
+  /** Scene identity, whose sizes the ball has and any of them fixed. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
+
+    /**
+     * Whose sizes: the rule's, or those of the author's own `specimen`, which
+     * states each of them; `published` when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Whose game the regulation ball is of; `men` when absent, none for a specimen. */
+    game?: "men" | "women";
+
+    /** Its colour, `#rrggbb`; an authored yellow when absent. */
+    color?: string;
   }
   /** Units of the cited regulation dimensions. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_BALL_UNITS;
-  /** Regulation circumference for the senior men's game and regulation mass. */
+  /** Regulation circumference and mass of the men's ball. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     WATER_POLO_BALL_BANDS;
+  /** Regulation circumference and mass of the women's ball. */
+  export const WOMEN_BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    WATER_POLO_BALL_WOMEN;
 }

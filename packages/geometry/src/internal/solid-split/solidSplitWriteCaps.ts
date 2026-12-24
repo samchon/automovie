@@ -1,6 +1,6 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -25,7 +25,7 @@ export function solidSplitWriteCaps(
   negative: ISolidSplitMeshWriter,
   positive: ISolidSplitMeshWriter,
 ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
-  const project: (point: IAutoMovieVector3) => IAutoMoviePlanarPoint =
+  const project: (point: IAutoMovieVector3) => IAutoMovieVector2 =
     solidSplitPrepareProjection(normal, origin);
   const white: IAutoMovieVector3 | undefined =
     negative.mesh.colors === undefined ? undefined : { x: 1, y: 1, z: 1 };
@@ -50,8 +50,8 @@ export function solidSplitWriteCaps(
       seen.add(current);
       current = edge.end;
     } while (current !== start);
-    const points: IAutoMoviePlanarPoint[] = vertices.map(
-      ({ point }: ISolidSplitVertex): IAutoMoviePlanarPoint => project(point),
+    const points: IAutoMovieVector2[] = vertices.map(
+      ({ point }: ISolidSplitVertex): IAutoMovieVector2 => project(point),
     );
     contours.push({
       vertices,
@@ -89,7 +89,7 @@ export function solidSplitWriteCaps(
       (candidate: ISolidSplitContour): boolean => candidate.parent === outer,
     );
     const loops = holes.map(
-      (hole: ISolidSplitContour): readonly IAutoMoviePlanarPoint[] => hole.points,
+      (hole: ISolidSplitContour): readonly IAutoMovieVector2[] => hole.points,
     );
     const prepared = capPlan(outer.points, loops);
     if (!prepared.success) return prepared;
@@ -137,8 +137,8 @@ interface ICap {
 }
 
 function capPlan(
-  outer: readonly IAutoMoviePlanarPoint[],
-  holes: readonly (readonly IAutoMoviePlanarPoint[])[],
+  outer: readonly IAutoMovieVector2[],
+  holes: readonly (readonly IAutoMovieVector2[])[],
 ): IAutoMovieResult<IAutoMovieRegionTriangulation, IAutoMovieGeometryError, null> {
   const plan = triangulateRegion(outer, holes, "solid split cap");
   if (plan.success) return plan;

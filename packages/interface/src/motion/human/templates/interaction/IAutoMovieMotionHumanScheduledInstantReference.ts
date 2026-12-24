@@ -1,4 +1,9 @@
-/** An instant read from a named event of an action or cue. */
+/**
+ * An instant read from a named event of an action or cue.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanScheduledInstantReference {
   /** Discriminant of the event reference. */
   type: "reference";

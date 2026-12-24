@@ -42,13 +42,28 @@ describe("prepareRecoveryImageChart", (): void => {
     assert.match(refused?.errors[0]?.reason ?? "", /invalid-pixel-support/u);
   });
 
-  test("refuses rows on the image border or with empty or reversed column limits", (): void => {
+  test("accepts rows up to the frame when an edge that the frame cuts is null", (): void => {
     const chart = requireRecoveryValue(prepareRecoveryImageChart(view(1)));
     for (const row of [
-      // Row 0 and row 9 leave no pixel of margin.
       { yMm: 4.5, lowerMm: -2, upperMm: 2 },
-      { yMm: -4.5, lowerMm: -2, upperMm: 2 },
-      // Column 0 and column 10 leave none either.
+      { yMm: -4.5, lowerMm: null, upperMm: 2 },
+      { yMm: 0.5, lowerMm: -2, upperMm: null },
+      { yMm: 0.5, lowerMm: null, upperMm: null },
+    ])
+      assert.equal(chart.checkRow(row), null);
+    // A row that runs to the left frame touches every earlier row that starts there.
+    const first = { yMm: 1.5, lowerMm: null, upperMm: -3 };
+    assert.equal(chart.checkRow({ yMm: 0.5, lowerMm: null, upperMm: -4 }, first), null);
+    assert.match(chart.checkRow({ yMm: 0.5, lowerMm: 0, upperMm: null }, first)?.errors[0]?.reason ?? "", /invalid-pixel-support/u);
+  });
+
+  test("refuses rows outside the image, edges at the frame and empty or reversed column limits", (): void => {
+    const chart = requireRecoveryValue(prepareRecoveryImageChart(view(1)));
+    for (const row of [
+      // Rows -1 and 10 lie outside.
+      { yMm: 5.5, lowerMm: -2, upperMm: 2 },
+      { yMm: -5.5, lowerMm: -2, upperMm: 2 },
+      // An edge at column 0 or beyond column 9 is not seen, so it has no number.
       { yMm: 0.5, lowerMm: -5, upperMm: 2 },
       { yMm: 0.5, lowerMm: -2, upperMm: 6 },
       { yMm: 0.5, lowerMm: 2, upperMm: 2 },

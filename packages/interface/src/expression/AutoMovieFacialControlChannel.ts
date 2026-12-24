@@ -11,6 +11,10 @@ import type { AutoMovieArkitChannel } from "./AutoMovieArkitChannel";
  * projection is reported as unmapped on such a face.
  *
  * The names of the additions are AutoMovie's own.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
  */
 export type AutoMovieFacialControlChannel =
   | AutoMovieArkitChannel

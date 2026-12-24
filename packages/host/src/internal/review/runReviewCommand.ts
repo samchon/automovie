@@ -4,6 +4,7 @@ import * as path from "node:path";
 
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
 import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { formatCount } from "../text/formatCount";
 import { readReviewOptions } from "./readReviewOptions";
 
@@ -15,7 +16,7 @@ import { readReviewOptions } from "./readReviewOptions";
  * and admitted by `readReviewOptions`. Inspector mode records with
  * `recordReviewPlayback` and the production's `playwright-core`; the video and
  * `playback.json`, holding the video's path, the time readings and the page's
- * script errors, go into `--out` or `media/automovie/review`, and the command
+ * script errors, go into `--out` or the layout's folder of reviews, and the command
  * prints the video and the number of errors. File mode creates, rebinds or
  * replays a mark with `reviewPublishedFile`.
  *
@@ -50,7 +51,7 @@ async function reviewInspector(
 ): Promise<number> {
   const out: string = path.resolve(
     root,
-    options.out ?? path.join("media", "automovie", "review"),
+    options.out ?? readProductionLayout(root).reviews,
   );
   const recorded: AutoMovieHostReview.IPlaybackRecord =
     await AutoMovieHostReview.recordPlayback({
@@ -59,6 +60,7 @@ async function reviewInspector(
       }>(root, "playwright-core").chromium,
       url: options.url,
       seconds: options.seconds,
+      ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
       out,
       env,
     });

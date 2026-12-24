@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieSweepOrientation,
-  IAutoMovieSweepTransport,
-} from "@automovie/interface";
 
 import { orientSweep } from "./orientSweep";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /**
  * A transport rising along z whose carried plane turns about z by a quarter

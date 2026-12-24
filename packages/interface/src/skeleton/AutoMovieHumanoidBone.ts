@@ -8,6 +8,10 @@
  *
  * Reference:
  * https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm-1.0/humanoid.md
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export type AutoMovieHumanoidBone =
   // ── torso (4) ──

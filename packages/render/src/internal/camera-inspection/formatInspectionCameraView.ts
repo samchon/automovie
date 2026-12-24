@@ -2,6 +2,7 @@ import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 
 import { formatInspectionView } from "../inspection-identity/formatInspectionView";
 import { SAME } from "./SAME";
+import { orthographicViewClips } from "./orthographicViewClips";
 
 /**
  * Write the view text that draws a resolved camera again: a fixed view at its
@@ -14,13 +15,18 @@ import { SAME } from "./SAME";
  * as when a surface is hidden and a fitted view would frame a smaller box. The
  * up is written only when needed: when the line of sight is vertical, so `+Y`
  * cannot orient the picture, or when the recorded up differs from the one `+Y`
- * gives. A perspective camera repeats with the subject's own lens and clips; an
- * orthographic one repeats its scale exactly, and its clips by the fixed view's
- * rule of a quarter and three and a half times the eye's distance to the
- * target, which are a fitted orthographic view's own clips.
+ * gives. A perspective camera repeats with the subject's own lens; an
+ * orthographic one repeats its scale exactly.
+ *
+ * Given the delivery camera's clips, the text also states the camera's own as
+ * `@clip=<near>,<far>` where a fixed view would take others. Without them a
+ * perspective camera repeats with the subject's clips, and an orthographic one
+ * by the fixed view's rule for the eye's distance to the target, which gives a
+ * fitted orthographic view's own clips.
  */
 export function formatInspectionCameraView(
   camera: IAutoMovieInspectionCamera,
+  delivery?: Pick<IAutoMovieInspectionCamera, "near" | "far">,
 ): string {
   const sight: [number, number, number] = [
     camera.target.x - camera.position.x,
@@ -48,6 +54,15 @@ export function formatInspectionCameraView(
       (value: number, axis: number): boolean =>
         Math.abs(value / size - recorded[axis]! / norm) <= SAME,
     );
+  // The clips a fixed view of this eye and target takes when it states none.
+  const taken: Pick<IAutoMovieInspectionCamera, "near" | "far"> | undefined =
+    camera.projection === "orthographic"
+      ? orthographicViewClips(length)
+      : delivery;
+  function meets(value: number, own: number): boolean {
+    // Two lenses without a far plane have the same one.
+    return value === own || Math.abs(value - own) <= SAME * own;
+  }
   return formatInspectionView({
     type: "fixed",
     position: { ...camera.position },
@@ -55,5 +70,10 @@ export function formatInspectionCameraView(
     metresPerPixel:
       camera.projection === "orthographic" ? camera.metresPerPixel : null,
     up: same ? null : { ...camera.up },
+    ...(delivery === undefined ||
+    taken === undefined ||
+    (meets(taken.near, camera.near) && meets(taken.far, camera.far))
+      ? {}
+      : { clip: { near: camera.near, far: camera.far } }),
   });
 }

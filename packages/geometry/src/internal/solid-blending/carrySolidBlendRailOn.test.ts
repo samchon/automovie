@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { carrySolidBlendRailOn } from "./carrySolidBlendRailOn";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("carrySolidBlendRailOn", () => {
   // The paraboloid (u, v, u^2 + u v): S_u = (1, 0, 2u + v), S_v = (0, 1, u), S_uu = (0, 0, 2), S_uv = (0, 0, 1), S_vv = 0.

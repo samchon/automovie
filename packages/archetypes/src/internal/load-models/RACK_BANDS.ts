@@ -4,7 +4,12 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { RACK_IPF } from "./RACK_IPF";
 
-/** The band of each free dimension, by kind. */
+/**
+ * The band of each free dimension, by kind.
+ *
+ * Pin 28 is the last 25 mm step from the lowest rest to the highest, 1.00 m to
+ * 1.70 m.
+ */
 export const RACK_BANDS: Readonly<
   Record<
     AutoMovieArchetypeRack.Kind,

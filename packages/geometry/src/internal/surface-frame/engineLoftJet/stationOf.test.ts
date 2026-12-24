@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import type { IStation } from "./IStation";
 import { stationOf } from "./stationOf";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const FRAME = { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1] };
 const STILL = { origin: [0, 0, 0], u: [0, 0, 0], v: [0, 0, 0] };

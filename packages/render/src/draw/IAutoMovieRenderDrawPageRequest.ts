@@ -1,6 +1,7 @@
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
   IAutoMovieDrawFlowCall,
 } from "@automovie/interface";
 
@@ -16,9 +17,10 @@ export type IAutoMovieRenderDrawPageRequest =
   | IAutoMovieRenderDrawPageRequest.IDescribe
   | IAutoMovieRenderDrawPageRequest.ISpeak
   | IAutoMovieRenderDrawPageRequest.IDraw
-  | IAutoMovieRenderDrawPageRequest.IFlow;
+  | IAutoMovieRenderDrawPageRequest.IFlow
+  | IAutoMovieRenderDrawPageRequest.IDepth;
 
-/** The describe, speak, draw and flow requests. */
+/** The describe, speak, draw, flow and depth requests. */
 export namespace IAutoMovieRenderDrawPageRequest {
   /** Describe the page's subject and renderer. */
   export interface IDescribe {
@@ -57,6 +59,18 @@ export namespace IAutoMovieRenderDrawPageRequest {
      * supplied and supported by the page, avoids Base64-over-CDP transfer.
      */
     endpoint?: string;
+  }
+
+  /** Measure the visible depth of one second. */
+  export interface IDepth {
+    /** The request's kind. */
+    kind: "depth";
+
+    /** The draw function's global name. */
+    name: AutoMovieRenderDrawGlobals.INames["draw"];
+
+    /** The second to measure. */
+    call: IAutoMovieDrawDepthCall;
   }
 
   /** Measure one forward flow. */

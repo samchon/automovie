@@ -13,6 +13,11 @@ import type { IAutoMoviePhysicalPointBoundShapeReference } from "./IAutoMoviePhy
  * minimum, maximum and tolerance are metres after projection into the explicit
  * world axis. An omitted end leaves that side unbounded. The fitter emits motor
  * intent and retains unreachable residuals.
+ *
+ * @todo Waits for the engine's solvers to grow with the problem, to end at the
+ *   accuracy and the time that the caller states, and to take any contact
+ *   normal with a circular friction cone. Then those two values replace the
+ *   fixed counts, and a normal per contact replaces the vertical one.
  */
 export interface IAutoMoviePhysicalPointBound {
   /**

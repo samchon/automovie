@@ -31,7 +31,6 @@ export function recoveryConicResult(
             Math.max(maximum, arc.maximumSampleErrorMm),
           0,
         ),
-    certified: false,
   };
   if (value.coverage === "unavailable") {
     const errors: IAutoMovieRecoveryError[] = Array.from(

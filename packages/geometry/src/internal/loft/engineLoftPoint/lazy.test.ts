@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { lazy } from "./lazy";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 // A spline chain of order 4 whose section is the fixed point (2, -5) at every station.
 const layer = (y: number, lift?: number[]): IAutoMovieLoftChain.ILayer => ({

@@ -11,10 +11,11 @@ import { admitDelivery } from "./admitDelivery";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliverySpans } from "./deliverySpans";
-import { garmentDelivery } from "./garmentDelivery";
+import { garmentMeshes } from "./garmentMeshes";
 import { measureDeliveryInfluences } from "./measureDeliveryInfluences";
 import { measureDelivery } from "./measureDelivery";
-import { staticDelivery } from "./staticDelivery";
+import { meshDelivery } from "./meshDelivery";
+import { modelMeshes } from "./modelMeshes";
 
 export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IAutoMovieFilmFrameClock, owner: object):
   Pick<IAutoMovieCompilerFilm, "planDelivery" | "assessDelivery"> & {
@@ -55,24 +56,30 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
           grant.feature === outcome.feature && grant.loss === outcome.status && (grant.source === null ||
             (grant.source.length === outcome.source.length && grant.source.every((part, i): boolean => part === outcome.source[i])))))
           return deliveryFailure("An upstream loss has no matching authorization.", outcome.source, "loss", outcome.feature);
-    } else if (input.type === "garment" || (input.type === "model" && input.evaluation.type === "rest")) {
+    } else if (input.type === "meshes" || input.type === "garment" || (input.type === "model" && input.evaluation.type === "rest")) {
       let entryId: string;
-      let staticResources: ReturnType<typeof staticDelivery>;
-      if (input.type === "garment") {
+      let flat: ReturnType<typeof meshDelivery>;
+      if (input.type === "meshes") {
+        entryId = input.id;
+        flat = meshDelivery(input);
+      } else if (input.type === "garment") {
         entryId = input.cut.name;
-        staticResources = garmentDelivery(input.cut);
-        if (!staticResources) return deliveryFailure("The garment needs one valid cut outline per panel.", ["cut", "outlines"]);
+        const meshes: ReturnType<typeof garmentMeshes> = garmentMeshes(input.cut);
+        if (!meshes) return deliveryFailure("The garment needs one valid cut outline per panel.", ["cut", "outlines"]);
+        flat = meshDelivery(meshes, { base: [entryId, "garment", entryId], frame: "frame", mesh: "panel" });
       } else {
         const rest = request.model.product(input.model, { type: "scene" });
         if (!rest.success) return deliveryFailure(rest.errors[0]!.reason, ["model"], "identity", input.model.key);
         entryId = rest.value.id;
-        staticResources = staticDelivery(entryId, rest.value.parts);
+        const meshes: ReturnType<typeof modelMeshes> = modelMeshes(rest.value);
+        flat = typeof meshes === "string" ? meshes :
+          meshDelivery(meshes, { base: [entryId, "model", entryId], frame: "joint", mesh: "part" });
       }
-      if (!staticResources) return deliveryFailure("This model requires resolved destination bindings.");
+      if (typeof flat === "string") return deliveryFailure(flat, [input.type]);
       for (const feature of options.required)
-        if (feature !== "geometry" && feature !== "hierarchy")
-          return deliveryFailure("The flat delivery does not supply this required feature.", ["required"], "loss", feature);
-      resources = staticResources;
+        if (!flat.features.has(feature))
+          return deliveryFailure("The static delivery does not supply this required feature.", ["required"], "loss", feature);
+      resources = flat.resources;
       spans = [{ entryId, clip: null, localStart: 0, localEnd: 0, origin: 0, output: [0, 0], source: null }];
     } else return deliveryFailure("This subject requires a pinned generation with resolved destination bindings.");
     const ids: Set<string> = new Set(spans.map((item: IDeliverySpan): string => item.entryId));

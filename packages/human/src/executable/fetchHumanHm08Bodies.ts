@@ -66,6 +66,7 @@ export async function fetchHumanHm08Bodies(): Promise<[IHumanHm08Body, IHumanHm0
   const base: string = (await fetchAsset(...BASE)).toString("utf8");
   const vertices: number[] = [];
   const indices: number[] = [];
+  const tongue: number[] = [];
   const cubes: Map<string, Set<number>> = new Map();
   let group: string = "";
   for (const line of base.split(/\r?\n/u)) {
@@ -74,9 +75,9 @@ export async function fetchHumanHm08Bodies(): Promise<[IHumanHm08Body, IHumanHm0
     else if (kind === "g") group = cells[0]!;
     else if (kind === "f") {
       const face: number[] = cells.map((cell) => Number(cell.split("/")[0]) - 1);
-      if (group === "body")
+      if (group === "body" || group === "helper-tongue")
         for (let i: number = 2; i < face.length; ++i)
-          indices.push(face[0]!, face[i - 1]!, face[i]!);
+          (group === "body" ? indices : tongue).push(face[0]!, face[i - 1]!, face[i]!);
       else if (group.startsWith("joint-")) {
         const name: string = group.slice("joint-".length);
         const cube: Set<number> = cubes.get(name) ?? new Set();
@@ -112,8 +113,10 @@ export async function fetchHumanHm08Bodies(): Promise<[IHumanHm08Body, IHumanHm0
     bodies.push({
       positions,
       indices,
+      tongue,
       joints,
       dominant,
+      weights,
       flatChest: chest && await shape(vertices, [...macro, chest]),
       flatSeat: await shape(vertices, [...macro, SEAT]),
     });

@@ -15,7 +15,7 @@ export interface IAutoMovieConstructionGirth {
   /** Discriminator. */
   type: "girth";
 
-  /** The taut-tape girth, metres, knots at the published tape sites. */
+  /** The taut-tape girth, metres, with one knot at each measured station. */
   girth: IAutoMovieConstructionOutline;
 
   /**

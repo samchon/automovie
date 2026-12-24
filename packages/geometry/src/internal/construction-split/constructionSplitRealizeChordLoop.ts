@@ -1,16 +1,17 @@
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  IAutoMovieConstructionBandEdge,
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IRoundSplitBandFork } from "../solid-construction/IRoundSplitBandFork";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function constructionSplitRealizeChordLoop(
   host: IAutoMovieSolidSurface,

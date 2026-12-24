@@ -1,0 +1,75 @@
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
+
+import { idsOf } from "./idsOf";
+
+/**
+ * The same data, read from one scope further in.
+ *
+ * A group finds an id among its own statements first. What an author hands to a
+ * builder names moments and statements outside the group that the builder writes, and
+ * those names may be the same, such as `begin`. Each name that points out of the data
+ * therefore gets `../`, which leaves one scope. A name of a statement that the data
+ * holds itself stays as it is.
+ *
+ * @param scopes Ids of the scopes around the data that belong to it, from the inside.
+ */
+export function outward<T>(data: T, scopes: readonly ReadonlySet<string>[] = []): T {
+  return walk(data, scopes) as T;
+}
+
+function walk(data: unknown, scopes: readonly ReadonlySet<string>[]): unknown {
+  if (Array.isArray(data)) return data.map((one: unknown): unknown => walk(one, scopes));
+  if (typeof data !== "object" || data === null || ArrayBuffer.isView(data)) return data;
+  const record = data as Readonly<Record<string, unknown>>;
+  if ("location" in record && "id" in record) return walkStatement(record as unknown as IAutoMovieStagingStatement, scopes);
+  const inner: Record<string, unknown> = walkFields(record, scopes);
+  const name: "id" | "statement" | "relation" | null = nameField(record);
+  if (name !== null) inner[name] = outer(record[name] as string, scopes);
+  if (record.type === "base" && Array.isArray(record.without)) inner.without = record.without.map((id: string): string => outer(id, scopes));
+  return inner;
+}
+
+function walkStatement(statement: IAutoMovieStagingStatement, scopes: readonly ReadonlySet<string>[]): unknown {
+  switch (statement.type) {
+    case "group":
+      return { ...walkFields(statement, [idsOf(statement.statements), ...scopes]) };
+    case "cycle": {
+      const { members, ...rest } = statement;
+      const own: ReadonlySet<string> = idsOf(members.flatMap((member): readonly IAutoMovieStagingStatement[] => member.statements));
+      return { ...walkFields(rest, scopes), members: walk(members, [own, ...scopes]) };
+    }
+    case "choice": {
+      const { groups, ...rest } = statement;
+      return {
+        ...walkFields(rest, scopes),
+        groups: groups.map((group): unknown => ({
+          ...group,
+          ...(group.when === undefined ? {} : { when: walk(group.when, scopes) }),
+          statements: walk(group.statements, [idsOf(group.statements), ...scopes]),
+        })),
+      };
+    }
+    case "manner":
+      return { ...walkFields(statement, scopes), ...(statement.of === undefined ? {} : { of: statement.of.map((id: string): string => outer(id, scopes)) }) };
+    default:
+      return walkFields(statement, scopes);
+  }
+}
+
+function walkFields(record: object, scopes: readonly ReadonlySet<string>[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(record).map(([key, value]: [string, unknown]): [string, unknown] => [key, walk(value, scopes)]));
+}
+
+/** The field of a term that names a moment or a statement. */
+function nameField({ type }: Readonly<Record<string, unknown>>): "id" | "statement" | "relation" | null {
+  if (type === "instant") return "id";
+  if (type === "edge" || type === "active") return "statement";
+  return type === "load" || type === "slip" ? "relation" : null;
+}
+
+function outer(name: string, scopes: readonly ReadonlySet<string>[]): string {
+  const steps: readonly string[] = name.split("/");
+  const first: number = steps.findIndex((step: string): boolean => step !== "..");
+  const inside: boolean = scopes.slice(first).some((ids: ReadonlySet<string>): boolean => ids.has(steps[first] ?? ""));
+  return inside ? name : `../${name}`;
+}

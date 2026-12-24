@@ -1,7 +1,8 @@
 import type { ITruePeakLimiterSettings } from "./ITruePeakLimiterSettings";
 
 /**
- * Default settings of the master's true-peak limiter, `limitTruePeak`.
+ * Settings of the master's true-peak limiter, `limitTruePeak`, where the
+ * production's `IAutoMovieLoudnessIntent.limiter` leaves one out.
  *
  * `ceilingMarginDb` places the limiter's ceiling below the production's maximum
  * true peak, because the delivery audit reads the decoded AAC and lossy

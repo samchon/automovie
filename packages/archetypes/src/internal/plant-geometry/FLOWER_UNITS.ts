@@ -9,5 +9,9 @@ export const FLOWER_UNITS: Readonly<
   height: "m",
   bloom: "m",
   leaf: "m",
+  radius: "m",
+  tilt: "degrees",
+  incline: "degrees",
+  rise: "m",
   mass: "kg",
 };

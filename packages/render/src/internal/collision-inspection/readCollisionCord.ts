@@ -1,3 +1,4 @@
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -12,16 +13,17 @@ import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
 
 /**
- * Read a drawn cord as enclosing capsules around consecutive solver particles,
- * one deformable body, with the tube drawn through them as their surface.
+ * Read a drawn cord as enclosing capsules around consecutive points of it, one
+ * deformable body, with the tube drawn through them as their surface.
  *
- * The tube's ring vertices lie on the radius around each particle, and every
- * quad between two rings lies in the convex capsule of their segment, so the
- * capsules enclose the drawn tube: their separation proves clearance.
+ * The tube's ring vertices lie on the radius around each point, and every quad
+ * between two rings lies in the convex capsule of their segment with the larger
+ * of the two radii, so the capsules enclose the drawn tube: their separation
+ * proves clearance.
  *
  * @param mesh The drawn tube.
  * @param identity The cord's path; segments append `/segment/<i>`.
- * @param cord The particles and radius recorded with the tube.
+ * @param cord The points and radius recorded with the tube.
  * @param budget Parts and posed vertices the frame may still spend.
  * @param add Receives each segment part and its share of the tube surface.
  * @returns Whether the part allowance prevented reading a cord part.
@@ -51,9 +53,13 @@ export function readCollisionCord(
     e[10]!,
   );
   // The tube's Float32 ring vertices lie on the radius; keep them inside.
-  const radius: number = cord.radius * stretch * (1 + 2 ** -16) + 2 ** -20;
-  if (radius <= 0 || cord.points.length < 6) {
-    if (budget.parts !== undefined && budget.parts <= 0) return true;
+  function radiusAt(point: number): number {
+    const radius: number =
+      typeof cord.radius === "number" ? cord.radius : cord.radius[point]!;
+    return radius * stretch * (1 + 2 ** -16) + 2 ** -20;
+  }
+  if (cord.points.length < 6 || (typeof cord.radius === "number" && cord.radius <= 0)) {
+    if (!affordsCollisionWork(budget, "parts", 1)) return true;
     add({ id: identity, geometry: null }, undefined, "no-displayed-geometry");
     return false;
   }
@@ -75,8 +81,12 @@ export function readCollisionCord(
     end = placedPoint(offset);
     const length: number = axis.subVectors(end, start).length();
     if (length <= 0) continue;
-    if (budget.parts !== undefined && budget.parts <= 0) return true;
+    if (!affordsCollisionWork(budget, "parts", 1)) return true;
     const segment: THREE.Line3 = new THREE.Line3(start, end);
+    const radius: number = Math.max(
+      radiusAt(offset / 3 - 1),
+      radiusAt(offset / 3),
+    );
     const part: IAutoMovieSceneCollision.IPart = collisionCapsule(
       `${identity}/segment/${offset / 3 - 1}`,
       group,

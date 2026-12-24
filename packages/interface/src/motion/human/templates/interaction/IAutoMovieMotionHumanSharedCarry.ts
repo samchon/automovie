@@ -12,6 +12,9 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * base tracks supply stance, locomotion and finger posture. This operation
  * prepares only the two gripping arms. Use a separate action for approach,
  * grasp closure, letting go or changing the number of carriers.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSharedCarry {
   /** One performer holding one point throughout the carry interval. */

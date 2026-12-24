@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentPassage,
-  IAutoMovieTerrainRecipe,
+  IAutoMovieEnvironmentSpecies,
+  IAutoMovieEnvironmentTerrain,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
@@ -13,7 +15,8 @@ import { declareEnvironmentBuilding } from "../internal/environment-declaration/
 import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
 import { declareEnvironmentModel } from "../internal/environment-declaration/declareEnvironmentModel";
 import { declareEnvironmentPassage } from "../internal/environment-declaration/declareEnvironmentPassage";
-import { declareEnvironmentTerrain } from "../internal/environment-declaration/declareEnvironmentTerrain";
+import { declareTreeSpecies } from "../internal/environment-declaration/declareTreeSpecies";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
 
@@ -29,6 +32,39 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly from: string;
     /** Second room, or null when the opening leads outdoors. */
     readonly to: string | null;
+  }
+
+  /** A tree of the archetypes as one species of a planting. */
+  export interface ITreeSpecies {
+    /** The species' name within its planting; the tree's kind when absent. */
+    readonly id?: string;
+
+    /**
+     * The tree every plant of the species is an instance of. A model without an
+     * `id` takes the species' name.
+     */
+    readonly tree: AutoMovieArchetypeTree.IParams;
+
+    /**
+     * Its share among the planting's species; 1 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly weight?: number;
+
+    /**
+     * Factor of every such tree's height and width; 1 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly scale?: number;
+
+    /**
+     * Whether each tree turns by its own angle and stands at a height and trunk
+     * of its own within its kind's bands, as far as the planting's `variation`
+     * admits. Otherwise every one stands as the model does.
+     */
+    readonly varied: boolean;
   }
 
   /** Exact XZ wall segment for openings where the room pair is ambiguous. */
@@ -49,9 +85,9 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly edge?: IBuildingOpeningEdge;
     /**
      * Signed offset in metres from the selected wall's centre along its local
-     * +X; omitted means centred.
+     * +X.
      */
-    readonly offset?: number;
+    readonly offset: number;
   }
 
   /** Hinged leaf and frame from the existing door producer. */
@@ -68,7 +104,7 @@ export namespace AutoMovieArchetypeEnvironment {
      * Nominal leaf and hardware choices; this producer owns placement identity
      * and hinge kind.
      */
-    readonly door?: IBuildingDoorOptions;
+    readonly door: IBuildingDoorOptions;
     /**
      * Degrees the leaf stands open about its hinge, below 180 and within the
      * hinge's travel. Absent, it stands closed.
@@ -201,11 +237,11 @@ export namespace AutoMovieArchetypeEnvironment {
 
   /** Shared appearance for either building geometry source. */
   export interface IBuildingPropsBase {
-    /**
-     * SRGB exterior and partition swatch, defaulting to a neutral masonry
-     * color.
-     */
-    readonly color?: string;
+    /** SRGB exterior and partition swatch. */
+    readonly color: string;
+
+    /** What else the walls look like and are made of; dull and no metal when absent. */
+    readonly finish?: Omit<IAutoMovieEnvironmentFinish, "color">;
   }
 
   /** A building defined by levels, rooms and optional interior stair runs. */
@@ -222,6 +258,8 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly wallThickness: number;
     /** Floor and top-slab thickness in metres. */
     readonly slabThickness: number;
+    /** The floors; an authored dull brown when absent. */
+    readonly floor?: IAutoMovieEnvironmentFinish;
     /** Interior stair runs; their footprints are cut into the adjoining slabs. */
     readonly stairs?: readonly IBuildingStair[];
   }
@@ -311,8 +349,35 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     landingDepth: number;
 
+    /** The shaft's and the landings' own sizes and faces. */
+    build?: ILiftBuild;
+
     /** The catalogue car choices. The composer owns the instance id. */
     car: Omit<AutoMovieArchetypeElevator.IParams, "id" | "location">;
+  }
+
+  /**
+   * What a lift stands in. Each length is as thick as the car's `wall` when absent,
+   * and the faces are authored greys.
+   */
+  export interface ILiftBuild {
+    /** Thickness of the shaft's walls, metres. */
+    wall?: number;
+
+    /** Depth of the shaft below the lowest stop, metres. */
+    pit?: number;
+
+    /** Height of the shaft above the car at the highest stop, metres. */
+    overhead?: number;
+
+    /** Thickness of each landing's floor, metres. */
+    slab?: number;
+
+    /** The shaft's faces. */
+    shaft?: IAutoMovieEnvironmentFinish;
+
+    /** The landings' faces. */
+    landing?: IAutoMovieEnvironmentFinish;
   }
 
   /** A generated opening anchor carrying clear section frames. */
@@ -351,8 +416,8 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly width: number;
     /** Required headroom in metres at a fitted opening, when stated. */
     readonly clearHeight?: number;
-    /** SRGB finish swatch, with neutral stone by default. */
-    readonly color?: string;
+    /** SRGB finish swatch. */
+    readonly color: string;
   }
 
   /** A level bridge span. */
@@ -492,24 +557,35 @@ export namespace AutoMovieArchetypeEnvironment {
    * elevations independently before placing pads or paths at those building
    * frames. The returned support surfaces and world pieces use the same heights
    * and area. Material regions replace the parent patch within their footprints.
-   * A cut excludes ground in both outputs, and still water uses its own
-   * nonwalkable patch. An optional tree disk produces a compact instance set,
-   * and an optional wood an explicit one whose trees each clear those features.
+   * An open pad excludes ground in both outputs, and still water uses its own
+   * nonwalkable patch. A planting takes any plant model, and {@link tree} states
+   * a tree of the archetypes.
    *
    * The declaration publishes the frames `paths/<path>/start`,
    * `paths/<path>/end`, `pads/<pad>` and `amenities/<point>`, the surfaces
-   * `ground`, `paths/<id>` and `water/<id>`, and the planted sets `trees/<name>`
-   * and `woods/<name>`.
+   * `ground`, `paths/<id>` and `water/<id>`, and each planting's set under its
+   * own identifier.
    *
-   * @param recipe Extent, optional relief and features in terrain-local metres.
-   * @param seed Draws the trees of its disks and woods.
+   * @param input Extent, relief and features in terrain-local metres.
    * @returns The terrain declaration.
    */
   export function terrain(
-    location: IAutoMovieCompilerLocation,
-    recipe: IAutoMovieTerrainRecipe,
+    input: Omit<IAutoMovieEnvironmentTerrain, "type">,
+  ): IAutoMovieEnvironmentTerrain {
+    return { type: "terrain", ...input };
+  }
+
+  /**
+   * State a tree of the archetypes as a species of a terrain's planting.
+   *
+   * @param input The tree, its share and whether its plants differ.
+   * @param seed Draws what the tree leaves free.
+   * @returns The species, its trunk as wide as at breast height.
+   */
+  export function tree(
+    input: ITreeSpecies,
     seed?: number,
-  ): ReturnType<typeof declareEnvironmentTerrain> {
-    return declareEnvironmentTerrain(location, recipe, seed);
+  ): IAutoMovieEnvironmentSpecies {
+    return declareTreeSpecies(input, seed);
   }
 }

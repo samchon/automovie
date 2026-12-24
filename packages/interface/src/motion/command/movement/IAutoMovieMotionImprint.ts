@@ -4,6 +4,10 @@ import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
 /**
  * Marks a movement's feet or wheels press into the ground it stands on. They
  * stay after the load leaves them.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
  */
 export interface IAutoMovieMotionImprint {
   /** Pressed ground. */

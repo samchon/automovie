@@ -12,8 +12,10 @@ describe("solve2", () => {
     assert.strictEqual(solve2(1, 2, 2, 4, [1, 2]), null);
   });
 
-  test("refuses a determinant below 1e-14 of |ad| + |bc|", () => {
-    assert.strictEqual(solve2(1, 1, 1, 1 + 1e-15, [1, 1]), null);
-    assert.notStrictEqual(solve2(1, 1, 1, 1 + 1e-12, [1, 1]), null);
+  test("refuses a determinant that rounding leaves of zero, in any unit", () => {
+    for (const unit of [2 ** -200, 1, 2 ** 200]) {
+      assert.strictEqual(solve2(unit, unit, 1, 1 + 1e-15, [1, 1]), null);
+      assert.notStrictEqual(solve2(unit, unit, 1, 1 + 1e-12, [1, 1]), null);
+    }
   });
 });

@@ -43,10 +43,12 @@ const COUPLED_DELAY: readonly [number, number] = [0.01, 0.03];
  * Draw the blinks of one window, in time order and never two at once. A blink
  * that a shift of gaze brings comes first, and a spontaneous one that would
  * meet it, or closed lids, is left out. A spontaneous one that waits for a pause
- * starts as the phrase ends. Every blink lies whole in the window.
+ * starts as the phrase ends, and one held back starts with the next shift. The
+ * second of a double falls as the first ends. Every blink lies whole in the
+ * window.
  */
 export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
-  const { start, end, rate, shifts, phrases, waiting, seed, closed } = props;
+  const { start, end, rate, coupled: brings, doubled, held, shifts, phrases, waiting, seed, closed } = props;
   const random: IAutoMovieRandom = Random.createRandom(seed);
   function blink(from: number, draws: IAutoMovieRandom, index: number): IBlink {
     function take([a, b]: readonly [number, number], k: number): number {
@@ -70,7 +72,7 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
   const coupled: IBlink[] = [];
   const shiftDraws: IAutoMovieRandom = random.stream("shift");
   const shiftShape: IAutoMovieRandom = random.stream("shiftShape");
-  for (const [i, { onset, degrees }] of shifts.entries()) {
+  if (brings) for (const [i, { onset, degrees }] of shifts.entries()) {
     if (degrees < COUPLED.from) continue;
     const u: number = Math.min(1, (degrees - COUPLED.from) / (COUPLED.to - COUPLED.from));
     if (shiftDraws.float(2 * i) >= COUPLED.least + (COUPLED.most - COUPLED.least) * u) continue;
@@ -83,7 +85,7 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
   if (rate !== undefined) {
     const gaps: IAutoMovieRandom = random.stream("gap");
     const shape: IAutoMovieRandom = random.stream("shape");
-    const mean: number = Math.log(60 / rate - BLINK_SECONDS) - LOG_VARIANCE / 2;
+    const mean: number = Math.log(60 / rate - BLINK_SECONDS * (1 + doubled)) - LOG_VARIANCE / 2;
     function normal(i: number): number {
       return Draw.drawNormal(1 - gaps.float(2 * i), gaps.float(2 * i + 1))[0];
     }
@@ -92,10 +94,27 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
     let from: number = start + gaps.stream("first").float(0) *
       Math.exp(mean + LOG_VARIANCE + Math.sqrt(LOG_VARIANCE) * normal(0));
     const patience: IAutoMovieRandom = random.stream("wait");
+    const load: IAutoMovieRandom = random.stream("load");
+    const pairs: IAutoMovieRandom = random.stream("double");
+    const secondShape: IAutoMovieRandom = random.stream("doubleShape");
     for (let i = 1; from < end; ++i) {
-      const item: IBlink = blink(patience.float(i) < waiting(from) ? pauseFrom(from) : from, shape, i);
-      if (free(item, coupled)) own.push(item);
-      from = item.end + Math.exp(mean + Math.sqrt(LOG_VARIANCE) * normal(i));
+      let at: number = patience.float(i) < waiting(from) ? pauseFrom(from) : from;
+      if (load.float(2 * i) < held) {
+        const next: IGazeShift | undefined = shifts.find(({ onset }) => onset >= from);
+        if (!next) {
+          from += Math.exp(mean + Math.sqrt(LOG_VARIANCE) * normal(i));
+          continue;
+        }
+        const [a, b] = COUPLED_DELAY;
+        at = next.onset + a + (b - a) * load.float(2 * i + 1);
+      }
+      const item: IBlink = blink(at, shape, i);
+      const second: IBlink | null = pairs.float(i) < doubled ? blink(item.end, secondShape, i) : null;
+      if (free(item, coupled)) {
+        own.push(item);
+        if (second && free(second, coupled)) own.push(second);
+      }
+      from = (second ?? item).end + Math.exp(mean + Math.sqrt(LOG_VARIANCE) * normal(i));
     }
   }
   return [...coupled, ...own].sort((a, b) => a.start - b.start);
@@ -109,7 +128,16 @@ export namespace scheduleBlinks {
     /** Spontaneous blinks a minute; none when absent. */
     readonly rate?: number;
 
-    /** The shifts of gaze that may bring a blink; empty when none may. */
+    /** Whether a shift of gaze may bring a blink. */
+    readonly coupled: boolean;
+
+    /** The share of the spontaneous blinks that a second one follows at once. */
+    readonly doubled: number;
+
+    /** The share of the spontaneous blinks that wait for the next shift of gaze. */
+    readonly held: number;
+
+    /** The shifts of gaze, in time order. */
     readonly shifts: readonly IGazeShift[];
 
     /** What the performer says, in time order; empty when they say nothing. */
@@ -125,6 +153,6 @@ export namespace scheduleBlinks {
     closed(blink: IBlink): boolean;
   }
 
-  /** The most blinks a minute that leave the lids open between them. */
+  /** The most single blinks a minute that leave the lids open between them. */
   export const FASTEST: number = 60 / BLINK_SECONDS;
 }

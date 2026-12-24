@@ -2,16 +2,14 @@ import { nclose } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
+import type { IHumanLashCards } from "./IHumanLashCards";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
-import type { IHumanLashLaw } from "./IHumanLashLaw";
 import type { IHumanLashMesh } from "./IHumanLashMesh";
 import type { IHumanLashOutcome } from "./IHumanLashOutcome";
 import type { IHumanLashProfile } from "./IHumanLashProfile";
@@ -20,9 +18,11 @@ import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSet } from "./IHumanLashSet";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
 import type { IHumanLashSkin } from "./IHumanLashSkin";
+import { coverHumanLashes } from "./coverHumanLashes";
 import { prepareHumanEyelashes } from "./prepareHumanEyelashes";
+import { prepareHumanLashCardMesh } from "./prepareHumanLashCardMesh";
 import { prepareHumanLashMesh } from "./prepareHumanLashMesh";
-import { readHumanLashFrame } from "./readHumanLashFrame";
+import { taperHumanLash } from "./taperHumanLash";
 
 type Side = "left" | "right";
 type IPair = IAutoMovieHumanAppearance["lashPair"];
@@ -33,8 +33,6 @@ interface IEyes {
   readonly skin: IEditableSkin;
   /** Rest positions, metres. */
   readonly rest: number[];
-  /** Each eye's ciliary loop in angle order, from its lateral canthus. */
-  readonly ciliary: Readonly<Record<Side, readonly number[]>>;
   /** Loop angle of each vertex; the upper lid has a positive sine. */
   readonly theta: Float64Array;
   readonly centres: Readonly<Record<Side, AutoMovieVector3Tuple>>;
@@ -52,7 +50,7 @@ const HEIGHT: number = 0.3;
 /** Radius of the lid's outer surface about the globe centre, metres. */
 const OUTER: number = 0.0145;
 
-/** Full depth of the margin from the ciliary line to its posterior edge, metres. */
+/** Full depth of the margin from its front edge to its back one, metres. */
 const DEPTH: number = 0.002;
 
 /** Margin depth: full over the middle of each lid, fading to a tenth at the canthi. */
@@ -61,12 +59,13 @@ function depth(theta: number): number {
 }
 
 /**
- * Seven loops per eye on spheres about the globe centre: the posterior lid
- * margin on the lining, the margin strip, the ciliary line, then four rings
- * of lid skin. Neighbouring loops are joined by quads split so that each
- * posterior edge and each ciliary edge borders one strip triangle.
+ * Seven loops per eye on spheres about the globe centre: the back edge of the
+ * margin on the lining, the margin strip, its front edge, then four rings of
+ * lid skin.
+ *
+ * @param blind A side whose vertices all belong to the trunk.
  */
-function eyes(options: { readonly port?: boolean; readonly rightEye?: boolean } = {}): IEyes {
+function eyes(blind?: Side): IEyes {
   const owners: string[] = [
     "trunk",
     "eye.pocket", humanEyelidPortBand("eye.pocket"),
@@ -76,15 +75,13 @@ function eyes(options: { readonly port?: boolean; readonly rightEye?: boolean } 
   const coordinates: number[] = [];
   const indices: number[] = [];
   const angles: number[] = [];
-  const ciliary: Record<Side, number[]> = { left: [], right: [] };
   const centres: Record<Side, AutoMovieVector3Tuple> = { left: [0, 0, -0.032], right: [0, 0, 0.032] };
   for (const side of ["left", "right"] as const) {
     const sign: number = side === "right" ? 1 : -1;
     const lining: number = side === "right" ? 1 : 3;
     const [cx, cy, cz]: AutoMovieVector3Tuple = centres[side];
-    const starts: number[] = [];
+    const start: number = positions.length / 3;
     for (let ring: number = 0; ring < 7; ++ring) {
-      starts.push(positions.length / 3);
       const widen: number = Math.max(0, ring - 2);
       for (let i: number = 0; i < LOOP; ++i) {
         const theta: number = (2 * Math.PI * i) / LOOP;
@@ -96,40 +93,24 @@ function eyes(options: { readonly port?: boolean; readonly rightEye?: boolean } 
           cy + radius * Math.sin(beta),
           cz + sign * radius * Math.cos(beta) * Math.sin(alpha),
         );
-        const owner: number = ring === 0 ? lining : ring === 1 && options.port !== false ? lining + 1 : 0;
-        coordinates.push(owner, 0, 0);
+        coordinates.push(side === blind || ring > 1 ? 0 : lining + ring, 0, 0);
         angles.push(theta);
+        if (ring === 6) continue;
+        const a: number = start + ring * LOOP + i;
+        const b: number = start + ring * LOOP + ((i + 1) % LOOP);
+        indices.push(a, b, b + LOOP, a, b + LOOP, a + LOOP);
       }
     }
-    for (let ring: number = 0; ring + 1 < 7; ++ring)
-      for (let i: number = 0; i < LOOP; ++i) {
-        const a: number = starts[ring]! + i;
-        const b: number = starts[ring]! + ((i + 1) % LOOP);
-        const c: number = starts[ring + 1]! + ((i + 1) % LOOP);
-        const d: number = starts[ring + 1]! + i;
-        indices.push(a, b, c, a, c, d);
-      }
-    ciliary[side] = Array.from({ length: LOOP }, (_: unknown, i: number): number => starts[2]! + i);
   }
-  const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const restBones: IAutoMovieResolvedBone[] = (["left", "right"] as const)
-    .filter((side: Side): boolean => side === "left" || options.rightEye !== false)
-    .map((side: Side): IAutoMovieResolvedBone => ({
-      bone: side === "left" ? "leftEye" : "rightEye",
-      worldPosition: { x: centres[side][0], y: centres[side][1], z: centres[side][2] },
-      localRotation: identity,
-      worldRotation: identity,
-    }));
   return {
     skin: {
       revision: "eyes",
       bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
       coordinates: Float64Array.from(coordinates),
       owners,
-      restBones,
+      restBones: [],
     },
     rest: positions,
-    ciliary,
     theta: Float64Array.from(angles),
     centres,
   };
@@ -151,13 +132,10 @@ function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-/** Polyline length of one shaft. */
-function travel(set: IHumanLashSet, shafts: IHumanLashShafts, lash: number): number {
-  const base: number = lash * (set.segments + 1);
-  let length: number = 0;
-  for (let k: number = 0; k < set.segments; ++k)
-    length += distance(point(shafts.points, base + k), point(shafts.points, base + k + 1));
-  return length;
+/** The points of one shaft, root first. */
+function shaft(set: IHumanLashSet, shafts: IHumanLashShafts, lash: number): AutoMovieVector3Tuple[] {
+  return Array.from({ length: set.segments + 1 }, (_: unknown, k: number): AutoMovieVector3Tuple =>
+    point(shafts.points, lash * (set.segments + 1) + k));
 }
 
 /** Turn `p` about the lateral axis through `centre` by `angle`; positive raises the front. */
@@ -184,7 +162,7 @@ function roll(fixture: IEyes, angle: (theta: number) => number): number[] {
   return posed;
 }
 
-test("each side's length fixes its own longest lashes, and zero removes that side alone", (): void => {
+test("each side's length fixes its own longest lash, and zero removes that side alone", (): void => {
   const { skin, rest }: IEyes = eyes();
   const profile: IHumanLashProfile = { margins: 0, rows: 0, sets: 0 };
   const read: (pair?: IPair) => IHumanLashOutcome = prepareHumanEyelashes(skin, profile);
@@ -192,21 +170,19 @@ test("each side's length fixes its own longest lashes, and zero removes that sid
   assert.ok(both.success);
   assert.deepEqual(both.value.map((set: IHumanLashSet): Side => set.side), ["left", "right"]);
   for (const set of both.value) {
-    const longest: number = set.length / 1000;
-    const [upper, lower]: readonly [IHumanLashRow, IHumanLashRow] = set.rows;
-    for (const [row, ratio] of [
-      [upper, HUMAN_LASH_LAW.upper.lengthRatio],
-      [lower, HUMAN_LASH_LAW.lower.lengthRatio],
-    ] as const) {
-      const lengths: number[] = row.roots.map((root: IHumanLashRoot): number => root.length);
-      assert.ok(nclose(Math.max(...lengths), longest * ratio, 1e-15));
-      assert.ok(lengths.every((length: number): boolean => length > 0 && length <= longest * ratio));
-    }
-    // Arc pieces approach the centreline from inside; a quarter-radian piece keeps 99.7 percent.
+    const [upper, lower]: number[][] = set.rows.map((row: IHumanLashRow): number[] =>
+      row.roots.map((root: IHumanLashRoot): number => root.length));
+    assert.ok(nclose(Math.max(...upper!), set.length / 1000, 1e-15));
+    assert.ok(Math.min(...upper!, ...lower!) > 0);
+    // Below, the law's lengths are 57 percent of those above.
+    const mean = (lengths: number[]): number => lengths.reduce((a: number, b: number): number => a + b) / lengths.length;
+    assert.ok(nclose(mean(lower!) / mean(upper!), HUMAN_LASH_LAW.lower.length, 0.05));
     const shafts: IHumanLashShafts = set.sample(rest);
     roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
-      const length: number = travel(set, shafts, lash);
-      assert.ok(length <= root.length * (1 + 1e-12) && length >= root.length * 0.995, `${set.side} ${lash}`);
+      const way: AutoMovieVector3Tuple[] = shaft(set, shafts, lash);
+      const length: number = way.slice(1).reduce((sum: number, p: AutoMovieVector3Tuple, k: number): number =>
+        sum + distance(p, way[k]!), 0);
+      assert.ok(nclose(length, root.length, 1e-15), `${set.side} ${lash}`);
     });
   }
   const right: IHumanLashSet = both.value[1]!;
@@ -219,87 +195,66 @@ test("each side's length fixes its own longest lashes, and zero removes that sid
   assert.deepEqual(read(), { success: true, value: [] });
 });
 
-test("roots run medial to lateral on the ciliary line between the canthal exclusions", (): void => {
-  const { skin, rest, ciliary, centres }: IEyes = eyes();
+test("each lid carries its own lashes on its skin, which curl away from the fissure and fan to the canthi", (): void => {
+  const { skin, rest }: IEyes = eyes();
   const outcome: IHumanLashOutcome = prepareHumanEyelashes(skin)(pair(10, 10));
   assert.ok(outcome.success);
   for (const set of outcome.value) {
-    const loop: readonly number[] = ciliary[set.side];
-    const centre: AutoMovieVector3Tuple = centres[set.side];
+    const lateral: number = set.side === "right" ? 1 : -1;
     const shafts: IHumanLashShafts = set.sample(rest);
     let lash: number = 0;
     for (const row of set.rows) {
-      const law: IHumanLashLaw.IRow = HUMAN_LASH_LAW[row.row];
-      // The margin is 0.4 mm deep beyond 9.2 degrees, about 1.2 mm, of each canthus.
-      assert.ok(nclose(row.span[0], law.medialExclusion, 1e-15));
-      assert.ok(nclose(row.span[1], row.margin - law.lateralExclusion, 1e-15));
+      const away: number = row.row === "upper" ? 1 : -1;
+      assert.equal(row.roots.length, HUMAN_LASH_LAW[row.row].active);
+      const leans: number[] = [];
       row.roots.forEach((root: IHumanLashRoot, order: number): void => {
         assert.equal(root.order, order);
-        assert.ok(root.arc >= row.span[0] && root.arc <= row.span[1]);
-        if (order > 0) assert.ok(root.arc > row.roots[order - 1]!.arc);
-        const at: number = loop.indexOf(root.edge[1]);
-        assert.ok(at >= 0);
-        assert.ok([loop[(at + 1) % LOOP], loop[(at + LOOP - 1) % LOOP]].includes(root.edge[2]));
-        const start: AutoMovieVector3Tuple = point(rest, root.edge[1]);
-        const end: AutoMovieVector3Tuple = point(rest, root.edge[2]);
-        const on: AutoMovieVector3Tuple = [
-          start[0] + root.weight * (end[0] - start[0]),
-          start[1] + root.weight * (end[1] - start[1]),
-          start[2] + root.weight * (end[2] - start[2]),
-        ];
-        assert.ok(distance(point(shafts.points, lash * (set.segments + 1)), on) <= 1e-15);
-        // A lash leaves its lid outwards; an upper one turns up and a lower one down.
-        const g: AutoMovieVector3Tuple = point(shafts.planes, 2 * lash);
-        const a: AutoMovieVector3Tuple = point(shafts.planes, 2 * lash + 1);
-        assert.ok(g[0] * (on[0] - centre[0]) + g[1] * (on[1] - centre[1]) + g[2] * (on[2] - centre[2]) > 0);
-        assert.ok(row.row === "upper" ? a[1] > 0 : a[1] < 0);
-        ++lash;
+        const way: AutoMovieVector3Tuple[] = shaft(set, shafts, lash++);
+        const [on]: AutoMovieVector3Tuple[] = way;
+        const corners: AutoMovieVector3Tuple[] = root.corners.map((vertex: number): AutoMovieVector3Tuple => point(rest, vertex));
+        assert.ok(nclose(root.weights[0] + root.weights[1] + root.weights[2], 1, 1e-12));
+        assert.ok(root.weights.every((weight: number): boolean => weight >= 0));
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(nclose(on![k]!, corners.reduce((sum: number, corner: AutoMovieVector3Tuple, c: number): number =>
+            sum + root.weights[c]! * corner[k]!, 0), 1e-15));
+        assert.ok(away * on![1] > 0, `${set.side} ${row.row} ${order}`);
+        // The angle from straight ahead grows evenly along the shaft.
+        const rises: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
+          Math.atan2(away * (p[1] - way[k]![1]), p[0] - way[k]![0]));
+        const step: number = rises[1]! - rises[0]!;
+        assert.ok(step > 0);
+        for (let k: number = 2; k < rises.length; ++k)
+          assert.ok(nclose(rises[k]! - rises[k - 1]!, step, 1e-9), `${set.side} ${row.row} ${order}`);
+        leans.push(lateral * (way.at(-1)![2] - on![2]) / root.length);
       });
-      const first: AutoMovieVector3Tuple = point(rest, row.roots[0]!.edge[1]);
-      const last: AutoMovieVector3Tuple = point(rest, row.roots.at(-1)!.edge[1]);
+      const tenth: number = Math.floor(leans.length / 10);
+      assert.ok(leans.slice(0, tenth).every((lean: number): boolean => lean < 0));
+      assert.ok(leans.slice(-tenth).every((lean: number): boolean => lean > 0));
+      const first: AutoMovieVector3Tuple = shaft(set, shafts, lash - row.roots.length)[0]!;
+      const last: AutoMovieVector3Tuple = shaft(set, shafts, lash - 1)[0]!;
       assert.ok(Math.abs(first[2]) < Math.abs(last[2]), "the medial canthus is nearer the midline");
-      // Kikuchi et al. counted the lashes on the central 2 mm of each lid.
-      const u: number = (row.margin / 2 - row.span[0]) / (row.span[1] - row.span[0]);
-      const counted: number =
-        law.density * 0.002 * (law.cornerDensity + (1 - law.cornerDensity) * Math.sin(Math.PI * u));
-      assert.ok(Math.abs(row.central - counted) <= 2, `${set.side} ${row.row}: ${row.central} of ${counted}`);
     }
   }
 });
 
-test("the lash-bearing span keeps to margin at least as deep as the law's least shelf", (): void => {
-  const fixture: IEyes = eyes();
-  // A 1.9 mm shelf begins 49.5 degrees, about 6 mm, from each canthus.
-  const strict: IHumanLashLaw = { ...HUMAN_LASH_LAW, minimumShelfDepth: 0.0019 };
-  const outcome: IHumanLashOutcome = prepareHumanEyelashes(fixture.skin, undefined, strict)(pair(10, 10));
-  assert.ok(outcome.success);
-  const frame: Float64Array = new Float64Array(12);
-  for (const set of outcome.value)
-    for (const row of set.rows) {
-      assert.ok(row.span[0] >= strict[row.row].medialExclusion);
-      assert.ok(row.span[1] < row.margin - strict[row.row].lateralExclusion - 0.003);
-      for (const root of row.roots)
-        assert.ok(readHumanLashFrame(fixture.rest, root, frame) >= 0.99 * strict.minimumShelfDepth);
-    }
-  // No margin is 2.5 mm deep.
-  const shallow: IHumanLashOutcome = prepareHumanEyelashes(
-    fixture.skin, undefined, { ...HUMAN_LASH_LAW, minimumShelfDepth: 0.0025 },
-  )(pair(10, 10));
-  const reason: string = "no lash-bearing margin lies between the canthal exclusions";
-  assert.deepEqual(shallow, {
+test("a lid shorter than its lash-free ends is refused by row", (): void => {
+  const refused: IHumanLashOutcome = prepareHumanEyelashes(
+    eyes().skin, undefined, { ...HUMAN_LASH_LAW, medialExclusion: 0.05 },
+  )(pair(10, 0));
+  assert.deepEqual(refused, {
     success: false,
     value: [],
-    diagnostics: (["left", "right"] as const).flatMap((side: Side): IHumanLashDiagnostic[] =>
-      (["upper", "lower"] as const).map((row: "upper" | "lower"): IHumanLashDiagnostic => ({
-        side, row, path: `$skin.eyelid.${side}.${row}`, vertex: null, reason,
-      }))),
+    diagnostics: (["upper", "lower"] as const).map((row: "upper" | "lower"): IHumanLashDiagnostic => ({
+      side: "left", row, path: `$skin.eyelid.left.${row}`, vertex: null,
+      reason: "the lid margin is shorter than its lash-free ends",
+    })),
   });
 });
 
 test("faults are located per side, in order, and invalid lengths read nothing", (): void => {
   const profile: IHumanLashProfile = { margins: 0, rows: 0, sets: 0 };
   const reason: string = "the longest lash must be a length from 0 to 15 mm";
-  assert.deepEqual(prepareHumanEyelashes(eyes().skin, profile)(pair(Number.NaN, 15.5)), {
+  assert.deepEqual(prepareHumanEyelashes(eyes().skin, profile)(pair(-1, 15.5)), {
     success: false,
     value: [],
     diagnostics: [
@@ -309,24 +264,35 @@ test("faults are located per side, in order, and invalid lengths read nothing", 
   });
   assert.deepEqual({ ...profile }, { margins: 0, rows: 0, sets: 0 });
 
-  const oneEyed: IHumanLashOutcome = prepareHumanEyelashes(eyes({ rightEye: false }).skin)(pair(-1, 10));
+  const oneEyed: IHumanLashOutcome = prepareHumanEyelashes(eyes("right").skin)(pair(10, 10));
   assert.ok(!oneEyed.success);
+  assert.deepEqual(oneEyed.value.map((set: IHumanLashSet): Side => set.side), ["left"]);
   assert.deepEqual(oneEyed.diagnostics, [
-    { side: "left", row: null, path: "$input.lashPair.left.length", vertex: null, reason },
-    { side: "right", row: null, path: "$skin.restBones.rightEye", vertex: null, reason: "the eye has no rest frame" },
+    { side: "right", row: null, path: "$skin.eyelid.right", vertex: null, reason: "the eye has no lid margins" },
   ]);
-  const left: IHumanLashOutcome = prepareHumanEyelashes(eyes({ rightEye: false }).skin)(pair(10, 10));
-  assert.ok(!left.success);
-  assert.deepEqual(left.value.map((set: IHumanLashSet): Side => set.side), ["left"]);
+});
 
-  const portless: IHumanLashOutcome = prepareHumanEyelashes(eyes({ port: false }).skin)(pair(10, 10));
-  assert.deepEqual(portless, {
-    success: false,
-    value: [],
-    diagnostics: (["left", "right"] as const).map((side: Side): IHumanLashDiagnostic => ({
-      side, row: null, path: `$skin.eyelid.${side}.anterior`, vertex: null, reason: "the eye has no eyelid port",
-    })),
-  });
+test("a pocket cut straight from the skin grows whole rows on both lids", (): void => {
+  const { skin, rest }: IEyes = eyes();
+  // The strip belongs to the skin, so the rim is where the pocket's own loop meets it.
+  const coordinates: Float64Array = Float64Array.from(skin.coordinates, (owner: number): number =>
+    owner === 2 || owner === 4 ? 0 : owner);
+  const outcome: IHumanLashOutcome = prepareHumanEyelashes({
+    ...skin, coordinates, owners: ["head.mass", "eye.pocket", "eyelid.right", "eye.pocket.mirror", "eyelid.left"],
+  })(pair(10, 10));
+  assert.ok(outcome.success);
+  assert.equal(outcome.value.length, 2);
+  for (const set of outcome.value) {
+    const shafts: IHumanLashShafts = set.sample(rest);
+    assert.deepEqual(
+      set.rows.map((row: IHumanLashRow): number => row.roots.length),
+      [HUMAN_LASH_LAW.upper.active, HUMAN_LASH_LAW.lower.active],
+    );
+    roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
+      const [on]: AutoMovieVector3Tuple[] = shaft(set, shafts, lash);
+      assert.ok(root.row === "upper" ? on![1] > 0 : on![1] < 0);
+    });
+  }
 });
 
 test("a generated lid's one chart grows the same lashes through its published stations", (): void => {
@@ -366,7 +332,7 @@ test("a generated lid's one chart grows the same lashes through its published st
   assert.ok(!refused.success);
   assert.deepEqual(
     refused.diagnostics.map((item: IHumanLashDiagnostic): string => item.reason),
-    ["the eye has no eyelid port", "the eye has no eyelid port"],
+    ["the eye has no lid margins", "the eye has no lid margins"],
   );
 });
 
@@ -392,10 +358,7 @@ test("a dye reuses its side's rows, a length re-places its side alone, and a sta
 
   const set: IHumanLashSet = longer[0]!;
   assert.throws((): IHumanLashShafts => set.sample(fixture.rest.slice(3)), /generation it was bound to/u);
-  assert.throws(
-    (): IHumanLashShafts => set.sample(fixture.rest, { points: new Float64Array(3), planes: new Float64Array(6) }),
-    RangeError,
-  );
+  assert.throws((): IHumanLashShafts => set.sample(fixture.rest, { points: new Float64Array(3) }), RangeError);
   fixture.skin.revision = "edited";
   assert.throws((): IHumanLashOutcome => read(pair(12, 12)), /Stale lash skin generation/u);
 });
@@ -416,27 +379,22 @@ test("posed lashes replay bitwise and move rigidly with the skin", (): void => {
     y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s,
     z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c),
   ];
-  const shift: AutoMovieVector3Tuple = [0.1, -0.2, 0.3];
-  function move(v: AutoMovieVector3Tuple, translate: number): AutoMovieVector3Tuple {
+  function move(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return [
-      q[0]! * v[0] + q[1]! * v[1] + q[2]! * v[2] + translate * shift[0],
-      q[3]! * v[0] + q[4]! * v[1] + q[5]! * v[2] + translate * shift[1],
-      q[6]! * v[0] + q[7]! * v[1] + q[8]! * v[2] + translate * shift[2],
+      q[0]! * v[0] + q[1]! * v[1] + q[2]! * v[2] + 0.1,
+      q[3]! * v[0] + q[4]! * v[1] + q[5]! * v[2] - 0.2,
+      q[6]! * v[0] + q[7]! * v[1] + q[8]! * v[2] + 0.3,
     ];
   }
   const moved: number[] = [];
-  for (let v: number = 0; v < rest.length / 3; ++v) moved.push(...move(point(rest, v), 1));
+  for (let v: number = 0; v < rest.length / 3; ++v) moved.push(...move(point(rest, v)));
   first.forEach((set: IHumanLashSet, index: number): void => {
     const still: IHumanLashShafts = set.sample(rest);
-    const again: IHumanLashShafts = second[index]!.sample(rest);
-    // Replay is exact by contract: same skin, same counters, same arithmetic.
-    assert.deepEqual(Array.from(again.points), Array.from(still.points));
-    assert.deepEqual(Array.from(again.planes), Array.from(still.planes));
+    // Replay is exact by contract: same skin, same streams, same arithmetic.
+    assert.deepEqual(Array.from(second[index]!.sample(rest).points), Array.from(still.points));
     const carried: IHumanLashShafts = set.sample(moved);
     for (let i: number = 0; i < still.points.length / 3; ++i)
-      assert.ok(distance(point(carried.points, i), move(point(still.points, i), 1)) <= 1e-12);
-    for (let i: number = 0; i < still.planes.length / 3; ++i)
-      assert.ok(distance(point(carried.planes, i), move(point(still.planes, i), 0)) <= 1e-12);
+      assert.ok(distance(point(carried.points, i), move(point(still.points, i))) <= 1e-12);
   });
 });
 
@@ -471,7 +429,7 @@ test("closing lids carry their own lashes, and a rigid lid turn carries them rig
     const rings: number = set.segments + 1;
     const centre: AutoMovieVector3Tuple = fixture.centres[set.side];
     const carried: IHumanLashRoot[] = set.rows[0].roots.filter((root: IHumanLashRoot): boolean =>
-      [...root.edge, ...root.posterior].every((vertex: number): boolean => Math.sin(fixture.theta[vertex]!) > 1e-9));
+      root.corners.every((vertex: number): boolean => Math.sin(fixture.theta[vertex]!) > 1e-9));
     assert.ok(carried.length >= 0.8 * set.rows[0].roots.length);
     for (const root of carried)
       for (let k: number = 0; k < rings; ++k) {
@@ -479,38 +437,6 @@ test("closing lids carry their own lashes, and a rigid lid turn carries them rig
         assert.ok(distance(point(shafts.points, at), turn(point(still[index]!.points, at), centre, angle)) <= 1e-12);
       }
   });
-});
-
-test("a constant-curvature shaft lies on its circle and turns by its curl", (): void => {
-  const { skin, rest }: IEyes = eyes();
-  const law: IHumanLashLaw = {
-    ...HUMAN_LASH_LAW,
-    upper: { ...HUMAN_LASH_LAW.upper, curvatureRatio: 1, fan: 0, fanSpread: 0 },
-    lower: { ...HUMAN_LASH_LAW.lower, curvatureRatio: 1, fan: 0, fanSpread: 0 },
-  };
-  for (const set of prepareHumanEyelashes(skin, undefined, law)(pair(12, 12)).value) {
-    const shafts: IHumanLashShafts = set.sample(rest);
-    const rings: number = set.segments + 1;
-    roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
-      const g: AutoMovieVector3Tuple = point(shafts.planes, 2 * lash);
-      const a: AutoMovieVector3Tuple = point(shafts.planes, 2 * lash + 1);
-      assert.ok(nclose(Math.hypot(...g), 1, 1e-12) && nclose(Math.hypot(...a), 1, 1e-12));
-      assert.ok(nclose(g[0] * a[0] + g[1] * a[1] + g[2] * a[2], 0, 1e-12));
-      const origin: AutoMovieVector3Tuple = point(shafts.points, rings * lash);
-      const curvature: number = root.curl / root.length;
-      for (let k: number = 1; k < rings; ++k) {
-        const s: number = (k * root.length) / set.segments;
-        const along: number = (Math.sin(root.lift + curvature * s) - Math.sin(root.lift)) / curvature;
-        const across: number = (Math.cos(root.lift) - Math.cos(root.lift + curvature * s)) / curvature;
-        const expected: AutoMovieVector3Tuple = [
-          origin[0] + along * g[0] + across * a[0],
-          origin[1] + along * g[1] + across * a[1],
-          origin[2] + along * g[2] + across * a[2],
-        ];
-        assert.ok(distance(point(shafts.points, rings * lash + k), expected) <= 1e-15);
-      }
-    });
-  }
 });
 
 test("tube and ribbon buffers wrap each posed shaft at its tapered radius", (): void => {
@@ -533,7 +459,6 @@ test("tube and ribbon buffers wrap each posed shaft at its tapered radius", (): 
       assert.ok(Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]) > 0);
     }
     roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
-      const law: IHumanLashLaw.IRow = HUMAN_LASH_LAW[root.row];
       const radii: number[] = [];
       for (let k: number = 0; k < rings; ++k) {
         const centre: AutoMovieVector3Tuple = point(shafts.points, rings * lash + k);
@@ -552,10 +477,119 @@ test("tube and ribbon buffers wrap each posed shaft at its tapered radius", (): 
         assert.ok(offsets.every((offset: number): boolean => nclose(offset, offsets[0]!, slop)));
         radii.push(offsets[0]!);
       }
-      assert.ok(nclose(radii[0]!, law.diameter / 2, slop));
-      assert.ok(nclose(radii.at(-1)!, (law.taper * law.diameter) / 2, slop));
+      assert.ok(nclose(radii[0]!, root.radius, slop));
+      assert.ok(nclose(radii.at(-1)!, 0.035 * root.radius, slop));
       assert.ok(radii.every((radius: number, k: number): boolean => k === 0 || radius <= radii[k - 1]! + slop));
     });
-    assert.throws((): void => mesh.write({ points: new Float64Array(3), planes: new Float64Array(6) }), RangeError);
+    assert.throws((): void => mesh.write({ points: new Float64Array(3) }), RangeError);
   }
 });
+
+test("each lash has two crossed strips at its own root, which bend with it and show its width from the front and the side", (): void => {
+  const { skin, rest }: IEyes = eyes();
+  for (const set of prepareHumanEyelashes(skin)(pair(10, 6)).value) {
+    const cards: IHumanLashCards = coverHumanLashes(set, rest);
+    const { rails, uvs, indices }: IHumanLashCards = cards;
+    const points: number = rails.segments + 1;
+    // Two edges of two strips to a lash.
+    assert.equal(rails.count, 4 * set.count);
+    assert.equal(uvs.length, 2 * points * rails.count);
+    const mesh: IHumanLashMesh = prepareHumanLashCardMesh(cards);
+    mesh.write(rails.sample(rest));
+    const shafts: Float64Array = set.sample(rest).points;
+    const edges: Float64Array = rails.sample(rest).points;
+    let gap: number = 0;
+    let diameters: number = 0;
+    roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
+      const read = (edge: number, k: number): AutoMovieVector3Tuple => point(edges, points * (4 * lash + edge) + k);
+      const middle = (strip: number, k: number): AutoMovieVector3Tuple => {
+        const [a, b]: AutoMovieVector3Tuple[] = [read(2 * strip, k), read(2 * strip + 1, k)];
+        return [(a![0] + b![0]) / 2, (a![1] + b![1]) / 2, (a![2] + b![2]) / 2];
+      };
+      // Both strips leave the lid at the root of the lash and end at its tip.
+      for (const strip of [0, 1]) {
+        assert.ok(distance(middle(strip, 0), point(shafts, (set.segments + 1) * lash)) <= 1e-12);
+        assert.ok(distance(middle(strip, points - 1), point(shafts, (set.segments + 1) * lash + set.segments)) <= 1e-12);
+      }
+      // They stand at a right angle to each other.
+      for (let k: number = 0; k < points; ++k) {
+        const [a, b, c, d]: AutoMovieVector3Tuple[] = [0, 1, 2, 3].map((edge: number) => read(edge, k));
+        const slope: number = [0, 1, 2].reduce((sum: number, axis: number): number =>
+          sum + (b![axis]! - a![axis]!) * (d![axis]! - c![axis]!), 0);
+        assert.ok(Math.abs(slope) <= 1e-6 * distance(a!, b!) * distance(c!, d!));
+      }
+      // The points between two stations stay within a lash's width of the strip on average.
+      let far: number = 0;
+      for (let k: number = 0; k <= set.segments; ++k) {
+        const at: AutoMovieVector3Tuple = point(shafts, (set.segments + 1) * lash + k);
+        let near: number = Infinity;
+        for (let piece: number = 1; piece < points; ++piece)
+          near = Math.min(near, apart(at, middle(0, piece - 1), middle(0, piece)));
+        far = Math.max(far, near);
+      }
+      gap += far;
+      diameters += 2 * root.radius;
+    });
+    assert.ok(gap <= diameters, `${gap / diameters}`);
+    const faces: AutoMovieVector3Tuple[] = [];
+    let area: number = 0;
+    let texture: number = 0;
+    for (let t: number = 0; t < indices.length; t += 3) {
+      const [a, b, c]: AutoMovieVector3Tuple[] = [0, 1, 2].map((k: number) => point(mesh.positions, indices[t + k]!));
+      const e: number[] = b!.map((value: number, k: number): number => value - a![k]!);
+      const f: number[] = c!.map((value: number, k: number): number => value - a![k]!);
+      const face: AutoMovieVector3Tuple =
+        [e[1]! * f[2]! - e[2]! * f[1]!, e[2]! * f[0]! - e[0]! * f[2]!, e[0]! * f[1]! - e[1]! * f[0]!];
+      const size: number = Math.hypot(...face);
+      assert.ok(size > 0);
+      faces.push([face[0] / size, face[1] / size, face[2] / size]);
+      area += size / 2;
+      const [p, q, r]: number[][] = [0, 1, 2].map((k: number) => [uvs[2 * indices[t + k]!]!, uvs[2 * indices[t + k]! + 1]!]);
+      texture += Math.abs((q![0]! - p![0]!) * (r![1]! - p![1]!) - (q![1]! - p![1]!) * (r![0]! - p![0]!)) / 2;
+      // A vertex is lit from the side its faces look to.
+      for (let k: number = 0; k < 3; ++k) {
+        const normal: AutoMovieVector3Tuple = point(mesh.normals, indices[t + k]!);
+        assert.ok(normal[0] * faces.at(-1)![0] + normal[1] * faces.at(-1)![1] + normal[2] * faces.at(-1)![2] > 0);
+      }
+    }
+    // Neighbouring pieces of one strip turn by the lashes' own bend at most.
+    const pieces: number = 2 * rails.segments;
+    faces.forEach((face: AutoMovieVector3Tuple, t: number): void => {
+      if (t % 2 === 1 || t % pieces + 2 >= pieces) return;
+      const next: AutoMovieVector3Tuple = faces[t + 2]!;
+      assert.ok(face[0] * next[0] + face[1] * next[1] + face[2] * next[2] > Math.cos(HUMAN_LASH_LAW.upper.curl / 2));
+    });
+    // Either strip shows the whole profile of the shafts, from one picture.
+    const { shade, width, height } = cards.draw(null);
+    let covered: number = 0;
+    for (let at: number = 3; at < shade.length; at += 4) covered += shade[at]! / 255 / width / height;
+    let hair: number = 0;
+    for (const root of roots(set))
+      for (let k: number = 0; k < set.segments; ++k)
+        hair += root.radius * root.length / set.segments *
+          (taperHumanLash(k / set.segments) + taperHumanLash((k + 1) / set.segments));
+    const share: number = covered / texture * area / hair;
+    assert.ok(share > 0.9 && share < 1.1, `${share}`);
+    // A mixture dyes whole lashes in the same picture.
+    const mixed: ReturnType<IHumanLashCards["draw"]> = cards.draw({ share: 0.5, pigment: [0.1, 0.1, 0.1] });
+    const tones: Set<number> = new Set();
+    for (let at: number = 0; at < mixed.shade.length; at += 4) {
+      assert.equal(mixed.shade[at + 3], shade[at + 3]);
+      if (mixed.shade[at + 3]! > 250) tones.add(mixed.shade[at]!);
+    }
+    assert.ok(tones.has(255) && Math.min(...tones) < 100);
+    assert.throws((): void => mesh.write({ points: new Float64Array(3) }), RangeError);
+    assert.throws((): unknown => rails.sample(rest.slice(3)), /generation/u);
+    assert.throws((): unknown => rails.sample(rest, { points: new Float64Array(3) }), RangeError);
+  }
+});
+
+/** Way from a point to a straight piece, metres. */
+function apart(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  const way: number[] = b.map((value: number, axis: number): number => value - a[axis]!);
+  const span: number = way.reduce((sum: number, value: number): number => sum + value * value, 0);
+  const along: number = way.reduce((sum: number, value: number, axis: number): number =>
+    sum + value * (p[axis]! - a[axis]!), 0) / span;
+  const t: number = Math.max(0, Math.min(1, along));
+  return distance(p, [a[0] + t * way[0]!, a[1] + t * way[1]!, a[2] + t * way[2]!]);
+}

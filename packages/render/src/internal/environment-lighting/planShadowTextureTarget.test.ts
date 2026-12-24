@@ -32,6 +32,7 @@ describe("planShadowTextureTarget", (): void => {
     assert.equal(target.width, 1024);
     assert.equal(target.height, 512);
     assert.equal(target.faces, 1);
+    assert.equal(target.predicted, true);
     assert.deepEqual([...target.formats], ["rgba8"]);
     assert.equal(target.depthTexture, true);
     assert.equal(target.depthBytesPerTexel, 4);

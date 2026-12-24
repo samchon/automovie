@@ -31,7 +31,9 @@ function typedArrayKind(data: ArrayBuffer | ArrayBufferView): string {
 export function encode(
   value: unknown,
   handles?: WeakSet<object>,
-  interns?: WeakMap<object, { readonly digest: string; readonly inputDigest?: string; readonly explicit?: true }>,
+  interns?: {
+    get(item: object): { readonly digest: string; readonly inputDigest?: string; readonly explicit?: true } | undefined;
+  },
   explicitOnly?: boolean,
 ): IEncoding {
   let bytes: Uint8Array = new Uint8Array(256);

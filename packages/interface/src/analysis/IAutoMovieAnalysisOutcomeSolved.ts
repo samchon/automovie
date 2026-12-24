@@ -15,9 +15,7 @@ export interface IAutoMovieAnalysisOutcomeSolved {
   metrics: IAutoMovieAnalysisMetric[];
 
   /**
-   * Spatial field, possibly empty and at most the engine's
-   * `AutoMovieCoreAnalysisMaxSamples` (4096); every key must name a
-   * measured metric.
+   * Spatial field, possibly empty; every key must name a measured metric.
    */
   samples: IAutoMovieAnalysisSample[];
 

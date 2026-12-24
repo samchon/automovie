@@ -50,17 +50,25 @@ describe("prepareDenseCholesky", () => {
       ]),
       null,
     );
-    // Ill-conditioned Schur pivot below 1e-14 * largestDiag matches prepareDenseSolver.
+    // 1/7 - (1/sqrt(7))^2 is zero, and rounding leaves 2.8e-17 of it.
     assert.equal(
-      prepareDenseCholesky(
-        [
-          [1, 0],
-          [0, 1e-16],
-        ],
-        0,
-      ),
+      prepareDenseCholesky([
+        [7, 1],
+        [1, 1 / 7],
+      ]),
       null,
     );
+  });
+
+  test("solves a system whose unknowns differ in unit, where nothing cancels", () => {
+    const solve = prepareDenseCholesky([
+      [1, 0],
+      [0, 1e-16],
+    ]);
+    assert.ok(solve !== null);
+    const [x, y] = solve([2, 3e-16]);
+    assert.ok(Math.abs(x! - 2) <= 1e-15);
+    assert.ok(Math.abs(y! - 3) <= 1e-15);
   });
 
   test("solves symmetric positive-definite systems with vector Marquardt diagonal damping", () => {

@@ -1,9 +1,9 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import { solidCycleFoot } from "./solidCycleFoot";
 import { solidCycleRead } from "./solidCycleRead";
 import { solidCycleShift } from "./solidCycleShift";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 export function solidCycleHeld(
   cycle: Pick<

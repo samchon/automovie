@@ -133,6 +133,30 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
     assert.ok(buried.upper < 0 && buried.lower <= -0.75 && buried.axis === undefined);
   });
 
+  it("bounds round solids whose cores meet within rounding by both radii", () => {
+    const { admit, query } = preparePhysicalShapeGjkAdmitted();
+    const both = (a: Solid, b: Solid): readonly Bound[] =>
+      [query(admit(a), admit(b)), query(admit(b), admit(a)), certified(a, b), certified(b, a)];
+    // Two segments through (0.1, 0.2, 0.3), a place that is an end of neither.
+    const through = (x: number, y: number, z: number, radius: number): Solid => ({
+      points: [
+        { x: 0.1 - 0.3 * x, y: 0.2 - 0.3 * y, z: 0.3 - 0.3 * z },
+        { x: 0.1 + 0.7 * x, y: 0.2 + 0.7 * y, z: 0.3 + 0.7 * z },
+      ],
+      radius,
+    });
+    for (const { lower, upper } of both(through(0.3, -0.7, 0.2, 0.01), through(-0.6, 0.1, 0.9, 0.02)))
+      assert.ok(lower <= -0.03 && upper >= -0.03 && upper <= -0.03 + 1e-15, `${lower} ${upper}`);
+    // The end of a cord on the edge of a wedge: the reducer's rounding leaves
+    // one weight of the triangle below zero.
+    const cord: Solid = { points: [{ x: 0.0875, y: 0.023749999999999997, z: -0.06 }, { x: 0.0875, y: 0.023750000000000004, z: 0 }], radius: 0.00025 };
+    const wedge: Solid = {
+      points: [0.001, 0].flatMap((z) => [{ x: 0.04375, y: 0, z }, { x: 0.0875, y: 0, z }, { x: 0.0875, y: 0.0475, z }]),
+      radius: 0,
+    };
+    for (const { upper } of both(cord, wedge)) assert.ok(upper >= -0.00025 && upper <= -0.00025 + 1e-15, `${upper}`);
+  });
+
   it("refuses an empty core or a negative radius with an unresolved bound", () => {
     const unresolved: Bound = { lower: -Infinity, upper: Infinity };
     const { admit, query } = preparePhysicalShapeGjkAdmitted();

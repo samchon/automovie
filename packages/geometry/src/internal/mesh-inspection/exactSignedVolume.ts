@@ -5,8 +5,8 @@ import { PRODUCT_GRID } from "./PRODUCT_GRID";
 
 /* Sum the actual origin tetrahedra when the direct intermediate overflows. */
 export function exactSignedVolume(
-  positions: readonly number[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
 ): number {
   let sum: bigint = 0n;
   for (let index: number = 0; index < indices.length; index += 3) {

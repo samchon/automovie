@@ -3,8 +3,6 @@ import { test } from "vitest";
 import type { IAutoMovieServiceNetwork, IAutoMovieServiceSystem } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
-
-import { DISCIPLINE_MEDIA } from "./DISCIPLINE_MEDIA";
 import { appendServiceNetworkSystems } from "./appendServiceNetworkSystems";
 import { positive } from "./positive";
 
@@ -17,8 +15,13 @@ const SYSTEM: IAutoMovieServiceSystem = {
   root: "main",
   capacity: 1,
 } as IAutoMovieServiceSystem;
-const defects = (system: Partial<IAutoMovieServiceSystem>, direction: string = "out"): string[][] => {
+const defects = (
+  system: Partial<IAutoMovieServiceSystem>,
+  direction: string = "out",
+  media: IAutoMovieServiceNetwork["media"] = [{ id: "cold-water", units: ["cubic-meter-per-second"], liquid: true }],
+): string[][] => {
   const network = {
+    media,
     systems: [{ ...SYSTEM, ...system }],
     nodes: [
       { id: "main", ports: [{ system: "cold", direction }] },
@@ -34,13 +37,25 @@ void test("admits a system whose medium, unit, flow, capacity and root agree", (
   assert.deepEqual(defects({}), []);
 });
 
-void test("refuses an unknown discipline or a medium its discipline does not carry", (): void => {
-  assert.deepEqual(defects({ discipline: "magic" as IAutoMovieServiceSystem["discipline"] }), [
-    ["$input.systems[0].discipline", 'unknown service discipline "magic"'],
+void test("carries any declared medium in any unit it states, for any discipline", (): void => {
+  const grain: IAutoMovieServiceNetwork["media"] = [{ id: "grain", units: ["kilogram-per-second"], liquid: false }];
+  assert.deepEqual(defects({ discipline: "mill", medium: "grain", unit: "kilogram-per-second" }, "out", grain), []);
+});
+
+void test("refuses a medium the network does not declare and a unit its medium does not state", (): void => {
+  assert.deepEqual(defects({ medium: "steam" }), [
+    ["$input.systems[0].medium", 'service medium "steam" is not declared by the network'],
   ]);
-  assert.deepEqual(defects({ medium: "vent-air", unit: "cubic-meter-per-second" })[0], [
-    "$input.systems[0].medium",
-    `discipline "plumbing" carries one of ${DISCIPLINE_MEDIA.plumbing.join(", ")}, but the system declared "vent-air"`,
+  assert.deepEqual(defects({ unit: "watt" }), [
+    ["$input.systems[0].unit", 'medium "cold-water" is measured in cubic-meter-per-second, but the system declared "watt"'],
+  ]);
+});
+
+void test("refuses a medium declared twice or without a unit", (): void => {
+  const water = { id: "cold-water", units: ["cubic-meter-per-second"], liquid: true };
+  assert.deepEqual(defects({}, "out", [water, { id: "cold-water", units: [], liquid: true }]), [
+    ["$input.media[1].id", 'service medium id "cold-water" must be unique'],
+    ["$input.media[1].units", 'service medium "cold-water" must state a unit it is measured in'],
   ]);
 });
 

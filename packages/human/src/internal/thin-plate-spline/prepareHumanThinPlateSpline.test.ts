@@ -58,6 +58,25 @@ describe("prepareHumanThinPlateSpline", (): void => {
     });
   });
 
+  test("the cubic kernel holds its landmarks and affine maps, and passes them without a point", (): void => {
+    const target: number[][] = SOURCE.map((p: number[], i: number): number[] =>
+      [p[0]! + 0.05 * Math.sin(i), p[1]! + 0.04 * Math.cos(2 * i), p[2]! - 0.003 * i * i]);
+    /** Change of the slope of the map across a landmark over a step. */
+    const bend = (power: 1 | 3, step: number): number => {
+      const { map } = prepareHumanThinPlateSpline(SOURCE, target, power);
+      const [x, y, z] = SOURCE[7]! as [number, number, number];
+      const [before, at, after] = [-step, 0, step].map((by) => map([x + by, y, z], [0, 0, 0]));
+      return Math.hypot(...at!.map((value, axis) => before![axis]! + after![axis]! - 2 * value)) / step;
+    };
+    const cubic = prepareHumanThinPlateSpline(SOURCE, target, 3);
+    SOURCE.forEach((p: number[], i: number): void => assert.ok(near(cubic.map(p, [0, 0, 0]), target[i]!, 1e-9)));
+    const twice = prepareHumanThinPlateSpline(SOURCE, SOURCE.map((p) => p.map((value) => 2 * value - 1)), 3);
+    assert.ok(near(twice.map([-0.4, 1.7, 0.25], [0, 0, 0]), [-1.8, 2.4, -0.5], 1e-9));
+    // A smooth map turns ten times less over a step ten times shorter. A point keeps its turn.
+    assert.ok(bend(3, 0.001) < 0.2 * bend(3, 0.01));
+    assert.ok(bend(1, 0.001) > 0.8 * bend(1, 0.01));
+  });
+
   test("solves the target images once and maps from the snapshot", (): void => {
     const images: number[][] = SOURCE.map(
       (p: number[], i: number): number[] => [

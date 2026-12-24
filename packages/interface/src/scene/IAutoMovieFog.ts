@@ -19,11 +19,21 @@ export interface IAutoMovieFog {
    * Finite nonnegative squared-depth fog density in inverse metres.
    * Half-transmittance is approximately 0.8326/density metres for positive
    * density; zero gives unit transmission in this renderer convention, not a
-   * measured vacuum.
+   * measured vacuum. Not read while `medium` is given.
    *
    * @minimum 0
    */
   density: number;
+
+  /**
+   * The air as an even medium, which replaces the squared law. The share of
+   * light that passes `s` metres along the ray itself is
+   * `exp(-(absorption + scattering) * s)`, so turning the camera changes
+   * nothing. An object at the visibility `V` keeps 2 % of its contrast when
+   * the sum is `3.912 / V`. The squared law passes a half at the same distance
+   * when the sum is `0.8325 * density`.
+   */
+  medium?: IAutoMovieFog.IMedium;
 
   /**
    * The color the atmosphere tends to at full extinction: what an infinitely
@@ -35,4 +45,23 @@ export interface IAutoMovieFog {
    * cuts a visible seam where fogged geometry meets unfogged sky.
    */
   color: IAutoMovieColor;
+}
+
+export namespace IAutoMovieFog {
+  /** Losses of light in each metre of the air. */
+  export interface IMedium {
+    /**
+     * Share turned into heat, in inverse metres, as by smoke.
+     *
+     * @minimum 0
+     */
+    absorption: number;
+
+    /**
+     * Share sent another way, in inverse metres, as by water droplets.
+     *
+     * @minimum 0
+     */
+    scattering: number;
+  }
 }

@@ -1,8 +1,16 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { NESTED_COORDINATE_OPERATIONS } from "../../scalar-arithmetic/NESTED_COORDINATE_OPERATIONS";
+import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 import { norm } from "./norm";
 
-// Cramer's rule on the columns c0, c1, c2.
+/**
+ * Cramer's rule on the columns c0, c1, c2. Null when the determinant is no
+ * greater than its own rounding.
+ *
+ * Each term multiplies three nested coordinates by two products and passes a
+ * difference and two sums.
+ */
 export function solve3(
   c0: Readonly<AutoMovieVector3Tuple>,
   c1: Readonly<AutoMovieVector3Tuple>,
@@ -32,7 +40,8 @@ export function solve3(
     prodSq > 1e-280 && prodSq < 1e280
       ? Math.sqrt(prodSq)
       : norm(c0) * norm(c1) * norm(c2);
-  if ((det < 0 ? -det : det) <= 1e-14 * size) return null;
+  if ((det < 0 ? -det : det) <= roundingBound(3 * NESTED_COORDINATE_OPERATIONS + 7, size))
+    return null;
 
   const bx: number = b[0];
   const by: number = b[1];

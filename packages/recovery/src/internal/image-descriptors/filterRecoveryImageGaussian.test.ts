@@ -50,8 +50,15 @@ describe("filterRecoveryImageGaussian", (): void => {
 
     const impulse: Float64Array = new Float64Array(81);
     impulse[4 * 9 + 4] = 1;
-    // For r = exp(-1/2) and Z = 1 + 2(r + r⁴ + r⁹ + r¹⁶), the centre
-    // weighs 1/Z² and its right neighbour has x derivative -r/Z².
+    // The kernel is exp(-d² / 2) at whole distances up to four, divided by its
+    // sum. The filter is that kernel along both axes, so the centre has its
+    // square, and the slope at distance one is minus the weight there.
+    function weight(distance: number): number {
+      return Math.exp((-distance * distance) / 2);
+    }
+    const sum: number = [-4, -3, -2, -1, 0, 1, 2, 3, 4].reduce(
+      (total: number, distance: number): number => total + weight(distance), 0,
+    );
     const centre: Float64Array = filterRecoveryImageGaussian(
       impulse,
       9,
@@ -66,12 +73,12 @@ describe("filterRecoveryImageGaussian", (): void => {
       "x",
     );
     assert.equal(
-      nclose(centre[4 * 9 + 4], 0.1591558917418797, 1e-12),
+      nclose(centre[4 * 9 + 4], (weight(0) / sum) ** 2, 1e-12),
       true,
       "the impulse response at the centre",
     );
     assert.equal(
-      nclose(derivative[4 * 9 + 5], -0.09653292801535476, 1e-12),
+      nclose(derivative[4 * 9 + 5], (-weight(1) * weight(0)) / sum ** 2, 1e-12),
       true,
       "the derivative beside the impulse",
     );

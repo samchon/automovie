@@ -1,13 +1,16 @@
 import type * as THREE from "three";
 
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import { SPARSE_MORPH_NORMAL_INDEX } from "../scene-assembly/SPARSE_MORPH_NORMAL_INDEX";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import { SPARSE_MORPH_SENTINEL_TEXTURES } from "./SPARSE_MORPH_SENTINEL_TEXTURES";
+import { writeSparseMorphInfluences } from "./writeSparseMorphInfluences";
 
 /**
  * Copy one draw call's geometry sparse morph layout and live influences into
- * a material's uniform holders with zero heap allocations.
+ * a material's uniform holders, with no heap allocation once its influence
+ * storage has the region's size.
  *
  * When the geometry has no sparse layout or every influence is zero, the
  * uniforms reset to the immutable 1x1 sentinel textures and zero activity flags
@@ -28,16 +31,7 @@ export function syncSparseMorphUniforms(
     resetInactive(uniforms);
     return;
   }
-  const packed: Float32Array = uniforms.automovieMorphInfluences.value;
-  const count: number = Math.min(layout.targetCount, influences.length);
-  let active: boolean = false;
-  for (let i: number = 0; i < count; ++i) {
-    const w: number = influences[i] ?? 0;
-    packed[i] = w;
-    if (w !== 0) active = true;
-  }
-  for (let i: number = count; i < layout.targetCount; ++i) packed[i] = 0;
-  if (!active) {
+  if (!writeSparseMorphInfluences(uniforms, influences, layout.targetCount)) {
     resetInactive(uniforms);
     return;
   }
@@ -68,6 +62,8 @@ export function syncSparseMorphUniforms(
     uniforms.automovieMorphNormOffsetSize.value.copy(layout.normOffsetSize);
     uniforms.automovieMorphNormEntrySize.value.copy(layout.normEntrySize);
     uniforms.automovieMorphHasNorm.value = 1;
+    uniforms.automovieMorphNormByPattern.value =
+      SPARSE_MORPH_NORMAL_INDEX.byPattern(layout.targetCount) ? 1 : 0;
   } else {
     uniforms.automovieMorphNormOffsets.value =
       SPARSE_MORPH_SENTINEL_TEXTURES.offsets;

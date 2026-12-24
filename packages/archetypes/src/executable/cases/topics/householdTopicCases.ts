@@ -17,21 +17,21 @@ import { vacuumCleanerCases } from "../vacuumCleanerCases";
 import { wateringCanCases } from "../wateringCanCases";
 
 /** Kitchen, table and cleaning goods. */
-export const householdTopicCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...bagLuggageCases,
-  ...barHospitalityCases,
-  ...beverageSingleUseCases,
-  ...boxFlapsCases,
-  ...compactMirrorCases,
-  ...deskToolsCases,
-  ...fryingPanCases,
-  ...hairCareCases,
-  ...handkerchiefCases,
-  ...ironingSetCases,
-  ...kitchenUtensilCases,
-  ...makeupItemCases,
-  ...petBowlCases,
-  ...tissueBoxCases,
-  ...vacuumCleanerCases,
-  ...wateringCanCases,
-};
+export const householdTopicCases: readonly Readonly<Record<string, IArchetypeCase>>[] = [
+  bagLuggageCases,
+  barHospitalityCases,
+  beverageSingleUseCases,
+  boxFlapsCases,
+  compactMirrorCases,
+  deskToolsCases,
+  fryingPanCases,
+  hairCareCases,
+  handkerchiefCases,
+  ironingSetCases,
+  kitchenUtensilCases,
+  makeupItemCases,
+  petBowlCases,
+  tissueBoxCases,
+  vacuumCleanerCases,
+  wateringCanCases,
+];

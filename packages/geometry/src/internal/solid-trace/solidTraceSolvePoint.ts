@@ -1,15 +1,14 @@
-import type {
-  AutoMovieSolidChartVector4,
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
 
+import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { AutoMovieSolidChartVector4 } from "../../geometry/solid/AutoMovieSolidChartVector4";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /*
  * The point's jets from the two surfaces' jets at a solution.
@@ -41,8 +40,8 @@ export function solidTraceSolvePoint(
   const bv1: number = b.v[1];
   const bv2: number = b.v[2];
 
-  // Factor the 4x4 Jacobian once into call-local typed arrays, recording row
-  // swaps and multipliers so both first-rate and second-rate solves match
+  // Factor the 4x4 Jacobian once into call-local arrays, recording the row
+  // order and multipliers so both first-rate and second-rate solves match
   // `solveDenseSystem(solidTraceSolveJacobian(...), rhs)` bit for bit.
   const lu: Float64Array = new Float64Array(16);
   lu[0] = au0;
@@ -62,13 +61,8 @@ export function solidTraceSolvePoint(
   lu[14] = 0;
   lu[15] = 0;
 
-  let largest: number = 0;
-  for (let i: number = 0; i < 16; ++i) {
-    const mag: number = Math.abs(lu[i]!);
-    if (mag > largest) largest = mag;
-  }
-  const threshold: number = 1e-14 * largest;
-  const pivots: Int32Array = new Int32Array(4);
+  const order: number[] = [0, 1, 2, 3];
+  const stands: (pivot: number, taken: number) => boolean = preparePivotGate(4);
 
   for (let col: number = 0; col < 4; ++col) {
     let pivot: number = col;
@@ -80,18 +74,21 @@ export function solidTraceSolvePoint(
         pivotMag = mag;
       }
     }
-    if (pivotMag <= threshold)
+    let taken: number = 0;
+    for (let prior: number = 0; prior < col; ++prior)
+      taken += Math.abs(lu[pivot * 4 + prior]! * lu[prior * 4 + col]!);
+    if (!stands(pivotMag, taken))
       return recordSolidTraceFailure(
         observation,
         "singular-first-rate",
         x,
         face,
       );
-    pivots[col] = pivot;
     const colBase: number = col * 4;
     if (pivot !== col) {
       const pivBase: number = pivot * 4;
-      for (let e: number = col; e < 4; ++e) {
+      [order[col], order[pivot]] = [order[pivot]!, order[col]!];
+      for (let e: number = 0; e < 4; ++e) {
         const tmp: number = lu[colBase + e]!;
         lu[colBase + e] = lu[pivBase + e]!;
         lu[pivBase + e] = tmp;
@@ -107,28 +104,22 @@ export function solidTraceSolvePoint(
     }
   }
 
-  const rhs: Float64Array = new Float64Array(4);
-  rhs[0] = 0;
-  rhs[1] = 0;
-  rhs[2] = 0;
-  rhs[3] = -law.gt(a.p, t);
-  for (let col: number = 0; col < 3; ++col) {
-    const pivot: number = pivots[col]!;
-    if (pivot !== col) {
-      const tmp: number = rhs[col]!;
-      rhs[col] = rhs[pivot]!;
-      rhs[pivot] = tmp;
+  function replay(right: readonly number[]): AutoMovieSolidChartVector4 {
+    const rhs: number[] = order.map((from: number): number => right[from]!);
+    for (let col: number = 0; col < 3; ++col) {
+      const val: number = rhs[col]!;
+      for (let row: number = col + 1; row < 4; ++row)
+        rhs[row] = rhs[row]! - lu[row * 4 + col]! * val;
     }
-    const val: number = rhs[col]!;
-    for (let row: number = col + 1; row < 4; ++row)
-      rhs[row] = rhs[row]! - lu[row * 4 + col]! * val;
+    const x3: number = rhs[3]! / lu[15]!;
+    const x2: number = (rhs[2]! - lu[11]! * x3) / lu[10]!;
+    const x1: number = (rhs[1]! - lu[6]! * x2 - lu[7]! * x3) / lu[5]!;
+    const x0: number =
+      (rhs[0]! - lu[1]! * x1 - lu[2]! * x2 - lu[3]! * x3) / lu[0]!;
+    return [x0, x1, x2, x3];
   }
-  const dt: number = rhs[3]! / lu[15]!;
-  const dy: number = (rhs[2]! - lu[11]! * dt) / lu[10]!;
-  const dp: number = (rhs[1]! - lu[6]! * dy - lu[7]! * dt) / lu[5]!;
-  const ds: number =
-    (rhs[0]! - lu[1]! * dp - lu[2]! * dy - lu[3]! * dt) / lu[0]!;
-  const rate: AutoMovieSolidChartVector4 = [ds, dp, dy, dt];
+  const rate: AutoMovieSolidChartVector4 = replay([0, 0, 0, -law.gt(a.p, t)]);
+  const [ds, dp, dy, dt] = rate;
 
   const ds2: number = ds * ds;
   const twoDsDp: number = 2 * ds * dp;
@@ -152,27 +143,13 @@ export function solidTraceSolvePoint(
   const qg: number =
     gp[0] * qa0 + gp[1] * qa1 + gp[2] * qa2 + law.extra(a.p, tangent, t);
 
-  rhs[0] = -(qa0 - qb0);
-  rhs[1] = -(qa1 - qb1);
-  rhs[2] = -(qa2 - qb2);
-  rhs[3] = -qg;
-  for (let col: number = 0; col < 3; ++col) {
-    const pivot: number = pivots[col]!;
-    if (pivot !== col) {
-      const tmp: number = rhs[col]!;
-      rhs[col] = rhs[pivot]!;
-      rhs[pivot] = tmp;
-    }
-    const val: number = rhs[col]!;
-    for (let row: number = col + 1; row < 4; ++row)
-      rhs[row] = rhs[row]! - lu[row * 4 + col]! * val;
-  }
-  const r23: number = rhs[3]! / lu[15]!;
-  const r22: number = (rhs[2]! - lu[11]! * r23) / lu[10]!;
-  const r21: number = (rhs[1]! - lu[6]! * r22 - lu[7]! * r23) / lu[5]!;
-  const r20: number =
-    (rhs[0]! - lu[1]! * r21 - lu[2]! * r22 - lu[3]! * r23) / lu[0]!;
-  const rate2: AutoMovieSolidChartVector4 = [r20, r21, r22, r23];
+  const rate2: AutoMovieSolidChartVector4 = replay([
+    -(qa0 - qb0),
+    -(qa1 - qb1),
+    -(qa2 - qb2),
+    -qg,
+  ]);
+  const [r20, r21] = rate2;
 
   // The angle between the tangent planes from the normals' cross product.
   const na0: number = au1 * av2 - au2 * av1;

@@ -7,8 +7,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
 
 const location = {
@@ -16,6 +19,21 @@ const location = {
   line: 14,
   column: 18,
 } as const;
+
+/** The handle's parts, and a long narrow knife of an author's own sizes. */
+const HANDLE = ["scaleLeft", "scaleRight", "spacer"] as const;
+const OWN: AutoMovieArchetypeFoldingKnife.IParams = {
+  location,
+  blade: 0.095,
+  handle: 0.12,
+  width: 0.026,
+  thickness: 0.014,
+  bladeThickness: 0.003,
+  setback: 0.01,
+  stud: 0.016,
+  studRadius: 0.0025,
+  mass: 0.13,
+};
 
 function near(
   actual: IAutoMovieVector3,
@@ -28,9 +46,9 @@ function near(
   );
 }
 
-function knife() {
+function knife(params: AutoMovieArchetypeFoldingKnife.IParams = { location }) {
   const publication = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeFoldingKnife.create({ location })),
+    compiler.model.compile(AutoMovieArchetypeFoldingKnife.create(params)),
   );
   const built = publication.model;
   const reader = requireArchetypeFixture(
@@ -44,6 +62,7 @@ function knife() {
   const affordance = (id: AutoMovieArchetypeFoldingKnife.Affordance) =>
     built.affordances.find((contact) => contact.id === id)!;
   return {
+    publication,
     built,
     reader,
     affordance,
@@ -57,7 +76,7 @@ function knife() {
 describe("AutoMovieArchetypeFoldingKnife", (): void => {
   test("runs the handle from the butt along +Z and folds the blade wholly inside it, back from the pivot", (): void => {
     const { built, reader, blade, handle, mass, pivot } = knife();
-    const held = archetypeExtent(reader, "z", ["handle"]);
+    const held = archetypeExtent(reader, "z", HANDLE);
     const folded = archetypeExtent(reader, "z", ["blade"]);
     assert.ok(
       Math.abs(held.low) <= 1e-12 && Math.abs(held.high - handle) <= 1e-12,
@@ -71,11 +90,15 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
   });
 
   test("hinges the blade half a turn about X at the pivot, its point and stud riding it", (): void => {
-    const { affordance } = knife();
+    const { publication, affordance } = knife();
     const hinge = affordance("blade");
     assert.equal(hinge.kind, "hinge");
     assert.equal(hinge.travel, 180);
-    assert.deepEqual(hinge.parts, ["blade"]);
+    // The ground blade is published as its convex cells.
+    assert.deepEqual(
+      [...hinge.parts!].sort(),
+      [...publishedParts({ compiler, publication }, "blade"), "stud"].sort(),
+    );
     near(
       hinge.frame.translation,
       { x: 0, y: 0, z: hinge.frame.translation.z },
@@ -116,7 +139,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
   test("grips the handle's whole length from its underside at its middle", (): void => {
     const { reader, affordance, handle } = knife();
     const grip = affordance("grip");
-    const below = archetypeExtent(reader, "y", ["handle"]).low;
+    const below = archetypeExtent(reader, "y", HANDLE).low;
     near(grip.frame.translation, { x: 0, y: below, z: handle / 2 }, "the grip");
     assert.equal(grip.grip, "power");
     assert.ok(
@@ -132,5 +155,61 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
       { x: 0, y: -1, z: 0 },
       "taken from below",
     );
+  });
+
+  test("keeps the folded blade and its stud inside an open slot and grinds the edge", (): void => {
+    for (const params of [{ location }, OWN]) {
+      const { built, reader, blade, pivot } = knife(params);
+      const { width, thickness, bladeThickness, stud, studRadius } = built.dimensions;
+      const across = archetypeExtent(reader, "x", ["blade"]);
+      const left = archetypeExtent(reader, "x", ["scaleLeft"]);
+      const right = archetypeExtent(reader, "x", ["scaleRight"]);
+      assert.ok(Math.abs(across.size - bladeThickness!) <= 1e-9, "the blade's thickness");
+      assert.ok(right.high < across.low && across.high < left.low, "the slot is wider than it");
+      assert.ok(Math.abs(left.high - right.low - thickness!) <= 1e-9, "the handle's thickness");
+      assert.ok(
+        archetypeExtent(reader, "y", ["spacer"]).high < archetypeExtent(reader, "y", ["blade"]).low,
+        "the edge clears the handle's back",
+      );
+      assert.ok(Math.abs(archetypeExtent(reader, "y", HANDLE).size - width!) <= 1e-9);
+      // Straight down through the blade beside its middle, at the stud and past it.
+      const crossed = crossedFaces(AutoMovieArchetypeFoldingKnife.create(params));
+      const down = (parts: readonly string[], x: number, z: number): number =>
+        crossed(parts, { x, y: width!, z }, { x, y: -width!, z });
+      assert.equal(down(HANDLE, 0, pivot - 0.5 * blade), 2, "only the spacer below the slot");
+      const front = archetypeExtent(reader, "y", ["scaleLeft"], {}).high;
+      assert.ok(front > archetypeExtent(reader, "y", ["blade"]).high, "the spine lies in the slot");
+      // The stud goes round over the scales and before the handle's end.
+      for (const degrees of [0, 30, 60, 90, 120, 150, 180]) {
+        const turn: number = (degrees * Math.PI) / 180;
+        const pose = requireArchetypeFixture(
+          reader.read({ type: "pose", state: { blade: [degrees] } }),
+        );
+        const at = pose.affordances.find(({ id }) => id === "stud")!.frame.translation;
+        const half: number = 0.35 * width!;
+        near(
+          at,
+          {
+            x: 0,
+            y: half * Math.cos(turn) + stud! * Math.sin(turn),
+            z: pivot + half * Math.sin(turn) - stud! * Math.cos(turn),
+          },
+          `the stud at ${degrees}`,
+        );
+        const over: boolean = at.y - studRadius! >= half - 2 * studRadius! - 1e-9;
+        const before: boolean = at.z - studRadius! >= archetypeExtent(reader, "z", HANDLE).high - 1e-9;
+        assert.ok(over || before, `the stud clears the handle at ${degrees}`);
+      }
+    }
+  });
+
+  test("refuses a blade longer than its handle, too thick for it, and a stud that would strike it", (): void => {
+    for (const [change, reason] of [
+      [{ blade: 0.112 }, "The folded blade lies within the handle."],
+      [{ bladeThickness: 0.012 }, "Two scales close round the blade."],
+      [{ stud: 0.011 }, "The open blade's stud stands before the handle."],
+      [{ studRadius: 0.0035 }, "The scales hold the pivot below the stud."],
+    ] as const)
+      refusedReason(AutoMovieArchetypeFoldingKnife.create({ ...OWN, ...change }), reason);
   });
 });

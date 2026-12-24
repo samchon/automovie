@@ -1,0 +1,163 @@
+import { STATE } from "../free-flight/STATE";
+import { readPoint } from "../influence/readPoint";
+import { turnInto } from "../influence/turnInto";
+import { turnVector } from "../influence/turnVector";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseContact } from "./ILooseContact";
+import type { ILooseGrip } from "./ILooseGrip";
+import type { ILooseHit } from "./ILooseHit";
+import type { ILooseMeet } from "./ILooseMeet";
+import type { ILooseNear } from "./ILooseNear";
+import type { ILooseSpot } from "./ILooseSpot";
+import type { ILooseState } from "./ILooseState";
+import type { ILooseSystem } from "./ILooseSystem";
+import { addGrips } from "./addGrips";
+import { pushSpring } from "./pushSpring";
+import { readSpeed } from "./readSpeed";
+
+/** Number of the one point at which something that passes is held back. */
+const INSIDE: number = -2;
+
+/** Share of the tolerance that a rebound has to rise so that a touch is an impact. */
+const RISES: number = 1 / 10;
+
+/** Unit matrix. */
+const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
+/**
+ * Write what solids of rigid bodies and other solids do to each other.
+ *
+ * At each point both push by the depth over what they give. How far one has slid against the
+ * other is added up from the movements of both at that point. So a ball that rolls has slid
+ * by nothing, and a box that rests is held where it is.
+ *
+ * @param read The pairs with their points at the present places.
+ * @param states Thirteen numbers for each rigid body at the present places.
+ * @param from The state at the begin of the step.
+ * @param frames The link of each solid at the begin and at the end of the step.
+ * @param opens Whether points that did not touch at the begin push nothing yet, which finds
+ *   the state in which two bodies meet.
+ * @param held Where something that sticks came in touch in this step, by pair. It is kept
+ *   over the rounds.
+ * @reference Cundall and Strack, A discrete numerical model for granular assemblies,
+ *   Géotechnique 29, 1979: the shear force from the slip that is added up.
+ */
+export function writeMeets(
+  { props: { gravity }, solids, distance }: ILooseCase,
+  system: ILooseSystem,
+  read: readonly ILooseNear[],
+  states: Float64Array,
+  from: ILooseState,
+  frames: readonly (readonly [Float64Array, Float64Array])[],
+  length: number,
+  opens: boolean,
+  held: Map<string, readonly ILooseSpot[]>,
+): readonly ILooseHit[] {
+  const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
+  const hits: ILooseHit[] = [];
+  /** How a place moves with both sides, the first against the second. */
+  function gripsAt({ a, b }: ILooseMeet, place: readonly number[]): readonly ILooseGrip[] {
+    return [[a, 1], [b, -1]].flatMap(([solid, share]) => {
+      const { rigid } = solids[solid];
+      if (rigid < 0) return [];
+      const at: number = STATE * rigid;
+      return [{ node: system.rigids[rigid], point: -1, share, arm: [place[0] - states[at], place[1] - states[at + 1], place[2] - states[at + 2]] }];
+    });
+  }
+  /** Way of the first against the second at a place since the begin of the step. */
+  function wayAt({ a, b }: ILooseMeet, place: readonly number[]): readonly number[] {
+    const [one, other]: readonly (readonly number[])[] = [a, b].map((solid) => {
+      const [before, after] = frames[solid];
+      const [x, y, z] = turnInto(after, 0, place[0] - after[0], place[1] - after[1], place[2] - after[2]);
+      return readPoint(before, 0, { x, y, z });
+    });
+    return other.map((value, axis) => value - one[axis]);
+  }
+
+  for (const { meet, gap, contacts } of read) {
+    const { a, b, rule } = meet;
+    if (from.loosed.has(a * solids.length + b)) continue;
+    const give: number = rule.give ?? from.give;
+    const kept: readonly ILooseSpot[] = from.spots.filter((spot) => spot.a === a && spot.b === b);
+    const after: Float64Array = frames[b][1];
+
+    if (rule.kind === "passes") {
+      if (gap >= 0 || rule.resists === 0) continue;
+      const at: number = STATE * solids[a].rigid;
+      const centre: readonly [number, number, number] = [states[at], states[at + 1], states[at + 2]];
+      const slid: readonly number[] = turnBy(after, kept[0]?.slip ?? [0, 0, 0]);
+      const way: readonly number[] = wayAt(meet, centre);
+      const spring = pushSpring([slid[0] + way[0], slid[1] + way[1], slid[2] + way[2]], give, rule.resists);
+      addGrips(system, gripsAt(meet, centre), spring.force, spring.stiffness);
+      const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);
+      hits.push({
+        meet, depth: -gap, force: spring.force, place: centre, normal: [0, 0, 0], strikes: false,
+        spot: { a, b, id: INSIDE, kind: "passes", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0] },
+      });
+      continue;
+    }
+
+    if (rule.kind === "sticks") {
+      const key: string = `${a}/${b}`;
+      const own: Float64Array = frames[a][1];
+      const spots: readonly ILooseSpot[] = kept.length > 0 ? kept : held.get(key) ?? contacts.filter(({ depth }) => depth > 0).map(({ id, place: [x, y, z] }): ILooseSpot => ({
+        a, b, id, kind: "sticks",
+        slip: turnInto(after, 0, x - after[0], y - after[1], z - after[2]), foot: turnInto(own, 0, x - own[0], y - own[1], z - own[2]),
+      }));
+      if (spots.length === 0) continue;
+      held.set(key, spots);
+      for (const spot of spots) {
+        const [one, other]: readonly (readonly [number, number, number])[] = [pointOf(own, spot.foot), pointOf(after, spot.slip)];
+        const spring = pushSpring([one[0] - other[0], one[1] - other[1], one[2] - other[2]], give, Infinity);
+        addGrips(system, gripsAt(meet, one), spring.force, spring.stiffness);
+        hits.push({ meet, depth: -gap, force: spring.force, place: one, normal: [0, 0, 0], strikes: false, spot });
+      }
+      continue;
+    }
+
+    for (const contact of contacts) {
+      if (contact.depth <= 0) continue;
+      const hit: ILooseHit | null = push(meet, contact, give, kept.find(({ id }) => id === contact.id));
+      if (hit) hits.push(hit);
+    }
+  }
+  return hits;
+
+  function push(meet: ILooseMeet, { id, place, normal, depth }: ILooseContact, give: number, old: ILooseSpot | undefined): ILooseHit | null {
+    const { a, b, rule } = meet;
+    const after: Float64Array = frames[b][1];
+    const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][0], place));
+    const closes: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (u[axis] - v[axis]), 0) + weight * length;
+    const strikes: boolean = !old && closes > 0 && closes * closes > 2 * weight * RISES * distance;
+    if (opens && strikes)
+      return { meet, depth, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot: [0, 0, 0] } };
+
+    const press: number = depth / give;
+    const friction: number = rule.friction ?? 0;
+    const slid: readonly number[] = turnBy(after, old?.slip ?? [0, 0, 0]);
+    const way: readonly number[] = wayAt(meet, place).map((one, axis) => one + slid[axis]);
+    const rise: number = way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];
+    const spring = pushSpring([way[0] - rise * normal[0], way[1] - rise * normal[1], way[2] - rise * normal[2]], give, friction * press);
+    const force: [number, number, number] = [0, 0, 0];
+    const stiffness: number[] = EVEN.map(() => 0);
+    for (let row: number = 0; row < 3; ++row) {
+      force[row] = spring.force[row] - press * normal[row];
+      const own: number = spring.stiffness[3 * row] * normal[0] + spring.stiffness[3 * row + 1] * normal[1] + spring.stiffness[3 * row + 2] * normal[2];
+      for (let column: number = 0; column < 3; ++column)
+        // The part along the normal is that of the push itself.
+        stiffness[3 * row + column] = spring.stiffness[3 * row + column] - own * normal[column]
+          + ((normal[row] + (spring.slips ? friction * spring.along[row] : 0)) * normal[column]) / give;
+    }
+    addGrips(system, gripsAt(meet, place), force, stiffness);
+    const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);
+    return { meet, depth, force, place, normal, strikes, spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0] } };
+  }
+}
+
+function turnBy(frame: Float64Array, [x, y, z]: readonly [number, number, number]): readonly number[] {
+  return turnVector(frame, { x, y, z }, 1);
+}
+
+function pointOf(frame: Float64Array, [x, y, z]: readonly [number, number, number]): readonly [number, number, number] {
+  return readPoint(frame, 0, { x, y, z });
+}

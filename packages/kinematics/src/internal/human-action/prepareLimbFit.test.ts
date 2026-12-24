@@ -60,10 +60,10 @@ test("a held tool unwinds through neutral controls with one FK per random seek",
     { bone: "rightUpperArm", flexion: 0, abduction: 0, twist },
   ] });
   let calls = 0;
-  const path = prepareArmPath("right", (pose) => {
+  const path = prepareArmPath("right", { resolve: (pose) => {
     ++calls;
     return resolve(pose);
-  }, 0, 1, key(-40), key(-72), undefined, true);
+  } }, 0, 1, key(-40), key(-72), undefined, true);
   assert.equal(calls, 0);
   const midpoint = AutoMovieHumanoidRestFrame.rightUpperArm?.twist?.neutral ?? 0;
   for (const [t, expected] of [[1, -72], [0.5, 0.75 * midpoint - 14], [0, -40], [1, -72]] as const)
@@ -116,7 +116,7 @@ test("a use fitted at closure retains its tangent and removes the second pickup 
   assert.deepEqual(result.value.handle, attachment);
   const before = resolutions;
   const goals = prepareGripGoals([{ performer: "a", action: "take", side: "right", start: 0, end: 1,
-    pickup: { opening: subject, closure: subject },
+    pickup: { opening: subject, closure: subject, fitted: result.value.pose },
     at() { return assert.fail("the admitted closure must not be fitted again"); },
   }], new Map([["a", { ...actor, human: true }]]));
   assert.ok(goals.success && goals.value[0]!.pickup);
@@ -647,7 +647,7 @@ test("prepareArmPath midpoint guidance hits both endpoints and the Cartesian mid
       { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
     ],
   };
-  const path = prepareArmPath("right", body.resolve!, 0, 0.2, startPose, endPose,
+  const path = prepareArmPath("right", body, 0, 0.2, startPose, endPose,
     undefined, false, false, false, undefined, undefined, midPose);
   const at0 = path(0, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;
   const atMid = path(0.1, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;

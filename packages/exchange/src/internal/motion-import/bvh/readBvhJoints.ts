@@ -5,14 +5,19 @@ import type { IBvhInput } from "./IBvhInput";
 import type { IBvhJoint } from "./IBvhJoint";
 
 /**
- * Read one rooted skeleton in the depth-first order used by each motion row.
+ * Read every figure up to `MOTION`, in the depth-first order of each motion row.
  *
- * Channels may come in any order and repeat. An `End Site` closes only itself,
- * so joints and further sites may follow it.
+ * A file may hold any number of figures, and a joint any number of channels in any
+ * order, repeated ones included. An `End Site` closes only itself, so joints and
+ * further sites may follow it.
  *
  * Ported from `BVHParseJoints`, `BVHParseJointOffset` and
  * `BVHParseJointChannels` in orangeduck's BVHView, `bvhview.c` at cd7ba3330d.
  * MIT License, Copyright (c) 2021 Daniel Holden.
+ *
+ * @reference The description of the format by the University of Wisconsin,
+ *   https://research.cs.wisc.edu/graphics/Courses/cs-838-1999/Jeff/BVH.html, for
+ *   several figures and free channel counts.
  */
 export function readBvhJoints(
   input: IBvhInput,
@@ -32,12 +37,13 @@ export function readBvhJoints(
     const declared: IAutoMovieVector3 = offset();
     input.expect("CHANNELS");
     const count: number = input.number();
-    if (!(Number.isInteger(count) && count >= 0 && count <= 6))
+    // Each channel takes at least a letter and a space.
+    if (!Number.isInteger(count) || count < 0 || count * 2 > input.remaining())
       throw new Error(`Invalid BVH channel count for ${name}.`);
     const channels: IBvhChannel[] = [];
     for (let i: number = 0; i < count; ++i) {
       const channel: string = input.next();
-      const match: RegExpExecArray | null = /^([xyz])(position|rotation)$/u.exec(
+      const match: RegExpExecArray | null = /^([xyz])(position|rotation|scale)$/u.exec(
         channel.toLowerCase(),
       );
       if (match === null)
@@ -69,8 +75,15 @@ export function readBvhJoints(
   input.expect("HIERARCHY");
   input.expect("ROOT");
   joint();
-  while (stack.length > 0) {
+  for (;;) {
     const word: string = input.next();
+    if (stack.length === 0) {
+      if (word.toLowerCase() === "motion") return joints;
+      if (word.toLowerCase() !== "root")
+        throw new Error(`BVH expected ROOT or MOTION instead of ${word}.`);
+      joint();
+      continue;
+    }
     if (word === "}") stack.pop();
     else if (word.toLowerCase() === "joint") joint();
     else if (word.toLowerCase() === "end") {
@@ -79,5 +92,4 @@ export function readBvhJoints(
       input.expect("}");
     } else throw new Error(`Unexpected BVH hierarchy token ${word}.`);
   }
-  return joints;
 }

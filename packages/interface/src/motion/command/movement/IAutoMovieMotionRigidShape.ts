@@ -6,7 +6,13 @@ import type { IAutoMovieMotionRigidShapeRound } from "./IAutoMovieMotionRigidSha
 import type { IAutoMovieMotionRigidShapeShaft } from "./IAutoMovieMotionRigidShapeShaft";
 import type { IAutoMovieMotionRigidShapeUpright } from "./IAutoMovieMotionRigidShapeUpright";
 
-/** A loose body's contact shape and mass. */
+/**
+ * A loose body's contact shape and mass.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export type IAutoMovieMotionRigidShape =
   | IAutoMovieMotionRigidShapeDisc
   | IAutoMovieMotionRigidShapeEntity

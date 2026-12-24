@@ -7,7 +7,6 @@ const HORSE_BASE = {
   girth: 2.04,
   mass: 640,
   saddleBehind: 0.45,
-  tempo: 0,
 } as const;
 
 const HORSE_SADDLE = {
@@ -76,10 +75,3 @@ export const GALLERY_ANIMALS = {
     } as unknown as IPlaygroundComposition.IObjectParameters;
   },
 } as const;
-
-/** Reference heights in metres and hind-foot phase lags in cycles. */
-export const GALLERY_GAITS = {
-  equine: { type: "equine", reference: 1.6 },
-  dog: { type: "walk", rows: "dog", reference: 0.55, lag: 0.15 },
-  ox: { type: "walk", rows: "ox", reference: 1.2, lag: 0.22450064886615764 },
-} as const satisfies Record<string, IPlaygroundComposition.Gait>;

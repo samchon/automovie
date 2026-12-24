@@ -52,6 +52,7 @@ export function prepareBearingCompress(
     const times = new Map(row.instants.map((instant) => [instant.name, instant.filmSecond]));
     for (const part of parts) {
       if (part.type !== "bearingCompress") continue;
+      context.visit?.(row);
       const { depth, by, site } = part.props;
       if (depth <= 0)
         return motionFailure("motion.bearingCompress", "parameter", depth,

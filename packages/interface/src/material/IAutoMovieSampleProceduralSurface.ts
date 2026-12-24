@@ -51,7 +51,7 @@ export namespace IAutoMovieSampleProceduralSurface {
     height: number;
 
     /**
-     * The kind's pattern value within [0, 1].
+     * The pattern's value within [0, 1].
      *
      * @minimum 0
      * @maximum 1

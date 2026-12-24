@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import { constructionBoundaryFrames } from "./constructionBoundaryFrames";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 describe("constructionBoundaryFrames", () => {
   const frame: IAutoMovieLoftSectionFrame = { origin: [0, 10, 0], u: [1, 0, 0], v: [0, 0, 1] };

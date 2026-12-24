@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ISurfaceVertexAdapter } from "./ISurfaceVertexAdapter";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -27,16 +28,28 @@ export function createSurfaceVertexAdapter(
     prepareDisplacement: (): ReturnType<
       ISurfaceVertexAdapter["prepareDisplacement"]
     > => {
-      const morph: number =
+      const weights: readonly number[] =
         mesh.geometry.morphTargetsRelative ||
         readSparseMorphLayout(mesh.geometry) !== undefined
-          ? 1
-          : 1 -
-            (mesh.morphTargetInfluences ?? []).reduce(
-              (sum: number, weight: number): number => sum + weight,
-              0,
-            );
-      const zeroSourceInfluence: boolean = Math.abs(morph) < 1e-12;
+          ? []
+          : (mesh.morphTargetInfluences ?? []);
+      const morph: number = weights.reduce(
+        (rest: number, weight: number): number => rest - weight,
+        1,
+      );
+      // Weights are drawn in 32 bits. Storing each and adding them up is wrong
+      // by at most `(n + 1) u` times the sum of their sizes, so a rest within
+      // that may be zero.
+      const zeroSourceInfluence: boolean =
+        Math.abs(morph) <=
+        (weights.length === 0
+          ? 0
+          : (weights.length + 1) *
+            2 ** -24 *
+            weights.reduce(
+              (sum: number, weight: number): number => sum + Math.abs(weight),
+              1,
+            ));
       return (index: number, value: IAutoMovieVector3): IAutoMovieVector3 => {
         point.set(value.x, value.y, value.z);
         if (skinned !== null) {
@@ -47,7 +60,7 @@ export function createSurfaceVertexAdapter(
           skinned.applyBoneTransform(index, y.set(0, 1, 0)).sub(origin);
           skinned.applyBoneTransform(index, z.set(0, 0, 1)).sub(origin);
           inverse.set(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
-          if (Math.abs(inverse.determinant()) < 1e-12)
+          if (isSingularTransform(inverse))
             throw new Error("Cannot compress a singular surface skin");
           point.applyMatrix3(inverse.invert());
         }

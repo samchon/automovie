@@ -13,6 +13,10 @@ import type { IAutoMovieSkeletonTopology } from "./IAutoMovieSkeletonTopology";
  * rejects an empty bone list, invalid softening rate and an unresolved
  * effector; skeleton admission and the caller supply coherent frames, finite
  * targets and a unit local normal.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMovieFitDigitToTarget {
   /** What a digit fit reads. */

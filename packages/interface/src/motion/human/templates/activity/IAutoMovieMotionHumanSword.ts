@@ -44,6 +44,9 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanS
  * First pass: a body does not stop the blade; binds, winds and redirection are
  * not planned; every pose constant is provisional, from the treatises'
  * figures.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSword {
   /** What every blade action takes. */

@@ -1,6 +1,6 @@
 /**
  * Ordered elevation rings and evenly spaced positive-integer azimuth count for
- * a deterministic inspection plan. Finite positive distance factor defaults to
+ * a deterministic inspection plan. A finite positive margin defaults to
  * 1.25; rounded labels must remain unique.
  */
 export interface IAutoMovieRenderViewerTurntableOptions {
@@ -16,7 +16,7 @@ export interface IAutoMovieRenderViewerTurntableOptions {
   elevationsDeg: readonly number[];
 
   /**
-   * Distance multiplier every generated viewpoint carries. Defaults to `1.25`,
+   * Margin every generated viewpoint carries. Defaults to `1.25`,
    * which leaves a margin around the subject rather than cropping it to the
    * viewport edge.
    */

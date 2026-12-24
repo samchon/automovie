@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompiledModel, IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { facing } from "../rigid-transforms/transform/facing";
 import { of } from "../rigid-transforms/transform/of";
 import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
 import { equals } from "../vectors/vector3";
@@ -27,9 +28,15 @@ export function drawLine(
     Math.abs(center.z) === Infinity
   )
     throw new RangeError(`Line ${line.id} has no representable midpoint`);
+  const { section } = line;
+  if (section) return {
+    ...part,
+    geometry: { type: "primitive", shape: { type: "box", width: section.width, height, depth: section.thickness } },
+    transform: facing(center, resolved.direction, resolved.across!),
+  };
   return {
     ...part,
-    geometry: { type: "primitive", shape: { type: "cylinder", radius: line.radius, height } },
+    geometry: { type: "primitive", shape: { type: "cylinder", radius: line.radius!, height } },
     transform: of(center, turn(resolved.direction)),
   };
 }

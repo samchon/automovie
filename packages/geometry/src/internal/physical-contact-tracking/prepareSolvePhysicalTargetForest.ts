@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { solvePhysicalTargetStep } from "../physical-joint-targets/solvePhysicalTargetStep";
-import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 
 import type { IPhysicalTargetForestInput } from "./IPhysicalTargetForestInput";
@@ -57,13 +56,6 @@ export function prepareSolvePhysicalTargetForest(
   for (const [at, joint] of joints.entries())
     for (const axis of joint.axes)
       if (axis.maximum > axis.minimum) coordinates.push({ at, joint, axis });
-  if (coordinates.length > PHYSICAL_TARGET_LIMITS.coordinates)
-    return () => refusePhysicalSimulation({
-      kind: "budget", path: "$input.bones", value: coordinates.length,
-      expected: `at most ${PHYSICAL_TARGET_LIMITS.coordinates} free coordinates`,
-      reason: "The selected articulation exceeds the coordinate budget.",
-      fix: "Reduce the number of adjustable segments or lock more joint coordinates.",
-    });
   // The bones each joint carries and its coordinates' places, in the joints'
   // order.
   const descendants: string[][] = [];
@@ -99,8 +91,8 @@ export function prepareSolvePhysicalTargetForest(
   return (
     input: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
   ): IAutoMovieResult<IPhysicalTargetForestResult, IAutoMoviePhysicalSimulationError, IPhysicalTargetForestResult | null> => {
-    if (!Number.isInteger(input.iterations) || input.iterations < 1 || input.iterations > 64)
-      return invalid("settings", "iterations", input.iterations, "1–64 bounded updates");
+    if (!Number.isInteger(input.iterations) || input.iterations < 1)
+      return invalid("settings", "iterations", input.iterations, "a positive whole number of updates");
     if (input.tolerance <= 0)
       return invalid("settings", "tolerance", input.tolerance, "a positive residual tolerance");
     const absent = required.find(
@@ -126,9 +118,8 @@ export function prepareSolvePhysicalTargetForest(
       values,
     );
     let errors: number[] = input.measure(targets);
-    if (errors.length === 0 || errors.length > PHYSICAL_TARGET_LIMITS.rows)
-      return invalid("budget", "measure", errors.length,
-        `1–${PHYSICAL_TARGET_LIMITS.rows} residual rows`);
+    if (errors.length === 0)
+      return invalid("target", "measure", errors.length, "one or more residual rows");
     let norm = Math.hypot(...errors);
     // Own residual norm can overflow binary64 on extreme residuals.
     if (norm === Infinity)

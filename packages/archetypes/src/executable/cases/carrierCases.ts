@@ -10,6 +10,69 @@ import { AutoMovieArchetypeServingTray } from "../../models/props/household/Auto
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
+
+/** A large wash bag of an author's own sizes. */
+function ownPouch(change: Partial<AutoMovieArchetypeZipperPouch.ISize>) {
+  return AutoMovieArchetypeZipperPouch.create({
+    location: { file: "src/executable/cases/carrierCases.ts", line: 19, column: 10 },
+    fixed: {
+      width: 0.3,
+      depth: 0.12,
+      height: 0.2,
+      skin: 0.003,
+      seam: 0.03,
+      tab: 0.012,
+      tabRise: 0.012,
+      travel: 0.262,
+      opening: 70,
+      mass: 0.14,
+      ...change,
+    },
+  });
+}
+
+/** A large steel tray of an author's own sizes. */
+const ownTray = (
+  change: Partial<
+    Record<AutoMovieArchetypeServingTray.Dimension, number>
+  > = {},
+) =>
+  AutoMovieArchetypeServingTray.create({
+    location: { file: "src/executable/cases/carrierCases.ts", line: 43, column: 3 },
+    model: "specimen",
+    material: "steel",
+    width: 0.5,
+    depth: 0.4,
+    height: 0.05,
+    wall: 0.006,
+    mass: 1,
+    ...change,
+  });
+
+/** A tall basket of an author's own sizes. */
+const ownBasket = (
+  change: Partial<
+    Record<AutoMovieArchetypeCarryBasket.Dimension, number>
+  > = {},
+) =>
+  AutoMovieArchetypeCarryBasket.create({
+    location: { file: "src/executable/cases/carrierCases.ts", line: 61, column: 3 },
+    model: "specimen",
+    width: 0.3,
+    depth: 0.35,
+    height: 0.22,
+    wall: 0.01,
+    grip: 0.03,
+    clearance: 0.15,
+    fold: 75,
+    mass: 0.9,
+    ...change,
+  });
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -57,7 +120,7 @@ function reaches(
  */
 function tabAt(side: -1 | 1): IArchetypePromise {
   return {
-    name: `the zipper's tab is half its travel ${side < 0 ? "behind" : "ahead of"} the pouch's middle; the travel is a construction estimate no source states`,
+    name: `the zipper's tab is half its travel ${side < 0 ? "behind" : "ahead of"} the pouch's middle; the travel is authored`,
     read: {
       type: "distance",
       from: { at: {} },
@@ -131,6 +194,60 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
     ],
+  },
+  "carrier-serving-tray-of-an-own-size": {
+    create: () => ownTray(),
+    promises: [
+      RESTING,
+      MASS_PROMISE,
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+      ...placedAt("rest", { x: 0, y: 0.006, z: 0 }),
+      ...placedAt("leftHandle", { x: 0.25 - 0.003, z: 0 }),
+      ...placedAt("palm", { x: 0, y: 0, z: 0 }),
+    ],
+  },
+  "carrier-basket-of-an-own-size": {
+    create: () => ownBasket(),
+    promises: [
+      RESTING,
+      MASS_PROMISE,
+      spans("x", "width"),
+      ...placedAt("handle", { x: 0, y: 0.22 + 0.15, z: 0 }),
+      ...placedAt("inside", { x: 0, y: 0.01, z: 0 }),
+      {
+        name: "a hand closes on the bar between its posts",
+        read: { type: "size", site: "handle", of: "length" },
+        equals: 0.35,
+      },
+    ],
+  },
+  "carrier-basket-with-its-bar-down": {
+    create: () => ownBasket(),
+    state: travelEndState("fold"),
+    promises: [
+      travelPromise("fold"),
+      ...placedAt("handle", {
+        x: -0.15 * Math.sin((75 * Math.PI) / 180),
+        y: 0.22 + 0.15 * Math.cos((75 * Math.PI) / 180),
+        z: 0,
+      }),
+      ...placedAt("inside", { x: 0, y: 0.01, z: 0 }),
+    ],
+  },
+  ...refusalCases(ownBasket, {
+    // The folded bar would lie in the side wall.
+    "carrier-basket-folded-into-its-rim": [{ fold: 88 }, "handle"],
+    "carrier-basket-bar-in-the-rim": [{ clearance: 0.01 }, "handle"],
+    "carrier-basket-folded-past-level": [
+      { fold: 100 },
+      "Value outside The bar folds down toward the rim.",
+    ],
+  }),
+  "carrier-serving-tray-all-wall": {
+    create: () => ownTray({ wall: 0.05 }),
+    refused: true,
   },
   "carrier-cargo-pod": {
     create: () =>
@@ -210,7 +327,12 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
         depth: 0.3,
         mass: 1,
       }),
-    promises: [RESTING, spans("x", "width"), spans("y", "height")],
+    promises: [
+      RESTING,
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+    ],
   },
   "carrier-zipper-pouch-shut": {
     create: () =>
@@ -235,6 +357,39 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { zipper: 0.18 },
     promises: [tabAt(1)],
   },
+  "carrier-wash-bag": {
+    create: () => ownPouch({}),
+    promises: [
+      RESTING,
+      spans("x", "width"),
+      tabAt(-1),
+      {
+        name: "the mouth stands the bag's height above its base",
+        read: { type: "distance", from: { at: {} }, to: { site: "zipper" }, along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "carrier-wash-bag-open": {
+    create: () => ownPouch({}),
+    state: travelEndState("zipper"),
+    promises: [travelPromise("zipper"), tabAt(1)],
+  },
+  ...refusalCases(ownPouch, {
+    "carrier-wash-bag-with-its-stops-past-its-ends": [
+      { travel: 0.285 },
+      "The end stops stand on the pouch.",
+    ],
+    "carrier-wash-bag-with-a-slider-short-of-its-last-lip": [
+      { travel: 0.2 },
+      "The slider passes the last lip.",
+    ],
+    "carrier-wash-bag-sewn-shut": [
+      { seam: 0.15 },
+      "The mouth lies between the two sewn ends.",
+    ],
+  }),
   "carrier-squeeze-tube": {
     create: () => AutoMovieArchetypeSqueezeTube.create({ location: { file: "src/executable/cases/carrierCases.ts", line: 168, column: 19 }, ...CARE_INPUTS.tube }, 1),
     promises: [

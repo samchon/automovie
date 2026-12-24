@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   IAutoMovieBodyMeasure,
   IAutoMovieError,
   IAutoMovieFluidSpraySample,
@@ -38,6 +39,9 @@ export interface ITake {
 
   /** The figures, in the composition's order. */
   figures: ITake.IFigure[];
+
+  /** What every figure's face shows on the same frame grid, in the figures' order. */
+  faces?: readonly ITake.IFace[];
 
   /** The subject ids of the props, in the track's order after the figures. */
   props: string[];
@@ -79,16 +83,25 @@ export namespace ITake {
   export interface ICloth {
     subject: string;
     topology: IMeshTopology & Pick<IAutoMovieMesh, "physicalVertices">;
-    finish?: IAutoMovieRenderSoftPropFrame["finish"];
+    material?: IAutoMovieRenderSoftPropFrame["material"];
     status: IAutoMovieRenderSoftPropFrame["status"];
     frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & IFramedMesh)[];
   }
 
-  /** One soft object replacing a rigid model part, and its separate staff if any. */
+  /** One soft object drawn in place of rigid model parts. */
   export interface ITextile extends ICloth {
-    part: "panel" | "line";
-    staff?: string;
-    cordRadius?: number;
+    /** Every rigid part this surface is drawn in place of. */
+    replaces: readonly IReplacedPart[];
+    shape?: IAutoMovieRenderSoftPropFrame["shape"];
+  }
+
+  /** One part of a placed model that a simulated surface stands for. */
+  export interface IReplacedPart {
+    /** The model's subject. */
+    subject: string;
+
+    /** The part's id. */
+    part: string;
   }
 
   /** The visible pieces from a planned breakaway or its available preview. */
@@ -117,7 +130,7 @@ export namespace ITake {
 
   /** One figure of a take. */
   export interface IFigure {
-    /** Ground plants retained for articulated playback across stored frames. */
+    /** Parts at rest on a support, held in place by articulated playback between stored frames. */
     plants?: SceneTrack.IFigure["plants"];
     /** The performer's subject id. */
     subject: string;
@@ -135,6 +148,23 @@ export namespace ITake {
      */
     measure?: IAutoMovieBodyMeasure;
   }
+
+  /** One figure's face through the film. */
+  export interface IFace {
+    /** The performer's subject id. */
+    subject: string;
+
+    /** The face at each recorded frame. */
+    frames: readonly IFaceFrame[];
+  }
+
+  /**
+   * The channels that leave rest at one frame, with every preset and viseme
+   * resolved. A value is the weight in units of `TakeFace.SCALE`.
+   */
+  export type IFaceFrame = Readonly<
+    Partial<Record<AutoMovieFacialControlChannel, number>>
+  >;
 
   interface IFramedMesh {
     mesh: IMeshSample;

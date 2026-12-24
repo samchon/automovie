@@ -29,8 +29,9 @@ export interface ISupportRegion {
 
   /**
    * Level unit directions in which the region has no end, because contacts that
-   * squeeze against each other or grips without a strength give any moment.
-   * Empty for a bounded region.
+   * squeeze against each other or grips without a strength give any moment. The
+   * region is open between them too, so only the rims are listed. Empty for a
+   * bounded region.
    */
   readonly open: readonly IAutoMovieVector3[];
 

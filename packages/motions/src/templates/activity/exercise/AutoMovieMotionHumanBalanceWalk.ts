@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 
 /** Actions along a beam or a staged line. */
 export namespace AutoMovieMotionHumanBalanceWalk {
@@ -152,10 +153,7 @@ export namespace AutoMovieMotionHumanBalanceWalk {
         operands: {
           feet,
           ...(pole === undefined ? {} : {
-            pole: {
-              type: "custodyCarry" as const,
-              props: { prop: pole, sides: ["left", "right"] as const, start: "start", end: "end" },
-            },
+            pole: AutoMovieMotionHumanCustody.prepareCarry({ prop: pole, sides: ["left", "right"] as const, start: "start", end: "end" }),
           }),
         },
       },

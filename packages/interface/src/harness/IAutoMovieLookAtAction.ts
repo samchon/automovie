@@ -13,6 +13,10 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * once at `start` and is held, unless the target is a bone or the host supplies
  * the actor's moving frame, in which case it is resampled through the span. An
  * `"auto"` gaze lasts 1 s, and with no `region` it drives the head region.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieLookAtAction extends IAutoMovieActionBase {
   /** Selects gaze tracking as the action family. */

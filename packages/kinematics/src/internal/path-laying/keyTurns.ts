@@ -1,0 +1,111 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieQuaternion,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingAttitudeKeyed,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { IWayPart } from "./IWayPart";
+import type { IWayPoint } from "./IWayPoint";
+import { joinPoints } from "./joinPoints";
+import { refuseWay } from "./refuseWay";
+import { turnBetween } from "./turnBetween";
+
+const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
+
+/** Where the moments of a way lie on its parameter. */
+interface IMoments {
+  /** The declared points. */
+  readonly points: readonly { readonly at?: IAutoMovieInstantReference }[];
+
+  /** The parameter of each of them. */
+  readonly passes: readonly number[];
+
+  /** The second of each key after the begin, or `null` when none is given. */
+  readonly keys: Float64Array | null;
+
+  /** Seconds of the whole way when its parameter is the share of the time, or `null`. */
+  readonly duration: number | null;
+}
+
+/**
+ * Join keyed attitudes over the parameter of a way by a spline of their four numbers.
+ *
+ * A key lies at its own second where the parameter is the share of the time, and else at the
+ * point that names the same moment. A stated turning speed is met: the rate of the
+ * quaternion is half of its product with it. Between two keys that state both, the way is
+ * the cubic of these numbers.
+ *
+ * @param start The attitude at the begin, for a first key that lies later.
+ */
+export function keyTurns(
+  { keys }: IAutoMovieStagingAttitudeKeyed,
+  start: IAutoMovieQuaternion,
+  { points, passes, keys: seconds, duration }: IMoments,
+): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
+  const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [x, y, z, w];
+  const name = (at: IAutoMovieInstantReference | undefined): string | undefined =>
+    at && JSON.stringify(Object.entries(at).filter(([, value]) => value !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const moments: readonly (string | undefined)[] = points.map((point) => name(point.at));
+  const way: IWayPoint[] = [];
+  for (const [index, key] of keys.entries()) {
+    const point: number = moments.indexOf(name(key.at));
+    const at: number | undefined = seconds && duration !== null ? seconds[index]! / duration : passes[point];
+    if (at === undefined)
+      return refuseWay(PRODUCER, {
+        kind: "missing",
+        value: index,
+        expected: duration === null ? "Keys at the moments of the places" : "The second of each key",
+        reason: `Key ${index} of the attitude lies at a moment of no point, and nothing says where the way is then.`,
+        fix: "Add a point at this moment, or move the key to one.",
+      }, ["attitude", "keys", index]);
+    if (key.rate && duration === null)
+      return refuseWay(PRODUCER, {
+        kind: "missing",
+        value: index,
+        expected: "A way whose seconds are known",
+        reason: `Key ${index} of the attitude has a turning speed, and this way is laid by its length before it has any seconds.`,
+        fix: "Leave the turning speed out, or state a course through points with moments.",
+      }, ["attitude", "keys", index, "rate"]);
+    if (index === 0 && at > 0) way.push({ at: 0, value: list(start), slope: null, bend: null, corner: false, round: 0 });
+    const before: IWayPoint | undefined = way.at(-1);
+    const outside: boolean = at < 0 || at > 1;
+    if (outside || (before && at <= before.at))
+      return refuseWay(PRODUCER, {
+        kind: "conflict",
+        value: duration === null ? at : at * duration,
+        expected: "Keys on the way in the order of their moments",
+        reason: `Key ${index} of the attitude ${outside ? "lies outside the seconds of the way" : "does not follow the one before it"}.`,
+        fix: "Order the keys by their moments, from the first to the last of the way.",
+      }, ["attitude", "keys", index]);
+    const side: number = before && before.value.reduce((sum, value, c) => sum + value * list(key.rotation)[c]!, 0) < 0 ? -1 : 1;
+    const rate: readonly number[] | null = key.rate
+      ? list(AutoMovieGeometryQuaternion.multiply(
+        { ...AutoMovieGeometryVector3.scale(key.rate, AutoMovieGeometryMath.radians(duration!) / 2), w: 0 },
+        key.rotation,
+      )).map((value) => side * value)
+      : null;
+    const value: readonly number[] = list(key.rotation).map((one) => side * one);
+    if (before && !rate && !before.slope && turnBetween(before.value, value) >= 180 - 1e-6)
+      return refuseWay(PRODUCER, {
+        kind: "conflict",
+        value: 180,
+        expected: "Two attitudes less than half a turn apart",
+        reason: `Key ${index} of the attitude is half a turn away from the one before it, so neither way round is shorter.`,
+        fix: "State one more key between them, or the turning speeds.",
+      }, ["attitude", "keys", index]);
+    way.push({ at, value, slope: rate, bend: null, corner: false, round: 0 });
+  }
+  const last: IWayPoint = way.at(-1)!;
+  if (last.at < 1) way.push({ ...last, at: 1, slope: null });
+  const same = (a: readonly number[], b: readonly number[]): boolean => a.every((value, c) => Math.abs(value - b[c]!) <= 1e-12);
+  const joined: IWayPart = way.length === 1
+    ? { times: [0, 1], coefficients: last.value.flatMap((value) => [value, 0, 0, 0]) }
+    : joinPoints(way, true, same);
+  return {
+    success: true,
+    value: { kind: "attitude", width: 4, times: Float64Array.from(joined.times), coefficients: Float64Array.from(joined.coefficients) },
+  };
+}

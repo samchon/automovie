@@ -4,6 +4,7 @@ import * as path from "node:path";
 
 import { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { runCaptureCommand } from "../../capture/runCaptureCommand";
+import { readProductionLayout } from "../layout/readProductionLayout";
 import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
 import { readCheckOptions } from "./readCheckOptions";
 
@@ -17,7 +18,10 @@ import { readCheckOptions } from "./readCheckOptions";
  * @returns The requested stage's exit status, or zero for an ordinary read.
  */
 export async function check(props: ICheckProps): Promise<number> {
-  const options: IReadCheckOptionsResult = readCheckOptions(props.args);
+  const options: IReadCheckOptionsResult = readCheckOptions(
+    props.args,
+    readProductionLayout(props.root).checks,
+  );
   // A new production defines checks only when it has authored criteria.
   const {
     loadChecks: loadProductionCheckModule,
@@ -29,13 +33,18 @@ export async function check(props: ICheckProps): Promise<number> {
       throwIfNoEntry: false,
     }) !== undefined
       ? await loadProductionCheckModule(props.root, options.module)
-      : { targets: [], sources: (): ReadonlyMap<string, string> => new Map() };
+      : {
+          targets: [],
+          sources: (): ReadonlyMap<string, string> => new Map(),
+          kinds: [],
+        };
   const report: IAutoMovieProductionCheck.IReport = await runProductionCheck({
     root: props.root,
     env: props.env,
     capture: (input): Promise<number> =>
       runCaptureCommand({ ...input, write: (): void => {} }),
     targets: module.targets,
+    kinds: module.kinds,
     options,
     measurementSources: module.sources,
   });

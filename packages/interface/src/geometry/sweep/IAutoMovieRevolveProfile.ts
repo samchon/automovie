@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../primitive/IAutoMovieVector2";
 
 /** Author a surface of revolution around local Y. */
 export namespace IAutoMovieRevolveProfile {
@@ -26,7 +26,7 @@ export namespace IAutoMovieRevolveProfile {
      *
      * @minItems 2
      */
-    profile: readonly IAutoMovieProfilePoint[];
+    profile: readonly IAutoMovieVector2[];
 
     /**
      * Safe integer of at least three angular intervals over 2 pi; checked

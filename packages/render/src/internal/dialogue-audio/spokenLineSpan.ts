@@ -15,7 +15,12 @@ export function spokenLineSpan(
     text: line.text,
     language: line.language,
     ...(line.speaker === undefined ? {} : { speaker: line.speaker }),
+    ...(line.volume === undefined ? {} : { volume: line.volume }),
     startFrame: line.startFrame,
     endFrame,
+    ...(line.fadeInSeconds === undefined ? {} : { fadeInSeconds: line.fadeInSeconds }),
+    ...(line.fadeOutSeconds === undefined ? {} : { fadeOutSeconds: line.fadeOutSeconds }),
+    ...(line.place === undefined ? {} : { place: structuredClone(line.place) }),
+    ...(line.room === undefined ? {} : { room: line.room }),
   };
 }

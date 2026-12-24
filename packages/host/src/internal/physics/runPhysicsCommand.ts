@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
+import { PHYSICS_FORM } from "./PHYSICS_FORM";
 
 export async function runPhysicsCommand(
   root: string,
@@ -21,7 +22,7 @@ export async function runPhysicsCommand(
   const [file, destination, limit, ...extra]: readonly string[] = args;
   if (!file || !destination || extra.length !== 0)
     throw new Error(
-      "Usage: automovie physics <input-module.ts> <output.amphys> [maximum-bytes]",
+      `Usage: automovie ${PHYSICS_FORM}`,
     );
   // Argv carries the byte budget as decimal digits only.
   if (

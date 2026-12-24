@@ -28,6 +28,12 @@ export interface IAutoMovieRenderSemanticMaskHandle {
   unresolved: string[];
 
   /**
+   * The drawn point clouds, lines and sprites the mask leaves out though no
+   * helper mark explains it, by type and name.
+   */
+  omitted: readonly string[];
+
+  /**
    * Attempt original state and created-material retirement independently once.
    * Failed restoration remains observable on repeat; external temporary
    * instanceColor native storage has no public per-attribute disposer here.

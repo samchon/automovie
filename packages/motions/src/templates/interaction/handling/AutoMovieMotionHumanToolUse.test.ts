@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanToolUse } from "./AutoMovieMotionHumanToolUse";
 test("the saw stays in the left grip and follows both authored ends of the cut", () => {
   const from = { type: "site", entity: "board", site: "near" } as const;
   const to = { ...from, site: "far" };
-  const play = AutoMovieMotionHumanToolUse.useToolPlaying({
+  const play = AutoMovieMotionHumanToolUse.useTool({
     side: "left", prop: "saw", count: 3, cycleSeconds: 1, on: from,
     stroke: { type: "between", from, to },
   });

@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 
-/** Drivers that follow the one ahead, change lanes and obey signals. */
+/**
+ * Drivers that follow the one ahead, change lanes and obey signals.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionSpacingDriven {
   /** Driving by headway. */
   readonly type: "driven";

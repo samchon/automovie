@@ -1,28 +1,55 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelPoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
-import { BOXING_GLOVE_CUFF } from "./BOXING_GLOVE_CUFF";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+
+type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = IAutoMovieModelDeclaration.INode<IAutoMovieModelPoint, Dimension>;
+
+/** Corners of a section, half its width and half its height out: an octagon. */
+const CORNERS = [
+  [1, 0.5], [0.5, 1], [-0.5, 1], [-1, 0.5], [-1, -0.5], [-0.5, -1], [0.5, -1], [1, -0.5],
+] as const;
 
 /**
  * A glove lying on its palm, the fist toward `+Z` and the cuff back along
- * `-Z`.
+ * `-Z`, the thumb along the inner side of the fist.
  */
 export function declareBoxingGlove(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeBoxingGlove.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeBoxingGlove.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBoxingGlove.Affordance,
-  AutoMovieArchetypeBoxingGlove.Dimension
-> {
-  const length = { dimension: "length" } as const;
-  const height = { dimension: "height" } as const;
-  const width = { dimension: "width" } as const;
-  const cuff = { dimension: "cuff" } as const;
-  const mass = { dimension: "mass" } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBoxingGlove.Affordance, Dimension> {
+  const length = quantity<Dimension>("length");
+  const height = quantity<Dimension>("height");
+  const width = quantity<Dimension>("width");
+  const cuff = quantity<Dimension>("cuff");
+  const share = quantity<Dimension>("cuffShare");
+  const knuckles = quantity<Dimension>("knuckles");
+  /** From the fist's middle to either end of its full section. */
+  const full: Length = {
+    operator: "*", left: difference(0.5, quantity<Dimension>("swell")), right: length,
+  };
+  const thumb = scaled(0.5, quantity<Dimension>("thumb"));
+  // Its round ends lie within its length.
+  const straight = difference(quantity<Dimension>("thumbLength"), quantity<Dimension>("thumb"));
   const along = { x: 1, y: 0, z: 0 };
+  const color = "#b3262d";
+  const padding = params.squeeze === undefined ? {} : { yields: params.squeeze };
+  // Seen from behind with the palm down, a left hand's thumb lies toward -X.
+  const inner = params.hand === "right" ? 1 : -1;
+  const section = (z: Length, size: Length): Corner[] =>
+    CORNERS.map(([across, up]) => ({
+      x: { operator: "*", left: scaled(across * 0.5, width), right: size },
+      y: { operator: "*", left: scaled(up * 0.5, height), right: size },
+      z,
+    }));
   return {
     type: "model", location: params.location, id: params.id ?? "boxingGlove",
     name: "boxing glove",
@@ -30,28 +57,45 @@ export function declareBoxingGlove(
     parts: [
       {
         id: "fist",
-        color: "#b3262d",
-        shape: { type: "box", width, height, depth: length },
+        color,
+        shape: {
+          type: "loft",
+          outer: [
+            section(scaled(-0.5, length), share),
+            section(scaled(-1, full), 1),
+            section(full, 1),
+            section(scaled(0.5, length), knuckles),
+          ],
+        },
+        ...padding,
       },
       {
         id: "cuff",
-        color: "#b3262d",
+        color,
+        shape: { type: "loft", outer: [section(scaled(-0.5, cuff), share), section(scaled(0.5, cuff), share)] },
+      },
+      {
+        id: "thumb",
+        color,
         shape: {
-          type: "box",
-          width: { operator: "*", left: BOXING_GLOVE_CUFF, right: width },
-          height: { operator: "*", left: BOXING_GLOVE_CUFF, right: height },
-          depth: cuff,
+          type: "strut",
+          round: true,
+          radius: thumb,
+          // Sunk by half its thickness into the fist's side.
+          from: { part: "fist", offset: { x: scaled(inner * 0.5, width), z: scaled(-0.5, straight) } },
+          to: { part: "fist", offset: { x: scaled(inner * 0.5, width), z: scaled(0.5, straight) } },
         },
+        ...padding,
       },
     ],
     connections: [
       {
-        parent: { part: null },
-        child: { part: "fist", align: { y: "min", z: "min" } },
+        parent: { part: null, offset: { y: scaled(0.5, height), z: scaled(0.5, length) } },
+        child: { part: "fist" },
       },
       {
-        parent: { part: "fist", align: { y: "min", z: "min" } },
-        child: { part: "cuff", align: { y: "min", z: "max" } },
+        parent: { part: null, offset: { y: scaled(0.5, height), z: scaled(-0.5, cuff) } },
+        child: { part: "cuff" },
       },
     ],
     sites: [
@@ -69,10 +113,11 @@ export function declareBoxingGlove(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along },
         },
-        width,
-        depth: height,
+        width: { operator: "*", left: knuckles, right: width },
+        depth: { operator: "*", left: knuckles, right: height },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    relations: [{ type: "above", things: ["fist", "cuff", "thumb"] }],
+    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

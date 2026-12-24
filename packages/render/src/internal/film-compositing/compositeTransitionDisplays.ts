@@ -1,3 +1,4 @@
+import type { IAutoMovieFilmColorLayer } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderTransitionDisplays } from "../../scene/animation/AutoMovieRenderTransitionDisplays";
@@ -6,25 +7,31 @@ import { renderFilmFrame } from "./renderFilmFrame";
 import { replayTransitionDisplay } from "./replayTransitionDisplay";
 
 /**
- * Composite the held layers onto the canvas: each layer names the slot its
- * picture was held in and carries its weight, outgoing first.
+ * Composite the held layers and plain colours onto the canvas: each layer names
+ * the slot its picture was held in and carries its weight.
  *
  * Each layer's slot is replayed onto the canvas with a raw copy as that
- * layer's source and mixed in `renderDisplayComposite`: two complementary
- * layers dissolve, one fractional layer fades toward opaque black, or with
- * `transparent` toward alpha 0.
+ * layer's source and mixed in `renderDisplayComposite` at its weight. What the
+ * weights leave is opaque black, or with `transparent` a pixel of alpha 0.
  */
 export function compositeTransitionDisplays(
   displays: ITransitionDisplays,
   renderer: THREE.WebGLRenderer,
-  layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+  layers: readonly (
+    | AutoMovieRenderTransitionDisplays.IHeldLayer
+    | IAutoMovieFilmColorLayer
+  )[],
   transparent: boolean,
 ): void {
-  renderFilmFrame(
+  const rest: number = 1 - layers.reduce(
+    (sum: number, { weight }: { weight: number }): number => sum + weight, 0);
+  renderFilmFrame<AutoMovieRenderTransitionDisplays.IHeldLayer>(
     renderer,
     { fade: displays.fade, dissolve: displays.dissolve },
-    layers,
-    "beauty",
+    layers.length > 1 && rest > layers.length * Number.EPSILON
+      ? [...layers, { type: "color", weight: rest,
+          color: { r: 0, g: 0, b: 0, a: transparent ? 0 : 1, hex: "#000000" } }]
+      : layers,
     (layer: { slot: number; weight: number }): void =>
       replayTransitionDisplay(displays, renderer, layer.slot),
     undefined,

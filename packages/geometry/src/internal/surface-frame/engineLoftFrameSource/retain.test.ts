@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
 
 import { retain } from "./retain";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 
 const frameAt = (y: number): IAutoMovieLoftSectionFrame => ({ origin: [0, y, 0], u: [1, 0, 0], v: [0, 0, 1] });
 const STILL: IAutoMovieLoftSectionFrame = { origin: [0, 1, 0], u: [0, 0, 0], v: [0, 0, 0] };

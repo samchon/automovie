@@ -1,42 +1,117 @@
-import type { AutoMovieArchetypeStageShaftProp } from "../../models/props/equipment/AutoMovieArchetypeStageShaftProp";
-import type { IStageWeaponHead } from "./IStageWeaponHead";
-import { STAGE_SHAFT_HEADS } from "./STAGE_SHAFT_HEADS";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
-/** An upright rounded head, with a side ornament on a halberd. */
+import type { AutoMovieArchetypeStageShaftProp } from "../../models/props/equipment/AutoMovieArchetypeStageShaftProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import type { IStageWeaponHead } from "./IStageWeaponHead";
+
+type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+const PADDING = "#53575b";
+
+/**
+ * An upright head with round ends, up to the display height. A halberd has an
+ * axe toward `+X` and a hook opposite, both from the head's middle.
+ */
 export function declareStageShaftHead(
   kind: AutoMovieArchetypeStageShaftProp.Kind,
 ): IStageWeaponHead {
-  const height = { dimension: "height" } as const;
-  const scaled = (factor: number) =>
-    ({ operator: "*", left: factor, right: height }) as const;
-  const { radius, from, to } = STAGE_SHAFT_HEADS[kind];
-  return {
-    shaft: 0.8,
-    parts: [
-      {
-        id: "ornament",
-        color: "#968ccc",
-        shape: {
-          type: "strut",
-          radius: scaled(radius),
-          round: true,
-          from: { part: null, offset: { y: scaled(from) } },
-          to: { part: null, offset: { y: scaled(to) } },
-        },
+  const dim = quantity<Dimension>;
+  const height = dim("height");
+  const radius = scaled(0.5, dim("headWidth"));
+  const reach = dim("axeReach");
+  const blade = dim("axeLength");
+  /** A flat side of the halberd; heights are shares of the axe's length. */
+  const side = (
+    id: string,
+    out: Bind,
+    outline: readonly (readonly [x: number, y: number])[],
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id,
+    color: PADDING,
+    shape: {
+      type: "extrusion",
+      depth: dim("headDepth"),
+      outer: outline.map(([x, y]) => ({
+        x: scaled(x, out),
+        y: scaled(y, blade),
+      })),
+    },
+  });
+  const halberd: boolean = kind === "halberd";
+  const ornament = {
+    id: "ornament",
+    color: PADDING,
+    shape: {
+      type: "strut",
+      radius,
+      round: true,
+      from: {
+        part: null,
+        offset: { y: sum(difference(height, dim("headLength")), radius) },
       },
-      ...(kind === "halberd"
+      to: { part: null, offset: { y: difference(height, radius) } },
+    },
+  } as const;
+  const beside = { part: null, offset: { y: dim("axeHeight") } } as const;
+  return {
+    parts: halberd
+      ? [
+          ornament,
+          side("sideOrnament", reach, [
+            [0, -0.2],
+            [0.85, -0.5],
+            [1, -0.2],
+            [1, 0.2],
+            [0.85, 0.5],
+            [0, 0.2],
+          ]),
+          side("hook", scaled(-1, dim("hookReach")), [
+            [0, 0.15],
+            [1, -0.05],
+            [0, -0.15],
+          ]),
+        ]
+      : [ornament],
+    connections: halberd
+      ? [
+          { parent: beside, child: { part: "sideOrnament" } },
+          { parent: beside, child: { part: "hook" } },
+        ]
+      : [],
+    sites: [
+      {
+        id: "point",
+        kind: "surface",
+        direction: "along",
+        at: { part: null, offset: { y: height } },
+      },
+      ...(halberd
         ? ([
             {
-              id: "sideOrnament",
-              color: "#bca6df",
-              shape: {
-                type: "strut",
-                radius: scaled(0.058),
-                round: true,
-                from: { part: null, offset: { y: scaled(0.83) } },
-                to: {
-                  part: null,
-                  offset: { x: scaled(0.15), y: scaled(0.8) },
+              id: "edge",
+              kind: "surface",
+              direction: "normal",
+              at: { part: "sideOrnament", station: { edge: 2, at: 0.5 } },
+            },
+            {
+              id: "rear",
+              kind: "surface",
+              direction: "normal",
+              at: {
+                part: "hook",
+                farthest: { x: -1, y: 0, z: 0 },
+                axes: "model",
+                facing: {
+                  out: { x: -1, y: 0, z: 0 },
+                  along: { x: 0, y: 1, z: 0 },
                 },
               },
             },

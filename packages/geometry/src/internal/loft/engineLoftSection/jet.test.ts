@@ -5,7 +5,6 @@ import { AutoMovieGeometryViewOutlineOperations } from "../../../operations/Auto
 import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftSectionSourceFamily, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
 import { jet as sectionJet } from "../engineLoftSectionNative/jet";
 
@@ -16,6 +15,21 @@ import { otherJet } from "./otherJet";
 import { jet } from "./jet";
 import { jetProduct } from "./jetProduct";
 import { weight } from "./types/weight";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
+import type {
+  IAutoMovieLoftSectionSourceFamily,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
+import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 const outline = AutoMovieGeometryViewOutlineOperations.create;
 const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;

@@ -1,0 +1,209 @@
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRecords,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { createDatabase } from "../internal/database";
+import { box } from "../internal/test/box";
+import { read } from "../internal/test/read";
+import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
+
+describe("Records of a session", (): void => {
+  const sum = (runs: number[]): IAutoMovieCompilerRecords.IDefinition<{ readonly a: number; readonly b: number }, number, "range"> => ({
+    name: "test.sum",
+    compute: (_context, input) => {
+      runs.push(input.a);
+      return { success: true, value: input.a + input.b };
+    },
+  });
+
+  test("an equal input is answered without a second run", (): void => {
+    const db = createDatabase();
+    const runs: number[] = [];
+    const add = AutoMovieCompilerRecording.create({ registry: db }).record(sum(runs));
+    for (const input of [{ a: 1, b: 2 }, { b: 2, a: 1 }]) assert.equal(read(db, (context) => add(context, input)).value, 3);
+    assert.equal(runs.length, 1);
+    assert.equal(read(db, (context) => add(context, { a: 2, b: 2 })).value, 4);
+    assert.equal(runs.length, 2);
+    db.close();
+  });
+
+  test("versions of one identity are each answered right", (): void => {
+    const db = createDatabase();
+    const last = AutoMovieCompilerRecording.create({ registry: db }).record<{ readonly id: string; readonly v: number }, number, never>({
+      name: "test.last", identity: (input) => input.id, compute: (_context, input) => ({ success: true, value: input.v }),
+    });
+    assert.deepEqual([1, 2, 1].map((v) => read(db, (context) => last(context, { id: "x", v })).value), [1, 2, 1]);
+    db.close();
+  });
+
+  test("a name used twice is a fault of the program", (): void => {
+    const db = createDatabase();
+    const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
+    records.record(sum([]));
+    assert.throws(() => records.record(sum([])));
+    db.close();
+  });
+
+  /** The declared width of the box, or nothing when no box is declared. */
+  const width = (context: IAutoMovieCompilerQueryContext): number | undefined => {
+    const value = context.member("model", "box")?.child("parts")?.child(0)?.child("shape")?.child("width")?.value;
+    return typeof value === "number" ? value : undefined;
+  };
+
+  /** Answers the width of the box, and counts its runs. */
+  const measure = (runs: number[]): IAutoMovieCompilerRecords.IDefinition<null, number | "absent", never> => ({
+    name: "test.measure",
+    compute: (context) => {
+      const value: number | undefined = width(context);
+      runs.push(value ?? 0);
+      return { success: true, value: value ?? "absent" };
+    },
+  });
+
+  test("an edit of something that was not read runs nothing", (): void => {
+    const db = createDatabase();
+    const runs: number[] = [];
+    const ask = AutoMovieCompilerRecording.create({ registry: db }).record(measure(runs));
+    assert.ok(db.submit("", [box(1)]).success);
+    assert.equal(read(db, (context) => ask(context, null)).value, 1);
+    assert.ok(db.submit("", { update: [{ ...box(1), name: "Another name" }] }).success);
+    assert.equal(read(db, (context) => ask(context, null)).value, 1);
+    assert.deepEqual(runs, [1]);
+    db.close();
+  });
+
+  test("an edit of something that was read is seen, also when it is taken back", (): void => {
+    const db = createDatabase();
+    const runs: number[] = [];
+    const ask = AutoMovieCompilerRecording.create({ registry: db }).record(measure(runs));
+    for (const value of [1, 2, 1]) {
+      assert.ok(db.submit("", [box(value)]).success);
+      assert.equal(read(db, (context) => ask(context, null)).value, value);
+    }
+    assert.ok(runs.length >= 2);
+    assert.deepEqual(runs.slice(0, 2), [1, 2]);
+    db.close();
+  });
+
+  test("an equal new answer leaves its readers alone and a changed one reaches them", (): void => {
+    const db = createDatabase();
+    const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
+    const runs: string[] = [];
+    const wide = records.record<null, boolean, never>({
+      name: "test.wide",
+      compute: (context) => {
+        runs.push("wide");
+        return { success: true, value: (width(context) ?? 0) > 0.5 };
+      },
+    });
+    const reader = records.record<null, string, never>({
+      name: "test.reader",
+      compute: (context) => {
+        runs.push("reader");
+        return { success: true, value: wide(context, null).value ? "wide" : "narrow" };
+      },
+    });
+    const steps: readonly { readonly width: number; readonly answer: string; readonly runs: readonly string[] }[] = [
+      { width: 1, answer: "wide", runs: ["reader", "wide"] },
+      { width: 2, answer: "wide", runs: ["wide"] },
+      { width: 0.25, answer: "narrow", runs: ["wide", "reader"] },
+    ];
+    for (const step of steps) {
+      runs.length = 0;
+      assert.ok(db.submit("", [box(step.width)]).success);
+      assert.equal(read(db, (context) => reader(context, null)).value, step.answer);
+      assert.deepEqual(runs, step.runs);
+    }
+    db.close();
+  });
+
+  test("a declaration that was missing is found when it is added", (): void => {
+    const db = createDatabase();
+    const ask = AutoMovieCompilerRecording.create({ registry: db }).record(measure([]));
+    assert.equal(read(db, (context) => ask(context, null)).value, "absent");
+    assert.ok(db.submit("", { add: [box(3)] }).success);
+    assert.equal(read(db, (context) => ask(context, null)).value, 3);
+    db.close();
+  });
+
+  test("a refusal is kept with its errors and its warnings", (): void => {
+    const db = createDatabase();
+    const finding = (severity: "error" | "warning"): IAutoMovieCompilerRegistry.IRelative<"range"> => ({
+      domain: "compiler", producer: "test.refuse", kind: "range", severity, path: "", segments: [],
+      sources: [], iterations: [], value: 7, expected: "At most 5", reason: `An ${severity} of 2.`, fix: "State less.",
+    });
+    let runs: number = 0;
+    const refuse = AutoMovieCompilerRecording.create({ registry: db }).record<number, number, "range">({
+      name: "test.refuse",
+      compute: () => {
+        ++runs;
+        return { success: false, value: null, errors: [finding("error")], warnings: [finding("warning")] };
+      },
+    });
+    for (let i: number = 0; i < 2; ++i)
+      assert.deepEqual(read(db, (context) => refuse(context, 7)), {
+        success: false, value: null, errors: [finding("error")], warnings: [finding("warning")],
+      });
+    assert.equal(runs, 1);
+    db.close();
+  });
+
+  test("an opaque answer stays the same object", (): void => {
+    const db = createDatabase();
+    let runs: number = 0;
+    const line = AutoMovieCompilerRecording.create({ registry: db }).record<number, { readonly at: (second: number) => number }, never>({
+      name: "test.line", opaque: true,
+      compute: (_context, slope) => {
+        ++runs;
+        return { success: true, value: { at: (second) => slope * second } };
+      },
+    });
+    const first = read(db, (context) => line(context, 3)).value;
+    assert.ok(first);
+    assert.equal(first.at(2), 6);
+    assert.equal(read(db, (context) => line(context, 3)).value, first);
+    assert.equal(runs, 1);
+    db.close();
+  });
+
+  test("the context of a finished request is refused before anything runs", (): void => {
+    const db = createDatabase();
+    const runs: number[] = [];
+    const add = AutoMovieCompilerRecording.create({ registry: db }).record(sum(runs));
+    const finished: IAutoMovieCompilerQueryContext = read(db, (context) => context);
+    assert.throws(() => add(finished, { a: 1, b: 2 }));
+    assert.deepEqual(runs, []);
+    db.close();
+  });
+
+  test("a tree, a chain and a single link are three inputs of one computation", (): void => {
+    interface ILink {
+      readonly parent: number | null;
+      readonly mass: number;
+    }
+    const subjects: readonly { readonly links: readonly ILink[]; readonly total: number }[] = [
+      { links: [{ parent: null, mass: 10 }, { parent: 0, mass: 4 }, { parent: 0, mass: 2.5 }], total: 16.5 },
+      // The masses 1 to 40 add up to 40 · 41 / 2.
+      { links: Array.from({ length: 40 }, (_, i) => ({ parent: i === 0 ? null : i - 1, mass: i + 1 })), total: 820 },
+      { links: [{ parent: null, mass: 7 }], total: 7 },
+    ];
+    const db = createDatabase();
+    let runs: number = 0;
+    const weigh = AutoMovieCompilerRecording.create({ registry: db }).record<readonly ILink[], number, never>({
+      name: "test.weigh",
+      compute: (_context, links) => {
+        ++runs;
+        return { success: true, value: links.reduce((total, link) => total + link.mass, 0) };
+      },
+    });
+    for (let round: number = 0; round < 2; ++round) {
+      for (const subject of subjects) assert.equal(read(db, (context) => weigh(context, subject.links)).value, subject.total);
+      assert.equal(runs, 3);
+    }
+    db.close();
+  });
+});

@@ -13,6 +13,9 @@ import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotio
  * grip was taken for, and a second hand that steadies the tool (a camera's
  * other end) is laid on the tool's other handle where the first hand carries
  * it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHeldUse {
   /**

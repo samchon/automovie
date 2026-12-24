@@ -1,15 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftContract,
-  IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidIntersectionWalk,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieLoftContract, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
 
@@ -22,6 +13,11 @@ import { solidTraceLawOf } from "./solidTraceLawOf";
 import { solidTraceSolveAdvance } from "./solidTraceSolveAdvance";
 import { solidTraceSolveShifted } from "./solidTraceSolveShifted";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { ISolidIntersectionWalk } from "./ISolidIntersectionWalk";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
@@ -132,7 +128,7 @@ export function solidIntersectionTraceCreate(
     /*
      * Arc preparation with the unchanged public step constants.
      */
-    const walkedResult: IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> =
+    const walkedResult: IAutoMovieResult<ISolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> =
       solidIntersectionWalkCreate(
         part,
         host,
@@ -145,7 +141,7 @@ export function solidIntersectionTraceCreate(
       );
     if (!walkedResult.success)
       return report("traced loop", readGeometryFailureReason(walkedResult), walkedResult.errors);
-    const walked: IAutoMovieSolidIntersectionWalk.IWalk = walkedResult.value;
+    const walked: ISolidIntersectionWalk.IWalk = walkedResult.value;
     law = walked.law;
     t0 = 0;
     first = solidTraceSolveSolve(

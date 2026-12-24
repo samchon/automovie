@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewOutline } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { readMissingGeometryRefusal } from "../../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { value } from "./value";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 // Two knots make the natural cubic a line: 2 + 0.2 s over [0, 10].
 const line: IAutoMovieViewOutline.IOutline = (() => {

@@ -1,27 +1,31 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
+
 import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
+import { CANDIDATE_PRODUCTIONS } from "./CANDIDATE_PRODUCTIONS";
 import { readCandidateOutcome } from "./readCandidateOutcome";
 
-const PRODUCTIONS: readonly IAutoMovieHostCandidateRecord.Production[] = [
-  "independent",
-  "assisted",
-];
-
-const COMMISSIONS: readonly IAutoMovieHostCandidateRecord.Commission[] = [
-  "screenplay",
-  "motion-hint",
-  "direct-film",
-  "generated-film",
-  "asset",
-];
-
-/** Summarize review and resource outcomes for each represented sample group. */
+/**
+ * Summarize review and resource outcomes for each represented sample group, by
+ * production kind and then by commission name.
+ */
 export function rateCandidates(
   records: readonly IAutoMovieHostCandidateRecord[],
 ): IAutoMovieHostCandidateRate[] {
   const rates: IAutoMovieHostCandidateRate[] = [];
-  for (const production of PRODUCTIONS)
-    for (const commission of COMMISSIONS) {
+  const commissions: IAutoMovieHostCandidateRecord.Commission[] = [
+    ...new Set(
+      records.map(
+        (
+          record: IAutoMovieHostCandidateRecord,
+        ): IAutoMovieHostCandidateRecord.Commission => record.commission,
+      ),
+    ),
+  ].sort(AutoMovieGeometryText.compareCodeUnits);
+  for (const production of Object.keys(
+    CANDIDATE_PRODUCTIONS,
+  ) as IAutoMovieHostCandidateRecord.Production[])
+    for (const commission of commissions) {
       const group: IAutoMovieHostCandidateRecord[] = records.filter(
         (record: IAutoMovieHostCandidateRecord): boolean =>
           record.production === production && record.commission === commission,

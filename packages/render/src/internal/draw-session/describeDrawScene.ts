@@ -12,9 +12,11 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMo
 import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { INSPECTION_NAMED_VIEWPOINTS } from "../camera-inspection/INSPECTION_NAMED_VIEWPOINTS";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
-import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
+
+import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 
 /**
  * Describe a created subject as a capture plans against it, from the scene as
@@ -28,10 +30,11 @@ import { readInspectionIdentities } from "../inspection-identity/readInspectionI
  * A drawable also lists the identity paths of its objects that differ from its
  * path, where a display name replaced a model or part id, so a capture admits
  * a pattern that names the object by its id.
- * Mark kinds are the subject's declared `markKinds` and those it supplies at
- * second 0, then the kinds the inspection samples and measures, the grid kinds
- * among them, which the drawing still refuses without a `grid`. A registered
- * motion source also makes `trail/route` available for the capture request. Declaring a
+ * Mark kinds are the subject's declared `markKinds` and the undeclared ones it
+ * supplies at second 0, then the kinds the inspection samples and measures, the grid kinds
+ * among them, which the drawing still refuses without a `grid`. A subject
+ * with `prepareMarks` is not asked for the marks of declared kinds, which may need an
+ * object that only a placement adds to the scene, such as a garment. Declaring a
  * later kind admits its capture without seeking through the film or inventing a
  * marker at zero; its geometry still comes from `marks` at the drawn second.
  * The subject's build-up, when it declares one, is copied, and its sound
@@ -64,21 +67,13 @@ export function describeDrawScene(
   }
 
   // Kinds the subject supplies, then those the inspection measures.
-  const supplied: string[] = (scene.marks?.(0) ?? []).map(
+  const declared: ReadonlySet<string> = new Set(scene.markKinds);
+  const readMarks: IAutoMovieRenderDrawScene["marks"] =
+    scene.prepareMarks?.((kind: string): boolean => !declared.has(kind)) ?? scene.marks;
+  const supplied: string[] = (readMarks?.(0) ?? []).map(
     (mark: IAutoMovieMark): string => mark.kind,
   );
-  const measured: string[] = [
-    "trail",
-    "trail/now",
-    ...(scene.inspectMotionTrail === undefined ? [] : ["trail/route"]),
-    "edge",
-    ...Object.keys(INSPECTION_PALETTE.defect).map(
-      (kind: string): string => `defect/${kind}`,
-    ),
-    "grid",
-    "grid/axis",
-    "grid/origin",
-  ];
+
 
   return {
     name,
@@ -115,9 +110,12 @@ export function describeDrawScene(
       ...new Set<string>([
         ...(scene.markKinds ?? []),
         ...supplied,
-        ...measured,
+        ...Object.keys(INSPECTION_KINDS),
       ]),
     ],
+    ...(scene.passes === undefined
+      ? {}
+      : { passes: describeRenderPasses(scene.passes) }),
     ...(scene.instants === undefined
       ? {}
       : {

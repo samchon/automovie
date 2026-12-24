@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanPartPrepared } from "./IAutoMovieMotionHumanPartPrepared";
 
-/** Prepare a staged arm trajectory and its supporting body motion on the active clock. */
+/**
+ * Prepare a staged arm trajectory and its supporting body motion on the active clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartReachArm<
   Instant extends string = string,
 > {

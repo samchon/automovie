@@ -24,6 +24,7 @@ const FLIGHT: AutoMovieArchetypeStairs.IParams = {
   railHeight: 0.9,
   railDiameter: 0.04,
   mass: 40,
+  rail: "both",
 };
 
 function build(

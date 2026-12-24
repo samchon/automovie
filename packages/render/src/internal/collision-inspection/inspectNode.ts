@@ -5,6 +5,7 @@ import type {
 import type { Object3D } from "three";
 
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import type { INativeField } from "./INativeField";
 import { NATIVE_CHECK } from "./NATIVE_CHECK";
 import { NATIVE_ISSUES } from "./NATIVE_ISSUES";
@@ -51,12 +52,16 @@ export function inspectNode(
   const path: string = isCamera
     ? "camera"
     : readRenderInspectionEntityPath({ root: scene, object });
+  const owner: string = isCamera
+    ? path
+    : readRenderInspectionPath({ root: scene, object });
   for (const field of fields)
     findings.push({
       check: NATIVE_CHECK,
       key: "scene",
       code: "invalid-native-transform",
       paths: [`${path}.${field}`],
+      subjects: [{ path: owner, part: { name: field } }],
       category: "error",
       confidence: "confirmed",
       message: NATIVE_ISSUES[field],

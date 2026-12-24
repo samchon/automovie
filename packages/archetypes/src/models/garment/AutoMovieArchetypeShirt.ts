@@ -57,16 +57,56 @@ export namespace AutoMovieArchetypeShirt {
     /** Circumference of the largest circular section that must clear the cuff. */
     readonly passage: number;
     /**
-     * Degrees the arm hangs below level in the pose the shirt is put on in. Zero,
-     * the default, is a level arm.
+     * Degrees the arm hangs below level in the pose the shirt is put on in. Zero
+     * is a level arm.
      */
-    readonly lowered?: number;
+    readonly lowered: number;
+    /**
+     * Degrees the arm reaches before the body in that pose. The sleeve starts flat
+     * before and behind that line, so a bent arm is met best by the line to the
+     * middle of its forearm. Zero is an arm out to the side.
+     */
+    readonly forward: number;
+    /**
+     * Straight distance from the shoulder's tip to where the cuff ends in that pose,
+     * shorter than `length` on a bent arm. The sleeve starts drawn up by the rest.
+     * Absent: the arm is straight and the cuff ends at `length`.
+     */
+    readonly reach?: number;
+    /**
+     * Length of the sleeve's end that is turned up over it, from the cuff's rim
+     * to the fold. Absent: the sleeve hangs at its full length.
+     */
+    readonly rolled?: number;
   }
 
-  /** Positive cut dimensions. The right side defaults to a mirror of the left. */
+  /** A collar of a standing band and the leaf that turns down over it. */
+  export interface ICollar {
+    /** Seam at the neck to the fold. */
+    readonly standHeight: number;
+    /** Fold to the leaf's free edge. */
+    readonly leafWidth: number;
+    /**
+     * The shirt's `spacing` for the band and the leaf. A worn collar needs a finer one,
+     * such as a quarter of `standHeight`, to bend round the neck and turn over. Absent:
+     * the shirt's own.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly spacing?: number;
+  }
+
+  /** Positive cut dimensions. Without a right side it mirrors the left. */
   export interface IParams {
     readonly left: ISide;
     readonly right?: ISide;
+    /** Absent: the neckline stays open, without a collar. */
+    readonly collar?: ICollar;
+    /**
+     * Sew a patch pocket to the left chest, half as deep as the armhole. Absent
+     * or false: no pocket.
+     */
+    readonly breastPocket?: boolean;
     /** Skin arcs at the chest, level with the armhole base. */
     readonly chest: string | IQuarters;
     /** Signed addition to each chest arc. */
@@ -95,16 +135,16 @@ export namespace AutoMovieArchetypeShirt {
      * chest it also shapes the armhole's hollow.
      */
     readonly depth: number;
-    /**
-     * Degrees the shoulder falls from the neck to its tip, below 90.
-     *
-     * @default 13
-     */
-    readonly slope?: number;
+    /** Measured degrees the shoulder falls from the neck to its tip, below 90. */
+    readonly slope: number;
     readonly halfNeck: number;
-    /** Neck depth at centre front, below the shoulder's tip. */
-    readonly frontDrop: number;
-    /** Neck depth at centre back, below the shoulder's tip. */
+    /**
+     * Neck depth at centre front, below the sides of the neck. Or the length of the whole
+     * neckline between both centre fronts, such as the neck's girth with a collar's ease,
+     * and the front is cut as deep as that takes.
+     */
+    readonly frontDrop: number | { readonly neckline: number };
+    /** Neck depth at centre back, below the sides of the neck. */
     readonly backDrop: number;
     /** Width of each facing from centre to the front panel. */
     readonly placket: number;
@@ -131,13 +171,17 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /**
-   * Declare an open shirt with unfastened button closures.
+   * Declare a shirt whose buttons its dressing leaves open or fastens.
    *
    * Each quarter of the torso takes its own chest, and both faces of a side move
    * alike from there to the waist and the hem. The two halves of a sleeve have
    * one cap between them, as long as the armhole it is set in.
    *
    * A support places the shirt by the point midway between its shoulder tips.
+   *
+   * Hands find the sites `leftCuffEdge`, `rightCuffEdge`, `leftCuffButton` and
+   * `rightCuffButton`, with a collar `collarLeft`, `collarRight`, `collarBack`
+   * and `topButton`, and with a chest pocket `pocketOpeningLeft`.
    *
    * @param params The wearer's measures with the shirt's signed ease.
    * @returns The shirt pieces, seam constraints and closures for the cut.

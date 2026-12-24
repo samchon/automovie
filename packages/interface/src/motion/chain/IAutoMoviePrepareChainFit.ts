@@ -14,6 +14,10 @@ import type { IAutoMoviePrepareJointRotationProjection } from "./IAutoMoviePrepa
 /**
  * Contracts of `prepareChainFit`: the fixed per-rig readers a chain fit
  * borrows.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMoviePrepareChainFit {
   /**

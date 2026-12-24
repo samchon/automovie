@@ -1,34 +1,70 @@
-import { AutoMovieHumanoidBoneParents } from "@automovie/human";
-import type {
-  IAutoMovieCompilerLocation,
-  IAutoMovieMotionPerformance,
-} from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { actingAt, actingDuring, actingEvent } from "../../../../executable/cases/feature/actingCase";
+import type { IMotionFeaturePoint } from "../../../../executable/cases/feature/IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { AutoMovieMotionHumanDuck as Duck } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { F_SMALL } from "../../../../internal/test/people/F_SMALL";
+import { M_AVERAGE } from "../../../../internal/test/people/M_AVERAGE";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanDuck.test.ts",
-  line: 12,
-  column: 3,
-};
+const location = here();
+const CROWN: IMotionFeaturePoint = { type: "region", region: "crown" };
+const UP = { x: 0, y: 1, z: 0 } as const;
+
+/** A body, and a beam at the height of its forehead. */
+const BEAMS = [
+  ["m-average", M_AVERAGE.params.body.anatomy.stature! * 0.93],
+  ["f-small", F_SMALL.params.body.anatomy.stature! * 0.93],
+] as const;
+
+/** The underside of a beam at this height over the performer, +Y down from it. */
+const beam = (height: number) => ({
+  type: "world" as const,
+  transform: { position: { x: 0, y: height, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
+});
+
+/** Crouch under a beam at a share of the body's own height and list what is broken. */
+function passed(body: string, height: number, depth: number, promises: readonly IMotionFeaturePromise[]): string[] {
+  return playHumanOperand({
+    name: `duck-${body}-${depth}`, location, promises,
+    performers: [{ subject: "a", body }],
+    phases: [{ name: "down", length: 0.8 }, { name: "under", length: 0.6, event: true }, { name: "up", length: 0.8, event: true }],
+    declare: () => Duck.pass<"down" | "under" | "up" | "start" | "end">({
+      edge: beam(height), margin: 0.05, start: "under", end: "up",
+      by: {
+        depth, pitch: 20, start: "start", end: "end",
+        rise: { start: "start", end: "under" }, fall: { start: "up", end: "end" },
+      },
+    }),
+  });
+}
 
 describe("AutoMovieMotionHumanDuck", () => {
-  test("bowJoints lists a fresh chain from spine up to head, each joint the parent of the next", () => {
-    const joints = Duck.bowJoints();
-    assert.deepEqual(joints, ["spine", "chest", "upperChest", "neck", "head"]);
-    assert.ok(joints.slice(1).every((bone, i) => AutoMovieHumanoidBoneParents[bone] === joints[i]));
-    joints.push("hips");
-    assert.equal(Duck.bowJoints().includes("hips"), false);
+  test("pass takes each head under a beam it would strike, and up again", () => {
+    for (const [body, height] of BEAMS)
+      assert.deepEqual(passed(body, height, 0.35, [
+        // Upright, the crown is above the beam.
+        { type: "past", point: CROWN, of: { type: "world", point: { x: 0, y: height, z: 0 } }, along: UP, during: actingAt("start", "end"), minimum: 0.02 },
+        {
+          type: "past", point: CROWN, of: { type: "world", point: { x: 0, y: height - 0.05, z: 0 } }, along: UP,
+          during: actingDuring("under", "up"), maximum: 0,
+        },
+        { type: "travel", point: { type: "joint", bone: "hips" }, measure: "height", from: actingEvent("start"), to: actingEvent("under"), maximum: -0.3 },
+      ]), [], body);
+  });
+
+  test("pass refuses a crouch too shallow for the beam", () => {
+    for (const [body, height] of BEAMS)
+      assert.match(passed(body, height, 0.02, [{ type: "end", base: "standing" }]).join(), /clear|gap|crown|forehead|headBack/, body);
   });
 
   test("under declares a keepClear operation over head regions, admits in a program and refuses a passage the body cannot clear", () => {
-    const edge = {
-      type: "world" as const,
-      transform: { position: { x: 0, y: 1.5, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
-    };
+    const edge = beam(1.5);
     const duck = Duck.under<"pass" | "rise">({ edge, start: "pass", end: "rise", margin: 0.05 });
     assert.deepEqual(duck, {
       type: "keepClear",

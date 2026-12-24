@@ -8,6 +8,10 @@ import { displayTime } from "../edit-clock/displayTime";
 import type { filmQueries } from "../binding/filmQueries";
 import { candidates } from "../reader/candidates";
 import type { IShotReader } from "../reader/IShotReader";
+import type { ICameraLeg } from "./ICameraLeg";
+import { cameraLegs } from "./cameraLegs";
+import { certifyLegs } from "./certifyLegs";
+import { certifyStagedShot } from "./certifyStagedShot";
 
 export function certifyCamera(
   request: IAutoMovieCompilerRequest,
@@ -18,6 +22,7 @@ export function certifyCamera(
   terminal: boolean,
   evidence: IAutoMoviePerformanceReader.IEvidence[],
 ): IAutoMovieCompilerVerdict {
+  if (reader.staged) return certifyStagedShot(reader, start, end, terminal, evidence);
   const { binding } = reader;
   const { query } = request.motion;
   const { shot } = binding;
@@ -25,27 +30,32 @@ export function certifyCamera(
   const radius: number = shot.clearance.radius;
   const unknown: IAutoMovieCompilerVerdict = { type: "undecided", representation: "proxy",
     reason: "A required bound, shape or continuous camera law is unavailable." };
+  // @todo The performance reader bounds the speed of whole shapes, not of the
+  // features a camera frames or is attached to. Once it bounds those, the speed
+  // of every placement follows and only the push stays undecided.
   if (shot.clearance.type === "push" || (shot.solve.type !== "hold" && placement.type !== "fixed" && placement.type !== "path"))
     return unknown;
-  const origin: number = displayTime(binding.range.start);
-  let speed: number = 0;
-  if (placement.type === "path" && shot.solve.type !== "hold")
-    for (let i: number = 1; i < placement.keys.length; ++i) {
-      const a: typeof placement.keys[number] = placement.keys[i - 1]!;
-      const b: typeof placement.keys[number] = placement.keys[i]!;
-      if (b.seconds + origin >= start && a.seconds + origin <= end)
-        speed = Math.max(speed, Math.abs(b.distance - a.distance) / (b.seconds - a.seconds));
-    }
   function camera(t: number): IAutoMovieVector3 | undefined {
     return reader.read(t, t === end ? "left" : undefined).value?.camera.position;
   }
+  const travel: readonly ICameraLeg[] | null = placement.type === "path" && shot.solve.type !== "hold" ?
+    cameraLegs(placement, displayTime(binding.range.start), start, end, terminal) : [];
+  if (!travel) return unknown;
+  // A camera that stays at one distance of its path stands as still as a fixed one.
+  const still: boolean = placement.type !== "path" || shot.solve.type === "hold" ||
+    (travel.length > 0 && travel.every(({ rest }): boolean => rest !== null && rest === travel[0]!.rest));
+  const fixed: IAutoMovieVector3 | undefined = still ? camera(start) : undefined;
+  if (still && !fixed) return unknown;
+  // The path gives the place on either side of a jump. The view says whether the
+  // camera exists at all at that instant.
+  const legs: readonly ICameraLeg[] = fixed ?
+    [{ start, end, rest: null, at: (): IAutoMovieVector3 => fixed, way: null, slack: 0 }] :
+    travel.map((leg): ICameraLeg => ({ ...leg, at: (t: number): IAutoMovieVector3 | null => camera(t) ? leg.at(t) : null }));
   let verdict: IAutoMovieCompilerVerdict = { type: "proof", representation: "proxy" };
   function record(id: string, domain: IAutoMoviePerformanceReader.IEvidence["domain"], result: IAutoMovieCompilerVerdict): void {
     evidence.push({ shapes: [shot.id, id], domain, verdict: result });
     if (result.type === "violation" || (result.type === "undecided" && verdict.type === "proof")) verdict = result;
   }
-  const fixed: IAutoMovieVector3 | undefined = speed === 0 ? camera(start) : undefined;
-  if (speed === 0 && !fixed) return unknown;
   if (fixed) {
     const obstacles: IAutoMovieEnvironmentCollisionShape[] = candidates(reader.obstacles, fixed, fixed, radius);
     if (obstacles.length) {
@@ -55,11 +65,8 @@ export function certifyCamera(
         record(shape.id, { start, end }, result.success ? result.value[i]! : unknown);
     }
   } else for (const shape of reader.obstacles) {
-    record(shape.id, { start, end }, AutoMoviePhysicsClearance.certify(start, end, speed, 0, radius, 0,
-      (t: number): number | null => {
-        const point: IAutoMovieVector3 | undefined = camera(t);
-        return point ? AutoMoviePhysicsClearance.point(point, shape) : null;
-      }));
+    record(shape.id, { start, end }, certifyLegs(legs, start, end, 0, radius,
+      (place: IAutoMovieVector3): number | null => AutoMoviePhysicsClearance.point(place, shape)));
   }
   for (const performer of [...binding.performers, ...binding.props]) {
     const window: IAutoMoviePerformanceReader.IWindow = { performance: reader.reader, performer, interval: { start, end } };
@@ -79,25 +86,27 @@ export function certifyCamera(
       continue;
     }
     const selected: IAutoMoviePerformanceReader = shapes.value;
-    function distance(id: string, instant: IAutoMoviePerformanceReader.IInstant): number | null {
-      const point: IAutoMovieVector3 | undefined = fixed ?? camera(instant.filmSecond);
+    function distance(id: string, place: IAutoMovieVector3 | null, instant: IAutoMoviePerformanceReader.IInstant): number | null {
       const shape: IAutoMovieEnvironmentCollisionShape | undefined =
         selected.read(instant).value?.shapes.find((item): boolean => item.id === id);
-      return point && shape ? AutoMoviePhysicsClearance.point(point, shape) : null;
+      return place && shape ? AutoMoviePhysicsClearance.point(place, shape) : null;
     }
     for (const piece of bound.value.pieces) {
       const { start: lo, end: hi } = piece.interval;
-      record(piece.shape, piece.interval, AutoMoviePhysicsClearance.certify(lo, hi, speed, piece.maximumSpeed,
-        radius, 0, (t: number): number | null =>
-          distance(piece.shape, t === lo ? { filmSecond: t, side: "right" } : t === hi ?
+      record(piece.shape, piece.interval, certifyLegs(legs, lo, hi, piece.maximumSpeed, radius,
+        (place: IAutoMovieVector3, t: number): number | null =>
+          distance(piece.shape, place, t === lo ? { filmSecond: t, side: "right" } : t === hi ?
             { filmSecond: t, side: "left" } : { filmSecond: t })));
     }
     for (const edge of bound.value.boundaries) {
       if (!terminal && edge.filmSecond === end) continue;
       const instant: IAutoMoviePerformanceReader.IInstant = { filmSecond: edge.filmSecond };
+      // At a jump the later leg holds the pose that is seen.
+      const place: IAutoMovieVector3 | null = legs.filter((leg): boolean =>
+        leg.start <= edge.filmSecond && edge.filmSecond <= leg.end).at(-1)?.at(edge.filmSecond) ?? null;
       for (const id of edge.at)
         record(id, instant, AutoMoviePhysicsClearance.certify(edge.filmSecond, edge.filmSecond, 0, 0,
-          radius, 0, (): number | null => distance(id, instant)));
+          radius, 0, (): number | null => distance(id, place, instant)));
     }
   }
   return verdict;

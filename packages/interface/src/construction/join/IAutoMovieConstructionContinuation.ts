@@ -3,7 +3,7 @@ import type { IAutoMovieConstructionNode } from "../assembly/IAutoMovieConstruct
 /**
  * A part continued from a host's end: the part face's end section is the host
  * face's end section, so the two faces share one ring and the skin runs across
- * it C2 (a neck rising from a trunk's top, a stem from a pot's rim).
+ * it C2, such as a neck that rises from the rim of a pot.
  *
  * Where a join meets a host along a curve on its side, a continuation meets it
  * end to end. Equal-order sections copy the host's whole endpoint and both

@@ -11,6 +11,7 @@ import { AutoMovieRecoveryPhotoSession } from "@automovie/recovery/photo";
 import { NumberField } from "./PhotoEditor";
 import { PhotoResult } from "./PhotoResult";
 import type { IHead } from "./resolvePhotoParameters";
+import { VIEWS } from "./photoMarks";
 import type { IPhotoSheet, IMarks, Orientation } from "./photoMarks";
 import { readMeasurements } from "./readMeasurements";
 
@@ -86,10 +87,8 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
   return <>
     <section className="am-panel" aria-label="Source photos">
       <div className="am-photo-sources">
-        <label>Front photos<input type="file" multiple accept="image/jpeg,image/png,image/webp"
-          onChange={(event): void => add("front", event)} /></label>
-        <label>Side photos<input type="file" multiple accept="image/jpeg,image/png,image/webp"
-          onChange={(event): void => add("side", event)} /></label>
+        {VIEWS.map((view) => <label key={view}>{view[0]!.toUpperCase() + view.slice(1)} photos<input type="file" multiple
+          accept="image/jpeg,image/png,image/webp" onChange={(event): void => add(view, event)} /></label>)}
         <NumberField label="Known height (mm, optional)" value={stature} change={(n): void => { invalidate(); setStature(n); }} />
       </div>
       <p className="am-muted">Without a height or scale reference, measurements are fractions of height.</p>

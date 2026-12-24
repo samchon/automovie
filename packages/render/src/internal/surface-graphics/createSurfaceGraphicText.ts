@@ -23,7 +23,8 @@ import * as THREE from "three";
  * `+y` is the face's `-Z` and the reading frame's orientation, and with it the
  * winding, is kept. Normals are `+Y`.
  *
- * A layout or glyph refusal from the engine, such as an unmapped code point or
+ * A layer without its outline tolerance is refused by that field. A layout or
+ * glyph refusal from the engine, such as an unmapped code point or
  * a word wider than the box, propagates unchanged.
  */
 export function createSurfaceGraphicText(
@@ -33,11 +34,21 @@ export function createSurfaceGraphicText(
   font: IAutoMovieFont,
   path: string,
 ): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieConstraintError | IAutoMovieGeometryError, THREE.BufferGeometry | null> {
+  const { tolerance }: typeof layer = layer;
+  if (tolerance === undefined)
+    return { success: false, value: null, errors: [{
+      domain: "constraint", kind: "range", severity: "error",
+      path: `${path}.tolerance`, value: tolerance,
+      expected: "The largest distance in metres between a glyph's outline and its chords.",
+      reason: `Text set in the font "${layer.font}" states no outline tolerance`,
+      fix: "State the layer's tolerance in metres.",
+    }] };
   const prepared: ReturnType<typeof AutoMovieGeometryTypography.prepareTextGeometry> =
     AutoMovieGeometryTypography.prepareTextGeometry({
       font,
       text: layer.text,
       size: layer.size * faceDepth,
+      tolerance,
       box: {
         width: layer.width * faceWidth,
         height: layer.height * faceDepth,

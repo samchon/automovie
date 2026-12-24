@@ -41,6 +41,8 @@ export namespace AutoMovieArchetypeRetailCheckout {
    * - `grip`: a scanner's pistol grip, held in a power grip round the handle.
    * - `trigger`: the scanner's trigger lever, pressed along `-Z` by up to the
    *   authored travel.
+   * - `triggerPad`: the lever's hollow front, where the index finger pulls,
+   *   facing `+Z` and moving with the lever.
    * - `scanWindow`: the scanner's front glass face, facing `+Z`.
    * - `dock`: the scanner's bottom face where it rests in a dock, facing `-Y`.
    * - `belt`: the counter's conveyor belt top, facing `+Y`.
@@ -53,6 +55,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
   export type Affordance =
     | "grip"
     | "trigger"
+    | "triggerPad"
     | "scanWindow"
     | "dock"
     | "belt"

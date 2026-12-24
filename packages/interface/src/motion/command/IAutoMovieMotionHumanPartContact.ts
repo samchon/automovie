@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "../human/performance/IAutoMovieMotionHumanPreparedContact";
 
-/** Publish a body contact only after any required motion succeeds. */
+/**
+ * Publish a body contact only after any required motion succeeds.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartContact<
   Instant extends string = string,
 > {

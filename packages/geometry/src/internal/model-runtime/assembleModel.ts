@@ -1,23 +1,29 @@
 import type {
   AutoMovieModelMaterial, IAutoMovieAffordance, IAutoMovieBody, IAutoMovieCompiledModel,
-  IAutoMovieMaterial, IAutoMovieModel, IAutoMovieModelElement, IAutoMovieModelLine, IAutoMovieModelPart, IAutoMovieModelProducts,
-  IAutoMovieModelShape, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieMaterial, IAutoMovieModel, IAutoMovieModelElement, IAutoMovieModelFriction, IAutoMovieModelLine,
+  IAutoMovieModelPart, IAutoMovieModelProducts, IAutoMovieModelSubstance, IAutoMovieModelYield, IAutoMovieModelShape, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { acousticClass } from "../family/acousticClass";
+import { materialId } from "../physical-material/materialId";
 import type { IModelForm } from "../model-form/IModelForm";
 import { betweenForm } from "../model-form/betweenForm";
 import { resolveLine } from "../model-lines/resolveLine";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
-import { rotateVector } from "../rotation/quaternion";
+import { inverse, rotateVector } from "../rotation/quaternion";
+import { length as norm, normalize } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
+import { checkModelMaterials } from "./checkModelMaterials";
+import { checkPartContacts } from "./checkPartContacts";
 import { invertFrame } from "./invertFrame";
 import { modelAssetNames } from "./modelAssetNames";
 import { modelEntity } from "./modelEntity";
@@ -52,8 +58,13 @@ export function assembleModel(
   const features: IAutoMovieModelProducts.IFeature[] = [];
   const cells: Map<string, IAutoMovieCompiledModel.ICell> = new Map();
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
-  const surfaces: Map<string, AutoMovieModelMaterial> = new Map();
+  const surfaces: Map<string, string> = new Map();
+  const substances: Map<string, IAutoMovieModelSubstance> = new Map();
+  const frictions: Map<string, readonly IAutoMovieModelFriction[]> = new Map();
+  const yields: Map<string, IAutoMovieModelYield> = new Map();
   const physics = input.physics;
+  checkPartContacts(input, issues);
+  const made = checkModelMaterials(input, substances, issues);
   if (physics?.outcome?.fracture !== undefined) {
     if (physics.outcome.fracture <= 0)
       issues.fail("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.");
@@ -68,11 +79,11 @@ export function assembleModel(
     const forms = bend?.forms ?? placement.forms;
     if (nested) {
       mounts.push(placeAssembly(placement, nested,
-        { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, physical: !!physics }));
+        { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, substances, frictions, yields, physical: !!physics }));
       continue;
     }
-    const material: string = modelMaterial(element, materials, assets.materialIds);
     const surface: AutoMovieModelMaterial | undefined = element.surface ?? physics?.material;
+    const material: string = modelMaterial(element, materials, assets.materialIds, made(surface)?.appearance);
     for (const [index, form] of forms.entries()) {
       let id: string = name;
       if (forms.length > 1) {
@@ -87,10 +98,12 @@ export function assembleModel(
       pieces.push({ element, part, frame: transform, form });
       if (physics && !element.drawn && form.solid) {
         if (form.cell) cells.set(id, form.cell);
-        solids.set(id, [{ ...form.solid, id, material: surface ?? physics.material,
+        solids.set(id, [{ ...form.solid, id, material: materialId(surface ?? physics.material),
           transform: { position: transform.translation, rotation: transform.rotation } }]);
       }
-      if (surface !== undefined) surfaces.set(id, surface);
+      if (surface !== undefined) surfaces.set(id, materialId(surface));
+      if (element.friction) frictions.set(id, element.friction);
+      if (element.yields) yields.set(id, element.yields);
       const feature: IAutoMovieModelProducts.IFeature = {
         partId: id, frame: transform, cells: cells.has(id) ? [index] : [],
         source: forms.length > 1 || bend || element.shape.type === "strap" || element.shape.type === "drape"
@@ -101,19 +114,16 @@ export function assembleModel(
         if (element.features![key] === index) features.push({ ...feature, source: { path: [name], feature: key } });
     }
   }
-  const byPath = new Map<string, IModelPiece[]>();
+  /** The pieces of one source path, all of them and by feature. */
+  type Source = { group: IModelPiece[]; features: Map<string | number, IModelPiece> };
+  const byPath: IPathTree<string, Source> = { next: new Map() };
   if (input.sites.length || input.lines.length) {
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
-      const key = JSON.stringify(source.path);
-      if (typeof source.feature !== "string") {
-        let group = byPath.get(key);
-        if (!group) byPath.set(key, group = []);
-        group.push(piece);
-      }
-      if (source.feature !== undefined)
-        byPath.set(JSON.stringify([source.path, source.feature]), [piece]);
+      const found: Source = pathNode(byPath, source.path).value ??={ group: [], features: new Map() };
+      if (typeof source.feature !== "string") found.group.push(piece);
+      if (source.feature !== undefined) found.features.set(source.feature, piece);
     }
   }
   const assembly = modelJoints(input, layout, pieces);
@@ -152,20 +162,27 @@ export function assembleModel(
   const aligned: Map<string, IAutoMovieTransform> = new Map();
   for (const [index, line] of input.lines.entries()) {
     try {
-      const { id, radius, length, from, to, ...appearance } = line;
-      if (radius <= 0 || (length ?? 0) < 0 || (line.density ?? 1) <= 0 || (line.share ?? 0) < 0)
+      const { id, radius = null, section = null, length, from, to, matter = null, ...appearance } = line;
+      if ((radius === null) === (section === null)) throw new RangeError(`Line ${id} needs a radius or a section`);
+      if (radius !== null && radius <= 0 || section && Math.min(section.width, section.thickness, norm(section.across)) <= 0 || (length ?? 0) < 0 || (line.density ?? 1) <= 0 || (line.share ?? 0) < 0)
         throw new RangeError(`Invalid line dimensions or mass basis on ${id}`);
-      const spec = { id, radius, length: length ?? null, from: endpoint(from), to: endpoint(to) };
-      const { span, frames } = resolveLine(spec, parts, affordances);
+      if (matter && (matter.stretch !== null && matter.stretch <= 0 || Math.min(matter.bend, matter.twist, matter.damping) < 0))
+        throw new RangeError(`The matter of line ${id} needs a stretch above 0 and no other value below it`);
+      const spec: IAutoMovieCompiledModel.ILine = { id, radius, section: section && { ...section, across: across(from, section.across) },
+        length: length ?? null, matter, from: endpoint(from), to: endpoint(to) };
+      const { span, frames, across: width } = resolveLine(spec, parts, affordances);
       for (const [site, frame] of frames) {
         if (aligned.has(site)) throw new RangeError(`Several lines orient ${site}`);
         aligned.set(site, frame);
       }
       // A straight chord draws the line, including its tails. Only its rest
       // volume contributes to the assembly mass. No rigid collision is implied.
-      const form = betweenForm(span.from, span.to, radius);
-      const element: IAutoMovieModelElement = { id, ...appearance,
-        shape: { type: "cylinder", height: span.length, radius } };
+      const form = section
+        ? betweenForm(span.from, span.to, { width: section.width, depth: section.thickness }, false, width!)
+        : betweenForm(span.from, span.to, radius!);
+      const element: IAutoMovieModelElement = { id, ...appearance, shape: section
+        ? { type: "box", width: section.width, height: span.length, depth: section.thickness }
+        : { type: "cylinder", height: span.length, radius: radius! } };
       const material = modelMaterial(element, materials, assets.materialIds);
       const part: IAutoMovieModelPart = { id, name: id, geometry: form.geometry,
         transform: form.frame, material, attachedBone: null };
@@ -191,7 +208,7 @@ export function assembleModel(
   }
   const { masses, properties, moments } = modelMass(input, layout, pieces);
   const drag = physics?.drag;
-  const acoustic = physics?.acoustic ?? acousticClass(physics?.material);
+  const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
   const pair = physics?.rests && physics.ground ? modelFriction(physics.rests, physics.ground) : null;
   const impact = physics?.restitution;
@@ -206,11 +223,13 @@ export function assembleModel(
       return issues.fail("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].");
     restitution = impact;
   }
-  const { entity, sites } = modelEntity(input, layout, pieces, assembly, moments, solids, restitution);
+  const { entity, sites, statedRig } = modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues);
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images,
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
-    entity, material: physics?.material ?? null, contact: physics?.outcome ?? null,
+    ...(substances.size && { substances: Object.fromEntries(substances) }),
+    frictions: Object.fromEntries(frictions), yields: Object.fromEntries(yields),
+    entity, material: physics ? materialId(physics.material) : null, contact: physics?.outcome ?? null,
     friction: pair?.static ?? null, kineticFriction: pair?.kinetic ?? null, restitution,
     ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
@@ -236,6 +255,7 @@ export function assembleModel(
   const mechanism = {
     ...(input.runningGear && { vehicle: input.runningGear }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
+    ...(statedRig && { statedRig }),
   };
   return { key: digest({ content, rig, joints, features, solids, moments, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
@@ -245,15 +265,28 @@ export function assembleModel(
     if (name === null) return null;
     const path = typeof reference === "object" && reference ? reference.path : [name];
     const feature = typeof reference === "object" && reference ? reference.feature : undefined;
-    const key = JSON.stringify(feature === undefined ? path : [path, feature]);
-    const group = byPath.get(key) ?? (feature === 0 ? byPath.get(JSON.stringify(path)) : undefined);
-    if (!group?.length) throw new RangeError(`Missing model support ${key}`);
+    const found = pathValue(byPath, path);
+    const single = feature === undefined ? undefined : found?.features.get(feature);
+    // A part of one form names it as feature 0 or not at all.
+    const group = single ? [single] : feature === undefined || feature === 0 ? found?.group : undefined;
+    if (!group?.length)
+      throw new RangeError(`Missing model support ${JSON.stringify(feature === undefined ? path : [path, feature])}`);
     const placed = layout.placed.get(name);
     if (placed?.bend && feature === undefined) return group[bendIndex(placed, reference, point)]!;
     const owner = owners.get(group[0]!.part.id) ?? owners.get(name);
     if (group.some(({ part }) => (owners.get(part.id) ?? owners.get(name)) !== owner))
       throw new RangeError(`Select one moving carrier on ${name}`);
     return group[0]!;
+  }
+
+  /** A direction at a line's end, in the frame of what carries that end. */
+  function across(end: IAutoMovieModelLine.IEnd, way: IAutoMovieVector3): IAutoMovieVector3 {
+    const unit: IAutoMovieVector3 = normalize(way);
+    if (end.contact) return unit;
+    const piece = support(end.part, layout.anchor(end).translation);
+    const rest: IAutoMovieVector3 = end.axes === "model" ? unit
+      : rotateVector(layout.anchor({ part: end.part }).rotation, unit);
+    return piece ? rotateVector(inverse(piece.frame.rotation), rest) : rest;
   }
 
   function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {

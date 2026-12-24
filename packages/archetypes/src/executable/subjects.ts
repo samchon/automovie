@@ -128,7 +128,7 @@ const MARGIN: number = 0.05;
 /*
  * Maximum affordance mark arrow length, metres, matching the geometry default.
  */
-const DEFAULT_MARK_ARROW: number = 0.12;
+const LONGEST_MARK_ARROW: number = 0.12;
 
 /*
  * Frames per second of the one frame a still lasts.
@@ -183,7 +183,7 @@ function build(
       Math.max(
         0.015,
         Math.min(
-          DEFAULT_MARK_ARROW,
+          LONGEST_MARK_ARROW,
           0.35 * box.getSize(new THREE.Vector3()).length(),
         ),
       ),

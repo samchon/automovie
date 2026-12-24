@@ -1,4 +1,9 @@
-/** Clinical axis targets in degrees used to construct a recoil pose. */
+/**
+ * Clinical axis targets in degrees used to construct a recoil pose.
+ *
+ * @todo Waits for the engine to balance a body over all its contacts, whatever
+ *   their number and slope. Then that condition on forces replaces this type.
+ */
 export interface IAutoMovieRecoilPush {
   /** Flexion target in degrees; absent or zero authors no flexion response. */
   flexion?: number;

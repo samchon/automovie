@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelFriction,
 } from "@automovie/interface";
 
 import { FLOOR_HAZARD_REFERENCE } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_REFERENCE";
 import { FLOOR_HAZARD_UNITS } from "../../../internal/floor-hazard-patch/FLOOR_HAZARD_UNITS";
+import { WET_FLOOR_SIGN_BUILD } from "../../../internal/floor-hazard-patch/WET_FLOOR_SIGN_BUILD";
 import { createFloorHazardPatchArchetype } from "../../../internal/floor-hazard-patch/createFloorHazardPatchArchetype";
 
 /** Declares a puddle, a wet floor patch or the sign that warns of one. */
@@ -17,8 +19,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
    *
    * The water weighs what its outline and thickness hold. The sign is a model of
    * its own, so a hand can carry it to the water: two panels lean together
-   * under a cap with a carrying bar, one facing `+Z` and one `-Z`. The friction
-   * of wet ground is not declared, since no surface material names water.
+   * under a cap with a carrying bar, one facing `+Z` and one `-Z`.
    *
    * @param params The kind, source location, an optional scene ID and that
    *   kind's sizes. A size of another kind is refused.
@@ -81,13 +82,21 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     z: number;
   }
 
-  /** The water's outline and thickness. */
+  /** The water's outline, thickness and slipperiness. */
   export interface IWater {
     /** The outline round the water, at least three points in order. */
     footprint: readonly IPoint[];
 
     /** Depth of the water above the floor, metres. */
     thickness: number;
+
+    /**
+     * How slippery the wet floor is to each material that treads on it.
+     *
+     * The coefficients belong to the floor under the water, so measure or look
+     * them up for that floor. A material left out has no friction on the water.
+     */
+    friction: readonly IAutoMovieModelFriction[];
   }
 
   /** The sign's sizes, metres, and its mass, kilograms. */
@@ -108,7 +117,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     id?: string;
   }
 
-  /** The kind, location, outline and thickness of water. */
+  /** The kind and location of water, with what {@link IWater} states. */
   export interface IWaterParams extends IBase, IWater {
     /** Which water. */
     kind: Water;
@@ -119,7 +128,28 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     ISign & {
       /** The sign. */
       kind: "wetFloorSign";
+
+      /** Sizes in place of those of `SIGN_BUILD`. */
+      build?: Partial<ISignBuild>;
     };
+
+  /** A sign's cap and carrying bar, metres. */
+  export interface ISignBuild {
+    /** Length of the bar between its posts' middles. */
+    bar: number;
+
+    /** Radius of the bar and its posts. */
+    rod: number;
+
+    /** The bar's middle above the cap, room for the fingers. */
+    rise: number;
+
+    /** Height of the cap over the panels' upper edges. */
+    cap: number;
+  }
+
+  /** The stock cap and bar: all of it is authored. */
+  export const SIGN_BUILD: Readonly<ISignBuild> = WET_FLOOR_SIGN_BUILD;
 
   /** Water or a sign. */
   export type IParams = IWaterParams | ISignParams;
@@ -129,7 +159,11 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { puddle: {}, wetFloorPatch: {}, wetFloorSign: {} };
 
-  /** One authored layout of each kind, not measured from any. */
+  /**
+   * One authored layout of each kind, not measured from any.
+   *
+   * The friction of both waters is rubber's on wet concrete.
+   */
   export const REFERENCE: { readonly [K in Kind]: IReference<K> } =
     FLOOR_HAZARD_REFERENCE;
 }

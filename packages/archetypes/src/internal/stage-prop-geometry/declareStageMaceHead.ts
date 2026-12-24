@@ -1,20 +1,23 @@
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
-/** A ball whose top stands at the display height. */
+const dim = quantity<AutoMovieArchetypeStageWeaponProp.Dimension>;
+
+/** A padded ball whose top stands at the display height. */
 export function declareStageMaceHead(): IStageWeaponHead {
-  const height = { dimension: "height" } as const;
   return {
-    shaft: 0.8,
     parts: [
       {
         id: "ornament",
         color: "#53575b",
-        shape: { type: "sphere", radius: { operator: "*", left: 0.115, right: height } },
+        shape: { type: "sphere", radius: scaled(0.5, dim("headWidth")) },
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: height } },
+        parent: { part: null, offset: { y: dim("height") } },
         child: { part: "ornament", align: { y: "max" } },
       },
     ],

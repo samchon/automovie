@@ -5,6 +5,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  *
  * The registered crossAnkleOverKnee law owns admission against the entry seat,
  * floor contacts and the performer's leg reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanCrossAnkleOverKnee {
   /** The ankle to lift over the other knee. Defaults to right. */

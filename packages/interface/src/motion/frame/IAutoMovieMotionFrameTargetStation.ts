@@ -1,6 +1,9 @@
 /**
  * The root's place and heading where the acting performer uses a site, fitted to
  * their own proportions.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetStation {
   /** The variant. */

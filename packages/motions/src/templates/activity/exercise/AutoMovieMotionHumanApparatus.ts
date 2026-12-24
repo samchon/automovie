@@ -18,7 +18,30 @@ import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/
 /** Gymnastics actions on staged apparatus. */
 export namespace AutoMovieMotionHumanApparatus {
   /** Apparatus that can carry a bilateral hold. */
-  export type Apparatus = "bar" | "rings" | "pommel" | "beam";
+  export type Apparatus = keyof typeof APPARATUS;
+
+  /** How two hands or two feet hold on to a thing: gripped, borne on the palms, or stood on. */
+  export type IHeld =
+    | {
+        /** Both hands hold it. */
+        readonly limb: "hand";
+
+        /** The fingers close round it and the body hangs, or the palms bear the body on it. */
+        readonly contact: "grip" | "bear";
+      }
+    | {
+        /** Both feet stand on it. */
+        readonly limb: "foot";
+        readonly contact: "bear";
+      };
+
+  /** How each apparatus is held. A thing without a row, such as a branch, states its own. */
+  export const APPARATUS = {
+    bar: { limb: "hand", contact: "grip" },
+    rings: { limb: "hand", contact: "grip" },
+    pommel: { limb: "hand", contact: "bear" },
+    beam: { limb: "foot", contact: "bear" },
+  } as const satisfies Readonly<Record<string, IHeld>>;
 
   /** A contact site on a named piece of apparatus. */
   export interface ISite extends IAutoMovieMotionFrameTargetSite {
@@ -31,8 +54,8 @@ export namespace AutoMovieMotionHumanApparatus {
 
   /** Stage a fixed apparatus hold near the performer's entry posture. */
   export interface IHold {
-    /** Selects which body parts bear and how they contact the apparatus. */
-    apparatus: Apparatus;
+    /** The apparatus by its name, or how the hands or the feet hold a thing of the author's own. */
+    apparatus: Apparatus | IHeld;
 
     /** The left hand or foot's contact in the fixture's frame. */
     left: Target;
@@ -57,7 +80,10 @@ export namespace AutoMovieMotionHumanApparatus {
     /** The posture held where the contacts allow it. The entry's when absent. */
     prefer?: IAutoMovieMotionHumanLieDown.IPose;
 
-    /** Keep existing grips borne from entry instead of landing them at `supported`. */
+    /**
+     * Keep existing grips borne from entry instead of landing them at `supported`. Palms
+     * and feet that do not grip land there in any case.
+     */
     entry?: "hanging";
   }
 
@@ -173,20 +199,22 @@ export namespace AutoMovieMotionHumanApparatus {
    * overhead grips for `bar` or `rings`, two palm supports for `pommel`, or
    * two planted feet along the top of a `beam`. For still rings, stage each
    * ring's grip at its settled position. For pommel support, stage the legs
-   * clear of the horse.
+   * clear of the horse. A branch, a trapeze or a rung states how it is held:
+   * `{ limb: "hand", contact: "grip" }`.
    *
    * Both contacts start at `supported`, the decisive instant, and remain at
-   * `held`, the end. Cuts at the end keep the grips on bar or rings, or the
-   * stance foot on beam. Pommel support must finish before the next act.
+   * `held`, the end. Cuts at the end keep the grips, or the stance foot of a
+   * body that stands. A support on the palms must finish before the next act.
    * Skill and seed leave the two durations unchanged.
    *
    * @param props The occurrence, with the apparatus sites and hold clock.
-   * @returns The hold, ending hanging from bar or rings and standing on a beam.
+   * @returns The hold, ending hanging from grips and standing on the feet.
    */
   export function hold(props: IHold): IAutoMovieMotionHumanPlay {
     const { apparatus, left, right, prefer, approach, hold, entry } = props;
-    const grips: boolean = apparatus === "bar" || apparatus === "rings";
-    const beam: boolean = apparatus === "beam";
+    const { limb, contact }: IHeld = typeof apparatus === "string" ? APPARATUS[apparatus] : apparatus;
+    const grips: boolean = contact === "grip";
+    const stands: boolean = limb === "foot";
     const entered: boolean = entry === "hanging" && grips;
     return {
       name: "hold",
@@ -197,10 +225,10 @@ export namespace AutoMovieMotionHumanApparatus {
         parts: [],
         policy: {
           decisive: "supported",
-          interrupts: apparatus === "pommel" ? {} : {
+          interrupts: !grips && !stands ? {} : {
             any: [{
               window: { start: "held", end: 1 }, kind: "inertialize", entry: 0,
-              keep: [beam ? "stanceFoot" : "grip"],
+              keep: [stands ? "stanceFoot" : "grip"],
             }],
           },
         },
@@ -214,16 +242,16 @@ export namespace AutoMovieMotionHumanApparatus {
         operands: {
           hold: AutoMovieMotionHumanBase.support<"supported">({
             contacts: (["left", "right"] as const).map((side) => ({
-              effector: { type: beam ? "foot" : "hand", side },
+              effector: { type: limb, side },
               target: side === "left" ? left : right,
-              kind: grips ? "grip" : "bear",
+              kind: contact,
               ...(entered ? {} : { start: "supported" }),
             })),
             ...(prefer === undefined ? {} : {
               keys: [{ time: "supported", posture: { ...prefer, yaw: 0, lift: 0 } }],
             }),
             balance: "free",
-            ...(grips ? { ends: "hanging" } : beam ? { ends: "standing" } : {}),
+            ...(grips ? { ends: "hanging" } : stands ? { ends: "standing" } : {}),
           }),
         },
       },

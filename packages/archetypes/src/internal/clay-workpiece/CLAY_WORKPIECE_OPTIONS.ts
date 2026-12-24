@@ -4,33 +4,26 @@ import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/househo
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { CLAY_WORKPIECE_UNITS } from "./CLAY_WORKPIECE_UNITS";
 
-/**
- * The limits of each form's measurements. A form refuses a measurement that
- * only the other form has.
- */
+/** The limits every stage shares: one lump of clay keeps one set of measures. */
+const STAGE: IAutoMovieModelOption<AutoMovieArchetypeClayWorkpiece.Dimension> =
+  {
+    limits: authoredLimits(CLAY_WORKPIECE_UNITS, {
+      baseDiameter: "The clay sticks to the wheel over its base.",
+      bellyDiameter: "The hands press the clay where it is widest.",
+      rimDiameter: "The clay ends in a rim or a crown.",
+      floorDiameter: "The hollow has a floor.",
+      hollowDiameter: "The fingers work inside the hollow.",
+      mouthDiameter: "The hollow opens at the rim.",
+      height: "The clay rises above the wheel.",
+      floorThickness: "The clay under the hollow has a thickness.",
+      mass: "The clay weighs something.",
+    }),
+  };
+
+/** The limits of each stage's measurements. */
 export const CLAY_WORKPIECE_OPTIONS: Readonly<
   Record<
     AutoMovieArchetypeClayWorkpiece.Kind,
     IAutoMovieModelOption<AutoMovieArchetypeClayWorkpiece.Dimension>
   >
-> = {
-  mound: {
-    limits: authoredLimits(CLAY_WORKPIECE_UNITS, {
-      baseDiameter: "The lump sticks to the wheel over its base.",
-      bellyDiameter: "The hands press the lump where it is widest.",
-      height: "The lump rises above the wheel.",
-      mass: "The clay weighs something.",
-    }),
-  },
-  vessel: {
-    limits: authoredLimits(CLAY_WORKPIECE_UNITS, {
-      baseDiameter: "The vessel sticks to the wheel over its base.",
-      bellyDiameter: "The hands press the wall where it is widest.",
-      rimDiameter: "The vessel opens at its rim.",
-      height: "The wall rises above the wheel.",
-      wallThickness: "The fingers thin the wall between them.",
-      floorThickness: "The vessel has a floor.",
-      mass: "The clay weighs something.",
-    }),
-  },
-};
+> = { mound: STAGE, opened: STAGE, cylinder: STAGE, vessel: STAGE };

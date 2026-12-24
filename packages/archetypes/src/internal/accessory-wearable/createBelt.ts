@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { beltBuckle } from "./beltBuckle";
@@ -39,6 +40,8 @@ export function createBelt(
   const east = sum(difference(frame, buckleWidth), scaled(0.5, thickness));
   const keeper = difference(east, scaled(1.5, buckleWidth));
   const side = sum(half, thickness);
+  // The pin is as thick as the strap and lies on it and on the frame.
+  const lying = scaled(1.5, thickness);
   const across = (x: Amount, reach: Amount): Node<IAutoMovieModelPoint>[] => [
     { x, y: 0, z: scaled(-1, reach) },
     { x, y: 0, z: reach },
@@ -56,6 +59,8 @@ export function createBelt(
       seed,
       fixed: params,
       choices: { kind: { value: "belt", options: ACCESSORY_LIMITS } },
+      // @todo The strap is sewn round the buckle's bar, so it meets the frame it
+      // passes. A relation that names the frame's hole replaces the middle row.
       constraints: [
         {
           terms: { length: 1, width: -1, buckleWidth: -3 },
@@ -86,6 +91,7 @@ export function createBelt(
           ],
         },
         ...LEATHER,
+        ...sheetOf(params.sheet, "x", ["buckle"]),
       },
       beltBuckle(),
       {
@@ -94,10 +100,10 @@ export function createBelt(
           type: "strut",
           radius: scaled(0.5, thickness),
           round: true,
-          from: { part: null, offset: { x: east, y: thickness } },
+          from: { part: null, offset: { x: east, y: lying } },
           to: {
             part: null,
-            offset: { x: difference(frame, scaled(0.5, thickness)), y: thickness },
+            offset: { x: difference(frame, scaled(0.5, thickness)), y: lying },
           },
         },
         color: "#c9ccd0",
@@ -138,6 +144,21 @@ export function createBelt(
       {
         parent: { part: null, offset: { x: keeper }, turn: { y: 90 } },
         child: { part: "keeper" },
+      },
+    ],
+    // The pin turns about the bar the strap is sewn round, its tip up and back.
+    joints: [
+      {
+        id: "pinHinge",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: east, y: lying },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        travel: quantity("pinTravel"),
+        carries: ["pin"],
+        rides: null,
       },
     ],
     sites: [

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicHermite } from "@automovie/interface";
 
 import { create } from "../engineConicHermite/create";
 import { endLength } from "./endLength";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 
 function patchOf(): IAutoMovieConicHermite.IPatch {
   const made = create(2, 3, 0.5, 0.05);

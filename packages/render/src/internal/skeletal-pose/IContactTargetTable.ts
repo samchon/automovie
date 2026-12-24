@@ -4,10 +4,10 @@ import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
  * Instance-owned mutable morph target table backing a reshaped contact or
  * strain projector (#5154).
  *
- * Each target keeps a fixed compact support `Uint32Array` containing the union
- * of template nonzero position and normal vertices so sparse updates can zero
- * omitted vertices and preserve untouched normal deltas without changing array
- * lengths or mutating the shared template.
+ * Each target keeps a compact support `Uint32Array` of every vertex that the
+ * template or an update has moved, so sparse updates can zero omitted vertices
+ * and preserve untouched normal deltas without mutating the shared template.
+ * A target is replaced when its support grows.
  */
 export interface IContactTargetTable {
   /** Target array passed directly to `prepareMeshContact`. */

@@ -1,4 +1,3 @@
-import type { AutoMovieSoftFurnishingKind } from "./AutoMovieSoftFurnishingKind";
 import type { AutoMovieSoftFurnishingMode } from "./AutoMovieSoftFurnishingMode";
 
 /**
@@ -28,8 +27,11 @@ export interface IAutoMovieSoftFurnishing {
   /** Id of the independent soft-body domain this furnishing draws. */
   domain: string;
 
-  /** Semantic label; it selects nothing in the solver. */
-  kind: AutoMovieSoftFurnishingKind;
+  /**
+   * What the author calls the furnishing, such as a curtain or a sail. No
+   * program reads it: the domain states how the panel behaves.
+   */
+  kind: string;
 
   /**
    * How the furnishing is evaluated over shot time.

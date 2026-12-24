@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieCompileSweepFeature,
-  IAutoMovieCompileSweepFeatureOutput,
-  IAutoMovieSweep,
-} from "@automovie/interface";
+import type { IAutoMovieSweep } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
@@ -12,6 +8,10 @@ import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
 import type { ISweepDomainPoint } from "./ISweepDomainPoint";
 import { interpolateSpline } from "./interpolateSpline";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
+import type { IAutoMovieCompileSweepFeature } from "../../geometry/sweep/IAutoMovieCompileSweepFeature";
 
 /** Prepare one displacement feature against a sweep's scale. */
 export function prepareSweepFeature(
@@ -20,7 +20,7 @@ export function prepareSweepFeature(
   fixedGuided?: (u: number, angle: number) => number,
 ): IAutoMovieCompileSweepFeatureOutput {
   // unwrap the angles so consecutive points take the shorter way round, and drop repeats
-  const relative: boolean = feature.points[0]!.offset !== undefined;
+  const relative: boolean = feature.type === "offset";
   const points: Array<ICompileSweepFeaturePoint> = [];
   for (const p of feature.points) {
     const last: ICompileSweepFeaturePoint | undefined =
@@ -36,7 +36,7 @@ export function prepareSweepFeature(
     points.push({
       at: p.at,
       angle: a,
-      value: relative ? p.offset! : p.radius!,
+      value: "offset" in p ? p.offset : p.radius,
     });
   }
   const n: number = points.length;

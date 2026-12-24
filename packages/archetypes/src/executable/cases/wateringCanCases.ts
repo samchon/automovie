@@ -4,8 +4,17 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
-
+import { refusalCases } from "./internal/refusalCases";
+import type { IArchetypePromise } from "./IArchetypePromise";
 const R = AutoMovieArchetypeWateringCan.REFERENCE;
+
+/** The spout's root meets the wall and no part of it stands inside the can. */
+const SEATED: IArchetypePromise = {
+  name: "the spout's root lies on the wall",
+  read: { type: "gap", from: ["spout"], to: ["wallLower"] },
+  equals: 0,
+  within: 1e-6,
+};
 
 /** What a gardener needs of a watering can. */
 export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -20,18 +29,43 @@ export const wateringCanCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the water leaves through a hole of the rose", read: { type: "crossings", from: { site: "roseHead", offset: { x: 0.0059, y: -0.02, z: 0.0059 } }, to: { site: "roseHead", offset: { x: 0.0059, y: 0.01, z: 0.0059 } } }, equals: 0 },
       { name: "a full can does not run out of its spout", read: { type: "distance", from: { site: "fillOpening" }, to: { site: "spout" }, along: "y" }, least: 0 },
       { name: "the rose points along the spout", read: { type: "angle", from: { site: "roseHead", axis: "y" }, to: { site: "spout", axis: "y" } }, equals: 0, within: 1e-6 },
+      { name: "the spout ends its rise above its root", read: { type: "distance", from: { at: { y: R.spoutRootHeight } }, to: { site: "spout" }, along: "y" }, equals: { read: { type: "dimension", id: "spoutRise" } } },
+      { name: "the spout ends its reach out of the body", read: { type: "distance", from: { at: { z: R.bodyDiameter / 2 } }, to: { site: "spout" }, along: "z" }, equals: { read: { type: "dimension", id: "spoutReach" } } },
+      SEATED,
     ],
+  },
+  "watering-can-wide-level-spout": {
+    create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 34, column: 19 }, ...R, spoutRootDiameter: 0.1, spoutRootHeight: 0.11, spoutRise: 0.15, spoutReach: 0.3 }, 1),
+    promises: [SEATED],
   },
   "watering-can-rear-handle-too-short": {
     create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 26, column: 19 }, ...R, rearHandleTop: 0.1 }, 1),
-    refused: true,
+    refused: "A whole hand holds the rear handle's upright bar.",
   },
   "watering-can-spout-through-floor": {
     create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 30, column: 19 }, ...R, spoutRootHeight: 0.02 }, 1),
-    refused: true,
+    refused: "The spout's root lies above the floor.",
   },
   "watering-can-fill-wider-than-body": {
     create: () => AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 34, column: 19 }, ...R, fillDiameter: 0.2 }, 1),
-    refused: true,
+    refused: "The fill opening lies inside the wall.",
   },
+  ...refusalCases((change: Partial<typeof R>) =>
+    AutoMovieArchetypeWateringCan.create({ location: { file: "src/executable/cases/wateringCanCases.ts", line: 38, column: 5 }, ...R, ...change }, 1), {
+    "watering-can-spout-above-cover": [{ spoutRootHeight: 0.2 }, "The spout leaves the body below its cover."],
+    "watering-can-spout-ending-low": [{ spoutRise: 0.1 }, "The spout ends above the cover, so a full can does not run out."],
+    "watering-can-rose-in-its-body": [{ spoutReach: 0.03 }, "The rose stands clear of the body."],
+    "watering-can-spout-of-thick-wall": [{ wallThickness: 0.007 }, "The spout's wall is thin beside its root."],
+    "watering-can-spout-narrower-than-outlet": [{ spoutRootDiameter: 0.01 }, "The spout's root covers the outlet in the wall."],
+    "watering-can-spout-as-wide-as-body": [{ spoutRootDiameter: 0.12 }, "The spout is narrow beside the round body."],
+    "watering-can-solid-spout-tip": [{ spoutTipDiameter: 0.005 }, "The spout's tip is hollow."],
+    "watering-can-spout-widens": [{ spoutTipDiameter: 0.05 }, "The spout narrows from the body."],
+    "watering-can-rose-narrower-than-spout": [{ roseDiameter: 0.01 }, "The rose widens from the spout."],
+    "watering-can-rear-handle-above-body": [{ rearHandleTop: 0.25 }, "The rear handle meets the body wall."],
+    "watering-can-rear-handle-too-close": [{ rearHandleReach: 0.04 }, "The fingers pass behind the rear handle."],
+    "watering-can-top-handle-too-low": [{ topHandleRise: 0.04 }, "The fingers pass under the top handle."],
+    "watering-can-top-handle-too-short": [{ topHandleSpan: 0.1 }, "A whole hand holds the top handle's bar."],
+    "watering-can-top-handle-in-fill-opening": [{ fillDiameter: 0.15 }, "The top handle stands on the cover beside the fill opening."],
+    "watering-can-top-handle-past-body": [{ topHandleSpan: 0.19 }, "The top handle stays over the body."],
+  }),
 };

@@ -49,7 +49,7 @@ export function firstLanding(
     const normal: Vector = { x: 0, y: 1, z: 0 };
     const result: ReturnType<typeof Air.resolvePlaneImpact> = gap === 0 && launch.velocity.y === 0
       ? { id, normal, before: arc.at(launch.scope.start), point: launch.origin, time: launch.scope.start }
-      : arc.path ? Air.prepareDragLanding(arc, id, centre, gap, normal) : Air.resolvePlaneImpact(launch, arc, {
+      : arc.path ? Air.prepareDragLanding(launch, arc, { id, point: { x: 0, y: height, z: 0 }, normal }, gap) : Air.resolvePlaneImpact(launch, arc, {
         id, point: { x: 0, y: height, z: 0 }, normal, velocity: { x: 0, y: 0, z: 0 },
       }, gap);
     if (typeof result === "string") return motionFailure("motion.flight", "range", id,

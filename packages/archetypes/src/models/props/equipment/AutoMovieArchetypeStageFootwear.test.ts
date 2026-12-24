@@ -51,7 +51,17 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
           archetypeExtent(reader, "x", ["right-upper"]).high + width / 2,
         ) <= 1e-9,
       );
-      assert.ok(Math.abs(archetypeExtent(reader, "z", ["toe"]).low - half) <= 1e-9);
+      assert.ok(
+        Math.abs(archetypeExtent(reader, "z", ["toe"]).high - half - wall) <=
+          1e-9,
+      );
+      assert.ok(
+        Math.abs(
+          archetypeExtent(reader, "z", ["left-upper"]).high -
+            (half - width / 4),
+        ) <= 1e-9,
+        "the toe rounds off over a quarter of the width",
+      );
       assert.ok(
         Math.abs(archetypeExtent(reader, "z", ["heel"]).high + half) <= 1e-9,
       );

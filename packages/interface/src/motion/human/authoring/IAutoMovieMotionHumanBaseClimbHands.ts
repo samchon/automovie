@@ -3,6 +3,10 @@ import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFr
 /**
  * Hand-over-hand travel with the body hanging: monkey bars, a rope traverse, a
  * ledge shimmy or trapeze rungs.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanBaseClimbHands {
   /** The variant's tag. */

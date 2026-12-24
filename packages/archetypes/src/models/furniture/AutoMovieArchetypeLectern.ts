@@ -1,31 +1,31 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { LECTERN_BANDS } from "../../internal/table-geometry/LECTERN_BANDS";
+import { LECTERN_REFERENCE } from "../../internal/table-geometry/LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "../../internal/table-geometry/LECTERN_UNITS";
 import { createLecternArchetype } from "../../internal/table-geometry/createLecternArchetype";
 
-/**
- * Constructs a floor lectern with a sloped reading plane and lower-edge
- * contact.
- */
+/** A wooden floor lectern with a sloped reading surface. */
 export namespace AutoMovieArchetypeLectern {
   /**
-   * Build a wooden lectern centred at the floor origin.
+   * Declares a wooden lectern standing on the floor at the origin.
    *
-   * The speaker stands on the `+Z` side. The 23 by 15.75 inch reading surface
-   * slopes 15 degrees down toward that side. The surface's rear edge is 46 inches
-   * above the floor.
+   * The speaker stands on the `+Z` side, and the reading surface lies on the
+   * cabinet's sloped top, falling toward them from its rear edge.
    *
-   * @param params Optional object ID and finite fixed values in the bands. The ID
-   *   defaults to `lectern`.
-   * @param seed Numeric seed for omitted settings. Without it, the mass defaults
-   *   to 22.5 kilograms.
-   * @returns The admitted model or independent authored input findings.
+   * @example
+   *   const pulpit = AutoMovieArchetypeLectern.create({
+   *     location,
+   *     height: 1.3,
+   *     slope: 25,
+   *     mass: 30,
+   *   });
+   *
+   * @param params The lectern's mass, which has no default, and any other size.
+   * @param seed Decides nothing here, since no size is drawn.
    */
   export function create(
     params: AutoMovieArchetypeLectern.IParams,
@@ -38,41 +38,62 @@ export namespace AutoMovieArchetypeLectern {
   }
 
   /**
-   * Names `top` on the reading plane and `front` along its lower X edge. Both
-   * share the reading plane's upward normal.
+   * What touches the lectern, both facing out of the sloped reading surface.
+   *
+   * - `top`: the whole reading surface.
+   * - `front`: its lower edge, on the speaker's side.
    */
   export type Affordance = "top" | "front";
 
   /**
-   * Surface width across X and depth along the slope, in metres. `height` gives
-   * the rear edge above the floor. `slope` is in degrees and `mass` is in
-   * kilograms.
+   * The lectern's dimensions.
+   *
+   * - `width`: the reading surface and the cabinet across X.
+   * - `depth`: the reading surface along its slope.
+   * - `height`: its upper rear edge above the floor.
+   * - `slope`: its fall toward the speaker from level.
+   * - `slab`: its thickness.
+   * - `panel`: the boards of the hollow cabinet.
+   * - `pitch`: its fall from upright, which follows from `slope`.
+   * - `rise`, `run`: its height and depth seen from the side, which follow from
+   *   `depth` and `slope`.
+   * - `seat`: how far the slab's upper edge stands over the cabinet's, which
+   *   follows from `slab` and `slope`.
+   * - `mass`: the empty lectern.
    */
-  export type Dimension = "width" | "depth" | "height" | "slope" | "mass";
+  export type Dimension =
+    | "width"
+    | "depth"
+    | "height"
+    | "slope"
+    | "slab"
+    | "panel"
+    | "pitch"
+    | "rise"
+    | "run"
+    | "seat"
+    | "mass";
 
-  /**
-   * Uses metres for geometry, degrees for the reading slope and kilograms for
-   * body mass.
-   */
+  /** Unit of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LECTERN_UNITS;
 
-  /**
-   * Source location, required mass, optional scene object ID and fixed values
-   * from the Safco lectern's applicable bands.
-   */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The lectern's mass and any size its author states. */
+  export interface IParams
+    extends Partial<
+      Record<Exclude<Dimension, "pitch" | "rise" | "run" | "seat">, number>
+    > {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
-    /** Empty lectern mass, kilograms. */
+    /** Mass of the empty lectern, kilograms. */
     mass: number;
 
-    /** Scene object ID, defaulting to `lectern`. */
+    /** Unique in a scene; `lectern` when absent. */
     id?: string;
   }
 
-  /** Fixed published reading width, depth, rear height and slope. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
-    LECTERN_BANDS;
+  /** The sizes a lectern has until its author states others. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    LECTERN_REFERENCE;
 }

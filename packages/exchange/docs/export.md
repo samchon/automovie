@@ -180,7 +180,7 @@ The writer handles generated rest geometry, repeated placements and supported ma
 
 A mesh without normals receives the area-weighted normals that Three.js r187 `BufferGeometry.computeVertexNormals` gives its encoded float32 positions, which Render also draws. A vertex that no triangle uses receives +Z. A used vertex whose summed direction vanishes or overflows refuses the part. Authored normals are scaled to unit length, and the `normal-component` evidence reports the change.
 
-Each placement can carry a joint hierarchy, rigid attachments and meshes skinned to bones or parts. Choose `target.influences` to match the recipient. Eight slots use two sets of joint and weight attributes. Reducing to four combines duplicate joints, keeps the strongest weights and normalizes the retained set. Inspect the `influences` outcome for discarded weight and coefficient error. A change requires approximation permission. Check the separate `skin` outcome for rounding in inverse bind matrices. Neither coefficient nor matrix precision bounds the displacement of a posed vertex.
+Each placement can carry a joint hierarchy, rigid attachments and meshes skinned to bones or parts. Choose `target.influences`, any whole number from one, to match the recipient. Each set of joint and weight attributes holds four slots, and the file has as many sets as its fullest vertex needs. Reducing to four combines duplicate joints, keeps the strongest weights and normalizes the retained set. Inspect the `influences` outcome for discarded weight and coefficient error. A change requires approximation permission. Check the separate `skin` outcome for rounding in inverse bind matrices. Neither coefficient nor matrix precision bounds the displacement of a posed vertex.
 
 To limit displacement from changed weights, request a snapshot or clip and set a sampled `position-m` budget on `influences`. At rest the joint and inverse bind transforms can cancel, so the posed displacement is unknown. For a posed delivery Exchange compares the original and packed coefficients using the same linear blend, surface, inverse binds and pose. The witness identifies the sample and vertex. This measurement covers only the change in coefficients. It gives no guarantee for unobserved poses, future edits or other changes to skinning.
 
@@ -190,9 +190,18 @@ Exchange writes these defaults as the `weights` of each placement's glTF node an
 
 Imported appearances need further conversion support. Choose a staged scene to include cameras and lights.
 
+### Export recorded surfaces
+
+Call `AutoMovieExport.surfaces({ model, revision, surfaces, second, clip })` to export a flag, a curtain, water or any other surface that a producer has recorded in world metres. Each surface gives its ID, whole material, interval, recorded seconds and a `sample` function. Pass the result to `AutoMovieExport.admit` as the source.
+
+- With `evaluation: { type: "rest" }` the file holds the surfaces at `second`. A surface with more recorded seconds then needs the grant `{ feature: "animation", loss: "unsupported", source: null }`.
+- With `evaluation: { type: "clips", clips: [{ id: clip, start, end }] }` it holds their motion as morph targets. Seconds count from the earliest start of all surfaces. Set a sampled `position-m` budget on `morph` and grant `{ feature: "morph", loss: "approximated", source: null }` to leave out seconds that the drawn motion passes within that distance. The report gives the greatest distance. Nothing is stated about the time between two recorded seconds.
+
+Budget eight bytes per array entry of every recorded second in `limits.captureBytes`. A surface that tears or is meshed anew becomes one mesh for each span with the same vertices, triangles and coordinates. A scale of zero hides the meshes of the other spans, and the switch lies between the two recorded seconds around the change. Permit an approximated `timing` when the recorded seconds, such as those of a 24 Hz clock, have no exact 32-bit form.
+
 ### Snapshot fitted garments
 
-Call `AutoMovieExport.garment(request, layers, t)` with a model request and the layers used for display. Use `evaluation: { type: "rest" }` and a revision identifying the outfit and production second `t`. Choose a second within every layer's accepted interval. Give each layer a distinct subject and match its recorded material ID to its finish. Layers sharing a material ID must share one opaque finish.
+Call `AutoMovieExport.garment(request, layers, t)` with a model request and the layers used for display. Use `evaluation: { type: "rest" }` and a revision identifying the outfit and production second `t`. Choose a second within every layer's accepted interval. Give each layer a distinct subject and match its recorded material ID to its finish. Layers sharing a material ID must share one finish. The alpha of its color becomes the opacity. For an outfit in motion, pass `AutoMovieExport.garmentSurfaces(layers, times)` with the recorded seconds to `AutoMovieExport.surfaces`.
 
 For `automovie export --module`, export the same model request as `exportRequest` and declare `export const exportSource = AutoMovieExport.garmentSource(exportRequest, layers, t)`. Rebind the source when the outfit, time or revision changes. Each acquisition samples the recorded histories independently.
 
@@ -215,9 +224,9 @@ The editor can reuse its evaluated frame arrays after capture. The captured mode
 
 ## Match the recipient
 
-Supply texture coordinates for every textured surface. Images, samplers and textures have separate identities, so two uses of one image can differ in wrapping or filtering. For scaled or offset UVs, declare `KHR_texture_transform` on the recipient. The conversion rejects rotated mappings. Normal maps require a representable tangent frame, uniform placement and part scales and untransformed normal map coordinates.
+Supply texture coordinates for every textured surface. A texture reads the set that its `texCoord` names: 0 is `uvs` of the mesh, and 1 to 3 are the entries of `moreUvs`. A part without that set is refused. The sets are numbered anew in the file, first those that a texture reads and then the others, and each texture names the new number. Images, samplers and textures have separate identities, so two uses of one image can differ in wrapping or filtering. An image that holds both color and data gets two equal samplers, because some recipients keep one color space for an image with its sampler. Set `target.samplerColorSpaces` to `any` for a recipient that does not. For scaled, turned or offset UVs, declare `KHR_texture_transform` on the recipient. A mapping that the recipient or the extension cannot hold is applied to a coordinate set of its own, which needs permission for `{ feature: "texture", loss: "baked" }`. A normal map under an unequal scale is written with unit axes, and the report gives the angle and the difference in slope against the drawn surface. A mesh whose coordinates have no representable tangent frame is written without one. Both need permission for an approximated `material`.
 
-Declare each material extension supported by the recipient in `target.extensions`. Transmission, index of refraction, clearcoat, specular, sheen, anisotropy and volume use their respective `KHR_materials_*` extensions. A volume requires positive transmission and thickness and a consistently wound, closed manifold after conversion. A zero attenuation color channel needs a separate treatment of zero light travel and is refused.
+Declare each material extension supported by the recipient in `target.extensions`. Transmission, index of refraction, clearcoat, specular, sheen, anisotropy and volume use their respective `KHR_materials_*` extensions. Without the extension, the rest of the material is written and each lost member is reported as an unsupported `material` at `[..., "part", id, member]`. The same holds for scattering below the surface, a second normal map, overlays, computed textures, wear and depth offset, which glTF cannot hold. A volume requires positive transmission and thickness and a consistently wound, closed manifold after conversion. A zero attenuation color channel is written as 2^-126 and reported as approximated.
 
 ### Cameras and lights
 
@@ -276,7 +285,7 @@ Declare every change of law and mandatory verification time in the channel's `ti
 | --- | --- |
 | `LINEAR` | Interpolate vectors linearly and rotations along the shortest spherical arc. Add an intermediate orientation for a half-turn or if float32 rounding changes which arc is shortest. |
 | `STEP` | Hold each value up to the next key. The value at a jump owns the right side. Jump times must survive float32 encoding exactly. |
-| `CUBICSPLINE` | Supply Hermite translations, scales or morph weights with incoming and outgoing derivatives per clip second after retiming. Times, values and rates must survive float32 encoding exactly. |
+| `CUBICSPLINE` | Supply Hermite translations, rotations, scales or morph weights with incoming and outgoing derivatives per clip second after retiming. A rotation is the polynomial of its four numbers divided by its length. Times, values and rates must survive float32 encoding exactly. |
 | `sampled` | Give a continuous evaluator, a sampled animation budget for each local metric and permission to bake. Sampled error cannot certify the whole interval. |
 
 At a half-turn two spherical arcs are equally short. Exchange compares the sign of the unit quaternion dot product before and after rounding the components to float32. It refuses zero and a sign change. The dot product itself uses JavaScript number precision. A reader that rounds each product or accumulates in another order can still choose a different arc near zero. Supply a key on the intended path and inspect intermediate orientations in the recipient.
@@ -295,7 +304,7 @@ Check the recipient's own frame mapping. The Blender 5.2.6 glTF node importer pl
 
 ## Hand the cut to an editing application
 
-`AutoMovieExport.timeline(props)` writes the finished cut as `timeline.otio`, OpenTimelineIO 0.18.1 JSON. Pass the delivered cut and frame rate from the render report, the sequence that render drew and its editorial markers. For the command, export the same value as `exportTimeline` from a module of its own.
+`AutoMovieExport.timeline(props)` writes the finished cut as `timeline.otio`, OpenTimelineIO JSON. Pass the delivered cut and frame rate from the render report, the sequence that render drew and its editorial markers. For the command, export the same value as `exportTimeline` from a module of its own.
 
 ```powershell
 pnpm exec automovie export --module cut.ts --preview
@@ -309,6 +318,8 @@ pnpm exec automovie export --module cut.ts --out cut --report audit.json
 
 Give media paths relative to the directory that will hold the `.otio` file. A take states the shot second of its first frame, its length and its rate. Set `playbackRate` on a take rendered with the retime already applied.
 
+The file states each schema at its newest version. For an older reader pass `{ schemas: { Clip: 1 } }` as the second argument. A marker keeps the `color` and `comment` that the edit gives it. Pass `marker: (play) => ({ color: "RED", comment: "Too early" })` to state others for this file.
+
 Read `losses` before handing over the file. A fade becomes a custom transition that an application may ignore. A missing take becomes a missing reference. A take too short for its clip and transition, a boundary between two media frames and a marker outside every clip are also listed. `--strict` refuses a cut with any loss. Grades, dialogue, captions and stems stay outside the file.
 
 ## Supply a generation
@@ -317,7 +328,7 @@ Acquire an immutable lease or transfer detached data synchronously. The opaque r
 
 Supply admitted model and scene records. If a prop is in `generation.props`, its model joins the same ID space as `generation.models`. Declare each model once. Keep placement, camera and light IDs distinct from the playback addresses generated for articulated parts.
 
-For project resources provide the approved media type, positive byte length, redistribution decision and SHA-256 digest. Use PNG or JPEG project textures with straight alpha and UV coordinate `v = 0` at the first file row. Declare the matching media type and set `texture` to `{ row: "first", premultiplied: false }`. Embedded PNGs and project resources must use distinct IDs. Repeated embedded IDs must identify the same data. Protect reports as project data because they contain source identifiers.
+For project resources provide the approved media type, positive byte length, redistribution decision and SHA-256 digest. Use PNG or JPEG project textures with straight alpha and UV coordinate `v = 0` at the first file row. Declare the matching media type and set `texture` to `{ row: "first", premultiplied: false }`. Embedded PNGs and project resources must use distinct IDs. Repeated embedded IDs must identify the same data. Nodes, meshes and materials carry the source's identifiers. Everything below one of several placements is named `<placement>/<id>`, a repeated name gets ` #2`, and Three.js removes `/` and `.` from the names it loads. Pass `names: "none"` beside the request to leave the names out. Protect reports as project data because they contain source identifiers.
 
 ## Read loss decisions
 
@@ -344,8 +355,8 @@ The first table describes the current Node and browser SDK. The CLI runs in Node
 | Subject and recipient | Tested conversion | Limits and loss |
 | --- | --- | --- |
 | Static architectural prop in glTF Transform | Two nested placements share a mesh. Editing the second moves it from X = 4 to 2 metres while the first stays at −3 metres. | The recipient gets realized triangles. Construction history and parametric variants stay in the project. Check UV seams and each placement's world-space error. |
-| Humanoid rig in glTF Transform | A synthetic bend depends on the fifth of eight influences. Reducing to four would discard 25% of the total weight, so the request without permission fails. | Exchange accepts palettes of 1 to 65,536 joints and writes four or eight slots per vertex. A recipient may accept less. See [skin and corrective losses](#deliver-a-model-at-rest) before relying on morph weights, helper bones or linear blending. Humanoid roles and expression rules need a separate mapping. |
-| Part-skinned animal in glTF Transform | A mesh bound to a moving part retains the stored bind even when the joint's own surface is excluded. The fixture uses a triangle and a rigid link. | Part skins have four slots per vertex. Test the deformation against the moving link. A whole animal and its procedural gait are outside that fixture. |
+| Humanoid rig in glTF Transform | A synthetic bend depends on the fifth of eight influences. Reducing to four would discard 25% of the total weight, so the request without permission fails. | Exchange accepts palettes of 1 to 65,536 joints and writes as many sets of four slots as the fullest vertex needs, within `target.influences`. A recipient may accept less. See [skin and corrective losses](#deliver-a-model-at-rest) before relying on morph weights, helper bones or linear blending. Humanoid roles and expression rules need a separate mapping. |
+| Part-skinned animal in glTF Transform | A mesh bound to a moving part retains the stored bind even when the joint's own surface is excluded. The fixture uses a triangle and a rigid link. | Part skins have four slots per vertex unless `influences` states another number. Test the deformation against the moving link. A whole animal and its procedural gait are outside that fixture. |
 | Multi-shot production in a timeline-aware reader | The fixture reconstructs a five-frame cut at 24000/1001 fps with a one-frame opening. It reads shot animations using glTF Transform and checks the manifest separately. | Cameras belong to staged shots. Keep [the manifest](#deliver-a-hard-cut-production) for active camera, timing and repeated occurrences. A single glTF viewer has no cut list. Simultaneous transition layers are unsupported. |
 
 For any row, check [materials, textures and lights](#match-the-recipient) against the recipient's actual extension support. Preserve the report beside the files for source revision, basis, scale, resource identities and feature decisions. A file alone does not establish redistribution rights.

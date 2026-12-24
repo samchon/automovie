@@ -1,118 +1,94 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
+import { WHEELCHAIR_ARM_STATIONS } from "./WHEELCHAIR_ARM_STATIONS";
+import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** The sockets' outer radius, metres. */
-const SOCKET: number = 0.014;
+/** Authored running fit between a post and its socket's bore, metres on radius. */
+const FIT: number = 0.0005;
 
-/** The sockets' bore radius, metres, with a running fit round the post. */
-const BORE: number = 0.0095;
-
-/** The posts' radius, metres. */
-const POST: number = 0.009;
-
-/** The socket's middle outside the seat's edge, metres: its wall bears there. */
-const OUTSIDE: number = 0.012;
-
-/** The socket's mouth above, and its foot below, the seat's front edge, metres. */
-const MOUTH: number = 0.04;
-const FOOT: number = 0.05;
-
-/** How far a post reaches down into its socket, metres. */
-const ENGAGED: number = 0.08;
-
-/** Room between a lifted post's foot and the socket's mouth, metres. */
+/** Authored room between a lifted post's foot and its socket's mouth, metres. */
 const LIFTED: number = 0.02;
 
-/** Stations of the rear and the front post as shares of the seat's depth. */
-const STATIONS = [
-  { name: "rear", share: 0.15 },
-  { name: "front", share: 0.6 },
-] as const;
+/** Authored height of a post's collar, metres. */
+const COLLAR: number = 0.008;
+
+/** Authored wall under a seated post's foot, metres. */
+const FOOT: number = 0.01;
 
 /**
  * Two posts under each armrest standing in sockets on the seat's side. A
  * collar on each post rests on its socket's mouth, and the armrest lifts
- * straight up until the posts have left the sockets.
+ * straight up until the posts have left the sockets. Half a post's depth stands
+ * above the seat's front edge and half below.
  */
 export function declareArmMounts(): IWheelchairFittings {
   const seatHeight = quantity<Dimension>("seatHeight");
+  const depth: Value = quantity<Dimension>("postDepth");
+  const post: Value = scaled(0.5, quantity<Dimension>("postDiameter"));
+  const bore: Value = sum(post, FIT);
+  const socket: Value = sum(bore, quantity<Dimension>("socketWall"));
   const arm: Value = sum(seatHeight, quantity<Dimension>("armHeight"));
-  const mouth: Value = sum(seatHeight, MOUTH);
-  const mounts = (
-    [
-      { side: "left", sign: 1 },
-      { side: "right", sign: -1 },
-    ] as const
-  ).flatMap(({ side, sign }) =>
-    STATIONS.map(({ name, share }) => ({
-      id: `${side}-${name}`,
-      at: (y: Value) => ({
-        part: null,
-        offset: {
-          x: scaled(
-            sign,
-            sum(scaled(0.5, quantity<Dimension>("seatWidth")), OUTSIDE),
-          ),
-          y,
-          z: scaled(share, quantity<Dimension>("seatDepth")),
-        },
-      }),
-    })),
+  const mouth: Value = sum(seatHeight, scaled(0.5, depth));
+  const steel = { color: "#55595f", density: MATERIAL_DENSITIES.steel };
+  const mounts = WHEELCHAIR_SIDES.flatMap(({ side, sign }) =>
+    WHEELCHAIR_ARM_STATIONS.map(({ name, share }) => ({ id: `${side}-${name}`, sign, share })),
   );
+  // A place on a mount's upright, whose socket bears on the seat's edge.
+  const at = ({ sign, share }: (typeof mounts)[number], y: Value) => ({
+    part: null,
+    offset: {
+      x: scaled(sign, sum(scaled(0.5, quantity<Dimension>("seatWidth")), socket)),
+      y,
+      z: scaled(share, quantity<Dimension>("seatDepth")),
+    },
+  });
   return {
     parts: [
       ...mounts.map(({ id }) => ({
         id: `arm-socket-${id}`,
-        color: "#55595f",
+        ...steel,
         shape: {
           type: "tube" as const,
-          segments: 24,
           radii: "face" as const,
-          stations: [0, FOOT + MOUTH].map((y) => ({
-            y,
-            outer: SOCKET,
-            inner: BORE,
-          })),
+          stations: [0, sum(depth, FOOT)].map((y) => ({ y, outer: socket, inner: bore })),
         },
       })),
       ...declareBars<Dimension>(
-        mounts.flatMap(({ id, at }) => [
+        mounts.flatMap((mount) => [
           {
-            id: `arm-post-${id}`,
+            id: `arm-post-${mount.id}`,
+            ...steel,
             color: "#c9ced3",
-            radius: POST,
-            from: at(sum(seatHeight, MOUTH - ENGAGED)),
-            to: at(arm),
+            radius: post,
+            from: at(mount, difference(mouth, depth)),
+            to: at(mount, arm),
           },
           {
-            id: `arm-collar-${id}`,
-            color: "#55595f",
-            radius: SOCKET,
-            from: at(mouth),
-            to: at(sum(mouth, 0.008)),
+            id: `arm-collar-${mount.id}`,
+            ...steel,
+            radius: socket,
+            from: at(mount, mouth),
+            to: at(mount, sum(mouth, COLLAR)),
           },
         ]),
       ),
     ],
-    connections: mounts.map(({ id, at }) => ({
-      parent: at(sum(seatHeight, -FOOT)),
-      child: { part: `arm-socket-${id}`, align: { y: "min" as const } },
+    connections: mounts.map((mount) => ({
+      parent: at(mount, mouth),
+      child: { part: `arm-socket-${mount.id}`, align: { y: "max" as const } },
     })),
-    joints: (
-      [
-        { side: "left", sign: 1 },
-        { side: "right", sign: -1 },
-      ] as const
-    ).map(({ side, sign }) => ({
+    joints: WHEELCHAIR_SIDES.map(({ side, sign }) => ({
       id: `${side}ArmRelease` as const,
       kind: "slider" as const,
       at: {
@@ -120,10 +96,10 @@ export function declareArmMounts(): IWheelchairFittings {
         axes: "model" as const,
         facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
-      travel: ENGAGED + LIFTED,
+      travel: sum(depth, LIFTED),
       carries: [
         `arm-${side}`,
-        ...STATIONS.flatMap(({ name }) => [
+        ...WHEELCHAIR_ARM_STATIONS.flatMap(({ name }) => [
           `arm-post-${side}-${name}`,
           `arm-collar-${side}-${name}`,
         ]),

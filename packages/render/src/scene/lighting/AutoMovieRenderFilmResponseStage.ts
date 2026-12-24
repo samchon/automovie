@@ -1,6 +1,8 @@
+import { AutoMovieFilmPass } from "@automovie/film";
 import type {
   IAutoMovieFilmBeautyComposition,
   IAutoMovieFilmBeautyLayer,
+  IAutoMovieFilmColorLayer,
   IAutoMovieFilmOptics,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -27,10 +29,10 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  *    host set, so `IAutoMovieFilmOptics` alone decides the response; the
  *    scene's background, fog, image lighting and shadows draw as they would to
  *    the canvas;
- * 2. With a glare strength above zero, box-filters a pyramid of the frame as
- *    deep
- *    as the widest kernel needs and blurs each kernel at the level
- *    `AutoMovieRenderFilmResponseStage.planGlare` gives it, rows then columns;
+ * 2. With glare kernels and a strength above zero, box-filters a pyramid of the
+ *    frame as deep as the widest kernel needs, blurs each kernel at the level
+ *    `AutoMovieRenderFilmResponseStage.planGlare` gives it, rows then columns,
+ *    and adds the blurs by weight;
  * 3. Draws one full-frame quad into the target the host had set (the canvas for
  *    the draw host and the inspector) that applies the glare,
  *    `AutoMovieFilmResponse.autoMovieFilmResponseMatrix`, the tone curve,
@@ -44,8 +46,7 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  * A sampled film's second replaces step 1 with `accumulate`, once per sub-frame
  * sample, and then `draw` with `accumulated: true`. A scene carrying a medium
  * (`applySceneMedium`) is marched by `applyFilmMediumPass` right after each
- * linear render; without optics such a scene is refused, since only the linear
- * target can carry it.
+ * linear render, without optics too.
  *
  * With `alpha`, for a picture over a transparent clear, the linear target's
  * alpha is the scene's coverage and its colour is associated with it. Every
@@ -57,7 +58,9 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  * the picture is opaque and drawn exactly as before.
  *
  * Without optics `draw` is one `renderer.render` into the current target,
- * exactly what the host drew before the stage existed. The renderer's target,
+ * exactly what the host drew before the stage existed, unless the scene carries
+ * a medium: that is drawn as above with the renderer's own curve and exposure,
+ * and as light where the target takes light. The renderer's target,
  * curve, exposure, clear policy and shadow-map updates, the scene's background,
  * and every object and camera layer mask it changes are restored before it
  * returns or throws.
@@ -71,29 +74,44 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  */
 export class AutoMovieRenderFilmResponseStage {
   /**
-   * Plan the pyramid level and separable Gaussian taps used to blur glare for a
-   * linear frame of the given height. The taps are sampled at whole level-pixel
+   * Plan the pyramid level and separable Gaussian taps used to blur each kernel
+   * of a glare for a linear frame of the given height, with the kernels' weights
+   * summing to one. The taps are sampled at whole level-pixel
    * offsets and normalized so the centre plus twice the remaining weights sums
    * to one. The pyramid blur and bilinear readback variance are subtracted from
    * the requested deviation, preserving its second moment.
    *
    * Throws when `height` is not a positive safe integer.
    */
-  public static planGlare(height: number): IAutoMovieRenderFilmGlareKernel[] {
-    return planFilmGlareImplementation(height);
+  public static planGlare(
+    height: number,
+    glare: IAutoMovieFilmOptics.IGlare,
+  ): IAutoMovieRenderFilmGlareKernel[] {
+    return planFilmGlareImplementation(
+      height,
+      AutoMovieFilmPass.glareKernels(glare),
+    );
   }
 
   /**
-   * Resolve a builder-sampled beauty layer list into one explicit compositor.
+   * Name the sources one sampled film picture is mixed from.
    *
-   * One fractional layer means color over black, while two complementary layers
-   * retain the existing cross-dissolve. Invalid weights and cardinalities are
-   * refused by name instead of being clamped or rendered as an opaque shot.
+   * The weights of the layers sum to one. A lone picture below full weight is
+   * what a fade samples: opaque black, or with `transparent` a fully
+   * transparent pixel, takes the rest. A fade to any other colour states that
+   * colour as a layer. A weight outside [0, 1], an empty list and any other sum
+   * are refused by name instead of being clamped or rendered as an opaque shot.
    */
   public static resolveBeautyComposition<
     Layer extends IAutoMovieFilmBeautyLayer,
-  >(layers: readonly Layer[]): IAutoMovieFilmBeautyComposition<Layer> {
-    return resolveFilmBeautyCompositionImplementation(layers);
+  >(
+    layers: readonly (Layer | IAutoMovieFilmColorLayer)[],
+    transparent: boolean = false,
+  ): IAutoMovieFilmBeautyComposition<Layer> {
+    return resolveFilmBeautyCompositionImplementation<Layer>(
+      layers,
+      transparent,
+    );
   }
 
   /** The stage's targets, programs and shared uniform values. */
@@ -169,6 +187,14 @@ export namespace AutoMovieRenderFilmResponseStage {
      * the scene once.
      */
     accumulated?: boolean;
+    /**
+     * Drawn pixels per side of an output pixel, which `width` and `height`
+     * include; one when absent. The linear light of each such block is averaged
+     * before the response, so a lamp's edge keeps its share of the light, and
+     * every pixel of the block takes the answer. The overlays keep the drawn
+     * raster.
+     */
+    supersample?: number;
     /**
      * How the picture's alpha is kept, for a picture drawn over a transparent
      * clear; absent writes an opaque picture, alpha 1, as before alpha was

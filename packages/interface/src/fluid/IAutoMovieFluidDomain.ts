@@ -77,26 +77,32 @@ export interface IAutoMovieFluidDomain {
   solid: boolean[];
 
   /**
-   * Declared inflows, at most 256, whose added volume is counted.
+   * Declared inflows, whose added volume is counted.
    *
-   * @maxItems 256
+   * @todo validateFluidDomain refuses more than 256. Once it compares the
+   *   measured budget with the one the production states, only that budget
+   *   limits the inflows.
    */
   sources: IAutoMovieFluidSource[];
 
   /**
-   * Declared outflows such as a return or overflow, at most 256, whose removed
-   * volume is counted.
+   * Declared outflows such as a return or overflow, whose removed volume is
+   * counted.
    *
-   * @maxItems 256
+   * @todo validateFluidDomain refuses more than 256. Once it compares the
+   *   measured budget with the one the production states, only that budget
+   *   limits the outflows.
    */
   drains: IAutoMovieFluidDrain[];
 
   /**
-   * Decorative spray emitters, at most 32, sampled on the same clock outside
-   * the conserved depth field. Their particle mass is not added to or removed
-   * from water depth.
+   * Decorative spray emitters, sampled on the same clock outside the conserved
+   * depth field. Their particle mass is not added to or removed from water
+   * depth.
    *
-   * @maxItems 32
+   * @todo validateFluidDomain refuses more than 32. Once it compares the
+   *   measured budget with the one the production states, only that budget
+   *   limits the emitters.
    */
   sprays: IAutoMovieFluidSpray[];
 }

@@ -1,15 +1,24 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSection } from "../worn-shared/wornSection";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
-/** A four-in-hand hanging from its knot, its front toward `+Z`. */
+/**
+ * A four-in-hand hanging from its knot, its front toward `+Z`.
+ *
+ * @todo Waits for a cloth of the engine that runs in a closed loop and slides
+ *   through a knot. Then `loop` opens as the knot goes down and passes over a
+ *   head.
+ */
 export function createNecktie(
   params: AutoMovieArchetypeNecktie.INecktieParams,
   seed?: number,
@@ -17,18 +26,19 @@ export function createNecktie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const length = wornSize("length");
-  const knotSize = wornSize("knotSize");
-  const collarRadius = wornSize("collarRadius");
-  const thickness = wornSize("thickness");
-  const tube = wornScale(0.5, thickness);
-  const wide = wornScale(0.5, wornSize("bladeWidth"));
-  const tail = wornScale(0.5, wornSize("tailWidth"));
-  const knot = wornScale(0.5, knotSize);
-  const neck = wornScale(0.25, knotSize);
-  const knotBottom = wornSub(length, knotSize);
-  const loopY = wornSub(length, knot);
+  const { kind: _kind, location, id, sheet, ...fixed } = params;
+  const limp = sheetOf(sheet, "y", ["knot"]);
+  const length = quantity("length");
+  const knotSize = quantity("knotSize");
+  const collarRadius = quantity("collarRadius");
+  const thickness = quantity("thickness");
+  const tube = scaled(0.5, thickness);
+  const wide = scaled(0.5, quantity("bladeWidth"));
+  const tail = scaled(0.5, quantity("tailWidth"));
+  const knot = scaled(0.5, knotSize);
+  const neck = scaled(0.5, quantity("knotBase"));
+  const knotBottom = difference(length, knotSize);
+  const loopY = difference(length, knot);
   return {
     type: "model",
     location,
@@ -39,8 +49,34 @@ export function createNecktie(
       units: NECKTIE_UNITS,
       seed,
       fixed,
-      choices: { kind: { value: "necktie", options: NECKTIE_LIMITS } },
+      choices: {
+        kind: {
+          value: "necktie",
+          options: {
+            ...NECKTIE_LIMITS,
+            necktie: {
+              limits: {
+                ...NECKTIE_LIMITS.necktie.limits,
+                ...statedLimits<AutoMovieArchetypeNecktie.Dimension>(
+                  fixed,
+                  NECKTIE_UNITS,
+                  { knotBase: "The blades leave the knot with a width." },
+                ),
+              },
+              laws: openLaws<AutoMovieArchetypeNecktie.Dimension>(fixed, {
+                knotBase: scaled(0.5, knotSize),
+              }),
+            },
+          },
+        },
+      },
+      // Every row orders the lengths and widths along the one tie.
       constraints: [
+        {
+          terms: { knotSize: 1, knotBase: -1 },
+          minimum: 0,
+          reason: "The knot narrows toward the blades.",
+        },
         {
           terms: { length: 1, knotSize: -1, bladeWidth: -0.5 },
           minimum: 0,
@@ -62,36 +98,38 @@ export function createNecktie(
             { x: 0, y: 0 },
             { x: wide, y: wide },
             { x: neck, y: knotBottom },
-            { x: wornScale(-1, neck), y: knotBottom },
-            { x: wornScale(-1, wide), y: wide },
+            { x: scaled(-1, neck), y: knotBottom },
+            { x: scaled(-1, wide), y: wide },
           ],
           depth: thickness,
         },
         color: "#3a2247",
         surface: "fabric",
+        ...limp,
       },
       {
         id: "tail",
         shape: {
           type: "extrusion",
           outer: [
-            { x: wornScale(-1, tail), y: wide },
+            { x: scaled(-1, tail), y: wide },
             { x: tail, y: wide },
             { x: neck, y: knotBottom },
-            { x: wornScale(-1, neck), y: knotBottom },
+            { x: scaled(-1, neck), y: knotBottom },
           ],
           depth: thickness,
         },
         color: "#32203d",
         surface: "fabric",
+        ...limp,
       },
       {
         id: "knot",
         shape: {
           type: "loft",
           outer: [
-            wornSection(knotBottom, neck, wornScale(1, thickness), tube),
-            wornSection(length, knot, wornScale(1.5, thickness), tube),
+            chamferedSection("xz", knotBottom, neck, thickness, tube),
+            chamferedSection("xz", length, knot, scaled(1.5, thickness), tube),
           ],
         },
         color: "#3a2247",
@@ -106,14 +144,15 @@ export function createNecktie(
     ],
     connections: [
       { parent: { part: null }, child: { part: "wideBlade" } },
+      // Both blades leave the knot, one lying behind the other.
       {
-        parent: { part: null, offset: { z: wornScale(-1.5, thickness) } },
+        parent: { part: null, offset: { z: scaled(-1, thickness) } },
         child: { part: "tail" },
       },
       {
         parent: {
           part: null,
-          offset: { y: loopY, z: wornScale(-1, collarRadius) },
+          offset: { y: loopY, z: scaled(-1, collarRadius) },
         },
         child: { part: "loop" },
       },
@@ -127,7 +166,7 @@ export function createNecktie(
           offset: { y: loopY },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
         },
-        travel: wornSize("knotDrop"),
+        travel: quantity("knotDrop"),
         carries: ["knot", "wideBlade", "tail"],
         rides: null,
       },
@@ -138,7 +177,7 @@ export function createNecktie(
         kind: "socket",
         at: {
           part: null,
-          offset: { y: loopY, z: wornScale(-1, collarRadius) },
+          offset: { y: loopY, z: scaled(-1, collarRadius) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
@@ -148,12 +187,14 @@ export function createNecktie(
         symmetry: "half",
         at: {
           part: "knot",
-          align: { y: "center" },
+          align: { y: "center", z: "max" },
           axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
-        aperture: knotSize,
+        // The knot's width at half its height.
+        aperture: sum(knot, neck),
+        length: knotSize,
       },
       {
         id: "wideBlade",
@@ -162,11 +203,12 @@ export function createNecktie(
         at: {
           part: "wideBlade",
           axes: "model",
-          offset: { y: wornAdd(wide, neck), z: tube },
+          offset: { y: sum(wide, neck), z: tube },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
         aperture: thickness,
+        length: neck,
       },
       {
         id: "narrowBlade",
@@ -175,13 +217,14 @@ export function createNecktie(
         at: {
           part: "tail",
           axes: "model",
-          offset: { y: wornAdd(wide, neck), z: wornScale(-0.5, thickness) },
+          offset: { y: sum(wide, neck), z: scaled(-1, tube) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
         aperture: thickness,
+        length: neck,
       },
     ],
-    physics: { mass: wornSize("mass"), material: "fabric", acoustic: "soft" },
+    physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

@@ -13,9 +13,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * delivers, so an observation made after a wall was removed is a diagram about
  * the production rather than evidence about that image; `IAutoMovieCamera`
  * states the exclusion and the condition that reopens it.
- * `sectionPlaneDistance`, `sectionPlanesKeepPoint` and
- * `classifySectionPlaneBox` evaluate it, and the viewer's `applySectionPlanes`
- * hands the same plane to `three.js` clipping.
+ * The renderer clips every material of the scene by it.
  */
 export interface IAutoMovieSectionPlane {
   /** A point the plane passes through, in world space, metres; finite. */

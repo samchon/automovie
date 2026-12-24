@@ -1,10 +1,14 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanSelectiveSetDown,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Retain a small object in the palm while setting another down with the pinch. */
@@ -23,6 +27,8 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
   export interface IProps extends IAutoMovieMotionHumanSelectiveSetDown.IStage {
     location: IAutoMovieCompilerLocation;
     timing: ITiming;
+    /** The digits that pinch the second item; the thumb, index and middle finger when absent. */
+    pinch?: NonNullable<IAutoMovieMotionHumanGrip.IDigits["close"]>;
     /** Straight last stretch of the selected item down onto the mark, metres. */
     setback: number;
     /** Straight first stretch of the hand back up after the release, metres. */
@@ -30,12 +36,14 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
   }
 
   /**
-   * Stow the first item so the thumb, index and middle fingers can pinch the
+   * Stow the first item in the palm so the digits of `pinch` can take the
    * second. The table takes the selected item at settled. Contact continues
    * until release while the palm holds the retained item through withdrawal.
    */
   export function stage(props: IProps): AutoMovieMotionHumanChainCore {
-    const { id, location, performer, hand: side, retained, selected, table, timing } = props;
+    const {
+      id, location, performer, hand: side, retained, selected, table, timing, pinch = ["Thumb", "Index", "Middle"],
+    } = props;
     const face: IAutoMovieMotionFrameTargetSite = {
       type: "site", entity: table.prop, site: table.face,
     };
@@ -46,7 +54,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
       law: {
         type: "human",
         timing: { type: "input" },
-        base: { type: "entered", props: {} },
+        base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "handling", over: ["base"], chained: true }],
         policy: { decisive: "settled" },
       },
@@ -64,46 +72,34 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
         },
         groups: {
           handling: [
-            {
-              type: "gripOn",
-              props: {
-                target: { type: "site", entity: retained.prop, site: retained.grip },
-                side, time: "retainedGrip",
-              },
-            },
-            {
-              type: "custodyRegrip",
-              props: {
-                prop: retained.prop, side, move: { type: "stow" },
-                start: "stow", end: "selectedGrip",
-              },
-            },
-            {
-              type: "gripOn",
-              props: {
-                target: { type: "site", entity: selected.prop, site: selected.grip },
-                side, start: "stow", time: "selectedGrip",
-                digits: { close: ["Thumb", "Index", "Middle"] },
-              },
-            },
-            {
-              type: "custodyPlace",
-              props: {
-                prop: selected.prop,
-                side,
-                target: {
-                  type: "rest",
-                  on: {
-                    type: "offset",
-                    of: face,
-                    transform: { position: table.mark, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-                  },
+            AutoMovieMotionHumanGrip.on({
+              target: { type: "site", entity: retained.prop, site: retained.grip },
+              side, time: "retainedGrip",
+            }),
+            AutoMovieMotionHumanCustody.regrip({
+              prop: retained.prop, side, move: { type: "stow" },
+              start: "stow", end: "selectedGrip",
+            }),
+            AutoMovieMotionHumanGrip.on({
+              target: { type: "site", entity: selected.prop, site: selected.grip },
+              side, start: "stow", time: "selectedGrip",
+              digits: { close: pinch },
+            }),
+            AutoMovieMotionHumanCustody.place({
+              prop: selected.prop,
+              side,
+              target: {
+                type: "rest",
+                on: {
+                  type: "offset",
+                  of: face,
+                  transform: { position: table.mark, rotation: { x: 0, y: 0, z: 0, w: 1 } },
                 },
-                freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 }, of: face },
-                setback: props.setback, retreat: props.retreat,
-                start: "carry", time: "settled", holdEnd: "release", end: "end",
               },
-            },
+              freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 }, of: face },
+              setback: props.setback, retreat: props.retreat,
+              start: "carry", time: "settled", holdEnd: "release", end: "end",
+            }),
           ],
         },
       },

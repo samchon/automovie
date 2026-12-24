@@ -8,40 +8,18 @@ import type {
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
+import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
-/**
- * The freezer's share of the height: its 87 l of the 302 l net capacity of the
- * Bosch KGN36NL30M, the compartments sharing one width and depth.
- */
-const FREEZER: number = 87 / 302;
-
-/**
- * A door's opening, degrees: the 90 degrees a Bosch KGN 36A63's door opens to 55
- * mm from the wall
- * (https://www.manualsdir.com/manuals/17511/bosch-kgn-36a63.html?page=6).
- */
-const SWING: number = 90;
-
-/** The fridge's shelves, as the maker gives them (Bosch KGN36NL30M, four). */
-const SHELVES: number = 4;
-
-/**
- * The wall, a glass shelf's thickness and how far a handle bar stands out from
- * its door, estimates, metres.
- */
-const WALL: number = 0.04;
-const GLASS: number = 0.006;
-const HANDLE: number = 0.04;
-
-/** A handle bar's radius and length, metres. */
-const BAR: number = 0.0125;
-const GRIP: number = 0.3;
+/** A bar's two ends and the way from each toward the bar's middle. */
+const ENDS = [
+  { end: "min", inward: 1 },
+  { end: "max", inward: -1 },
+] as const;
 
 /**
  * A wall-backed fridge-freezer with right-hinged doors, attached handles and
- * four shelf landing surfaces.
+ * shelf landing surfaces.
  */
 export function createRefrigeratorArchetype(
   params: AutoMovieArchetypeRefrigerator.IParams,
@@ -55,33 +33,50 @@ export function createRefrigeratorArchetype(
   const depth = { dimension: "depth" } as const;
   const pullHeight = { dimension: "pullHeight" } as const;
   const mass = { dimension: "mass" } as const;
-  const { white, metal, door } = APPLIANCE_LOOK;
-  const carcass = { operator: "-", left: depth, right: door + HANDLE } as const;
-  const shelf = { operator: "-", left: carcass, right: WALL } as const;
-  const freezer = { operator: "*", left: FREEZER, right: height } as const;
+  const {
+    freezer: share,
+    shelves,
+    swing,
+    wall,
+    door,
+    glass,
+    glassDensity,
+    handle,
+    bodyColor: white,
+    metalColor: metal,
+    shelfColor,
+  } = {
+    ...REFRIGERATOR_BUILD,
+    ...params.build,
+  };
+  const { radius: bar, length: grip, reach, mount } = handle;
+  const carcass = { operator: "-", left: depth, right: door + reach } as const;
+  const shelf = { operator: "-", left: carcass, right: wall } as const;
+  const inside = { operator: "-", left: height, right: 3 * wall } as const;
+  const cold = { operator: "*", left: share, right: inside } as const;
+  // The freezer's door covers its floor, its room and the divider above it.
+  const freezer = { operator: "+", left: cold, right: 2 * wall } as const;
   const fridge = { operator: "-", left: height, right: freezer } as const;
-  const inner = { operator: "-", left: width, right: 2 * WALL } as const;
-  const clear = { operator: "-", left: fridge, right: WALL } as const;
-  const x = { operator: "-", left: BAR, right: { operator: "/", left: width, right: 2 } } as const;
-  const z = { operator: "-", left: depth, right: BAR } as const;
+  const inner = { operator: "-", left: width, right: 2 * wall } as const;
+  const clear = { operator: "-", left: inside, right: cold } as const;
+  const x = { operator: "-", left: bar, right: { operator: "/", left: width, right: 2 } } as const;
+  const z = { operator: "-", left: depth, right: bar } as const;
   const doors = [
     {
       id: "fridgeDoor",
       handle: "fridgeHandle",
       height: fridge,
       behind: { part: "roof", align: { y: "max", z: "max" } },
-      low: { operator: "-", left: pullHeight, right: GRIP / 2 },
-      high: { operator: "+", left: pullHeight, right: GRIP / 2 },
-      pull: "center",
+      low: { operator: "-", left: pullHeight, right: grip / 2 },
+      high: { operator: "+", left: pullHeight, right: grip / 2 },
     },
     {
       id: "freezerDoor",
       handle: "freezerHandle",
       height: freezer,
-      behind: { part: "freezer", align: { y: "max", z: "max" } },
-      low: { operator: "-", left: freezer, right: GRIP },
+      behind: { part: "divider", align: { y: "max", z: "max" } },
+      low: { operator: "-", left: freezer, right: grip },
       high: freezer,
-      pull: "max",
     },
   ] as const;
   return {
@@ -92,28 +87,38 @@ export function createRefrigeratorArchetype(
     draw: drawAppliance("refrigerator", params, seed),
     parts: [
       {
-        id: "freezer",
-        shape: { type: "box", width, height: freezer, depth: carcass },
-        color: white,
-      },
-      {
         id: "side-left",
-        shape: { type: "box", width: WALL, height: fridge, depth: carcass },
+        shape: { type: "box", width: wall, height, depth: carcass },
         color: white,
       },
       {
         id: "side-right",
-        shape: { type: "box", width: WALL, height: fridge, depth: carcass },
+        shape: { type: "box", width: wall, height, depth: carcass },
+        color: white,
+      },
+      {
+        id: "bottom",
+        shape: { type: "box", width: inner, height: wall, depth: carcass },
+        color: white,
+      },
+      {
+        id: "divider",
+        shape: { type: "box", width: inner, height: wall, depth: shelf },
         color: white,
       },
       {
         id: "roof",
-        shape: { type: "box", width: inner, height: WALL, depth: carcass },
+        shape: { type: "box", width: inner, height: wall, depth: carcass },
         color: white,
       },
       {
         id: "back",
-        shape: { type: "box", width: inner, height: clear, depth: WALL },
+        shape: {
+          type: "box",
+          width: inner,
+          height: { operator: "-", left: height, right: 2 * wall },
+          depth: wall,
+        },
         color: white,
       },
       {
@@ -121,11 +126,11 @@ export function createRefrigeratorArchetype(
         shape: {
           type: "box",
           width: inner,
-          height: GLASS,
+          height: glass,
           depth: shelf,
         },
-        color: "#cfe3e8",
-        density: 2.5,
+        color: shelfColor,
+        density: glassDensity,
       },
       ...doors.map(
         (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
@@ -139,34 +144,70 @@ export function createRefrigeratorArchetype(
           id: `${leaf.handle}-bar`,
           shape: {
             type: "strut",
-            radius: BAR,
+            radius: bar,
             from: { part: null, offset: { x, y: leaf.low, z } },
             to: { part: null, offset: { x, y: leaf.high, z } },
           },
           color: metal,
         }),
       ),
+      ...doors.flatMap((leaf) =>
+        ENDS.map(
+          ({
+            end,
+            inward,
+          }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => {
+            const root = {
+              part: `${leaf.handle}-bar`,
+              align: { y: end },
+              axes: "model",
+              offset: { y: inward * bar },
+            } as const;
+            return {
+              id: `${leaf.handle}-mount-${end}`,
+              shape: {
+                type: "strut",
+                radius: mount,
+                from: root,
+                to: {
+                  part: `${leaf.id}-leaf`,
+                  cast: { from: root, toward: { x: 0, y: 0, z: -1 } },
+                },
+              },
+              color: metal,
+            };
+          },
+        ),
+      ),
     ],
     connections: [
       {
         parent: { part: null },
-        child: { part: "freezer", align: { y: "min", z: "min" } },
+        child: { part: "bottom", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: "freezer", align: { x: "max", y: "max" } },
-        child: { part: "side-left", align: { x: "max", y: "min" } },
+        parent: { part: "bottom", align: { x: "max", y: "min" } },
+        child: { part: "side-left", align: { x: "min", y: "min" } },
       },
       {
-        parent: { part: "freezer", align: { x: "min", y: "max" } },
-        child: { part: "side-right", align: { x: "min", y: "min" } },
+        parent: { part: "bottom", align: { x: "min", y: "min" } },
+        child: { part: "side-right", align: { x: "max", y: "min" } },
       },
       {
         parent: { part: "side-right", align: { x: "max", y: "max" } },
         child: { part: "roof", align: { x: "min", y: "max" } },
       },
       {
-        parent: { part: "freezer", align: { y: "max", z: "min" } },
+        parent: { part: "bottom", align: { y: "max", z: "min" } },
         child: { part: "back", align: { y: "min", z: "min" } },
+      },
+      {
+        parent: {
+          part: "back",
+          align: { y: "min", z: "max" },
+          offset: { y: cold },
+        },
+        child: { part: "divider", align: { y: "min", z: "min" } },
       },
       {
         parent: { part: null },
@@ -190,15 +231,19 @@ export function createRefrigeratorArchetype(
           align: { x: "max", z: "max" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
         },
-        carries: [`${leaf.id}-leaf`, `${leaf.handle}-bar`],
+        carries: [
+          `${leaf.id}-leaf`,
+          `${leaf.handle}-bar`,
+          ...ENDS.map(({ end }) => `${leaf.handle}-mount-${end}`),
+        ],
         rides: null,
-        travel: SWING,
+        travel: swing,
       }),
     ),
     repeats: [
       {
         parts: ["shelf"],
-        at: { part: "back", align: { y: "min", z: "max" } },
+        at: { part: "divider", align: { y: "max", z: "min" } },
         course: {
           type: "line",
           along: "y",
@@ -206,7 +251,7 @@ export function createRefrigeratorArchetype(
           length: clear,
           space: "evenly",
         },
-        count: SHELVES,
+        count: shelves,
         first: 1,
         sites: [
           {
@@ -227,7 +272,6 @@ export function createRefrigeratorArchetype(
           symmetry: "round",
           at: {
             part: `${leaf.handle}-bar`,
-            align: { y: leaf.pull },
             axes: "model",
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },

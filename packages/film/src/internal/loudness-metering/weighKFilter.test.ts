@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { prepareKWeighting } from "./prepareKWeighting";
 import { weighKFilter } from "./weighKFilter";
+
+const WEIGHTING: ReturnType<typeof prepareKWeighting> = prepareKWeighting(48_000);
 
 function settle(input: (n: number) => number, count: number, channel: number = 0): number {
   const filter: Float64Array = new Float64Array(16);
   let y: number = 0;
-  for (let n: number = 0; n < count; ++n) y = weighKFilter(filter, channel, input(n));
+  for (let n: number = 0; n < count; ++n) y = weighKFilter(filter, WEIGHTING, channel, input(n));
   return y;
 }
 
@@ -29,7 +32,7 @@ describe("weighKFilter", (): void => {
     let energy: number = 0;
     const total: number = 48_000 * 2;
     for (let n: number = 0; n < total; ++n) {
-      const y: number = weighKFilter(filter, 0, Math.sin((2 * Math.PI * 997 * n) / 48_000));
+      const y: number = weighKFilter(filter, WEIGHTING, 0, Math.sin((2 * Math.PI * 997 * n) / 48_000));
       if (n >= 48_000) energy += y * y;
     }
     const gainDb: number = 10 * Math.log10((energy / 48_000) / 0.5);
@@ -38,7 +41,7 @@ describe("weighKFilter", (): void => {
 
   test("keeps each channel's memory apart", (): void => {
     const filter: Float64Array = new Float64Array(16);
-    weighKFilter(filter, 1, 0.75);
-    assert.equal(weighKFilter(filter, 0, 1), 1.53512485958697);
+    weighKFilter(filter, WEIGHTING, 1, 0.75);
+    assert.ok(Math.abs(weighKFilter(filter, WEIGHTING, 0, 1) - 1.53512485958697) < 1e-12);
   });
 });

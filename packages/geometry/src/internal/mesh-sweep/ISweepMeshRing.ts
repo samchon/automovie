@@ -1,12 +1,12 @@
 import type {
   IAutoMovieRegionTriangulation,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** One mesh ring: its plane, spine distance and canonical layout. */
 export interface ISweepMeshRing {
-  frame: IAutoMovieSweepFrame;
+  frame: IAutoMovieOrientedPlane;
   along: number;
   winding: number[];
   plan: Omit<IAutoMovieRegionTriangulation, "triangles">;

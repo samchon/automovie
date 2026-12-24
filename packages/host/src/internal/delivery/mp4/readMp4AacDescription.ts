@@ -6,7 +6,6 @@ import { readMp4Field } from "./readMp4Field";
 /**
  * MPEG-4 audio sampling-frequency table, by `samplingFrequencyIndex` (ISO/IEC
  * 14496-3 Table 1.18).
- * ://www.iso.org/standard/76383.html
  * @see https://www.iso.org/standard/76383.html
  */
 const AAC_SAMPLE_RATES: readonly number[] = [
@@ -19,8 +18,6 @@ const AAC_SAMPLE_RATES: readonly number[] = [
  * decoder configuration (tag 4), and decoder-specific information (tag 5).
  * The first bits of the decoder-specific information give the audio object
  * type, sampling-frequency index, and channel configuration.
- * ://www.iso.org/standard/85595.html
- * ://www.iso.org/standard/76383.html
  * @see https://www.iso.org/standard/85595.html
  * @see https://www.iso.org/standard/76383.html
  */

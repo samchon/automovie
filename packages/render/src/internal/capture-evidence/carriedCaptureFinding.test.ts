@@ -35,7 +35,8 @@ describe("carriedCaptureFinding", (): void => {
     const worst: IAutoMovieInspectionDiagnostics.IObservation = observation(frame, rank);
     return {
       identity: { scope: "film", check: "reach", key: "anna", code: "far", paths: ["anna"] },
-      obligation: '["film","reach","anna"]',
+      address: ["film", "reach", "anna", "far", "anna"],
+      obligation: ["film", "reach", "anna"],
       worst,
       episodes: [
         {

@@ -6,10 +6,10 @@ import { withFrozenSceneMatrices } from "../film-compositing/withFrozenSceneMatr
 import { applySampledObjectMotion } from "../skeletal-pose/applySampledObjectMotion";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
-import { transformMightBeTimeVarying } from "./transformMightBeTimeVarying";
+import { listUncomposedTransforms } from "../test/render/listUncomposedTransforms";
 
 describe("freezeStaticSceneTransforms & withFrozenSceneMatrices (OpenUSD/Bevy matrix freeze)", (): void => {
-  test("classifies static vs time-varying subtrees and eliminates static updateMatrix calls across forward, reverse, and shuffled seeks", (): void => {
+  test("composes only the stated nodes across forward, reverse and shuffled seeks", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
 
     const staticGroup: THREE.Group = new THREE.Group();
@@ -26,7 +26,6 @@ describe("freezeStaticSceneTransforms & withFrozenSceneMatrices (OpenUSD/Bevy ma
 
     const dynamicGroup: THREE.Group = new THREE.Group();
     dynamicGroup.name = "actor";
-    dynamicGroup.userData.automovieTransformTimeVarying = true;
     const bone: THREE.Bone = new THREE.Bone();
     bone.name = "hips";
     const childProp: THREE.Mesh = new THREE.Mesh(
@@ -39,20 +38,12 @@ describe("freezeStaticSceneTransforms & withFrozenSceneMatrices (OpenUSD/Bevy ma
     dynamicGroup.add(bone);
     scene.add(dynamicGroup);
 
-    assert.equal(transformMightBeTimeVarying(staticGroup), false);
-    assert.equal(transformMightBeTimeVarying(staticMesh), false);
-    assert.equal(transformMightBeTimeVarying(dynamicGroup), true);
-    assert.equal(transformMightBeTimeVarying(bone), true);
-    assert.equal(transformMightBeTimeVarying(childProp), true);
-
-    const summary = freezeStaticSceneTransforms(scene);
-    assert.equal(summary.frozenCount, 2);
-    assert.equal(summary.dynamicCount, 3);
+    freezeStaticSceneTransforms(scene, [dynamicGroup, bone]);
     assert.equal(staticGroup.matrixAutoUpdate, false);
     assert.equal(staticMesh.matrixAutoUpdate, false);
     assert.equal(dynamicGroup.matrixAutoUpdate, true);
     assert.equal(bone.matrixAutoUpdate, true);
-    assert.equal(childProp.matrixAutoUpdate, true);
+    assert.equal(childProp.matrixAutoUpdate, false);
 
     // Spy on static node updateMatrix to prove zero recompositions across seeks.
     let staticUpdateCalls: number = 0;
@@ -99,6 +90,11 @@ describe("freezeStaticSceneTransforms & withFrozenSceneMatrices (OpenUSD/Bevy ma
     );
     scene.updateMatrixWorld(true);
     assert.deepEqual(staticMesh.matrixWorld.elements.slice(12, 15), [5, 3, -3]);
+    assert.deepEqual(listUncomposedTransforms(scene), []);
+
+    // A writer that neither states its node nor composes it is found.
+    staticMesh.position.x = 7;
+    assert.deepEqual(listUncomposedTransforms(scene), ["wall"]);
   });
 
   test("withFrozenSceneMatrices updates once across nested multi-pass renders and restores on throw", (): void => {

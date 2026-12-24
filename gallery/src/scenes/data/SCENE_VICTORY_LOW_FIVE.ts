@@ -1,7 +1,6 @@
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
-import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, person, scene }: typeof SceneBuild = SceneBuild;
 
@@ -24,8 +23,8 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
   "victory",
   [
     person("w1", "m1", 0, 0, 0, [
-      act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
-      act("gesture", galleryGestureStroke({ kind: "cheer" })),
+      act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
+      act("cheer", SCENE_GESTURES.cheer),
       act(
         "lowFive",
         {
@@ -55,7 +54,7 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
         },
         { anchor: "low-five-w2" },
       ),
-      act("thumbsUp"),
+      act("gestureThumbsUp", SCENE_GESTURES.sign),
     ]),
     person("w3", "m2", 0.55, 0.05, 270, [
       act("rest", { left: "behindHead", right: "behindHead", hold: 0.8, approach: 0.35 }),

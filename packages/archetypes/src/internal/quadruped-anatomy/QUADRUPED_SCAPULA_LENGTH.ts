@@ -1,5 +1,7 @@
 /**
- * The scapula's length as a fraction of the height at the withers: the
- * horse's (Matsuura 2008), provisional for other species.
+ * The scapula's length as a share of the height at the withers.
+ *
+ * It is the horse's measured share (Matsuura 2008), borrowed by every other
+ * species until its body states its own as `scapula.length`.
  */
 export const QUADRUPED_SCAPULA_LENGTH: number = 0.311;

@@ -7,6 +7,10 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
  * opening pins may supply another position. Reach and ROM constraints can leave
  * residual, so the record does not certify exact held contact. Start/end are
  * clip-local seconds, and position is shared with the per-frame targets.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export interface IAutoMovieFootPlant {
   /** The planted foot bone. */

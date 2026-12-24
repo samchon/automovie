@@ -19,7 +19,14 @@ export function drawPillow(
   params: AutoMovieArchetypePillow.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const { location: _location, id: _id, kind, ...fixed } = params;
+  const {
+    location: _location,
+    id: _id,
+    squeeze: _squeeze,
+    build: _build,
+    kind,
+    ...fixed
+  } = params;
   return {
     family: "pillow",
     units: PILLOW_UNITS,

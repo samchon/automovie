@@ -2,9 +2,6 @@ import {
   type AutoMovieBernsteinPolynomial64,
   type AutoMovieVector3Tuple,
   type IAutoMovieBinary64Dyadic,
-  type IAutoMovieContourLoftCurves64,
-  type IAutoMovieRefineContourInteractions64,
-  type IAutoMovieRefineContourInteractions64Ring,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
@@ -13,6 +10,13 @@ import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMo
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { sub as sub64 } from "../engineCurveMath64/sub";
+import type {
+  IAutoMovieRefineContourInteractions64,
+} from "../../../geometry/curve/IAutoMovieRefineContourInteractions64";
+import type {
+  IAutoMovieRefineContourInteractions64Ring,
+} from "../../../geometry/curve/IAutoMovieRefineContourInteractions64Ring";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<

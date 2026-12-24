@@ -37,15 +37,22 @@ const FOLDS = [
   { id: "foldG", edge: "right", radius: 4, height: 4 },
 ] as const;
 
-/** A square handkerchief, folded in eighths or opened flat. */
+/**
+ * A square handkerchief, folded in eighths or opened flat.
+ *
+ * @todo Waits for a cloth of the engine that keeps its folds and opens out of
+ *   them. Then both states are one cloth and `folded` states its creases in
+ *   place of eight stacked layers.
+ */
 export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, state = "folded", sideLength, ...fixed } = params;
+  const { location, id, state, sideLength, ...fixed } = params;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
+  const arealMass = quantity<Dimension>("arealMass");
   const folded = state === "folded";
   const across = folded ? scaled(0.25, width) : width;
   const deep = folded ? scaled(0.5, length) : length;
@@ -133,6 +140,7 @@ export function createHandkerchiefArchetype(
         arealMass: "The cloth has a positive mass per area.",
       }),
       constraints: [
+        // The packet is a quarter of the side wide and no thicker than half that.
         {
           terms: { width: 1, thickness: -8 * LAYERS.length },
           minimum: 0,
@@ -144,15 +152,16 @@ export function createHandkerchiefArchetype(
     connections: cloth.connections,
     sites,
     physics: {
-      mass: {
-        operator: "*",
-        left: {
-          operator: "*",
-          left: quantity<Dimension>("arealMass"),
-          right: width,
-        },
-        right: length,
-      },
+      ...(folded
+        ? {
+            // The layers and folds are one square, which weighs what it does flat.
+            mass: {
+              operator: "*",
+              left: { operator: "*", left: arealMass, right: width },
+              right: length,
+            },
+          }
+        : { massPer: { squareMetre: arealMass, part: "panel", across: "y" } }),
       material: "fabric",
       rests: "fabric",
     },

@@ -2,10 +2,11 @@ import { AutoMovieGeometryConstructionPortOperations } from "../../operations/Au
 import { AutoMovieGeometryMeshCrossingQuery as Crossing } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import assert from "node:assert/strict";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
 

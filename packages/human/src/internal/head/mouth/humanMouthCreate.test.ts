@@ -1,0 +1,46 @@
+import type { IAutoMovieHumanDentition, IAutoMovieHumanOralAnatomy, IAutoMovieHumanToothPlacement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { humanMouthCreate } from "./humanMouthCreate";
+
+function mouth(dentition?: IAutoMovieHumanDentition): IAutoMovieHumanOralAnatomy {
+  return humanMouthCreate({
+    stomion: 1508, width: 25, upper: 8, lower: 10, gap: 0, subnasale: 1528, menton: [85, 1453], cervical: [55, 1453],
+    sex: 1, gonion: 0, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
+    ...(dentition && { dentition }),
+  }).mouth;
+}
+function tooth({ teeth }: IAutoMovieHumanOralAnatomy, name: string): IAutoMovieHumanToothPlacement {
+  const found: IAutoMovieHumanToothPlacement | undefined = teeth.find((entry) => entry.name === name);
+  assert.ok(found, name);
+  return found;
+}
+const edge = ({ neck, axis, crown }: IAutoMovieHumanToothPlacement): number => neck[1] + axis[1] * crown.height;
+
+test("the upper incisors stand below the resting lip by the person's own display", (): void => {
+  for (const incisorDisplay of [0.5, 3.4, 6])
+    assert.ok(Math.abs(1508 - incisorDisplay - edge(tooth(mouth({ incisorDisplay }), "upper.right.centralIncisor"))) < 0.05);
+});
+
+test("a wider arch and a higher palate follow their own measures", (): void => {
+  const [narrow, wide]: IAutoMovieHumanOralAnatomy[] = [47, 58].map((intermolarWidth) => mouth({ intermolarWidth }));
+  const half = (side: IAutoMovieHumanOralAnatomy): number => tooth(side, "upper.right.firstMolar").neck[2];
+  assert.ok(half(wide!) - half(narrow!) > 3);
+  assert.ok(mouth({ palatalIndex: 0.55 }).palate[1] > mouth({ palatalIndex: 0.4 }).palate[1] + 5);
+});
+
+test("a larger overjet sets the lower incisors back and leaves the upper ones", (): void => {
+  const [usual, deep] = [mouth({ overjet: 3 }), mouth({ overjet: 6 })];
+  assert.deepEqual(tooth(deep, "upper.right.canine"), tooth(usual, "upper.right.canine"));
+  const back: number = tooth(usual, "lower.right.centralIncisor").neck[0] - tooth(deep, "lower.right.centralIncisor").neck[0];
+  // The jaw also turns until the molars meet, which adds to the way of a tooth's neck.
+  assert.ok(back > 3 && back < 3.3, String(back));
+});
+
+test("one measured crown changes no other crown's size", (): void => {
+  const [usual, own] = [mouth(), mouth({ upper: { canine: { height: 13 } } })];
+  assert.equal(tooth(own, "upper.left.canine").crown.height, 13);
+  assert.equal(tooth(own, "upper.left.lateralIncisor").crown.height, tooth(usual, "upper.left.lateralIncisor").crown.height);
+  assert.equal(tooth(own, "lower.left.canine").crown.height, tooth(usual, "lower.left.canine").crown.height);
+});

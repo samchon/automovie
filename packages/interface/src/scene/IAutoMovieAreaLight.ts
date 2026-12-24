@@ -15,8 +15,7 @@ import type { IAutoMovieLightBase } from "./IAutoMovieLightBase";
  * the resulting distance and angular response.
  *
  * Maps onto `three.js` `RectAreaLight`, which lights only physically-based
- * materials and casts no shadow map (see
- * {@link IAutoMovieLightBase.castShadow}). It has no glTF `KHR_lights_punctual`
+ * materials. It has no glTF `KHR_lights_punctual`
  * counterpart, which is exactly why it is modeled here rather than borrowed.
  */
 export interface IAutoMovieAreaLight extends IAutoMovieLightBase {

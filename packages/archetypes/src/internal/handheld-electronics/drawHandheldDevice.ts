@@ -4,44 +4,71 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HANDHELD_DEVICE_MODELS } from "./HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
+import type { IHandheldDeviceInputs } from "./IHandheldDeviceInputs";
 
-/** Select a complete device including its measured mass. */
+type Dimension = AutoMovieArchetypeDevice.Dimension;
+
+/** What every device measures. */
+const CASE = ["width", "height", "thickness", "mass"] as const;
+
+/** A maker's device whole with its measured mass, or one of the author's own. */
 export function drawHandheldDevice(
   kind: AutoMovieArchetypeDevice.Kind,
-  params: Omit<AutoMovieArchetypeDevice.IParams, "kind">,
+  params: IHandheldDeviceInputs,
   seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeDevice.Dimension> {
-  const catalogue = (
-    models: Readonly<Record<string, AutoMovieArchetypeDevice.Figures>>,
-  ): IAutoMovieModelOption<AutoMovieArchetypeDevice.Dimension> => ({
+): IAutoMovieModelDraw<Dimension> {
+  const option = (
+    of: AutoMovieArchetypeDevice.Kind,
+  ): IAutoMovieModelOption<Dimension> => ({
     choices: {
-      model: {
-        value: params.model,
-        options: Object.fromEntries(
-          Object.entries(models).map(([model, figures]) => [
-            model,
-            { figures },
-          ]),
-        ),
-      },
+      sizes: specimenChoice<Dimension>(
+        params.sizes,
+        {},
+        HANDHELD_DEVICE_UNITS,
+        {
+          depth: {
+            required: true,
+            minimum: "thickness",
+            maximum: null,
+            open: "minimum",
+            unit: "m",
+            source: "The lens stands before the body.",
+          },
+        },
+        {
+          choices: {
+            model: {
+              value: params.model,
+              options: Object.fromEntries(
+                Object.entries<AutoMovieArchetypeDevice.Figures>(
+                  HANDHELD_DEVICE_MODELS[of],
+                ).map(([model, figures]) => [model, { figures }]),
+              ),
+            },
+          },
+          fixes: of === "camera" ? [...CASE, "depth"] : CASE,
+        },
+      ),
     },
   });
+  const { width, height, thickness, depth, mass } = params;
   return {
     family: "device",
     units: HANDHELD_DEVICE_UNITS,
     seed,
-    fixed: params,
+    fixed: { width, height, thickness, depth, mass },
     choices: {
       kind: {
         value: kind,
         options: {
-          phone: catalogue(HANDHELD_DEVICE_MODELS.phone),
-          camera: catalogue(HANDHELD_DEVICE_MODELS.camera),
-          remote: catalogue(HANDHELD_DEVICE_MODELS.remote),
-          tablet: catalogue(HANDHELD_DEVICE_MODELS.tablet),
-          walkieTalkie: catalogue(HANDHELD_DEVICE_MODELS.walkieTalkie),
+          phone: option("phone"),
+          camera: option("camera"),
+          remote: option("remote"),
+          tablet: option("tablet"),
+          walkieTalkie: option("walkieTalkie"),
         },
       },
     },

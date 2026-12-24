@@ -1,54 +1,112 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { authoredDraw } from "../device-parts/authoredDraw";
+import { ROUNDABOUT_DISC_UNITS } from "./ROUNDABOUT_DISC_UNITS";
+
+type Dimension = AutoMovieArchetypeRoundabout.DiscDimension;
+
+/** Grab bars of a disc whose author states no count: authored. */
+const BARS: number = 4;
 
 /**
- * A round platform on the spindle with four upright grab bars inboard of its
- * rim, a quarter turn apart.
+ * A round platform on the spindle with upright grab bars inboard of its rim,
+ * spaced evenly round it.
  */
 export function declareRoundaboutDisc(
   params: AutoMovieArchetypeRoundabout.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRoundabout.DiscAffordance,
-  AutoMovieArchetypeRoundabout.DiscDimension
+  Dimension
 > {
-  // 60 kg a square metre of steel deck: a provisional construction estimate.
-  const { radius, height, discMass: mass, deck, inboard, barDiameter, gripLength, barHeight } = params;
-  const reach = radius - inboard;
-  const across = 2 * radius;
+  const {
+    radius,
+    height,
+    deck,
+    inboard,
+    barHeight,
+    barDiameter,
+    gripLength,
+    discMass: mass,
+  } = params;
+  const reach = quantity<Dimension>("barReach");
+  const top = quantity<Dimension>("barHeight");
+  const across = scaled(2, quantity<Dimension>("radius"));
+  const grip = quantity<Dimension>("gripLength");
   return {
     type: "model",
     location: params.location,
     id: `${params.id ?? "roundabout"}-disc`,
     name: "roundabout disc",
-    draw: {
-      family: "roundaboutDisc",
-      units: { radius: "m", height: "m", mass: "kg" },
-      fixed: { radius, height, mass },
-      limits: {
-        height: { unit: "m", required: true, minimum: deck, open: "minimum", maximum: params.maximumHeight, source: "Platform installation clearance" },
-        radius: { unit: "m", required: true, minimum: inboard + barDiameter, open: "minimum", maximum: null, source: "Separate the four grab bars" },
+    draw: authoredDraw<Dimension>(
+      "roundaboutDisc",
+      ROUNDABOUT_DISC_UNITS,
+      {
+        radius,
+        height,
+        deck,
+        inboard,
+        barHeight,
+        barDiameter,
+        gripLength,
+        mass,
       },
-    },
+      undefined,
+      [
+        {
+          terms: { height: 1, deck: -1 },
+          minimum: 0.001,
+          reason: "The platform turns above the ground.",
+        },
+        {
+          terms: { radius: 1, inboard: -1 },
+          minimum: 0,
+          reason: "The grab bars stand on their own side of the spindle.",
+        },
+        {
+          terms: { barHeight: 1, gripLength: -1 },
+          minimum: 0,
+          reason: "A hand's hold lies on its bar.",
+        },
+      ],
+      undefined,
+      {
+        barReach: difference(
+          quantity<Dimension>("radius"),
+          quantity<Dimension>("inboard"),
+        ),
+      },
+    ),
+    relations: [
+      { type: "on", things: ["bar"], of: "platform" },
+      { type: "apart", things: ["bar"], from: ["bar"] },
+    ],
     parts: [
       {
         id: "platform",
         color: "#3a86ff",
-        shape: { type: "cylinder", radius, height: deck },
+        shape: {
+          type: "cylinder",
+          radius: quantity<Dimension>("radius"),
+          height: quantity<Dimension>("deck"),
+        },
       },
       {
         id: "bar",
         color: "#333333",
         shape: {
           type: "strut",
-          radius: barDiameter / 2,
+          radius: scaled(0.5, quantity<Dimension>("barDiameter")),
           from: { part: null, offset: { z: reach } },
-          to: { part: null, offset: { y: barHeight, z: reach } },
+          to: { part: null, offset: { y: top, z: reach } },
         },
       },
     ],
-    // Four posts a quarter turn apart, the first toward +Z: `bar0Post` to
-    // `bar3Post`, each with its grab site `bar0` to `bar3`.
+    // Posts spaced evenly round the disc, the first toward +Z: `bar0Post`,
+    // `bar1Post` and so on, each with its grab site `bar0`, `bar1`.
     repeats: [
       {
         parts: ["bar"],
@@ -56,7 +114,7 @@ export function declareRoundaboutDisc(
         tail: "Post",
         at: { part: "platform", align: { y: "max" } },
         course: { type: "circle" },
-        count: 4,
+        count: params.bars ?? BARS,
         sites: [
           {
             id: "bar",
@@ -67,21 +125,21 @@ export function declareRoundaboutDisc(
             // radius whichever way the strut's roll lies.
             at: {
               part: null,
-              offset: { y: barHeight - gripLength / 2, z: reach },
+              offset: { y: difference(top, scaled(0.5, grip)), z: reach },
               facing: {
                 out: { x: 0, y: 0, z: 1 },
                 along: { x: 0, y: 1, z: 0 },
               },
             },
-            length: gripLength,
-            aperture: barDiameter,
+            length: grip,
+            aperture: quantity<Dimension>("barDiameter"),
           },
         ],
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: height } },
+        parent: { part: null, offset: { y: quantity<Dimension>("height") } },
         child: { part: "platform", align: { y: "max" } },
       },
     ],
@@ -94,6 +152,6 @@ export function declareRoundaboutDisc(
         depth: across,
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

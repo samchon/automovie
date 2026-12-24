@@ -9,6 +9,9 @@ import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlace
  * to name the body first. The finding measures what lies under the body; it
  * infers no support relation. The body named in `below` is the nearest thing
  * underneath, whether or not it was meant to carry this one.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltFloatingBody {
   /**

@@ -171,10 +171,10 @@ export namespace AutoMovieRenderInspectionGeometry {
    * is left.
    */
   export interface ICollisionCollectionBudget {
-    /** Posed vertices left for exact skin bounds and surfaces. */
-    posedVertices: number;
-    /** Parts left to collect; collection stops when they run out. */
-    parts?: number;
+    /** Posed vertices left for exact skin bounds and surfaces, null for no limit. */
+    posedVertices: number | null;
+    /** Parts left to collect; collection stops when they run out. Null is no limit. */
+    parts?: number | null;
   }
 
   /** A drawn mesh with a position buffer and its inspection path. */

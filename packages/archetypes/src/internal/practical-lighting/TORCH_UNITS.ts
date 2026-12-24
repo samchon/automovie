@@ -9,7 +9,10 @@ export const TORCH_UNITS: Readonly<
   length: "m",
   diameter: "m",
   mass: "kg",
+  radius: "m",
+  headDiameter: "m",
   headLength: "m",
   switchOffset: "m",
   switchTravel: "m",
+  switchDiameter: "m",
 };

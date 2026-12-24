@@ -28,7 +28,7 @@ export function humanShoulderJointOf(
   if (
     acromion.length !== 3 ||
     neck.length !== 3 ||
-    !(scale > 0 && Number.isFinite(scale)) ||
+    scale <= 0 ||
     (side !== 1 && side !== -1)
   )
     throw new Error(
@@ -40,7 +40,7 @@ export function humanShoulderJointOf(
   const dy: number = height - neck[1]!;
   const dz: number = lateral + side * neck[2]!;
   const length: number = Math.hypot(dy, dz);
-  if (!(dz < 0 && Number.isFinite(length)))
+  if (dz >= 0)
     throw new Error(
       "Shoulder frontal chord must point outward from the internal neck overlap",
     );
@@ -53,8 +53,5 @@ export function humanShoulderJointOf(
     -side * (lateral + scale * (-49 * y[2] + 6 * z[2])),
   ];
   const projection: number = height - centre[1];
-  if (!Number.isFinite(centre[0]) || !Number.isFinite(centre[1]) ||
-      !Number.isFinite(centre[2]) || !Number.isFinite(projection))
-    throw new Error("Shoulder centre and measuring projection must be finite");
   return { centre, axes: [x, y, z], projection };
 }

@@ -5,15 +5,20 @@ import type {
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { placedExtent } from "../family/placedExtent";
 import { restExtent } from "../model-runtime/restExtent";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
-import { dot } from "../vectors/vector3";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { distance, dot } from "../vectors/vector3";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
+import { affordanceContact } from "./affordanceContact";
+import { contactMisfit } from "./contactMisfit";
+import { lineProbes } from "./lineProbes";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { supportProbes } from "./supportProbes";
 
@@ -21,11 +26,11 @@ export function environmentProps(state: IEnvironmentState): void {
   type Box = IAutoMovieWorldBounds;
   type V = IAutoMovieVector3;
   const axes = ["x", "y", "z"] as const;
-  const eps = SURFACE_EDGE_TOLERANCE;
   const errors: EnvironmentFault[] = [];
   const placements = new Map(state.layout.placements.map((p) => [p.id, p]));
   const staged = new Map(state.props.map((prop) => [prop.node, stage(prop)]));
   const contacts = new Map<string, Set<string>>();
+  const eps = placeWeldDistance([...staged.values()].flatMap(({ box }) => [box.min, box.max]));
   for (const [id, row] of staged) {
     const { prop, path, box, transform } = row;
     const placement = prop.placement;
@@ -43,33 +48,53 @@ export function environmentProps(state: IEnvironmentState): void {
       for (const [node, other] of staged) if (node !== id && overlap(keep, other.box))
         errors.push(new EnvironmentFault(at, 'clearance "' + c.id + '" intersects staged prop "' + node + '"'));
     }
-    const seen = new Set<string>();
+    const seen: IPathTree<string, true> = { next: new Map() };
     const links = new Set<string>();
     contacts.set(id, links);
     const environments = new Set<string>();
     for (const [index, relation] of placement.relations.entries()) {
       const { kind, target } = relation;
       const at = [...path, "relations", index];
-      const key = kind === "in-space" || kind === "fill-opening" ? kind :
-        JSON.stringify([kind, Object.entries(target).sort(([a], [b]) => a.localeCompare(b))]);
-      if (seen.has(key)) errors.push(new EnvironmentFault(at, "Repeated prop relation"));
-      seen.add(key);
+      // A prop stands in one space and fills one opening, whichever they are.
+      const stated = pathNode(seen, kind === "in-space" || kind === "fill-opening" ? [kind] :
+        [kind, ...Object.entries(target).sort(([a], [b]) => a.localeCompare(b)).flat()]);
+      if (stated.value) errors.push(new EnvironmentFault(at, "Repeated prop relation"));
+      stated.value = true;
+      if ((relation.site !== undefined || relation.free) &&
+        (target.kind !== "prop-affordance" || kind !== "attached" && (kind !== "suspended" || relation.free)))
+        errors.push(new EnvironmentFault(at, "Only a prop attached to or suspended from another prop meets it by a site"));
       if (target.kind === "prop-affordance") {
         const host = staged.get(target.prop);
         const site = host?.prop.model.affordances?.find((item) => item.id === target.affordance);
-        const expected = kind === "on-support" ? "stack-top" : kind === "attached" ? "socket" : kind === "suspended" ? "hook" : null;
-        if (!host || host === row || !site || !expected || site.kind !== expected) {
-          errors.push(new EnvironmentFault(at, "Select a compatible affordance on another staged prop"));
+        if (!host || host === row || !site || kind !== "on-support" && kind !== "attached" && kind !== "suspended") {
+          errors.push(new EnvironmentFault(at, "Select an affordance on another staged prop"));
           continue;
         }
         links.add(target.prop);
-        if (kind !== "on-support") continue;
         const pose = compose(host.transform, site.frame);
-        const normal = rotateVector(pose.rotation, { x: 0, y: 1, z: 0 });
-        if (!normal.y || !site.extent) continue;
+        if (kind !== "on-support") {
+          if (relation.site === undefined) continue;
+          const own = prop.model.affordances?.find((item) => item.id === relation.site);
+          if (!own) errors.push(new EnvironmentFault([...at, "site"], "Name an affordance of the prop itself"));
+          else {
+            const { place, turn } = contactMisfit(compose(transform, own.frame), pose, relation.free, distance(box.min, box.max));
+            if (place > eps || kind === "attached" && turn > eps)
+              errors.push(new EnvironmentFault(at, kind === "attached" && turn > eps ?
+                "The site is turned against the cited one by " + turn + " m over the prop's size" :
+                "The site lies " + place + " m from the cited one"));
+          }
+          continue;
+        }
         const world = preparePoint({ position: pose.translation, rotation: pose.rotation });
-        const face = prepareVertices("x", "z")(site.extent.map((p) =>
-          world({ x: p.x * pose.scale.x, y: 0, z: p.z * pose.scale.z })));
+        const { points, lift } = affordanceContact(site);
+        const placed = points.map((p) => world({ x: p.x * pose.scale.x, y: 0, z: p.z * pose.scale.z }));
+        if (placed.length < 3) {
+          bearing(at, lineProbes(box, placed), (p) => p.y + lift);
+          continue;
+        }
+        const normal = rotateVector(pose.rotation, { x: 0, y: 1, z: 0 });
+        if (!normal.y) continue;
+        const face = prepareVertices("x", "z")(placed);
         const h = dot(normal, pose.translation);
         bearing(at, supportProbes(box, face, []), (p) => (h - normal.x * p.x - normal.z * p.z) / normal.y);
         continue;

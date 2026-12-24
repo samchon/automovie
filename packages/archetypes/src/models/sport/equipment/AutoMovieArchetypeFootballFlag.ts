@@ -1,4 +1,10 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { FOOTBALL_FLAG_BANDS } from "../../../internal/sport-implements/FOOTBALL_FLAG_BANDS";
 import { FOOTBALL_FLAG_LENGTH } from "../../../internal/sport-implements/FOOTBALL_FLAG_LENGTH";
 import { FOOTBALL_FLAG_THICKNESS } from "../../../internal/sport-implements/FOOTBALL_FLAG_THICKNESS";
 import { FOOTBALL_FLAG_WIDTH } from "../../../internal/sport-implements/FOOTBALL_FLAG_WIDTH";
@@ -10,13 +16,15 @@ export namespace AutoMovieArchetypeFootballFlag {
    * One flag of a flag football belt at the IFAF Flag Football Rules'
    * dimensions: a strip 15 to 16 inches long from its socket (the middle, 15.5
    * in), 1.8 to 2.0 inches wide (1.9 in) and 0.02 to 0.10 inches thick (0.06
-   * in), hanging down along -Y from its socket at the origin. A player wears
-   * one at each hip; a defender's hand that grips it pulls it off.
+   * in), hanging down along -Y from its socket at the origin. It is limp: hinges
+   * across it let it swing and fold as the wearer runs. A player wears one at each
+   * hip on a belt of its own model; the belt lets go of `socket` when a
+   * defender's hand pulls the flag.
    *
    * `socket` is where it clips to the belt, worn on the hips; `tip` its free
    * end, `grip` the middle a pulling hand closes on.
    *
-   * @param params The model's id.
+   * @param params The mass and any size or stiffness the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -25,7 +33,7 @@ export namespace AutoMovieArchetypeFootballFlag {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFootballFlag.Affordance,
-    never
+    AutoMovieArchetypeFootballFlag.Dimension
   > {
     return createFootballFlagArchetype(params, seed);
   }
@@ -33,14 +41,45 @@ export namespace AutoMovieArchetypeFootballFlag {
   /* Companion types and constants of {@link AutoMovieArchetypeFootballFlag.create}. */
   /**
    * `socket`, where it clips to the belt; `grip`, its middle; `tip`, its free
-   * end.
+   * end; `fold1` and on, the hinges across it from the top.
    */
-  export type Affordance = "socket" | "grip" | "tip";
+  export type Affordance = "socket" | "grip" | "tip" | `fold${number}`;
 
-  /** Only the model's scene id; no dimension can be overridden. */
-  export interface IParams {
+  /** The strip's sizes, metres. */
+  export type Size = "length" | "width" | "thickness";
+
+  /**
+   * The dimensions: a {@link Size}; `fold`, how far the strip turns at a hinge
+   * either way, degrees; and `mass`, kilograms.
+   */
+  export type Dimension = Size | "fold" | "mass";
+
+  /** What the rules allow of each size. */
+  export const BANDS: Readonly<Record<Size, IAutoMovieModelBand>> =
+    FOOTBALL_FLAG_BANDS;
+
+  /**
+   * The author states the mass. A size left out is the middle of the rules'
+   * range.
+   */
+  export interface IParams extends Partial<Record<Size, number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** How far the strip turns at a hinge either way, degrees; 80 when absent. */
+    fold?: number;
+
+    /**
+     * How many equal lengths the strip hangs in, with a hinge between each two; 5
+     * when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    lengths?: number;
+
+    /** The flag's mass, kilograms. */
     mass: number;
+
     /** The model's id, unique in a scene; `footballFlag` when absent. */
     id?: string;
   }

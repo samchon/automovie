@@ -18,6 +18,7 @@ import type { IGazeShift } from "./IGazeShift";
 import { prepareAccentedBrows } from "./prepareAccentedBrows";
 import { prepareBlinks } from "./prepareBlinks";
 import { prepareFaceWriter } from "./prepareFaceWriter";
+import { prepareTension } from "./prepareTension";
 
 /** The order the tiers are laid over each other. Speech lies beneath the last. */
 const TIERS: readonly IFaceWriter["tier"][] = ["base", "beat", "micro", "override"];
@@ -39,12 +40,12 @@ function voiced(channel: Channel): boolean {
  * Prepare one performer's face: a reader of the weight of every channel its
  * actions name, and of the mouth of its lines, at any film second.
  *
- * Each expression takes its channels from what lies beneath it as far as it
- * shows. A passing trace joins it by the performer's policy instead. While a
- * sound is spoken the lower face keeps what the policy lets an expression carry,
- * and lips that close or meet the teeth are held apart by no expression. The
- * accents of a line raise the brows beneath the last tier, and the blinks of the
- * living eyes close the lids over all of them.
+ * The tension of a carriage lies beneath everything. Each expression takes its
+ * channels from what lies beneath it as far as it shows. A passing trace joins it
+ * by the performer's policy instead. While a sound is spoken the lower face keeps
+ * what the policy lets an expression carry, and lips that close or meet the teeth
+ * are held apart by no expression. The accents of a line raise the brows beneath
+ * the last tier, and the blinks of the living eyes close the lids over all of them.
  *
  * @param source The performer's expressions, living eyes and lines.
  * @param interval The film's interval.
@@ -88,7 +89,9 @@ export function prepareFace(
   }
 
   const accented: ((second: number) => number) | null = prepareAccentedBrows(source, interval);
+  const tense: ((second: number) => number) | null = prepareTension(source.tensions);
   const named: ReadonlySet<Channel> = new Set([
+    ...(tense ? prepareTension.CHANNELS : []),
     ...writers.flatMap((writer) => writer.channels),
     ...(source.eyes.length ? ["eyeBlinkLeft", "eyeBlinkRight"] as const : []),
     ...(accented ? BROWS.map(({ raised }) => raised) : []),
@@ -127,15 +130,19 @@ export function prepareFace(
     }
     return mouth;
   }
-  function rest(): number[] {
-    return channels.map((): number => 0);
+  const resting: readonly number[] = tense ? prepareTension.CHANNELS.map((channel) => channels.indexOf(channel)) : [];
+  /** The face beneath every expression. */
+  function rest(second: number): number[] {
+    const weights: number[] = channels.map((): number => 0);
+    if (tense) for (const slot of resting) weights[slot] = tense(second);
+    return weights;
   }
   const lids: readonly { readonly closed: number; readonly wide: number }[] =
     (["Left", "Right"] as const).map((side) =>
       ({ closed: channels.indexOf(`eyeBlink${side}`), wide: channels.indexOf(`eyeWide${side}`) }));
   // The more closed lid decides: a person who winks does not blink the other eye.
   const blink: ReturnType<typeof prepareBlinks> = prepareBlinks(source, shifts, (second) => {
-    const weights: number[] = rest();
+    const weights: number[] = rest(second);
     lay(0, writers.length, weights, second);
     return Math.max(...lids.map(({ closed }) => weights[closed]!));
   });
@@ -143,7 +150,7 @@ export function prepareFace(
   const voice: ((second: number) => IVoice) | null = source.speech.length ? prepareVoice(source.speech) : null;
 
   function read(second: number): Omit<IAutoMovieMotionSample, "pose"> {
-    const weights: number[] = rest();
+    const weights: number[] = rest(second);
     lay(0, over, weights, second);
     // An accent raises the brows as far as the expression beneath leaves them free to.
     if (accented) for (const { slot, held } of brows)

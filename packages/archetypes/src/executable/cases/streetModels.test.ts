@@ -159,7 +159,7 @@ describe("a step and a kerb", (): void => {
     near(edge.length!, 0.915, "edge length", 1e-12);
     const refused = obstacleCompiler.model.compile(AutoMovieArchetypeKerb.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 159, column: 52 },
       kind: "kerb",
-      height: 0.2,
+      height: 0,
     }));
     assert.ok(!refused.success, "admitted");
     assert.deepEqual(
@@ -176,6 +176,7 @@ describe("a lamp post", (): void => {
     near(size(lamp, "x", ["luminaire"]), 21 * INCH, "luminaire width");
     near(size(lamp, "y", ["luminaire"]), 40 * INCH, "luminaire height");
     near(size(lamp, "x", ["base"]), 9.25 * INCH, "base");
+    near(size(lamp, "y", ["base"]), 11.875 * INCH, "base height");
     near(
       lamp.model.affordances.find(({ id }) => id === "post")!.length!,
       12 * FOOT - span(lamp, "y", ["base"])[1],

@@ -2,12 +2,9 @@ import type { IHumanBrowSet } from "../../../internal/brow-appearance/IHumanBrow
 
 /** Brows drawn on one live capture instance. */
 export interface IHumanBrowMount {
-  /** Brow images painted so far. */
-  readonly images: number;
-
   /**
    * Show these brows and remove any other. Everything that can fail is
-   * prepared before the first visible change. Strips stay hidden until the
+   * prepared before the first visible change. Hairs stay hidden until the
    * next `update`.
    *
    * @param sets At most one brow per side.
@@ -18,6 +15,6 @@ export interface IHumanBrowMount {
   /** Pose the drawn brows on the drawn skin as it stands. */
   update(): void;
 
-  /** Remove the brows and release their buffers, images and materials. */
+  /** Remove the brows and release their buffers and materials. */
   dispose(): void;
 }

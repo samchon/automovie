@@ -1,8 +1,9 @@
-import { nclose, vclose } from "@automovie/config";
+import { nclose, nrows, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCapturePlanRequest,
+  IAutoMovieFilmOptics,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
@@ -14,6 +15,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilm,
+  AutoMovieRenderInspectionEffect,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderFilmProduction,
 } from "@automovie/render";
@@ -24,10 +26,10 @@ import {
 } from "../../index";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
+import { createCutRecording } from "../test/viewer/createCutRecording";
+import { createPageRecording } from "../test/viewer/createPageRecording";
 import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
-import { nrows } from "../test/render/nrows";
 
 import { describeInspectorPicks } from "./describeInspectorPicks";
 import { mountInspectorScene } from "./mountInspectorScene";
@@ -74,6 +76,36 @@ describe("scene mount lifecycle", () => {
     }
   });
 
+  test("starts at the first second of a request applied while the subject gets ready", async (): Promise<void> => {
+    const host = new InspectorMountRecording.Host();
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const subject = new InspectorMountRecording.Subject(2);
+    const report = new InspectorMountRecording.Report();
+    subject.hold = true;
+    const mounted = mountInspectorScene({
+      name: "recorded", subject, request, playhead, host, report,
+    });
+    try {
+      await subject.arrive();
+      const instance = subject.instance!;
+      assert.deepEqual(instance.seeks, [0.25]);
+      mounted.apply(readInspectorAddress("marks=contact&at=1"));
+      await instance.settle();
+      assert.deepEqual(instance.seeks, [0.25, 1]);
+      assert.equal(report.facts.length, 0);
+      // The same first second needs no further seek.
+      mounted.apply(readInspectorAddress("at=1"));
+      await instance.settle();
+      assert.deepEqual(instance.seeks, [0.25, 1]);
+      assert.equal(report.facts.length, 1);
+      assert.equal(playhead.getSnapshot().seconds, 1);
+      // The facts list the marks of that second, the contact among them.
+      assert.equal(report.facts[0]!.marks.length, 2);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
   test("draws only on change and renders again for a new canvas size", async (): Promise<void> => {
     const { host, subject, mounted } = await mountRecorded(request);
     try {
@@ -97,7 +129,9 @@ describe("scene mount lifecycle", () => {
       await host.run(32);
       playhead.play();
       await host.run(532);
-      assert.equal(subject.instance!.seeks.at(-1), 0.75);
+      // The clock stands halfway between two of the subject's 30 frames a second and shows the earlier one.
+      assert.equal(playhead.cursor, 0.75);
+      assert.equal(subject.instance!.seeks.at(-1), 22 / 30);
       await host.run(10_000);
       assert.deepEqual([playhead.getSnapshot().seconds, playhead.getSnapshot().playing], [2, false]);
     } finally {
@@ -111,14 +145,17 @@ describe("scene mount lifecycle", () => {
       const renderer = host.renderers[0]!;
       await host.run(0);
       mounted.apply(readInspectorAddress("marks=nothing"));
+      await host.run(16);
       assert.equal(report.refusals.length, 1);
       assert.equal(report.refusals[0]![0], request);
-      mounted.apply(readInspectorAddress("marks=contact*&at=1"));
-      assert.equal(report.refusals.length, 1);
+      // The refused request asked for second 0; the kept one samples 0.25.
+      assert.equal(playhead.getSnapshot().seconds, 0.25);
       assert.deepEqual(report.legends.at(-1), []);
+      mounted.apply(readInspectorAddress("marks=contact*&at=1"));
       assert.equal(playhead.getSnapshot().seconds, 1);
       const drawn: number = renderer.renders;
       await host.run(100);
+      assert.equal(report.refusals.length, 1);
       assert.equal(renderer.renders, drawn + 1);
       assert.ok(
         report.legends.at(-1)!.some(
@@ -205,6 +242,262 @@ describe("scene mount lifecycle", () => {
     assert.ok(invalid.errors[0]!.includes("duration"), invalid.errors[0]);
     assert.equal(empty.disposed, 1);
     assert.equal(alive(host), 0);
+  });
+});
+
+describe("scene mount samples of a paused picture", () => {
+  /** Mount a subject, with 3 moments of a shutter or none, on a page. */
+  async function mountPaused(averaged: boolean, address: string = "at=1") {
+    const { host, clock, opened, placed }: createPageRecording.IRecording =
+      createPageRecording();
+    const instance = Object.assign(
+      new InspectorMountRecording.Instance(4, new InspectorMountRecording.Subject(4)),
+      averaged
+        ? {
+            optics: (): IAutoMovieFilmOptics => ({
+              ev100: 9,
+              toneMapping: "none",
+              shutter: { angle: 180 },
+              samples: 3,
+            }),
+          }
+        : {},
+    );
+    const told: string[] = [];
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      precision: ({
+        status,
+        side,
+        moments,
+      }: IAutoMovieViewerInspectorScene.IPrecision): void => {
+        told.push(
+          `${status} ${side.drawn}${moments === null ? "" : ` ${moments.drawn}/${moments.of}`}`,
+        );
+      },
+    });
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      ...{ name: "recorded", subject: { create: async () => instance } },
+      ...{ request: readInspectorAddress(address), playhead, host, report },
+    });
+    await clock.run(0);
+    instance.seeks.length = 0;
+    return { mounted, clock, opened, placed, instance, told, playhead, report };
+  }
+
+  test("shows one sample at once and the delivery's pixels a side on the next frame", async (): Promise<void> => {
+    const { mounted, clock, opened, placed, told, playhead, report } = await mountPaused(false);
+    try {
+      await clock.run(16);
+      const area = { x: 0, y: 0, width: 640, height: 360 };
+      assert.deepEqual(placed, [{ ...area, canvas: "640x360" }]);
+      await clock.run(32);
+      await clock.run(48);
+      assert.deepEqual(placed, [
+        { ...area, canvas: "640x360" },
+        { ...area, canvas: "1280x720" },
+      ]);
+      assert.equal(opened.length, 1);
+      assert.deepEqual(told, ["preview 1", "delivery 2"]);
+
+      // Playback goes back to one sample.
+      playhead.play();
+      await clock.run(64);
+      assert.equal(placed.at(-1)!.canvas, "640x360");
+      playhead.pause();
+      mounted.refine(false);
+      for (const nowMs of [80, 96, 112]) await clock.run(nowMs);
+      assert.equal(placed.at(-1)!.canvas, "640x360");
+      assert.deepEqual(report.errors, []);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("leaves a pass that averages nothing as it is drawn first", async (): Promise<void> => {
+    const { mounted, clock, placed, told } = await mountPaused(false, "at=1&shade=depth");
+    try {
+      for (const nowMs of [16, 32, 48]) await clock.run(nowMs);
+      assert.deepEqual(placed.map(({ canvas }) => canvas), ["640x360"]);
+      assert.deepEqual(told, ["delivery 1"]);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("draws one moment a frame, keeps the first picture until the last and drops them for a newer second", async (): Promise<void> => {
+    const { mounted, clock, placed, instance, told, playhead, report } = await mountPaused(true);
+    try {
+      let frames: number = 0;
+      while (placed.length < 2 && frames < 20) await clock.run(16 * ++frames);
+      // The second itself, its three moments within the open shutter, itself.
+      const [plain, first, ...rest] = instance.seeks;
+      assert.deepEqual([plain, first, rest.at(-1)], [1, 1, 1]);
+      const moments: number[] = rest.slice(0, -1);
+      assert.equal(moments.length, 3);
+      moments.forEach((at: number, index: number): void => {
+        assert.ok(at < 1 && at > 1 - 0.5 / 30, `${at}`);
+        if (index > 0) assert.ok(at > moments[index - 1]!);
+      });
+      assert.ok(frames >= 6);
+      assert.deepEqual(told, [
+        "preview 1",
+        ...["drawing 2 1/3", "drawing 2 2/3", "drawing 2 3/3"],
+        "delivery 2",
+      ]);
+
+      playhead.seek(2);
+      await clock.run(400);
+      await clock.run(416);
+      await clock.run(432);
+      const before: number = placed.length;
+      instance.seeks.length = 0;
+      playhead.seek(3);
+      for (const nowMs of [448, 464]) await clock.run(nowMs);
+      assert.equal(instance.seeks.at(-1), 3);
+      assert.equal(placed.length, before + 1);
+      assert.deepEqual(report.errors, []);
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
+describe("scene mount of several pictures", () => {
+  /** Mount two quads on a page and keep what is told of their pictures. */
+  async function mountSheet(address: string) {
+    const { host, clock, opened, placed }: createPageRecording.IRecording =
+      createPageRecording();
+    const instance = new InspectorMountRecording.Instance(
+      4,
+      new InspectorMountRecording.Subject(4),
+    );
+    const told: IAutoMovieViewerInspectorScene.IPictures[] = [];
+    const picked: [IAutoMovieInspectionPick[], readonly string[]][] = [];
+    const statuses: string[] = [];
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      pictures: (state: IAutoMovieViewerInspectorScene.IPictures): void => {
+        told.push(state);
+      },
+      picks: (
+        picks: readonly IAutoMovieInspectionPick[],
+        _seconds: number,
+        views: readonly string[],
+      ): void => {
+        picked.push([[...picks], views]);
+      },
+      precision: ({ status }: IAutoMovieViewerInspectorScene.IPrecision): void => {
+        statuses.push(status);
+      },
+    });
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      ...{ name: "recorded", subject: { create: async () => instance } },
+      ...{ request: readInspectorAddress(address), playhead, host, report },
+    });
+    await clock.run(0);
+    instance.seeks.length = 0;
+    return { mounted, clock, opened, placed, instance, told, picked, statuses, playhead, report };
+  }
+
+  test("draws every view in every pass of one placement, and one picture alone again", async (): Promise<void> => {
+    const { mounted, clock, opened, placed, instance, told, playhead, report } =
+      await mountSheet("at=1&views=front;left;top&passes=clay,depth");
+    try {
+      await clock.run(16);
+      assert.deepEqual(report.errors, []);
+      assert.deepEqual(instance.seeks, [1]);
+      assert.deepEqual(opened, [{ width: 640, height: 360 }]);
+      // Three rows leave 358 / 3 px, so a picture of 16:9 is 212 x 119.
+      assert.deepEqual(new Set(placed.map(({ canvas }) => canvas)), new Set(["212x119"]));
+      assert.equal(new Set(placed.map(({ x, y }) => `${x} ${y}`)).size, 6);
+      const { pictures, missing } = told.at(-1)!;
+      assert.equal(missing, 0);
+      assert.deepEqual(
+        pictures.map(({ view, pass, error }) => [view, pass, error]),
+        ["front", "left", "top"].flatMap((view) =>
+          ["clay", "depth"].map((pass) => [view, pass, null]),
+        ),
+      );
+
+      // Every picture shows the second of its frame while playing.
+      placed.length = 0;
+      instance.seeks.length = 0;
+      playhead.play();
+      await clock.run(116);
+      assert.equal(instance.seeks.length, 1);
+      assert.equal(placed.length, 6);
+      playhead.pause();
+
+      placed.length = 0;
+      mounted.apply(readInspectorAddress("at=1&views=left&shade=depth"));
+      await clock.run(132);
+      assert.deepEqual(placed, [
+        { x: 0, y: 0, width: 640, height: 360, canvas: "640x360" },
+      ]);
+      assert.equal(opened.length, 2);
+      assert.equal(told.at(-1)!.pictures.length, 1);
+      assert.deepEqual(report.errors, []);
+      assert.deepEqual(report.refusals, []);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("tells why one picture is missing, draws the others and picks through their views", async (): Promise<void> => {
+    const { mounted, clock, placed, told, picked, report } = await mountSheet(
+      "at=1&views=front;roof;left&passes=clay,heat&pick=0.5:0.5",
+    );
+    try {
+      await clock.run(16);
+      assert.deepEqual(report.errors, []);
+      assert.deepEqual(report.refusals, []);
+      assert.equal(placed.length, 2);
+      const errors = told.at(-1)!.pictures.map(({ error }) => error);
+      assert.deepEqual(
+        errors.map((error) => error === null),
+        [true, false, false, false, true, false],
+      );
+      assert.match(errors[1]!, /heat/u);
+      assert.match(errors[2]!, /roof/u);
+      assert.equal(picked.length, 1);
+      assert.equal(picked[0]![0].length, 2);
+      assert.deepEqual(picked[0]![1], ["front", "left"]);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("fails with its reason when no picture can be drawn", async (): Promise<void> => {
+    const { mounted, clock, placed, report } = await mountSheet("at=1&views=roof;attic");
+    try {
+      await clock.run(16);
+      assert.equal(placed.length, 0);
+      assert.equal(report.errors.length, 1);
+      assert.match(report.errors[0]!, /roof/u);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("draws the paused pictures that average samples as delivered, one after another", async (): Promise<void> => {
+    const { mounted, clock, placed, statuses, report } = await mountSheet(
+      "at=1&views=front;left&passes=clay,beauty",
+    );
+    try {
+      for (const nowMs of [16, 32, 48, 64, 80]) await clock.run(nowMs);
+      assert.deepEqual(report.errors, []);
+      const [first, ...rest] = placed.map(({ canvas }) => canvas);
+      const [width, height] = first!.split("x").map(Number) as [number, number];
+      const fine: string = `${width * 2}x${height * 2}`;
+      assert.deepEqual(rest, [first, first, first, fine, fine]);
+      const places: string[] = placed.map(({ x, y }) => `${x} ${y}`);
+      assert.deepEqual(places.slice(4), places.slice(2, 4));
+      assert.equal(statuses.at(-1), "delivery");
+      assert.ok(statuses.slice(0, -1).every((status) => status === "preview"));
+    } finally {
+      mounted.dispose();
+    }
   });
 });
 
@@ -310,7 +603,16 @@ describe("scene mount cameras", () => {
       assert.equal(renderer.cameras.at(-1), perspective);
       mounted.apply(readInspectorAddress("views=film"));
       await host.run(64);
-      assert.equal(renderer.cameras.at(-1), film);
+      // The film view stands where the film camera stands, in the raster's
+      // shape, and the film camera keeps its own.
+      const shown: THREE.Camera = renderer.cameras.at(-1)!;
+      assert.notEqual(shown, film);
+      assert.deepEqual(shown.matrixWorld.elements, film.matrixWorld.elements);
+      const { elements } = shown.projectionMatrix;
+      assert.equal(elements[5], film.projectionMatrix.elements[5]);
+      assert.ok(nclose(elements[5]! / elements[0]!, 2, 1e-12));
+      assert.equal(film.aspect, 1);
+      assert.equal(film.projectionMatrix.elements[0], film.projectionMatrix.elements[5]);
       assert.deepEqual(report.errors, []);
     } finally {
       mounted.dispose();
@@ -358,12 +660,12 @@ describe("scene mount picks", () => {
       ]);
       assert.deepEqual(
         picks.map((pick: IAutoMovieInspectionPick) =>
-          pick.hits.map((hit) => [hit.path, hit.node, hit.material, hit.materialType, hit.opaque]),
+          pick.hits.map((hit) => [hit.path, hit.attributes.map(({ value }) => value), hit.opaque]),
         ),
         [
-          [["hero", "hero", null, "MeshBasicMaterial", true]],
+          [["hero", ["hero", "MeshBasicMaterial"], true]],
           [],
-          [["prop", "prop", null, "MeshBasicMaterial", true]],
+          [["prop", ["prop", "MeshBasicMaterial"], true]],
         ],
       );
       const hit = picks[0]!.hits[0]!;
@@ -379,22 +681,33 @@ describe("scene mount picks", () => {
   test("describes each pick at its picture fractions and leaves an unreported pick unanswered", async (): Promise<void> => {
     const { report, request, mounted } = await mountPicks();
     try {
-      const { picks } = report.picked[0]!;
-      const at = (value: number): number => Number(value.toFixed(3));
-      assert.deepEqual(describeInspectorPicks(request.inspection.pick, picks), [
+      const { picks, pixels } = report.picked[0]!;
+      // One of 360 pixels spans 16 mm at 8 m, so a place has two decimals.
+      const pixel: number = (2 * 8 * Math.tan(Math.PI / 9)) / 360;
+      assert.deepEqual(pixels.map((spans) => spans.length), [1, 0, 1]);
+      for (const span of pixels.flat()) assert.ok(nclose(span, pixel, 1e-9));
+      const hits = (path: string, at: number) => [{
+        path,
+        rows: [
+          `node ${path}`,
+          "material type MeshBasicMaterial",
+          "opaque",
+          "depth 8 m",
+          `at (${Number(at.toFixed(2))} m, 0 m, 0 m)`,
+        ],
+      }];
+      assert.deepEqual(describeInspectorPicks(request.inspection.pick, picks, pixels), [
         {
-          label: "1", left: "30%", top: "50%", point: "u 0.3, v 0.5",
-          hits: [`hero · node hero · material (unnamed) MeshBasicMaterial · opaque · depth 8 m · at ${at(x)}, 0, 0`],
-          skipped: [],
+          label: "1", point: "u 0.3, v 0.5",
+          hits: hits("hero", x), skipped: [], failures: [],
         },
-        { label: "2", left: "50%", top: "50%", point: "u 0.5, v 0.5", hits: [], skipped: [] },
+        { label: "2", point: "u 0.5, v 0.5", hits: [], skipped: [], failures: [] },
         {
-          label: "3", left: "70%", top: "50%", point: "u 0.7, v 0.5",
-          hits: [`prop · node prop · material (unnamed) MeshBasicMaterial · opaque · depth 8 m · at ${at(-x)}, 0, 0`],
-          skipped: [],
+          label: "3", point: "u 0.7, v 0.5",
+          hits: hits("prop", -x), skipped: [], failures: [],
         },
       ]);
-      assert.deepEqual(describeInspectorPicks(request.inspection.pick, []).map((entry) => entry.hits), [null, null, null]);
+      assert.deepEqual(describeInspectorPicks(request.inspection.pick, [], []).map((entry) => entry.hits), [null, null, null]);
     } finally {
       mounted.dispose();
     }
@@ -421,13 +734,23 @@ describe("scene mount motion trails", () => {
    * tick to 3.25.
    */
   test("reads a selected trail across the cut, discards it for a late request and plays only the pose", async (): Promise<void> => {
-    const { subject, calls } = createRecordedFilmSubject({ transition: null, seekShot: true, optics: false });
+    const { subject, calls } = createCutRecording(null);
     const reads: number[] = [];
-    subject.inspectMotionTrail = {
-      read(query) {
-        reads.push(query.time.filmTime);
-        return { forwardAxis: { x: 0, y: 0, z: 1 } };
-      },
+    subject.motionTrails = {
+      channels: [
+        {
+          owner: "the test",
+          path: "hero",
+          id: "second",
+          label: "Second read",
+          unit: "s",
+          type: "scalar",
+          read(query): number {
+            reads.push(query.time.filmTime);
+            return query.time.filmTime;
+          },
+        },
+      ],
     };
     const seek = subject.seek;
     let hold: Promise<void> | undefined;
@@ -495,11 +818,17 @@ describe("scene mount motion trails", () => {
     try {
       await settle();
       assert.ok(nrows(positions(), [[2]]), "present origin");
+      // The rest of the request is painted before its trail is sampled.
       frame!(0);
+      await settle();
+      assert.ok(nrows(positions(), [[2]]), "untraced origin");
+      assert.equal(paints, 1);
+      assert.deepEqual(legend, []);
+      frame!(16);
       await settle();
       assert.ok(nrows(positions(), [[2], [1.5], [2], [2.5], [2]]), "sampled origins");
       assert.equal(playhead.getSnapshot().seconds, 2);
-      assert.equal(paints, 1);
+      assert.equal(paints, 2);
       assert.deepEqual(legend.map(({ label, count }) => [label, count]), [
         ["trail", 2],
         ["trail at the drawn second", 1],
@@ -507,11 +836,12 @@ describe("scene mount motion trails", () => {
       assert.ok(nrows([reads], [[1.5, 2, 2.5]]), "source reads");
       assert.equal(reports.length, 1);
       assert.equal(reports[0]!.seconds, 2);
-      assert.equal(reports[0]!.paints, 1);
+      assert.equal(reports[0]!.paints, 2);
       assert.deepEqual(
-        reports[0]!.trails.map(({ motion, positions }) => ({
+        reports[0]!.trails.map(({ samples, channels, positions }) => ({
           positions,
-          samples: motion?.samples.map(({ time, entry, forward, support }) => ({ time, entry, forward, support })),
+          samples: samples?.map(({ time, entry }) => ({ time, entry })),
+          values: channels.map(({ id, values }) => [id, values]),
         })),
         [
           {
@@ -519,22 +849,24 @@ describe("scene mount motion trails", () => {
             samples: [
               {
                 time: { filmTime: 1.5, outputFrame: 36, shot: { path: "shot:a", time: 2.5 } },
-                entry: 0, forward: { x: 0, y: 0, z: 1 }, support: undefined,
+                entry: 0,
               },
             ],
+            values: [["second", [1.5]]],
           },
           {
             positions: [1, 0, -5, 1, 0, -5],
             samples: [
               {
                 time: { filmTime: 2, outputFrame: 48, shot: { path: "shot:b", time: 0 } },
-                entry: 1, forward: { x: 0, y: 0, z: 1 }, support: undefined,
+                entry: 1,
               },
               {
                 time: { filmTime: 2.5, outputFrame: 60, shot: { path: "shot:b", time: 0.5 } },
-                entry: 1, forward: { x: 0, y: 0, z: 1 }, support: undefined,
+                entry: 1,
               },
             ],
+            values: [["second", [2, 2.5]]],
           },
         ],
       );
@@ -548,25 +880,84 @@ describe("scene mount motion trails", () => {
       release();
       await settle();
       // The held trail is discarded without a paint.
-      assert.equal(paints, 1);
+      assert.equal(paints, 2);
       assert.ok(nrows(positions(), []), "no origins");
       assert.equal(playhead.getSnapshot().seconds, 3);
       frame!(200);
       await settle();
-      assert.equal(paints, 2);
+      assert.equal(paints, 3);
       assert.ok(nrows(positions(), [[3]]), "settled origin");
       assert.deepEqual(legend, []);
 
       playhead.play();
       frame!(450);
       await settle();
-      assert.equal(paints, 3);
+      assert.equal(paints, 4);
       assert.ok(nrows(positions(), [[3.25]]), "played origin");
-      assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 1 }]);
+      assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 2 }]);
       assert.ok(nrows([reads], [[1.5, 2, 2.5, 1]]), "all source reads");
       assert.deepEqual(errors, []);
     } finally {
       release();
+      mounted.dispose();
+    }
+  });
+
+  /*
+   * The trail source of this subject always throws. The link also hides a part,
+   * which is hidden in the first picture and stays hidden after the trail is
+   * refused, and the page hears that it waited for the trail.
+   */
+  test("shows the rest of a link at once and keeps it when the trail cannot be read", async (): Promise<void> => {
+    const host = new InspectorMountRecording.Host();
+    const subject = new InspectorMountRecording.Subject(2);
+    const sampling: boolean[] = [];
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      sampling: (active: boolean): void => {
+        sampling.push(active);
+      },
+    });
+    const mounted = mountInspectorScene({
+      name: "gearbox",
+      subject: {
+        create: async (): Promise<IAutoMovieRenderDrawScene> => {
+          void subject.create();
+          await subject.arrive();
+          return Object.assign(subject.instance!, {
+            motionTrails: {
+              continuity: (): never => {
+                throw new Error("no shaft angle");
+              },
+            },
+          });
+        },
+      },
+      request: readInspectorAddress("at=0.5&hide=prop&trail=hero&marks=trail"),
+      playhead: new AutoMovieViewerInspectorPlayhead(),
+      host,
+      report,
+    });
+    try {
+      await settle();
+      await settle();
+      await host.run(0);
+      const prop: THREE.Object3D = subject.instance!.scene.getObjectByName("prop")!;
+      assert.equal(host.renderers[0]!.renders, 1);
+      assert.equal(prop.layers.mask, 0);
+      assert.equal(report.refusals.length, 0);
+      await host.run(16);
+      await settle();
+      assert.deepEqual(sampling, [true, false]);
+      assert.equal(report.refusals.length, 1);
+      const [kept, reason] = report.refusals[0]!;
+      assert.ok(reason.includes("no shaft angle"), reason);
+      assert.deepEqual(kept.inspection.hide, ["prop"]);
+      assert.deepEqual([kept.inspection.trail, kept.inspection.marks], [[], []]);
+      await host.run(32);
+      assert.equal(prop.layers.mask, 0);
+      assert.equal(host.renderers[0]!.renders, 2);
+      assert.deepEqual(report.errors, []);
+    } finally {
       mounted.dispose();
     }
   });
@@ -579,12 +970,11 @@ describe("scene mount cross dissolve", () => {
    * incoming B.
    */
   test("places the dominant shot last, observes its sample and reads marks only when requested", async (): Promise<void> => {
-    const recorded = createRecordedFilmSubject({
-      transition: { kind: "crossDissolve", duration: 1 },
-      seekShot: true,
-      optics: false,
+    const recorded = createCutRecording({
+      kind: "crossDissolve",
+      duration: 1,
     });
-    const calls: createRecordedFilmSubject.ICall[] = recorded.calls;
+    const calls: createCutRecording.ICall[] = recorded.calls;
     const subject: IAutoMovieRenderDrawScene = {
       ...recorded.subject,
       playedCues: [0, 1].map(
@@ -646,6 +1036,7 @@ describe("scene mount cross dissolve", () => {
     };
     const errors: string[] = [];
     const refusals: string[] = [];
+    const alone: (string | null)[] = [];
     const playhead = new AutoMovieViewerInspectorPlayhead();
     const mounted = mountInspectorScene({
       subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
@@ -662,6 +1053,9 @@ describe("scene mount cross dissolve", () => {
         },
         refused: (_request, reason): void => {
           refusals.push(reason);
+        },
+        alone: (shot: string | null): void => {
+          alone.push(shot);
         },
       },
     });
@@ -685,6 +1079,8 @@ describe("scene mount cross dissolve", () => {
       await settle();
       assert.deepEqual(errors, []);
       sameSteps(calls.splice(0), [step("seek", null, 1.75), step("inspect", null, 1.75, 1)]);
+      // Without a compositor each picture shows its heavier shot alone.
+      assert.deepEqual(alone, ["shot:a", "shot:b"]);
     } finally {
       mounted.dispose();
     }
@@ -696,9 +1092,14 @@ class PickReport extends InspectorMountRecording.Report {
   /** Every picks report, in order. */
   public readonly picked: IPicked[] = [];
 
-  /** Keep the picks and their second. */
-  public picks(picks: readonly IAutoMovieInspectionPick[], seconds: number): void {
-    this.picked.push({ picks, seconds });
+  /** Keep the picks, their second and what a pixel spans at their hits. */
+  public picks(
+    picks: readonly IAutoMovieInspectionPick[],
+    seconds: number,
+    _views: readonly string[],
+    pixels: readonly (readonly number[])[],
+  ): void {
+    this.picked.push({ picks, seconds, pixels });
   }
 }
 
@@ -827,6 +1228,80 @@ describe("scene mount inspection reapplication", () => {
       mounted.dispose();
     }
   });
+
+  /*
+   * A subject with one step of its own and no `inspectPlaced`: the step reads
+   * the layers of a prop that the request hides. A second step draws, and this
+   * host has no renderer for it.
+   */
+  test("runs a step the mount does not know on the scene as placed", async (): Promise<void> => {
+    const seen: number[] = [];
+    const unprepared: (readonly string[])[] = [];
+    const host = new InspectorMountRecording.Host();
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      unprepared: (steps: readonly string[]): void => {
+        unprepared.push(steps);
+      },
+    });
+    const prop: THREE.Mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(),
+      new THREE.MeshBasicMaterial(),
+    );
+    prop.name = "prop";
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(prop);
+    const subject: IAutoMovieRenderDrawScene = {
+      scene,
+      camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 50),
+      durationSeconds: 1,
+      fps: 24,
+      width: 640,
+      height: 360,
+      placedSteps: [
+        {
+          id: "gap",
+          phase: "observe",
+          disturbedBy: AutoMovieRenderInspectionEffect.VISIBILITY,
+          run: (): undefined => {
+            seen.push(prop.layers.mask);
+          },
+        },
+        {
+          id: "mirror",
+          phase: "prepare",
+          disturbedBy: AutoMovieRenderInspectionEffect.APPEARANCE,
+          run: (): void => {
+            throw new Error("There is no renderer to draw the mirror with.");
+          },
+        },
+      ],
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
+      name: "crank",
+      request: readInspectorAddress("at=0&hide=prop"),
+      playhead,
+      host,
+      report,
+    });
+    try {
+      await drain();
+      await host.run(0);
+      assert.equal(prop.layers.mask, 0);
+      playhead.seek(0.5);
+      await host.run(16);
+      assert.deepEqual(seen, [1, 1]);
+      assert.equal(prop.layers.mask, 0);
+      assert.deepEqual(unprepared, [["mirror"]]);
+      assert.deepEqual([report.errors, report.refusals], [[], []]);
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(prop.layers.mask, 1);
+  });
 });
 
 /**
@@ -867,6 +1342,7 @@ describe("scene mount placed diagnostics", () => {
     let completeSeek: ((value: undefined) => void) | undefined;
     const samples: IAutoMovieRenderDrawScene.IPlacedSample[] = [];
     const propMasks: number[] = [];
+    const aspects: number[] = [];
     const positions: number[] = [];
     const subject: IAutoMovieRenderDrawScene = {
       scene,
@@ -887,6 +1363,7 @@ describe("scene mount placed diagnostics", () => {
       },
       inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
         samples.push(sample);
+        aspects.push(camera.aspect);
         propMasks.push(prop.layers.mask);
         positions.push(hero.matrixWorld.elements[12]!);
         const frameIndex: number | undefined = sample.time.outputFrame;
@@ -1002,7 +1479,8 @@ describe("scene mount placed diagnostics", () => {
     assert.equal(propMasks[0], 1);
     assert.ok(nclose(positions[0]!, 1.125));
     assert.equal(observed.camera, camera);
-    assert.ok(nclose(camera.aspect, 16 / 9));
+    assert.ok(nclose(aspects[0]!, 16 / 9));
+    assert.equal(camera.aspect, 1);
     assert.deepEqual([observed.width, observed.height, observed.mode], [640, 360, "viewer"]);
 
     // 3. One exact frame and one red stroke batch, through the review camera.
@@ -1068,6 +1546,7 @@ describe("scene mount placed diagnostics", () => {
 
     // 6. An off-grid playing streak closes as one playback span.
     const beforePlaying: number = first.length;
+    playhead.set({ grid: null });
     playhead.play();
     await tick();
     const offGrid: IAutoMovieInspectionDiagnostics.ITime = reported.at(-1)!.time;
@@ -1208,7 +1687,9 @@ describe("scene mount film collision", () => {
       if (cube !== undefined) {
         assert.equal(cube.edges, 12, `frame ${frame} paints twelve red edges`);
         assert.ok(vclose(cube.centre, point!, 1e-6), `frame ${frame} centres the cube on the reported point`);
-        assert.ok(vclose(cube.size, { x: 0.05, y: 0.05, z: 0.05 }, 1e-6));
+        // The ends lie on the centre, and the shader opens them along the corners to a size in pixels.
+        assert.ok(vclose(cube.size, { x: 0, y: 0, z: 0 }, 1e-6), `frame ${frame} keeps the size out of the scene's metres`);
+        assert.ok(vclose(cube.corners.min, { x: -1, y: -1, z: -1 }) && vclose(cube.corners.max, { x: 1, y: 1, z: 1 }), `frame ${frame} opens a whole cube`);
       }
     }
   });
@@ -1395,9 +1876,10 @@ test("plays the retained motion and paints its located error on the same Inspect
     await clock.run(48);
     assert.deepEqual(pictures.map(({ displacement, fills }) => [displacement, fills.length]), [[0, 0], [0.25, 1], [0.5, 0]]);
     assert.deepEqual(findings.map(({ category, witness }) => [category, witness.point]), [["error", error.location?.point]]);
+    // The fill is a box of half side 1, which the shader scales to its size in pixels.
     const box: THREE.Box3 = pictures[1]!.fills[0]!;
-    assert.ok(vclose(box.getCenter(new THREE.Vector3()), { x: 2, y: 1, z: 0 }, 1e-6));
-    assert.ok(vclose(box.getSize(new THREE.Vector3()), { x: 0.05, y: 0.05, z: 0.05 }, 1e-6));
+    assert.ok(vclose(box.getCenter(new THREE.Vector3()), { x: 2, y: 1, z: 0 }, 1e-6), "the fill stands on the reported point");
+    assert.ok(vclose(box.getSize(new THREE.Vector3()), { x: 2, y: 2, z: 2 }, 1e-6), "the fill keeps its unit box");
     assert.deepEqual([sourceReads, preparationReads, report.errors, scene.children], [1, 1, [], [actor]]);
   } finally {
     mounted.dispose();
@@ -1425,6 +1907,8 @@ interface IRedCube {
   edges: number;
   centre: THREE.Vector3;
   size: THREE.Vector3;
+  /** Directions the shader opens the edges' ends in. */
+  corners: THREE.Box3;
 }
 
 /** Drain the arrival and seek continuations a test controls, without running timers. */
@@ -1458,11 +1942,18 @@ function redCubes(root: THREE.Object3D): IRedCube[] {
     for (const attribute of [start, end])
       for (let i: number = 0; i < attribute.count; ++i)
         bounds.expandByPoint(point.fromBufferAttribute(attribute, i).applyMatrix4(object.matrixWorld));
+    const corners: THREE.Box3 = new THREE.Box3();
+    for (const name of ["instanceCornerStart", "instanceCornerEnd"]) {
+      const attribute = geometry.getAttribute(name);
+      for (let i: number = 0; i < attribute.count; ++i)
+        corners.expandByPoint(point.fromBufferAttribute(attribute, i));
+    }
     cubes.push({
       geometry,
       edges: start.count,
       centre: bounds.getCenter(new THREE.Vector3()),
       size: bounds.getSize(new THREE.Vector3()),
+      corners,
     });
   });
   return cubes;
@@ -1471,6 +1962,7 @@ function redCubes(root: THREE.Object3D): IRedCube[] {
 interface IPicked {
   picks: readonly IAutoMovieInspectionPick[];
   seconds: number;
+  pixels: readonly (readonly number[])[];
 }
 
 async function mountRecorded(request: IAutoMovieCapturePlanRequest): Promise<{
@@ -1493,14 +1985,14 @@ function alive(host: InspectorMountRecording.Host): number {
   return host.renderers.filter((candidate: InspectorMountRecording.Renderer): boolean => candidate.disposed === 0).length;
 }
 
-function step(name: string, shot: string | null, ...numbers: number[]): createRecordedFilmSubject.ICall {
+function step(name: string, shot: string | null, ...numbers: number[]): createCutRecording.ICall {
   return { name, shot, numbers };
 }
 
 /** Require the same step names and shots, and numbers to 1e-9. */
 function sameSteps(
-  actual: readonly createRecordedFilmSubject.ICall[],
-  expected: readonly createRecordedFilmSubject.ICall[],
+  actual: readonly createCutRecording.ICall[],
+  expected: readonly createCutRecording.ICall[],
 ): void {
   assert.deepEqual(
     actual.map(({ name, shot }) => [name, shot]),

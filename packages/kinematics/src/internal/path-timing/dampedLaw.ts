@@ -1,0 +1,96 @@
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieStagingPaceDamped, IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { ITimingLaw } from "./ITimingLaw";
+import type { ITimingPieces } from "./ITimingPieces";
+import type { ITimingStretch } from "./ITimingStretch";
+import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { refuseLongTime } from "./refuseLongTime";
+import { refusePath } from "./refusePath";
+
+/** Longest piece, in radians of the natural frequency. */
+const LONGEST_PIECE = 1 / 4;
+
+/** Width to which the end is found, in radians. */
+const END_TOLERANCE = 1e-12;
+
+/**
+ * A critically damped approach from a speed that is there to rest.
+ *
+ * What is left of the way is a line of the time times a falling exponential. It passes
+ * the end when the speed at the begin is above the natural frequency times the way. It
+ * never arrives, so it ends when what is left is what the greatest speed from rest goes
+ * within the tolerance of a second. The last piece takes that up. Each piece has the
+ * place and the speed of the law at both ends, and misses it between them by at most the
+ * same rest.
+ */
+export function dampedLaw(
+  { frequency }: IAutoMovieStagingPaceDamped,
+  { from, to, start, end }: ITimingStretch,
+  tolerance: number,
+): IAutoMovieStagingResult<ITimingLaw> {
+  const pull: number = 2 * Math.PI * frequency;
+  const length: number = to - from;
+  if (end > 0)
+    return refusePath({
+      kind: "conflict",
+      value: end,
+      expected: "No speed at the end",
+      reason: "A damped approach comes to rest at its end, and a speed is stated there.",
+      fix: "Leave out the speed, or state another pace.",
+    });
+  if (start > pull * length * (1 + SPEED_ROUNDING))
+    return refusePath({
+      kind: "missed",
+      value: start,
+      expected: `A change of the parameter of at most ${Number((pull * length).toPrecision(6))} per second at the begin`,
+      reason: `At ${frequency} Hz a damped approach passes its end when it begins faster than ${Number((pull * length).toPrecision(6))} of the parameter per second, and it begins with ${Number(start.toPrecision(6))}.`,
+      fix: "State a greater frequency, a lower speed at the begin or a longer way.",
+    });
+  const rest: number = (pull * tolerance) / Math.E;
+  if (rest * Math.E >= 1)
+    return refusePath({
+      kind: "conflict",
+      value: frequency,
+      expected: `A frequency below ${Number((1 / (2 * Math.PI * tolerance)).toPrecision(6))} Hz`,
+      reason: `At ${frequency} Hz the approach is over within the tolerance of ${tolerance} s.`,
+      fix: "State a lower frequency or a smaller tolerance of the time.",
+    });
+
+  const bend: number = Math.max(0, 1 - start / (pull * length));
+  const left = (turn: number): number => (1 + bend * turn) * AutoMovieGeometryMath.exp(-turn);
+  const falls = (turn: number): number => (1 - bend + bend * turn) * AutoMovieGeometryMath.exp(-turn);
+  let far: number = 1;
+  while (left(far) > rest) far *= 2;
+  const over: number = AutoMovieGeometryMath.bracketedBisection(
+    (turn: number): boolean => left(turn) > rest, 0, far, END_TOLERANCE,
+  );
+  // A cubic through the places and speeds at its ends misses by the fourth derivative, 3 at most, over 384.
+  const count: number = Math.ceil(over / Math.min(LONGEST_PIECE, AutoMovieGeometryMath.pow(128 * rest, 1 / 4)));
+  const turns: readonly number[] = Array.from({ length: count + 1 }, (_, at: number): number => (over * at) / count);
+  const coefficients: Float64Array = new Float64Array(4 * count);
+  for (let piece: number = 0; piece < count; ++piece) {
+    const [first, last]: readonly [number, number] = [turns[piece], turns[piece + 1]];
+    const ends: boolean = piece === count - 1;
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+      coefficients, 4 * piece, (last - first) / pull,
+      to - length * left(first), pull * length * falls(first),
+      ends ? to : to - length * left(last), ends ? 0 : pull * length * falls(last),
+    );
+  }
+  const least: number = over / pull;
+  const times: readonly number[] = turns.map((turn: number): number => turn / pull);
+  return {
+    success: true,
+    value: {
+      least,
+      most: null,
+      scales: false,
+      draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> =>
+        duration > least
+          ? { times: [...times, duration], coefficients: [...coefficients, to, 0, 0, 0] }
+          : { times, coefficients: [...coefficients] },
+      refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, Infinity),
+    },
+  };
+}

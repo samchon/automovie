@@ -60,13 +60,19 @@ export namespace AutoMovieArchetypeStationery {
    *   map's or clipboard's `+Z` edge or on a pen's barrel, or a power grip on a
    *   closed book's spine on `-X`.
    * - `face`: the working face: the upper face written or read on, a pen's
-   *   writing tip along `+Z`, a book's front cover riding `hinge`, or a map's
+   *   writing tip along `+Z`, a book's front cover riding `cover`, or a map's
    *   moving panel riding `fold`.
    * - `clickButton`: a retractable pen's button at its `-Z` end, pressed toward
-   *   `+Z`.
-   * - `hinge`: a book cover's hinge along the spine on `-X`, opening 180 degrees.
-   * - `edge`: the book cover's free edge on `+X`, pinched to open it, riding
-   *   `hinge`.
+   *   `+Z`; `clickButtonPad` is its end face, which moves with it.
+   * - `clip`: a clipboard's clip on its hinge, opened by a thumb on `clipLever`;
+   *   `clipJaw` is the edge that lies on the paper.
+   * - `hinge`: the hinge along a book's spine on `-X` that opens its front pages
+   *   with the cover on them, 180 degrees.
+   * - `edge`: the front pages' free edge on `+X`, pinched to open the book,
+   *   riding `hinge`.
+   * - `cover`: the hinge that opens the book's front cover off its pages, 180
+   *   degrees, riding `hinge`.
+   * - `cover-edge`: the front cover's free edge on `+X`, riding `cover`.
    * - `page`: a book leaf's hinge at the spine, turning 180 degrees.
    * - `page-edge`: the leaf's free edge on `+X`, pinched to turn it, riding
    *   `page`.
@@ -82,7 +88,8 @@ export namespace AutoMovieArchetypeStationery {
   /**
    * Panel width along X, length along Z and thickness along Y in metres. A pen
    * uses length and barrel diameter as `thickness`, and a click pen adds the
-   * length, diameter and travel of its button. Mass is in kilograms.
+   * length, diameter and travel of its button. A clipboard adds the sizes of its
+   * clip. Mass is in kilograms.
    */
   export type Dimension = StationeryDrawDimension;
 

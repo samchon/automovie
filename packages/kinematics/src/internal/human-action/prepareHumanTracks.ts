@@ -22,6 +22,8 @@ import type {
 import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareBrace } from "../human-bracing/prepareBrace";
+import { isDirectDescent } from "../human-floor/isDirectDescent";
+import { prepareFloorRoute } from "../human-floor/prepareFloorRoute";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
 import { prepareLieOn } from "../human-floor/prepareLieOn";
 import { prepareImmersedTrack } from "../human-swim/prepareImmersedTrack";
@@ -113,7 +115,7 @@ export function prepareHumanTracks(
   const fits = new Map<AutoMovieHumanLimb, Fit>();
   function bindFit(limb: AutoMovieHumanLimb): boolean {
     if (fits.has(limb)) return true;
-    const solve = rig && prepareLimbFit(rig, limb, true);
+    const solve = rig && prepareLimbFit(rig, limb);
     if (!solve) return false;
     fits.set(limb, solve);
     return true;
@@ -165,7 +167,7 @@ export function prepareHumanTracks(
             part.type === "custodyPush" || part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
-        if (part.type === "bearingCompress") {
+        if (part.type === "bearingCompress" || part.type === "fingerOverlay") {
           pending.add(part);
           continue;
         }
@@ -193,9 +195,10 @@ export function prepareHumanTracks(
             part.type === "handClose" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
             part.type === "aim" || part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
+            part.type === "reachPoint" || part.type === "traceSwipe" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {
           pending.add(part);
-          if (!fistStrike && (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point" &&
+          if (!fistStrike && part.type !== "reachPoint" && part.type !== "traceSwipe" && (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point" &&
               part.props.shape !== "fist"))) continue;
         }
       }
@@ -280,7 +283,10 @@ export function prepareHumanTracks(
           : (part.type === "lieDown" && row.entryBase === "lying") ||
             (part.type === "tumble" && part.props.axis === "long")
             ? prepareLongRoll(action, part, rig, placement, entered)
-          : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
+          : part.type === "lieDown" ? isDirectDescent(row.entryBase, part.props)
+            ? prepareLieDown(action, part, rig, placement, entered)
+            : prepareFloorRoute(action, part, rig, placement, entered,
+              previousTouches ? [...contacts, ...previousTouches] : contacts)
           : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
           : part.type === "swim" ? prepareSwimTrack(action, part, rig, placement, times,
             opening === action ? undefined : entered)
@@ -483,6 +489,7 @@ export function prepareHumanTracks(
           (part.props.shape === "flat" || part.props.shape === "point" || part.props.shape === "fist")) ||
           (pending && part.type === "strike" && part.props.effector?.type === "hand" && part.props.effector.surface === "fist") ||
           part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
+          part.type === "reachPoint" || part.type === "traceSwipe" ||
           part.type === "reachOpenPalmReturn") &&
           rig?.skeleton && rig.resolve) {
         if (part.type === "reachOpenPalmReturn") {
@@ -494,6 +501,17 @@ export function prepareHumanTracks(
               "A moving base needs a live palm solve.");
           if (!bindFit(`${part.props.side}Arm`)) return motionFailure("motion.palm", "reference", part.props.side,
             "a complete arm chain", "The reaching hand cannot be posed.");
+        }
+        // What the bodies carry has no place before they are settled.
+        if (pending && part.type === "lookAt" && part.props.target.type === "site" && !part.props.target.along &&
+            part.props.target.entity !== undefined && part.props.target.entity !== subject.id) {
+          const { entity, site } = part.props.target;
+          const opened = times.get(part.props.start) ?? row.entry;
+          if (!observe?.(entity, site) &&
+              !(part.props.track === "frozen" && frozen ? frozen(entity, site, opened) : fixed?.(entity, site))) {
+            pending.add(part);
+            continue;
+          }
         }
         if (leans && part.type === "trunkLean" && part !== leans.first) continue;
         if (adds && part.type === "add" && part !== adds.first) continue;
@@ -507,7 +525,7 @@ export function prepareHumanTracks(
           : trunk ? prepareTrunk(part, times, placement, entered, rig)
           : part.type === "reachOpenPalmReturn" ? prepareOpenPalm(row, part.props, placement, {
             skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,
-          }, rig, prepareLimbFit(rig, `${part.props.side}Arm`)!)
+          }, rig, fits.get(`${part.props.side}Arm`)!)
           : prepareHandKeys(row, part, placement, entered, rig.parents.keys());
         if (hand && !hand.success) {
           if (!look) return hand;
@@ -519,8 +537,12 @@ export function prepareHumanTracks(
               segments: ["operands", operand, ...error.segments] };
           }) };
         }
+        // A further pass of a loop enters where its first key stands, so its
+        // keys start from that place with the first key's own frame taken out.
         const keys = part.type === "poseKeys"
-          ? poseKeys(row, part.props, placement, entered, rig.parents.keys()) : hand?.value;
+          ? poseKeys(row, part.props, action.opening
+            ? Rigid.prepareCompose(placement)(Rigid.prepareRelative(action.opening)({ position: zero, rotation: Q.identity() }))
+            : placement, entered, rig.parents.keys()) : hand?.value;
         if (!keys) return motionFailure("motion.pose", "parameter", row.action,
           "ordered keys with an available frame and supports", "Could not bind the requested pose keys.");
         if (keys.start > row.interval.end) continue;
@@ -737,9 +759,11 @@ function bind(
       // Gait supplies a sagittal swing. Unspecified lateral travel keeps
       // the measured hanging arm instead of reverting to the skin bind.
       const upper = joint.bone === "leftUpperArm" || joint.bone === "rightUpperArm";
-      const entry = upper && joint.abduction === null ? joints.get(joint.bone) ??
+      const entry = upper && (joint.abduction === null || route.carried !== undefined) ? joints.get(joint.bone) ??
         subject.motion?.pose.joints.find((item) => item.bone === joint.bone) : undefined;
-      joints.set(joint.bone, entry ? { ...joint, abduction: entry.abduction, twist: joint.twist ?? entry.twist } : joint);
+      const hanging = entry?.abduction ?? 0;
+      joints.set(joint.bone, entry ? { ...joint, twist: joint.twist ?? entry.twist,
+        abduction: joint.abduction === null ? entry.abduction : hanging + (route.carried ?? 1) * (joint.abduction - hanging) } : joint);
     }
     if (gaze) for (const joint of gaze.read(second, left).joints) joints.set(joint.bone, joint);
     let motion = subject.motion;
@@ -794,7 +818,6 @@ function bind(
   const articulated = fingers && orderedWalk && walk.every(({ start, stop, track }, i) =>
     track.sweep && (!i || walk[i - 1]!.stop <= start) &&
     !tracks.some((t) => t.keys.start < stop && t.stop > start)) ? { motion, walk } : undefined;
-  return { at, contacts, footfalls, footSpeed, airborne, articulated, warnings,
-    limbed: supports.length + holds.length + walk.length > 0, animated: supports.length + tracks.length + holds.length + walk.length > 0,
+  return { at, contacts, footfalls, footSpeed, airborne, articulated, warnings, animated: supports.length + tracks.length + holds.length + walk.length > 0,
     groupMotion: continuous ? motion : null };
 }

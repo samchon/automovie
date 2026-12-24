@@ -51,7 +51,7 @@ function makeModel(
 }
 
 describe("measureRenderModel", (): void => {
-  test("accounts 8-slot skinning at 48 B/vertex, partSkin at 24 B/vertex, and exact Uint16 vs Uint32 index width", (): void => {
+  test("accounts influences beyond four in a texture, partSkin at 24 B/vertex, and exact Uint16 vs Uint32 index width", (): void => {
     const mesh8: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
@@ -63,7 +63,7 @@ describe("measureRenderModel", (): void => {
         joints: ["hips"],
         boneIndices: new Uint16Array(3 * 8),
         weights: Float32Array.from({ length: 3 * 8 }, (_: unknown, i: number): number =>
-          i % 8 === 0 ? 1 : 0,
+          i % 8 < 5 ? 0.2 : 0,
         ),
       },
     };
@@ -73,10 +73,11 @@ describe("measureRenderModel", (): void => {
       configurable: true,
     });
     const cost8 = measureRenderModel(makeModel("skin8", mesh8), "hero");
-    // 3 verts * (12 pos + 12 norm + 48 eight-slot skin) + 3 * 2 B Uint16 indices = 216 + 6 = 222 B.
+    // 3 verts * (12 pos + 12 norm + 24 skin + 8 range) + 2 * 1 texels of 16 B for 3 pairs + 3 * 2 B Uint16 indices.
     assert.equal(
       cost8.geometryBytes,
-      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometryNormalBytes + 2 * AutoMovieGeometrySkinBytes) +
+      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometryNormalBytes + AutoMovieGeometrySkinBytes + 8) +
+        2 * 16 +
         3 * Uint16Array.BYTES_PER_ELEMENT,
     );
 
@@ -104,6 +105,21 @@ describe("measureRenderModel", (): void => {
       costPartSkin.geometryBytes,
       3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometrySkinBytes) +
         3 * AutoMovieGeometryIndexBytes,
+    );
+
+    // The same mesh with five weights at its first vertex: 8 B of range a
+    // vertex and one texel for the fifth.
+    const wide: IAutoMovieMesh = {
+      ...meshPartSkin,
+      partSkin: {
+        joints: ["a", "b", "c", "d", "e"], binds: Array.from({ length: 5 }, () => IDENTITY), influences: 5,
+        boneIndices: [0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        weights: [0.2, 0.2, 0.2, 0.2, 0.2, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+      },
+    };
+    assert.equal(
+      measureRenderModel(makeModel("wide", wide), "hero").geometryBytes,
+      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometrySkinBytes + 8) + 16,
     );
 
     // Large (> 65535 vertices) plain number[] indices upload as Uint32 (4 B/index).
@@ -148,6 +164,7 @@ describe("measureRenderModel", (): void => {
         baseColorTexture: null,
         wear: {
           seed: 3,
+          angle: 30,
           edge: {
             color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
             roughness: 0.85,

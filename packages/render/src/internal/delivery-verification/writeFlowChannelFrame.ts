@@ -1,7 +1,7 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieControlRecordFlow } from "@automovie/interface";
 
-import { frameName } from "../capture-guides/frameName";
+import { framePath } from "../capture-guides/framePath";
 import { FLOW_UNKNOWN } from "../optical-flow/FLOW_UNKNOWN";
 import { colorForwardFlow } from "../optical-flow/colorForwardFlow";
 import { encodeFlowFile } from "../optical-flow/encodeFlowFile";
@@ -44,7 +44,7 @@ export async function writeFlowChannelFrame(
   };
   for (const key of ["flow", "valid", "color"] as const) {
     await writer.write(
-      `${writer.frameDir}/${frameName(index, FLOW_CHANNEL_FILES[key])}`,
+      framePath({ ...writer.files, suffix: FLOW_CHANNEL_FILES[key] }, index),
       files[key],
     );
     sha256[key] = readSha256Hex(

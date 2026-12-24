@@ -7,12 +7,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
   IAutoMovieResult,
-  IAutoMovieSolidBlendChain,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidClip,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
@@ -31,8 +25,15 @@ import { solidClipRail } from "../solid-rail/solidClipRail";
 import { solidClipTrim } from "../solid-rail/solidClipTrim";
 
 import type { IPreparedSolidBodyBand } from "./IPreparedSolidBodyBand";
+import type { ISolidBodyMerged } from "./ISolidBodyMerged";
 import { solidBodyMergeAtlas } from "./solidBodyMergeAtlas";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
+import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
+import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -46,8 +47,7 @@ export function solidBodyMergeMerge(
   input: IAutoMovieSolidBody.IMerge,
   profiler?: IRealizationProfiler,
   precomputedAtlas?: IAutoMovieSolidBody.IAtlasResult,
-  readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
-): IAutoMovieResult<IAutoMovieSolidBody.IMerged, IAutoMovieGeometryError> {
+): IAutoMovieResult<ISolidBodyMerged, IAutoMovieGeometryError> {
   const op: "merge" | "diff" = input.kind === "merge" ? "merge" : "diff";
   const owner: string = input.name;
   /*
@@ -99,7 +99,7 @@ export function solidBodyMergeMerge(
       refuseGeometry("construction", detail, {
         path: `body.${body.name}.${input.name}.${contract}`,
       }),
-  ): IAutoMovieResult.IFailure<IAutoMovieSolidBody.IMerged, IAutoMovieGeometryError> {
+  ): IAutoMovieResult.IFailure<ISolidBodyMerged, IAutoMovieGeometryError> {
     diagnostics.push({
       producer: `solid.body.${body.name}.${input.name}`,
       level: 6,
@@ -115,7 +115,7 @@ export function solidBodyMergeMerge(
     body.mesh.coordinates.length = coordinates;
     body.mesh.indices.length = indices;
     body.mesh.owners.length = owners;
-    return { ...failure, value: { blend: null, join: null, diagnostics } };
+    return { ...failure, value: { blend: null, join: null, diagnostics, readings: null } };
   }
 
   // The part's face, and the host as the atlas of every other face.
@@ -123,12 +123,7 @@ export function solidBodyMergeMerge(
   /*
    * Existing part index, or the original new-part sentinel.
    */
-  const selected: IAutoMovieSolidBody.IMergePart =
-    typeof input.part === "number"
-      ? { type: "index", index: input.part }
-      : input.part.type === undefined
-        ? { type: "face", face: input.part }
-        : input.part;
+  const selected: IAutoMovieSolidBody.IMergePart = input.part;
   if (
     selected.type === "index" &&
     (selected.index < 0 || selected.index >= body.faces.length)
@@ -183,6 +178,7 @@ export function solidBodyMergeMerge(
   };
   let join: IAutoMovieSolidJoin.IJoin;
   let band: IPreparedSolidBodyBand;
+  let readings: ISolidGridReadings | null = null;
   try {
     const created: IAutoMovieSolidJoin.IResult =
       input.kind === "merge"
@@ -198,7 +194,7 @@ export function solidBodyMergeMerge(
           value: created.diagnostics,
         },
       );
-      return { ...finding, value: { blend: null, join: null, diagnostics } };
+      return { ...finding, value: { blend: null, join: null, diagnostics, readings: null } };
     }
 
     /*
@@ -218,7 +214,7 @@ export function solidBodyMergeMerge(
       const blendSurface = preparedSurface.value;
       const carriedResult =
         input.kind === "merge" && blend.parameter === "arc"
-          ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface)
+          ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface, join.continuity)
           : null;
       if (carriedResult !== null && !carriedResult.success)
         return carriedResult;
@@ -272,7 +268,6 @@ export function solidBodyMergeMerge(
               band.blend.length,
               band.rows,
               input.count,
-              readings,
             )
           : profiler.measure(
               `${op}.normals`,
@@ -284,12 +279,12 @@ export function solidBodyMergeMerge(
                   band.blend.length,
                   band.rows,
                   input.count,
-                  readings,
                 ),
             );
       if (!reversed.success)
         return fail("blend surface", readGeometryFailureReason(reversed), reversed);
-      if (reversed.value) {
+      readings = reversed.value.readings;
+      if (reversed.value.reversed) {
         if (profiler !== undefined)
           profiler.record.counters.mergeReverseRetries += 1;
         joinScope.columns.clear();
@@ -324,7 +319,6 @@ export function solidBodyMergeMerge(
                     alternative.blend.length,
                     alternative.rows,
                     input.count,
-                    readings,
                   )
                 : profiler.measure(
                     `${op}.normals`,
@@ -336,12 +330,12 @@ export function solidBodyMergeMerge(
                         alternative.blend.length,
                         alternative.rows,
                         input.count,
-                        readings,
                       ),
                   );
-            if (folded.success && !folded.value) {
+            if (folded.success && !folded.value.reversed) {
               join = projected.join;
               band = alternative;
+              readings = folded.value.readings;
             }
           }
         }
@@ -594,5 +588,5 @@ export function solidBodyMergeMerge(
           },
         };
   body.blends.push(published);
-  return { success: true, value: { blend: published, join, diagnostics } };
+  return { success: true, value: { blend: published, join, diagnostics, readings } };
 }

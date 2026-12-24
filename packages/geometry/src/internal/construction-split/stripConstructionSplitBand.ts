@@ -5,15 +5,9 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieBlendColumn,
-  IAutoMovieBlendCrossJet,
-  IAutoMovieConstructionBandProfile64,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionSplitBandTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidBlendChain } from "../../geometry/solid/AutoMovieGeometrySolidBlendChain";
@@ -31,6 +25,18 @@ import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
 
 import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
+import type {
+  IAutoMovieConstructionBandProfile64,
+} from "../../geometry/construction/IAutoMovieConstructionBandProfile64";
+import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
+import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const correspondenceConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.correspondenceConstructionPortCurve;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;

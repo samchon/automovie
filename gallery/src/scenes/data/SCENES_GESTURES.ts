@@ -1,18 +1,13 @@
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanRepeatBetween,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import type { AutoMovieMotionHumanExpression } from "@automovie/motions";
+import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, mutual, object, person, scene, seat, to }: typeof SceneBuild =
+const { act, mutual, object, person, scene, seat, to, world }: typeof SceneBuild =
   SceneBuild;
 
 /** The portrait's subject at both exposure cues. */
@@ -20,60 +15,6 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
   type: "site",
   entity: "gil",
   site: "face",
-};
-
-/** A world-space target frame with neutral rotation. */
-function worldAt(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return {
-    type: "world",
-    transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-  };
-}
-
-/** Performer-relative wrist frame for reading a watch. */
-const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 0.4 } },
-  y: { metres: 0.05 },
-  z: { shares: { forearm: 0.85 } },
-};
-
-/** One fist shake stroke for rock, paper, scissors. */
-const RPS_STROKE: IAutoMovieMotionHumanRepeatBetween = {
-  type: "between",
-  from: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: {
-      type: "proportional",
-      of: { type: "link", link: "chest" },
-      axes: "heading",
-      x: { shares: { shoulderHalfWidth: -0.7 } },
-      y: { metres: -0.05 },
-      z: { shares: { forearm: 0.9 } },
-    },
-    align: "frame",
-  },
-  to: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: {
-      type: "proportional",
-      of: { type: "link", link: "chest" },
-      axes: "heading",
-      x: { shares: { shoulderHalfWidth: -0.7 } },
-      y: { metres: -0.18 },
-      z: { shares: { forearm: 0.9 } },
-    },
-    align: "frame",
-  },
-};
-
-/** One full neck roll orbit. */
-const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
-  enter: { duration: 0.3, angles: { neck: [15, 0, 0] } },
-  peak: { duration: 0.3, angles: { neck: [0, 15, 0] } },
-  leave: { duration: 0.4, peak: 0.2, angles: { neck: [-10, 0, 0] } },
 };
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
@@ -91,10 +32,11 @@ export const SCENES_GESTURES: readonly IScene[] = [
     "talking-hands",
     [
       person("amy", "f1", 0, 0, 30, [
-        act("palmsTogether"),
-        act("crossedFingers"),
-        act("blownKiss", { approach: 0.35, hold: 0.4 }),
+        act("prayer", SCENE_GESTURES.prayer),
+        act("crossFingers", SCENE_GESTURES.crossFingers),
+        act("blownKiss", { side: "right", approach: 0.35, hold: 0.4 }),
         act("blownKissSend", {
+          side: "right",
           approach: 0.35,
           hold: 0.4,
           withdraw: 0.35,
@@ -105,15 +47,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
             z: { shares: { forearm: 1.1 } },
           },
         }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
-        act("thumbsUp"),
-        act("okSign"),
-        act("gestureBeckon"),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
+        act("gestureOkSign", SCENE_GESTURES.sign),
+        act("beckon", SCENE_GESTURES.beckon),
       ]),
       person("bob", "m1", 1.2, 0.4, 270, [
-        act("thumbsDown"),
-        act("countFour"),
-        act("countFive"),
+        act("gestureThumbsDown", SCENE_GESTURES.sign),
+        act("enumerate", { ...SCENE_GESTURES.enumerate, count: 5, move: 0.2, rest: 0.3 }),
         act("touch", {
           approach: 0.35,
           hold: 0.8,
@@ -126,12 +67,12 @@ export const SCENES_GESTURES: readonly IScene[] = [
             },
           ],
         }),
-        act("dontKnow"),
-        act("okSign"),
-        act("victorySign"),
+        act("shrug", SCENE_GESTURES.shrug),
+        act("gestureOkSign", SCENE_GESTURES.sign),
+        act("gestureVictorySign", SCENE_GESTURES.victorySign),
       ]),
       person("cat", "m2", 0.4, 1.2, 200, [
-        act("shakeFist"),
+        act("fistPump", SCENE_GESTURES.shakenFist),
         act("touch", {
           approach: 0.35,
           hold: 0.8,
@@ -163,7 +104,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         }),
         // Hush: a fingertip held on the lips.
         act("gesture", HUSH),
-        act("gestureStopPalm"),
+        act("stopPalm", SCENE_GESTURES.stopPalm),
       ]),
     ],
   ),
@@ -186,6 +127,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           subject: "dot",
+          strokes: 1,
           strokeSeconds: 0.6,
           to: {
             type: "proportional",
@@ -194,7 +136,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
             x: { metres: 0.03 },
           },
         }),
-        act("gesture", galleryGestureStroke({ kind: "touchFace" })),
+        act("gesture", SCENE_GESTURES.touchFace),
         act("look", {
           target: { type: "site", entity: "eli", site: "face" },
           cue: "seen",
@@ -202,12 +144,13 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
         act("applyCream", {
           approach: 0.45,
           hold: 0.4,
           recover: 0.45,
           subject: "dot",
+          strokes: 2,
           strokeSeconds: 0.8,
           left: {
             type: "proportional",
@@ -222,12 +165,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
             y: { metres: 0.03 },
           },
         }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
       ]),
       person("eli", "m1", 0.5, 0, 0, [
         act("blowNose", {
@@ -243,14 +181,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.3,
           recover: 0.45,
           hand: "right",
-          subject: "eli",
+          strokes: 2,
           strokeSeconds: 0.7,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "noseBridge" },
-            axes: "heading",
-            x: { metres: -0.025 },
-          },
         }),
         act("touch", {
           approach: 0.4,
@@ -260,10 +192,10 @@ export const SCENES_GESTURES: readonly IScene[] = [
             {
               side: "left",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "nape" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -291,8 +223,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
-        act("gestureWave", { count: 6 }),
+        act("shrug", SCENE_GESTURES.shrug),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 6 } }),
       ]),
     ],
   ),
@@ -319,7 +251,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           liftOff: 0.2,
           lifted: 0.35,
           carry: SceneBuild.carryTarget("right"),
-          use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
+          use: { tip: "screen", line: "across", at: { type: "region", region: "noseBridge" } },
         }),
         act(
           "photograph",
@@ -338,7 +270,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { hold: 2.05, sway: 0 },
           {
             anchor: "sn-no",
-            over: [act("gesture", galleryGestureStroke({ kind: "shakeHead" }))],
+            over: [act("shakeHead", SCENE_GESTURES.shakeHead)],
           },
         ),
         act(
@@ -353,7 +285,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { anchor: "sn-shot2" },
         ),
         act("stand", { hold: 0.4, sway: 0 }),
-        act("gestureBeckon", { hand: "left" }, { anchor: "sn-come" }),
+        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }, { anchor: "sn-come" }),
         act("look", {
           target: { type: "site", entity: "gil", site: "face" },
           rise: 0.3,
@@ -363,24 +295,16 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
       person("gil", "f1", 0, 2.5, 180, [
         act("stand", { hold: 0.2 }),
-        act(
-          "crossedFingers",
-          {},
-          { sync: { of: "sn-shot1", event: "atCamera", align: "strokeEnd" } },
-        ),
+        act("crossFingers", SCENE_GESTURES.crossFingers, { sync: { of: "sn-shot1", event: "atCamera", align: "stroke" } }),
         act("stand", { hold: 0.2 }),
         act(
-          "gesture",
-          galleryGestureStroke({ kind: "shrug" }),
+          "shrug",
+          SCENE_GESTURES.shrug,
           { sync: { of: "sn-no", event: "start", offset: 0.3 } },
         ),
         act("stand", { hold: 0.2 }),
-        act(
-          "victorySign",
-          {},
-          { sync: { of: "sn-shot2", event: "atCamera", align: "strokeEnd" } },
-        ),
-        act("thumbsUp"),
+        act("gestureVictorySign", SCENE_GESTURES.victorySign, { sync: { of: "sn-shot2", event: "atCamera", align: "stroke" } }),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
         act(
           "walk",
           { to: to(0.2, 1.8) },
@@ -426,17 +350,12 @@ export const SCENES_GESTURES: readonly IScene[] = [
           step: 0.5,
           lower: 0.5,
           settle: 0.5,
+          hands: 0.5,
           hold: 2,
           rise: true,
           posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
         }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act("look", {
           target: { type: "site", entity: "ida", site: "face" },
           cue: "seen",
@@ -444,12 +363,12 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act("walk", { to: to(-1.2, 2) }),
       ]),
       person("ida", "f1", 0, 2.6, 180, [
         act("walk", { to: to(0, 0.6) }),
-        act("gestureWave", { count: 6 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 6 } }),
         act("look", {
           target: { type: "site", entity: "hal", site: "face" },
           cue: "seen",
@@ -457,7 +376,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act("sitSideways", { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 2 }),
       ]),
       person("jon", "m2", 2.8, -1.7, 330, [
@@ -469,13 +388,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 2,
           ascend: 0.7,
         }),
-        act("gesture", galleryGestureStroke({ kind: "touchFace" })),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("gesture", SCENE_GESTURES.touchFace),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("walk", { to: to(1.8, 2) }),
       ]),
     ],
@@ -503,16 +417,15 @@ export const SCENES_GESTURES: readonly IScene[] = [
         name: "rockPaperScissors",
         cast: { one: "kas", other: "lin" },
         params: {
-          approach: 0.4,
-          hold: 1.5,
-          withdraw: 0.35,
-          strokes: [RPS_STROKE, RPS_STROKE],
+          ...AutoMovieMotionHumanSocial.ROUNDS.open,
+          players: { one: { side: "right", sign: "scissors" }, other: { side: "right", sign: "paper" } },
         },
       }),
       mutual({
         name: "thumbWrestle",
         cast: { one: "mia", other: "ned" },
         params: {
+          side: "right",
           approach: 0.4,
           hold: 1.6,
           withdraw: 0.35,
@@ -551,7 +464,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
-          at: worldAt(0, 1.25, 0),
+          at: world(0, 1.25, 0),
           sides: { host: "right", guest: "right" },
         },
       }),
@@ -563,8 +476,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           sides: { host: "right", guest: "right", third: "right", fourth: "right" },
-          first: { width: 0.07, at: worldAt(0, 1.25, 0) },
-          second: { width: 0.07, at: worldAt(0, 1.25, 0) },
+          first: { width: 0.07, at: world(0, 1.25, 0) },
+          second: { width: 0.07, at: world(0, 1.25, 0) },
         },
       }),
     ],
@@ -614,7 +527,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
-          at: worldAt(0, 1.15, 0),
+          at: world(0, 1.15, 0),
           sides: { host: "right", guest: "right" },
           glasses: {
             host: { prop: "g1", rim: "lip" },
@@ -636,8 +549,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
             third: { prop: "g3", rim: "lip" },
             fourth: { prop: "g4", rim: "lip" },
           },
-          first: { width: 0.07, at: worldAt(0, 1.15, 0) },
-          second: { width: 0.07, at: worldAt(0, 1.15, 0) },
+          first: { width: 0.07, at: world(0, 1.15, 0) },
+          second: { width: 0.07, at: world(0, 1.15, 0) },
         },
       }),
     ],
@@ -673,9 +586,9 @@ export const SCENES_GESTURES: readonly IScene[] = [
         "arm-wrestle",
         [
           person("tad", "m1", 0, -0.45, 0, [
-            act("gestureRubHands"),
-            act("shakeFist"),
-            act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+            act("rubHands", SCENE_GESTURES.rubHands),
+            act("fistPump", SCENE_GESTURES.shakenFist),
+            act("squareShoulders", SCENE_GESTURES.squareShoulders),
             act("everydaySit", {
               seat: seat("chairT"),
               descent: 0.5,
@@ -686,8 +599,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           ]),
           person("uri", "m2", 0, 0.45, 180, [
             act("rest", { left: "crossed", right: "crossed", hold: 1.5, approach: 0.35, close: 0.14 }),
-            act("gestureChinLift"),
-            act("gestureBeckon"),
+            act("chinLift", SCENE_GESTURES.chinLift),
+            act("beckon", SCENE_GESTURES.beckon),
             act("everydaySit", {
               seat: seat("chairU"),
               descent: 0.5,
@@ -707,6 +620,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
             name: "armWrestle",
             cast: { one: "tad", other: "uri" },
             params: {
+              side: "right",
               table: armTable,
               surface: { prop: "table", point: "top" },
               winner: "other",

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
+import { sampleSimplex } from "../../test/engine/sampleSimplex";
+import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
@@ -40,9 +42,32 @@ describe("bicubicAtlasPlan64", () => {
     );
     const out = plan({ ...input, controlsMm: bump, patches: [input.patches[0]!], maxCells: 4096 });
     const cells = out.plans[0]!.cells;
-    assert.ok(cells.length > 1, `${cells.length}`);
     const area: number = cells.reduce((sum: number, c): number => sum + (c.u1 - c.u0) * (c.v1 - c.v0), 0);
     assert.equal(area, 1);
+  });
+
+  test("keeps every triangle within the tolerance of a bump, in any direction and size", () => {
+    // Four inner controls 3 mm up over the affine 3 by 3 mm base: 3 (3 u (1 - u)) (3 v (1 - v)).
+    const height = (u: number, v: number): number => 27 * u * (1 - u) * v * (1 - v);
+    for (const size of [1e-3, 1e3])
+      for (const { turn, back } of TURNED_FRAMES) {
+        const toleranceMm: number = 0.05 * size;
+        const controlsMm: AutoMovieVector3Tuple[] = plane.map((p, id) =>
+          turn([size * p[0], [5, 6, 9, 10].includes(id) ? 3 * size : 0, size * p[2]]));
+        const { cells, diagnostics } = plan({ ...input, controlsMm, patches: [input.patches[0]!], toleranceMm, maxCells: 4096 }).plans[0]!;
+        assert.deepEqual(diagnostics, []);
+        for (const cell of cells) {
+          const corner = (row: 0 | 3, column: 0 | 3): AutoMovieVector3Tuple => back(cell.grid[row]![column]!);
+          const [a, b, c, d] = [corner(0, 0), corner(0, 3), corner(3, 3), corner(3, 0)];
+          for (const [p, u, v] of [[a, cell.u0, cell.v0], [b, cell.u1, cell.v0], [c, cell.u1, cell.v1], [d, cell.u0, cell.v1]] as const) {
+            const expected: AutoMovieVector3Tuple = [3 * size * u, size * height(u, v), 3 * size * v];
+            assert.ok(p.every((value, axis) => Math.abs(value - expected[axis]!) <= 1e-12 * size), `${p} at ${u}, ${v}`);
+          }
+          for (const triangle of [[a, b, c], [a, c, d]])
+            for (const [x, y, z] of sampleSimplex(triangle))
+              assert.ok(Math.abs(y - size * height(x / (3 * size), z / (3 * size))) <= toleranceMm + 1e-12 * size, `${y} at ${x}, ${z}`);
+        }
+      }
   });
 
   test("gives a patch past the cell budget no root cell", () => {

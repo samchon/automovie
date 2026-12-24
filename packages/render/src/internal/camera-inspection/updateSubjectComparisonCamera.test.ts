@@ -6,8 +6,6 @@ import { updateSubjectComparisonCamera } from "./updateSubjectComparisonCamera";
 
 type Props = Parameters<typeof updateSubjectComparisonCamera>[0];
 
-const REFUSAL: RegExp = /^Error: Comparison requires a standalone unit camera chart$/;
-
 /** A perspective camera 10 metres up +Z, looking down -Z at the origin, 60 degrees tall and twice as wide. */
 function source(): THREE.PerspectiveCamera {
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 2, 0.5, 40);
@@ -59,76 +57,70 @@ describe("updateSubjectComparisonCamera", (): void => {
     assert.equal(comparison.view?.enabled ?? false, false);
   });
 
-  test("refuses a camera that is not a standalone unit chart", (): void => {
-    const target: THREE.Vector3 = new THREE.Vector3();
-    const cases: Record<string, () => Props> = {
-      "a parented source": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        new THREE.Object3D().add(perspective);
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a parented comparison": (): Props => {
-        const comparison: THREE.OrthographicCamera = new THREE.OrthographicCamera();
-        new THREE.Object3D().add(comparison);
-        return { perspective: source(), comparison, target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a scaled comparison": (): Props => {
-        const comparison: THREE.OrthographicCamera = new THREE.OrthographicCamera();
-        comparison.scale.set(1, 2, 1);
-        return { perspective: source(), comparison, target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a scaled source": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        perspective.scale.set(1, 1, 2);
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a manual-matrix source": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        perspective.matrixAutoUpdate = false;
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a source whose zoom collapsed to zero": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        perspective.zoom = 0;
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a source with a film offset": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        perspective.filmOffset = 1;
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a source with a view window": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        perspective.setViewOffset(100, 100, 0, 0, 50, 50);
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a field of view of 180 degrees": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        perspective.fov = 180;
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a source standing on its target": (): Props => ({
-        perspective: source(),
-        comparison: new THREE.OrthographicCamera(),
-        target: new THREE.Vector3(0, 0, 10),
-        halfSeparation: 1,
-        offset: new THREE.Vector3(),
-      }),
-      "a far plane at the near plane": (): Props => {
-        const perspective: THREE.PerspectiveCamera = source();
-        perspective.far = perspective.near;
-        return { perspective, comparison: new THREE.OrthographicCamera(), target, halfSeparation: 1, offset: new THREE.Vector3() };
-      },
-      "a half separation of zero": (): Props => ({
-        perspective: source(),
-        comparison: new THREE.OrthographicCamera(),
-        target,
-        halfSeparation: 0,
-        offset: new THREE.Vector3(),
-      }),
+  test("reads the same view through rotated and scaled parents", (): void => {
+    const plain: THREE.PerspectiveCamera = source();
+    const hung: THREE.PerspectiveCamera = source();
+    const arm: THREE.Object3D = new THREE.Object3D();
+    const base: THREE.Object3D = new THREE.Object3D();
+    base.rotation.set(0.3, -0.8, 0.1);
+    base.scale.setScalar(3);
+    arm.rotation.set(-0.2, 0.5, 0.9);
+    arm.position.set(1, 2, 3);
+    arm.scale.setScalar(0.5);
+    base.add(arm.add(hung));
+    hung.updateWorldMatrix(true, false);
+    hung.matrixWorld.decompose(plain.position, plain.quaternion, new THREE.Vector3());
+    const target: THREE.Vector3 = new THREE.Vector3(0.5, -0.25, -8).applyMatrix4(
+      new THREE.Matrix4().compose(plain.position, plain.quaternion, new THREE.Vector3(1, 1, 1)),
+    );
+    const read = (perspective: THREE.PerspectiveCamera): number[] => {
+      const comparison: THREE.OrthographicCamera = new THREE.OrthographicCamera();
+      comparison.scale.set(1, 2, 1);
+      const offset: THREE.Vector3 = new THREE.Vector3();
+      updateSubjectComparisonCamera({ perspective, comparison, target, halfSeparation: 1, offset });
+      return [...comparison.matrixWorld.elements, ...comparison.projectionMatrix.elements, ...offset];
     };
-    for (const [name, make] of Object.entries(cases))
-      assert.throws(() => updateSubjectComparisonCamera(make()), REFUSAL, name);
+    const expected: number[] = read(plain);
+    read(hung).forEach((value: number, index: number): void =>
+      assert.ok(Math.abs(value - expected[index]!) < 1e-6));
+  });
+
+  test("shows the target at the same place as a shifted lens or a view window", (): void => {
+    const target: THREE.Vector3 = new THREE.Vector3(1, 0.5, 0);
+    const shifted: THREE.PerspectiveCamera = source();
+    shifted.filmOffset = 5;
+    const window: THREE.PerspectiveCamera = source();
+    window.setViewOffset(200, 100, 60, 10, 120, 80);
+    for (const perspective of [shifted, window]) {
+      const comparison: THREE.OrthographicCamera = new THREE.OrthographicCamera();
+      updateSubjectComparisonCamera({ perspective, comparison, target, halfSeparation: 1, offset: new THREE.Vector3() });
+      const seen: THREE.Vector3 = target.clone().project(perspective);
+      const drawn: THREE.Vector3 = target.clone().project(comparison);
+      assert.ok(Math.hypot(seen.x - drawn.x, seen.y - drawn.y) < 1e-12);
+    }
+  });
+
+  test("refuses what has no frame, saying why", (): void => {
+    const props = (change: (value: Props) => void): Props => {
+      const value: Props = {
+        perspective: source(), comparison: new THREE.OrthographicCamera(),
+        target: new THREE.Vector3(), halfSeparation: 1, offset: new THREE.Vector3(),
+      };
+      change(value);
+      return value;
+    };
+    const cases: readonly (readonly [RegExp, (value: Props) => void])[] = [
+      [/hangs from a parent/u, ({ comparison }): void => void new THREE.Object3D().add(comparison)],
+      [/half separation 0/u, (value): void => { value.halfSeparation = 0; }],
+      [/sees nothing/u, ({ perspective }): void => { perspective.zoom = 0; }],
+      [/sees nothing/u, ({ perspective }): void => { perspective.fov = 180; }],
+      [/sees nothing/u, ({ perspective }): void => { perspective.far = perspective.near; }],
+      [/sees nothing/u, ({ perspective }): void => { perspective.scale.set(1, 0, 1); }],
+      [/does not lie before/u, ({ target }): void => { target.set(0, 0, 10); }],
+      [/does not lie before/u, ({ target }): void => { target.set(0, 0, 11); }],
+    ];
+    for (const [message, change] of cases)
+      assert.throws(() => updateSubjectComparisonCamera(props(change)), message);
   });
 
   test("refuses a frame whose projection is beyond the native chart limit", (): void => {

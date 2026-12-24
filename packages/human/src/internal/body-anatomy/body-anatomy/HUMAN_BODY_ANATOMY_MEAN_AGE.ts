@@ -1,6 +1,9 @@
 import type { AutoMovieHumanSexPair } from "@automovie/interface";
 
-/** Mean age by sex, years; ANSUR 1988, 26.2 and 27.2 (`docs/sources/ansur-1988.md`). */
+/**
+ * Mean age by sex, women and men, years; ANSUR 1988 (Gordon et al. 1989,
+ * NATICK/TR-89/044).
+ */
 export const HUMAN_BODY_ANATOMY_MEAN_AGE: AutoMovieHumanSexPair<number> = [
   26.2, 27.2,
 ];

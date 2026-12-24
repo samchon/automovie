@@ -6,6 +6,7 @@ import type {
   IAutoMovieSequenceRenderTransitionSpan,
 } from "@automovie/interface";
 
+import { describeFrames } from "../capture-guides/describeFrames";
 import { frameSamples } from "./frameSamples";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { createTestProduction } from "../test/engine/createTestProduction";
@@ -26,13 +27,13 @@ test("spans each transition from its incoming entry's start over its duration", 
 });
 
 test("names every frame and reads its live shot clock in one sweep", () => {
-  const frames: IAutoMovieSequenceRenderFrame[] = frameSamples(schedule(), "out/frames");
+  const frames: IAutoMovieSequenceRenderFrame[] = frameSamples(schedule(), describeFrames({ folder: "out/frames", count: 10 }));
   assert.deepEqual(
     [frames[0]!, frames[2]!, frames[5]!].map((frame: IAutoMovieSequenceRenderFrame): unknown[] => [frame.index, frame.timeSeconds, frame.path, frame.shot, frame.shotTimeSeconds, frame.blend]),
     [
-      [0, 0, "out/frames/frame_00000.png", "a", 0, null],
-      [2, 0.5, "out/frames/frame_00002.png", "a", 0.5, null],
-      [5, 1.25, "out/frames/frame_00005.png", "b", 0.25, null],
+      [0, 0, "out/frames/frame_0.png", "a", 0, null],
+      [2, 0.5, "out/frames/frame_2.png", "a", 0.5, null],
+      [5, 1.25, "out/frames/frame_5.png", "b", 0.25, null],
     ],
   );
 });

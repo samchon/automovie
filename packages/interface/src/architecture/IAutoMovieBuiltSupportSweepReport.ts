@@ -12,6 +12,9 @@ import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlace
  * {@link floating}, judged by the underside of its world box. The ground height
  * is the sweep's own `groundY` argument, `0` by default, not anything read from
  * the environment.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltSupportSweepReport {
   /** Bodies whose extent resolved and were therefore judged. */

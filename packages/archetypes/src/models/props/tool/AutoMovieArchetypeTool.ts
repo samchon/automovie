@@ -62,11 +62,15 @@ export namespace AutoMovieArchetypeTool {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = HAND_TOOL_DRAW_KINDS;
 
-  /** A table knife's thickness as a share of its blade width: an estimate. */
+  /**
+   * Authored thickness of a table knife's back as a share of its blade's width,
+   * where the recipe states no `bladeThickness`.
+   */
   export const KNIFE_THICKNESS: number = HAND_TOOL_DRAW_KNIFE_THICKNESS;
 
   /**
-   * The longest run a hand grips, metres: the 120 mm CCOHS recommends for a
+   * The longest run a hand grips where the recipe states no `gripLength`,
+   * metres: the 120 mm CCOHS recommends for a
    * tool handle
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    * A shorter handle is gripped over its own length.

@@ -49,7 +49,6 @@ export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
   "AutoMovieMotionEquineFace.jaw": "Declares an equine facial legged act; the catalog has no standalone horse face study yet.",
   "AutoMovieMotionEquineFace.lip": "Declares an equine facial legged act; the catalog has no standalone horse face study yet.",
   "AutoMovieMotionEquineFace.muzzle": "Declares an equine facial legged act; the catalog has no standalone horse face study yet.",
-  "AutoMovieMotionEquineFace.respond": "Needs a partner horse's cue to time the equine threat response.",
   "AutoMovieMotionEquineFace.threaten": "Declares an equine facial legged act; the catalog has no standalone horse face study yet.",
   "AutoMovieMotionEquineGait.gaits": "Builds multi-gait equine gait tables consumed by legged movement laws.",
   "AutoMovieMotionEquineRide.bankSlide": "Builds a bank-slide figure consumed by an equine legged movement.",

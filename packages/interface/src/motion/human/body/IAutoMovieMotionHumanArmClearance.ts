@@ -19,6 +19,9 @@
  * whole (`room`), against another body's colliders too when one stands in its
  * way, and its elbow let out or folded until the forearm asks no more room than
  * the carry's two ends hold (`cleared`).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanArmClearance {
   /**

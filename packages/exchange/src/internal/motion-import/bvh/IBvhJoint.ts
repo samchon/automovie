@@ -18,4 +18,5 @@ export interface IBvhJoint {
 
   translationTrack?: IAutoMovieTrack;
   rotationTrack?: IAutoMovieTrack;
+  scaleTrack?: IAutoMovieTrack;
 }

@@ -6,25 +6,22 @@ import type {
 } from "@automovie/interface";
 
 import { CUE_TABLE_BANDS } from "../../../internal/sport-implements/CUE_TABLE_BANDS";
+import { CUE_TABLE_REFERENCE } from "../../../internal/sport-implements/CUE_TABLE_REFERENCE";
 import { CUE_TABLE_UNITS } from "../../../internal/sport-implements/CUE_TABLE_UNITS";
 import { createCueTableArchetype } from "../../../internal/sport-implements/createCueTableArchetype";
 
-/** Canonical producer and authoring contract for CueTable. */
+/** A 9 ft pool table with six pockets. */
 export namespace AutoMovieArchetypeCueTable {
   /**
-   * A 9 ft pool table: its bed, the cushions' nose line round it and the rails
-   * outside.
+   * Declares a pool table standing on the floor at the origin, its length along
+   * `Z`.
    *
-   * The table stands on the floor at the origin, its length along `Z` and its
-   * width along `X`. `bed` is the playing surface and the four named rail sites
-   * lie on the cushion noses. The left and right sites mark their head-side
-   * sections. The four corner and two side pockets have open mouths in the rail
-   * and bed and a named target at each mouth. Pocket shelves, liners and
-   * returns use a coarse open recess.
+   * Each pocket is a hole in the cabinet with a leather bag hung in it, where a
+   * ball that falls stays. The bed overhangs the hole as far as the mouth
+   * leaves. There is no ball return.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.
-   * @returns The model declaration.
+   * @param params The table's mass, and any dimension to fix.
+   * @param seed Draws the dimensions left out.
    */
   export function create(
     params: AutoMovieArchetypeCueTable.IParams,
@@ -79,26 +76,53 @@ export namespace AutoMovieArchetypeCueTable {
    *   diameter.
    * - `ballDiameter`: the regulation ball diameter.
    * - `rail`: a rail's width with its cushion.
+   * - `mouth`, `sideMouth`: a pocket's mouth from cushion to cushion, at a corner
+   *   and at the middle of a long side.
+   * - `cut`: how much of each cushion a corner's mouth takes, which follows from
+   *   it. The author does not state it.
+   * - a {@link Shape}.
    * - `mass`: kilograms.
    */
   export type Dimension =
+    | Shape
     | "width"
     | "length"
     | "height"
     | "nose"
     | "ballDiameter"
     | "rail"
+    | "mouth"
+    | "sideMouth"
+    | "cut"
     | "mass";
+
+  /**
+   * The sizes that are the reference's unless the author states them, metres:
+   *
+   * - `bedDepth`: how deep the bed lies between its rails' feet and its cloth.
+   * - `pocket`: the radius of a pocket's hole under the bed.
+   * - `bagWall`, `bagDepth`: how thick a bag's leather is, and how deep it hangs
+   *   below the bed's underside.
+   */
+  export type Shape = "bedDepth" | "pocket" | "bagWall" | "bagDepth";
+
+  /** What a size without a rule is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> = CUE_TABLE_REFERENCE;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = CUE_TABLE_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The whole table's mass, and any drawn dimension to fix. */
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, "cut">, number>> {
+    /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
+
+    /** Mass of the whole table, kilograms. */
     mass: number;
+
     /** The model's id, unique in a scene; `cueTable` when absent. */
     id?: string;
   }

@@ -8,7 +8,6 @@ import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovie
 import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieResult,
-  AutoMovieInspectionShade,
   IAutoMovieControlRecord,
   IAutoMovieCompilerFilm,
   IAutoMovieDialogueLipSync,
@@ -34,7 +33,10 @@ import { describe, test } from "vitest";
 
 import { createRenderDeliveryHost } from "../test/cli/createRenderDeliveryHost";
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 
 describe("render progress", () => {
@@ -420,7 +422,7 @@ describe("render checkpoint resume", () => {
 });
 
 describe("lip-sync release gate", () => {
-  /** A failed line at one 250 ms frame of lag, outside the -45 to +125 ms window. */
+  /** A line that its measurement failed at one 250 ms frame of lag. */
   const late: IAutoMovieDialogueLipSync = {
     line: "late",
     actor: "ann",
@@ -428,6 +430,7 @@ describe("lip-sync release gate", () => {
     lagFrames: 1,
     lagMilliseconds: 250,
     correlation: 0.9,
+    samples: 12,
     verdict: "fail",
   };
 
@@ -436,7 +439,7 @@ describe("lip-sync release gate", () => {
       const message: string = await rejectedWith(host, [late]);
       assert.match(
         message,
-        /lip-sync late: the sound is 250\.0 ms after the mouth, outside -45 to \+125 ms/u,
+        /lip-sync late: the sound is 250\.0 ms after the picture; at most 45 ms before and 125 ms after are accepted/u,
       );
       assert.equal((await host.readReport()).status, "blocked");
     });
@@ -453,6 +456,7 @@ describe("lip-sync release gate", () => {
             lagFrames: 0,
             lagMilliseconds: 0,
             correlation: 0.1,
+            samples: 12,
             verdict: "inconclusive",
           },
           {
@@ -505,8 +509,16 @@ describe("lip-sync release gate", () => {
             renderDrawnVideo: (props) =>
               AutoMovieRenderVideo.renderDrawnVideo({
                 ...props,
-                encode: (args, drawn) =>
-                  props.encode(args, { ...drawn, sound: soundRecord(lipSync) }),
+                streamEncode: {
+                  begin: async (args, format) => {
+                    const session = await props.streamEncode!.begin(args, format);
+                    return {
+                      ...session,
+                      end: (drawn) =>
+                        session.end({ ...drawn, sound: soundRecord(lipSync) }),
+                    };
+                  },
+                },
               }),
           },
         },
@@ -535,10 +547,13 @@ describe("render delivery", () => {
             renderDrawnVideo: render.AutoMovieRenderVideo.renderDrawnVideo,
           },
           AutoMovieRenderDelivery: {
-            assertAacProfile: render.AutoMovieRenderDelivery.assertAacProfile,
-            assertVideoProfile:
-              render.AutoMovieRenderDelivery.assertVideoProfile,
+            compareAacProfile: render.AutoMovieRenderDelivery.compareAacProfile,
+            compareVideoProfile:
+              render.AutoMovieRenderDelivery.compareVideoProfile,
             auditContent: render.AutoMovieRenderDelivery.auditContent,
+            orderPresentation: render.AutoMovieRenderDelivery.orderPresentation,
+            compareEncodedPresentation:
+              render.AutoMovieRenderDelivery.compareEncodedPresentation,
             isBlockingInspectionFinding:
               render.AutoMovieRenderDelivery.isBlockingInspectionFinding,
             isUnresolvedRequiredCoverage:
@@ -684,6 +699,101 @@ describe("render delivery", () => {
       assert.equal((await host.readReport()).candidate, null);
       assert.deepEqual(await published(host), [
         "film.mp4",
+        "render-report.json",
+      ]);
+    });
+  });
+
+  test("refuses a film whose own frames are black until its delivery intent declares the interval", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      const silent = await host.render();
+      assert.deepEqual([silent.success, silent.warnings], [true, undefined]);
+      host.state.intent = {};
+      assert.match(
+        await host.rejected(),
+        /drawn black at frame 1 \(0\.25 s\) to 1 s: the drawn film has it; when it is meant, add \{ detector: "black", .* to delivery\.allowances/u,
+      );
+      assert.equal((await host.readReport()).status, "blocked");
+      host.state.intent = {
+        allowances: [
+          {
+            detector: "black",
+            start: { ticks: 1, timeBase: [1, 4] },
+            end: { ticks: 1, timeBase: [1, 1] },
+          },
+        ],
+      };
+      const declared = await host.render();
+      assert.deepEqual([declared.success, declared.warnings], [true, undefined]);
+      assert.equal((await host.readReport()).status, "published");
+    });
+  });
+
+  test("refuses black that the encoding added, also where an allowance covers it", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      host.state.intent = {
+        allowances: [
+          {
+            detector: "black",
+            start: { ticks: 0, timeBase: [1, 1] },
+            end: { ticks: 1, timeBase: [1, 1] },
+          },
+        ],
+      };
+      const refused = await renderVideoImplementation(
+        host.input,
+        addBlackByEncoding(host),
+      );
+      assert.equal(refused.success, false);
+      assert.match(
+        JSON.stringify(refused),
+        /unexpected black at frame 1 \(0\.25 s\) to 1 s: the encoding added it, the drawn film does not have it/u,
+      );
+      assert.equal((await host.readReport()).status, "blocked");
+    });
+  });
+
+  test("encodes, names and audits a declared delivery by its own profile", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      const run: AutoMovieHostFfmpeg.IRun = addBlackByEncoding(host);
+      const web: AutoMovieHostRender.IDeliveryProfile = {
+        name: "web",
+        suffix: ".web.mp4",
+        folder: "web",
+        background: "scene",
+        encoding: { ...DELIVERY_PROFILES.film.encoding, crf: 28 },
+        checks: ["frozen"],
+      };
+      const written = await renderVideoImplementation(
+        { ...host.input, delivery: web },
+        run,
+      );
+      assert.equal(written.success, true);
+      const report = await host.readReport();
+      assert.deepEqual(
+        [
+          report.status,
+          report.output,
+          report.video,
+          report.args[report.args.indexOf("-crf") + 1],
+          report.delivery.findings[0].detector,
+          report.delivery.findings[0].blocking,
+        ],
+        ["published", "film.web.mp4", "film.web.mp4", "28", "black", true],
+      );
+      assert.deepEqual(await published(host), [
+        "film.web.mp4",
+        "render-report.json",
+      ]);
+
+      const refused = await renderVideoImplementation(
+        { ...host.input, delivery: { ...web, checks: ["black"] } },
+        run,
+      );
+      assert.equal(refused.success, false);
+      assert.deepEqual(await published(host), [
+        "film.blocked.web.mp4",
+        "film.web.mp4",
         "render-report.json",
       ]);
     });
@@ -864,6 +974,50 @@ describe("render delivery", () => {
     });
   });
 
+  test("streams every opaque frame's bytes to the encoder and the reference decoder", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      await host.render();
+      // Four frames of 2 by 2 RGBA pixels, to each of the two processes.
+      assert.deepEqual(host.state.streamed, [4 * 2 * 2 * 4, 4 * 2 * 2 * 4]);
+    });
+  });
+
+  test("reports an encoder that ends after three frames and keeps the film", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      await host.render();
+      host.state.encoderEndsAfter = 3;
+      assert.match(await host.rejected(), /Fixture encoder ended early/u);
+      const failed = await host.readReport();
+      assert.equal(failed.status, "failed");
+      assert.ok(failed.frames.length < 4);
+      assert.deepEqual(await fs.readFile(host.video), host.silent());
+      assert.equal(host.state.sessionsClosed, 2);
+    });
+  });
+
+  test("closes the session of a subject whose name cannot be a folder", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      const { out: _out, ...input } = host.input;
+      const result = await renderVideoImplementation(
+        {
+          ...input,
+          host: {
+            ...input.host,
+            async session(props) {
+              const session = await input.host.session(props);
+              return { ...session, subject: { ...session.subject, name: "a:b" } };
+            },
+          },
+        },
+        host.run,
+      );
+      assert(!result.success);
+      assert.match(result.errors[0]!.reason, /"a:b" cannot name a folder/u);
+      assert.equal(result.value, null);
+      assert.equal(host.state.sessionsClosed, 1);
+    });
+  });
+
   test("leaves both published files alone while another render holds a live reservation", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
@@ -924,7 +1078,7 @@ describe("control channels", () => {
         encoded: Buffer;
         requests: [
           IAutoMovieDrawCall["inspectionDiagnostics"],
-          AutoMovieInspectionShade | undefined,
+          string | undefined,
         ][];
       };
       render: (
@@ -945,7 +1099,7 @@ describe("control channels", () => {
       encoded: header(true),
       requests: [] as [
         IAutoMovieDrawCall["inspectionDiagnostics"],
-        AutoMovieInspectionShade | undefined,
+        string | undefined,
       ][],
     };
     // A symmetric lens at the world origin.
@@ -982,15 +1136,15 @@ describe("control channels", () => {
         },
         frame: async (
           _seconds: number,
-          passes: readonly AutoMovieInspectionShade[],
+          passes: readonly string[],
           inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
           _background?: IAutoMovieDrawCall["background"],
-          diagnosticPass?: AutoMovieInspectionShade,
+          diagnosticPass?: string,
         ): Promise<IAutoMovieDrawnPass[]> => {
           state.requests.push([inspectionDiagnostics, diagnosticPass]);
           return passes.map(
             (
-              pass: AutoMovieInspectionShade,
+              pass: string,
               slot: number,
             ): IAutoMovieDrawnPass => ({
               pass,
@@ -1015,13 +1169,19 @@ describe("control channels", () => {
         close: async (): Promise<void> => {},
       }),
     };
-    const encode: AutoMovieHostFfmpeg.IRun = async (_binary, args) => {
+    const encode: AutoMovieHostFfmpeg.IRun = async (
+      _binary,
+      args,
+      _accept,
+      output,
+    ) => {
+      await readFrames(output);
       if (!args.includes("-xerror")) {
         await fs.writeFile(args.at(-1)!, state.encoded);
         return "";
       }
       // Four quarter-second frames with no black interval.
-      return [
+      const log: string = [
         "Input #0, mov, from 'fixture.mp4':",
         "  Stream #0:0[0x1](und): Video: h264 (High)",
         "Stream mapping:",
@@ -1031,6 +1191,8 @@ describe("control channels", () => {
             `[Parsed_showinfo_0 @ abc] n: ${index} pts: ${pts} pts_time:${pts / 1000} duration: 250 duration_time:0.25 fmt:yuv420p`,
         ),
       ].join("\n");
+      output?.stderr?.(log);
+      return log;
     };
     try {
       await run({
@@ -1094,8 +1256,8 @@ describe("control channels", () => {
         [...controls.keys()],
         [
           ...[0, 1, 2, 3].flatMap((index: number): string[] => [
-            `frame_0000${index}.depth.png`,
-            `frame_0000${index}.mask.png`,
+            `frame_${index}.depth.png`,
+            `frame_${index}.mask.png`,
           ]),
           "record.json",
         ].sort(),
@@ -1118,7 +1280,7 @@ describe("control channels", () => {
           assert.equal(
             frame.sha256,
             sha256(
-              controls.get(`frame_0000${frame.index}.${channel.pass}.png`)!,
+              controls.get(`frame_${frame.index}.${channel.pass}.png`)!,
             ),
           );
       assert.deepEqual(
@@ -1210,35 +1372,26 @@ describe("transparent layer", () => {
     const movie = (offset: number): Buffer =>
       box(
         "moov",
-        box(
-          "trak",
-          box(
-            "mdia",
-            box(
-              "hdlr",
-              words(0, 0),
-              Buffer.from("vide", "latin1"),
-              words(0, 0, 0),
-              Buffer.from([0]),
-            ),
-            box(
-              "minf",
+        writeMp4Movie(
+          4,
+          writeMp4Track({
+            handler: "vide",
+            timescale: 4,
+            times: [[frames.length, 1]],
+            table: [
               box(
-                "stbl",
-                box(
-                  "stsz",
-                  words(
-                    0,
-                    0,
-                    frames.length,
-                    ...frames.map((frame: Buffer): number => frame.length),
-                  ),
+                "stsz",
+                words(
+                  0,
+                  0,
+                  frames.length,
+                  ...frames.map((frame: Buffer): number => frame.length),
                 ),
-                box("stsc", words(0, 1, 1, frames.length, 1)),
-                box("stco", words(0, 1, offset)),
               ),
-            ),
-          ),
+              box("stsc", words(0, 1, 1, frames.length, 1)),
+              box("stco", words(0, 1, offset)),
+            ],
+          }),
         ),
       );
     return Buffer.concat([movie(movie(0).length + 8), box("mdat", ...frames)]);
@@ -1246,7 +1399,7 @@ describe("transparent layer", () => {
 
   /**
    * A transparent render of a film that requires a soundtrack. The wrapper
-   * stores the drawn PNG files as samples, appending a byte to the second one
+   * stores the streamed PNG frames as samples, appending a byte to the second one
    * when `state.corrupt` is set.
    */
   async function withLayer(
@@ -1295,7 +1448,7 @@ describe("transparent layer", () => {
           },
           frame: async (
             seconds: number,
-            passes: readonly AutoMovieInspectionShade[],
+            passes: readonly string[],
             _diagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
             background?: IAutoMovieDrawCall["background"],
           ): Promise<IAutoMovieDrawnPass[]> => {
@@ -1320,7 +1473,7 @@ describe("transparent layer", () => {
               255,
             ]);
             return passes.map(
-              (pass: AutoMovieInspectionShade): IAutoMovieDrawnPass => ({
+              (pass: string): IAutoMovieDrawnPass => ({
                 pass,
                 picture: { width: 2, height: 2, pixels },
               }),
@@ -1341,10 +1494,16 @@ describe("transparent layer", () => {
       ffmpeg: "fixture-ffmpeg",
       background: "transparent",
     };
-    const wrap: AutoMovieHostFfmpeg.IRun = async (_binary, args) => {
+    const wrap: AutoMovieHostFfmpeg.IRun = async (
+      _binary,
+      args,
+      _accept,
+      output,
+    ) => {
+      const frames: Buffer[] = await readFrames(output);
       // The decoders read the video log; the layer has no audio stream to decode.
-      if (args.includes("-xerror"))
-        return args.includes("0:v:0")
+      if (args.includes("-xerror")) {
+        const log: string = args.includes("0:v:0")
           ? [
               "Input #0, mov, from 'fixture.mov':",
               "  Stream #0:0[0x1](und): Video: png",
@@ -1356,13 +1515,9 @@ describe("transparent layer", () => {
               ),
             ].join("\n")
           : "";
-      const pattern: string = args[args.indexOf("-i") + 1]!;
-      const count: number = Number(args[args.indexOf("-frames:v") + 1]);
-      const frames: Buffer[] = await Promise.all(
-        Array.from({ length: count }, (_: unknown, index: number) =>
-          fs.readFile(pattern.replace("%05d", String(index).padStart(5, "0"))),
-        ),
-      );
+        output?.stderr?.(log);
+        return log;
+      }
       if (state.corrupt)
         frames[1] = Buffer.concat([frames[1]!, Buffer.from([0])]);
       await fs.writeFile(args.at(-1)!, writeMov(frames));
@@ -1506,6 +1661,40 @@ function soundRecord(
     },
     lipSync,
   };
+}
+
+/** Take every streamed frame, copied because the render uses its bytes again. */
+async function readFrames(
+  output: AutoMovieHostFfmpeg.IStreams | undefined,
+): Promise<Buffer[]> {
+  const frames: Buffer[] = [];
+  if (output?.stdin !== undefined)
+    for await (const chunk of output.stdin) frames.push(Buffer.from(chunk));
+  return frames;
+}
+
+/** A runner whose encoded film alone shows black, so the encoding added it. */
+function addBlackByEncoding(host: Host): AutoMovieHostFfmpeg.IRun {
+  return (binary, args, accept, output) =>
+    host.run(
+      binary,
+      args,
+      accept,
+      args.includes("pipe:0")
+        ? {
+            ...output,
+            stderr: (text: string): void =>
+              output?.stderr?.(
+                text
+                  .split("\n")
+                  .filter(
+                    (line: string): boolean => !line.includes("lavfi.black_"),
+                  )
+                  .join("\n"),
+              ),
+          }
+        : output,
+    );
 }
 
 async function withHost(run: (host: Host) => Promise<void>): Promise<void> {

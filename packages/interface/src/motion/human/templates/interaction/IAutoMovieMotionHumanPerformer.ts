@@ -16,6 +16,9 @@ import type { AutoMovieMotionHumanReadyStance } from "./AutoMovieMotionHumanRead
  * balance and outcome variation. The performance seed and subject id key
  * trial-to-trial draws. An authored `style.seed` also gives the performer's
  * persistent traits a key that survives a change of shot, subject id or take.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPerformer {
   /** Subject id, unique in the performance. */

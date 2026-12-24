@@ -2,34 +2,35 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 
 /**
- * Each frame's pistols whole, the default first, each from its own maker's
- * table:
+ * Each frame's published pistols, every figure of a model from the same pistol,
+ * metres and kilograms.
  *
- * - G17 Gen5: 202 mm long, 139 mm high with magazine, slide 25.5 mm wide, trigger
- *   distance 70 mm, 708 g with an empty magazine
- *   (https://eu.glock.com/en/products/pistols/g17-gen5).
- * - P320-M17: 8.5 in (216 mm) long, 5.5 in (139 mm) high, 6.6 in (168 mm) sight
- *   radius, 29.6 oz (839.1 g), the magazine state not stated
- *   (https://www.sigsauer.com/p320-m17.html; the 216 mm of the two 10-round
- *   SKUs, the first SKU's 6.6 in overall length repeating its sight radius).
- * - G19 Gen5: 185 mm long, 128 mm high, slide 25.5 mm wide, trigger distance 70
- *   mm, 670 g with an empty magazine
- *   (https://eu.glock.com/en/products/pistols/g19-gen5).
- * - P320-M18: 7.2 in (183 mm) long, 5.5 in (140 mm) high, 5.8 in (147 mm) sight
- *   radius, 28.1 oz (797 g), the magazine state not stated
- *   (https://www.sigsauer.com/p320-m18.html).
- * - Single Action Army 7.5 in, as Gun Tests measured it: 13.0 in long, 5.5 in
- *   high, 1.6 in wide, sight radius 8.5 in, trigger span 2.8 in, 40.8 oz
- *   unloaded
- *   (https://www.gun-tests.com/handguns/revolvers/colt-single-action-army-7-5-inch-p1870-45-colt/).
- * - Vaquero 5104, Ruger's spec sheet: barrel 5.50 in, 11.12 in overall, 41 oz
- *   (https://ruger.com/products/vaqueroStainless/specSheets/5104.html).
- * - Light Dragoon pistol, Museums Victoria ST 21852: 39.7 cm long, 14 cm high,
- *   5.5 cm wide, a 9 in barrel
- *   (https://collections.museumsvictoria.com.au/items/373561).
- * - Sea Service pistol, third model, Royal Museums Greenwich AAA2441: overall 180
- *   x 500 x 40 mm, a 12 in barrel
- *   (https://rmg.co.uk/collections/objects/rmgc-object-2440).
+ * The two Glocks weigh as with an empty magazine. The P320 pages do not state
+ * the magazine's state.
+ *
+ * @reference GLOCK, G17 Gen5, https://eu.glock.com/en/products/pistols/g17-gen5:
+ *   202 mm long, 139 mm high with magazine, slide 25.5 mm wide, trigger distance
+ *   70 mm, 708 g.
+ * @reference SIG SAUER, P320-M17, https://www.sigsauer.com/p320-m17.html: 216 mm
+ *   long, 139 mm high, 168 mm sight radius, 839.1 g. The length is that of the
+ *   two 10-round items, since the first item's repeats its sight radius.
+ * @reference GLOCK, G19 Gen5, https://eu.glock.com/en/products/pistols/g19-gen5:
+ *   185 mm long, 128 mm high, slide 25.5 mm wide, trigger distance 70 mm, 670 g.
+ * @reference SIG SAUER, P320-M18, https://www.sigsauer.com/p320-m18.html: 183 mm
+ *   long, 140 mm high, 147 mm sight radius, 797 g.
+ * @reference Gun Tests, Colt Single Action Army 7.5 inch,
+ *   https://www.gun-tests.com/handguns/revolvers/colt-single-action-army-7-5-inch-p1870-45-colt/:
+ *   measured 13.0 in long, 5.5 in high, 1.6 in wide, sight radius 8.5 in,
+ *   trigger span 2.8 in, 40.8 oz unloaded.
+ * @reference Ruger, Vaquero 5104 specification sheet,
+ *   https://ruger.com/products/vaqueroStainless/specSheets/5104.html: a 5.50 in
+ *   barrel, 11.12 in overall, 41 oz.
+ * @reference Museums Victoria, Light Dragoon pistol ST 21852,
+ *   https://collections.museumsvictoria.com.au/items/373561: 39.7 cm long, 14 cm
+ *   high, 5.5 cm wide, a 9 in barrel.
+ * @reference Royal Museums Greenwich, Sea Service pistol AAA2441,
+ *   https://rmg.co.uk/collections/objects/rmgc-object-2440: overall 180 x 500 x
+ *   40 mm, and the 12 in barrel its description gives.
  */
 export const HANDGUN_MODELS: typeof AutoMovieArchetypeHandgun.MODELS = {
   fullSize: {

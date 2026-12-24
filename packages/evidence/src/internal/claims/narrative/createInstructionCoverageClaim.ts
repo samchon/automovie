@@ -2,49 +2,41 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { AutoMovieEvidenceProductionStage } from "../../../narrative/AutoMovieEvidenceProductionStage";
-import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
+import type { IStory } from "../../manuscript/IStory";
+import type { IStoryLayer } from "../../manuscript/IStoryLayer";
 import { PACKAGE_DOCS_ROOT } from "../../manuscript/PACKAGE_DOCS_ROOT";
-import { constructionStage } from "../../manuscript/constructionStage";
-import { createUnitFiles } from "../../manuscript/createUnitFiles";
+import { locateLayer } from "../../manuscript/locateLayer";
 
 /**
- * Tracks instruction adoption in long work's settings, and realization in
- * treatments or a short's screenplay. Each layer covers the targets
- * independently through its own construction hosts and stage. Settings accounts
- * for every adopted requirement; treatments can exclude requirements outside
- * its selected narrative population. On a short, the brief defines subjects and
- * the screenplay accounts for every instruction. Instructions remain targets
- * only. No instructions folder means no claim.
+ * Tracks the adoption of the user's instructions in one layer.
+ *
+ * Each layer that declares it covers the instructions independently, through
+ * its own hosts and stage. A layer that selects part of the story may exclude
+ * an instruction outside its population. Instructions remain targets only. No
+ * instructions folder means no claim.
  */
 export function createInstructionCoverageClaim(
-  props: IProductionConfigProps,
-  layer: "settings" | "treatments" | "screenplay",
+  story: IStory,
+  layer: IStoryLayer,
 ): IEvidenceClaim | undefined {
-  const stage: AutoMovieEvidenceProductionStage = constructionStage(
-    props,
-    layer,
-  );
-  const directory: string = path.join(
-    props.location,
-    PACKAGE_DOCS_ROOT,
-    "instructions",
-  );
-  if (!fs.existsSync(directory)) return undefined;
+  if (
+    layer.instructions === undefined ||
+    !fs.existsSync(path.join(story.location, PACKAGE_DOCS_ROOT, "instructions"))
+  )
+    return undefined;
   return {
-    name: `the ${layer} canon realizes every user instruction`,
+    name: `the ${layer.name} canon realizes every user instruction`,
     type: "markdown",
-    root: BODY_ROOT,
-    files: createUnitFiles(layer, props.narrativeScope),
+    ...locateLayer(story, layer, layer.files),
     symbol: "h2",
-    disabled: stage !== "evidence",
+    disabled: layer.stage !== "evidence",
     reference: {
       type: "markdown",
-      root: PACKAGE_DOCS_ROOT,
-      files: ["instructions/*.md"],
+      ...(story.detached
+        ? { root: PACKAGE_DOCS_ROOT, files: ["instructions/*.md"] }
+        : { files: [`${PACKAGE_DOCS_ROOT}/instructions/**/*.md`] }),
       symbol: "h2",
-      noEvidenceExclude: layer !== "treatments",
+      noEvidenceExclude: layer.instructions === "every",
     },
   };
 }

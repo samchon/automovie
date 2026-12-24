@@ -9,13 +9,13 @@ import {
   AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanReaction,
-  type AutoMovieMotionHumanSeatedTransitions,
+  AutoMovieMotionHumanSocial,
 } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, seat, to, worn }: typeof SceneBuild =
   SceneBuild;
@@ -29,17 +29,6 @@ const BEN_MUG: IAutoMovieVector3 = { x: 0.45, y: DINING_TOP, z: 1.38 };
 
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
-
-/**
- * A rise from a chair at popliteal height on the rise law's published clock
- * (IAutoMovieMotionHumanRise): `2 (1 + 0.6 (1 - r))` seconds at `r = 1`,
- * seat-off by 45 % of it and standing at 85 %.
- */
-const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
-  seatOff: 0.9,
-  standing: 1.7,
-  seconds: 2,
-};
 
 /**
  * A jolt from the front that sends a performer facing +Z back a recovery step:
@@ -163,28 +152,6 @@ const STROLL = { stride: 1.05, armSwing: 0.8 } as const;
 const TRUDGE = { stride: 0.8, armSwing: 0.5 } as const;
 const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
-const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 0.4 } },
-  y: { metres: 0.05 },
-  z: { shares: { forearm: 0.85 } },
-};
-
-const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: -0.5 } },
-  y: { metres: -0.05 },
-  z: { shares: { forearm: 0.9 } },
-  facing: {
-    y: { x: 0, y: 0, z: -1 },
-    z: { x: 0, y: 1, z: 0 },
-  },
-};
-
 const SELFIE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
@@ -211,31 +178,21 @@ const FAN_TO: IAutoMovieMotionFrameTarget = {
   z: { metres: 0.14 },
 };
 
-const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
-  rise: 0.2,
-  recover: 0.4,
-  lean: 15,
-  shift: 0.08,
-  duck: 12,
-  left: {
-    effector: { type: "hand", side: "left", surface: "fist" },
-    target: { type: "site", site: "cheekLeft" },
-  },
-  right: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: { type: "site", site: "cheekRight" },
-  },
-};
+/** Each of the three kisses of a farewell. */
+const FAREWELL_KISS = { approach: 0.45, hold: 0.32, withdraw: 0.45 } as const;
+const KISS_SECONDS: number = FAREWELL_KISS.approach + FAREWELL_KISS.hold + FAREWELL_KISS.withdraw;
 
-const ONE_KNEE = {
-  kind: "one",
-  knee: "right",
-  step: 0.5,
-  lower: 0.5,
-  settle: 0.5,
-  hold: 1,
-  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
-} as const;
+/** Between a forehead that is offered and the kiss, and again after it. */
+const KISS_BEAT_SECONDS = 0.55;
+
+/** The head goes over to the shoulder, stays there and comes back, for as long as the kiss each. */
+const OFFER_CHEEK_SECONDS: number = 3 * KISS_SECONDS;
+
+/** The eyes are down for the kiss with a beat on either side. */
+const OFFER_FOREHEAD = { rise: 0.4, hold: KISS_SECONDS + 2 * KISS_BEAT_SECONDS, fall: 0.4 };
+
+/** Stillness after an offered cheek or forehead. */
+const OFFER_REST_SECONDS = 0.1;
 
 const FAREWELL_FIST = [
   { performer: "tia", action: "farewell-fist-tia", role: "initiator", side: "right" },
@@ -246,6 +203,9 @@ const FAREWELL_PINKY = [
   { performer: "tia", action: "farewell-pinky-tia", role: "initiator", side: "right" },
   { performer: "val", action: "farewell-pinky-val", role: "responder", side: "right" },
 ] as const;
+const FAREWELL_SEAL = {
+  ...AutoMovieMotionHumanSocial.PINKY_PROMISE.seal, bounces: 1, stampSeconds: 0.3, pressSeconds: 0.3,
+} as const;
 
 /** The everyday scenes composed from shipped templates and placed objects. */
 export const SCENES_DAILY: readonly IScene[] = [
@@ -264,13 +224,13 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("passenger", "m1", 0, 0, 0, [
         act("braceForImpact", BRACE_IMPACT),
         act("balanceRecovery", STUMBLE_BACK),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
         // The stumble's recovery step took him back; he walks back onto his
         // mark (the bound step is the fighting guard's).
         act("walk", { to: to(0, 0) }),
         act("braceForImpact", BRACE_IMPACT),
         act("balanceRecovery", STUMBLE_BACK),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act("walk", { to: to(1, 0) }),
       ]),
     ],
@@ -301,7 +261,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act(
           "walk",
           { to: to(-0.75, 0) },
@@ -314,8 +274,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.8,
           fall: 0.3,
         }),
-        act("gestureClap"),
-        act("thumbsUp"),
+        act("clap", SCENE_GESTURES.clap),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
       person("partner", "f1", 0.75, 1, 0, [
         act("touch", {
@@ -338,10 +298,10 @@ export const SCENES_DAILY: readonly IScene[] = [
             {
               side: "right",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "cheekRight" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -400,10 +360,10 @@ export const SCENES_DAILY: readonly IScene[] = [
             {
               side: "left",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "cheekLeft" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -424,7 +384,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("gestureBow"),
+        act("bow", SCENE_GESTURES.bow),
       ]),
     ],
   ),
@@ -468,6 +428,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           strokeSeconds: 1.71,
         }),
         act("putDown", {
+          type: "world",
           prop: "mugA",
           hand: "right",
           to: ANA_MUG,
@@ -477,8 +438,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           setback: 0.05,
           retreat: 0.05,
         }),
-        act("gestureNod"),
-        act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+        act("nod", SCENE_GESTURES.nod),
+        act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
       ]),
       person("ben", "m1", 0.66, 1.5, 270, [
         act("everydaySit", { seat: seat("chairB"), ...SEAT_TIMING, hold: 1 }),
@@ -488,7 +449,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
         act("pickUp", {
           prop: "mugB",
@@ -515,6 +476,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           strokeSeconds: 1.71,
         }),
         act("putDown", {
+          type: "world",
           prop: "mugB",
           hand: "right",
           to: BEN_MUG,
@@ -528,7 +490,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)], ...STROLL }),
         act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5, approach: 0.35 }),
-        act("gestureBeckon"),
+        act("beckon", SCENE_GESTURES.beckon),
       ]),
     ],
     [
@@ -573,27 +535,16 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.3,
           recover: 0.45,
           hand: "right",
-          subject: "dee",
+          strokes: 2,
           strokeSeconds: 0.7,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "noseBridge" },
-            axes: "heading",
-            x: { metres: -0.025 },
-          },
         }),
         // The thinker's pose is a standing rest, so she gets up first.
-        act("rise", RISE),
+        act("rise", SCENE_GESTURES.rise),
         act("thinking", { hold: 1.5, approach: 0.35 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), ...SEAT_TIMING, hold: 0.5 }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("shift", { by: 0.1, seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),
         act("handToFace", {
           approach: 0.45,
@@ -605,7 +556,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           arrival: "atEar",
           strokeSeconds: 0,
         }),
-        act("rise", RISE),
+        act("rise", SCENE_GESTURES.rise),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
           at: 0.15,
@@ -672,14 +623,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.3,
           recover: 0.45,
           hand: "right",
-          subject: "fay",
+          strokes: 2,
           strokeSeconds: 0.7,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "noseBridge" },
-            axes: "heading",
-            x: { metres: -0.025 },
-          },
         }),
         act("touch", {
           approach: 0.35,
@@ -692,7 +637,6 @@ export const SCENES_DAILY: readonly IScene[] = [
               target: { type: "site", site: "jawRight" },
               repeat: {
                 count: 3,
-                cycleSeconds: 0.3,
                 stroke: {
                   type: "between",
                   from: {
@@ -713,12 +657,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
       ]),
     ],
   ),
@@ -762,10 +701,10 @@ export const SCENES_DAILY: readonly IScene[] = [
             {
               side: "left",
               surface: "indexTip",
+              shape: "point",
               target: { type: "site", site: "nape" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -807,18 +746,13 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gesturePalmsUp"),
+        act("palmsUp", SCENE_GESTURES.palmsUp),
         act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act("thinking", { hold: 1.1, approach: 0.35 }),
         act("stand", { hold: 0.75 }),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("shrug", SCENE_GESTURES.shrug),
+        act("checkWatch", SCENE_GESTURES.watch),
       ]),
     ],
     [
@@ -856,6 +790,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hand: "right",
           target: FAN_FROM,
           to: FAN_TO,
+          strokes: 6,
           strokeSeconds: 1.5,
         }),
         act("pickUp", {
@@ -868,7 +803,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           liftOff: 0.2,
           lifted: 0.35,
           carry: SceneBuild.carryTarget("right"),
-          use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
+          use: { tip: "screen", line: "across", at: { type: "region", region: "noseBridge" } },
         }),
         act("photograph", {
           prop: "camera",
@@ -883,7 +818,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           },
         }),
-        act("gestureBeckon", { hand: "left" }),
+        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }),
       ]),
       person("jay", "m1", 0, -0.5, 0, [
         act("stroll", { to: to(0, 1.6), ...STROLL }),
@@ -901,6 +836,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hand: "right",
           target: FAN_FROM,
           to: FAN_TO,
+          strokes: 6,
           strokeSeconds: 1.5,
         }),
       ]),
@@ -912,9 +848,9 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
     ],
     [
@@ -969,10 +905,11 @@ export const SCENES_DAILY: readonly IScene[] = [
           step: 0.5,
           lower: 0.5,
           settle: 0.5,
+          hands: 0.5,
           hold: 3,
           posture: {},
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       person("oto", "m2", 0, -1.2, 0, [
         act("lieStill", { kind: "supine", lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 2 }),
@@ -1000,7 +937,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("walk", { to: to(-1.5, 1.5) }),
         // The others finish checking the phone and watch before reacting.
         act("stand", { hold: 3.5 }),
-        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { anchor: "fr-bang" }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 1 }, { anchor: "fr-bang" }),
         act("crouch", {
           depth: { type: "knee", degrees: 145 },
           pitch: 25,
@@ -1015,8 +952,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
-        act("dontKnow"),
+        act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+        act("shrug", SCENE_GESTURES.shrug),
         act("walk", { to: to(-1.5, 2.8) }),
       ]),
       person("quy", "f1", -0.5, 0.5, 0, [
@@ -1026,12 +963,12 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
         act("stand", { hold: 0.6 }),
         act(
           "flinch",
-          { ...FLINCH_POSE, intensity: 0.4 },
+          { ...SCENE_GESTURES.flinch, intensity: 0.4 },
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
         act("braceForImpact", BRACE_IMPACT),
@@ -1054,16 +991,11 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
         act("walk", { to: to(-0.5, 3) }),
       ]),
       person("ray", "m1", 0.5, 0, 0, [
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("stand", { hold: 3 }),
         act(
           "lieDown",
@@ -1086,7 +1018,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             { stage: "stood", seconds: 1, posture: { trunk: { pitch: 0 } } },
           ],
         }),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
+        act("shrug", SCENE_GESTURES.shrug),
         act("walk", { to: to(0.5, 2) }),
       ]),
       person("sue", "f2", 1.5, 0.5, 0, [
@@ -1097,7 +1029,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           STUMBLE_BACK,
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
-        act("kneelBriefly", ONE_KNEE),
+        act("kneelBriefly", SCENE_GESTURES.oneKnee),
         act("look", {
           target: { type: "site", entity: "ray", site: "face" },
           cue: "seen",
@@ -1125,9 +1057,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("cheekKiss", {
           partner: "val",
           cheek: "left",
-          approach: 0.45,
-          hold: 0.32,
-          withdraw: 0.45,
+          ...FAREWELL_KISS,
         }),
 
         // Roll toward the right shoulder to lift the offered left cheek away
@@ -1135,12 +1065,12 @@ export const SCENES_DAILY: readonly IScene[] = [
         // The planted stance holds each offered surface still.
         act(
           "stand",
-          { hold: 3.7, sway: 0 },
+          { hold: OFFER_CHEEK_SECONDS + OFFER_REST_SECONDS, sway: 0 },
           {
             over: [
               act(
                 "headTilt",
-                { degrees: 20, duration: 3.6 },
+                { degrees: 20, duration: OFFER_CHEEK_SECONDS },
                 { anchor: "farewell-cheek" },
               ),
             ],
@@ -1148,7 +1078,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         ),
         act(
           "stand",
-          { hold: 3.7, sway: 0 },
+          { hold: OFFER_FOREHEAD.rise + OFFER_FOREHEAD.hold + OFFER_FOREHEAD.fall + OFFER_REST_SECONDS, sway: 0 },
           {
             over: [
               act(
@@ -1162,9 +1092,7 @@ export const SCENES_DAILY: readonly IScene[] = [
                     },
                   },
                   recruit: "head",
-                  rise: 0.4,
-                  hold: 2.6,
-                  fall: 0.4,
+                  ...OFFER_FOREHEAD,
                 },
                 { anchor: "farewell-forehead" },
               ),
@@ -1201,12 +1129,13 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "initiator",
-            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
+            seal: FAREWELL_SEAL,
           },
           { anchor: "farewell-pinky-tia" },
         ),
-        act("blownKiss", { approach: 0.35, hold: 0.4 }),
+        act("blownKiss", { side: "right", approach: 0.35, hold: 0.4 }),
         act("blownKissSend", {
+          side: "right",
           approach: 0.35,
           hold: 0.4,
           withdraw: 0.35,
@@ -1220,8 +1149,6 @@ export const SCENES_DAILY: readonly IScene[] = [
         // Continue down the platform through both shoulder contacts.
         act("trudge", { to: to(0, -5), ...TRUDGE }),
       ]),
-      // Val is composed before Uli, whose pat waits for her hand on the heart:
-      // an action waits only for an anchor composed earlier.
       // Leave 0.615 m for the kisses and 1.21 m for the hand meetings.
       person("val", "f2", 0, 0.615, 175, [
         act(
@@ -1229,9 +1156,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           {
             partner: "tia",
             cheek: "left",
-            approach: 0.45,
-            hold: 0.32,
-            withdraw: 0.45,
+            ...FAREWELL_KISS,
           },
           { sync: { of: "farewell-cheek", event: "stroke" } },
         ),
@@ -1239,11 +1164,9 @@ export const SCENES_DAILY: readonly IScene[] = [
           "foreheadKiss",
           {
             partner: "tia",
-            approach: 0.45,
-            hold: 0.32,
-            withdraw: 0.45,
+            ...FAREWELL_KISS,
           },
-          { sync: { of: "farewell-forehead", event: "settled", offset: 0.55 } },
+          { sync: { of: "farewell-forehead", event: "settled", offset: KISS_BEAT_SECONDS } },
         ),
         // Read Tia's new position after her step back has settled.
         act(
@@ -1269,20 +1192,19 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "responder",
-            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
+            seal: FAREWELL_SEAL,
           },
           { anchor: "farewell-pinky-val" },
         ),
         act(
           "handOnHeart",
-          { approach: 0.4, hold: 0.8, withdraw: 0.4 },
+          { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 },
           { anchor: "farewell-heart" },
         ),
       ]),
       // Stand directly behind Val along her heading. Both palms can approach
       // their own side without reaching diagonally across her back.
       person("uli", "m1", -0.046, 1.145, 175, [
-        act("stand", { hold: 18.9, sway: 0 }),
         // Val's right hand crosses the left shoulder area on its way down.
         // Wait for it to clear. Each hand reaches the nearest point on its
         // own shoulder patch from the planted stance, including swapped casts.
@@ -1292,6 +1214,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             approach: 0.4,
             hold: 0.8,
             withdraw: 0.4,
+            count: 2,
             side: "left",
             target: {
               type: "surfacePatch",
@@ -1342,14 +1265,12 @@ export const SCENES_DAILY: readonly IScene[] = [
     "charades",
     [
       person("wes", "m1", 0, 0, 30, [
-        act("thumbsUp"),
-        act("countOne"),
-        act("countTwo"),
-        act("countThree"),
-        act("airQuotes"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
+        act("enumerate", SCENE_GESTURES.enumerate),
+        act("gestureAirQuotes", SCENE_GESTURES.airQuotes),
       ]),
       person("xan", "f1", 1.1, 0.4, 270, [
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
         act("touch", {
           approach: 0.35,
           hold: 0.8,
@@ -1362,15 +1283,15 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("okSign"),
-        act("victorySign"),
+        act("gestureOkSign", SCENE_GESTURES.sign),
+        act("gestureVictorySign", SCENE_GESTURES.victorySign),
       ]),
       person("yui", "m2", 0.4, 1.1, 200, [
-        act("gestureBeckon"),
-        act("gestureStopPalm"),
+        act("beckon", SCENE_GESTURES.beckon),
+        act("stopPalm", SCENE_GESTURES.stopPalm),
         act("gesture", HUSH),
-        act("fingerSnap"),
-        act("gestureCheer"),
+        act("snapFingers", SCENE_GESTURES.snapFingers),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
   ),

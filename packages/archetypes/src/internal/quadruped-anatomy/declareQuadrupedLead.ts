@@ -1,26 +1,29 @@
-import type { IAutoMovieModelAnchor } from "@automovie/interface";
+import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
+import { quantity } from "../authored-measures/quantity";
+import { sum } from "../authored-measures/sum";
 
 /**
  * A collar round the middle of the neck and a straight lead from its left side.
  *
- * The inner wall lies on the neck at the middle of each of its flat faces. The
- * lead keeps its length and runs to the animal's left, level or up to a hand.
+ * The neck's radius is the `neckRadius` of the animal's draw. The inner wall lies
+ * on the neck at the middle of each of its flat faces. The lead keeps its length
+ * and runs to the animal's left, level or up to a hand.
  *
  * @param hand The height above the floor at which the lead's middle lies in a
  *   hand, metres. Absent, the lead runs level.
  */
 export function declareQuadrupedLead(
   lead: Readonly<AutoMovieArchetypeQuadrupedLead.IParams>,
-  neckRadius: number,
   hand?: number,
 ): IQuadrupedFragment<"lead"> {
-  const outer: number = neckRadius + lead.thickness;
+  const neckRadius = quantity("neckRadius");
+  const outer = sum(neckRadius, lead.thickness);
   const half: number = 0.5 * lead.width;
   const behind: number = -half;
-  const from: IAutoMovieModelAnchor = {
+  const from: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string> = {
     part: "neck",
     align: { y: "center" },
     axes: "model",

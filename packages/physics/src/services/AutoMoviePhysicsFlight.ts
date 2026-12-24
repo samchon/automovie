@@ -1,0 +1,308 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedPieces,
+  IAutoMovieRigSolid,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingAimFrame,
+  IAutoMovieStagingResult,
+  IAutoMovieStagingVelocity,
+  IAutoMovieTolerance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { flyBody } from "../internal/free-flight/flyBody";
+import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
+import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
+
+/** Move one free body between two touches. */
+export namespace AutoMoviePhysicsFlight {
+  /** What is asked. */
+  export interface IProps {
+    /** The body. */
+    readonly body: IBody;
+
+    /** Acceleration of free fall, metres per second squared. */
+    readonly gravity: IAutoMovieVector3;
+
+    /** Errors that count as met. */
+    readonly tolerance: IAutoMovieTolerance;
+
+    /** Seconds. The flight ends at the latest at the end. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** How it leaves. */
+    readonly start: IState;
+
+    /** What is stated of the flight. Together they fix what is open in `start`. */
+    readonly wishes: readonly IWish[];
+
+    /** Forces beside weight, or `null` for none. */
+    readonly outside: AutoMoviePhysicsInfluencePreparing.IReader | null;
+
+    /** What it may meet. */
+    readonly solids: readonly ISolid[];
+  }
+
+  /** What of a body decides how it flies. */
+  export interface IBody {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Kilograms, or `null` when it is unknown. Weight alone needs none. */
+    readonly mass: number | null;
+
+    /**
+     * Its mass seen from the root over the flight, in order of time. One entry is a
+     * body that keeps its shape.
+     *
+     * @minItems 1
+     */
+    readonly shape: readonly IShape[];
+
+    /** Its solids in the frame of the root. */
+    readonly solids: readonly IAutoMovieRigSolid[];
+  }
+
+  /** The mass of a body in the frame of its root at one second. */
+  export interface IShape {
+    /** Second. */
+    readonly second: number;
+
+    /** Centre of mass, metres. */
+    readonly centre: IAutoMovieVector3;
+
+    /** xx, yy, zz, yz, zx, xy of the inertia about it, kg m squared. */
+    readonly inertia: Float64Array;
+
+    /**
+     * Angular momentum about it that the parts have against the root, kg m squared
+     * per second.
+     */
+    readonly inner: IAutoMovieVector3;
+  }
+
+  /** Place and speed of the root at the begin. `null` is open and is found. */
+  export interface IState {
+    /** Metres in the world. */
+    readonly place: IAutoMovieVector3;
+
+    /** Attitude in the world. */
+    readonly attitude: IAutoMovieQuaternion;
+
+    /** Metres per second. */
+    readonly velocity: IAutoMovieVector3 | null;
+
+    /** Degrees per second. */
+    readonly turning: IAutoMovieVector3 | null;
+  }
+
+  /** Something stated of the flight. */
+  export type IWish = IWishPlace | IWishAttitude | IWishSpeed | IWishDirection | IWishHeight | IWishTouch;
+
+  /** The root is at a place. */
+  export interface IWishPlace {
+    /** The variant. */
+    readonly type: "place";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Second, or `null` for the first one at which it gets there. */
+    readonly second: number | null;
+
+    /** The place over time, metres in the world. It may move. */
+    readonly at: IAutoMovieStagedCurve;
+  }
+
+  /** The root has an attitude. */
+  export interface IWishAttitude {
+    /** The variant. */
+    readonly type: "attitude";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Second. */
+    readonly second: number;
+
+    /** The attitude over time in the world. */
+    readonly at: IAutoMovieStagedCurve;
+
+    /** Whole turns before it, or `null` for the shortest turn. */
+    readonly turns: IAutoMovieStagingAimFrame.ITurns | null;
+  }
+
+  /** It leaves with a speed between two numbers. */
+  export interface IWishSpeed {
+    /** The variant. */
+    readonly type: "speed";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Least speed, metres per second. */
+    readonly least: number;
+
+    /** Greatest speed. */
+    readonly most: number;
+  }
+
+  /** It leaves in a direction. */
+  export interface IWishDirection {
+    /** The variant. */
+    readonly type: "direction";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Unit direction in the world. */
+    readonly direction: IAutoMovieVector3;
+  }
+
+  /** Its highest place lies so far above the begin. */
+  export interface IWishHeight {
+    /** The variant. */
+    readonly type: "height";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /**
+     * Metres against the weight.
+     *
+     * @minimum 0
+     */
+    readonly above: number;
+  }
+
+  /** It meets a solid on the way before it gets to its last place. */
+  export interface IWishTouch {
+    /** The variant. */
+    readonly type: "touch";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Number of the solid. */
+    readonly solid: number;
+  }
+
+  /** Something that it may meet, with its movement. */
+  export interface ISolid {
+    /** Number of the body, or -1 when it is none of the staging. */
+    readonly body: number;
+
+    /** Number of the link. */
+    readonly link: number;
+
+    /** The solid in the frame of the link. */
+    readonly solid: IAutoMovieRigSolid;
+
+    /** Place of the link over time in the world. */
+    readonly place: IAutoMovieStagedCurve;
+
+    /** Attitude of the link over time in the world. */
+    readonly attitude: IAutoMovieStagedCurve;
+
+    /**
+     * Whether nothing here can change its movement. The body then bounces, slides or
+     * rolls on it and flies on. Otherwise the flight stops at the touch, because the
+     * other side answers too.
+     */
+    readonly keeps: boolean;
+
+    /**
+     * What the touch does. `sticks` ends every movement against it at the first touch,
+     * and `null` lets both go through each other.
+     */
+    readonly response: AutoMoviePhysicsImpact.IResponse | "sticks" | null;
+
+    /**
+     * Force against the motion through the other while both overlap, newtons, or
+     * `null` for none. It counts only for a solid without a response.
+     *
+     * @minimum 0
+     */
+    readonly resists: number | null;
+
+    /**
+     * Metres by which its push lies ahead of a rolling touch.
+     *
+     * @minimum 0
+     */
+    readonly rolling: number;
+  }
+
+  /** The movement that was found. */
+  export interface IFlight {
+    /** The root over the flight, in the world. */
+    readonly pieces: IAutoMovieResolvedPieces;
+
+    /** What it does in each part of the time, without a gap. */
+    readonly stretches: readonly IStretch[];
+
+    /** Its impacts in order of time. */
+    readonly touches: readonly ITouched[];
+
+    /** With what it left. */
+    readonly start: Required<IAutoMovieStagingVelocity>;
+
+    /**
+     * The touch at which the other side answers too, or `null` when it was flown to
+     * the end.
+     */
+    readonly stopped: ITouched | null;
+
+    /** Greatest measured error of the pieces between their knots. */
+    readonly error: Pick<IAutoMovieTolerance, "distance" | "angle">;
+  }
+
+  /** A part of the time in which one law holds. */
+  export interface IStretch {
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** What it does. */
+    readonly kind: "flies" | "slides" | "rolls" | "spins" | "rests";
+  }
+
+  /** A touch with one of the solids. */
+  export interface ITouched {
+    /** Second. */
+    readonly second: number;
+
+    /** Number of the solid. */
+    readonly solid: number;
+
+    /** Where, metres in the world. */
+    readonly point: IAutoMovieVector3;
+
+    /** Unit direction from the solid to the body. */
+    readonly normal: IAutoMovieVector3;
+
+    /** Push on the body, newton seconds, or `null` when it was not resolved here. */
+    readonly impulse: IAutoMovieVector3 | null;
+  }
+
+  /**
+   * Give the movement of a body that only weight and stated forces move.
+   *
+   * What the author wants of the flight decides its begin: a place at a second
+   * gives the speed, a height gives the time, turns give the spin. Both may stand
+   * still or move, because a place is given over time. Wishes that together leave
+   * something open take the slowest begin, and wishes that contradict each other
+   * are refused, all of them named.
+   *
+   * Under weight alone the way is a formula, and so is a slide or a roll on an even
+   * face. The turning of a body whose shape changes, and forces that depend on
+   * speed, are followed in time with a measured error. Between two touches nothing
+   * is sampled for a meeting: the first one is proven.
+   *
+   * The same request gives the same flight to the last bit. The cost grows with the
+   * touches and with the turns, and not with a frame rate.
+   */
+  export function fly(props: IProps): IAutoMovieStagingResult<IFlight> {
+    return flyBody(props);
+  }
+}

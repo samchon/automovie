@@ -1,3 +1,4 @@
+import { SolverRefusal } from "../../refusal/SolverRefusal";
 import { overflowsBinary64 } from "../overflowsBinary64";
 import { powBinary64 } from "./powBinary64";
 
@@ -24,14 +25,15 @@ const WORD_VIEW: DataView = new DataView(new ArrayBuffer(8));
 export function adjacentFloat64(value: number, upper: boolean): number {
   // A rounded operand that already overflowed has no adjacent finite value.
   if (overflowsBinary64(value))
-    throw new Error("Adjacent binary64 needs a representable value.");
+    throw new SolverRefusal("nonfinite", "Adjacent binary64 needs a representable value.");
   if (value === 0) return upper ? Number.MIN_VALUE : -Number.MIN_VALUE;
   const magnitude: number = Math.abs(value);
   if (magnitude >= NORMAL_THRESHOLD) {
     const result: number =
       value + (upper ? ADJACENT_UNIT : -ADJACENT_UNIT) * magnitude;
     if (overflowsBinary64(result))
-      throw new Error(
+      throw new SolverRefusal(
+        "nonfinite",
         "Adjacent binary64 beyond the largest finite magnitude is an overflowing infinity.",
       );
     return result;
@@ -48,7 +50,8 @@ export function adjacentFloat64(value: number, upper: boolean): number {
   }
   const result: number = WORD_VIEW.getFloat64(0);
   if (overflowsBinary64(result))
-    throw new Error(
+    throw new SolverRefusal(
+      "nonfinite",
       "Adjacent binary64 beyond the largest finite magnitude is an overflowing infinity.",
     );
   return result;

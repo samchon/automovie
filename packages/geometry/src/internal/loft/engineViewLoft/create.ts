@@ -15,20 +15,8 @@ import { AutoMovieGeometryViewSectionConic } from "../../../geometry/curve/AutoM
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftContract,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewRead,
-  IAutoMovieLoftViewSource,
-  IAutoMoviePolarSector,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewChain,
-  IAutoMovieViewLoft,
-  IAutoMovieViewLoftInputsInputs,
-  IAutoMovieViewPart,
-  IAutoMovieViewSection,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftSectionNative } from "../../../geometry/loft/AutoMovieGeometryLoftSectionNative";
@@ -43,6 +31,18 @@ import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { CONTINUITY } from "./CONTINUITY";
 import type { ICreatePole } from "./ICreatePole";
 import type { Row } from "./Row";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewLoftInputsInputs } from "../../../geometry/loft/IAutoMovieViewLoftInputsInputs";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 const radiusValue = AutoMovieGeometryConicOperations.radiusValue;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
@@ -481,8 +481,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       (st: IAutoMovieViewLoft.IChainStation): Row => ({
         station: st.station,
         frame: st.frame,
-        radius: (phi: number): number =>
-          AutoMovieGeometryViewChain.radius(st.chain, phi),
+        radius: AutoMovieGeometryViewChain.radius(st.chain),
         chain: st.chain,
         view: undefined,
       }),

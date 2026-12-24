@@ -1,54 +1,28 @@
-import type { IAutoMoviePose } from "@automovie/interface";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type { IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+/** The bow's trunk axis: up the topmost bone of the trunk that the rig has, in the world. */
+function trunkAxis(bones: IAutoMovieResolvedBones): IAutoMovieVector3 {
+  const bone = bones[AutoMovieGeometryBoneIndex.upperChest] ?? bones[AutoMovieGeometryBoneIndex.chest];
+  assert.ok(bone, "the rig has a chest");
+  return AutoMovieGeometryQuaternion.rotateVector(bone.worldRotation, { x: 0, y: 1, z: 0 });
 }
 
-function positiveFlexion(entry: unknown): boolean {
-  if (!Array.isArray(entry) || entry.length === 0) return false;
-  const sagittal: unknown = entry[0];
-  if (typeof sagittal === "number") return sagittal > 0;
-  if (isRecord(sagittal)) {
-    return (
-      (typeof sagittal.expert === "number" && sagittal.expert > 0) ||
-      (typeof sagittal.novice === "number" && sagittal.novice > 0)
-    );
-  }
-  return false;
-}
-
-function isBowDeclaration(action: IPlaygroundComposition.IAction | undefined): boolean {
-  if (action === undefined) return false;
-  if (action.name === "gestureBow") return true;
-  if (action.name !== "gesture" || action.params === undefined) return false;
-  if (action.params.kind === "bow") return true;
-  const operations: unknown = action.params.operations;
-  if (!Array.isArray(operations)) return false;
-  return operations.some((op: unknown): boolean => {
-    if (!isRecord(op)) return false;
-    if (op.type === "trunkLean") return true;
-    if (op.type !== "add" || !isRecord(op.props) || !isRecord(op.props.angles)) return false;
-    return (
-      positiveFlexion(op.props.angles.spine) ||
-      positiveFlexion(op.props.angles.chest) ||
-      positiveFlexion(op.props.angles.upperChest)
-    );
-  });
-}
-
-function trunkFlexion(pose: IAutoMoviePose): number {
-  let total = 0;
-  for (const joint of pose.joints) {
-    if (joint.bone === "spine" || joint.bone === "chest" || joint.bone === "upperChest") {
-      total += joint.flexion ?? 0;
-    }
-  }
-  return total;
+/** Degrees between two unit directions. */
+function degreesBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.atan2(
+    AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(a, b)),
+    AutoMovieGeometryVector3.dot(a, b),
+  ) / AutoMovieGeometryQuaternion.DEG2RAD;
 }
 
 /** The students bow on one cue after completing their different forms. */
@@ -62,27 +36,31 @@ export const checkMartialForms: checkSceneTakes.IReader = {
       const bow = readPerformance.actions(performance, subject, false).at(-1);
       const authored = composition.performers.find((person) => person.subject === subject)?.actions.at(-1);
       assert.ok(
-        bow?.program === "gesture" && isBowDeclaration(authored),
+        bow?.program === "bow" && authored?.name === "bow",
         `${subject} does not finish with its bow`,
       );
       assert.ok(bow.interval.end > bow.entry, `${subject} has no time to show its bow`);
-      const strokeStart = readPerformance.eventTime(bow, "strokeStart");
-      const strokeEnd = readPerformance.eventTime(bow, "strokeEnd");
+      const strokeStart = readPerformance.eventTime(bow, "stroke");
+      const strokeEnd = readPerformance.eventTime(bow, "strokeLeave");
       assert.ok(
         strokeStart > bow.entry && strokeEnd >= strokeStart && strokeEnd < bow.interval.end,
         `${subject} bow stroke window is out of order`,
       );
-      const readPose = readPerformance.pose(performance, subject);
-      const entryFlexion = trunkFlexion(readPose(bow.entry));
-      const peakFlexion = trunkFlexion(readPose((strokeStart + strokeEnd) / 2));
-      const endFlexion = trunkFlexion(readPose(bow.interval.end));
+      const { degrees } = authored.params as { degrees?: number };
+      assert.ok(degrees !== undefined, `${subject}'s bow declares its inclination`);
+      const readBones = readPerformance.bones(performance, subject);
+      const upright: IAutoMovieVector3 = trunkAxis(readBones(bow.entry));
+      for (const time of [strokeStart, (strokeStart + strokeEnd) / 2, strokeEnd]) {
+        const inclined: number = degreesBetween(upright, trunkAxis(readBones(time)));
+        assert.ok(
+          Math.abs(inclined - degrees) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+          `${subject} bows by ${inclined.toFixed(1)} degrees at ${time} s, not by ${degrees}`,
+        );
+      }
+      const left: number = degreesBetween(upright, trunkAxis(readBones(bow.interval.end)));
       assert.ok(
-        peakFlexion - entryFlexion >= 15,
-        `${subject} does not bow forward (trunk flexion delta ${(peakFlexion - entryFlexion).toFixed(1)} deg)`,
-      );
-      assert.ok(
-        peakFlexion - endFlexion >= 10,
-        `${subject} does not rise back up after bowing (return ${(peakFlexion - endFlexion).toFixed(1)} deg)`,
+        left <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+        `${subject} stays ${left.toFixed(1)} degrees inclined after the bow`,
       );
       return bow.entry;
     });

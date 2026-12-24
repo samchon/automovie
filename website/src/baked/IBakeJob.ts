@@ -14,6 +14,13 @@ export interface IBakeJob {
   /** The view the still is drawn from. */
   view: IScene.ICamera["view"];
 
-  /** Seconds before which the still draws nothing, such as a trial's opening stand. */
-  from: number;
+  /**
+   * The act a motion's trial shows, by its performer and its place among that
+   * performer's actions, before which the still draws nothing. Null for a
+   * scene, which is shown whole.
+   */
+  act: { subject: string; index: number } | null;
+
+  /** Whether the act has no entry staged for it, so its base may refuse it. */
+  unstaged: boolean;
 }

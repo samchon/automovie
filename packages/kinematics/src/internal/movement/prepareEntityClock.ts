@@ -1,7 +1,8 @@
 import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
-import type { IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import type { IPeriodicCycle } from "./IPeriodicCycle";
 import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { prepareOrbit } from "../orbit/prepareOrbit";
 import { prepareOrbitAscent } from "../orbit/prepareOrbitAscent";
@@ -31,8 +32,8 @@ export function prepareEntityClock(
   const { course } = source;
   const rotors = source.travels?.find((drive) => drive.type === "rotors");
   if (rotors && course?.type !== "states") return null;
-  const cycles: IAutoMovieMotionCycle.IPlanned[] = [];
-  function register(cycle: IAutoMovieMotionCycle.IPlanned | null): boolean {
+  const cycles: IPeriodicCycle[] = [];
+  function register(cycle: IPeriodicCycle | null): boolean {
     if (!cycle || cycles.some((c) => c.name === cycle.name)) return false;
     cycles.push(cycle);
     return true;
@@ -68,12 +69,10 @@ export function prepareEntityClock(
     return true;
   }
   let flight: IEntityClock["flight"];
-  let hop: IEntityClock["hop"];
   let tip: string | undefined;
   let jet: IEntityClock["jet"];
   let orbit: IEntityClock["orbit"];
-  let states: IEntityClock["states"];
-  let banked: IEntityClock["banked"];
+  let ascent: IEntityClock["ascent"];
   let sail: IEntityClock["sail"];
   let wings: IEntityClock["wings"];
   if (course?.type === "sail" || course?.type === "planing") {
@@ -86,9 +85,13 @@ export function prepareEntityClock(
     const lift = course.type === "states" && rotors ? prepareRotorLift(course, rotors) : undefined;
     if (lift === null) return null;
     if (lift) rates.push(...lift.rates);
-    const plan = lift ?? (course.type === "states" ? prepareStates(course) : prepareOrbitAscent(course));
+    if (course.type === "ascent") {
+      const climb = prepareOrbitAscent(course);
+      if (!climb) return null;
+      ascent = climb;
+    }
+    const plan = lift ?? ascent ?? (course.type === "states" ? prepareStates(course) : null);
     if (!plan) return null;
-    states = plan;
     include(plan.start, plan.end);
     for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
   } else if (course?.type === "orbit") {
@@ -108,7 +111,6 @@ export function prepareEntityClock(
           !cue("takeoff" + (i + 1), launch) || !cue("apex" + (i + 1), top) ||
           !cue("touchdown" + (i + 2), next)) return null;
     }
-    hop = plan;
     include(plan.start, plan.end);
   } else if (course?.type === "jet") {
     const plan = prepareJet(course);
@@ -136,7 +138,6 @@ export function prepareEntityClock(
       const result = planTrajectory(course.trajectory);
       if (!result.success) return null;
       trajectory = result.value;
-      banked = trajectory;
     }
     if (trajectory) {
       if (bank !== undefined && trajectory.bends.some(({ speed, radius }) =>
@@ -317,7 +318,7 @@ export function prepareEntityClock(
         break;
       }
       case "planted":
-        if (!hop || tip !== undefined || !travel.link) return null;
+        if (course?.type !== "hop" || tip !== undefined || !travel.link) return null;
         tip = travel.link;
         break;
       case "rotors":
@@ -371,6 +372,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, cycles, path, trail, route, flight, hop, tip, jet, orbit, states, banked, sail, wings,
+  return { start, end, source, channels: ordered, cycles, path, trail, route, flight, tip, jet, orbit, ascent, sail, wings,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

@@ -11,13 +11,12 @@ import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
-import { TOUCH } from "./TOUCH";
 import { findCollisionWitness } from "./findCollisionWitness";
-import { growCollisionBox } from "./growCollisionBox";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { tolerance } from "./tolerance";
 
 /**
  * The pairs of a built rigid assembly's parts that touch in the built pose, by
@@ -30,9 +29,11 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  *
  * Each part is a plain mesh's closed drawn surface placed at its built
  * placement relative to the root, so the reading does not depend on where the
- * model stands or what it has done since. Parts whose built bounds overlap are
- * searched both ways for a drawn vertex or edge within `TOUCH` of the other's
- * solid or inside it (`findCollisionWitness`). The assembly binding prepares
+ * model stands or what it has done since. Two parts touch when their gap is
+ * below what the coordinates can tell from none, or within the `fit` the
+ * author of the assembly states. Parts whose built bounds come that near are
+ * searched both ways for a drawn vertex or edge that near to the other's solid
+ * or inside it (`findCollisionWitness`). The assembly binding prepares
  * these pairs from the built geometry for later checks between rigid groups.
  *
  * @param built The parts and their built placements.
@@ -42,7 +43,7 @@ export function readAssemblyContacts(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
 ): ReadonlySet<string> {
   const budget: ICollisionSurfaceBudget = {
-    posedVertices: Number.MAX_SAFE_INTEGER,
+    posedVertices: null,
   };
   const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
   const surfaces: Map<string, AutoMovieRenderInspectionGeometry.IPartSurface> =
@@ -73,17 +74,40 @@ export function readAssemblyContacts(
       ),
       snapshot: true,
     });
-    boxes.push({ id: part.uuid, box: growCollisionBox(box) });
+    boxes.push({ id: part.uuid, box });
   }
   const solidOf: IFindCollisionWitnessProps["solidOf"] =
     prepareCollisionSolidLookup(parts, surfaces);
   const found: Set<string> = new Set();
   for (let i: number = 0; i < boxes.length; ++i)
     for (let j: number = i + 1; j < boxes.length; ++j) {
+      const first: IAutoMovieSubjectBox = boxes[i]!.box;
+      const second: IAutoMovieSubjectBox = boxes[j]!.box;
+      // The search takes off its own tolerance: one share for each surface and
+      // one for the point. Twice that leaves a gap of rounding alone found.
+      const rounding: number =
+        3 *
+        Math.max(
+          tolerance(0, first.min, first.max),
+          tolerance(0, second.min, second.max),
+        );
+      const gap: number = (built.fit ?? 0) + 2 * rounding;
+      const grown: IAutoMovieSubjectBox = {
+        min: {
+          x: first.min.x - gap,
+          y: first.min.y - gap,
+          z: first.min.z - gap,
+        },
+        max: {
+          x: first.max.x + gap,
+          y: first.max.y + gap,
+          z: first.max.z + gap,
+        },
+      };
       if (
         !AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap(
-          boxes[i]!.box,
-          boxes[j]!.box,
+          grown,
+          second,
         )
       )
         continue;
@@ -91,10 +115,10 @@ export function readAssemblyContacts(
         pair: { first: boxes[i]!.id, second: boxes[j]!.id },
         surfaces,
         solidOf,
-        allowance: (): number => -TOUCH,
+        allowance: (): number => -gap,
         budget: {
-          comparisons: Number.MAX_SAFE_INTEGER,
-          surfaceTriangles: Number.MAX_SAFE_INTEGER,
+          comparisons: null,
+          surfaceTriangles: null,
         },
       });
       if (outcome.success && outcome.type === "witness") {

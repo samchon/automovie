@@ -1,4 +1,5 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+
 
 /** Compare one explicit tuple primal with the numeric snapshot. */
 export function samePrimal(

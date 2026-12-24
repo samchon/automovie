@@ -49,6 +49,10 @@ import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSim
  * `AutoMovieMotionHumanPerformance` in `@automovie/motions`, which places their
  * chained actions on the film clock and samples each person's displayed pose as
  * a pure function of film seconds.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanPerformance {
   /**

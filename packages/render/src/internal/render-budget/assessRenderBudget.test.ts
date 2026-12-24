@@ -15,7 +15,6 @@ const SETTINGS: IAutoMovieRenderTargetSettings = {
   width: 640,
   height: 360,
   pixelRatio: 1,
-  shadows: false,
   shadowType: "none",
   toneMapping: "neutral",
   exposure: 1,
@@ -163,9 +162,9 @@ describe("assessRenderBudget", (): void => {
         dfgRetained: false,
         pmremRetained: null,
         displayCompositors: [
-          { owner: "ambiguous", width: 320, height: 180 },
-          { owner: "ambiguous", width: 640, height: 360 },
-          { owner: "other", width: 2, height: 3 },
+          { owner: "ambiguous", width: 320, height: 180, copies: ["incoming", "outgoing", "completed"] },
+          { owner: "ambiguous", width: 640, height: 360, copies: ["incoming", "outgoing", "completed"] },
+          { owner: "other", width: 2, height: 3, copies: ["incoming", "outgoing", "completed"] },
         ],
       },
     }));

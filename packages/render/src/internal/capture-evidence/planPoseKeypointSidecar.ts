@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { statelessFilm } from "../compiler-services/statelessFilm";
+import { pictureLayers } from "../draw-session/pictureLayers";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { shownSource } from "../production-scheduling/shownSource";
 import { shotBeat } from "../production-scheduling/shotBeat";
@@ -28,10 +29,9 @@ export function planPoseKeypointSidecar(
         throw new Error(read.errors.map((error) => error.reason).join(" "), { cause: read.errors });
       const { picture } = read.value;
       if (picture.type === "gap") throw new Error("Missing picture at frame " + frame);
-      const layer: IAutoMovieFilmLayer = picture.type === "play"
-        ? picture
-        : picture.incoming.entryId === source.entryId ? picture.incoming : picture.outgoing;
-      if (layer.entryId !== source.entryId) throw new Error("Missing play " + source.entryId);
+      const layer: IAutoMovieFilmLayer | undefined =
+        pictureLayers(picture).find(({ entryId }): boolean => entryId === source.entryId);
+      if (layer === undefined) throw new Error("Missing play " + source.entryId);
       const actors: IAutoMoviePoseKeypointActor[] = [];
       for (const performer of layer.view.performance.performers) {
         if (performer.motion === null) continue;

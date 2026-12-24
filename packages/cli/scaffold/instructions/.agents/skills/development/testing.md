@@ -9,7 +9,7 @@ Test the production logic the change adds or affects using small typed inputs. D
 
 ## Motion checks
 
-Test refusals, timing, custody, contact continuity, reach, clearance and camera coverage. For a custom action or row, assert timing, contacts and outcome on a stored or synthetic prepared body. For an installed action, test how the production uses it.
+Test refusals, timing, custody, contact continuity, reach, clearance and camera coverage. For a custom action, assert timing, contacts and outcome on stored or synthetic prepared bodies. For an installed action, test how the production uses it.
 
 Inspect silhouette, framing, skilled technique and natural timing in the scene or catalog case. Inspect under [capture timing](../visual-debugging/capture.md#times) and keep unobserved judgments pending.
 
@@ -19,7 +19,9 @@ Exercise real code at the boundary named in the test. Keep internals intact. Use
 
 ## Files and runs
 
-Write each case as an exported `test_*` function in a `test_*.ts` file under `test/features/`. Assert with `TestValidator` from `@nestia/e2e`. Keep helpers in other files, such as under `test/helpers/`.
+Write each case as an exported `test_*` function in a `test_*.ts` file under `test/features/`. Assert with `node:assert/strict`. Keep helpers in other files, such as under `test/helpers/`.
+
+To keep tests elsewhere, list the glob patterns of the test files as `automovie.tests` in `package.json`. The list replaces the default, and each file it finds needs a case.
 
 Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `--exclude <term>`. A run with no matched case fails, as does an import or test failure. Report the executed cases and totals.
 

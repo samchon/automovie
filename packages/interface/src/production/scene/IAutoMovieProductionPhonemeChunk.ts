@@ -1,10 +1,11 @@
 /**
  * One phoneme chunk of a dialogue line on the line's model-native sample clock.
  *
- * A speech model reports chunks of several phonemes; a forced aligner reports
- * one phoneme per chunk, recorded by the receipt's `aligner`. Engine's
- * `AutoMovieCoreSound.phonemesToVisemes` gives each phoneme of a chunk an
- * equal share of its interval, so finer timing enters only as finer chunks.
+ * A chunk of one phoneme times that phoneme. A speech model that knows the
+ * duration of each phoneme, and a forced aligner, which the receipt's `aligner`
+ * records, report such chunks. A chunk of several phonemes times only the whole:
+ * `AutoMovieFilmSound.phonemesToVisemes` gives each an equal share and marks it
+ * `estimated`.
  */
 export interface IAutoMovieProductionPhonemeChunk {
   /**

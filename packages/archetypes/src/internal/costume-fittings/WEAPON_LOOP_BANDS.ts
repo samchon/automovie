@@ -2,7 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 
-/** Cited non-provisional bands by kind; unmeasured loop dimensions must be authored. */
+/** No range of a weapon loop was read at a source. */
 export const WEAPON_LOOP_BANDS: Readonly<
   Record<
     AutoMovieArchetypeWeaponLoop.Kind,

@@ -26,10 +26,8 @@ import {
   type IAutoMovieRenderModelObject,
 } from "../../index";
 import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { morphTargetDriversOf } from "../skeletal-pose/morphTargetDriversOf";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
-import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
@@ -188,189 +186,78 @@ describe("vertex colour", (): void => {
   });
 });
 
-describe("anisotropy tangents", (): void => {
+describe("anisotropic highlights", (): void => {
   /**
-   * Eligible rigid anisotropic meshes receive unit tangents without replacing
-   * mapped/deforming frames.
-   *
    * Scenarios:
    *
-   * 1. A very short wide strip has unit orthogonal tangent/bitangent and the
-   *    authored root-tip direction.
-   * 2. Mirrored UVs change handedness, not tangent length; an isotropic twin keeps
-   *    its existing attribute set.
-   * 3. A 90 degree position morph, skeletal binding and transformed
-   *    normal/detail/overlay maps retain their derivative-frame route.
-   * 4. Collapsed UVs cannot publish a zero explicit tangent as a supported unit
-   *    frame.
-   *
+   * 1. A rigid, a skinned and a morphed part with an anisotropic material take
+   *    the same frame patch, keep their attributes and report nothing.
+   * 2. The same part without texture coordinates is reported, and an isotropic
+   *    one is not.
    */
-  test("gives eligible rigid anisotropic meshes unit tangents without replacing mapped or deforming frames", (): void => {
+  test("takes the direction of every kind of part from its drawn surface, and reports a part without one", (): void => {
     const base: IAutoMovieModel = createModel();
-    for (const mirrored of [false, true])
-      for (const mode of [
-        "rigid",
-        "mapped",
-        "morph",
-        "skin",
-        "zero-uv",
-      ] as const) {
-        const mapped: boolean = mode === "mapped";
-        const definition: IAutoMovieMaterial = {
-          ...base.materials[0]!,
-          anisotropy: { strength: 0.3, rotationDeg: 90, texture: null },
-          ...(mapped
-            ? {
-                normalTexture: {
-                  asset: "coarse",
-                  texCoord: 0 as const,
-                  colorSpace: "linear" as const,
-                  transform: {
-                    offset: { x: 0, y: 0 },
-                    scale: { x: 1, y: 1 },
-                    rotationDeg: 90,
-                  },
-                },
-                detailNormalTexture: "detail",
-                overlays: [
-                  {
-                    baseColorTexture: "overlay",
-                    blend: "multiply" as const,
-                    strength: 0.5,
-                  },
-                ],
-              }
-            : {}),
-        };
-        const part: IAutoMovieModelPart = {
-          id: "strip",
-          name: "strip",
-          material: definition.id,
-          attachedBone: null,
-          transform: null,
-          geometry: {
-            type: "mesh",
-            mesh: {
-              positions: [0, 0, 0, 0.1, 0, 0, 0, 0.00001, 0, 0.1, 0.00001, 0],
-              normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
-              uvs:
-                mode === "zero-uv"
-                  ? new Array(8).fill(0)
-                  : mirrored
-                    ? [0.1875, 0, 0, 0, 0.1875, 1, 0, 1]
-                    : [0, 0, 0.1875, 0, 0, 1, 0.1875, 1],
-              indices: [0, 1, 3, 0, 3, 2],
-              skin:
-                mode === "skin"
-                  ? {
-                      joints: [base.skeleton!.bones[0]!.bone],
-                      boneIndices: new Array(16).fill(0),
-                      weights: Array.from(
-                        { length: 16 },
-                        (_: unknown, k: number): number => (k % 4 === 0 ? 1 : 0),
-                      ),
-                    }
-                  : null,
-              targets:
-                mode === "morph"
-                  ? [
-                      {
-                        name: "turn",
-                        positions: [
-                          0, 0, 0, -0.1, 0.1, 0, -0.00001, -0.00001, 0, -0.10001,
-                          0.09999, 0,
-                        ],
-                        normals: null,
-                      },
-                    ]
-                  : undefined,
+    function build(anisotropic: boolean, change: Partial<IAutoMovieMesh>): IAutoMovieRenderModelObject {
+      return AutoMovieRenderSceneLayout.buildModel({
+        ...base,
+        materials: [
+          {
+            ...base.materials[0]!,
+            ...(anisotropic ? { anisotropy: { strength: 0.3, rotationDeg: 90, texture: null } } : {}),
+          },
+        ],
+        parts: [
+          {
+            id: "strip",
+            name: "strip",
+            material: base.materials[0]!.id,
+            attachedBone: null,
+            transform: null,
+            geometry: {
+              type: "mesh",
+              mesh: {
+                positions: [0, 0, 0, 0.1, 0, 0, 0, 0.00001, 0, 0.1, 0.00001, 0],
+                normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+                uvs: [0, 0, 0.1875, 0, 0, 1, 0.1875, 1],
+                indices: [0, 1, 3, 0, 3, 2],
+                skin: null,
+                ...change,
+              },
             },
           },
-        };
-        const original: string = JSON.stringify(part);
-        for (const anisotropic of [true, false]) {
-          const textures: THREE.Texture[] = [];
-          const output: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> = AutoMovieRenderSceneLayout.buildModel(
-            {
-              ...base,
-              parts: [part],
-              materials: [
-                {
-                  ...definition,
-                  anisotropy: anisotropic ? definition.anisotropy : undefined,
-                },
-              ],
-            },
-            (): THREE.Texture => {
-              const texture: THREE.Texture = new THREE.Texture();
-              textures.push(texture);
-              return texture;
-            },
-          );
-          const mesh: THREE.Object3D | undefined = output.parts.get("strip");
-          if (mesh === undefined || !AutoMovieRenderThreeKind.isMesh(mesh))
-            throw new Error("Expected the strip mesh");
-          const expected: boolean = anisotropic && mode === "rigid";
-          assert.ok( mesh.geometry.hasAttribute("tangent") === expected,
-          );
-          if (expected) {
-            const tangent:
-              | THREE.BufferAttribute
-              | THREE.InterleavedBufferAttribute =
-              mesh.geometry.getAttribute("tangent");
-            for (let k: number = 0; k < tangent.count; ++k) {
-              const x: number = tangent.getX(k);
-              const y: number = tangent.getY(k);
-              const z: number = tangent.getZ(k);
-              const sign: number = tangent.getW(k);
-              assert.ok(
-                  nclose(Math.hypot(x, y, z), 1, 1e-6) &&
-                  nclose(y, 0, 1e-6) &&
-                  nclose(z, 0, 1e-6) &&
-                  nclose(x, mirrored ? -1 : 1, 1e-6) &&
-                  nclose(x * sign, 1, 1e-6),
-              );
-            }
-          }
-          const material: THREE.Material = singleMaterial(mesh.material);
-          if (!AutoMovieRenderThreeKind.isMeshPhysicalMaterial(material))
-            throw new Error("Expected a physical material");
-          if (mapped)
-            assert.ok(
-                material.normalMap !== null &&
-                material
-                  .customProgramCacheKey()
-                  .includes("automovie-detail-normal") &&
-                material.customProgramCacheKey().includes("automovie-overlays-"),
-            );
-          if (mode === "morph") {
-            const position:
-              | THREE.BufferAttribute
-              | THREE.InterleavedBufferAttribute =
-              mesh.geometry.getAttribute("position");
-            const layout = readSparseMorphLayout(mesh.geometry)!;
-            const moved: THREE.Vector3 = evaluateSparseMorphPosition(
-              layout,
-              1,
-              position.getX(1),
-              position.getY(1),
-              position.getZ(1),
-              [1],
-              new THREE.Vector3(),
-            );
-            assert.ok(
-                nclose(moved.x, 0, 1e-6) &&
-                nclose(moved.y, 0.1, 1e-6),
-            );
-          }
-          assert.ok( JSON.stringify(part) === original,
-          );
-          mesh.geometry.dispose();
-          material.dispose();
-          if (AutoMovieRenderThreeKind.isSkinnedMesh(mesh)) mesh.skeleton.dispose();
-          for (const texture of textures) texture.dispose();
-        }
-      }
+        ],
+      });
+    }
+    function keyOf(built: IAutoMovieRenderModelObject): string {
+      const mesh: THREE.Object3D = built.parts.get("strip")!;
+      assert.ok(AutoMovieRenderThreeKind.isMesh(mesh));
+      assert.ok(!mesh.geometry.hasAttribute("tangent"));
+      return singleMaterial(mesh.material).customProgramCacheKey();
+    }
+    const drawn: IAutoMovieRenderModelObject[] = [
+      build(true, {}),
+      build(true, {
+        skin: {
+          joints: [base.skeleton!.bones[0]!.bone],
+          boneIndices: new Array(16).fill(0),
+          weights: Array.from({ length: 16 }, (_: unknown, k: number): number => (k % 4 === 0 ? 1 : 0)),
+        },
+      }),
+      build(true, {
+        targets: [{ name: "turn", positions: [0, 0, 0, -0.1, 0.1, 0, 0, 0, 0, -0.1, 0.1, 0], normals: null }],
+      }),
+    ];
+    for (const built of drawn) {
+      assert.match(keyOf(built), /automovie-anisotropy-frame/);
+      assert.equal(built.geometryFindings, undefined);
+    }
+    assert.deepEqual(
+      build(true, { uvs: null }).geometryFindings?.get("strip")?.map(({ severity, path }): string[] => [severity, path]),
+      [["warning", "parts.strip.geometry.mesh.uvs"]],
+    );
+    const plain: IAutoMovieRenderModelObject = build(false, { uvs: null });
+    assert.doesNotMatch(keyOf(plain), /automovie-anisotropy-frame/);
+    assert.equal(plain.geometryFindings, undefined);
   });
 });
 
@@ -381,7 +268,7 @@ describe("procedural skinned surfaces", (): void => {
    *
    * Scenarios:
    *
-   * 1. A skinned tube with a plaster surface, built by `buildModel`, compiles a
+   * 1. A skinned tube with a patterned surface, built by `buildModel`, compiles a
    *    vertex stage that takes the sample point from the `position` attribute
    *    after `begin_vertex` and before three's morph and skinning chunks move the
    *    vertex.
@@ -393,7 +280,7 @@ describe("procedural skinned surfaces", (): void => {
    */
   test("samples a skinned mesh's procedural surface at the bind pose", (): void => {
     const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = {
-      kind: "plaster",
+      pattern: { type: "coordinate", direction: { x: 1, y: 1, z: 1 } },
       seed: 4,
       scale: 0.05,
       colors: [
@@ -505,6 +392,7 @@ describe("skinned wear", (): void => {
   test("wears a skinned mesh at its bind pose, measuring feature edges once", (): void => {
     const wear: IAutoMovieMaterialWear = {
       seed: 9,
+      angle: 30,
       edge: {
         color: { r: 0.5, g: 0.45, b: 0.4, a: 1, hex: null },
         roughness: 0.9,
@@ -547,6 +435,7 @@ describe("skinned wear", (): void => {
         positions: new Float32Array(record.positions),
         indices: record.indices!,
         reach: 0.02,
+        angle: 30,
       });
     const material: THREE.Material = singleMaterial(mesh.material);
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(
@@ -652,7 +541,7 @@ describe("skinned morph regions", (): void => {
     skinInto(readRenderRig(rig, { pose: pose }).bones, expected, AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
     const sourceOf: Map<string, number> = new Map();
     for (let v: number = 0; v < mesh.positions.length / 3; ++v)
-      sourceOf.set(mesh.positions.slice(3 * v, 3 * v + 3).map((x: number): string => Math.fround(x).toFixed(5)).join(), v);
+      sourceOf.set(Array.from(mesh.positions.slice(3 * v, 3 * v + 3), (x: number): string => Math.fround(x).toFixed(5)).join(), v);
     const posed: THREE.Vector3 = new THREE.Vector3();
     const seen: number[] = Array(mesh.positions.length / 3).fill(0);
     for (const piece of pieces) {

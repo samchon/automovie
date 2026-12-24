@@ -20,6 +20,10 @@ const STEEL: string = "#cfd2d6";
 /**
  * Spring tongs lying on their long edges along `+Z`: one bent steel strip whose
  * two arms face each other and close together about the ends of its bend.
+ *
+ * @todo Waits for a joint of the engine that states the turning force of a
+ *   spring. Then `leftArm` states the bend that opens the arms again and the
+ *   force a hand needs to close them.
  */
 export function createTongs(
   params: AutoMovieArchetypeKitchenUtensil.ITongsParams,
@@ -33,8 +37,8 @@ export function createTongs(
   const half = scaled(0.5, openWidth);
   const bend = scaled(0.5, armWidth);
   const y = scaled(0.5, armWidth);
-  const tipHalf = scaled(0.03, length);
-  const tipThickness = scaled(1.5, thickness);
+  const tipHalf = scaled(0.5, quantity<Dimension>("tipLength"));
+  const tipRadius = scaled(0.5, quantity<Dimension>("tipThickness"));
   const arm = (side: 1 | -1): Node<IAutoMovieModelElement> => ({
     id: side > 0 ? "armLeft" : "armRight",
     shape: {
@@ -53,7 +57,7 @@ export function createTongs(
     id: side > 0 ? "tipLeft" : "tipRight",
     shape: {
       type: "ellipsoid",
-      radii: { x: tipThickness, y, z: tipHalf },
+      radii: { x: tipRadius, y, z: tipHalf },
       latitudes: 8,
       longitudes: 16,
     },
@@ -89,7 +93,22 @@ export function createTongs(
         openWidth: "The open tips stand apart.",
         mass: "The tongs have a positive mass.",
       },
+      open: {
+        tipLength: [scaled(0.06, length), "Each tip has a positive length."],
+        tipThickness: [scaled(3, thickness), "Each tip has a thickness."],
+      },
+      // Every row orders the lengths and widths of the one bent strip.
       constraints: [
+        {
+          terms: { armLength: 1, tipLength: -1 },
+          minimum: 0,
+          reason: "Each tip ends an arm that is longer than itself.",
+        },
+        {
+          terms: { openWidth: 1, tipThickness: -1 },
+          minimum: 0,
+          reason: "The open tips leave room for food.",
+        },
         {
           terms: { openWidth: 1, armWidth: -2 },
           minimum: 0,

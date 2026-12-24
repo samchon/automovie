@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieConicArc,
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-  IAutoMovieGeometryError,
-  IAutoMoviePolarSector,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineConicHermite";
+import type { IAutoMovieConicArc } from "./IAutoMovieConicArc";
+import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "./IAutoMovieConicHermite";
+import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
 
 /**
  * Convex rational cubic G2 Hermite interpolation of a short conic end.

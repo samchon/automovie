@@ -5,16 +5,14 @@ import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
 export function completeTruePeakMeasurement(
   pcm: Float32Array,
   peak: number,
+  channels: number = 2,
 ): number {
   const edge: Float64Array = new Float64Array(TRUE_PEAK_TAP_COUNT);
   let largest: number = peak;
   for (let frame = -TRUE_PEAK_TAP_COUNT / 2; frame < 0; ++frame) {
     const first: number = frame - (TRUE_PEAK_TAP_COUNT / 2 - 1);
-    largest = Math.max(
-      largest,
-      readPaddedTruePeakWindow(pcm, first, 0, edge),
-      readPaddedTruePeakWindow(pcm, first, 1, edge),
-    );
+    for (let channel: number = 0; channel < channels; ++channel)
+      largest = Math.max(largest, readPaddedTruePeakWindow(pcm, first, channel, edge, channels));
   }
   return largest;
 }

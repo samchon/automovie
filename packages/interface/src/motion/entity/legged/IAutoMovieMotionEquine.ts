@@ -18,6 +18,9 @@ import type { IAutoMovieMotionLeggedTwitch } from "./IAutoMovieMotionLeggedTwitc
  * (`AutoMovieMotionEquineFace`) and in its gaits (`AutoMovieMotionEquineRide`).
  *
  * Lengths are metres, angles degrees and times film seconds.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export namespace IAutoMovieMotionEquine {
   /** The horse, its gait table, its body and its ground. */
@@ -219,8 +222,12 @@ export namespace IAutoMovieMotionEquine {
     /** The film second it lies. */
     start: number;
 
-    /** The film second it stands, after `start`. */
-    end: number;
+    /**
+     * Seconds it takes to stand.
+     *
+     * @exclusiveMinimum 0
+     */
+    rise: number;
 
     /** The side it lies on; its chest when absent. */
     side?: "left" | "right";

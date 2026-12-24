@@ -5,6 +5,7 @@ import type {
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionTrail,
   IAutoMovieRasterImage,
   IAutoMovieResult,
@@ -14,12 +15,17 @@ import type {
 import type { CaptureJournalDrawnRow } from "../capture-evidence/CaptureJournalDrawnRow";
 import type { ICaptureJournal } from "../capture-evidence/ICaptureJournal";
 import type { ICaptureJournalReuse } from "../capture-evidence/ICaptureJournalReuse";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
 import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
-import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
+import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
+import type { IDrawAhead } from "../draw-session/IDrawAhead";
 import type { IInstanceInspection } from "../draw-session/IInstanceInspection";
+import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
@@ -28,6 +34,7 @@ import { digestRasterBytes } from "../raster-processing/digestRasterBytes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { stampRasterLabel } from "../raster-processing/stampRasterLabel";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { ICaptureCellRequest } from "./ICaptureCellRequest";
 import { compareRounds } from "./compareRounds";
 import { flushFullCaptureSheet } from "./flushFullCaptureSheet";
@@ -38,18 +45,21 @@ import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
  * stills, contact sheets and record into its opened folder, so every rule of
  * a capture runs the same in a Node host, a page and a test.
  *
- * Cells are asked for in plan order, at most `DRAWN_AHEAD` beyond the one the
- * run writes, so the host draws the next cells while one is stamped, encoded
- * and written, and the page places one while it reads another back. Every
+ * Cells are asked for in plan order, ahead of the one the run writes, as many
+ * as `aheadBytes` holds and time gains from, so the host draws the next cells
+ * while one is stamped, encoded and written, and the page places one while it
+ * reads another back. Every
  * still, row, sheet and journal entry is still written in plan order, so the
  * folder is the one a run drawing a cell at a time leaves. A drawn still gets
  * its labels stamped at their anchors, at a scale that keeps a label's font
  * pixel at least one sheet pixel after the still is reduced into its cell, and
- * is written as `<cell name>.png` with its content hash, RGB except a
- * `graphics` still, which keeps its straight alpha as RGBA. A cell whose draw
+ * is written as `<cell name>.png` with its content hash, RGB except in a pass
+ * that is transparent, whose straight alpha is kept as RGBA. A deeper file the
+ * drawing carries becomes the still as it is, or `<cell name>.source.png` beside
+ * a still that is a view of it for a normal screen. A cell whose draw
  * throws, or returns a picture that is not the subject's raster, is recorded
  * with the cause and stands on the sheet as a marked cell, and the run
- * continues. Sheets are written as `sheet-001.png` onwards as each fills.
+ * continues. Sheets are written as `sheet-1.png` onwards as each fills.
  * Diagnostics supplied by the drawn cells are reduced in film time for the
  * record. A drawn cell can also retain its selected source-backed trail
  * samples with their own exact clocks. With a `compare` round,
@@ -104,10 +114,15 @@ export async function run(
   // Claim every still, sheet and journal entry before the first is written.
   const journal: ICaptureJournal | null =
     props.resume === undefined ? null : openCaptureJournal(props, props.resume);
+  const sheetFiles: IAutoMovieRenderFrameSequence = describeFrames({
+    prefix: "sheet-",
+    first: 1,
+    count: layout.sheets,
+  });
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
     (_: unknown, index: number): string =>
-      `sheet-${String(index + 1).padStart(3, "0")}.png`,
+      framePath(sheetFiles, index),
   );
   await folder.claim([
     ...plan.cells.map(
@@ -119,6 +134,16 @@ export async function run(
 
   // A label's font pixel stays at least one sheet pixel once the still is reduced into its cell.
   const labelScale: number = scaleCaptureLabels(subject, layout);
+
+  // A pass that is transparent by itself keeps its straight alpha as a matte.
+  const mattes: ReadonlySet<string> = new Set<string>(
+    (subject.passes ?? describeRenderPasses())
+      .filter(
+        ({ transparent }: IAutoMovieInspectionPass): boolean =>
+          transparent === true,
+      )
+      .map(({ id }: IAutoMovieInspectionPass): string => id),
+  );
 
   // Each cell's journal check and draw request follow the previous cell's
   // request, so reuse and draws keep plan order while the draws overlap. A
@@ -154,19 +179,24 @@ export async function run(
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const sheets: string[] = [];
   let sheet: IRasterSheet | null = null;
-  const asking: Promise<ICaptureCellRequest>[] = plan.cells
-    .slice(0, DRAWN_AHEAD)
-    .map((cell: IAutoMovieCaptureCell): Promise<ICaptureCellRequest> =>
-      ask(cell),
-    );
+  const ahead: IDrawAhead = createDrawAhead(
+    subject.width * subject.height * 4,
+    props.aheadBytes ?? DRAW_AHEAD_BYTES,
+    (): number => performance.now(),
+  );
+  const asking: Promise<ICaptureCellRequest>[] = [];
+  let next: number = 0;
+  function fill(): void {
+    while (next < plan.cells.length && asking.length < ahead.depth)
+      asking.push(ask(plan.cells[next++]!));
+  }
+  fill();
   try {
-    for (const [index, cell] of plan.cells.entries()) {
-      // This cell's request, then the one `DRAWN_AHEAD` beyond it, which the
-      // host draws while this one is waited on and written.
+    for (const cell of plan.cells) {
+      // This cell's request, then the ones beyond it, which the host draws
+      // while this one is waited on and written.
       const asked: ICaptureCellRequest = await asking.shift()!;
-      const ahead: IAutoMovieCaptureCell | undefined =
-        plan.cells[index + DRAWN_AHEAD];
-      if (ahead !== undefined) asking.push(ask(ahead));
+      fill();
       const place: Pick<
         IAutoMovieCaptureCellRecord,
         "sheet" | "row" | "column"
@@ -290,19 +320,33 @@ export async function run(
       const picture: IAutoMovieRasterImage = drawing.picture;
       for (const label of drawing.labels)
         stampRasterLabel(picture, label.text, labelScale, label);
+      // A deeper file is the still itself, or stays beside the view made of it.
       const file: string = `${cell.name}.png`;
-      // The graphics plate keeps its straight alpha as the compositing matte.
-      const bytes: Uint8Array = await encodeRasterPng(picture, {
-        alpha: cell.pass === "graphics",
-      });
+      const { source } = drawing;
+      const bytes: Uint8Array =
+        source !== undefined &&
+        source.curve === null &&
+        drawing.labels.length === 0
+          ? source.bytes
+          : await encodeRasterPng(picture, { alpha: mattes.has(cell.pass) });
       await folder.write(file, bytes);
+      let kept: IAutoMovieCaptureCellRecord.ISource | undefined;
+      if (source !== undefined && source.curve !== null) {
+        kept = {
+          file: `${cell.name}.source.png`,
+          fileSha256: digestRasterBytes(source.bytes).slice("sha256:".length),
+          curve: source.curve,
+        };
+        await folder.claim([kept.file]);
+        await folder.write(kept.file, source.bytes);
+      }
       const patterns: readonly string[] = cell.request.trail;
       const motionTrails: IAutoMovieInspectionTrail[] | undefined =
         patterns.length === 0
           ? undefined
           : drawing.motionTrails?.filter(
               (trail: IAutoMovieInspectionTrail): boolean =>
-                trail.motion !== undefined &&
+                trail.samples !== undefined &&
                 patterns.some((pattern: string): boolean =>
                   matchInspectionPath(trail.path, pattern),
                 ),
@@ -316,6 +360,7 @@ export async function run(
         file,
         hash: hashRasterImage(picture),
         fileSha256: digestRasterBytes(bytes).slice("sha256:".length),
+        ...(kept === undefined ? {} : { source: kept }),
         backend: drawing.backend ?? null,
         camera: drawing.camera ?? null,
         repeat: drawing.repeat ?? null,
@@ -329,13 +374,19 @@ export async function run(
         ...(drawing.droppedLabels === undefined
           ? {}
           : { droppedLabels: drawing.droppedLabels }),
+        ...(drawing.undrawn === undefined ? {} : { undrawn: drawing.undrawn }),
         ...(drawing.picks === undefined ? {} : { picks: drawing.picks }),
       };
       rows.push(row);
       // The entry follows its still, so a kill between them leaves a still no
-      // entry vouches for.
-      await journal?.record(cell, row, packet);
-      addRasterSheetFrame(sheet, picture, cell.caption);
+      // entry vouches for. An entry proves one file, so a cell with a second is
+      // drawn again.
+      if (kept === undefined) await journal?.record(cell, row, packet);
+      addRasterSheetFrame(
+        sheet,
+        picture,
+        kept === undefined ? cell.caption : `${cell.caption} SDR view`,
+      );
       sheet = await flushFullCaptureSheet(
         sheet,
         cell,
@@ -344,6 +395,7 @@ export async function run(
         sheetNames,
         plan,
       );
+      ahead.finished();
     }
   } catch (error) {
     // No further draw is asked for, and the draws already asked for settle

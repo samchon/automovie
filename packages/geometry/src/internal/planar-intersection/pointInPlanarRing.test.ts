@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 import { pointInPlanarRing } from "./pointInPlanarRing";
 
-const p = (x: number, y: number): IAutoMoviePlanarPoint => ({ x, y }) as IAutoMoviePlanarPoint;
-const SQUARE: IAutoMoviePlanarPoint[] = [p(0, 0), p(2, 0), p(2, 2), p(0, 2)];
+const p = (x: number, y: number): IAutoMovieVector2 => ({ x, y }) as IAutoMovieVector2;
+const SQUARE: IAutoMovieVector2[] = [p(0, 0), p(2, 0), p(2, 2), p(0, 2)];
 // An L: the square [0, 2]^2 without its upper-right quarter [1, 2]^2.
-const L: IAutoMoviePlanarPoint[] = [p(0, 0), p(2, 0), p(2, 1), p(1, 1), p(1, 2), p(0, 2)];
+const L: IAutoMovieVector2[] = [p(0, 0), p(2, 0), p(2, 1), p(1, 1), p(1, 2), p(0, 2)];
 
 describe("pointInPlanarRing", () => {
   test("decides inside and outside by the even-odd crossing rule in either winding", () => {
@@ -26,7 +26,7 @@ describe("pointInPlanarRing", () => {
     // The lower edge y = 2 x / MAX passes the origin, so it lies a subnormal
     // distance below (-1, 0), which is inside, and above (1, 0), which is out.
     const far: number = Number.MAX_VALUE;
-    const skew: IAutoMoviePlanarPoint[] = [p(-far, -2), p(far, 2), p(far, 4), p(-far, 4)];
+    const skew: IAutoMovieVector2[] = [p(-far, -2), p(far, 2), p(far, 4), p(-far, 4)];
     for (const ring of [skew, [...skew].reverse()]) {
       assert.equal(pointInPlanarRing(p(-1, 0), ring), true);
       assert.equal(pointInPlanarRing(p(1, 0), ring), false);

@@ -1,29 +1,21 @@
-import type {
-  IAutoMovieInspectionLegendEntry,
-  IAutoMovieInspectionRequest,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
-import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 
 /**
- * The two surface colours of the faces shade with the number of surfaces
- * shaded, or nothing under any other shade or with surfaces off.
+ * The surface colours a pass puts in the legend, each with the number of
+ * surfaces shaded; nothing when no surface is drawn.
  */
 export function surfaceLegend(
-  request: IAutoMovieInspectionRequest,
+  pass: Pick<IAutoMovieRenderPass, "surfaces">,
   count: number,
 ): IAutoMovieInspectionLegendEntry[] {
-  if (request.shade !== "faces" || !request.surface || count === 0) return [];
-  return [
-    {
-      label: "surface front",
-      color: INSPECTION_PALETTE.front,
-      count,
-    },
-    {
-      label: "surface back",
-      color: INSPECTION_PALETTE.back,
-      count,
-    },
-  ];
+  if (count === 0) return [];
+  return (pass.surfaces ?? []).flatMap(
+    ({
+      legend,
+      color,
+    }: IAutoMovieRenderPass.ISurfaceColor): IAutoMovieInspectionLegendEntry[] =>
+      legend === undefined ? [] : [{ label: legend, color, count }],
+  );
 }

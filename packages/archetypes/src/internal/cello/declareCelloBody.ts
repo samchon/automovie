@@ -4,50 +4,75 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
-import { boxPart } from "../device-parts/boxPart";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { rodPart } from "../device-parts/rodPart";
+import { roundPart } from "../device-parts/roundPart";
+import { buildBowed } from "../stringed-instruments/buildBowed";
+import { CELLO_BUILD } from "./CELLO_BUILD";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
 
+const EBONY = "#17110d";
+const STEEL = "#b9bcc2";
+
+const STRINGS = ["string1", "string2", "string3", "string4"] as const;
+
 /**
  * A cello standing on its endpin, belly toward `+Z`, the player behind it. The
- * highest string is on `+X`, the player's left.
+ * highest string is on `+X`, the player's left. The strings run from the
+ * tailpiece over the bridge and the nut to the pegs. The fingerboard and the
+ * neck behind it lean back on one straight line, which runs from the nut to the
+ * fingerboard's projection on the bridge. The pegs turn in the pegbox and the
+ * endpin slides up into the body.
  */
 export function declareCelloBody(
-  params: AutoMovieArchetypeCello.IParams,
+  params: AutoMovieArchetypeCello.ICelloParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
-  const bodyLength = { dimension: "bodyLength" } as const;
-  const lowerBout = { dimension: "lowerBout" } as const;
-  const waist = { dimension: "waist" } as const;
-  const upperBout = { dimension: "upperBout" } as const;
-  const bodyDepth = { dimension: "bodyDepth" } as const;
-  const neckLength = { dimension: "neckLength" } as const;
-  const neckWidth = { dimension: "neckWidth" } as const;
-  const endpinLength = { dimension: "endpinLength" } as const;
-  const bridgeHeight = { dimension: "bridgeHeight" } as const;
-  const stringSpacing = { dimension: "stringSpacing" } as const;
-  const mass = { dimension: "mass" } as const;
-  const halfLower = mul(0.5, lowerBout);
-  const halfUpper = mul(0.5, upperBout);
-  const halfWaist = mul(0.5, waist);
-  const up = (share: number) => mul<Dimension>(share, bodyLength);
-  const right = (x: ReturnType<typeof mul<Dimension>>, share: number) => ({ x, y: up(share) });
-  const left = (x: ReturnType<typeof mul<Dimension>>, share: number) => ({ x: mul<Dimension>(-1, x), y: up(share) });
-  const thin = mul(0.05, bodyDepth);
-  const front = mul(0.5, bodyDepth);
-  const bodyTop = add(endpinLength, bodyLength);
-  const nut = add(bodyTop, neckLength);
-  const bridgeY = add(endpinLength, up(0.4));
-  const stringZ = add(front, bridgeHeight);
-  const stringRadius = mul(0.08, stringSpacing);
-  const strings = [
-    { id: "string1", x: mul(1.5, stringSpacing) },
-    { id: "string2", x: mul(0.5, stringSpacing) },
-    { id: "string3", x: mul(-0.5, stringSpacing) },
-    { id: "string4", x: mul(-1.5, stringSpacing) },
-  ] as const;
+  const build = { ...CELLO_BUILD, ...params.build };
+  const { outline, neck, bridge } = build;
+  const saddle = bridge[bridge.length - 1]!;
+  const bodyLength = quantity<Dimension>("bodyLength");
+  const upperBout = quantity<Dimension>("upperBout");
+  const bodyDepth = quantity<Dimension>("bodyDepth");
+  const neckLength = quantity<Dimension>("neckLength");
+  const neckWidth = quantity<Dimension>("neckWidth");
+  const endpinLength = quantity<Dimension>("endpinLength");
+  const bridgeHeight = quantity<Dimension>("bridgeHeight");
+  const stringSpacing = quantity<Dimension>("stringSpacing");
+  const share = (value: number) => scaled(value, bodyLength);
+  const up = (value: number) => sum(endpinLength, share(value));
+  const body = buildBowed<Dimension>({
+    ...build,
+    bodyLength,
+    lowerBout: quantity<Dimension>("lowerBout"),
+    waist: quantity<Dimension>("waist"),
+    upperBout,
+    depth: bodyDepth,
+    stop: quantity<Dimension>("bodyStop"),
+    neckLength,
+    neckWidth,
+    neckDepth: scaled(neck.depth, neckWidth),
+    boardThickness: scaled(neck.board, neckWidth),
+    boardLength: quantity<Dimension>("boardLength"),
+    flare: neck.flare,
+    bridgeHeight,
+    projection: quantity<Dimension>("projection"),
+    spacing: stringSpacing,
+    nutSpacing: scaled(build.strings.nut, stringSpacing),
+    string: build.strings.thick,
+    pegboxLength: scaled(0.4, neckLength),
+    pegboxLean: 0.25,
+    pegs: build.pegs.along.map((beyond) => scaled(beyond, neckLength)),
+    turn: build.pegs.turn,
+    high: 1,
+    lay: (x, y, z) => ({ x, y: sum(endpinLength, y), z }),
+  });
+  const { face, bridgeTop, stringRadius } = body;
+  const bridgeY = sum(endpinLength, body.bridgeY);
   return {
     type: "model",
     location: params.location,
@@ -56,61 +81,47 @@ export function declareCelloBody(
     draw,
     stands: true,
     parts: [
-      {
-        id: "body",
-        shape: {
-          type: "extrusion",
-          outer: [
-            right(mul(0.6, halfLower), 0),
-            right(halfLower, 0.22),
-            right(halfWaist, 0.44),
-            right(halfWaist, 0.56),
-            right(halfUpper, 0.78),
-            right(mul(0.55, halfUpper), 1),
-            left(mul(0.55, halfUpper), 1),
-            left(halfUpper, 0.78),
-            left(halfWaist, 0.56),
-            left(halfWaist, 0.44),
-            left(halfLower, 0.22),
-            left(mul(0.6, halfLower), 0),
-          ],
-          depth: bodyDepth,
-        },
-        color: "#8a3d12",
-      },
-      boxPart("neck", neckWidth, neckLength, mul(0.3, neckWidth), "#8a3d12"),
-      boxPart("scroll", neckWidth, neckWidth, neckWidth, "#5a2809"),
-      boxPart("fingerboard", neckWidth, add(neckLength, up(0.45)), thin, "#17110d"),
-      boxPart("bridge", mul(5, stringSpacing), mul(0.6, bridgeHeight), mul(0.3, bridgeHeight), "#d8b98a"),
-      boxPart("tailpiece", mul(4, stringSpacing), up(0.2), thin, "#17110d"),
-      {
-        id: "endpin",
-        shape: {
-          type: "strut",
-          radius: mul(0.2, stringSpacing),
-          from: { part: null, offset: {} },
-          to: { part: null, offset: { y: endpinLength } },
-        },
-        color: "#b9bcc2",
-      },
-      ...strings.map(({ id, x }) => ({
-        id,
-        shape: {
-          type: "strut" as const,
-          radius: stringRadius,
-          from: { part: null, offset: { x, y: add(endpinLength, up(0.3)), z: stringZ } },
-          to: { part: null, offset: { x, y: nut, z: stringZ } },
-        },
-        color: "#d8dbe0",
-      })),
+      ...body.parts,
+      rodPart(
+        "endpin",
+        scaled(build.endpin.thick / 2, stringSpacing),
+        {},
+        { y: up(0.03) },
+        STEEL,
+        false,
+      ),
+      roundPart(
+        "endButton",
+        stringSpacing,
+        share(0.03),
+        EBONY,
+        scaled(0.525 * build.endpin.thick, stringSpacing),
+      ),
     ],
     connections: [
-      placeAt("body", { y: endpinLength }, { y: "min", z: "center" }),
-      placeAt("neck", { y: bodyTop, z: mul(0.25, bodyDepth) }, { y: "min" }),
-      placeAt("scroll", { y: nut, z: mul(0.25, bodyDepth) }, { y: "min" }),
-      placeAt("fingerboard", { y: nut, z: add(front, mul(0.5, bridgeHeight)) }, { y: "max" }),
-      placeAt("bridge", { y: bridgeY, z: add(front, mul(0.5, mul(0.6, bridgeHeight))) }),
-      placeAt("tailpiece", { y: add(endpinLength, up(0.1)), z: add(front, mul(0.5, thin)) }, { y: "min" }),
+      ...body.connections,
+      placeAt("endButton", { y: up(-0.015) }),
+    ],
+    relations: [
+      ...body.relations,
+      { type: "inside", things: [{ part: "endpin", end: "y-max" }], of: "body" },
+    ],
+    joints: [
+      ...body.joints,
+      {
+        // @todo No joint can hold another or itself. Once one can, a screw in the
+        // button holds the drawn pin.
+        id: "endpinDraw",
+        kind: "slider",
+        at: {
+          part: "endpin",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: scaled(build.endpin.draw, endpinLength),
+        carries: ["endpin"],
+        rides: null,
+      },
     ],
     sites: [
       {
@@ -122,20 +133,23 @@ export function declareCelloBody(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
+        rides: "endpinDraw",
       },
-      ...([
-        { id: "upperBoutLeft", x: halfUpper, out: 1 },
-        { id: "upperBoutRight", x: sub(0, halfUpper), out: -1 },
-      ] as const).map(({ id, x, out }) => ({
+      ...(
+        [
+          { id: "upperBoutLeft", side: 1 },
+          { id: "upperBoutRight", side: -1 },
+        ] as const
+      ).map(({ id, side }) => ({
         id,
         kind: "surface" as const,
         direction: "normal" as const,
         at: {
           part: "body",
-          offset: { x, y: up(0.78) },
-          facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+          offset: { x: scaled(0.5 * side, upperBout), y: share(1 - outline.upper) },
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        width: up(0.15),
+        width: share(0.15),
         depth: bodyDepth,
       })),
       {
@@ -143,12 +157,13 @@ export function declareCelloBody(
         kind: "surface",
         direction: "normal",
         at: {
-          part: "body",
-          offset: { y: up(0.9), z: sub(0, front) },
+          part: "back",
+          align: { z: "min" },
+          offset: { y: share(0.9) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: upperBout,
-        depth: up(0.15),
+        width: scaled(0.8, upperBout),
+        depth: share(0.15),
       },
       {
         id: "neck",
@@ -156,11 +171,12 @@ export function declareCelloBody(
         symmetry: "none",
         at: {
           part: "neck",
+          align: { x: "center", y: "center", z: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
-        aperture: neckWidth,
-        length: neckLength,
+        aperture: scaled(0.8, neckWidth),
+        length: scaled(0.7, neckLength),
       },
       {
         id: "fingerboard",
@@ -168,7 +184,7 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "fingerboard",
-          align: { z: "max" },
+          offset: { y: scaled(0.5, neckLength), z: face(scaled(0.5, neckLength)) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: neckWidth,
@@ -180,26 +196,27 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "bridge",
-          align: { z: "max" },
+          offset: { y: bridgeY, z: bridgeTop },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(5, stringSpacing),
-        depth: mul(0.6, bridgeHeight),
+        width: scaled(saddle.wide, stringSpacing),
+        depth: scaled(saddle.thick, bridgeHeight),
       },
-      ...strings.map(({ id }) => ({
+      ...STRINGS.map((id) => ({
         id,
         kind: "bar" as const,
         symmetry: "none" as const,
         at: {
           part: id,
+          align: { y: "center" as const },
           axes: "model" as const,
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" as const },
         },
         grip: "precision" as const,
-        aperture: mul<Dimension>(2, stringRadius),
-        length: add(up(0.6), neckLength),
+        aperture: scaled(2, stringRadius),
+        length: { part: id },
       })),
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

@@ -6,7 +6,7 @@
 
 Use the long route for causes, setups and payoffs that span many scenes or releases. Use the short route for films of a few minutes whose events fit in one screenplay, including shorts that share a world.
 
-Record the route in `PROJECT.md`. In a workspace, `movies/shorts/<name>` takes the short route and `movies/series/<name>` the long route.
+Record the route in `PROJECT.md`.
 
 For a standalone asset, choose form and scale through [direction](../planning/direction.md). Skip narrative work and make the complete asset unless the user authorizes a slice.
 

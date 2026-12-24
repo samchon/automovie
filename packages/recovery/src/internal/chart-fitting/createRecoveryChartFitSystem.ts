@@ -7,13 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { createRecoveryColumnRank } from "../sparse-rank/createRecoveryColumnRank";
+import type { IRecoveryColumnRank } from "../sparse-rank/IRecoveryColumnRank";
 import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";
 
 /**
  * Assemble weighted sparse normal equations from admitted chart
  * correspondence rows. Include optional signed physical-gradient observations
- * in the same declared units. Keep rank results and unsupported information
- * separate from the numerical system. Refuse unrepresentable rows at their source.
+ * in the same declared units. Measure the rank from the rows themselves, for
+ * any number of controls, and name the controls that the observations leave
+ * open. Refuse unrepresentable rows at their source.
  */
 export function createRecoveryChartFitSystem(
   input: IAutoMovieRecoveryChartFit.IInput,
@@ -25,7 +28,6 @@ export function createRecoveryChartFitSystem(
     origin,
     scale,
     slots,
-    maximumRowBudget,
     reduced,
     unknowns,
     normalizedConstants,
@@ -37,9 +39,11 @@ export function createRecoveryChartFitSystem(
     (): Map<number, number> => new Map(),
   );
   const rhs: Float64Array = new Float64Array(3 * unknowns);
-  const termVals: Float64Array = new Float64Array(unknowns);
+  // Row terms: by slot while assembling, one after the other for the rank.
+  const termCapacity: number = Math.max(unknowns, 16 * reduced.maximumTerms);
+  const termVals: Float64Array = new Float64Array(termCapacity);
   const termMark: Uint8Array = new Uint8Array(unknowns);
-  const termIds: Int32Array = new Int32Array(unknowns);
+  const termIds: Int32Array = new Int32Array(termCapacity);
   const origin0: number = origin[0]!;
   const origin1: number = origin[1]!;
   const origin2: number = origin[2]!;
@@ -106,16 +110,6 @@ export function createRecoveryChartFitSystem(
       }
       const weight: number = sample.weight / totalWeight;
       if (termCount > maximumRowTerms) maximumRowTerms = termCount;
-      if (maximumRowTerms > maximumRowBudget) {
-        for (let i: number = 0; i < termCount; i++) termMark[termIds[i]!] = 0;
-        return refuseRecoveryAdmission(
-          "$input.relationBudget.maxRowTerms",
-          { observation: index, kind: row.kind, terms: maximumRowTerms, limit: maximumRowBudget },
-          "A reduced row within its declared term limit.",
-          "Reduced observation stencil exceeds its explicit assembly-work budget",
-          "Raise the work limit or reduce active terms in this observation's relations.",
-        );
-      }
       if (weight <= 0) {
         for (let i: number = 0; i < termCount; i++) termMark[termIds[i]!] = 0;
         return refuseRecoveryAdmission(
@@ -160,138 +154,50 @@ export function createRecoveryChartFitSystem(
     diagnostics.push(
       `${unseen} unknown controls have no nonzero observation basis support`,
     );
-  // A separate data-row calculation avoids inferring data conditioning from H=A^TWA.
-  const orthogonal: Float64Array[] = [];
-  let qrWork: number = 0,
-    qrMaximum: number = 0,
-    qrMinimum: number = Infinity,
-    dataRowRank: number | null = 0;
-  const qrTolerance: number =
+  // The rows are factored instead of H = A^T W A, which squares the condition.
+  const cliques: Set<number>[] = input.patches.map(
+    (patch: IAutoMovieRecoveryChartFit.IInput["patches"][number]): Set<number> => {
+      const clique: Set<number> = new Set();
+      for (const id of patch.controlIds)
+        for (const term of reduced.expressions[id]!.terms) clique.add(slots[term.id]!);
+      return clique;
+    },
+  );
+  const rounding: number =
     Number.EPSILON *
     Math.max(1, unknowns, input.observations.length + physicalJetRows);
-  const diagSqrt: Float64Array = new Float64Array(unknowns);
-  for (let i: number = 0; i < unknowns; i++)
-    if (diagonal[i]! > 0) diagSqrt[i] = Math.sqrt(diagonal[i]!);
-  const qrVector: Float64Array = new Float64Array(unknowns);
-  const qrObsCount: number = unknowns > 512 ? 0 : input.observations.length;
-  rankRows: for (let index: number = 0; index < qrObsCount; index++) {
+  const reader: ReturnType<typeof createRecoveryColumnRank> = createRecoveryColumnRank(
+    diagonal.map(Math.sqrt), cliques, rounding,
+  );
+  for (let index: number = 0; index < input.observations.length; index++) {
     const sample = input.observations[index]!;
     const controlIds = input.patches[sample.patch]!.controlIds;
-    for (
-      const result of
-      streamRecoveryChartFitRows(sample, `$input.observations[${index}]`)
-    ) {
+    const weight: number = Math.sqrt(sample.weight / totalWeight);
+    for (const result of streamRecoveryChartFitRows(
+      sample,
+      `$input.observations[${index}]`,
+    )) {
       if (!result.success) return result;
       const row: NonNullable<typeof result.value> = result.value;
-      if (orthogonal.length === unknowns) break rankRows;
-      if (qrWork + 4 * unknowns * orthogonal.length > 50_000_000) {
-        dataRowRank = null;
-        break rankRows;
-      }
-      qrVector.fill(0);
-      const weight: number = Math.sqrt(sample.weight / totalWeight);
-      for (let at: number = 0; at < 16; at++) {
-        const id: number = controlIds[at]!;
-        const exprTerms = reduced.expressions[id]!.terms;
-        const wc: number = weight * row.coefficients[at]!;
-        for (let ti: number = 0; ti < exprTerms.length; ti++) {
-          const term = exprTerms[ti]!;
-          const slot: number = slots[term.id]!;
-          const ds: number = diagSqrt[slot]!;
-          if (ds > 0)
-            qrVector[slot] = qrVector[slot]! + (wc * term.weight) / ds;
+      let termCount: number = 0;
+      for (let at: number = 0; at < 16; at++)
+        for (const term of reduced.expressions[controlIds[at]!]!.terms) {
+          termIds[termCount] = slots[term.id]!;
+          termVals[termCount++] = weight * row.coefficients[at]! * term.weight;
         }
-      }
-      const initial: number = Math.hypot(...qrVector);
-      if (initial > qrMaximum) qrMaximum = initial;
-      for (let pass: number = 0; pass < 2; pass++)
-        for (let qi: number = 0; qi < orthogonal.length; qi++) {
-          const q: Float64Array = orthogonal[qi]!;
-          let dot: number = 0;
-          for (let i: number = 0; i < unknowns; i++) dot += q[i]! * qrVector[i]!;
-          for (let i: number = 0; i < unknowns; i++) qrVector[i] = qrVector[i]! - dot * q[i]!;
-          qrWork += 2 * unknowns;
-        }
-      const length: number = Math.hypot(...qrVector);
-      if (length > qrTolerance * qrMaximum) {
-        if (length < qrMinimum) qrMinimum = length;
-        const unit: Float64Array = new Float64Array(unknowns);
-        for (let i: number = 0; i < unknowns; i++) unit[i] = qrVector[i]! / length;
-        orthogonal.push(unit);
-      }
-      dataRowRank = orthogonal.length;
+      reader.add(termIds, termVals, termCount);
     }
   }
-  if (unknowns > 512) dataRowRank = null;
-  const dataQrDiagonalRatio: number | null =
-    dataRowRank === null
-      ? null
-      : unknowns === 0
-        ? 1
-        : qrMaximum > 0 && orthogonal.length > 0
-          ? qrMinimum / qrMaximum
-          : 0;
-  if (dataRowRank === null)
+  // The solver works on H, whose condition is the square of the measured one:
+  // it resolves a direction only when the square stays above the rounding.
+  const rankTolerance: number = Math.sqrt(rounding);
+  const measured: IRecoveryColumnRank = reader.measure(rankTolerance);
+  const observationRank: number = unknowns - measured.weak.length;
+  const dataRowRank: number =
+    unknowns - measured.weak.filter((ratio: number): boolean => ratio <= rounding).length;
+  if (observationRank !== unknowns)
     diagnostics.push(
-      unknowns > 512
-        ? "Column-scaled data-row QR exceeds its 512-control workspace budget"
-        : "Column-scaled data-row QR exceeded its 50000000 scalar-projection-operation budget",
-    );
-  else if (dataRowRank !== unknowns)
-    diagnostics.push(
-      `Numerical column-scaled data-row rank ${dataRowRank} is below ${unknowns} unknown controls`,
-    );
-  const rankTolerance: number =
-    Number.EPSILON *
-    Math.max(1, unknowns, input.observations.length + physicalJetRows);
-  let observationRank: number | null = unknowns === 0 ? 0 : null,
-    gramPivotRatio: number | null = unknowns === 0 ? 1 : null;
-  if (unknowns > 0 && unknowns <= 512) {
-    const residual: Float64Array = diagonal.slice(),
-      factors: Float64Array[] = Array.from(
-        { length: unknowns },
-        (): Float64Array => new Float64Array(unknowns),
-      ),
-      selected: Uint8Array = new Uint8Array(unknowns);
-    let largest: number = -Infinity;
-    for (let i: number = 0; i < unknowns; i++)
-      if (diagonal[i]! > largest) largest = diagonal[i]!;
-    let smallest: number = largest;
-    observationRank = 0;
-    for (let column: number = 0; column < unknowns; column++) {
-      let pivot: number = -1;
-      for (let i: number = 0; i < unknowns; i++)
-        if (selected[i] === 0 && (pivot < 0 || residual[i]! > residual[pivot]!))
-          pivot = i;
-      if (pivot < 0 || residual[pivot]! <= rankTolerance * largest) break;
-      const value: number = residual[pivot]!;
-      if (value < smallest) smallest = value;
-      selected[pivot] = 1;
-      observationRank++;
-      const pivRow: Float64Array = factors[pivot]!;
-      const diagFactor: number = Math.sqrt(value);
-      pivRow[column] = diagFactor;
-      for (let i: number = 0; i < unknowns; i++)
-        if (selected[i] === 0) {
-          let entry: number = hessian[i]!.get(pivot) ?? 0;
-          const rowF: Float64Array = factors[i]!;
-          for (let j: number = 0; j < column; j++)
-            entry -= rowF[j]! * pivRow[j]!;
-          const factor: number = entry / diagFactor;
-          rowF[column] = factor;
-          residual[i] = residual[i]! - factor * factor;
-        }
-    }
-    gramPivotRatio =
-      largest > 0 && observationRank > 0 ? smallest / largest : 0;
-  }
-  if (observationRank === null)
-    diagnostics.push(
-      "Observation rank diagnostic exceeds its 512-control dense workspace budget",
-    );
-  else if (observationRank !== unknowns)
-    diagnostics.push(
-      `Numerical observation rank ${observationRank} is below ${unknowns} unknown controls`,
+      `Numerical observation rank ${observationRank} is below ${unknowns} unknown controls; ${measured.unresolved.length} controls take part in the open directions`,
     );
 
   return {
@@ -306,10 +212,10 @@ export function createRecoveryChartFitSystem(
       diagnostics,
       unseen,
       dataRowRank,
-      dataQrDiagonalRatio,
       rankTolerance,
       observationRank,
-      gramPivotRatio,
+      conditionRatio: measured.ratio,
+      unresolvedControls: measured.unresolved.map((slot: number): number => reduced.independent[slot]!),
     },
   };
 }

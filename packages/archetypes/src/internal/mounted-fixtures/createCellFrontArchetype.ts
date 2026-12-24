@@ -1,7 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";
+import { CELL_FRONT_FLAT_WIDTH } from "./CELL_FRONT_FLAT_WIDTH";
 import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";
 import { declareCellFront } from "./declareCellFront";
 
@@ -12,34 +15,44 @@ export function createCellFrontArchetype(
   params: AutoMovieArchetypeCellFront.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCellFront.Affordance, Dimension> {
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.height !== undefined) fixed.height = params.height;
-  if (params.diameter !== undefined) fixed.diameter = params.diameter;
-  if (params.spacing !== undefined) fixed.spacing = params.spacing;
-  if (params.brace !== undefined) fixed.brace = params.brace;
-  if (params.flat !== undefined) fixed.flat = params.flat;
-  if (params.mass !== undefined) fixed.mass = params.mass;
-  return declareCellFront(params.location, params.width, params.id, {
+  const { location, id, source, ...given } = params;
+  return declareCellFront(location, id, {
     family: "cellFront",
     units: CELL_FRONT_UNITS,
     seed,
-    fixed,
-    bands: CELL_FRONT_BANDS,
+    fixed: { flatWidth: CELL_FRONT_FLAT_WIDTH, ...given },
+    choices: {
+      source: specimenChoice<Dimension>(
+        source,
+        CELL_FRONT_BANDS,
+        CELL_FRONT_UNITS,
+      ),
+    },
     limits: {
-      mass: {
-        minimum: 0,
-        maximum: null,
-        open: "minimum",
-        required: true,
-        unit: "kg",
-        source: "Author-supplied mass per cell-front bar",
-      },
+      width: authoredLimit("m", "The cell has a width."),
+      flatWidth: authoredLimit("m", "The flat bars have a width."),
+      mass: authoredLimit("kg", "Each bar has a weight."),
     },
     constraints: [
       {
-        terms: { spacing: 1, diameter: 1 },
-        maximum: params.width,
+        terms: { width: 1, spacing: -1, diameter: -1 },
+        minimum: 0,
         reason: "a cell front holds at least two bars within the cell's width",
+      },
+      {
+        terms: { spacing: 1, diameter: -1 },
+        minimum: 0.001,
+        reason: "Neighbouring bars stand apart.",
+      },
+      {
+        terms: { brace: 1, flatWidth: -1 },
+        minimum: 0.001,
+        reason: "Neighbouring flat bars lie apart.",
+      },
+      {
+        terms: { height: 1, brace: -1 },
+        minimum: 0,
+        reason: "A flat bar braces the grille below the ceiling.",
       },
     ],
   });

@@ -2,11 +2,13 @@ import type {
   IAutoMoviePlanChunkedSequenceRenderProps,
   IAutoMoviePlanSequenceRenderProps,
   IAutoMovieRenderChunkPlan,
+  IAutoMovieResult,
   IAutoMovieSequenceRenderAdapters,
   IAutoMovieSequenceRenderAndSeeRequest,
   IAutoMovieSequenceRenderAndSeeResult,
   IAutoMovieSequenceRenderPlan,
   IAutoMovieSequenceRenderResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
 import { planChunkedRenderSequence } from "../internal/chunked-sequence/planChunkedRenderSequence";
@@ -27,18 +29,34 @@ export namespace AutoMovieRenderSequence {
     return planRenderSequence(props);
   }
 
-  /** Capture prepared sequence samples in order and encode the planned frames. */
+  /**
+   * Capture prepared sequence samples in order and encode the planned frames. A
+   * failed host operation is named in a finding, beside the frames captured
+   * before it.
+   */
   export function render(
     plan: IAutoMovieSequenceRenderPlan,
     adapters: IAutoMovieSequenceRenderAdapters,
-  ): Promise<IAutoMovieSequenceRenderResult> {
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieSequenceRenderResult,
+      IAutoMovieVideoEncodingError,
+      IAutoMovieSequenceRenderResult.ICapture | null
+    >
+  > {
     return renderInternal(plan, adapters);
   }
 
   /** Render a sequence through the supplied host and retain its review artifact. */
   export function renderAndSee(
     request: IAutoMovieSequenceRenderAndSeeRequest,
-  ): Promise<IAutoMovieSequenceRenderAndSeeResult> {
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieSequenceRenderAndSeeResult,
+      IAutoMovieVideoEncodingError,
+      IAutoMovieSequenceRenderResult.ICapture | null
+    >
+  > {
     return renderAndSeeInternal(request);
   }
 

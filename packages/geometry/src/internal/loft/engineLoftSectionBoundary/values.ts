@@ -1,13 +1,10 @@
 import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionBoundary,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const admit = AutoMovieGeometryLoftSectionBoundaryOperations.admit;

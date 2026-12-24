@@ -5,10 +5,10 @@ import type {
 
 import type { IGroundBed } from "../graded-ground/IGroundBed";
 import type { IBedConflict } from "../graded-ground/IBedConflict";
+import { groundClipDistance } from "../graded-ground/groundClipDistance";
 import { measureBedConflict } from "../graded-ground/measureBedConflict";
 import { prepareGroundBed } from "../graded-ground/prepareGroundBed";
 import { planarCross } from "../planar-intersection/planarCross";
-import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";
 
 /**
  * Record what keeps a graded height rule from having one height everywhere.
@@ -56,11 +56,12 @@ export function validateGradedRule(
         seed,
       );
   }
+  const clip: number = groundClipDistance(rule.extent);
   const beds: readonly (IGroundBed | null)[] = rule.beds.map(
     (bed: IAutoMovieHeightRule.IBed, i: number): IGroundBed | null => {
       const at: string = `beds[${i}]`;
       const slope: number = Math.hypot(bed.height.slopeX, bed.height.slopeZ);
-      if (!isConvex(bed.polygon)) {
+      if (!isConvex(bed.polygon, clip)) {
         collector.push(
           "range",
           `${path}.${at}.polygon`,
@@ -112,6 +113,7 @@ export function validateGradedRule(
  */
 function isConvex(
   polygon: readonly IAutoMovieHeightRule.IBedCorner[],
+  clip: number,
 ): boolean {
   if (polygon.length < 3) return false;
   let turned: number = 0;
@@ -128,7 +130,7 @@ function isConvex(
       { x: c!.x, y: c!.z },
     );
     const cross: number =
-      Math.abs(turn) <= CLIP_EPSILON * Math.hypot(c!.x - a!.x, c!.z - a!.z)
+      Math.abs(turn) <= clip * Math.hypot(c!.x - a!.x, c!.z - a!.z)
         ? 0
         : turn;
     if (cross !== 0 && sign !== 0 && Math.sign(cross) !== sign) return false;

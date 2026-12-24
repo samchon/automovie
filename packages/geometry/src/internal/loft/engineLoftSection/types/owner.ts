@@ -3,13 +3,10 @@ import { AutoMovieGeometryLoftOperations } from "../../../../operations/AutoMovi
 import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
 import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
 import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { Owner } from "../Owner";
+import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const active = AutoMovieGeometryLoftSectionConnectOperations.active;

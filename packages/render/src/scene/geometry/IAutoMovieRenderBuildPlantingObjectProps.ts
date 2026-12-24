@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCompiledFormationLod,
-  IAutoMovieMesh,
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingDetail,
   IAutoMoviePlantingState,
@@ -14,8 +13,8 @@ import type * as THREE from "three";
  */
 export interface IAutoMovieRenderBuildPlantingObjectProps {
   /**
-   * Derived local branches, leaves, domain and growth stage; numerical
-   * admission belongs to the plant owner.
+   * Derived local branches, leaves with their mesh, domain and growth stage;
+   * numerical admission belongs to the plant owner.
    */
   plant: IAutoMoviePlantingState;
 
@@ -26,19 +25,13 @@ export interface IAutoMovieRenderBuildPlantingObjectProps {
   arrangement: IAutoMoviePlantingArrangement;
 
   /**
-   * How finely the plant is drawn at each distance, in strictly ascending
-   * `maxDistance` with the unbounded (null) one last. The first is drawn until
-   * the planting object reads a camera.
+   * How finely the plant is drawn at each size, finest first, in strictly
+   * descending `minimumPixels` with 0 on the last. The first is drawn until the
+   * planting object reads a camera.
    *
    * @minItems 1
    */
   levels: readonly IAutoMovieRenderBuildPlantingObjectProps.ILevel[];
-
-  /**
-   * The leaf of `IAutoMovieMeshPlanting.IProps`, a blade folded on its midrib
-   * when absent.
-   */
-  leaf?: IAutoMovieMesh;
 
   /**
    * Borrowed wood material; absence creates an owned opaque default.
@@ -53,9 +46,9 @@ export interface IAutoMovieRenderBuildPlantingObjectProps {
 
 /** Parts of the inputs. */
 export namespace IAutoMovieRenderBuildPlantingObjectProps {
-  /** One level of detail and the farthest distance it is drawn at. */
+  /** One level of detail and the smallest size it is drawn at. */
   export interface ILevel
-    extends Pick<IAutoMovieCompiledFormationLod, "tier" | "maxDistance"> {
+    extends Pick<IAutoMovieCompiledFormationLod, "tier" | "minimumPixels" | "deadband"> {
     /** How finely the plant is drawn. */
     detail: IAutoMoviePlantingDetail;
   }

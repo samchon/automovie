@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieRenderAndSeeRequest,
-  IAutoMovieRenderAndSeeResult,
-  IAutoMovieRenderResult,
   IAutoMovieResult,
+  IAutoMovieSequenceRenderAndSeeRequest,
+  IAutoMovieSequenceRenderAndSeeResult,
+  IAutoMovieSequenceRenderResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
@@ -15,8 +15,8 @@ import { renderVideoSpec } from "./renderVideoSpec";
  * what was captured without guessing paths or sample times.
  */
 export async function renderVideoSpecAndSee(
-  request: IAutoMovieRenderAndSeeRequest,
-): Promise<IAutoMovieResult<IAutoMovieRenderAndSeeResult, IAutoMovieVideoEncodingError, IAutoMovieRenderResult.ICapture | null>> {
+  request: IAutoMovieSequenceRenderAndSeeRequest.IClip,
+): Promise<IAutoMovieResult<IAutoMovieSequenceRenderAndSeeResult, IAutoMovieVideoEncodingError, IAutoMovieSequenceRenderResult.ICapture | null>> {
   const rendered = await renderVideoSpec(
     request.spec,
     request.durationSeconds,
@@ -29,7 +29,10 @@ export async function renderVideoSpecAndSee(
     ...rendered,
     value: {
       spec: { ...request.spec },
-      durationSeconds: request.durationSeconds,
+      sequence: {
+        id: request.spec.target,
+        fps: request.spec.frameFormat.fps,
+      },
       ...rendered.value,
     },
   };

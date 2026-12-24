@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { readLoftChainSection } from "./readLoftChainSection";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 function chain(basis: "spline" | undefined, order: number): IAutoMovieLoftChain {
   return {

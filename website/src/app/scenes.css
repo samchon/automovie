@@ -88,18 +88,6 @@
   position: relative;
 }
 
-/* A take the packages refuse today shows their refusal over the empty view. */
-.am-scene-view-refusal {
-  inset: var(--am-space-2);
-  overflow: auto;
-  color: var(--am-viewport-fg);
-}
-
-.am-scene-refused {
-  max-width: 60rem;
-  color: var(--am-fg-muted);
-}
-
 /* A scene's page */
 .am-scene-layout {
   display: grid;

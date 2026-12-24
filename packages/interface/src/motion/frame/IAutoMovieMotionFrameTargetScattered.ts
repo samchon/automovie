@@ -9,6 +9,9 @@ import type { IAutoMovieMotionFrameTargetScatteredAimed } from "./IAutoMovieMoti
  * The offset lies in the target's tangent plane, and the frame keeps the
  * target's turn. It is drawn once for each occurrence and key and never leaves
  * its bound.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetScattered {
   /** The variant. */

@@ -45,6 +45,29 @@ describe("applyLightShadow", (): void => {
     assert.equal(built.shadow.camera.far, 40);
   });
 
+  test("writes to the fitted shadow that the first casting without bounds brings", (): void => {
+    const built: THREE.DirectionalLight = new THREE.DirectionalLight();
+    applyLightShadow(built, light({ castShadow: true, shadow }));
+    assert.deepEqual([built.shadow.mapSize.x, built.shadow.bias], [512, -0.001]);
+  });
+
+  test("hands the size of the source to a plain map only, a blur in texels to any other", (): void => {
+    const built: THREE.SpotLight = new THREE.SpotLight();
+    applyLightShadow(built, light({ castShadow: true, shadow: { ...shadow, sourceSize: 0.3 } }));
+    assert.equal(built.shadow.radius, 1);
+    const map: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4);
+    map.depthTexture = new THREE.DepthTexture(4, 4);
+    built.shadow.map = map;
+    assert.equal(built.shadow.radius, -0.3);
+    map.depthTexture.compareFunction = THREE.LessEqualCompare;
+    assert.equal(built.shadow.radius, 1);
+    const sun: THREE.DirectionalLight = new THREE.DirectionalLight();
+    applyLightShadow(sun, light({ castShadow: true, shadow: { ...shadow, sourceSize: 90 } }));
+    sun.shadow.map = new THREE.WebGLRenderTarget(4, 4);
+    sun.shadow.map.depthTexture = new THREE.DepthTexture(4, 4);
+    assert.ok(Math.abs(sun.shadow.radius + 2) < 1e-12);
+  });
+
   test("casts no shadow unless the light asks, and keeps the stock shadow without an authored one", (): void => {
     const built: THREE.DirectionalLight = new THREE.DirectionalLight();
     const stock: number = built.shadow.mapSize.x;

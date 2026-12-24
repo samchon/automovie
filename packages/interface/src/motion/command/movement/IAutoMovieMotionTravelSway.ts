@@ -2,7 +2,13 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";
 import type { IAutoMovieMotionBranch } from "./IAutoMovieMotionBranch";
 
-/** Branches bending in the shot's wind. */
+/**
+ * Branches bending in the shot's wind.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionTravelSway {
   /** The wind sway. */
   readonly type: "sway";

@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoM
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
+import { GARDEN_TOOLS_COLORS } from "./GARDEN_TOOLS_COLORS";
+import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 import { declareRootedShoot } from "./declareRootedShoot";
@@ -16,16 +18,20 @@ export function createSeedlingPlug(
   AutoMovieArchetypeGardenTool.Affordance,
   AutoMovieArchetypeGardenTool.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, form: given, colors, ...fixed } = params;
   const rootTop = { dimension: "rootTopDiameter" } as const;
   const rootBottom = { dimension: "rootBottomDiameter" } as const;
   const rootHeight = { dimension: "rootHeight" } as const;
-  const shoot = declareRootedShoot({
-    floor: 0,
-    top: rootHeight,
-    bottomRadius: scaled(0.5, rootBottom),
-    topRadius: scaled(0.5, rootTop),
-  });
+  const shoot = declareRootedShoot(
+    {
+      floor: 0,
+      top: rootHeight,
+      bottomRadius: scaled(0.5, rootBottom),
+      topRadius: scaled(0.5, rootTop),
+    },
+    { ...GARDEN_TOOLS_FORMS.seedlingPlug, ...given },
+    { ...GARDEN_TOOLS_COLORS.seedlingPlug, ...colors },
+  );
   return {
     type: "model",
     location,
@@ -48,7 +54,12 @@ export function createSeedlingPlug(
         },
       ],
     },
+    relations:
+      shoot.leaves.length === 0
+        ? []
+        : [{ type: "apart", things: shoot.leaves, from: ["rootball"] }],
     parts: shoot.parts,
+    repeats: shoot.repeats,
     connections: shoot.connections,
     sites: [
       shoot.stem,

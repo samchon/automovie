@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
 import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 export function solidMeshLoopNearest(
   loop: IAutoMovieSolidMesh.ILoop,

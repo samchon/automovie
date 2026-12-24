@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanDance } from "../expression/IAutoMovieMotionH
  * Conducting_ (3rd ed., Schirmer, 1995): 2/4 down and up, 3/4 down, out and up,
  * 4/4 down, in, out and up, "in" toward the body's midline and "out" away from
  * it for the baton hand.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanConduct {
   /** The meter whose figure the baton beats. */

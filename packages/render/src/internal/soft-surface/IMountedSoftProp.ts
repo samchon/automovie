@@ -1,3 +1,4 @@
+import type { IAutoMovieMaterial } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
@@ -11,6 +12,9 @@ export interface IMountedSoftProp {
   /** The topology of the last visible cord frame, if any was drawn. */
   topology: ISoftPropCordTopology | undefined;
 
-  /** Original surface appearance while a garment finish overrides it. */
-  plain: Pick<THREE.MeshStandardMaterial, "color" | "metalness" | "roughness"> | undefined;
+  /** The projection's own material, drawn while no frame declares one. */
+  readonly plain: THREE.Material | THREE.Material[];
+
+  /** The last declared material and what was built from it. */
+  dressed: { readonly declared: IAutoMovieMaterial; readonly drawn: THREE.Material } | undefined;
 }

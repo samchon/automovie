@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieSweep,
-  IAutoMovieSweepFrame,
-  IAutoMovieSweepOrientation,
-  IAutoMovieSweepSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSweep, IAutoMovieOrientedPlane, IAutoMovieSweepSurface } from "@automovie/interface";
 
 import { preserveSweepVolume } from "./preserveSweepVolume";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
 
 /** A frame along z at height `z`, its plane level. */
-function level(z: number): IAutoMovieSweepFrame {
+function level(z: number): IAutoMovieOrientedPlane {
   return {
     origin: { x: 0, y: 0, z },
     x: { x: 1, y: 0, z: 0 },
@@ -20,7 +16,7 @@ function level(z: number): IAutoMovieSweepFrame {
 }
 
 function writeFrame(
-  frame: IAutoMovieSweepFrame,
+  frame: IAutoMovieOrientedPlane,
   out: Float64Array,
   at: number,
 ): void {
@@ -46,7 +42,7 @@ function tube(): IAutoMovieSweepSurface {
     } as IAutoMovieSweep,
     profile: (): number => 1,
     scale: (): number => 1,
-    frame: (u: number): IAutoMovieSweepFrame => level(2 * u),
+    frame: (u: number): IAutoMovieOrientedPlane => level(2 * u),
   };
   return surface as IAutoMovieSweepSurface;
 }

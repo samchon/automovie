@@ -4,6 +4,9 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMoti
  * The prop passed from the giving hand (`IRegrip.side`) to the performer's
  * other hand (a fork passed to the right hand at the American switch); for a
  * pass to another performer, use `give` and `receive`.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanCustodyRegripPass {
   /** The variant. */

@@ -1,43 +1,36 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
-  IAutoMovieQuaternion,
   IAutoMovieTrack,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { turnRotationValues } from "./turnRotationValues";
+import { foldHelperTrack } from "./foldHelperTrack";
 
 /**
- * Detach each channel and its keyframe arrays from the inspection.
+ * Detaches a clip from the inspection.
  *
- * A rotation track of a node listed in `helpers` gains that rotation on its
- * left. The node's rest folds the same static helpers, so keys and rest stay in
- * one parent space.
+ * The tracks of a node listed in `helpers` take those static helpers in, as the
+ * node's rest does, so keys and rest stay in one parent space.
  */
 export function cloneClip(
   clip: IAutoMovieClip,
-  helpers: ReadonlyMap<string, IAutoMovieQuaternion>,
+  helpers: ReadonlyMap<string, readonly IAutoMovieTransform[]>,
 ): IAutoMovieClip {
   return {
-    ...clip,
-    tracks: clip.tracks.map((track: IAutoMovieTrack): IAutoMovieTrack => {
-      const helper: IAutoMovieQuaternion | undefined =
-        track.channel.kind === "node" && track.channel.path === "rotation"
-          ? helpers.get(track.channel.node)
-          : undefined;
-      return {
-        ...track,
-        channel: { ...track.channel },
-        times: [...track.times],
-        values:
-          helper === undefined
-            ? [...track.values]
-            : turnRotationValues(
-                track.values,
-                helper,
-                AutoMovieGeometryQuaternion.identity(),
+    ...structuredClone(clip),
+    tracks: clip.tracks.map(
+      (track: IAutoMovieTrack): IAutoMovieTrack => ({
+        ...structuredClone(track),
+        ...(track.channel.kind === "node"
+          ? {
+              values: foldHelperTrack(
+                track,
+                track.channel.path,
+                helpers.get(track.channel.node) ?? [],
               ),
-      };
-    }),
+            }
+          : {}),
+      }),
+    ),
   };
 }

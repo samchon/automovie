@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieDressing,
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentStretchFit,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
+import { AutoMoviePhysicsGarment } from "@automovie/physics";
+import { test } from "vitest";
+
+import { bindDressingFit } from "./bindDressingFit";
+import { placeDressingLayers } from "./placeDressingLayers";
+
+/** A square of skin 1 m wide that faces +Z. */
+const skin: IAutoMovieModelProducts["wearer"] = {
+  positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], indices: [0, 1, 2, 0, 2, 3], joints: {},
+};
+const cut: IAutoMovieGarmentCut = {
+  name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
+  density: 1, holds: [], sites: [], folds: [], overlays: [],
+  placements: { panel: { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 } } },
+  topology: {
+    flat: [{ x: 0.3, y: 0.1 }, { x: 0.8, y: 0.1 }, { x: 0.8, y: 0.6 }],
+    panels: ["panel", "panel", "panel"], particles: [0, 1, 2], indices: [0, 1, 2],
+    masses: [1 / 24, 1 / 24, 1 / 24], seams: [], rims: [],
+  },
+};
+const layers = ["shirt", "jacket", "coat"].map(
+  (id, i): IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> => ({
+    id, garment: { type: "reference", target: "garment", id: "cut" }, color: "#ff0000",
+    fabric: { id: "synthetic", density: 1, thickness: 0.002, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 },
+    at: { x: 0, y: 0, z: 0.01 * (i + 1) }, clearance: 0.001, stretch: 0.01,
+  }));
+
+test("a body and three layers move together, and every pair keeps its gap", (): void => {
+  const placed = placeDressingLayers(skin, layers, [cut, cut, cut], {});
+  assert.ok(placed.success);
+  const fit = bindDressingFit(skin, layers, placed.value, undefined, undefined, undefined, AutoMoviePhysicsGarment);
+  assert.ok(fit.success);
+  const buffers = layers.map(() => new Float32Array(9));
+  for (let frame: number = 0; frame <= 8; ++frame) {
+    const [s, c] = [Math.sin(frame / 5), Math.cos(frame / 5)];
+    const posed: number[] = [];
+    for (let i: number = 0; i < 12; i += 3) {
+      const [x, y] = [skin.positions[i]!, skin.positions[i + 1]!];
+      posed.push(c * x + frame, y, -s * x);
+    }
+    const report: IAutoMovieGarmentStretchFit.IReport = fit.value.update(posed, buffers, true);
+    assert.ok(report.success, JSON.stringify(report.findings));
+    assert.deepEqual(report.contacts!.map(({ inner, outer }) => [inner, outer]), [
+      [null, "shirt"], [null, "jacket"], ["shirt", "jacket"],
+      [null, "coat"], ["shirt", "coat"], ["jacket", "coat"],
+    ]);
+    // A cloth 2 mm thick takes 1 mm off for itself and 1 mm for a cloth beneath it.
+    for (const [i, gap] of [0.009, 0.019, 0.008, 0.029, 0.018, 0.008].entries())
+      assert.ok(Math.abs(report.contacts![i]!.gap - gap) < 1e-6, `${frame} ${i}: ${report.contacts![i]!.gap}`);
+    // The same pose again returns the same report, and one that is only drawn measures none.
+    assert.deepEqual(fit.value.update(posed, buffers, true), report);
+    posed[0]! -= 1e-3;
+    assert.equal("contacts" in fit.value.update(posed, buffers), false);
+    assert.equal(fit.value.update(posed, buffers, true).contacts!.length, 6);
+  }
+});
+
+test("a layer that crosses the one beneath it is reported below zero", (): void => {
+  // The jacket is the smaller patch, so all of it lies over the shirt.
+  const small: IAutoMovieGarmentCut = { ...cut, topology: {
+    ...cut.topology!, flat: [{ x: 0.6, y: 0.2 }, { x: 0.7, y: 0.2 }, { x: 0.7, y: 0.3 }],
+  } };
+  const placed = placeDressingLayers(skin, layers.slice(0, 2), [cut, small], {});
+  assert.ok(placed.success);
+  const [shirt, jacket] = placed.value;
+  // Its last corner hangs 5 mm under the shirt.
+  jacket!.surface.mesh.positions[8] = 0.005;
+  const fit = bindDressingFit(skin, layers.slice(0, 2), [shirt!, jacket!], undefined, undefined, undefined,
+    AutoMoviePhysicsGarment);
+  assert.ok(fit.success);
+  const report = fit.value.update(skin.positions, [new Float32Array(9), new Float32Array(9)], true);
+  assert.equal(report.success, false);
+  const contact = report.contacts!.find(({ inner }) => inner === "shirt")!;
+  assert.ok(Math.abs(contact.gap + 0.007) < 1e-6, `${contact.gap}`);
+  assert.ok(Math.abs(contact.at.z - 0.005) < 1e-6);
+  assert.equal(fit.value.update(skin.positions, [new Float32Array(9), new Float32Array(9)], true).contacts!.length, 3);
+});
+
+test("without a solver nothing is measured", (): void => {
+  const placed = placeDressingLayers(skin, layers.slice(0, 1), [cut], {});
+  assert.ok(placed.success);
+  const fit = bindDressingFit(skin, layers.slice(0, 1), placed.value, undefined);
+  assert.ok(fit.success);
+  assert.equal("contacts" in fit.value.update(skin.positions, [new Float32Array(9)], true), false);
+});

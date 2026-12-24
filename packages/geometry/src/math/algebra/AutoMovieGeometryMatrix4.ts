@@ -100,17 +100,16 @@ export namespace AutoMovieGeometryMatrix4 {
   }
 
   /**
-   * Read translation, rotation and nonnegative scale from a column-major affine
-   * matrix.
+   * Read translation, unit rotation and scale from a column-major affine matrix.
    *
-   * Scale is the length of each basis column. For an ordinary unsheared
-   * nonmirrored basis, composing these fields recovers the transform to
-   * rounding. A collapsed basis is completed from its surviving directions,
-   * with identity rotation when all axes collapse.
+   * Scale is the length of each basis column, and that of X is negative where
+   * the matrix mirrors. For an unsheared basis, composing these fields recovers
+   * the transform to rounding. A collapsed basis is completed from its surviving
+   * directions, with identity rotation when all axes collapse.
    *
-   * Sheared or mirrored inputs give an approximate rotation. Subnormal columns
-   * can amplify their stored directional error and skew the recovered
-   * rotation.
+   * A sheared basis has no such parts. Its rotation keeps the X axis and the
+   * plane of X and Y. Subnormal columns can amplify their stored directional
+   * error.
    */
   export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
     return decomposeMatrix4(m);

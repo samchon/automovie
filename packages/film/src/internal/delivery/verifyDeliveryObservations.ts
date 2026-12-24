@@ -7,6 +7,7 @@ import type {
 
 import { deliveryTrackError } from "./deliveryTrackError";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { trackResidual } from "./trackResidual";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
 
@@ -27,6 +28,7 @@ export function verifyDeliveryObservations(
   adaptive: number,
 ): IAutoMovieExportError | null {
   const { width, observations, channel } = track;
+  const turns: boolean = DELIVERY_PROPERTIES[channel.path].measure === "turn";
   if (!observations && adaptive < 0) return null;
   const outcome: IAutoMovieExportOutcome = outcomes[index]!;
   const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
@@ -106,6 +108,8 @@ export function verifyDeliveryObservations(
         actual[k] = value;
         declared[k] = value;
       }
+      // Dividing a short polynomial by its length magnifies its rounding.
+      if (turns) scale /= Math.hypot(...actual);
     } else {
       interpolate(actual, data, width * left, data, width * right, left, u);
       if (adaptive < 0) {
@@ -140,7 +144,7 @@ export function verifyDeliveryObservations(
     // agreement with an equivalent evaluation order. Keep every residual
     // in the budget, including the smaller ones after a larger witness.
     if (residual > 0 && !changed && adaptive < 0) {
-      changed = channel.interpolation !== "LINEAR" || channel.path === "rotation"
+      changed = channel.interpolation !== "LINEAR" || turns
         || ordered[left]! - start !== times[left] || ordered[right]! - start !== times[right];
       for (let k: number = 0; k < width && !changed; ++k) {
         const x: number = data[left * width + k]!;
@@ -159,7 +163,7 @@ export function verifyDeliveryObservations(
   function interpolate(
     target: number[], a: ArrayLike<number>, x: number, b: ArrayLike<number>, y: number, interval: number, u: number,
   ): void {
-    if (channel.path === "rotation") {
+    if (turns) {
       const arcs: Map<number, Arc> = target === actual
         ? (packedArcs ??= new Map())
         : (sourceArcs ??= new Map());

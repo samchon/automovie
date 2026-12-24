@@ -11,9 +11,8 @@ import type { IBoatModels } from "./IBoatModels";
  * https://duckworks.com/15-6-whitehall-skiff) and the Glen-L 17 ft Whitehall
  * (16 ft 11 in, beam 4 ft 6 in, depth amidships 1 ft 10 in, about 350 lb;
  * https://www.glen-l.com/17-Whitehall-traditional-rowing-craft/products/190/).
- * The Glen-L page gives no draft: no law gives a hull's draft from these
- * figures, so its draft is the other two rowboats' 5 to 7 in, borrowed
- * (`AutoMovieArchetypeBoat.BANDS`), provisional.
+ * The Glen-L page gives no draft, and no law gives a hull's draft from these
+ * figures, so the author states it.
  *
  * Each rowboat's blades are those of Fyne Boat Kits' standard oar nearest the
  * length Shaw and Tenney's rule gives its beam, the 8 ft oar for the Thames

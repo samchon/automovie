@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanRepeatAim } from "./IAutoMovieMotionHumanRepeatAim";
 
-/** An axis pointing at a central target before and after each lateral sweep. */
+/**
+ * An axis pointing at a central target before and after each lateral sweep.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export interface IAutoMovieMotionHumanRepeatAimCentered extends Pick<
   IAutoMovieMotionHumanRepeatAim,
   "type" | "effector" | "axis"

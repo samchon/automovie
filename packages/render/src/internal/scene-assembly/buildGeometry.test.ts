@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
+import { readSkinRest } from "./readSkinRest";
 import { buildGeometry } from "./buildGeometry";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
@@ -33,6 +34,16 @@ describe("buildGeometry", (): void => {
     assert.ok(attribute !== undefined);
     return Array.from(attribute.array as ArrayLike<number>);
   }
+
+  test("gives each coordinate set the attribute a map's channel reads", (): void => {
+    const geometry: THREE.BufferGeometry = build({
+      type: "mesh",
+      mesh: { ...triangle, uvs: [0, 0, 1, 0, 0, 1], moreUvs: [[0, 0, 0.5, 0, 0, 0.5], [1, 1, 0, 1, 1, 0]] },
+    });
+    assert.deepEqual(array(geometry.getAttribute("uv")), [0, 0, 1, 0, 0, 1]);
+    assert.deepEqual(array(geometry.getAttribute("uv1")), [0, 0, 0.5, 0, 0, 0.5]);
+    assert.deepEqual(array(geometry.getAttribute("uv2")), [1, 1, 0, 1, 1, 0]);
+  });
 
   test("uploads a primitive's engine tessellation", (): void => {
     const shape = { type: "sphere", radius: 1 } as const;
@@ -242,7 +253,7 @@ describe("buildGeometry", (): void => {
     wideGeo.dispose();
   });
 
-  test("wraps eight-slot skin buffers directly and honours mutated materialized arrays", (): void => {
+  test("keeps influences beyond four in a texture and honours mutated materialized arrays", (): void => {
     const boneIndices: Uint16Array = new Uint16Array([
       0, 1, 2, 3, 4, 5, 6, 7,
       1, 0, 0, 0, 2, 0, 0, 0,
@@ -283,18 +294,17 @@ describe("buildGeometry", (): void => {
     assert.equal(geometry.getAttribute("position").getX(0), 3.5);
     const skinIndex = geometry.getAttribute("skinIndex");
     const skinWeight = geometry.getAttribute("skinWeight");
-    const skinIndex1 = geometry.getAttribute("skinIndex1");
-    const skinWeight1 = geometry.getAttribute("skinWeight1");
-    assert.equal(skinIndex instanceof THREE.Uint16BufferAttribute, false);
-    assert.equal(skinWeight instanceof THREE.Float32BufferAttribute, false);
-    assert.equal(skinIndex1 instanceof THREE.Uint16BufferAttribute, false);
-    assert.equal(skinWeight1 instanceof THREE.Float32BufferAttribute, false);
     assert.ok(skinIndex.array instanceof Uint16Array);
     assert.ok(skinWeight.array instanceof Float32Array);
-    assert.deepEqual(Array.from(skinIndex.array).slice(0, 4), [0, 1, 2, 3]);
-    assert.deepEqual(Array.from(skinIndex1.array).slice(0, 4), [4, 5, 6, 7]);
-    assert.deepEqual(Array.from(skinWeight.array).slice(0, 4), [0.25, 0.25, 0.125, 0.125]);
-    assert.deepEqual(Array.from(skinWeight1.array).slice(0, 4), [0.0625, 0.0625, 0.0625, 0.0625]);
+    // The four largest lie in the attributes, equal ones in their own order.
+    assert.deepEqual([...skinIndex.array], [0, 1, 2, 3, 1, 2, 0, 0, 3, 2, 7, 0]);
+    assert.deepEqual([...skinWeight.array], [0.25, 0.25, 0.125, 0.125, 0.5, 0.5, 0, 0, 0.5, 0.25, 0.25, 0]);
+    // Only the first vertex needs more than four.
+    assert.deepEqual([...geometry.getAttribute("skinRest").array], [0, 4, 4, 0, 4, 0]);
+    assert.deepEqual(
+      [...readSkinRest(geometry)!.pairs],
+      [4, 0.0625, 5, 0.0625, 6, 0.0625, 7, 0.0625],
+    );
     geometry.dispose();
   });
 });

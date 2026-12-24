@@ -9,6 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { createRenderReport } from "../../test/render/createRenderReport";
 import { inspectProductionCheckDelivery } from "./inspectProductionCheckDelivery";
 
 describe("inspectProductionCheckDelivery", () => {
@@ -26,21 +27,27 @@ describe("inspectProductionCheckDelivery", () => {
   const filmSha256: string = sha256("film");
   // The second frame of an 8 fps clock, as accumulated by the renderer.
   const authoredSecond: number = 0.12500000000000003;
-  const published = {
+  const published = createRenderReport({
     subject: "walk",
-    status: "published",
-    video: "film.mp4",
     source: { file: ".render-DbXdf0/film.mp4", sha256: filmSha256 },
     frames: [
       { index: 0, seconds: 0, hash: filmSha256 },
       { index: 1, seconds: authoredSecond, hash: filmSha256 },
     ],
-    delivery: { expected: { frameCount: 2, frameRate: [8, 1] } },
-  };
+    delivery: {
+      source: { sha256: filmSha256 },
+      expected: { frameCount: 2, frameRate: [8, 1] },
+      streams: { video: { success: false, type: "missing" } },
+    },
+  });
   const frameDigest: string = sha256("depth");
   const channel = {
     pass: "depth",
-    convention: { pass: "depth", kind: "linear", rangeMetres: 20 },
+    convention: {
+      pass: "depth",
+      kind: "linear",
+      ranges: [{ frame: 0, nearMetres: 0, farMetres: 20 }],
+    },
     inputPattern: "frame_%05d.depth.png",
     frameCount: 2,
     sequenceSha256: sha256(`${frameDigest}\n${frameDigest}\n`),
@@ -174,7 +181,7 @@ describe("inspectProductionCheckDelivery", () => {
       await fs.writeFile(path.join(root, "film.mp4"), "film");
       assert.deepEqual(await write("{"), {
         state: "unobserved",
-        message: "Rerender walk to replace its malformed render report.",
+        message: "Rerender walk: render-report.json is not a JSON object.",
         evidence: delivery.report,
       });
       const untimed = await write({ ...published, frames: [] });
@@ -185,13 +192,16 @@ describe("inspectProductionCheckDelivery", () => {
           "Rerender walk to record the frame indices and times for its required controls.",
         ],
       );
-      for (const unbound of [
-        { ...published, video: "./film.mp4" },
-        { ...published, source: { ...published.source, sha256: "" } },
-      ])
+      for (const [field, unbound] of [
+        ["video", { ...published, video: "./film.mp4" }],
+        [
+          "source",
+          { ...published, source: { ...published.source, sha256: "" } },
+        ],
+      ] as const)
         assert.deepEqual(await write(unbound), {
           state: "unobserved",
-          message: "The report lacks a bound publication.",
+          message: `Rerender walk: render-report.json is damaged at ${field}.`,
           evidence: delivery.report,
         });
       assert.equal(
@@ -222,6 +232,7 @@ describe("inspectProductionCheckDelivery", () => {
         await write({
           ...published,
           status: "blocked",
+          output: "film.mp4",
           video: null,
           failure: { message: "audit failed" },
         }),

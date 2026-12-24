@@ -3,9 +3,9 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import { AutoMovieGeometryViewHermiteOperations } from "../../operations/AutoMovieGeometryViewHermiteOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import { viewHermiteDerivativeRange } from "./viewHermiteDerivativeRange";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const createNaturalSpline = AutoMovieGeometryCurveInterpolationOperations.createNaturalSpline;

@@ -1,4 +1,4 @@
-import type { IAutoMoviePatternFaceFrame } from "./IAutoMoviePatternFaceFrame";
+import type { IAutoMovieOrientedPlane } from "../geometry/primitive/IAutoMovieOrientedPlane";
 import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
 
 /**
@@ -23,10 +23,10 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
  * the two pieces really are: the border cut already butts them on the surface,
  * and the neighbour scan already measures across it.
  *
- * An occurrence centre `c` of the facet's zone lands at `frame.origin + U·(c.u
- * - anchor.u) + V·(c.v - anchor.v)`. `patternInstanceTransforms`
- * throws when a facet names a zone the pattern does not declare or a zone
- * another facet already names, and accepts a declared zone that laid no piece;
+ * An occurrence centre `c` of the facet's zone lands at `frame.origin +
+ * frame.x·(c.u - anchor.u) + frame.y·(c.v - anchor.v)`. A facet
+ * that names a zone the pattern does not declare, or one another facet already
+ * names, is refused. A declared zone that laid no piece is accepted;
  * zones without a facet stay on the call's main frame.
  */
 export interface IAutoMoviePatternFacet {
@@ -36,6 +36,9 @@ export interface IAutoMoviePatternFacet {
   /** Face-local metre point this panel's frame origin sits at. */
   anchor: IAutoMoviePatternPoint;
 
-  /** World placement of that point. */
-  frame: IAutoMoviePatternFaceFrame;
+  /**
+   * World placement of that point. The developed U runs along the plane's `x`
+   * and V along its `y`, so instances face its `normal`.
+   */
+  frame: IAutoMovieOrientedPlane;
 }

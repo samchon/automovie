@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const JET = { p: [1, 0, 0], u: [0, 1, 0], v: [0, 0, 1], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] } as unknown as IAutoMovieSolidSurface.IJet;
 const REASON = "budget" as AutoMovieGeometrySolidTraceSolve.Reason;

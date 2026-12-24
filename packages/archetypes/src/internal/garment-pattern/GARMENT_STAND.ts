@@ -1,6 +1,9 @@
 /**
  * How far flat pieces stand from the body before they are sewn, metres, as
  * GarmentCode's `assets/garment_programs` place them.
+ *
+ * @todo Waits for the engine to lay the pieces about the wearer it dresses. Then a piece
+ *   states only the part of the body it goes round.
  */
 export const GARMENT_STAND = {
   /** Torso pieces before and behind the chest (`bodice.py`, `BodiceHalf`). */
@@ -11,6 +14,18 @@ export const GARMENT_STAND = {
 
   /** Sleeve halves before and behind the arm (`sleeves.py`, `Sleeve`). */
   sleeve: { front: 0.15, back: -0.15 },
+
+  /** A band round the neck before and behind it (`collars.py`, `Turtle`). */
+  collar: { front: 0.1, back: -0.1 },
+
+  /**
+   * A lapel before the front it is sewn to (`collars.py`, `SimpleLapel`), and
+   * whatever else lies on a front.
+   */
+  lapel: 0.35,
+
+  /** A hood above the shoulders (`collars.py`, `Hood2Panels`). */
+  hood: 0.1,
 
   /** A cuff beyond its sleeve (`sleeves.py`, `place_by_interface`). */
   cuff: 0.02,

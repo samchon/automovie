@@ -10,20 +10,20 @@ export interface IDeclareQuadrupedBodyProps {
   /** Height at the withers, metres. */
   withers: number;
 
-  /** Circumference at the heart girth, metres. */
-  girth: number;
+  /** The barrel's half width and half depth, metres, which its girth decides. */
+  section: Readonly<Record<"across" | "along", IAutoMovieModelDeclaration.IBind<number, string>>>;
 
-  /** Resolved radii in metres for species defined by a girth and an aspect. */
-  section?: Readonly<Record<"across" | "along", IAutoMovieModelDeclaration.IBind<number, string>>>;
-
-  /** Radius at the muzzle, in metres, when selected by a cohort. */
-  muzzleRadius?: IAutoMovieModelDeclaration.IBind<number, string>;
+  /** Radius at the muzzle, in metres. */
+  muzzleRadius: IAutoMovieModelDeclaration.IBind<number, string>;
 
   /** What it stands on: hooves, or its digits' pads. */
   foot: "hoof" | "paw";
 
-  /** Measured limb joint angles; a dog's when absent. */
-  angles?: Readonly<IQuadrupedJointAngles>;
+  /** Measured limb joint angles. */
+  angles: Readonly<IQuadrupedJointAngles>;
+
+  /** The author's own joint ranges, over the species'. */
+  ranges?: AutoMovieArchetypeQuadrupedBody.IRanges;
 
   /**
    * The caller's own parts that move with a bone, such as horns with the head

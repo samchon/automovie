@@ -10,6 +10,9 @@ import type { IAutoMovieSpeedProfile } from "../profile/IAutoMovieSpeedProfile";
  * speed is evaluated in closed form from the distance travelled. For a legged
  * gait `footfalls` is its Hildebrand footfall table at that second: each
  * effector's touchdown share and duty factor.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieMotionCycle {
   /** The cycle's name, unique within its plan (`stride`, `crank`, `stroke`). */

@@ -3,7 +3,7 @@ import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
-import { PLACED_MOTION_LIMITS } from "./PLACED_MOTION_LIMITS";
+import { SETTLED_MOTION_LIMITS } from "./SETTLED_MOTION_LIMITS";
 
 /**
  * Prepares collision observation between consecutive output instants.
@@ -18,7 +18,7 @@ export function prepareFilmCollisionMotion(
     >;
     readonly sample: Pick<
       IInspectFilmProductionProps["sample"],
-      "time" | "mode" | "place"
+      "time" | "place"
     >;
   },
   layersAt: (
@@ -58,6 +58,6 @@ export function prepareFilmCollisionMotion(
     place: sample.place,
     layers: layersAt,
     geometry,
-    limits: PLACED_MOTION_LIMITS[sample.mode],
+    limits: SETTLED_MOTION_LIMITS,
   };
 }

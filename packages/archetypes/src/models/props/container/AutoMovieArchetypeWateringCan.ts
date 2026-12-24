@@ -16,8 +16,9 @@ export namespace AutoMovieArchetypeWateringCan {
    * `+Z` and its rear handle toward `-Z`.
    *
    * The open body carries a flat cover with a round fill opening. The spout
-   * leaves the body inclined by the ratio of `spoutRise` to `spoutReach` and
-   * ends in a rose.
+   * leaves the body at `spoutRootHeight`, meets its round wall all about the
+   * outlet, and runs straight to its end `spoutRise` higher and `spoutReach`
+   * farther out, where it carries a rose.
    *
    * @param params Source location, optional scene ID and the authored
    *   dimensions.
@@ -57,9 +58,8 @@ export namespace AutoMovieArchetypeWateringCan {
    * - `wallThickness`: the wall, floor, cover and spout wall.
    * - `fillDiameter`: the fill opening.
    * - `spoutRootHeight`: the height where the spout leaves the body.
-   * - `spoutRise`, `spoutReach`: the upward and forward parts of the spout's
-   *   direction.
-   * - `spoutLength`: along the spout from the body to its end.
+   * - `spoutRise`, `spoutReach`: the middle of the spout's end above that
+   *   height and out from the body.
    * - `spoutRootDiameter`, `spoutTipDiameter`: the spout's two ends.
    * - `roseDiameter`, `roseLength`: the rose on the spout's end.
    * - `handleDiameter`: each handle bar.
@@ -67,9 +67,11 @@ export namespace AutoMovieArchetypeWateringCan {
    * - `rearHandleTop`, `rearHandleBottom`: the rear handle's two heights.
    * - `topHandleRise`: the top bar above the body's height.
    * - `topHandleSpan`: the distance between the top handle's two feet.
+   * - `gripLength`: the straight bar the holder's hand needs on either handle.
+   * - `gripClearance`: the room the holder's fingers need behind either bar.
    * - `mass`: the empty can.
    */
-  export type Dimension =
+  export type AuthoredDimension =
     | "bodyDiameter"
     | "bodyHeight"
     | "wallThickness"
@@ -77,7 +79,6 @@ export namespace AutoMovieArchetypeWateringCan {
     | "spoutRootHeight"
     | "spoutRise"
     | "spoutReach"
-    | "spoutLength"
     | "spoutRootDiameter"
     | "spoutTipDiameter"
     | "roseDiameter"
@@ -88,7 +89,21 @@ export namespace AutoMovieArchetypeWateringCan {
     | "rearHandleBottom"
     | "topHandleRise"
     | "topHandleSpan"
+    | "gripLength"
+    | "gripClearance"
     | "mass";
+
+  /**
+   * Every measurement: the authored ones, and what the compiler reads of the
+   * outlet behind the spout, the body's radius, `bodyRadius`, the outlet's edge
+   * in degrees from the can's side, `outletSide`, and half its width,
+   * `outletHalf`.
+   */
+  export type Dimension =
+    | AuthoredDimension
+    | "bodyRadius"
+    | "outletSide"
+    | "outletHalf";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -101,11 +116,11 @@ export namespace AutoMovieArchetypeWateringCan {
    * One authored can for display and for callers without a measured specimen.
    * Pass it, or your own, to {@link create}.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
+  export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     WATERING_CAN_REFERENCE;
 
   /** Source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

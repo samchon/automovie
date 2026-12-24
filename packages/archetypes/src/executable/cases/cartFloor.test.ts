@@ -80,19 +80,19 @@ describe("a cart's wheels rest on the floor", (): void => {
       });
       assert.deepEqual(off, []);
 
-      // Each road wheel sits on its own end of its axle, the left one toward
-      // +X.
+      // Each road wheel's hub ends with its axle, the left one toward +X.
       const apart: string[] = wheels.flatMap((id): string[] => {
         const found: RegExpExecArray | null = /^(.*)wheel-(left|right)$/.exec(
           id,
         );
         if (found === null) return [];
-        const axle: string = `${found[1]}axle`;
-        const end = extent(axle, "x")[found[2] === "left" ? "max" : "min"];
-        const gap = middle(id, "x") - end;
+        const [, prefix, side] = found;
+        const end = side === "left" ? "max" : "min";
+        const gap =
+          extent(`${prefix}hub-${side}`, "x")[end] - extent(`${prefix}axle`, "x")[end];
         return Math.abs(gap) <= 0.001
           ? []
-          : [`${id} stands ${gap.toFixed(4)} m off the end of ${axle}`];
+          : [`${id}'s hub ends ${gap.toFixed(4)} m off the end of ${prefix}axle`];
       });
       assert.deepEqual(apart, []);
       if (params.kind === "trolley" || params.kind === "wheelbarrow") return;
@@ -113,8 +113,8 @@ describe("a cart's wheels rest on the floor", (): void => {
       );
       assert.deepEqual(astray, []);
 
-      // Each wheel shows its spokes at equal turns about the axle, 35 mm
-      // outboard of the axle's end, and its hub turns them with it.
+      // Each wheel has its spokes at equal turns about the axle, in the middle of
+      // its rim, and its hub turns them with it.
       for (const id of wheels) {
         const [, prefix, side] = /^(.*)wheel-(left|right)$/.exec(id)!;
         const centre = {
@@ -131,12 +131,10 @@ describe("a cart's wheels rest on the floor", (): void => {
           assert.equal(spokes.length, 6, `${id} spokes`);
         else assert.ok(spokes.length >= 12, `${id} has ${spokes.length} spokes`);
         for (const spoke of spokes) {
-          const at = placeOf(cart, spoke);
-          const outboard: number =
-            (at.x - centre.x) * (side === "left" ? 1 : -1);
+          const off: number = placeOf(cart, spoke).x - centre.x;
           assert.ok(
-            Math.abs(outboard - 0.035) <= 0.001,
-            `${spoke} stands ${outboard.toFixed(4)} m outboard`,
+            Math.abs(off) <= 0.001,
+            `${spoke} stands ${off.toFixed(4)} m off the rim's middle`,
           );
         }
         const turns = (state: Record<string, number[]>): number[] =>

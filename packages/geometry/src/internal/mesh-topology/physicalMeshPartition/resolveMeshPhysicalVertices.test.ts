@@ -5,14 +5,14 @@ import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
 describe("resolveMeshPhysicalVertices", () => {
   test("delegates to position welding without physical correspondence", () => {
     assert.deepEqual(resolveMeshPhysicalVertices({ positions: [0, 0, 0, 1, 0, 0, 0, 0, 0] }), {
-      labels: ["0,0,0", "1000000000,0,0"],
+      labels: ["0,0,0", "1,0,0"],
       vertices: [0, 1, 0],
     });
   });
 
-  test("interns source pairs by first render occurrence and keeps them apart from legacy cells", () => {
+  test("interns source pairs by first render occurrence and keeps them apart from points known by position", () => {
     const resolved = resolveMeshPhysicalVertices({
-      // Vertices 0 and 2 share one cell; vertex 3 shares that cell without a source.
+      // Vertices 0 and 2 share one point; vertex 3 shares that point without a source.
       positions: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
       physicalVertices: {
         sources: [
@@ -24,7 +24,7 @@ describe("resolveMeshPhysicalVertices", () => {
       },
     });
     assert.deepEqual(resolved, {
-      labels: ['source:["cloth",9]', 'source:["cloth",2]', "legacy:0,0,0"],
+      labels: ['source:["cloth",9]', 'source:["cloth",2]', "position:0,0,0"],
       vertices: [0, 1, 0, 2],
     });
   });
@@ -32,7 +32,7 @@ describe("resolveMeshPhysicalVertices", () => {
   test("welds signed zeros without sources and keeps each source domain apart", () => {
     const positions: number[] = [0, 0, 0, -0, 0, 0, 0, 0, 0, 1, 0, 0];
     assert.deepEqual(resolveMeshPhysicalVertices({ positions }), {
-      labels: ["0,0,0", "1000000000,0,0"],
+      labels: ["0,0,0", "1,0,0"],
       vertices: [0, 0, 0, 1],
     });
     const max: number = Number.MAX_SAFE_INTEGER;
@@ -60,11 +60,13 @@ describe("resolveMeshPhysicalVertices", () => {
     assert.deepEqual(resolved.vertices, [0, 1]);
   });
 
-  test("lets aliases share one weld cell and refuses them one cell apart", () => {
+  test("lets aliases part by their rounding and refuses them farther apart", () => {
     const sources = [{ domain: "fixture", id: 0 }];
-    const cell = (x: number) => resolveMeshPhysicalVertices({ positions: [0, 0, 0, x, 0, 0], physicalVertices: { sources, vertices: [0, 0] } });
-    assert.deepEqual(cell(0.49e-9).vertices, [0, 0]);
-    assert.throws(() => cell(0.51e-9), /physicalVertices/);
+    for (const size of [2 ** -40, 1, 2 ** 40]) {
+      const alias = (off: number) => resolveMeshPhysicalVertices({ positions: [size, 0, 0, size * (1 + off), 0, 0], physicalVertices: { sources, vertices: [0, 0] } });
+      assert.deepEqual(alias(5e-13).vertices, [0, 0]);
+      assert.throws(() => alias(5e-12), /physicalVertices/);
+    }
   });
 
   test("refuses an unsafe id and a reference past the source table", () => {
@@ -82,7 +84,7 @@ describe("resolveMeshPhysicalVertices", () => {
     const sources = [{ domain: "cloth", id: 1 }];
     assert.throws(
       () => resolveMeshPhysicalVertices({ positions, physicalVertices: { sources, vertices: [0, 0] } }),
-      /aliases disagree on the coordinate grid/,
+      /aliases stand at different points/,
     );
     assert.throws(
       () => resolveMeshPhysicalVertices({ positions, physicalVertices: { sources, vertices: [0, 1] } }),

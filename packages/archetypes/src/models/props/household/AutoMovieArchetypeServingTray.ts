@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeServingTray {
    * A low serving tray with a real floor and side grips at its short ends, a
    * flat-hand hold under its centre and a glass socket on its floor.
    *
-   * @param params Source location, scene id, model choice and authored mass
-   *   and wall thickness.
+   * @param params Source location, scene id, model choice or the author's own
+   *   outside, material, and authored mass and wall thickness.
    * @param seed Draws an omitted model choice.
    * @returns The serving tray model declaration.
    */
@@ -30,8 +30,10 @@ export namespace AutoMovieArchetypeServingTray {
    * - `smorling`: SMÖRLING, 0.36 by 0.2 m and 3 cm tall.
    * - `grilltider`: GRILLTIDER, 0.4 by 0.3 m and 2 cm tall.
    * - `smula`: SMULA, 0.52 by 0.35 m and 3 cm tall.
+   *
+   * With `specimen` the author states width, depth and height.
    */
-  export type Model = "smorling" | "grilltider" | "smula";
+  export type Model = "specimen" | "smorling" | "grilltider" | "smula";
 
   /** Outer width, depth, height and wall thickness in metres, mass in kg. */
   export type Dimension = "depth" | "height" | "wall" | "mass" | "width";
@@ -46,9 +48,12 @@ export namespace AutoMovieArchetypeServingTray {
     | "palm"
     | "rest";
 
-  /** Source location, optional model ID and authored mass and wall thickness. */
+  /**
+   * Source location, optional model ID and material, authored mass and wall
+   * thickness, and a specimen's outside.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeTray.IKindParams<"tray">,
-    "location" | "id" | "model" | "mass" | "wall"
+    "location" | "id" | "model" | "material" | Dimension
   >;
 }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieQuaternion } from "@automovie/interface";
 
+import { TURNED_FRAMES } from "../test/engine/TURNED_FRAMES";
 import { prepareShortestArcTurn } from "./prepareShortestArcTurn";
 
 const near = (q: IAutoMovieQuaternion, expected: IAutoMovieQuaternion): void => {
@@ -28,23 +29,16 @@ describe("prepareShortestArcTurn", () => {
     });
   });
 
-  test("half-turns an opposite +X about +X x +Y", () => {
-    // |from.x| >= 0.9 selects the +Y helper, so the axis is +Z.
-    near(prepareShortestArcTurn({ x: 1, y: 0, z: 0 })({ x: -1, y: 0, z: 0 }), {
-      x: 0,
-      y: 0,
-      z: 1,
-      w: 0,
-    });
-  });
-
-  test("half-turns an opposite +Y about +Y x +X", () => {
-    // |from.x| < 0.9 selects the +X helper, so the axis is -Z.
-    near(prepareShortestArcTurn({ x: 0, y: 1, z: 0 })({ x: 0, y: -1, z: 0 }), {
-      x: 0,
-      y: 0,
-      z: -1,
-      w: 0,
-    });
+  test("half-turns every direction onto its opposite about an axis at a right angle", () => {
+    // Every axis at a right angle to `from` turns it over, so none is asked for by name.
+    for (const { turn } of TURNED_FRAMES)
+      for (const from of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.6, 0.8, 0], [0, 0.6, -0.8]] satisfies AutoMovieVector3Tuple[]) {
+        const [x, y, z] = turn(from);
+        const q: IAutoMovieQuaternion = prepareShortestArcTurn({ x, y, z })({ x: -x, y: -y, z: -z });
+        const label: string = `${[x, y, z]} by ${JSON.stringify(q)}`;
+        assert.ok(Math.abs(q.w) <= 1e-15, label);
+        assert.ok(Math.abs(Math.hypot(q.x, q.y, q.z) - 1) <= 1e-15, label);
+        assert.ok(Math.abs(q.x * x + q.y * y + q.z * z) <= 1e-15, label);
+      }
   });
 });

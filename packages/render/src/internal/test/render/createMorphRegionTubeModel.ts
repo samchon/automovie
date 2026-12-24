@@ -21,14 +21,19 @@ export function createMorphRegionTubeModel(): IAutoMovieModel {
   const ring = (r: number): number[] =>
     Array.from({ length: 16 }, (_: unknown, s: number): number => 16 * r + s);
   const driver = (degrees: number): IAutoMovieMeshMorphTarget["driver"] => ({
-    bone: "spine",
-    axis: "flexion",
-    curve: {
-      points: [
-        { source: 0, output: 0 },
-        { source: degrees, output: 1 },
-      ],
-    },
+    factors: [
+      {
+        type: "joint",
+        bone: "spine",
+        axis: "flexion",
+        curve: {
+          points: [
+            { source: 0, output: 0 },
+            { source: degrees, output: 1 },
+          ],
+        },
+      },
+    ],
   });
   const upper: number[] = Array<number>(mesh.positions.length).fill(0);
   for (const v of ring(13)) {

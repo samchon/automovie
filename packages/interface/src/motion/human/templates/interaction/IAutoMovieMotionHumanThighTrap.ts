@@ -1,7 +1,12 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanGymnastics } from "../activity/IAutoMovieMotionHumanGymnastics";
 
-/** Receive a descending football on one thigh while the opposite sole bears. */
+/**
+ * Receive a descending football on one thigh while the opposite sole bears.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanThighTrap {
   /** The incoming loose ball with one spherical collider. */
   ball: string;

@@ -1,24 +1,25 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
-/** A pocket comb with its length along `+Z`, a spine over one block of teeth. */
+type Dimension = AutoMovieArchetypeCareItem.Dimension;
+
+/** A pocket comb with its length along `+Z`, a spine over a row of teeth. */
 export function createCombArchetype(
   params: AutoMovieArchetypeComb.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeComb.Affordance,
-  AutoMovieArchetypeCareItem.Dimension
-> {
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const spine = { operator: "*", left: 0.4, right: width } as const;
-  const teeth = { operator: "*", left: 0.6, right: width } as const;
-  const tine = { operator: "*", left: 0.6, right: thickness } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeComb.Affordance, Dimension> {
+  const length = quantity<Dimension>("length");
+  const thickness = quantity<Dimension>("thickness");
+  const toothHeight = quantity<Dimension>("toothHeight");
+  const toothWidth = quantity<Dimension>("toothWidth");
   return {
     type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.comb,
@@ -29,30 +30,44 @@ export function createCombArchetype(
         shape: {
           type: "box",
           width: thickness,
-          height: spine,
+          height: difference(quantity("width"), toothHeight),
           depth: length,
         },
         color: "#3a3a3a",
       },
       {
-        id: "teeth",
+        id: "tooth",
         shape: {
           type: "box",
-          width: tine,
-          height: teeth,
-          depth: length,
+          width: quantity("toothThickness"),
+          height: toothHeight,
+          depth: toothWidth,
         },
         color: "#4a4a4a",
       },
     ],
+    repeats: [
+      {
+        // A tooth at each end, and between them as many as leave the gap open.
+        parts: ["tooth"],
+        at: { part: null, offset: { z: scaled(0.5, toothWidth) } },
+        course: {
+          type: "line",
+          along: "z",
+          align: "min",
+          length: difference(length, toothWidth),
+        },
+        spacing: { least: sum(toothWidth, quantity("toothGap")) },
+      },
+    ],
     connections: [
       {
-        parent: { part: null },
-        child: { part: "teeth", align: { y: "min", z: "min" } },
+        parent: { part: null, offset: { y: toothHeight } },
+        child: { part: "spine", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: "teeth", align: { y: "max" } },
-        child: { part: "spine", align: { y: "min" } },
+        parent: { part: null },
+        child: { part: "tooth", align: { y: "min" } },
       },
     ],
     sites: [
@@ -73,13 +88,17 @@ export function createCombArchetype(
         kind: "ledge",
         direction: "normal",
         at: {
-          part: "teeth",
-          align: { y: "min" },
+          part: null,
+          offset: { z: scaled(0.5, length) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         length,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

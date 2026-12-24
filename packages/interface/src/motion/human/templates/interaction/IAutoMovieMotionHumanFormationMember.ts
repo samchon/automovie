@@ -5,6 +5,9 @@ import type { IAutoMovieMotionMovementGroup } from "../../../command/movement/IA
  * starting mark.
  *
  * Give every member of the group the same `group`, so it is planned once.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFormationMember {
   /** The discriminator. */

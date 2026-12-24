@@ -57,11 +57,12 @@ function drawing(parts: readonly IAutoMovieModelPart[]): IAutoMovieMesh & { part
   assert.ok(skin);
   assert.equal(skin.joints.length, new Set(skin.joints).size);
   assert.equal(skin.binds.length, skin.joints.length);
-  assert.equal(skin.weights.length, mesh.positions.length / 3 * 4);
+  const width: number = skin.influences ?? 4;
+  assert.equal(skin.weights.length, mesh.positions.length / 3 * width);
   assert.equal(skin.boneIndices.length, skin.weights.length);
-  for (let i: number = 0; i < skin.weights.length; i += 4) {
+  for (let i: number = 0; i < skin.weights.length; i += width) {
     let sum: number = 0;
-    for (let k: number = i; k < i + 4; ++k) {
+    for (let k: number = i; k < i + width; ++k) {
       const index = skin.boneIndices[k]!;
       assert.ok(Number.isInteger(index) && index >= 0 && index < skin.joints.length);
       const weight = skin.weights[k]!;
@@ -83,7 +84,8 @@ function vertex(mesh: IAutoMovieMesh, x: number, y: number, z: number): number {
 
 function weight(skin: IAutoMovieMeshPartSkin, vertex: number, name: string): number {
   let sum: number = 0;
-  for (let i: number = vertex * 4; i < vertex * 4 + 4; ++i)
+  const width: number = skin.influences ?? 4;
+  for (let i: number = vertex * width; i < (vertex + 1) * width; ++i)
     if (skin.joints[skin.boneIndices[i]!] === name) sum += skin.weights[i]!;
   return sum;
 }
@@ -207,6 +209,43 @@ test("a convex cover diffuses heat across faces and splits coincident sources ev
     }
   }
   assert.throws(() => build([tube], [box, stem("left", 3), stem("right", -3)]), /visible/);
+});
+
+test("a section and a cover follow any number of parts", (): void => {
+  const parts = ["a", "b", "c", "d", "e", "f"].map((id, x) => bar(id, { x }, { x, y: 2 }));
+  const section = drawing(build([{
+    type: "sections", sides: 8, sections: [
+      { at: { part: "a" }, across: 0.5, along: 0.5, influences: [{ part: "a", weight: 1 }] },
+      { at: { part: "a", align: { y: "max" } }, across: 0.25, along: 0.5,
+        influences: parts.map(({ id }, i) => ({ part: id, weight: (i + 1) / 21 })) },
+    ],
+  }], parts).model.parts);
+  assert.equal(section.partSkin.influences, 6);
+  assert.equal(weight(section.partSkin, vertex(section, 0.5, 1, 0), "a"), 1);
+  for (const [i, { id }] of parts.entries())
+    assert.ok(nclose(weight(section.partSkin, vertex(section, 0.25, 2, 0), id), (i + 1) / 21));
+
+  // Eight stems, one toward each corner of the box, which leads there.
+  const corners = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => ({ x, y, z }))));
+  const stems = corners.map(({ x, y, z }, i) =>
+    bar(`stem-${i}`, { x: x / 2, y: y / 5, z: z / 2 }, { x: x / 2, y: y / 2, z: z / 2 }));
+  const cover = drawing(build([{ type: "cover", parts: ["box"], bones: stems.map(({ id }) => id) }], [
+    { id: "box", shape: { type: "box", width: 2, height: 2, depth: 2 } }, ...stems,
+  ]).model.parts);
+  assert.equal(cover.partSkin.influences, 8);
+  for (const [i, { x, y, z }] of corners.entries()) {
+    const shares: number[] = stems.map(({ id }) => weight(cover.partSkin, vertex(cover, x, y, z), id));
+    assert.ok(shares.every((share) => share > 0));
+    assert.equal(shares.indexOf(Math.max(...shares)), i);
+  }
+});
+
+test("a corner of a cover that stands on a bone follows it alone", (): void => {
+  const mesh = drawing(build([{ type: "cover", parts: ["box"], bones: ["left", "right"] }], [
+    { id: "box", shape: { type: "box", width: 2, height: 2, depth: 2 } },
+    bar("left", { x: 0.5 }, { x: 1, y: 1, z: 1 }), bar("right", { x: -0.5, y: -0.5 }, { x: -0.5, y: 0.5 }),
+  ]).model.parts);
+  assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 1, 1, 1), "left"), 1));
 });
 
 test("three ellipsoid sectors contribute one cover vertex per ring station and pole", (): void => {

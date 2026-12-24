@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -27,18 +29,6 @@ type BoundVector3 = IAutoMovieModelDeclaration.IBind<
   Dimension
 >;
 type ShipBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
-
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
-
-const add = (left: Expr, right: Expr): Expr => ({
-  operator: "+",
-  left,
-  right,
-});
 
 const NAMES: Readonly<Record<Kind, string>> = {
   oared: "oared ship",
@@ -77,14 +67,14 @@ export function createScenicShipArchetype(
   const beam: Expr = { dimension: "beam" };
   const draft: Expr = { dimension: "draft" };
   const deck: Expr = { dimension: "freeboard" };
-  const half: Expr = scale(0.5, beam);
-  const helm: Expr = scale(kind === "wheelhouse" ? 0.16 : -0.322, length);
+  const half: Expr = scaled(0.5, beam);
+  const helm: Expr = scaled(kind === "wheelhouse" ? 0.16 : -0.322, length);
   // Station and the deck's half-width there.
   const sections: readonly (readonly [Expr, Expr])[] = [
-    [scale(-0.5, length), scale(0.5 * SCENIC_SHIP_PROFILES[kind].stern, beam)],
-    [scale(-1 / 3, length), half],
-    [scale(1 / 3, length), half],
-    [scale(0.5, length), scale(0.5 * 0.035, beam)],
+    [scaled(-0.5, length), scaled(0.5 * SCENIC_SHIP_PROFILES[kind].stern, beam)],
+    [scaled(-1 / 3, length), half],
+    [scaled(1 / 3, length), half],
+    [scaled(0.5, length), scaled(0.5 * 0.035, beam)],
   ];
   const tone: string = "#beac8d";
   const railing = (
@@ -92,8 +82,8 @@ export function createScenicShipArchetype(
     stations: readonly (readonly [Expr, Expr])[],
   ): BoundVector3[] =>
     stations.map(([z, x]) => ({
-      x: scale(sign, x),
-      y: add(deck, rail),
+      x: scaled(sign, x),
+      y: sum(deck, rail),
       z,
     }));
   // The port rail stops at the two edges of the boarding gap.
@@ -118,7 +108,7 @@ export function createScenicShipArchetype(
       size: [0.36, 0.9, 0.24],
       on: {
         part: null,
-        offset: { y: deck, z: add(helm, 0.6) },
+        offset: { y: deck, z: sum(helm, 0.6) },
       },
       by: { y: "min" },
       color: "#695442",
@@ -152,7 +142,7 @@ export function createScenicShipArchetype(
     parts: [
       ...(
         [
-          ["hull-bottom", scale(-1, draft), 0.44, 0, 0.87, "#8b4e35"],
+          ["hull-bottom", scaled(-1, draft), 0.44, 0, 0.87, "#8b4e35"],
           [
             "hull-topsides",
             0,
@@ -178,10 +168,10 @@ export function createScenicShipArchetype(
           shape: {
             type: "loft",
             outer: sections.map(([z, x]) => [
-              { x: scale(-lower, x), y: low, z },
-              { x: scale(-upper, x), y: high, z },
-              { x: scale(upper, x), y: high, z },
-              { x: scale(lower, x), y: low, z },
+              { x: scaled(-lower, x), y: low, z },
+              { x: scaled(-upper, x), y: high, z },
+              { x: scaled(upper, x), y: high, z },
+              { x: scaled(lower, x), y: low, z },
             ]),
           },
           color,
@@ -224,7 +214,7 @@ export function createScenicShipArchetype(
           offset: { x: { operator: "-", left: half, right: width / 2 }, y: deck },
         },
         width,
-        depth: scale(2 / 3, length),
+        depth: scaled(2 / 3, length),
       },
       {
         id: "boarding",
@@ -242,10 +232,10 @@ export function createScenicShipArchetype(
         kind: "surface",
         at: {
           part: null,
-          offset: { y: deck, z: scale(-0.24, length) },
+          offset: { y: deck, z: scaled(-0.24, length) },
         },
-        width: scale(0.38, beam),
-        depth: scale(0.07, length),
+        width: scaled(0.38, beam),
+        depth: scaled(0.07, length),
       },
       {
         id: "helm",
@@ -267,8 +257,8 @@ export function createScenicShipArchetype(
 function wheelhouse(helm: Expr): ShipBoxRow[] {
   const wall = { thickness: 0.12, height: 1.05 };
   const opening: number = 2.15 - wall.height;
-  const width: Expr = scale(0.49, { dimension: "beam" });
-  const length: Expr = scale(0.23, { dimension: "length" });
+  const width: Expr = scaled(0.49, { dimension: "beam" });
+  const length: Expr = scaled(0.23, { dimension: "length" });
   const freeboard: Expr = { dimension: "freeboard" };
   const paint = { color: "#d8dadd" };
   const sides = [
@@ -281,7 +271,7 @@ function wheelhouse(helm: Expr): ShipBoxRow[] {
       size: [width, 0.14, length],
       on: {
         part: null,
-        offset: { y: add(freeboard, 2.15), z: helm },
+        offset: { y: sum(freeboard, 2.15), z: helm },
       },
       ...paint,
     },
@@ -292,7 +282,7 @@ function wheelhouse(helm: Expr): ShipBoxRow[] {
         part: null,
         offset: {
           y: freeboard,
-          z: add(helm, scale(0.5, length)),
+          z: sum(helm, scaled(0.5, length)),
         },
       },
       by: { y: "min", z: "max" },
@@ -316,7 +306,7 @@ function wheelhouse(helm: Expr): ShipBoxRow[] {
         on: {
           part: null,
           offset: {
-            x: scale(0.5 * side, width),
+            x: scaled(0.5 * side, width),
             y: freeboard,
             z: helm,
           },

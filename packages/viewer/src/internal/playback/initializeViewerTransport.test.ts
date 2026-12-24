@@ -1,44 +1,57 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
-import type { IViewerTransportInitial } from "./IViewerTransportInitial";
+import type { IViewerTransportState } from "./IViewerTransportState";
 import { initializeViewerTransport } from "./initializeViewerTransport";
 
 describe("initializeViewerTransport", (): void => {
-  test("opens at the available start with review bounds detached from the source range", (): void => {
-    const initial: IViewerTransportInitial = initializeViewerTransport({
-      place: (): void => {},
-      available: { start: 1, end: 4 },
-      frameRate: { numerator: 10, denominator: 1 },
+  const place = (): void => {};
+
+  test("opens stopped at the available start, in real time on the frame grid", (): void => {
+    const available: AutoMovieViewerTransport.IRange = { start: 1, end: 4 };
+    const { snapshot, available: kept }: IViewerTransportState =
+      initializeViewerTransport({
+        place,
+        available,
+        frameRate: { numerator: 24000, denominator: 1001 },
+      });
+    available.end = 2;
+    assert.deepEqual(kept, { start: 1, end: 4 });
+    assert.deepEqual(snapshot, {
+      seconds: 1, side: null, wanted: 1, playing: false, sound: true,
+      error: null, clock: "film", interval: [1, 4],
+      grid: { rate: { numerator: 24000, denominator: 1001 }, origin: 0 },
+      rate: 1, mode: "once", jump: 0,
     });
-    assert.equal(initial.seconds, 1);
-    assert.deepEqual(initial.interval, { start: 1, end: 4 });
-    assert.deepEqual(initial.available, { start: 1, end: 4 });
-    // Narrowing the review interval leaves the source range as it was.
-    initial.interval.end = 2;
-    assert.equal(initial.available.end, 4);
-    assert.equal(Object.isFrozen(initial.available), true);
-    assert.deepEqual(
-      [initial.state.rate, initial.state.wall, initial.state.origin, initial.state.generation],
-      [1, 0, 0, 0],
-    );
   });
 
-  test("admits a range from 0 and refuses a negative start, an empty range or no frame rate", (): void => {
-    const place = (): void => {};
-    initializeViewerTransport({ place, available: { start: 0, end: 0.1 }, frameRate: { numerator: 1, denominator: 1 } });
-    const refused: [AutoMovieViewerTransport.IRange, number][] = [
-      [{ start: -0.1, end: 4 }, 10],
-      [{ start: 2, end: 2 }, 10],
-      [{ start: 3, end: 2 }, 10],
-      [{ start: 0, end: 4 }, 0],
-      [{ start: 0, end: 4 }, -1],
-    ];
-    for (const [available, fps] of refused)
-      assert.throws(
-        (): IViewerTransportInitial =>
-          initializeViewerTransport({ place, available, frameRate: { numerator: fps, denominator: 1 } }),
-        /Invalid transport range or frame rate/u,
-      );
+  test("starts with every setting a caller declares, at its interval's start", (): void => {
+    const settings: AutoMovieViewerTransport.IChange = {
+      clock: "production", interval: [2, 3], grid: null, rate: 7, mode: "loop",
+    };
+    const { snapshot }: IViewerTransportState = initializeViewerTransport({
+      place,
+      available: { start: 1, end: 4 },
+      frameRate: { numerator: 10, denominator: 1 },
+      settings,
+    });
+    assert.deepEqual({ ...snapshot, ...settings }, snapshot);
+    assert.equal(snapshot.seconds, 2);
+  });
+
+  test("refuses what the film clock cannot play", (): void => {
+    for (const [start, end, numerator] of [
+      [2, 2, 10],
+      [3, 2, 10],
+      [0, 4, 0],
+      [0, 4, -1],
+    ] as const)
+      assert.throws((): void => {
+        initializeViewerTransport({
+          place,
+          available: { start, end },
+          frameRate: { numerator, denominator: 1 },
+        });
+      }, /cannot advance/u);
   });
 });

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ import type { IFormArc } from "./IFormArc";
 export function formDirections(
   arc: IFormArc,
   radii: "vertex" | "face",
-): IAutoMovieResult<IAutoMovieProfilePoint[], IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieVector2[], IAutoMovieGeometryError, null> {
   const { from, to, segments } = arc;
   const span: number = to - from;
   const step: number = span / segments;
@@ -25,13 +25,13 @@ export function formDirections(
   // Projecting either corner onto the sector bisector gives the apothem.
   const scale: number = radii === "face" ? 1 / Math.cos(step * Math.PI / 360) : 1;
   const count: number = span === 360 ? segments : segments + 1;
-  const points: IAutoMovieProfilePoint[] = [];
+  const points: IAutoMovieVector2[] = [];
   for (let k: number = 0; k < count; ++k) {
     const angle: number = (from % 360) + span * k / segments;
     const radians: number = angle * (Math.PI / 180);
     const x: number = Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians) * scale;
     const y: number = angle % 180 === 0 ? 0 : Math.sin(radians) * scale;
-    const previous: IAutoMovieProfilePoint | undefined = points[k - 1];
+    const previous: IAutoMovieVector2 | undefined = points[k - 1];
     if (previous && previous.x * y <= previous.y * x)
       return refuseGeometry("construction", "Sector directions collapse or reverse at this angular resolution.", {
         path: "$input.arc", value: arc,

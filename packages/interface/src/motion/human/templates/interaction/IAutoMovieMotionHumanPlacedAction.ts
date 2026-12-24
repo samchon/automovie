@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovie
  * A resolved action placement available to another action: performer, action
  * family, prepared motion and film-time boundaries. The motion remains evaluated on its own
  * action-local clock.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPlacedAction {
   /** Its performer. */

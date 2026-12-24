@@ -11,8 +11,8 @@ import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
  * Apply a sampled node weights track in source channel order.
  *
  * A clip addresses a node, so each descendant geometry reads the
- * corresponding channels from the same vector. Regional draws keep
- * source indices in increasing order. Leave missing trailing channels
+ * corresponding channels from the same vector. A regional draw names its
+ * source indices, in any order. Leave missing trailing channels
  * at their previous values and ignore extra samples on a shorter host.
  * Named expressions use applyExpressionMorphTargets separately.
  */
@@ -26,11 +26,10 @@ export function applyMorphWeights(
     if (influences === undefined) return;
     const sources: readonly number[] | undefined =
       child.geometry.userData.automovieSourceTargets;
-    const count: number = Math.min(influences.length, value.length);
     let changed: boolean = false;
-    for (let i: number = 0; i < count; ++i) {
+    for (let i: number = 0; i < influences.length; ++i) {
       const source: number = sources?.[i] ?? i;
-      if (source >= value.length) break;
+      if (source >= value.length) continue;
       const weight: number = value[source]!;
       changed ||= influences[i] !== weight;
       influences[i] = weight;

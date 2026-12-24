@@ -30,6 +30,8 @@ const lever = (
   AutoMovieArchetypeDoor.create(
     {
       location: { file: FILE, line: 30, column: 3 },
+      kind: "hinged",
+      hinge: "right",
       hardware: "lever",
       deadbolt: { ...DEADBOLT, ...change },
     },
@@ -42,6 +44,8 @@ const plate = (
   AutoMovieArchetypeDoor.create(
     {
       location: { file: FILE, line: 42, column: 3 },
+      kind: "hinged",
+      hinge: "right",
       hardware: "plate",
       backset: 0.09,
       deadbolt: { ...PLATE_DEADBOLT, ...change },
@@ -52,12 +56,155 @@ const plate = (
 /** The knock panel begins past the lock and the lever at the latch edge. */
 const knockPanelClears = (parts: readonly string[]): IArchetypePromise => ({
   name: "the knock panel stays clear of the hardware",
-  read: { type: "siteExtent", site: "knockPanel", along: "x", end: "min" },
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { site: "knockPanel", u: 0 },
+    along: "x",
+  },
   least: { read: { type: "extent", parts, along: "x", end: "max" } },
 });
 
 /** What a hand and a key need of the door's lock and its knock panel. */
 export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
+  "door-hardware-latch-shut": {
+    create: () => lever(),
+    promises: [
+      {
+        name: "the latch's bolt reaches into the jamb",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["latch-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: -0.0127,
+        within: 1e-9,
+      },
+      {
+        name: "the bolt lies free in the jamb's opening",
+        read: { type: "gap", from: ["latch-bolt"], to: ["jamb-right"] },
+        least: 0.001,
+      },
+      {
+        name: "an undrawn deadbolt lies behind the leaf's edge",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["deadbolt-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0,
+        most: 0.001,
+      },
+    ],
+  },
+  "door-hardware-latch-drawn": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        {
+          location: { file: FILE, line: 30, column: 3 },
+          kind: "hinged",
+          hinge: "right",
+          hardware: "knob",
+          grip: 0.055,
+          projection: 0.065,
+          latchTurn: 45,
+        },
+        31,
+      ),
+    state: { latch: 45 },
+    promises: [
+      {
+        name: "the turned knob draws the bolt out of the jamb",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["latch-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "door-hardware-deadbolt-thrown": {
+    create: () => lever(),
+    state: { deadboltThumbturn: DEADBOLT.turn },
+    promises: [
+      {
+        name: "the thumbturn throws the bolt into the jamb",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["deadbolt-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: -0.0245,
+        within: 1e-9,
+      },
+      {
+        name: "the thrown bolt lies free in the jamb's opening",
+        read: { type: "gap", from: ["deadbolt-bolt"], to: ["jamb-right"] },
+        least: 0.001,
+      },
+    ],
+  },
+  "door-stated-sizes": {
+    create: () =>
+      AutoMovieArchetypeDoor.create({
+        location: { file: FILE, line: 30, column: 3 },
+        kind: "hinged",
+        hinge: "left",
+        hardware: "lever",
+        width: 0.7,
+        height: 1.9,
+        thickness: 0.03,
+        backset: 0.05,
+        grip: 0.1,
+        projection: 0.05,
+        hardwareHeight: 0.95,
+        latchTurn: 50,
+        swing: 160,
+        mass: 20,
+        build: { jamb: 0.08, frame: 0.14 },
+      }, 31),
+    state: { hinge: 160 },
+    promises: [
+      {
+        name: "a door of the author's own is as wide as stated",
+        read: { type: "dimension", id: "width" },
+        equals: 0.7,
+        within: 1e-9,
+      },
+      {
+        name: "its frame is as tall as the leaf and the stated head",
+        read: { type: "extent", parts: ["jamb-left", "head"], along: "y" },
+        equals: 1.98,
+        within: 1e-9,
+      },
+      {
+        name: "it swings as far as stated",
+        read: { type: "size", site: "hinge", of: "travel" },
+        equals: 160,
+      },
+    ],
+  },
+  "door-stated-width-beside-a-nominal-one": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        {
+          location: { file: FILE, line: 30, column: 3 },
+          kind: "hinged",
+          hinge: "left",
+          hardware: "lever",
+          nominalWidth: "3ft0in",
+          width: 0.7,
+        },
+        31,
+      ),
+    refused: true,
+  },
   "door-hardware-lock-shut": {
     create: () => lever(),
     promises: [
@@ -145,8 +292,43 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+      {
+        name: "a knock may land anywhere up the leaf",
+        read: {
+          type: "distance",
+          from: { site: "knockPanel", v: 0 },
+          to: { site: "knockPanel", v: 1 },
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
       knockPanelClears(["deadbolt-cylinder", "pull-stem", "pull-grip"]),
     ],
+  },
+  // An authored knob; no product was measured for it.
+  "door-hardware-knob": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        {
+          location: { file: FILE, line: 30, column: 3 },
+          kind: "hinged",
+          hinge: "right",
+          hardware: "knob",
+          grip: 0.055,
+          projection: 0.065,
+          latchTurn: 45,
+        },
+        31,
+      ),
+    promises: [knockPanelClears(["pull-stem", "pull-grip"])],
+  },
+  "door-hardware-sliding": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        { location: { file: FILE, line: 30, column: 3 }, hinge: "right", kind: "sliding" },
+        31,
+      ),
+    promises: [knockPanelClears(["pull-bar"])],
   },
   "door-hardware-lock-open": {
     create: () => lever(),

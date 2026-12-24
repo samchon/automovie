@@ -25,6 +25,9 @@ export interface IFaceSource {
   /** What the lines add to the brows and the blinks, a window each. */
   readonly cadences: readonly IFaceSource.ICadence[];
 
+  /** What the performer's carriage keeps tense on the face, a window each. */
+  readonly tensions: readonly IFaceSource.ITension[];
+
   /** The spans over which the performer's gaze is led, whose shifts may bring a blink. */
   readonly led: readonly ILedGaze[];
 }
@@ -50,6 +53,12 @@ export namespace IFaceSource {
 
     /** Whether a shift of gaze may bring a blink. */
     readonly coupled: boolean;
+
+    /** The share of the spontaneous blinks that a second one follows at once. */
+    readonly doubled: number;
+
+    /** The share of the spontaneous blinks that wait for the next shift of gaze. */
+    readonly held: number;
   }
 
   /** How one layer lets the lines lead the face over its window. */
@@ -59,5 +68,14 @@ export namespace IFaceSource {
 
     /** The share of the spontaneous blinks that wait for a pause. */
     readonly waiting: number;
+  }
+
+  /** The tension of a resting face under one carriage. */
+  export interface ITension extends Pick<ILayerSpan, "start" | "end" | "fade"> {
+    /** The activation of the lid tighteners and the lip pressers, from 0 to 1. */
+    readonly activation: number;
+
+    /** Seconds over which the carriage comes in from its start. */
+    readonly blend?: number;
   }
 }

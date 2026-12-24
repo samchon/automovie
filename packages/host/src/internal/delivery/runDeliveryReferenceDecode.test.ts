@@ -2,6 +2,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IAutoMovieHostDeliveryReferencePlan } from "../../delivery/IAutoMovieHostDeliveryReferencePlan";
 import { deliveryDecodeRecordingFilter } from "../test/cli/deliveryDecodeRecordingFilter";
 import { deliveryDecodeRecordings } from "../test/cli/deliveryDecodeRecordings";
 import { runDeliveryReferenceDecode } from "./runDeliveryReferenceDecode";
@@ -14,19 +15,19 @@ describe("runDeliveryReferenceDecode", () => {
     frozen: { minimumDuration: { ticks: 3, timeBase: [1, 10] }, maximumMeanDifference: 0.001 },
     silence: { minimumDuration: { ticks: 1, timeBase: [1, 5] }, maximumAmplitude: 0.001 },
   };
-  const encoder: readonly string[] = [
-    "-v", "warning", "-y", "-framerate", "10", "-i", "src-plain/frame_%05d.png",
-    "-c:v", "libx264", "-frames:v", "12", "-map", "0:v:0", "-an", "-t", "1.2", "film.mp4",
-  ];
+  const plan: IAutoMovieHostDeliveryReferencePlan = {
+    picture: "src-plain/frame_%05d.png",
+    soundtrack: null,
+  };
 
-  test("decodes the encoder's own picture input on its own clock and reports no soundtrack", async () => {
+  test("decodes the drawn pictures on the film's clock and reports no soundtrack", async () => {
     const calls: (readonly string[])[] = [];
-    const reference = await runDeliveryReferenceDecode("ffmpeg", encoder, expected, thresholds, async (_binary, args) => {
+    const reference = await runDeliveryReferenceDecode("ffmpeg", plan, expected, thresholds, async (_binary, args) => {
       calls.push(args);
       return deliveryDecodeRecordings.sourcePlain;
     });
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0]!.slice(5, 9), ["-framerate", "10", "-i", "src-plain/frame_%05d.png"]);
+    assert.deepEqual(calls[0]!.slice(7, 11), ["-framerate", "10/1", "-i", "src-plain/frame_%05d.png"]);
     assert.equal(calls[0]![calls[0]!.indexOf("-vf") + 1], deliveryDecodeRecordingFilter);
     assert.deepEqual(reference, {
       video: {
@@ -41,21 +42,25 @@ describe("runDeliveryReferenceDecode", () => {
     });
   });
 
-  test("leaves the picture uncovered with the reason a lost or unnamed input gives", async () => {
-    const lost = await runDeliveryReferenceDecode("ffmpeg", encoder, expected, thresholds, async () => {
+  test("cuts the soundtrack at the film's length", async () => {
+    const calls: (readonly string[])[] = [];
+    await runDeliveryReferenceDecode("ffmpeg", { ...plan, soundtrack: "voice.wav", soundFormat: { sampleRate: 48_000, channels: 2 } }, expected, thresholds, async (_binary, args) => {
+      calls.push(args);
+      return deliveryDecodeRecordings.sourcePlain;
+    });
+    const sound: readonly string[] = calls[1]!;
+    assert.equal(sound[sound.indexOf("-i") + 1], "voice.wav");
+    // 12 frames at 10 fps are 1.2 s, 57,600 samples at 48 kHz.
+    assert.match(sound[sound.indexOf("-af") + 1]!, /apad=whole_len=57600,atrim=end_sample=57600,/u);
+  });
+
+  test("leaves the picture uncovered with the reason a lost input gives", async () => {
+    const lost = await runDeliveryReferenceDecode("ffmpeg", plan, expected, thresholds, async () => {
       throw new Error("The drawn frames were already removed");
     });
     assert.deepEqual(lost, {
       video: { success: false, type: "uncovered", reason: "The drawn frames were already removed" },
       audio: { success: false, type: "missing" },
     });
-    const reason: string = "The delivery encoder arguments name no picture input";
-    assert.deepEqual(
-      await runDeliveryReferenceDecode("ffmpeg", ["-i", "frames.png"], expected, thresholds, async () => assert.fail("decoded")),
-      {
-        video: { success: false, type: "uncovered", reason },
-        audio: { success: false, type: "uncovered", reason },
-      },
-    );
   });
 });

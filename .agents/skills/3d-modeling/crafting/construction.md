@@ -70,7 +70,7 @@ Keep dimensions and feature locations independent of tessellation. Allocate prim
 
 When simplifying the generating law, compare at the same mesh resolution. Choose subdivision, cards, instances or detail levels according to the required views and contacts.
 
-On a subdivision surface, place extraordinary vertices where curvature is low and keep them at valence 3 or 5 where the layout allows. Higher valences and clustered poles leave visible pinches on the limit surface.
+On a subdivision surface, place extraordinary vertices where curvature is low. Where the layout allows, keep their valence within one of the scheme's regular valence, such as 3 or 5 around the 4 of Catmull-Clark. Higher valences and clustered poles leave visible pinches on the limit surface.
 
 ### Form tiers
 
@@ -100,15 +100,14 @@ When the part spans several depths, use the depth of its nearest point visible i
 
 <!-- @reference Humanoit 6612ede, [accessory admission](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/content/accessories.js#L39-L50). -->
 
-For a circle of radius $r>0$, let $e>0$ be the smallest of one pixel footprint $1/p$ and the applicable contact and clearance tolerances, all in metres. Bound the chord error of a full circle with $n$ equal segments by choosing
+Omit the segment count of a round form. The compiler chooses the fewest segments that stay within a millimetre of the curve and turn at most 20 degrees from one to the next.
 
-```math
-n\ge\left\lceil\frac{\pi}{2\arcsin\sqrt{\min(e/r,\,1/2)/2}}\right\rceil .
-```
+State a count only in these cases:
 
-The cap keeps at least three sides. Respect the builder's minimum and retain required contact points. For partial arcs, preserve both endpoints and enforce the same chord error.
-
-For example, with `H` 1080, `θ` 50 degrees and `r` 0.25 m, the budget is 17 segments at 5 m and 9 at 20 m.
+- It is part of the design, such as the six sides of a nut.
+- An action addresses a numbered segment.
+- One pixel footprint $1/p$ of the closest view, or a contact or clearance tolerance, is below a millimetre. A circle of radius $r$ with $n$ equal segments leaves its curve by $r(1-\cos(\pi/n))$.
+- Many copies seen only from afar would exceed the consumer's limits. The same error then stays below the pixel footprint.
 
 Before generating geometry, bound the triangle count from the selected resolution, repeats and vertex splits, and keep it within the consumer's limits.
 

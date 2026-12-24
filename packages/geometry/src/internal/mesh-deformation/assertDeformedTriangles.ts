@@ -2,9 +2,9 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { writeAreaVector } from "./writeAreaVector";
 
 export function assertDeformedTriangles(
-  source: readonly number[],
+  source: ArrayLike<number>,
   target: readonly number[],
-  indices: readonly number[],
+  indices: ArrayLike<number>,
   cofactors: readonly (readonly number[])[],
 ): void {
   const before: Float64Array = new Float64Array(3);

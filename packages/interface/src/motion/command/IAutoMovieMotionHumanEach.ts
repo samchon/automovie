@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
 
-/** A repeated row of operations, published after the fixed parts in row order. */
+/**
+ * A repeated row of operations, published after the fixed parts in row order.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanEach {
   /** Name of the ordered rows in this occurrence's groups. */
   readonly name: string;

@@ -5,6 +5,9 @@
  * Speed sets how fast a locomote carries the actor, and eyeHeight raises its
  * staged placement to the point a lookAt aims from and at. Placement and facing
  * come from the stage, and skeleton and gaits from the named model.
+ *
+ * @todo Waits for the engine to read named frames that a rig declares. Then
+ *   those frames replace the fixed places of a body here.
  */
 export interface IAutoMovieShotActorProgram {
   /** Non-blank `stage.actors` node, named by at most one entry. */

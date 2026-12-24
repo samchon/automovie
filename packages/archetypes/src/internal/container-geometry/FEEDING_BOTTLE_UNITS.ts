@@ -11,5 +11,6 @@ export const FEEDING_BOTTLE_UNITS: Readonly<
   teatLength: "m",
   teatDiameter: "m",
   teatMass: "kg",
+  milkMass: "kg",
   mass: "kg",
 };

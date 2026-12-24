@@ -22,6 +22,8 @@ import type { IHumanSkinMarkSupport } from "./IHumanSkinMarkSupport";
  * @param centres Flat rest centre per mark, metres.
  * @param holding Triangle number holding each mark's centre.
  * @param reach Support radius per mark, metres.
+ * @param closed One per triangle that the given mark never spreads over, or
+ *   undefined for none.
  * @returns Each triangle's marks, ascending.
  */
 export function indexHumanSkinMarkSupport(
@@ -31,6 +33,7 @@ export function indexHumanSkinMarkSupport(
   centres: Float64Array,
   holding: Int32Array,
   reach: Float64Array,
+  closed?: (mark: number) => Uint8Array | undefined,
 ): IHumanSkinMarkSupport {
   const triangleCount: number = corners.length / 3;
   let identityCount: number = 0;
@@ -59,6 +62,7 @@ export function indexHumanSkinMarkSupport(
     const cy: number = centres[3 * m + 1]!;
     const cz: number = centres[3 * m + 2]!;
     const limit: number = reach[m]! * reach[m]!;
+    const barred: Uint8Array | undefined = closed?.(m);
     queue.length = 0;
     stamp[holding[m]!] = m;
     queue.push(holding[m]!);
@@ -73,6 +77,7 @@ export function indexHumanSkinMarkSupport(
           const n: number = incident[e]!;
           if (stamp[n] === m) continue;
           stamp[n] = m;
+          if (barred !== undefined && barred[n] === 1) continue;
           if (distance2(positions, corners, n, cx, cy, cz) <= limit)
             queue.push(n);
         }

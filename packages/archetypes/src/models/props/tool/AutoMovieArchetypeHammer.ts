@@ -9,7 +9,8 @@ export namespace AutoMovieArchetypeHammer {
    * Build a hammer with its shaft along model `+Y`.
    *
    * The power `grip` is near the butt and faces `-Z`. The head's working face
-   * lies at its positive-Z end.
+   * lies at its positive-Z end, and behind it a split claw, a ball or, on a
+   * `plain` block, nothing.
    *
    * @param params Source location and measured inputs for this specimen.
    * @param seed Select omitted catalogue values where available.
@@ -28,8 +29,17 @@ export namespace AutoMovieArchetypeHammer {
   /** Power `grip` near the shaft butt and positive-Z head `face`. */
   export type Affordance = "face" | "grip";
 
-  /** Overall Y length and shaft grip diameter in metres. Mass is in kilograms. */
-  export type Dimension = "headMass" | "gripDiameter" | "length" | "mass";
+  /** The dimensions a hammer reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  export type Dimension =
+    | "headMass"
+    | "headHeight"
+    | "headWidth"
+    | "headSpan"
+    | "peenLength"
+    | "gripDiameter"
+    | "gripLength"
+    | "length"
+    | "mass";
 
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "hammer" }>, "kind">;
 }

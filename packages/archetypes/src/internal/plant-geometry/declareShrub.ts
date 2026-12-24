@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
-import { SHRUB_PROPORTIONS } from "./SHRUB_PROPORTIONS";
+import { scaled } from "../authored-measures/scaled";
 
 type Dimension = AutoMovieArchetypeShrub.Dimension;
 type Expr =
@@ -13,35 +13,30 @@ type Expr =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
-
 /**
- * Three stems, each with a third of the crown's ellipsoid, under one unbroken
- * skin over the thirds.
+ * Stems round the root, each with its sector of the crown's ellipsoid, under one
+ * unbroken skin over the sectors.
  */
 export function declareShrub(
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  form: Readonly<AutoMovieArchetypeShrub.IForm>,
+  colors: Readonly<Record<AutoMovieArchetypeShrub.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShrub.Affordance, Dimension> {
-  const { crownBase, stemFoot, stemHeart, stemRadius } = SHRUB_PROPORTIONS;
-  const color: string = "#2f5a2a";
+  const { stems, crownBase, stemFoot, stemHeart, stemRadius } = form;
+  const color: string = colors.crown;
   const height: Expr = { dimension: "height" };
   const width: Expr = { dimension: "width" };
-  const middle: Expr = scale(0.5 * (crownBase + 1), height);
-  const across: Expr = scale(0.5, width);
-  const half: Expr = scale(0.5 * (1 - crownBase), height);
-  const thickness: Expr = scale(stemRadius, width);
-  const root: Expr = scale(0.5 * stemFoot, width);
-  const heart: Expr = scale(0.5 * stemHeart, width);
-  const thirds = [0, 1, 2].map((k) => ({
-    stem: `stem-${k}`,
-    third: `third-${k}`,
-  }));
+  const middle: Expr = scaled(0.5 * (crownBase + 1), height);
+  const across: Expr = scaled(0.5, width);
+  const half: Expr = scaled(0.5 * (1 - crownBase), height);
+  const thickness: Expr = scaled(stemRadius, width);
+  const root: Expr = scaled(0.5 * stemFoot, width);
+  const heart: Expr = scaled(0.5 * stemHeart, width);
+  // Half the turn that one stem's sector takes, degrees, about its bearing `+Z`.
+  const share: number = 180 / stems;
+  const order: number[] = Array.from({ length: stems }, (_, k) => k);
   return {
     type: "model",
     location,
@@ -50,7 +45,7 @@ export function declareShrub(
     draw,
     parts: [
       {
-        id: "third",
+        id: "sector",
         color,
         opacity: 0,
         shape: {
@@ -58,12 +53,12 @@ export function declareShrub(
           radii: { x: across, y: half, z: across },
           latitudes: 6,
           longitudes: 6,
-          arc: { from: 30, to: 150 },
+          ...(stems === 1 ? {} : { arc: { from: 90 - share, to: 90 + share } }),
         },
       },
       {
         id: "stem",
-        color: "#6b5a3e",
+        color: colors.stem,
         shape: {
           type: "strut",
           radius: thickness,
@@ -79,20 +74,20 @@ export function declareShrub(
           tubes: [
             {
               type: "cover",
-              parts: thirds.map(({ third }) => third),
-              bones: thirds.map(({ stem }) => stem),
+              parts: order.map((k) => `sector-${k}`),
+              bones: order.map((k) => `stem-${k}`),
             },
           ],
         },
       },
     ],
-    // Three stems a third of a turn apart, the first at 60 degrees.
+    // The first stem stands half a step round from `+Z`.
     repeats: [
       {
-        parts: ["third", "stem"],
-        at: { part: null, turn: { y: 60 } },
+        parts: ["sector", "stem"],
+        at: { part: null, turn: { y: share } },
         course: { type: "circle" },
-        count: 3,
+        count: stems,
         joints: [
           {
             id: "stem",
@@ -103,7 +98,7 @@ export function declareShrub(
               axes: "model",
               facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
             },
-            carries: ["stem", "third"],
+            carries: ["stem", "sector"],
             rides: null,
             travel: 90,
             reverse: 90,
@@ -114,7 +109,7 @@ export function declareShrub(
     connections: [
       {
         parent: { part: null, reach: { y: middle } },
-        child: { part: "third" },
+        child: { part: "sector" },
       },
     ],
     physics: { mass: { dimension: "mass" }, material: "wood" },

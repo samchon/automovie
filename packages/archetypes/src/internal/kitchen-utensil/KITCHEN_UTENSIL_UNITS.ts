@@ -31,5 +31,13 @@ export const KITCHEN_UTENSIL_UNITS: Readonly<
   armWidth: "m",
   armThickness: "m",
   openWidth: "m",
+  armDiameter: "m",
+  slotWidth: "m",
+  toothRise: "m",
+  gripRoom: "m",
+  rodDiameter: "m",
+  neckDiameter: "m",
+  tipLength: "m",
+  tipThickness: "m",
   mass: "kg",
 };

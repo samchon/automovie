@@ -4,31 +4,49 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { JAVELIN_CORD_WIDTH } from "./JAVELIN_CORD_WIDTH";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeJavelin.Dimension;
+
+/** How far from either end the rule gauges the taper, metres. */
+const GAUGE: number = 0.15;
+
+/** Flat sides of the shaft. */
+const SIDES: number = 16;
 
 /**
  * A shaft standing on its point, with a cord grip about its centre of gravity.
- * The shaft lies in two lengths that meet there, so the whole balances where
- * the rule places it. The cord weighs nothing, its mass unread.
+ * It is thickest there and tapers through the rule's gauges to a metal head and
+ * to the tail. Its two lengths meet at the centre of gravity, so the whole
+ * balances where the rule places it. The cord weighs nothing.
  */
 export function declareJavelin(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeJavelin.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeJavelin.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJavelin.Affordance,
-  AutoMovieArchetypeJavelin.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const balance = { dimension: "balance" } as const;
-  const mass = { dimension: "mass" } as const;
   const { kind } = params;
-  const width: number = JAVELIN_CORD_WIDTH[kind];
-  const cord = ({ operator: "+", left: diameter, right: 2 * params.cordThickness } as const);
-  const lower = ({ operator: "+", left: balance, right: -width / 2 } as const);
-  const upper = ({ operator: "+", left: balance, right: width / 2 } as const);
-  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
-  const wrapped = ({ operator: "*", left: cord, right: 1 / 2 } as const);
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("diameter");
+  const balance = quantity<Dimension>("balance");
+  const width = quantity<Dimension>("cordWidth");
+  const head = quantity<Dimension>("headLength");
+  const behind = difference(length, balance);
+  const cord = sum(diameter, 2 * params.cordThickness);
+  /** Radius where the shaft keeps this share of its thickest diameter. */
+  const share = (
+    of: AutoMovieArchetypeJavelin.Shape,
+  ): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+    operator: "*",
+    left: quantity<Dimension>(of),
+    right: scaled(0.5, diameter),
+  });
+  const thickest = scaled(0.5, diameter);
   return {
     type: "model",
     location: params.location,
@@ -37,23 +55,44 @@ export function declareJavelin(
     draw,
     parts: [
       {
+        id: "head",
+        color: "#8d9197",
+        surface: "steel",
+        shape: {
+          type: "tube",
+          segments: SIDES,
+          stations: [
+            { y: 0, outer: scaled(0.5, quantity<Dimension>("tip")) },
+            { y: GAUGE, outer: share("nose") },
+            { y: head, outer: share("headEnd") },
+          ],
+        },
+      },
+      {
         id: "shaft",
         color: "#c9ccd1",
         shape: {
-          type: "strut",
-          radius,
-          from: { part: null },
-          to: { part: null, offset: { y: balance } },
+          type: "tube",
+          segments: SIDES,
+          stations: [
+            { y: head, outer: share("headEnd") },
+            { y: scaled(0.5, balance), outer: share("front") },
+            { y: balance, outer: thickest },
+          ],
         },
       },
       {
         id: "tail",
         color: "#c9ccd1",
         shape: {
-          type: "strut",
-          radius,
-          from: { part: "shaft", align: { y: "max" } },
-          to: { part: null, offset: { y: length } },
+          type: "tube",
+          segments: SIDES,
+          stations: [
+            { y: 0, outer: thickest },
+            { y: scaled(0.5, behind), outer: share("rear") },
+            { y: difference(behind, GAUGE), outer: share("tail") },
+            { y: behind, outer: scaled(0.5, quantity<Dimension>("end")) },
+          ],
         },
       },
       {
@@ -62,10 +101,21 @@ export function declareJavelin(
         density: 0,
         shape: {
           type: "strut",
-          radius: wrapped,
-          from: { part: null, offset: { y: lower } },
-          to: { part: null, offset: { y: upper } },
+          radius: scaled(0.5, cord),
+          from: {
+            part: null,
+            offset: { y: difference(balance, scaled(0.5, width)) },
+          },
+          to: { part: null, offset: { y: sum(balance, scaled(0.5, width)) } },
         },
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "head" } },
+      { parent: { part: null }, child: { part: "shaft" } },
+      {
+        parent: { part: null, offset: { y: balance } },
+        child: { part: "tail" },
       },
     ],
     sites: [
@@ -90,7 +140,7 @@ export function declareJavelin(
       },
     ],
     physics: {
-      mass,
+      mass: quantity<Dimension>("mass"),
       balance: {
         at: { part: null, offset: { y: balance } },
         against: ["tail"],

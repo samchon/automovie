@@ -12,4 +12,12 @@ export const UNEVEN_BARS_UNITS: Readonly<
   highHeight: "m",
   diagonal: "m",
   mass: "kg",
+  between: "m",
+  post: "m",
+  foot: "m",
+  footWidth: "m",
+  overhang: "m",
+  guySpan: "m",
+  guyDepth: "m",
+  guyDiameter: "m",
 };

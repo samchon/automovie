@@ -1,27 +1,12 @@
 /**
- * Cut a guide at a length measured along it from the root.
+ * Coverage at which a cut keeps as many texels as the hairs cover.
  *
- * @param points Points from root to tip, three numbers each, metres.
- * @param length Length to keep, metres.
- * @returns The guide up to its cut end, or null when it is shorter.
+ * @param counts Texels at each of the 256 coverages.
+ * @param covered Sum of the coverage of all texels.
+ * @returns From zero to one.
  */
-export function cutHumanHair(
-  points: readonly number[],
-  length: number,
-): number[] | null {
-  let kept: number = 0;
-  for (let at: number = 3; at < points.length; at += 3) {
-    const step: number[] = [0, 1, 2].map(
-      (axis: number): number => points[at + axis]! - points[at + axis - 3]!,
-    );
-    const extent: number = Math.hypot(...step);
-    if (extent > 0 && kept + extent >= length)
-      return [
-        ...points.slice(0, at),
-        ...step.map((value: number, axis: number): number =>
-          points[at + axis - 3]! + value * (length - kept) / extent),
-      ];
-    kept += extent;
-  }
-  return null;
+export function cutHumanHair(counts: ArrayLike<number>, covered: number): number {
+  let cut: number = 255;
+  for (let kept: number = counts[255]!; cut > 1 && kept + counts[cut - 1]! <= covered; kept += counts[--cut]!);
+  return cut / 255;
 }

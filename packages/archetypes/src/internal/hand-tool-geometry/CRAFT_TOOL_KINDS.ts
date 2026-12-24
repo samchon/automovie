@@ -6,4 +6,5 @@ export const CRAFT_TOOL_KINDS: readonly AutoMovieArchetypeCraftTool.Kind[] = [
   "baton",
   "needle",
   "knittingNeedle",
+  "loopTool",
 ];

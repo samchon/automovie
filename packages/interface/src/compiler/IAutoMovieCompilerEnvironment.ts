@@ -12,6 +12,7 @@ import type {
   IAutoMovieEnvironmentGround,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieEnvironmentReader,
+  IAutoMovieEnvironmentRoomFace,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
@@ -24,6 +25,8 @@ import type {
   IAutoMoviePropSpec,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieRouteError,
+  IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
   IAutoMovieSpaceObservationStation,
   IAutoMovieVector3,
@@ -31,7 +34,13 @@ import type {
   IAutoMovieWorldBounds,
 } from "..";
 
-/** Request independent spatial products from one stage. */
+/**
+ * Request independent spatial products from one stage.
+ *
+ * @todo Waits for the engine's one declaration of a model by a registered
+ *   generator, and its contacts that begin. Then those replace the human fields
+ *   here.
+ */
 export interface IAutoMovieCompilerEnvironment {
   /** First impassable footprint along a floor segment. Null means the entire segment is clear. */
   firstBlock(
@@ -71,6 +80,21 @@ export interface IAutoMovieCompilerEnvironment {
   routeGraph(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /**
+   * Plan a way for one body through everything that stands in the environment.
+   *
+   * The scene is the environment's collision world at rest, movable shapes
+   * included, so a closed door is a wall. The body bears only on ground that is
+   * walkable. A refusal of the plan names the placement that fails.
+   */
+  route(
+    request: IAutoMovieCompilerEnvironment.IRoute,
+  ): IAutoMovieResult<
+    IAutoMovieRoutePlan.IRoute,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieRouteError,
+    null
+  >;
 
   /** One shared rest index. Drake geometry_state.cc:435–468. */
   collisionWorld(
@@ -130,6 +154,14 @@ export interface IAutoMovieCompilerEnvironment {
   display(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IDraw[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /**
+   * The faces that close one room of a building, each with its material and its
+   * openings. A space that no building encloses, such as a terrain, has none.
+   */
+  roomFaces(
+    request: IAutoMovieCompilerEnvironment.ISpace,
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentRoomFace[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
 
   /** Resolve inspection views against rest obstacles in the selected space. */
   stations(
@@ -239,6 +271,11 @@ export declare namespace IAutoMovieCompilerEnvironment {
 
     /** Motion-supplied dimensions in metres. */
     readonly agent: IAutoMovieEnvironmentWalkable.IAgent;
+  }
+
+  /** A plan whose scene is the environment itself. */
+  export interface IRoute extends Omit<IAutoMovieRoutePlan.IProps, "scene"> {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
   }
 
   /** Jolt AABox.h:164–168 includes touching faces. */

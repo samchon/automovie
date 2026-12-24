@@ -5,7 +5,6 @@ import type { IAutoMovieProductionRoomTone } from "@automovie/interface";
 import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
 import { prepareRoomToneBank } from "./prepareRoomToneBank";
 import { prepareRoomToneBanks } from "./prepareRoomToneBanks";
-import { roomToneBankPower } from "./roomToneBankPower";
 
 const RATE: number = 48_000;
 
@@ -36,13 +35,11 @@ describe("prepareRoomToneBanks", (): void => {
     assert.equal(reads.count, 3);
   });
 
-  test("each prepared bank equals a fresh preparation of its tilt, with its power", (): void => {
+  test("each prepared bank equals a fresh preparation of its tilt", (): void => {
     const banks: ReadonlyMap<number, IRoomTonePreparedBank> = prepareRoomToneBanks(
       [bed("a", -1.5, { count: 0 })],
       RATE,
     );
-    const prepared: IRoomTonePreparedBank = banks.get(-1.5)!;
-    assert.deepEqual(prepared.bands, prepareRoomToneBank(-1.5, RATE));
-    assert.equal(prepared.power, roomToneBankPower(prepared.bands));
+    assert.deepEqual(banks.get(-1.5), prepareRoomToneBank(-1.5, RATE));
   });
 });

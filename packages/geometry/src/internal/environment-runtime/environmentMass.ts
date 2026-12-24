@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { acousticClass } from "../family/acousticClass";
+import { materialSound } from "../physical-material/materialSound";
 import { environmentMaterial } from "./environmentMaterial";
 import type { IModelForm } from "../model-form/IModelForm";
 import { convexForm } from "../model-form/convexForm";
@@ -47,5 +47,5 @@ export function environmentMass(
     shapes.push({ ...form.solid!, id: name, transform: { position: transform.translation, rotation: transform.rotation } });
   }
   return { shapes, scene: { id, name: id, origin: "generated", parts, materials: [material],
-    acoustic: acousticClass(finish.material), asset: null, body: null, skeleton: null } };
+    acoustic: materialSound(finish.material), asset: null, body: null, skeleton: null } };
 }

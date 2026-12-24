@@ -11,6 +11,8 @@ export function declarationType(type: unknown): type is IAutoMovieDeclaration["t
     case "environment":
     case "program":
     case "performance":
+    case "rig":
+    case "staging":
     case "scene":
     case "shot":
     case "sequence":

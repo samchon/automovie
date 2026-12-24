@@ -1,0 +1,61 @@
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieInspectionColorAssignment,
+} from "@automovie/interface";
+import type { JSX } from "react";
+
+import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import type { IAutoMovieViewerInspectorPathNode } from "../../../inspector/IAutoMovieViewerInspectorPathNode";
+import { colorInspectorPath } from "../../inspection/colorInspectorPath";
+import { ownInspectorPatterns } from "../../inspection/ownInspectorPatterns";
+
+/** Takes back the colour the request gives a path by its own name. */
+export function InspectorPathColorReset(
+  props: IInspectorPathColorResetProps,
+): JSX.Element | null {
+  const { node, request, dispatch }: IInspectorPathColorResetProps = props;
+  const colors: readonly IAutoMovieInspectionColorAssignment[] =
+    request.inspection.color;
+  const given: boolean =
+    ownInspectorPatterns(
+      colors.map(({ pattern }): string => pattern),
+      node.path,
+    ).length !== 0;
+  if (!given) return null;
+  return (
+    <>
+      {" "}
+      <button
+        type="button"
+        title="back to its own colour"
+        aria-label={`Give ${node.name === "" ? "(unnamed)" : node.name} back its own colour`}
+        onClick={(): void =>
+          dispatch({
+            type: "edit",
+            edits: [
+              colorInspectorPath({
+                colors,
+                path: node.path,
+                color: null,
+                alone: false,
+              }),
+            ],
+          })
+        }
+      >
+        ↺
+      </button>
+    </>
+  );
+}
+
+interface IInspectorPathColorResetProps {
+  /** The path. */
+  readonly node: IAutoMovieViewerInspectorPathNode;
+
+  /** The request shown. */
+  readonly request: IAutoMovieCapturePlanRequest;
+
+  /** Where edits go. */
+  readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+}

@@ -5,18 +5,16 @@ import {
 import * as THREE from "three";
 
 import type { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
+import { readLightKind } from "../light-kinds/readLightKind";
 import { isDrawn } from "../three-kinds/isDrawn";
-import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
-import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
-import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
-import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import type { IObservedRuntimeTexture } from "./IObservedRuntimeTexture";
+import { listEffectTextures } from "./listEffectTextures";
 import { readSceneTextureSource } from "./readSceneTextureSource";
 
 /**
  * Read actual implicit material and area-light lookup objects for one scope.
- * Shader factories publish the same Texture reference they bind. The area
+ * An effect's textures are read from the uniforms it registers. The area
  * pair follows WebGLLights' real extension choice without initializing
  * tables. Caller-retained rows belong to this same renderer, survive material
  * removal, and are dropped only after actual texture/context release. Current
@@ -73,9 +71,9 @@ export function readMaterialTextureSources(
   }
   function observe(
     purpose: AutoMovieBuiltinTexturePurpose,
-    value: THREE.Texture | null | undefined,
+    value: THREE.Texture | undefined,
   ): void {
-    if (value === null || value === undefined) return;
+    if (value === undefined) return;
     const { asset: _asset, ...texture }: ReturnType<typeof readSceneTextureSource> =
       readSceneTextureSource(purpose, value);
     const textures: Map<string | undefined, IObservedRuntimeTexture> =
@@ -104,28 +102,22 @@ export function readMaterialTextureSources(
   let area: boolean = false;
   let pbr: boolean = false;
   props.scene.traverse((object: THREE.Object3D): void => {
-    if (isRectAreaLight(object)) area = true;
+    if (readLightKind(object)?.areaTables) area = true;
     if (!isDrawn(object)) return;
     if (Array.isArray(object.material)) {
       for (const material of object.material) visitMaterial(material);
     } else {
       visitMaterial(object.material);
     }
+    // Depth passes draw the same effects through materials of their own.
+    if (object.customDepthMaterial) visitMaterial(object.customDepthMaterial);
+    if (object.customDistanceMaterial)
+      visitMaterial(object.customDistanceMaterial);
   });
   function visitMaterial(material: THREE.Material): void {
     if (isMeshStandardMaterial(material)) pbr = true;
-    observe("subsurface-lut", material.userData.autoMovieSubsurfaceTexture);
-    if (
-      (isMeshStandardMaterial(material) ||
-        isMeshPhongMaterial(material) ||
-        isMeshLambertMaterial(material) ||
-        isMeshToonMaterial(material)) &&
-      material.normalMap === material.userData.autoMovieOverlayFlatNormal
-    )
-      observe(
-        "overlay-flat-normal",
-        material.userData.autoMovieOverlayFlatNormal,
-      );
+    for (const [purpose, texture] of listEffectTextures(material, props.renderer))
+      observe(purpose, texture);
   }
   if (area && pbr) {
     const float: boolean = props.renderer.extensions.has(

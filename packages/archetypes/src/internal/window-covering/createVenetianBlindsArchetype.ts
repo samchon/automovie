@@ -56,18 +56,12 @@ export function createVenetianBlindsArchetype(
   const fitting = mul<Dimension>(0.5, headHeight);
   // The slats, from the lowest up, share the run between the two rails evenly.
   const slats = Array.from({ length: params.slatCount }, (_, slat) => slat);
-  const gaps = params.slatCount + 1;
-  const pitch = mul<Dimension>(
-    1 / gaps,
-    sub(sub<Dimension>(drop, headHeight), bottomHeight),
-  );
+  const run = sub(sub<Dimension>(drop, headHeight), bottomHeight);
+  const stackPitch = { dimension: "stackPitch" } as const;
   const barTop = add(
     sub<Dimension>({ dimension: "mountHeight" }, drop),
     bottomHeight,
   );
-  /** How much one gap closes until the slats lie on one another. */
-  const closing = sub<Dimension>(pitch, { dimension: "stackPitch" });
-  const lift = mul(gaps, closing);
 
   const box = (id: string, side: 1 | -1): Node<IAutoMovieModelConnection> => ({
     parent: {
@@ -88,6 +82,8 @@ export function createVenetianBlindsArchetype(
     id: params.id ?? "windowCovering",
     name: "venetian blinds",
     draw: drawWindowCovering(params, seed),
+    // The bar hangs lowest at rest, and the tassel with the blind raised.
+    relations: [{ type: "above", things: ["bottom-bar", "tassel"] }],
     parts: [
       boxPart<Dimension>("head-rail", width, headHeight, headDepth, PAINT),
       ...slats.map((slat) =>
@@ -117,7 +113,6 @@ export function createVenetianBlindsArchetype(
         id: "tassel",
         shape: {
           type: "tube",
-          segments: 16,
           stations: [
             { y: 0, outer: mul(0.8, tasselRadius) },
             { y: mul(0.15, tasselLength), outer: tasselRadius },
@@ -162,7 +157,18 @@ export function createVenetianBlindsArchetype(
         (slat): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: null,
-            offset: { y: add(barTop, mul(slat + 1, pitch)) },
+            spread: {
+              index: slat,
+              count: params.slatCount,
+              course: {
+                type: "line",
+                along: "y",
+                align: "min",
+                length: run,
+                space: "evenly",
+              },
+            },
+            offset: { y: barTop },
           },
           child: { part: `slat-${slat}` },
         }),
@@ -186,8 +192,8 @@ export function createVenetianBlindsArchetype(
       {
         id: "lift",
         kind: "slider",
+        // The highest slat's stop below the head rail also stops the bar.
         at: { part: "bottom-bar", axes: "model", facing: upright },
-        travel: lift,
         carries: ["bottom-bar"],
         rides: null,
       },
@@ -228,17 +234,31 @@ export function createVenetianBlindsArchetype(
             },
             // The slat hangs still until the stack below reaches it.
             follows: {
-              type: "table",
-              id: "lift",
-              table: [
-                { leader: 0, follower: 0 },
-                { leader: mul(slat + 1, closing), follower: 0 },
-                {
-                  leader: lift,
-                  follower: mul(params.slatCount - slat, closing),
-                },
-              ],
+              type: "pickup",
+              ...(slat === 0
+                ? {
+                    id: "lift",
+                    point: { part: "bottom-bar", align: { y: "max" } },
+                  }
+                : {
+                    id: `slatLift${slat - 1}`,
+                    point: { part: `slat-${slat - 1}` },
+                  }),
+              against: { part: `slat-${slat}` },
+              gap: stackPitch,
             },
+            ...(slat === params.slatCount - 1
+              ? {
+                  travel: {
+                    point: { part: `slat-${slat}` },
+                    plane: {
+                      part: "head-rail",
+                      align: { y: "min" },
+                      offset: { y: mul<Dimension>(-1, stackPitch) },
+                    },
+                  },
+                }
+              : {}),
             carries: [],
             rides: null,
           },

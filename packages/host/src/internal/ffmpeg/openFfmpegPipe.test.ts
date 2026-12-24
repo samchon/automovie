@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash, type Hash } from "node:crypto";
+import * as fs from "node:fs/promises";
+import { createRequire } from "node:module";
+import * as os from "node:os";
+import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import type { IDeliveryDecode } from "../delivery/IDeliveryDecode";
@@ -11,6 +15,8 @@ import type { IFfmpegPipe } from "./IFfmpegPipe";
 import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";
 import { createFfmpegPipeLog } from "./createFfmpegPipeLog";
 import { openFfmpegPipe } from "./openFfmpegPipe";
+import { resolveFfmpeg } from "./resolveFfmpeg";
+import { runFfmpeg } from "./runFfmpeg";
 
 const NODE: string = process.execPath;
 const DIGEST_SINK: string = [
@@ -45,6 +51,67 @@ describe("openFfmpegPipe", (): void => {
     await assert.rejects(pipe.finish(), /exited with 2:\nfatal error/u);
   });
 
+  test("drives the caller's own runner through the same frames, log and failure", async (): Promise<void> => {
+    const received: number[][] = [];
+    const lines: string[] = [];
+    const pipe: IFfmpegPipe = openFfmpegPipe(
+      "recorded",
+      ["-i", "pipe:0"],
+      (line: string): void => {
+        lines.push(line);
+      },
+      async (binary, args, _accept, output): Promise<string> => {
+        for await (const chunk of output!.stdin!) received.push([...chunk]);
+        output!.stderr!([binary, ...args].join(" ") + "\n");
+        return "";
+      },
+    );
+    await pipe.write(Uint8Array.of(1, 2));
+    await pipe.write(Uint8Array.of(3));
+    await pipe.finish();
+    assert.deepEqual(received, [[1, 2], [3]]);
+    assert.deepEqual(lines, ["recorded -i pipe:0"]);
+
+    const deaf: IFfmpegPipe = openFfmpegPipe(
+      "deaf", [], undefined, async (): Promise<string> => "",
+    );
+    await assert.rejects(
+      deaf.write(Uint8Array.of(1)),
+      /deaf closed before receiving all frames/u,
+    );
+  });
+
+  test("FFmpeg losslessly keeps eight streamed frames", async (): Promise<void> => {
+    const ffmpeg: string = resolveFfmpeg({
+      env: process.env,
+      load: (id: "ffmpeg-static"): string | null =>
+        createRequire(__filename)(id) as string | null,
+    });
+    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-pipe-"));
+    try {
+      const film: string = path.join(root, "film.mkv");
+      const raster: string[] = ["-f", "rawvideo", "-pix_fmt", "rgba"];
+      const pipe: IFfmpegPipe = openFfmpegPipe(ffmpeg, [
+        ...raster, "-s", "16x16", "-r", "8", "-i", "pipe:0",
+        "-c:v", "ffv1", "-pix_fmt", "bgra", film,
+      ]);
+      const frames: Buffer[] = Array.from({ length: 8 }, (_: unknown, frame: number): Buffer =>
+        Buffer.from(Array.from({ length: 16 * 16 * 4 }, (_byte: unknown, at: number): number => (at * 7 + frame * 31) % 256)),
+      );
+      for (const frame of frames) await pipe.write(frame);
+      await pipe.finish();
+      const decoded: Buffer[] = [];
+      await runFfmpeg(ffmpeg, ["-i", film, ...raster, "pipe:1"], undefined, {
+        stdout: (chunk: Buffer): void => {
+          decoded.push(chunk);
+        },
+      });
+      assert.deepEqual(Buffer.concat(decoded), Buffer.concat(frames));
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
   test("aborts a long-running child cleanly without hanging or rejecting", async (): Promise<void> => {
     const pipe: IFfmpegPipe = openFfmpegPipe(NODE, [
       "-e",
@@ -62,7 +129,7 @@ describe("openFfmpegPipe", (): void => {
     const failure: unknown = await failed.finish().catch((error: unknown): unknown => error);
     assert.ok(failure instanceof Error);
     assert.match(failure.message, /exited with 7:/u);
-    assert.ok(failure.message.endsWith("final diagnostic"));
+    assert.ok(failure.message.endsWith("final diagnostic\n(the start of its log was dropped)"));
     assert.ok(log.endsWith("final diagnostic"));
     assert.deepEqual([log.length <= 65536, failure.message.length <= 65536 + NODE.length + 64], [true, true]);
   });
@@ -113,10 +180,19 @@ test("a reference reader sees earlier lines and final UTF-8 text beyond the diag
   assert.deepEqual(rows, ["header", "last π"]);
 });
 
-test("oversized audit lines and premature exits refuse their operations", async (): Promise<void> => {
+test("a reader receives a line longer than the kept text whole", async (): Promise<void> => {
+  const lengths: number[] = [];
+  const pipe: IFfmpegPipe = openFfmpegPipe(NODE, [
+    "-e", 'process.stderr.write("x".repeat(65537) + "\\nend");',
+  ], (line: string): void => { lengths.push(line.length); });
+  await pipe.finish();
+  assert.deepEqual(lengths, [65537, 3]);
+});
+
+test("a failing consumer and a premature exit refuse their operations", async (): Promise<void> => {
   const broken: IFfmpegPipe = openFfmpegPipe(NODE, [
-    "-e", 'process.stderr.write("x".repeat(65537));',
-  ], (): void => { assert.fail("An oversized reference line cannot be consumed"); });
+    "-e", 'process.stderr.write("line");',
+  ], (): void => { throw new Error("The reader refuses the line"); });
   await assert.rejects(broken.finish(), /reference log consumer failed/u);
   const early: IFfmpegPipe = openFfmpegPipe(NODE, [
     "-e", 'process.stderr.write("encoder failed"); process.exitCode = 2;',

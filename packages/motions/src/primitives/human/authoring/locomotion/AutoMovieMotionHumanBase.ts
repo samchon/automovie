@@ -19,8 +19,6 @@ import type {
   IAutoMovieMotionHumanPartFootwork,
   IAutoMovieMotionHumanPartGlide,
   IAutoMovieMotionHumanPartHang,
-  IAutoMovieMotionHumanPartKneel,
-  IAutoMovieMotionHumanPartLie,
   IAutoMovieMotionHumanPartLieDown,
   IAutoMovieMotionHumanPartLieOn,
   IAutoMovieMotionHumanPartLower,
@@ -43,6 +41,8 @@ import type {
   IAutoMovieMotionHumanTravelCar,
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanPhases } from "../timing/AutoMovieMotionHumanPhases";
 
 /**
  * Declares what carries the body.
@@ -115,8 +115,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @returns The held kneeling posture.
    */
-  export function kneel(): IAutoMovieMotionHumanPartKneel {
-    return { type: "kneel", props: {} };
+  export function kneel(): IAutoMovieMotionHumanPartEntered {
+    return entered({ require: { base: "kneeling" } });
   }
 
   /**
@@ -124,8 +124,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @returns The held lying posture.
    */
-  export function lie(): IAutoMovieMotionHumanPartLie {
-    return { type: "lie" };
+  export function lie(): IAutoMovieMotionHumanPartEntered {
+    return entered({ require: { base: "lying" } });
   }
 
   /**
@@ -146,7 +146,11 @@ export namespace AutoMovieMotionHumanBase {
     IAutoMovieMotionHumanBase.ISitDown<Instant>, "phases" | "legs" | "back"
   > {
     readonly posture?: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
+    /** The deepest bend of the trunk, reached at `times.forward`. {@link SEAT_LEAN} when absent. */
+    readonly lean?: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
     readonly cross?: {
+      /** The leg that crosses over the other. */
+      readonly side: AutoMovieHumanSide;
       readonly at: Instant;
       readonly target: NonNullable<IAutoMovieMotionHumanBase.ISupportContact<Instant>["target"]>;
     };
@@ -158,25 +162,36 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Sit down on the stated seat. The deepest trunk pitch follows Janssen,
-   * Bussmann and Stam (2002), Phys Ther 82:866, for a knee-height seat.
-   * Supply the resting posture for a lean or slump.
+   * The deepest bend of the trunk on the way to a knee-height seat, from Janssen,
+   * Bussmann and Stam (2002), Phys Ther 82:866. A lower seat asks for a deeper one.
+   *
+   * @todo Waits for a descent whose bend follows from the balance over the feet,
+   *   as that of a rise does today. Then an absent lean is found for the seat
+   *   and the body, and this angle goes.
+   */
+  export const SEAT_LEAN = {
+    pitch: 35, roll: 0, yaw: 0, lift: 0, joints: {},
+  } as const satisfies IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+
+  /**
+   * Sit down on the stated seat. Supply the resting posture for a lean or slump.
+   *
+   * Name a chair by its carrier, as `{ carrier: "chair" }`: the pelvis then comes
+   * to rest behind the front edge, as far as the thigh and the depth allow. A
+   * frame, such as a partner's lap, is where the pelvis itself rests; the seat
+   * site of a chair, given as a frame, is the front edge.
    */
   export function sitDown<Instant extends string>(
     props: ISeating<Instant>,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
-    const { seat, times, cross, posture, footrests } = props;
+    const { seat, times, cross, posture, footrests, lean = SEAT_LEAN } = props;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<Instant>[] = [
-      {
-        effector: { type: "foot", side: "right" },
-        ...(footrests === undefined ? {} : { end: footrests.right.leave }),
-      },
-      {
-        effector: { type: "foot", side: "left" },
+      ...(["right", "left"] as const).map((side): IAutoMovieMotionHumanBase.ISupportContact<Instant> => ({
+        effector: { type: "foot", side },
         ...(footrests !== undefined
-          ? { end: footrests.left.leave }
-          : cross === undefined ? {} : { end: times.seated }),
-      },
+          ? { end: footrests[side].leave }
+          : cross?.side === side ? { end: times.seated } : {}),
+      })),
       {
         effector: { type: "pelvis" },
         target: "type" in seat
@@ -196,28 +211,30 @@ export namespace AutoMovieMotionHumanBase {
     ];
     if (cross !== undefined)
       contacts.push({
-        effector: { type: "foot", side: "left" },
+        effector: { type: "foot", side: cross.side },
         target: cross.target,
         start: cross.at,
       });
     const keys: IAutoMovieMotionHumanBase.ISupportKey<Instant>[] = [];
     if (times.forward !== undefined)
-      keys.push({
-        time: times.forward,
-        posture: { pitch: 35, roll: 0, yaw: 0, lift: 0, joints: {} },
-      });
+      keys.push({ time: times.forward, posture: lean });
     if (posture !== undefined) keys.push({ time: times.seated, posture });
     return { type: "support", props: { contacts, keys, ends: "seated" } };
   }
 
-  /** Sit on the other performer's thighs. */
+  /**
+   * Sit on the other performer's thighs.
+   *
+   * @param props The partner, the instants, and the lean and posture of
+   *   {@link sitDown}.
+   * @returns The descent, which ends seated.
+   */
   export function lap<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanBase.ILap<Instant>, "phases">,
+    props: Omit<IAutoMovieMotionHumanBase.ILap<Instant>, "phases"> &
+      Pick<ISeating<Instant>, "lean" | "posture">,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
-    return sitDown({
-      times: props.times,
-      seat: { type: "place", name: "lap", entity: props.partner },
-    });
+    const { partner, ...seating } = props;
+    return sitDown({ ...seating, seat: { type: "place", name: "lap", entity: partner } });
   }
 
   /** Time the forward pitch, first seat contact, settling and optional leg crossing. */
@@ -229,8 +246,11 @@ export namespace AutoMovieMotionHumanBase {
       settle: number;
       hold: number;
       posture?: ISeating<string>["posture"];
+      /** The deepest bend of the trunk on the way down. {@link SEAT_LEAN} when absent. */
+      lean?: ISeating<string>["lean"];
       manner?: IAutoMovieMotionHumanSit.IParams["manner"];
       cross?: {
+        side: AutoMovieHumanSide;
         duration: number;
         target: NonNullable<ISeating<"forward" | "seatContact" | "seated" | "crossed">["cross"]>["target"];
       };
@@ -240,7 +260,7 @@ export namespace AutoMovieMotionHumanBase {
     "descent" | "forward" | "seatContact" | "seated" | "crossed",
     IAutoMovieMotionHumanPartSupport<"forward" | "seatContact" | "seated" | "crossed">
   > {
-    const { cross, manner, posture, footrests } = props;
+    const { cross, manner, posture, footrests, lean } = props;
     return {
       clock: {
         phases: [
@@ -256,7 +276,8 @@ export namespace AutoMovieMotionHumanBase {
         times: { forward: "forward", contact: "seatContact", seated: "seated" },
         seat: props.seat,
         ...(posture === undefined ? {} : { posture }),
-        ...(cross === undefined ? {} : { cross: { at: "crossed", target: cross.target } }),
+        ...(lean === undefined ? {} : { lean }),
+        ...(cross === undefined ? {} : { cross: { side: cross.side, at: "crossed", target: cross.target } }),
         ...(footrests ? {
           footrests: {
             left: { leave: "seatContact", land: "seated" },
@@ -271,13 +292,30 @@ export namespace AutoMovieMotionHumanBase {
   export interface ICarEntry {
     seat: IAutoMovieMotionHumanTravelCar.IParams["seat"];
     approach: IAutoMovieMotionFrameTarget;
+
+    /**
+     * What enters first: the leading foot, before the pelvis takes the seat, or
+     * the seat, with both feet drawn in after it.
+     */
+    first: "foot" | "seat";
     settling: number;
     transfer: number;
     swing: number;
     hold: number;
   }
 
-  /** The compiler picks the leading side from the approach frame at entry. */
+  /**
+   * Take a car's seat and bring both feet in.
+   *
+   * The compiler picks the leading side from the approach frame at entry.
+   *
+   * @param props The seat, the approach, what enters first and the seconds of
+   *   each phase.
+   * @returns The entry on its clock.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states a goal for the pelvis and each foot, and their
+   *   order is found; today the list of contacts is written out here.
+   */
   export function carEntry(
     props: ICarEntry,
   ): IAutoMovieMotionHumanTimedOperation<
@@ -306,7 +344,7 @@ export namespace AutoMovieMotionHumanBase {
       trail: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanPartSupport<"leadIn" | "seated" | "swung"> {
       const contacts: IAutoMovieMotionHumanBase.ISupportContact<"leadIn" | "seated" | "swung">[] = [
-        { effector: { type: "foot", side: lead }, end: "leadIn" },
+        { effector: { type: "foot", side: lead }, end: props.first === "foot" ? "leadIn" : "seated" },
         { effector: { type: "foot", side: trail, point: "ball" }, end: "seated", kind: "pivot" },
         {
           effector: { type: "pelvis" },
@@ -315,7 +353,7 @@ export namespace AutoMovieMotionHumanBase {
             type: "seat",
             seat: props.seat,
             contacts: [
-              { type: "footrest", side: lead, start: "seated" },
+              { type: "footrest", side: lead, start: props.first === "foot" ? "seated" : "swung" },
               { type: "footrest", side: trail, start: "swung" },
               { type: "handhold", side: lead, start: "seated" },
             ],
@@ -331,6 +369,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The instants and what the hands push on.
    * @returns The rise, which ends standing.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states the release of the seat over two planted feet;
+   *   today the compiler has a law for this act alone.
    */
   export function standUp<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IStandUp<Instant>, "phases">,
@@ -349,7 +390,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartStandUp,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /** Instants for a two-knee descent and its optional rise. */
@@ -364,14 +405,23 @@ export namespace AutoMovieMotionHumanBase {
   /** Kneeling transition inputs, with second-knee instants required when both knees descend. */
   export type IKneelDownProps<Instant extends string> =
     Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases" | "hands" | "knees" | "times"> &
-    ({ hands?: undefined } | { hands: "thigh"; heldUntil: Instant }) &
-    { posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"] } &
+    {
+      /** Rest the hands on the kneeling thighs, `share` hand lengths above the knee; free when absent. */
+      hands?: { share: number; until: Instant };
+      posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
+    } &
     (
       | { knees: "one"; times: IAutoMovieMotionHumanBase.IKneelDownAt<Instant> }
       | { knees: "both" | "sitBack"; times: IKneelBothAt<Instant> }
     );
 
-  /** Kneel on the named supports and release them only at the rise cues. */
+  /**
+   * Kneel on the named supports and release them only at the rise cues.
+   *
+   * @todo Waits for supports that take the weight before another one leaves.
+   *   Then this declaration plays as it stands; today the body stays between its
+   *   feet while one of them steps back, and falls out of its balance.
+   */
   export function kneelDown<Instant extends string>(
     props: IKneelDownProps<Instant>,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
@@ -418,14 +468,14 @@ export namespace AutoMovieMotionHumanBase {
         start: palm.arrival,
       });
     const selfContacts: IAutoMovieMotionHumanBase.ISelfSupportContact<Instant>[] = [];
-    if (props.hands === "thigh")
+    if (props.hands !== undefined)
       for (const side of props.knees === "one" ? [trail] : [lead, trail])
         selfContacts.push({
           effector: { type: "hand", side },
           on: { type: "place", name: "segmentSkin", bone: `${side}UpperLeg`, child: `${side}LowerLeg`,
-            inset: 0.5, outward: { x: 0, y: 0, z: 1 } },
+            inset: props.hands.share, outward: { x: 0, y: 0, z: 1 } },
           start: times.settled,
-          end: props.heldUntil,
+          end: props.hands.until,
         });
     const keys: IAutoMovieMotionHumanBase.ISupportKey<Instant>[] = [
       { time: times.settled, posture },
@@ -450,13 +500,19 @@ export namespace AutoMovieMotionHumanBase {
         lower: number;
         settle: number;
         posture: IAutoMovieMotionHumanBase.ISupportKey["posture"];
+        /**
+         * Hand lengths above the knee where the hands rest on the thighs, or
+         * `"free"` when another part moves them or they hang.
+         */
+        hands: number | "free";
       },
   ): IAutoMovieMotionHumanTimedOperation<
     KneelingInstant,
     IAutoMovieMotionHumanPartSupport<KneelingInstant | "start" | "end">
   > {
     const both: boolean = props.kind !== "one";
-    const { step, lower, settle, manner } = props;
+    const { step, lower, settle, manner, hands } = props;
+    const until: KneelingInstant | "start" | "end" = props.rise ? "kneeOff" : "end";
     const phases: IAutoMovieMotionHumanPhases.IPhase<KneelingInstant>[] = [
       { name: "stepBack", length: step },
       { name: "lowering", length: lower, event: false },
@@ -471,8 +527,7 @@ export namespace AutoMovieMotionHumanBase {
     }
     const common = {
       lead: props.knee,
-      hands: "thigh" as const,
-      heldUntil: (props.rise ? "kneeOff" : "end") as KneelingInstant | "start" | "end",
+      ...(hands === "free" ? {} : { hands: { share: hands, until } }),
       posture: props.posture,
       ...(props.at === undefined ? {} : { on: props.at }),
     };
@@ -506,6 +561,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The instants, the distance in metres and the side it runs
    *   toward.
    * @returns The shift, which stays seated.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states a new place of the pelvis on the same seat; today
+   *   the compiler has a law for this act alone.
    */
   export function scoot<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IScoot<Instant>, "phases">,
@@ -524,7 +582,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartScoot,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -534,6 +592,10 @@ export namespace AutoMovieMotionHumanBase {
    * @param anticipation Where the force comes from and an optional balance
    *   correction.
    * @returns The braced stance.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states the force to come and the feet that answer it;
+   *   today the compiler has a law for this act alone, which turns an unloaded
+   *   foot too far down.
    */
   export function brace<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IBrace<Instant>, "phases">,
@@ -553,6 +615,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The instants, goal, hand, strategy and thigh brace.
    * @returns The lowering and return.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states the palm's goal over two planted feet; today the
+   *   compiler refuses it.
    */
   export function lower<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ILower<Instant>, "phases">,
@@ -598,6 +663,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The route in world metres, the window and the landing.
    * @returns The flight.
+   * @todo Waits for a body that hangs on a line whose upper end is led along a
+   *   path. Then this builder states that path; today the compiler refuses it.
    */
   export function fly<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IFly<Instant>, "phases">,
@@ -610,6 +677,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The partner, regions, gap and window.
    * @returns The slide and attachment.
+   * @todo Waits for a region of one body that is led against a region of another.
+   *   Then this builder states the two regions and their gap; today the compiler
+   *   refuses it.
    */
   export function nestle<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.INestle<Instant>, "phases">,
@@ -622,6 +692,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The target posture, live frame, via points and window.
    * @returns The settle base.
+   * @todo Waits for a posture of the whole body that is reached in a moving
+   *   frame. Then this declaration plays as it stands; today the compiler
+   *   refuses it.
    */
   export function settle<Instant extends string>(
     props: IAutoMovieMotionHumanPartSettle.IProps<Instant>,
@@ -648,6 +721,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The stances with their holds and instants, and whether the
    *   holds share one rigid frame.
    * @returns The hang.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states grips that bear a body from above; today the
+   *   compiler refuses it.
    */
   export function hang<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IHang<Instant>, "phases">,
@@ -720,7 +796,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartTravel,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -731,6 +807,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The opening instant and the postures with their instants.
    * @returns The descent, which ends lying or seated.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states what bears in each posture; today the compiler has
+   *   a law for this act alone, which leaves its balance on the way down.
    */
   export function lieDown<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ILieDown<Instant>, "phases">,
@@ -744,6 +823,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The prop, its surface and edge, the lying position, the
    *   direction and the instants.
    * @returns The transition, which ends lying or seated.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states what bears on the edge and on the surface; today
+   *   the compiler has a law for this act alone.
    */
   export function lieOn<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ILieOn<Instant>, "phases">,
@@ -810,6 +892,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param props Which way the chest faces, what bears the body, how far it
    *   travels and the window.
    * @returns The crawl.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states the hands' and knees' or feet's falls; today the
+   *   compiler has a law for this act alone.
    */
   export function crawl<Instant extends string>(
     props: IAutoMovieMotionHumanPartCrawl<Instant>["props"],
@@ -853,7 +938,7 @@ export namespace AutoMovieMotionHumanBase {
           },
           {
             name: "settled",
-            length: cycle * gait.count,
+            length: { type: "paced", amount: gait.count, pace: { amount: 1, seconds: cycle } },
           },
         ],
       },
@@ -865,11 +950,21 @@ export namespace AutoMovieMotionHumanBase {
   export interface IRiseStage<Instant extends string>
     extends IAutoMovieMotionHumanBase.IRiseStage<Instant> {
     posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
+
+    /**
+     * What bears the body in this stance, such as one hand on the front thigh of
+     * a half kneel. The parts the stance is named for when absent.
+     */
+    bearing?: readonly IAutoMovieMotionHumanBase.ISupportEffector[];
   }
 
   /**
    * Rise through the author's sequence of floor stances (VanSant 1988,
    * Phys Ther 68:185). The compiler preserves contacts shared by adjacent sets.
+   *
+   * @param props The foot that steps ahead, the opening instant and the stances
+   *   with their instants and postures.
+   * @returns The rise, which ends standing.
    */
   export function getUp<Instant extends string>(
     props: Pick<IAutoMovieMotionHumanBase.IGetUp<Instant>, "lead" | "start"> & {
@@ -909,9 +1004,9 @@ export namespace AutoMovieMotionHumanBase {
     return {
       type: "support",
       props: {
-        stances: route.map(({ stage, time }: IRiseStage<Instant>) => ({
+        stances: route.map(({ stage, time, bearing = bearings[stage] }: IRiseStage<Instant>) => ({
           time,
-          contacts: bearings[stage].map((effector) => ({ effector })),
+          contacts: bearing.map((effector) => ({ effector })),
         })),
         keys: [
           { time: props.start, posture: "entered" },
@@ -949,10 +1044,29 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Bear the body on supports that change at instants of the action.
+   *
+   * Use {@link support} when each support has its own move time or its own
+   * window.
+   *
+   * @param props The supports from each instant until the next change, or the
+   *   window of each, with the postures passed through and the flights between.
+   * @returns The supported body on the action's clock.
+   */
+  export function supportOnClock<Instant extends string>(
+    props: IAutoMovieMotionHumanPartSupport<Instant>["props"],
+  ): IAutoMovieMotionHumanPartSupport<Instant> {
+    return { type: "support", props };
+  }
+
+  /**
    * Go down from standing onto the hands and knees, or on to the front.
    *
    * @param props The instants and the posture reached.
    * @returns The descent.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states two palms on the floor and what bears after them;
+   *   today the compiler has a law for this act alone, whose foot slips.
    */
   export function crawlDown<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ICrawlDown<Instant>, "phases">,
@@ -966,6 +1080,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The axis, the signed turns or the place rolled to, the window,
    *   the shape held, the pivot and the slope.
    * @returns The turn.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states a turn of the body over what bears it; today the
+   *   compiler has a law for this act alone.
    */
   export function tumble<Instant extends string>(
     props: IAutoMovieMotionHumanPartTumble<Instant>["props"],
@@ -978,6 +1095,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The part, the window, the velocity and the friction coefficient.
    * @returns The slide and the rest after it.
+   * @todo Waits for a body that slides on its contacts under gravity and
+   *   friction. Then this declaration plays as it stands; today the compiler
+   *   takes a slide that ends a flight and refuses the others.
    */
   export function slide<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ISlide<Instant>, "phases">,
@@ -991,6 +1111,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param props What the feet stand on with its path, strokes and stop, and the
    *   knees' flexion in degrees.
    * @returns The glide.
+   * @todo Waits for a body that slides on its contacts under gravity and
+   *   friction. Then this declaration plays as it stands; today the compiler
+   *   refuses it.
    */
   export function glide<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IGlide<Instant>, "phases">,
@@ -1003,6 +1126,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The push-off, catch and spin.
    * @returns The weightless drift.
+   * @todo Waits for a free body that moves on from the push of one contact to the
+   *   next. Then this builder states the two contacts; today the compiler refuses
+   *   it.
    */
   export function coast<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ICoast<Instant>, "phases">,
@@ -1016,6 +1142,8 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The grips, the amplitude in degrees, the window, the draw, the
    *   shapes and the release.
    * @returns The swing, which publishes `bottom1`, `bottom2` and on.
+   * @todo Waits for a body that moves freely about its grips under gravity. Then
+   *   this declaration plays as it stands; today the compiler refuses it.
    */
   export function swing<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ISwing<Instant>, "phases">,
@@ -1040,7 +1168,7 @@ export namespace AutoMovieMotionHumanBase {
       end: "bottom2",
     },
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -1081,6 +1209,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The route, the hands that climb and the window.
    * @returns The climb, which publishes `move1`, `move2` and on.
+   * @todo Waits for contacts that the compiler plans from goals under balance.
+   *   Then this builder states the holds of a route; today the compiler has a
+   *   law for a ladder alone and refuses the other routes.
    */
   export function climb<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IClimb<Instant>, "phases">,
@@ -1099,7 +1230,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartClimb,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -1127,24 +1258,20 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Swim a stroke along a path or in place.
    *
-   * @param props The stroke, the path or the cycles, the water height and the
-   *   window.
+   * A declared `rhythm` moves the named joints of a swimmer who stays upright
+   * in place. Treading water needs one.
+   *
+   * @param props The stroke, the path or the cycles, the rhythm, the water
+   *   height and the window.
    * @returns The swim, which publishes `stroke1`, `stroke2` and on.
+   * @todo Waits for water that acts on a free body by its displaced weight and
+   *   its drag. Then this builder states the strokes of the limbs; today the
+   *   compiler has a law for this act alone.
    */
   export function swim<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanPartSwim<Instant>["props"], "rhythm">,
+    props: IAutoMovieMotionHumanPartSwim<Instant>["props"],
   ): IAutoMovieMotionHumanPartSwim<Instant> {
-    // Veloren e9bd5eb, voxygen/anim/src/character/swim.rs:50-71,161-189.
-    // At rest the sweep and alternating kick complete two and three
-    // periods respectively. The reference skeleton uses 25 units per
-    // stature (character/mod.rs:145, common/src/comp/body/humanoid.rs:38,106).
-    if (props.stroke !== "treadWater") return { type: "swim", props };
-    return { type: "swim", props: { ...props, rhythm: {
-      rate: 2 * 0.4, stature: 20 / 9,
-      sweep: { beats: 2, phase: -0.1 * Math.PI, bias: 0.7, amplitude: 0.5 },
-      alternate: { beats: 3, phase: 0.9 * Math.PI, amplitude: 0.15 },
-      kick: { beats: 3, phase: 1.4 * Math.PI, excursion: 3.5 / 25 },
-    } } };
+    return { type: "swim", props };
   }
 
   /**
@@ -1158,6 +1285,6 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartSwim,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 }

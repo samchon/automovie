@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanIdleSway } from "./IAutoMovieMotionHumanIdleS
  * one is refused. The feet, the seat and every hold stay where they are, and
  * the body over them follows. It gives way wherever an action moves the same
  * part. A mood such as waiting or nervous is a choice of these values.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLayerIdle {
   /** The variant's tag. */
@@ -20,7 +23,8 @@ export interface IAutoMovieMotionHumanLayerIdle {
   /**
    * Changes of weight from foot to foot: the amplitude is the share of the
    * weight, between 0 and 0.5, by which the loaded foot carries more than its
-   * half. Only a person standing on both feet makes them. Absent: none.
+   * half. The pelvis drops on the unloaded side, that knee bends and the back
+   * stays upright. Only a person standing on both feet makes them. Absent: none.
    */
   readonly weightShift?: IAutoMovieMotionHumanIdleMovement;
 

@@ -30,6 +30,9 @@ import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanEx
  * the hands are about to leave the floor, and `standing` as the body stands.
  *
  * The travelling forms and bar swing take their own contact and timing inputs.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanGymnastics {
   /** Parameters. */

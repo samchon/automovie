@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionBoundaryControls, IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { inverse } from "./inverse";
 import { transform } from "./transform";
+import type {
+  IAutoMovieLoftSectionBoundaryControls,
+} from "../../../geometry/loft/IAutoMovieLoftSectionBoundaryControls";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 describe("inverse", () => {
   test("undoes the log and logit transform of station jets", () => {

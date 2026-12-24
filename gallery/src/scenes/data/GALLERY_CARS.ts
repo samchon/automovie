@@ -1,5 +1,6 @@
 /** Installation choices shared by the parked cars and the moving studies. */
 const controls = {
+  drive: "left",
   steeringDiameter: 0.37,
   steeringAngle: 22,
   pedalTravel: 0.05,
@@ -10,6 +11,8 @@ const controls = {
   seatHeight: 0.28,
   pedalPlane: 60,
   seatAft: 0.85,
+  // The hip joint of the design occupant above the cushion: about a thigh's radius.
+  hipAboveSeat: 0.0975,
   lockTurns: 2.4,
 } as const;
 

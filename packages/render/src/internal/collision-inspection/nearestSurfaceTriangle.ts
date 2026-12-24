@@ -11,10 +11,10 @@ import type { INearestSurfaceTriangle } from "./INearestSurfaceTriangle";
  *
  * Mirrors FCL `MeshDistanceTraversalNode` (`ae86ecd`,
  * `include/fcl/narrowphase/detail/traversal/distance/mesh_distance_traversal_node-inl.h`,
- * BSD-3-Clause) and the original `createSignedMeshQueryVisit`: visits
- * the nearer child box first and prunes any node or leaf triangle whose box
- * squared distance exceeds the running best. Ties break by smallest triangle
- * ordinal so the winning triangle matches a linear scan in submitted order.
+ * BSD-3-Clause): visits the nearer child box first and prunes any node or leaf
+ * triangle whose box squared distance exceeds the running best. Ties break by
+ * smallest triangle ordinal so the winning triangle matches a linear scan in
+ * submitted order.
  */
 export function nearestSurfaceTriangle(
   surface: ICollisionTriangleSurface,

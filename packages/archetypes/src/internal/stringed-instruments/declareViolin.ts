@@ -5,39 +5,78 @@ import type {
 
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { rodPart } from "../device-parts/rodPart";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
-import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
+import { VIOLIN_BUILD } from "./VIOLIN_BUILD";
+import { buildBowed } from "./buildBowed";
 import { declareStrings } from "./declareStrings";
 
+type Dimension = AutoMovieArchetypeInstrument.Dimension;
+
 /**
- * A violin lying on its back: the lower bout, waist and upper bout from the
- * tail at `-X` to the neck's root at the origin, the neck to the nut, and the
- * pegbox and scroll beyond. No source read places a chinrest.
+ * A violin lying on its back, its belly up: the hollow body from its tail at
+ * `-X` to the neck's root at the origin, the neck to the nut, and the pegbox
+ * and scroll beyond. It has no chinrest.
  *
- * The strings run their 327 mm from the nut and the neck 138 mm off the body,
- * so the bridge falls 5 mm short of the 194 mm body stop the sheet also gives:
- * the string length wins, as the length the fingers stop.
+ * The strings run their length from the nut, so the bridge stands where they
+ * end and the body stop is their length less the neck.
  */
 export function declareViolin(
   params: AutoMovieArchetypeViolin.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeViolin.Affordance,
-  AutoMovieArchetypeInstrument.Dimension
-> {
-  const upperBout = { dimension: "upperBout" } as const;
-  const waist = { dimension: "waist" } as const;
-  const lowerBout = { dimension: "lowerBout" } as const;
-  const rib = { dimension: "rib" } as const;
-  const neck = { dimension: "neck" } as const;
-  const neckThickness = { dimension: "neckThickness" } as const;
-  const fingerboard = { dimension: "fingerboard" } as const;
-  const nutSpacing = { dimension: "nutSpacing" } as const;
-  const bridgeSpacing = { dimension: "bridgeSpacing" } as const;
-  const bridgeHeight = { dimension: "bridgeHeight" } as const;
-  const mass = { dimension: "mass" } as const;
-  const bodyLength = { dimension: "bodyLength" } as const;
-  const bridge = { operator: "-", left: neck, right: { dimension: "scale" } } as const;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeViolin.Affordance, Dimension> {
+  const build = { ...VIOLIN_BUILD, ...params.build };
+  const bodyLength = quantity<Dimension>("bodyLength");
+  const rib = quantity<Dimension>("rib");
+  const neck = quantity<Dimension>("neck");
+  const neckThickness = quantity<Dimension>("neckThickness");
+  const neckWidth = quantity<Dimension>("fingerboard");
+  const scale = quantity<Dimension>("scale");
+  const bridgeHeight = quantity<Dimension>("bridgeHeight");
+  const bridgeSpacing = quantity<Dimension>("bridgeSpacing");
+  const nutSpacing = quantity<Dimension>("nutSpacing");
+  const boardThickness = scaled(build.neck.board, neckWidth);
+  /** The ribs with the two plates on them, each its share of the whole. */
+  const depth = scaled(1 / (1 - 2 * build.plate), rib);
+  /** The scroll's own turn is as wide as the neck. */
+  const pegboxLength = difference<Dimension>(params.scroll, neckWidth);
+  const high = params.handed === "left" ? -1 : 1;
+  const body = buildBowed<Dimension>({
+    ...build,
+    bodyLength,
+    lowerBout: quantity<Dimension>("lowerBout"),
+    waist: quantity<Dimension>("waist"),
+    upperBout: quantity<Dimension>("upperBout"),
+    depth,
+    stop: difference(scale, neck),
+    neckLength: neck,
+    neckWidth,
+    neckDepth: difference(neckThickness, boardThickness),
+    boardThickness,
+    boardLength: scaled(build.neck.length, scale),
+    flare: build.neck.flare,
+    bridgeHeight,
+    projection: scaled(build.neck.projection, bridgeHeight),
+    spacing: scaled(1 / 3, bridgeSpacing),
+    nutSpacing: scaled(1 / 3, nutSpacing),
+    pegboxLength,
+    pegboxLean: 0.2,
+    pegs: build.pegs.along.map((beyond) => scaled(beyond, pegboxLength)),
+    turn: build.pegs.turn,
+    high,
+    // Across is +Z, along +X and out of the belly +Y.
+    lay: (x, y, z) => ({
+      x: difference(y, bodyLength),
+      y: sum(scaled(0.5, depth), z),
+      z: x,
+    }),
+    facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+  });
+  const height = (z: typeof body.nutTop) => sum(scaled(0.5, depth), z);
   return {
     type: "model",
     location: params.location,
@@ -45,105 +84,47 @@ export function declareViolin(
     name: "violin",
     draw,
     parts: [
-      {
-        id: "lower-bout",
-        shape: {
-          type: "box",
-          width: { operator: "*", left: bodyLength, right: 0.4 },
-          height: rib,
-          depth: lowerBout,
-        },
-        color: STRINGED_CONSTRUCTION_WOOD,
-      },
-      {
-        id: "waist",
-        shape: {
-          type: "box",
-          width: { operator: "*", left: bodyLength, right: 0.2 },
-          height: rib,
-          depth: waist,
-        },
-        color: STRINGED_CONSTRUCTION_WOOD,
-      },
-      {
-        id: "upper-bout",
-        shape: {
-          type: "box",
-          width: { operator: "*", left: bodyLength, right: 0.4 },
-          height: rib,
-          depth: upperBout,
-        },
-        color: STRINGED_CONSTRUCTION_WOOD,
-      },
-      {
-        id: "neck",
-        shape: {
-          type: "box",
-          width: neck,
-          height: neckThickness,
-          depth: fingerboard,
-        },
-        color: STRINGED_CONSTRUCTION_EBONY,
-      },
-      {
-        id: "scroll",
-        shape: {
-          type: "box",
-          width: params.scroll,
-          height: neckThickness,
-          depth: fingerboard,
-        },
-        color: STRINGED_CONSTRUCTION_WOOD,
-      },
+      ...body.parts,
+      rodPart<Dimension>(
+        "endButton",
+        scaled(0.2, bridgeSpacing),
+        { x: scaled(-1.03, bodyLength), y: scaled(0.5, depth) },
+        { x: scaled(-0.98, bodyLength), y: scaled(0.5, depth) },
+        STRINGED_CONSTRUCTION_EBONY,
+        false,
+      ),
     ],
-    connections: [
-      {
-        parent: { part: null },
-        child: { part: "upper-bout", align: { x: "max", y: "min" } },
-      },
-      {
-        parent: { part: "upper-bout", align: { x: "min" } },
-        child: { part: "waist", align: { x: "max" } },
-      },
-      {
-        parent: { part: "waist", align: { x: "min" } },
-        child: { part: "lower-bout", align: { x: "max" } },
-      },
-      {
-        parent: { part: "upper-bout", align: { x: "max", y: "max" } },
-        child: { part: "neck", align: { x: "min", y: "min" } },
-      },
-      {
-        parent: { part: "neck", align: { x: "max" } },
-        child: { part: "scroll", align: { x: "min" } },
-      },
+    connections: body.connections,
+    relations: [
+      ...body.relations,
+      { type: "above", things: ["scroll", "pegbox"] },
     ],
+    joints: body.joints,
     sites: [
-      ...declareStrings<AutoMovieArchetypeInstrument.Dimension>(
+      ...declareStrings<Dimension>(
         4,
+        { at: { part: null, offset: { x: neck, y: height(body.nutTop) } }, span: nutSpacing },
         {
-          at: { part: "neck", align: { x: "max", y: "max" } },
-          span: nutSpacing,
-        },
-        {
-          at: {
-            part: "upper-bout",
-            align: { x: "max", y: "max" },
-            offset: { x: bridge, y: bridgeHeight },
-          },
+          at: { part: null, offset: { x: difference(neck, scale), y: height(body.stringZ) } },
           span: bridgeSpacing,
         },
+        params.handed,
       ),
       {
         id: "neck",
         kind: "bar",
         symmetry: "half",
-        at: { part: "neck" },
+        at: {
+          part: "neck",
+          align: { x: "center", y: "center", z: "center" },
+          offset: { z: scaled(0.5, boardThickness) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
         grip: "power",
         aperture: neckThickness,
         length: neck,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }

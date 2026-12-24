@@ -3,26 +3,28 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
-import { LOAD_CONTENTS } from "../../internal/furniture-geometry/LOAD_CONTENTS";
+import { LOAD_CRATE_BUILD } from "../../internal/furniture-geometry/LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
 
 /**
- * Constructs a crate or sack proxy with paired end grips and a stacking
+ * Constructs an open crate or a filled sack with paired end grips and a stacking
  * surface.
  */
 export namespace AutoMovieArchetypeLoad {
   /**
    * Build a floor-standing rectangular load with its length along X.
    *
-   * Crate grip frames lie 0.03 metres below the top at each short end. Sack
-   * grip frames use half height. `top` describes the solid upper face.
+   * A crate is open above, and its grip frames lie at the upper edge of a hole
+   * through each short end. What it holds lies on its floor, undrawn. Sack grip
+   * frames use half height. `top` is the crate's lip or the sack's upper face.
    *
-   * @param params Kind, optional scene ID, finite dimensions and optional crate
-   *   contents in kilograms. The ID defaults to `load`.
+   * @param params Kind, optional scene ID, measured box, mass and a crate's
+   *   contents.
    * @param seed Optional stream identifier for this declaration.
    * @returns A load declaration with a separate payload.
    */
@@ -48,17 +50,6 @@ export namespace AutoMovieArchetypeLoad {
   export const KINDS: readonly Kind[] = ["crate", "sack"];
 
   /**
-   * Production limit on gross mass, in kilograms.
-   */
-  export const LIMIT: number = 25;
-
-  /**
-   * Maximum crate contents in kilograms. Adding 22.5 kilograms to the heaviest
-   * 2.5 kilogram crate gives the modeled total limit.
-   */
-  export const CONTENTS: number = LOAD_CONTENTS;
-
-  /**
    * `left` and `right` are the `+X` and `-X` end grips. `top` covers the
    * rectangular upper face.
    */
@@ -74,30 +65,65 @@ export namespace AutoMovieArchetypeLoad {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LOAD_UNITS;
 
-  /** Load kind, optional scene ID, fixed band dimensions and contents mass. */
-  export interface IParams {
+  /** A crate states its contents, and a sack is weighed filled. */
+  export type IParams = ICrateParams | ISackParams;
+
+  /** A crate, its tare and what it holds. */
+  export interface ICrateParams extends ISharedParams {
+    /** Selects the crate. */
+    kind: "crate";
+
+    /**
+     * Mass of the contents in kilograms, zero for an empty crate.
+     *
+     * @minimum 0
+     */
+    load: number;
+
+    /** Sizes in place of those of `CRATE_BUILD`. */
+    build?: Partial<ICrateBuild>;
+  }
+
+  /** What a crate is made of, metres. */
+  export interface ICrateBuild {
+    /** Thickness of the floor, sides and ends. */
+    wall: number;
+
+    /** The hole through each end, its upper edge `drop` under the crate's lip. */
+    hole: { width: number; height: number; drop: number };
+  }
+
+  /** The stock crate: all of it is authored. */
+  export const CRATE_BUILD: Readonly<ICrateBuild> = LOAD_CRATE_BUILD;
+
+  /** A filled sack, whose `mass` includes its contents. */
+  export interface ISackParams extends ISharedParams {
+    /** Selects the sack. */
+    kind: "sack";
+
+    /** Only zero is admitted: the contents are already in `mass`. */
+    load?: number;
+
+    /** Radius of the sack's four long edges, metres; an authored 0.04 when absent. */
+    edge?: number;
+
+    /** How deep an indenter sank into the filled sack. Without it the sack is rigid. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+  }
+
+  /** Where the load is declared, its measured box and its own mass. */
+  interface ISharedParams {
     location: IAutoMovieCompilerLocation;
     length: number;
     height: number;
     depth: number;
     mass: number;
-    /** Chooses crate or sack dimensions and extra contents admission. */
-    kind: Kind;
 
     /** Scene object ID, defaulting to `load`. */
     id?: string;
-
-    /**
-     * Finite extra mass between 0 and 22.5 kilograms for a crate. A sack admits
-     * only zero. Defaults to zero.
-     *
-     * @minimum 0
-     * @maximum 22.5
-     */
-    load?: number;
   }
 
-  /** Contents intervals per load kind. */
+  /** The bands by kind, empty since the author measures every dimension. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LOAD_BANDS;

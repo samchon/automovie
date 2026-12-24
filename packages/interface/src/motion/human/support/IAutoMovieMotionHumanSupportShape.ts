@@ -13,6 +13,8 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
  *     { type: "plumb", side: "left" },
  *     { type: "plumb", side: "right" },
  *   ];
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export type IAutoMovieMotionHumanSupportShape =
   | IAutoMovieMotionHumanSupportShape.IStraight

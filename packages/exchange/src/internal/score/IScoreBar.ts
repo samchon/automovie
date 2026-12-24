@@ -6,14 +6,14 @@ export interface IScoreBar {
   /** Ticks it lasts. */
   readonly length: number;
 
-  /** Its meter's beats per bar; with `groups`, their sum. */
-  readonly numerator: number;
+  /** The number or name printed on it; null when none is written. */
+  readonly name: string | null;
 
-  /** Its meter's note value of a beat. */
+  /** Counts in each beat of its meter; null for a bar without a meter. */
+  readonly beats: readonly number[] | null;
+
+  /** Its meter's note value of a count. */
   readonly denominator: number;
-
-  /** An added meter's groups, such as 3 and 2 of 3+2/8; null for one number. */
-  readonly groups: readonly number[] | null;
 
   /**
    * Ticks a pickup bar is short of a full one, before its start, as music21's

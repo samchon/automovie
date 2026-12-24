@@ -5,6 +5,10 @@
  * The travel keeps its own pace times the ratio of the measured speed at this
  * load to the one without a load. The speed is linear between two measured loads
  * and keeps the last measured one beyond them.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanTravelLoad {
   /**

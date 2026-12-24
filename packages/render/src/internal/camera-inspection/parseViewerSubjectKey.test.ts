@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRenderViewerSubject } from "../../index";
+import { formatViewerSubjectKey } from "./formatViewerSubjectKey";
 import { parseViewerSubjectKey } from "./parseViewerSubjectKey";
 
 describe("parseViewerSubjectKey", (): void => {
@@ -16,10 +17,22 @@ describe("parseViewerSubjectKey", (): void => {
       assert.deepEqual(parseViewerSubjectKey(key), subject, key);
   });
 
-  test("refuses a key without kind, with an unknown kind, an empty id or an empty revision", (): void => {
+  test("reads back every kind, id and revision a subject can have", (): void => {
+    const cases: readonly (readonly [IAutoMovieRenderViewerSubject, string])[] = [
+      [{ kind: "part", id: "a@b", revision: null }, "part:a%40b"],
+      [{ kind: "model", id: "100%/x", revision: "r@2" }, "model:100%25/x@r%402"],
+      [{ kind: "storm:eye", id: "north:1", revision: null }, "storm%3Aeye:north:1"],
+    ];
+    for (const [subject, key] of cases) {
+      assert.equal(formatViewerSubjectKey(subject), key);
+      assert.deepEqual(parseViewerSubjectKey(key), subject);
+    }
+  });
+
+  test("refuses a key without kind, an empty id or an empty revision", (): void => {
     const cases: readonly (readonly [string, RegExp])[] = [
       ["hero", /subject key "hero" names no kind/u],
-      ["thing:x", /subject key "thing:x" names unknown kind "thing"; known kinds are built-environment, /u],
+      [":x", /subject key ":x" names no kind/u],
       ["model:", /subject key "model:" names no id after its kind/u],
       ["model:@r2", /subject key "model:@r2" names no id after its kind/u],
       ["model:x@", /subject key "model:x@" ends in an empty revision/u],

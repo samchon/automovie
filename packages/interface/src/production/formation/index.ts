@@ -1,4 +1,3 @@
-export type * from "./AutoMovieFormationCapability";
 export type * from "./IAutoMovieCompiledFormation";
 export type * from "./IAutoMovieCompiledFormationHero";
 export type * from "./IAutoMovieCompiledFormationLod";

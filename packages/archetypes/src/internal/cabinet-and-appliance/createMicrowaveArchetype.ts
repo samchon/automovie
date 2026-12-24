@@ -1,11 +1,15 @@
-import type {
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
 import { drawAppliance } from "./drawAppliance";
+
+type Dimension = AutoMovieArchetypeAppliance.Dimension;
 
 /**
  * A countertop microwave with a cavity floor, a top support and a left-hinged
@@ -16,29 +20,35 @@ export function createMicrowaveArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrowave.Affordance,
-  AutoMovieArchetypeAppliance.Dimension
+  Dimension
 > {
-  const height = { dimension: "height" } as const;
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const cavityHeight = { dimension: "cavityHeight" } as const;
-  const cavityWidth = { dimension: "cavityWidth" } as const;
-  const cavityDepth = { dimension: "cavityDepth" } as const;
-  const mass = { dimension: "mass" } as const;
-  const { white, dark } = APPLIANCE_LOOK;
-  const wall = { operator: "/", left: { operator: "-", left: height, right: cavityHeight }, right: 2 } as const;
-  const door = { operator: "/", left: { operator: "-", left: depth, right: cavityDepth }, right: 2 } as const;
-  const oven = { operator: "+", left: wall, right: cavityWidth } as const;
-  const shell = { operator: "-", left: depth, right: door } as const;
-  const panel = { operator: "-", left: width, right: oven } as const;
-  const left = { operator: "*", left: -0.5, right: width } as const;
-  const right = { operator: "*", left: 0.5, right: width } as const;
-  const front = { operator: "*", left: 0.5, right: depth } as const;
-  const back = { operator: "*", left: -0.5, right: depth } as const;
-  const cavityLeft = { operator: "*", left: -0.5, right: cavityWidth } as const;
-  const cavityRight = { operator: "*", left: 0.5, right: cavityWidth } as const;
-  const cavityBack = { operator: "*", left: -0.5, right: cavityDepth } as const;
-  const cavityFront = { operator: "*", left: 0.5, right: cavityDepth } as const;
+  const {
+    floor,
+    side,
+    door,
+    gap,
+    swing,
+    bodyColor: white,
+    darkColor: dark,
+  } = { ...MICROWAVE_BUILD, ...params.build };
+  const height = quantity<Dimension>("height");
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("depth");
+  const cavityHeight = quantity<Dimension>("cavityHeight");
+  const cavityWidth = quantity<Dimension>("cavityWidth");
+  const cavityDepth = quantity<Dimension>("cavityDepth");
+  // Roof, back and control panel take what floor, side, door and cavity leave.
+  const roof = difference<Dimension>(difference(height, cavityHeight), floor);
+  const oven = sum<Dimension>(side, cavityWidth);
+  const shell = difference<Dimension>(depth, door);
+  const left = scaled<Dimension>(-0.5, width);
+  const right = scaled<Dimension>(0.5, width);
+  const front = scaled<Dimension>(0.5, depth);
+  const back = scaled<Dimension>(-0.5, depth);
+  const cavityLeft = scaled<Dimension>(-0.5, cavityWidth);
+  const cavityRight = scaled<Dimension>(0.5, cavityWidth);
+  const cavityBack = scaled<Dimension>(-0.5, cavityDepth);
+  const cavityFront = scaled<Dimension>(0.5, cavityDepth);
   return {
     type: "model",
     location: params.location,
@@ -48,17 +58,17 @@ export function createMicrowaveArchetype(
     parts: [
       {
         id: "bottom",
-        shape: { type: "box", width: oven, height: wall, depth: shell },
+        shape: { type: "box", width: oven, height: floor, depth: shell },
         color: white,
       },
       {
         id: "roof",
-        shape: { type: "box", width: oven, height: wall, depth: shell },
+        shape: { type: "box", width: oven, height: roof, depth: shell },
         color: white,
       },
       {
         id: "side",
-        shape: { type: "box", width: wall, height: cavityHeight, depth: shell },
+        shape: { type: "box", width: side, height: cavityHeight, depth: shell },
         color: white,
       },
       {
@@ -67,18 +77,19 @@ export function createMicrowaveArchetype(
           type: "box",
           width: cavityWidth,
           height: cavityHeight,
-          depth: door,
+          depth: difference(shell, cavityDepth),
         },
         color: white,
       },
       {
         id: "panel",
-        shape: { type: "box", width: panel, height, depth },
+        shape: { type: "box", width: difference(width, oven), height, depth },
         color: dark,
       },
       {
         id: "door-leaf",
-        shape: { type: "box", width: oven, height, depth: door },
+        // Its far edge swings past the panel's side.
+        shape: { type: "box", width: difference(oven, gap), height, depth: door },
         color: dark,
       },
     ],
@@ -104,8 +115,8 @@ export function createMicrowaveArchetype(
         child: { part: "panel", align: { x: "min", y: "min", z: "min" } },
       },
       {
-        parent: { part: "bottom", align: { y: "min", z: "max" } },
-        child: { part: "door-leaf", align: { y: "min", z: "min" } },
+        parent: { part: "bottom", align: { x: "min", y: "min", z: "max" } },
+        child: { part: "door-leaf", align: { x: "min", y: "min", z: "min" } },
       },
     ],
     joints: [
@@ -117,6 +128,7 @@ export function createMicrowaveArchetype(
           align: { x: "min", z: "max" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
+        travel: swing,
         carries: ["door-leaf"],
         rides: null,
       },
@@ -149,6 +161,10 @@ export function createMicrowaveArchetype(
         ],
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

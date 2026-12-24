@@ -5,21 +5,17 @@ import type {
 
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { EQUINE_STIRRUP_FILLIS } from "./EQUINE_STIRRUP_FILLIS";
-import { EQUINE_STIRRUP_LEATHER_RADIUS } from "./EQUINE_STIRRUP_LEATHER_RADIUS";
-import { EQUINE_STIRRUP_STEEL_RADIUS } from "./EQUINE_STIRRUP_STEEL_RADIUS";
-import { EQUINE_STIRRUP_TREAD } from "./EQUINE_STIRRUP_TREAD";
 import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
 import type { IDeclareEquineStirrupProps } from "./IDeclareEquineStirrupProps";
 import type { IEquineTackForm } from "./IEquineTackForm";
+import { placeEquineBack } from "./placeEquineBack";
+import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * The tread, arch, eye and leather of one conventional stirrup.
  *
  * WO2007052127A1, figures 1 and 2, shows the tread at the bases of the arch and
- * opening 301 for the leather above the foot. AJ Tack's Fillis iron gives the
- * overall height and eye width
- * (ajtack.com/products/aj-tack-stainless-steel-fillis-stirrup-irons). An
+ * opening 301 for the leather above the foot. An
  * elliptical arch and round stock approximate the outline and thickness. The
  * leather's two runs lie on the barrel from the saddle's bar and close under the
  * eye's lower rail. The drop places the tread, including the iron.
@@ -31,26 +27,38 @@ import type { IEquineTackForm } from "./IEquineTackForm";
  */
 export function declareEquineStirrup({
   side,
-  bar,
-  tread,
+  fit,
+  across,
+  saddleBehind,
+  barHeight,
+  treadHeight,
   ahead,
   width,
   drop,
   letOut, takeUp, swing, segments,
   color,
 }: IDeclareEquineStirrupProps): IEquineTackForm {
-  const steel: number = EQUINE_STIRRUP_STEEL_RADIUS;
+  const { height, depth, thickness, steel, leather: cord, clear } = fit;
   const sign: number = side === "left" ? 1 : -1;
   const prefix: string = `stirrup-${side}`;
-  const { depth, thickness } = EQUINE_STIRRUP_TREAD;
-  const wrap: number = steel + EQUINE_STIRRUP_LEATHER_RADIUS;
-  const eye: number = EQUINE_STIRRUP_FILLIS.eye / 2 + steel;
-  const above: number = EQUINE_STIRRUP_FILLIS.height - thickness - steel;
+  const wrap: number = steel + cord;
+  const eye: number = fit.eye / 2 + steel;
+  const above: number = height - thickness - steel;
   const lower: number = above - 2 * wrap;
   const turn: number = lower - wrap;
   const arch: number = lower - steel;
   const eyeCentre: number = eye - steel / 2;
   const half: number = width / 2 + steel;
+  /** The bar, over the edge of the saddle's twist. */
+  const bar = (z: number): IAutoMovieModelAnchor =>
+    placeEquineBack(saddleBehind, {
+      x: (sign * across) / 2,
+      y: barHeight,
+      z,
+    });
+  /** The middle of the tread's top, clear of the barrel. */
+  const tread = (z: number): IAutoMovieModelAnchor =>
+    placeEquineBeside(placeEquineBack(saddleBehind, { y: treadHeight, z }), sign, clear);
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = segments - 1;
@@ -136,7 +144,7 @@ export function declareEquineStirrup({
       ...leather,
       shape: {
         type: "path",
-        radius: EQUINE_STIRRUP_LEATHER_RADIUS,
+        radius: cord,
         round: true,
         points: [
           { x: 0, y: lower, z: -wrap },
@@ -184,7 +192,7 @@ export function declareEquineStirrup({
             toward: along,
             from: { part: `${prefix}-bar`, align },
             to: { part: bearing, axes: "model", offset: { z } },
-            radius: EQUINE_STIRRUP_LEATHER_RADIUS,
+            radius: cord,
             segments,
             loose: true,
           },
@@ -211,7 +219,7 @@ export function declareEquineStirrup({
       ...leather,
       from: { part: { path: [run], feature: last }, align: { y: "max" } },
       to: { part: bearing, axes: "model", offset: { z } },
-      radius: EQUINE_STIRRUP_LEATHER_RADIUS,
+      radius: cord,
     })),
     joints: [
       {

@@ -4,7 +4,13 @@ import type { IAutoMovieMotionLeggedKeyed } from "./IAutoMovieMotionLeggedKeyed"
 import type { IAutoMovieMotionLeggedSteps } from "./IAutoMovieMotionLeggedSteps";
 import type { IAutoMovieMotionMovementLeggedPose } from "./IAutoMovieMotionMovementLeggedPose";
 
-/** A stand-to-stand movement on a local entry, hold and exit clock. */
+/**
+ * A stand-to-stand movement on a local entry, hold and exit clock.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionMovementLeggedAct
   extends IAutoMovieMotionMovementLeggedAct.ISubject {
   readonly type: "leggedAct";

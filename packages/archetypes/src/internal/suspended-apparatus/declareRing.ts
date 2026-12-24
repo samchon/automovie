@@ -5,14 +5,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
-import { RING_APRON } from "./RING_APRON";
-import { RING_LEVELS } from "./RING_LEVELS";
-import { RING_ROPE } from "./RING_ROPE";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A square raised platform with a post at each corner and ropes between them. */
+/**
+ * A square raised platform with a post at each corner and ropes between them at
+ * the given levels, each rope at its level's share of the highest.
+ *
+ * @todo The ropes stay straight when a body leans on them. The engine's elastic
+ *   line, which gives by its load and springs back, replaces the stiff ropes.
+ */
 export function declareRing(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRing.Dimension>,
   params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location">,
+  levels: readonly number[],
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
@@ -22,7 +29,9 @@ export function declareRing(
   const topRope = { dimension: "topRope" } as const;
   const mass = { dimension: "mass" } as const;
   const postDiameter = { dimension: "postDiameter" } as const;
-  const deck = { operator: "+", left: size, right: 2 * RING_APRON } as const;
+  const apron = quantity<AutoMovieArchetypeRing.Dimension>("apron");
+  const rope = quantity<AutoMovieArchetypeRing.Dimension>("rope");
+  const deck = sum(size, scaled(2, apron));
   // Each post stands an apron in from a corner of the platform's top.
   const corners = [
     { id: "corner1", x: "max", z: "max", in: { x: -1, z: -1 } },
@@ -39,7 +48,7 @@ export function declareRing(
     { name: "east", from: "corner4", to: "corner1", along: z, out: { x: -1, y: 0, z: 0 } },
     { name: "west", from: "corner3", to: "corner2", along: z, out: { x: 1, y: 0, z: 0 } },
   ] as const;
-  const highest: number = RING_LEVELS.at(-1)!;
+  const highest: number = Math.max(...levels);
   return {
     type: "model", location: params.location, id: params.id ?? "ring",
     name: "ring",
@@ -65,28 +74,28 @@ export function declareRing(
             from: {
               part: "platform",
               align: { x, y: "max", z },
-              offset: { x: inset.x * RING_APRON, z: inset.z * RING_APRON },
+              offset: { x: scaled(inset.x, apron), z: scaled(inset.z, apron) },
             },
             to: {
               part: "platform",
               align: { x, y: "max", z },
               offset: {
-                x: inset.x * RING_APRON,
+                x: scaled(inset.x, apron),
                 y: topRope,
-                z: inset.z * RING_APRON,
+                z: scaled(inset.z, apron),
               },
             },
           },
         }),
       ),
-      ...RING_LEVELS.flatMap((level: number, index: number) =>
+      ...levels.flatMap((level: number, index: number) =>
         sides.map(
           (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
             id: `${side.name}Rope${index + 1}`,
             color: "#b22222",
             shape: {
               type: "strut",
-              radius: RING_ROPE / 2,
+              radius: scaled(0.5, rope),
               from: {
                 part: `${side.from}Post`,
                 align: { y: { share: level / highest } },
@@ -122,12 +131,12 @@ export function declareRing(
         kind: "bar" as const,
         symmetry: "round" as const,
         at: {
-          part: `${side.name}Rope${RING_LEVELS.length}`,
+          part: `${side.name}Rope${levels.indexOf(highest) + 1}`,
           axes: "model" as const,
           facing: { out: side.out, along: side.along },
         },
         grip: "power" as const,
-        aperture: RING_ROPE,
+        aperture: rope,
         length: size,
       })),
       {
@@ -138,6 +147,7 @@ export function declareRing(
         depth: size,
       },
     ],
+    relations: [{ type: "on", things: corners.map(({ id }) => `${id}Post`), of: "platform" }],
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

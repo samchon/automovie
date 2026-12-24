@@ -10,7 +10,7 @@ import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetyp
 /** A padded top on four legs. */
 export function declareBench(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBench.Dimension>,
-  params: AutoMovieArchetypeBench.IParams,
+  params: AutoMovieArchetypeBench.IFlatParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
@@ -29,6 +29,7 @@ export function declareBench(
     { name: "right-front", x: -1, z: 1 },
     { name: "right-back", x: -1, z: -1 },
   ] as const;
+  const legs = corners.map(({ name }) => `leg-${name}`);
   return {
     type: "model",
     location: params.location,
@@ -40,6 +41,7 @@ export function declareBench(
         id: "pad",
         color: "#2c2f33",
         shape: { type: "box", width, height: pad, depth: length },
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...corners.map(({ name, x, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBench.Dimension> => {
         // Under the pad's corner, inset from its two edges, and down to the floor.
@@ -76,6 +78,10 @@ export function declareBench(
         parent: { part: null, offset: { y: height } },
         child: { part: "pad", align: { y: "max" } },
       },
+    ],
+    relations: [
+      { type: "on", things: legs, of: "pad" },
+      { type: "apart", things: legs, from: legs },
     ],
     sites: [
       {

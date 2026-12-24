@@ -17,8 +17,8 @@ const CUBE: IAutoMovieVector3[][] = [
 ];
 
 // Signed volume; positive when every triangle winds counter-clockwise from outside.
-function signedVolume(positions: readonly number[], indices: readonly number[]): number {
-  const p = (i: number): number[] => positions.slice(3 * i, 3 * i + 3);
+function signedVolume(positions: ArrayLike<number>, indices: ArrayLike<number>): number {
+  const p = (i: number): number[] => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
   let six: number = 0;
   for (let t: number = 0; t < indices.length; t += 3) {
     const [a, b, c] = [p(indices[t]!), p(indices[t + 1]!), p(indices[t + 2]!)];
@@ -48,12 +48,29 @@ describe("buildPolyhedron", (): void => {
       for (let corner: number = 0; corner < 4; ++corner)
         assert.deepEqual(mesh.normals!.slice(12 * face + 3 * corner, 12 * face + 3 * corner + 3), normal, `face ${face}`);
       // Adjacent corners one metre apart are one unit apart in the chart.
-      const uv = (corner: number): number[] => mesh.uvs!.slice(8 * face + 2 * corner, 8 * face + 2 * corner + 2);
+      const uv = (corner: number): number[] => Array.from(mesh.uvs!.slice(8 * face + 2 * corner, 8 * face + 2 * corner + 2));
       for (let corner: number = 0; corner < 4; ++corner) {
         const [a, b] = [uv(corner), uv((corner + 1) % 4)];
         assert.ok(Math.abs(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!) - 1) < 1e-12, `face ${face} edge ${corner}`);
       }
     });
+  });
+
+  test("keeps a turned and moved face at any size, and refuses one bent by a millionth", (): void => {
+    // Regular heptagons under three nested turns, 100 of their radii away.
+    for (const size of [1e-6, 1, 1e6]) {
+      const ring = (bend: number): IAutoMovieVector3[] =>
+        Array.from({ length: 7 }, (_: unknown, k: number): IAutoMovieVector3 => {
+          let [x, y, z] = [Math.cos((2 * Math.PI * k) / 7), Math.sin((2 * Math.PI * k) / 7), k === 3 ? bend : 0];
+          for (const angle of [0.3, 1.1, 2.7]) {
+            const [c, s] = [Math.cos(angle), Math.sin(angle)];
+            [x, y, z] = [y * c - z * s, y * s + z * c, x + 33];
+          }
+          return v(x * size, y * size, z * size);
+        });
+      assert.equal(buildPolyhedron([ring(0)]).indices!.length, 15, `${size}`);
+      assert.throws(() => buildPolyhedron([ring(1e-6)]), /face\[0\] is not planar$/, `${size}`);
+    }
   });
 
   test("refuses no face, a degenerate, non-planar, concave or self-winding face", (): void => {

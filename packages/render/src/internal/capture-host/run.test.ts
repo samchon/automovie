@@ -88,14 +88,14 @@ const ROOT: string = "out";
 
 /** The cells of four stills at whole seconds, in plan order. */
 const CELLS: [string, string, string, string] = [
-  "t000.000-film-beauty",
-  "t001.000-film-beauty",
-  "t002.000-film-beauty",
-  "t003.000-film-beauty",
+  "f0-film-beauty",
+  "f10-film-beauty",
+  "f20-film-beauty",
+  "f30-film-beauty",
 ];
 
 /** The two cells on adjacent native frames, so their findings form one episode. */
-const PAIR: [string, string] = ["t000.000-film-beauty", "t000.100-film-beauty"];
+const PAIR: [string, string] = ["f0-film-beauty", "f1-film-beauty"];
 
 const COVERED: IAutoMovieInspectionDiagnostics.ICoverage[] = [
   { check: "collision", key: "hero/prop", required: true, success: true },
@@ -411,8 +411,8 @@ describe("run", (): void => {
     assert.deepEqual(
       record.rows.map((row: IAutoMovieCaptureCellRecord): [string, string | undefined] => [row.name, row.stage]),
       [
-        ["t001.000-film-beauty-stage-foundation", "foundation"],
-        ["t001.000-film-beauty-stage-frame", "frame"],
+        ["f10-film-beauty-stage-foundation", "foundation"],
+        ["f10-film-beauty-stage-frame", "frame"],
       ],
     );
   });
@@ -432,8 +432,8 @@ describe("run", (): void => {
         entry.earlier,
       ]),
       [
-        ["paired", "t001.000-film-beauty-stage-foundation", "t001.000-film-beauty-stage-foundation"],
-        ["paired", "t001.000-film-beauty-stage-frame", "t001.000-film-beauty-stage-frame"],
+        ["paired", "f10-film-beauty-stage-foundation", "f10-film-beauty-stage-foundation"],
+        ["paired", "f10-film-beauty-stage-frame", "f10-film-beauty-stage-frame"],
       ],
     );
   });
@@ -445,8 +445,28 @@ describe("run", (): void => {
     assert.deepEqual(snapshot(journaled), expected);
     assert.deepEqual(
       expected.map(([path]: [string, string]): string => path),
-      [`${ROOT}/record.json`, `${ROOT}/sheet-001.png`, ...CELLS.map((name: string): string => `${ROOT}/${name}.png`)],
+      [`${ROOT}/record.json`, `${ROOT}/sheet-1.png`, ...CELLS.map((name: string): string => `${ROOT}/${name}.png`)],
     );
+  });
+
+  test("keeps a deeper file as the still, or beside a still that is a view of it", async (): Promise<void> => {
+    const deep: Uint8Array = Uint8Array.of(1, 2, 3);
+    for (const curve of [null, "a curve"]) {
+      const memory: createCaptureMemory.IMemory = createCaptureMemory();
+      const draw: Draw = async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => ({
+        ...(await four([]).draw(cell)),
+        labels: [],
+        source: { bytes: deep, curve },
+      });
+      const record: IAutoMovieCaptureCompleteRecord = await capture({ ...four([]), draw }, memory.storage);
+      const row: IAutoMovieCaptureCellRecord = record.rows[0]!;
+      assert.ok(row.success);
+      const file: string = curve === null ? row.file : `${CELLS[0]}.source.png`;
+      assert.deepEqual(await memory.storage.readFile(`${ROOT}/${file}`), deep);
+      assert.ok(record.files.includes(file));
+      assert.deepEqual([row.source?.file, row.source?.curve], curve === null ? [undefined, undefined] : [file, curve]);
+      if (curve !== null) assert.notDeepEqual(await memory.storage.readFile(`${ROOT}/${row.file}`), deep);
+    }
   });
 
   test("asks for two cells ahead of the still it writes, and writes in plan order", async (): Promise<void> => {
@@ -489,7 +509,7 @@ describe("run", (): void => {
     assert.deepEqual(events.slice(3), [`write ${CELLS[0]}`, `draw ${CELLS[3]}`]);
     for (const name of CELLS.slice(1)) gates.get(name)!();
     await running;
-    assert.deepEqual(events.slice(5), [...CELLS.slice(1).map((name: string): string => `write ${name}`), "write sheet-001"]);
+    assert.deepEqual(events.slice(5), [...CELLS.slice(1).map((name: string): string => `write ${name}`), "write sheet-1"]);
     assert.deepEqual(snapshot(memory), await reference());
   });
 

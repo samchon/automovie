@@ -4,7 +4,7 @@ import type { IAutoMovieFluidDomain } from "../fluid/IAutoMovieFluidDomain";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
 
 /**
- * A wet zone and existing fluid domain to which plumbing sources and waste
+ * A wet zone and existing fluid domain to which the zone's liquid inlets and
  * drains are appended.
  */
 export namespace IAutoMovieLowerWetZoneDrainage {
@@ -16,7 +16,7 @@ export namespace IAutoMovieLowerWetZoneDrainage {
   >;
 
   /**
-   * A wet zone and existing fluid domain to which plumbing sources and waste
+   * A wet zone and existing fluid domain to which the zone's liquid inlets and
    * drains are appended.
    *
    * This is the seam that keeps one model of moving water. The service graph
@@ -34,7 +34,7 @@ export namespace IAutoMovieLowerWetZoneDrainage {
    * above it. A weir with a raised sill is a different fixture and is authored
    * on the domain directly.
    *
-   * Every supply inlet in the room becomes a source, including the inlet of a
+   * Every inlet in the room becomes a source when its system brings a liquid, including the inlet of a
    * fitting that merely passes the medium on. That is not a double count: such
    * a fitting declares `0`, so it lowers to a source that delivers nothing, and
    * the water is counted once where it is actually drawn. Dropping those inlets
@@ -50,10 +50,9 @@ export namespace IAutoMovieLowerWetZoneDrainage {
    */
   export interface IProps {
     /**
-     * Borrowed previously admitted graph. Selected plumbing inlet system/port
-     * units are checked for cubic-meter-per-second; admitted waste-water
-     * outlets already use that unit. No conversion is performed and medium
-     * other remains allowed with volumetric demand.
+     * Borrowed previously admitted graph. The units of a selected inlet and of
+     * its system are checked for cubic-meter-per-second, since a medium may be
+     * stated in others; no conversion is performed.
      */
     network: IAutoMovieServiceNetwork;
 

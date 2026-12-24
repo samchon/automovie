@@ -4,6 +4,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 /**
  * Timed pool, aquatic team and small-craft performances. Water is a world
  * reference plane. Named supports and tools come from the performance.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanAquatic {
   /**

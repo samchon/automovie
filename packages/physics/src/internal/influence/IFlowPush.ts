@@ -1,0 +1,27 @@
+/** What pushes the elements of a solid. */
+export interface IFlowPush {
+  /** Kilograms per cubic metre. */
+  readonly density: number;
+
+  /** Pascal seconds. */
+  readonly viscosity: number;
+
+  /** Coefficient of a face that meets the stream squarely. */
+  readonly face: number;
+
+  /** Coefficient of round solids, or `null` for that of a smooth sphere. */
+  readonly round: number | null;
+
+  /** Whether spin lifts it. */
+  readonly spin: boolean;
+
+  /** Turning of the link against the fluid, in its own axes, radians per second. */
+  readonly turning: readonly [number, number, number];
+
+  /** The surfaces that bound the fluid, and on which side of them it is. */
+  readonly bounds: readonly (readonly [nx: number, ny: number, nz: number, height: number])[];
+  readonly inside: boolean;
+
+  /** Write the speed of a point of the link against the fluid, in the axes of the link. */
+  readonly stream: (x: number, y: number, z: number, out: Float64Array) => void;
+}

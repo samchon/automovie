@@ -1,10 +1,21 @@
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
+} from "@automovie/interface";
 import { createPaperArchetype } from "../../../internal/handheld-accessories/createPaperArchetype";
 
-/** Constructs a loose sheet or a map with a hinged panel. */
+/** Constructs a loose sheet or a map with hinged panels. */
 export namespace AutoMovieArchetypePaper {
-  /** A sheet pinched 20 mm inside the near edge or a hinged two-layer map. */
+  /**
+   * A sheet pinched inside its near edge, or a map folded to and fro in panels.
+   *
+   * @param params The format with its measurements, source location and optional
+   *   scene id.
+   * @param seed Selects a map's unstated footprint.
+   * @returns The declaration of the sheet or the folded map.
+   */
   export function create(
     params: IParams,
     seed?: number,
@@ -19,14 +30,26 @@ export namespace AutoMovieArchetypePaper {
   export interface ISheetParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    format?: "sheet";
+    format: "sheet";
+
+    /** The pinch from the near edge, metres; 2 cm when absent. */
+    pinch?: number;
+
+    /** What was measured of the paper; absent, the sheet is stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
-  /** The folded map retains the maker's footprint and a measured closed stack. */
+  /**
+   * A map folded into a measured closed stack. Its folded width and length are
+   * the author's, or a maker's regional map where the author states none.
+   */
   export interface IFoldedMapParams {
     location: IAutoMovieCompilerLocation;
     id?: string;
     format: "foldedMap";
+
+    /** Layers the map is folded into, side by side when unfolded; 2 when absent. */
+    panels?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
     width?: number;
     length?: number;
     thickness: number;
@@ -43,13 +66,16 @@ export namespace AutoMovieArchetypePaper {
   export type Dimension = "length" | "mass" | "thickness" | "width";
 
   /**
-   * Common near `grip` and `face`, plus the map's `fold`, moving `fold-edge`
-   * and fixed `support-grip`.
+   * Common near `grip` and `face`, plus the map's creases, the last panel's
+   * moving `fold-edge` and the fixed `support-grip`. `fold` is the lowest
+   * crease, at `+X`; `fold-2` is the next above, at `-X`, and so on, each riding
+   * the one below.
    */
   export type Affordance =
     | "grip"
     | "face"
     | "fold"
+    | `fold-${number}`
     | "fold-edge"
     | "support-grip";
 

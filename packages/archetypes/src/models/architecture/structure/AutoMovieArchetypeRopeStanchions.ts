@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeRopeStanchions {
    * between them.
    *
    * The measured dimensions set the foot clearance and positions of the three
-   * bar contacts. The rope stays straight as in the saved design. The object
-   * stands on Y = 0 and is approached from +Z.
+   * bar contacts. The rope is straight, or hangs down by the author's `sag`. The
+   * object stands on Y = 0 and is approached from +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -36,14 +36,22 @@ export namespace AutoMovieArchetypeRopeStanchions {
    *   bar a hand grips in a power grip round the post's diameter (`post`) over
    *   its whole `height`. Each frame sits on the post's axis halfway up, with
    *   `+X` up the post and `+Y` along `+Z`.
-   * - `rope`: the rope between the posts, hung straight with its top at the
-   *   posts' `height`, a bar a hand grips round its `ropeDiameter` or lifts to
-   *   pass. It runs `length` less one post, framed at its middle with `+Y` up
-   *   and `+X` along the rope.
+   * - `rope`: the rope between the posts, a bar a hand grips round its
+   *   `ropeDiameter`, framed at its middle with `+Y` up and `+X` along the rope.
+   *   A straight rope has its top at the posts' `height` and runs `length` less
+   *   one post. A hanging one lies `sag` lower at its middle, and the bar is its
+   *   level middle ninth.
    */
   export type Affordance = "leftPost" | "rightPost" | "rope";
 
-  /** The dimensions the author may fix inside the producer's bands. */
+  /**
+   * The dimensions the author states, metres unless stated:
+   *
+   * - `length`: from one post's axis to the other's; `height`: a post's top.
+   * - `post`, `base`, `ropeDiameter`: diameters; `plate`: a base's thickness.
+   * - `sag`: how far the rope's middle hangs below its ends; straight when absent.
+   * - `mass`: the whole set's, kilograms.
+   */
   export type Dimension =
     | "base"
     | "height"
@@ -51,7 +59,8 @@ export namespace AutoMovieArchetypeRopeStanchions {
     | "mass"
     | "plate"
     | "post"
-    | "ropeDiameter";
+    | "ropeDiameter"
+    | "sag";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

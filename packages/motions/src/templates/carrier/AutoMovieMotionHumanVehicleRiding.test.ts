@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanVehicleRiding } from "./AutoMovieMotionHumanVehicleRiding";
 import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 
@@ -32,15 +33,12 @@ test("a bike transfer asks the ride to keep the race line in both directions", (
     assert.ok(ride?.type === "ride");
     assert.deepEqual(ride.props.transfer?.line, line);
     assert.deepEqual(ride.props.transfer?.stance, stated);
-    assert.deepEqual(play.binding?.timing?.phases.map((phase) => phase.length), [0.8, 1.2]);
+    assert.deepEqual(play.binding?.timing?.phases.map((phase) => phase.length), [0.8, { type: "at", time: 2 }]);
   }
 });
 
 function absent(play: ReturnType<typeof AutoMovieMotionHumanVehicleRiding.rollerSkate>, subject: string): void {
-  const location = {
-    file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts",
-    line: 37, column: 18,
-  };
+  const location = here();
   const result = motionSession().motion.author.prepare({
     type: "performance", location, id: "missing-carrier",
     performers: [humanPerformer(location, "rider", [play])],
@@ -137,7 +135,7 @@ test("seat, rigid pegs and moving grips share a single ten-second ride", () => {
   const ride = binding?.operands?.carrier;
   assert.ok(ride?.type === "ride");
   assert.deepEqual(ride.props.feet, FEET("bike", "leftFootrest", "rightFootrest"));
-  assert.deepEqual(binding?.timing?.phases.map((phase) => phase.length), [0.7, 9.3]);
+  assert.deepEqual(binding?.timing?.phases.map((phase) => phase.length), [0.7, { type: "at", time: 10 }]);
   const contacts = binding?.groups?.contacts ?? [];
   assert.equal(contacts.length, 2);
   for (const grip of contacts) {

@@ -15,8 +15,131 @@ export namespace AutoMovieHostProduction {
 
   /** The admitted checks and the source identities used to track them. */
   export interface IChecks {
-    readonly targets: readonly IAutoMovieProductionCheck[];
+    readonly targets: readonly IAutoMovieProductionCheck<ICheckDefinition>[];
     readonly sources: (file: string | undefined) => ReadonlyMap<string, string>;
+
+    /** The check kinds the module exports as `kinds`, beyond the built-in. */
+    readonly kinds: readonly ICheckKind[];
+  }
+
+  /** What every check declares: its kind by name and its shared fields. */
+  export type ICheckDefinition = IAutoMovieProductionCheck.IDefinition;
+
+  /** The answer of a kind about one check. */
+  export type ICheckOutcome = Pick<
+    IAutoMovieProductionCheck.IResult,
+    "state" | "message" | "evidence" | "validation"
+  >;
+
+  /**
+   * One kind of check. It reads evidence that something else left, runs the
+   * check itself, or both.
+   *
+   * A production types its targets as `IAutoMovieProductionCheck<Check>` with
+   * the checks of its kinds and exports the kinds beside them.
+   */
+  export interface ICheckKind<
+    Check extends ICheckDefinition = ICheckDefinition,
+  > {
+    /** The name that a check gives as its `kind`. */
+    readonly kind: string;
+
+    /** How to run the check; absent when only existing evidence is judged. */
+    readonly run?: ICheckRunner<Check>;
+
+    /**
+     * Judge existing evidence. With `run` it replaces the reading of the
+     * receipt, which it then gets, or null when no run was kept.
+     */
+    read?(
+      check: Check,
+      context: ICheckContext,
+      receipt: ICheckReceipt | null,
+    ): Promise<ICheckOutcome>;
+  }
+
+  /** How a kind runs a check and when a kept result is still current. */
+  export interface ICheckRunner<
+    Check extends ICheckDefinition = ICheckDefinition,
+  > {
+    /** Raised when results kept in an earlier form can no longer be read. */
+    readonly format: number;
+
+    /** The words of the messages about a run. */
+    readonly text: {
+      /** What a run is called, such as `measurement`. */
+      readonly operation: string;
+
+      /** The kept result no longer answers the check. */
+      readonly stale: string;
+
+      /** The inputs changed before the run ended. */
+      readonly changed: string;
+    };
+
+    /** Whether this check can run; every check can when absent. */
+    admits?(check: Check): boolean;
+
+    /** The named digests, besides the check itself, that decide the result. */
+    inputs(
+      check: Check,
+      context: ICheckContext,
+    ): Promise<readonly (readonly [name: string, sha256: string])[]>;
+
+    /** Run the check. An error thrown here is a failed check. */
+    execute(check: Check, context: ICheckContext): Promise<ICheckRun>;
+
+    /** Judge a kept observation again; the kept outcome counts when absent. */
+    judge?(check: Check, observation: unknown): ICheckOutcome;
+  }
+
+  /** What one run gives. */
+  export interface ICheckRun {
+    readonly outcome: ICheckOutcome;
+
+    /** A JSON value kept with the outcome for `judge` or `read`. */
+    readonly observation?: unknown;
+
+    /** False when the run ended without a result to keep. */
+    readonly retained?: boolean;
+  }
+
+  /** The kept result of the last run. */
+  export interface ICheckReceipt {
+    readonly outcome: ICheckOutcome;
+    readonly observation?: unknown;
+
+    /** Whether the check, its inputs and the format are those of the run. */
+    isCurrent(): Promise<boolean>;
+  }
+
+  /** What a kind may use of the host. */
+  export interface ICheckContext {
+    /** Absolute production directory. */
+    readonly root: string;
+    readonly env: IRunCheckInput["env"];
+    readonly capture?: IRunCheckInput["capture"];
+
+    /** SHA-256 of a file, read once while the file stays the same. */
+    hashFile(file: string): Promise<string>;
+
+    /**
+     * SHA-256 of the named files of the production or its Git checkout. With
+     * `module` also of every local module that its `source` loaded, or that
+     * the check module loaded when it names none.
+     *
+     * @throws When nothing is named or a file lies outside.
+     */
+    hashInputs(
+      names: readonly string[],
+      module?: { readonly source: string | undefined },
+    ): Promise<readonly (readonly [name: string, sha256: string])[]>;
+
+    /** Digest of the AutoMovie packages that the production has installed. */
+    readSdkIdentity(): Promise<string>;
+
+    /** Whether this is the commit of the production's own clean checkout. */
+    isCheckoutRevision(revision: unknown): Promise<boolean>;
   }
 
   /** Read an authored check module without running its targets. */
@@ -42,7 +165,10 @@ export namespace AutoMovieHostProduction {
     }) => Promise<unknown>;
 
     /** Subjects defined by this production. */
-    readonly targets: readonly IAutoMovieProductionCheck[];
+    readonly targets: readonly IAutoMovieProductionCheck<ICheckDefinition>[];
+
+    /** Check kinds of this production beyond the built-in ones. */
+    readonly kinds?: readonly ICheckKind[];
 
     /** Explicit workload and optional gate. */
     readonly options: IRunCheckOptions;

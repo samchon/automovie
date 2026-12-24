@@ -23,6 +23,13 @@ export interface IAutoMovieRenderImportedModelOptions {
   /** Optional normalized humanoid bone map for pose playback. */
   bones?: BoneMapInput;
 
+  /**
+   * Returns a loaded object's node index in its file, for the record of its
+   * nodes. Three.js `GLTFLoader` keeps it as
+   * `gltf.parser.associations.get(object)?.nodes`.
+   */
+  nodeOf?: (object: THREE.Object3D) => number | undefined;
+
   /** Optional expression sinks such as a VRM expression manager. */
   expressionTargets?: readonly IAutoMovieRenderExpressionTarget[];
 

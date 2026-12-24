@@ -1,6 +1,12 @@
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 
-/** An interval during which one bone carries a prop. */
+/**
+ * An interval during which one bone carries a prop.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export interface IAutoMovieMotionHumanPlaybackAttachment {
   /** Film second the bone takes the prop. */
   start: number;

@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -13,18 +14,14 @@ type Dimension = AutoMovieArchetypeGardenTool.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
-/** The leaf's rise for each unit it reaches out. */
-const RISE: number = 0.5;
-
-/** The upper pair of leaves as a share of the lower pair's size. */
-const UPPER: number = 0.75;
-
 /**
- * A young plant in its root ball: the soil the roots hold, one stem and two
- * crossed pairs of pointed leaves.
+ * A young plant in its root ball: the soil the roots hold, one stem and whorls
+ * of pointed leaves, each evenly round the stem.
  *
  * @param soil The root ball's bottom, top and radii.
- * @returns Its parts, their places and the stem's grip.
+ * @param form The plant's whorls, leaf outline and held length.
+ * @param color Colors of soil, stem and leaf.
+ * @returns Its parts, their places, the stem's grip and the leaves' part ids.
  */
 export function declareRootedShoot(
   soil: Readonly<{
@@ -33,36 +30,42 @@ export function declareRootedShoot(
     bottomRadius: Value;
     topRadius: Value;
   }>,
+  form: AutoMovieArchetypeGardenTool.ISeedlingPlugForm,
+  color: Readonly<Record<"soil" | "stem" | "leaf", string>>,
 ): Readonly<{
   parts: readonly Node<IAutoMovieModelElement>[];
+  repeats: readonly Node<IAutoMovieModelRepeat>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
   stem: Node<IAutoMovieModelSite<"stem">>;
+  leaves: readonly string[];
 }> {
   const stemHeight = { dimension: "stemHeight" } as const;
   const stemDiameter = { dimension: "stemDiameter" } as const;
   const leafLength = { dimension: "leafLength" } as const;
   const leafWidth = { dimension: "leafWidth" } as const;
   const stemRadius = scaled(0.5, stemDiameter);
-  const stemTop = sum(soil.top, stemHeight);
-  const leaves = [
-    { id: "leafLeft", size: 1, up: 0.7, x: 1, z: 0 },
-    { id: "leafRight", size: 1, up: 0.7, x: -1, z: 0 },
-    { id: "leafFront", size: UPPER, up: 0.95, x: 0, z: 1 },
-    { id: "leafBack", size: UPPER, up: 0.95, x: 0, z: -1 },
-  ] as const;
+  const name = (whorl: number): string => `leaf-${whorl}`;
+  /** One edge of a leaf from its foot to the last point before its tip. */
+  const edge = (
+    size: number,
+    side: 1 | -1,
+  ): Readonly<{ x: Value; y: Value }>[] =>
+    form.leaf.map(({ along, across }) => ({
+      x: scaled(along * size, leafLength),
+      y: scaled(side * across * size, leafWidth),
+    }));
   return {
     parts: [
       {
         id: "rootball",
         shape: {
           type: "tube",
-          segments: 32,
           stations: [
             { y: soil.floor, outer: soil.bottomRadius },
             { y: soil.top, outer: soil.topRadius },
           ],
         },
-        color: "#4a3323",
+        color: color.soil,
       },
       {
         id: "stem",
@@ -70,66 +73,50 @@ export function declareRootedShoot(
           type: "strut",
           radius: stemRadius,
           from: { part: null, offset: { y: soil.top } },
-          to: { part: null, offset: { y: stemTop } },
+          to: { part: null, offset: { y: sum(soil.top, stemHeight) } },
         },
-        color: "#6da84a",
+        color: color.stem,
       },
-      ...leaves.map(
-        (leaf): Node<IAutoMovieModelElement> => ({
-          id: leaf.id,
+      ...form.whorls.map(
+        ({ size }, whorl): Node<IAutoMovieModelElement> => ({
+          id: name(whorl),
           shape: {
             type: "extrusion",
             // The leaf runs along X from its foot, its width along Y.
             outer: [
-              { x: 0, y: scaled(-0.05 * leaf.size, leafWidth) },
-              {
-                x: scaled(0.2 * leaf.size, leafLength),
-                y: scaled(-0.38 * leaf.size, leafWidth),
-              },
-              {
-                x: scaled(0.42 * leaf.size, leafLength),
-                y: scaled(-0.5 * leaf.size, leafWidth),
-              },
-              {
-                x: scaled(0.72 * leaf.size, leafLength),
-                y: scaled(-0.32 * leaf.size, leafWidth),
-              },
-              { x: scaled(leaf.size, leafLength), y: 0 },
-              {
-                x: scaled(0.72 * leaf.size, leafLength),
-                y: scaled(0.32 * leaf.size, leafWidth),
-              },
-              {
-                x: scaled(0.42 * leaf.size, leafLength),
-                y: scaled(0.5 * leaf.size, leafWidth),
-              },
-              {
-                x: scaled(0.2 * leaf.size, leafLength),
-                y: scaled(0.38 * leaf.size, leafWidth),
-              },
-              { x: 0, y: scaled(0.05 * leaf.size, leafWidth) },
+              ...edge(size, -1),
+              { x: scaled(size, leafLength), y: 0 },
+              ...edge(size, 1).reverse(),
             ],
-            depth: scaled(0.04, leafWidth),
+            depth: scaled(form.leafThickness, leafWidth),
           },
-          color: "#4f8b3a",
+          color: color.leaf,
         }),
       ),
     ],
-    connections: leaves.map(
-      (leaf): Node<IAutoMovieModelConnection> => ({
+    repeats: form.whorls.map(
+      ({ count, turn }, whorl): Node<IAutoMovieModelRepeat> => ({
+        parts: [name(whorl)],
+        at: { part: null, turn: { y: turn } },
+        course: { type: "circle" },
+        count,
+      }),
+    ),
+    // Each whorl's first leaf points along `+Z` before the whorl's own turn.
+    connections: form.whorls.map(
+      ({ up }, whorl): Node<IAutoMovieModelConnection> => ({
         parent: {
           part: null,
           offset: {
-            x: scaled(leaf.x, stemRadius),
-            y: sum(soil.top, scaled(leaf.up, stemHeight)),
-            z: scaled(leaf.z, stemRadius),
+            y: sum(soil.top, scaled(up, stemHeight)),
+            z: stemRadius,
           },
           facing: {
-            out: { x: leaf.z, y: 0, z: -leaf.x },
-            along: { x: leaf.x, y: RISE, z: leaf.z },
+            out: { x: 1, y: 0, z: 0 },
+            along: { x: 0, y: form.leafRise, z: 1 },
           },
         },
-        child: { part: leaf.id },
+        child: { part: name(whorl) },
       }),
     ),
     stem: {
@@ -139,13 +126,14 @@ export function declareRootedShoot(
       at: {
         part: "stem",
         align: { y: "min" },
-        offset: { y: scaled(0.3, stemHeight) },
+        offset: { y: scaled(0.5 * form.hold, stemHeight) },
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },
       grip: "precision",
       aperture: stemDiameter,
-      length: scaled(0.6, stemHeight),
+      length: scaled(form.hold, stemHeight),
     },
+    leaves: form.whorls.map((_, whorl) => name(whorl)),
   };
 }

@@ -36,7 +36,7 @@ export function prepareSettledCollisionPartsReader(
       mesh.userData.automovieFormationCycle !== undefined
     )
       return readCollisionInstances(mesh, identity, budget, add, readings);
-    const allowance: number | undefined = budget.parts;
+    const allowance: number | null | undefined = budget.parts;
     const receipt: ISettledCollisionInstances | undefined = receipts.get(mesh);
     if (receipt?.identity === identity && receipt.allowance === allowance) {
       for (const part of receipt.parts) add(part);

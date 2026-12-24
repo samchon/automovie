@@ -1,6 +1,5 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
@@ -10,18 +9,15 @@ import { describe, test } from "vitest";
 import { AutoMovieMotionHumanReach, AutoMovieMotionHumanWeapon } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { here } from "../../../../internal/test/here";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 
-/** The bodies every played case runs on, by their fixture names. */
-const BODIES = ["m-average", "f-small"] as const;
 
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanWeapon.test.ts",
-  line: 20,
-  column: 3,
-};
+const location = here();
 
 /** The blow's clock: a guard, the launch, the contact and the return. */
 const BLOW: readonly playHumanOperand.IPhase[] = [
@@ -36,12 +32,12 @@ const DELIVERY: IAutoMovieMotionHumanVariation.IRange = {
   elite: 0.3,
   unit: "s",
   key: "test.delivery",
-  source: { type: "provisional", missing: "a staged test input" },
+  source: { type: "derived", formula: "the two ends that this case states", from: [] },
 };
 
 describe("AutoMovieMotionHumanWeapon", () => {
   test("strike lands the fist on the partner's sternum at its contact, or passes it by the stated clearance on a miss, for any body", (): void => {
-    playHumanOperand.keeps(BODIES.flatMap((body): IMotionFeatureCase[] => [
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body): IMotionFeatureCase[] => [
       struck(`weapon-strike-land-${body}`, body, { type: "land" }, [
         { type: "meet", a: FIST, b: STERNUM, during: at("a", "impact") },
       ]),
@@ -60,7 +56,7 @@ describe("AutoMovieMotionHumanWeapon", () => {
   });
 
   test("feint shows the blow for its share of a full delivery's time, short of the partner, and withdraws it to where it started, for any body and share", (): void => {
-    playHumanOperand.keeps(BODIES.flatMap((body) => [0.3, 0.6].map((share): IMotionFeatureCase => ({
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => [0.3, 0.6].map((share): IMotionFeatureCase => ({
       name: `weapon-feint-${body}-${share}`,
       location,
       performers: pair(body),
@@ -82,7 +78,7 @@ describe("AutoMovieMotionHumanWeapon", () => {
   });
 
   test("defend reads the partner's placed blow, is set before its contact and holds from that contact until it releases, for any body and movement", (): void => {
-    playHumanOperand.keeps(BODIES.flatMap((body) => [0.15, 0.25].map((movement): IMotionFeatureCase => ({
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => [0.15, 0.25].map((movement): IMotionFeatureCase => ({
       name: `weapon-defend-${body}-${movement}`,
       location,
       performers: pair(body),
@@ -105,28 +101,56 @@ describe("AutoMovieMotionHumanWeapon", () => {
         alongside: [playHumanOperand.compose({
           location,
           phases: AutoMovieMotionHumanWeapon.defend({ against: { performer: "b", action: "blow" }, movement, hold: 0.3, recovery: 0.4 }),
-          declare: () => [AutoMovieMotionHumanWeapon.offer({ limb: "leftArm", start: "set", end: "release" })],
+          declare: () => [
+            // The palm turned outward stands before the own sternum.
+            AutoMovieMotionHumanReach.arm({
+              side: "left",
+              stages: [{
+                type: "goal", start: "set", end: "release",
+                goal: {
+                  effector: { type: "hand", side: "left", surface: "palm" },
+                  target: {
+                    type: "offset", of: patch("a"),
+                    transform: { position: { x: 0, y: GUARD, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                  },
+                  align: "frame",
+                },
+              }],
+              start: "read",
+              back: "end",
+            }),
+            AutoMovieMotionHumanWeapon.offer({ limb: "leftArm", start: "set", end: "release" }),
+          ],
         })],
       }),
       promises: [
-        { type: "order", instants: [own("a", "read"), own("a", "set"), own("b", "impact"), own("a", "contact"), own("a", "release")] },
-        { type: "order", instants: [own("a", "contact"), own("b", "impact")] },
-        // The offered forearm takes the blow at its contact and keeps it until the release.
+        { type: "order", instants: [own("a", "read"), own("a", "set"), own("b", "impact"), own("a", "release")] },
+        // The guard's contact is the blow's own.
+        lasts(own("b", "impact"), own("a", "contact"), 0),
+        // The offered palm takes the blow, which never comes to the sternum behind it.
         {
-          type: "meet",
+          type: "meet", on: "surface",
           a: { type: "socket", subject: "b", socket: "fistRight" },
-          b: { type: "region", subject: "a", region: "forearmLeft" },
+          b: { type: "region", subject: "a", region: "palmLeft" },
+          during: { type: "at", instants: [own("b", "impact")] },
+        },
+        {
+          type: "apart",
+          a: { type: "socket", subject: "b", socket: "fistRight" },
+          b: { type: "region", subject: "a", region: "sternum" },
           during: { type: "between", from: own("b", "impact"), to: own("a", "release") },
+          minimum: GUARD / 2,
         },
       ],
     }))));
   });
 
   test("offer stops a hand driven into the partner where it first meets the chest, the hand no further in, for any body", (): void => {
-    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
+    playHumanOperand.keeps(UNLIKE_PEOPLE.map((body): IMotionFeatureCase => ({
       name: `weapon-offer-${body}`,
       location,
-      performers: pair(body),
+      // Near enough that the arm would pass into the chest.
+      performers: pair(body, -0.05),
       composition: playHumanOperand.compose({
         location,
         phases: [
@@ -171,11 +195,17 @@ const FIST = { type: "socket", socket: "fistRight" } as const;
 /** The struck partner's sternum. */
 const STERNUM = { type: "region", subject: "b", region: "sternum" } as const;
 
-/** Face to face at arm's length: `b` 0.6 m ahead of `a`, turned to face it. */
-function pair(body: string): IMotionFeatureCase["performers"] {
+/** How far a guarding palm stands before the own sternum, metres. */
+const GUARD = 0.2;
+
+/**
+ * Face to face, an arm without its hand and these metres apart: at 0.1 a fist
+ * reaches the partner's chest on a nearly straight arm, whatever the arm's length.
+ */
+function pair(body: string, metres: number = 0.1): IMotionFeatureCase["performers"] {
   return [
     { subject: "a", body },
-    { subject: "b", body, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
+    { subject: "b", body, spaced: { z: { shares: { upperArm: 1, forearm: 1 }, metres } }, yaw: 180 },
   ];
 }
 

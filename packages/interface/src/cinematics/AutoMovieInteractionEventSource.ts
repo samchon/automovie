@@ -9,6 +9,10 @@
  * - `scriptedCue`: an `attachTo` handoff placed at the authored action times.
  * - `sampledProximity`: a contact or fall found by sampling body geometry in the
  *   collision, free-fall and toppling detectors.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export type AutoMovieInteractionEventSource =
   | "collisionSolver"

@@ -36,6 +36,9 @@ export namespace IAutoMovieSteerCrowd {
     /**
      * The law's relaxation time and horizon, seconds; iRELAXATIONi and
      * iHORIZONi when absent.
+     *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
      */
     law?: IPropsLaw;
 

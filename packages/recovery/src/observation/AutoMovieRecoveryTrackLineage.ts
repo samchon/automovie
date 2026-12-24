@@ -55,24 +55,26 @@ export namespace AutoMovieRecoveryTrackLineage {
    * choices and a strict first-to-second distance ratio. Fewer than two target
    * descriptors yield no match or comparison work. A nonempty search checks its
    * comparison cap before traversal. Returned matches keep their source feature
-   * indices and original pixel coordinates.
+   * indices and original pixel coordinates. Populations of two extractors are
+   * refused, because distances between their descriptors mean nothing.
    */
   export function matchImageFeatures(
-    first: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
-    second: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
+    first: Pick<IAutoMovieRecoveryImageFeaturesExtraction.IResult, "extractor" | "points">,
+    second: Pick<IAutoMovieRecoveryImageFeaturesExtraction.IResult, "extractor" | "points">,
     ratio: number,
     maxPairs: number,
   ): IAutoMovieResult<
     IAutoMovieRecoveryImageFeaturesMatching.IResult,
-    IAutoMovieRecoveryError.IUndecided,
+    IAutoMovieRecoveryError.IUndecided | IAutoMovieRecoveryError.IAdmission,
     null
   > {
     return matchRecoveryImageFeatures(first, second, ratio, maxPairs);
   }
 
   /**
-   * Qualify the explicit relative seed for registered views zero and one.
-   * Supply their admitted charts and matches and the globally linked tracks.
+   * Qualify the relative pose of two views, the reference first. Without
+   * `views` they are views zero and one. Supply all admitted charts, the
+   * matches of the pair in either direction and the globally linked tracks.
    * Only direct reciprocal pairs that survive global identity lineage enter the
    * seed's conditional pose evidence.
    */
@@ -83,6 +85,7 @@ export namespace AutoMovieRecoveryTrackLineage {
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+    views?: readonly [number, number] | undefined,
   ): IAutoMovieResult<
     IAutoMovieRecoveryCameraPairEstimate,
     IAutoMovieRecoveryError,
@@ -95,6 +98,7 @@ export namespace AutoMovieRecoveryTrackLineage {
       pairs,
       tracks,
       checkpoint,
+      views,
     );
   }
 }

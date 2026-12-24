@@ -7,9 +7,9 @@ export namespace AutoMovieArchetypeSandbag {
   /**
    * A filled sandbag with a low crossing surface and a grasp at each end.
    *
-   * The laid bag's nominal section defines the crossing rise and depth; end
-   * grasps keep their own centres. The object stands on Y = 0 and is approached
-   * from +Z.
+   * The laid bag's section defines the crossing rise and depth; end grasps keep
+   * their own centres. Its four long edges are cut back. The object stands on
+   * Y = 0 and is approached from +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeSandbag {
    *
    * - `top`: the laid bag's upper face at its centre, `height` above the ground,
    *   an unrotated surface frame with `+Y` up; it is the bag's `length` along
-   *   `X` and its `width` along `Z`.
+   *   `X` and its `width` less both cut edges along `Z`.
    * - `edge`: the top's front edge on `+Z`, the side the bag is approached from,
    *   a ledge the bag's `length` long with `+Y` up and `+X` along it.
    * - `leftEnd`, `rightEnd`: the top edges of the bag's ends on `+X` and `-X`,
@@ -42,8 +42,17 @@ export namespace AutoMovieArchetypeSandbag {
    */
   export type Affordance = "edge" | "leftEnd" | "rightEnd" | "top";
 
-  /** The dimensions the author may fix inside the producer's bands. */
-  export type Dimension = "height" | "length" | "mass" | "width";
+  /**
+   * The dimensions the author may state, metres unless stated:
+   *
+   * - `length`: along `X`; that of a published laid bag when absent.
+   * - `height`, `width`: the laid bag's; those of one bag of a published stack
+   *   when absent.
+   * - `edge`: what each long edge is cut back by, both ways; 0.3 of the height
+   *   when absent.
+   * - `mass`: the filled bag's, kilograms; always stated.
+   */
+  export type Dimension = "edge" | "height" | "length" | "mass" | "width";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

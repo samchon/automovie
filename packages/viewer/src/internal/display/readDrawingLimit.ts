@@ -1,0 +1,18 @@
+import type { IDrawingContext } from "./IDrawingContext";
+
+/**
+ * Largest side of a picture the graphics device draws, stores and shows whole,
+ * in pixels.
+ */
+export function readDrawingLimit(context: IDrawingContext): number {
+  const viewport: ArrayLike<number> | null = context.getParameter(
+    context.MAX_VIEWPORT_DIMS,
+  ) as ArrayLike<number> | null;
+  return Math.min(
+    Number(context.getParameter(context.MAX_TEXTURE_SIZE)),
+    Number(context.getParameter(context.MAX_RENDERBUFFER_SIZE)),
+    // A lost context answers null, and draws nothing until it is restored.
+    viewport?.[0] ?? 0,
+    viewport?.[1] ?? 0,
+  );
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { assignTextureColorSpace } from "./assignTextureColorSpace";
 import { decodeImage } from "./decodeImage";
 
 /** The eight-byte PNG signature (W3C PNG, 2nd edition, section 5.2). */
@@ -106,35 +107,59 @@ describe("decodeImage", (): void => {
     assert.deepEqual(texels(texture), [42, 42, 42, 255]);
   });
 
-  test("refuses bytes that are not a PNG", async (): Promise<void> => {
+  test("refuses another format on a host that decodes none", async (): Promise<void> => {
     await assert.rejects(decodeImage(image([1, 2, 3, 4, 5, 6, 7, 8])), {
-      message: 'Carried image "tile" is not a PNG.',
+      message: 'Carried image "tile" is not read: It is not a PNG file, and this host decodes no other.',
     });
   });
 
-  test("refuses headers outside the admitted 8-bit non-interlaced subset", async (): Promise<void> => {
-    const message: string =
-      'Carried image "tile" must be a non-interlaced 8-bit greyscale, greyscale-alpha, RGB or RGBA PNG.';
-    for (const bad of [header(1, 1, 0, 16), header(1, 1, 3), header(1, 1, 2, 8, 1)])
-      await assert.rejects(decodeImage(image([...SIGNATURE, ...bad, ...chunk("IEND", [])])), { message });
+  test("keeps 16 bits for a linear slot and gives an sRGB slot bytes", async (): Promise<void> => {
+    const file: number[] = [
+      ...SIGNATURE, ...header(2, 1, 0, 16),
+      ...chunk("IDAT", stored([0, 0x80, 0x00, 0x80, 0x40])), ...chunk("IEND", []),
+    ];
+    const texture: THREE.DataTexture = await decodeImage(image(file));
+    assert.equal(texture.type, THREE.HalfFloatType);
+    const halves: number[] = texels(texture).map((half: number): number => THREE.DataUtils.fromHalfFloat(half));
+    assert.ok(Math.abs(halves[0]! - 0x8000 / 65535) < 2 ** -11);
+    // A quarter of a byte step apart, and still two values.
+    assert.notEqual(halves[0], halves[4]);
+    const colour: THREE.DataTexture = texture.clone();
+    assignTextureColorSpace(colour, THREE.SRGBColorSpace);
+    assert.equal(colour.type, THREE.UnsignedByteType);
+    assert.deepEqual(texels(colour), [128, 128, 128, 255, 128, 128, 128, 255]);
+    assert.equal(texture.type, THREE.HalfFloatType);
+  });
+
+  test("clears the entries and the colour a transparency chunk names", async (): Promise<void> => {
+    const palette: number[] = [
+      ...SIGNATURE, ...header(4, 1, 3, 2), ...chunk("PLTE", [1, 2, 3, 4, 5, 6]), ...chunk("tRNS", [0, 128]),
+      ...chunk("IDAT", stored([0, 0b00010001])), ...chunk("IEND", []),
+    ];
+    assert.deepEqual(texels(await decodeImage(image(palette))), [1, 2, 3, 0, 4, 5, 6, 128, 1, 2, 3, 0, 4, 5, 6, 128]);
+    const keyed: number[] = [
+      ...SIGNATURE, ...header(2, 1, 2), ...chunk("tRNS", [0, 9, 0, 8, 0, 7]),
+      ...chunk("IDAT", stored([0, 9, 8, 7, 9, 8, 6])), ...chunk("IEND", []),
+    ];
+    assert.deepEqual(texels(await decodeImage(image(keyed))), [9, 8, 7, 0, 9, 8, 6, 255]);
   });
 
   test("refuses a chunk cut short and a file without image data", async (): Promise<void> => {
     await assert.rejects(
       decodeImage(image([...SIGNATURE, ...header(1, 1, 0), ...u32(10), 73, 68, 65, 84, 1, 2, 3])),
-      { message: 'Carried image "tile" ends inside a chunk.' },
+      { message: 'Carried image "tile" is not read: A PNG chunk is truncated.' },
     );
     await assert.rejects(decodeImage(image([...SIGNATURE, ...header(1, 1, 0), ...chunk("IEND", [])])), {
-      message: 'Carried image "tile" has no image header or data.',
+      message: 'Carried image "tile" is not read: The PNG has no image data.',
     });
   });
 
   test("refuses an unknown scanline filter and data of the wrong size", async (): Promise<void> => {
     await assert.rejects(decodeImage(image(png(1, 2, 0, [[0, 1], [5, 2]]))), {
-      message: 'Carried image "tile" uses unknown scanline filter 5.',
+      message: 'Carried image "tile" is not read: PNG row 1 has an unknown filter 5.',
     });
     await assert.rejects(decodeImage(image(png(2, 1, 2, [[0, 1, 2, 3]]))), {
-      message: 'Carried image "tile" has image data that does not match its size.',
+      message: "Carried image \"tile\" is not read: The PNG's image data holds 4 bytes where its header asks for 7.",
     });
   });
 });

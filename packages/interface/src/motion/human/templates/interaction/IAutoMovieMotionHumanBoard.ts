@@ -7,6 +7,9 @@ import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumano
  * saddle, or from the ground behind a rider's saddle, the performer leaves its
  * support moving with the carrier and lands astride the named seat, optionally
  * holding the carrier's horn or a partner's forearm on the way.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBoard {
   /** The carrier's subject id. */

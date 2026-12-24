@@ -1,9 +1,12 @@
-import type { IAutoMovieModelChoice, IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type { IAutoMovieModelChoice, IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelOption } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { DOOR_BANDS } from "./DOOR_BANDS";
+import { DOOR_BUILD } from "./DOOR_BUILD";
 import { DOOR_DRAW_UNITS } from "./DOOR_DRAW_UNITS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
+import { DOOR_UNITS } from "./DOOR_UNITS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
@@ -11,22 +14,30 @@ import { declareDoor } from "./declareDoor";
 /** Declare a framed door with a moving leaf and its hardware. */
 export function createDoorArchetype(
   params: AutoMovieArchetypeDoor.IParams,
-  seed?: number,
-  joint: "leaf" | "hinge" = "hinge",
+  seed: number | undefined,
+  joint: "leaf" | "hinge",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
 > {
-  const latchBackset: IAutoMovieModelChoice<
-    DoorDrawDimension,
-    AutoMovieArchetypeDoor.Backset
-  > = { value: params.latchBackset, options: DOOR_SIZES.backset };
-  const { mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
-  const deadbolt = params.deadbolt;
-  const bands = (hardware: keyof typeof DOOR_BANDS) => {
-    const { mass: stockMass, force: stockForce, ...rest } = DOOR_BANDS[hardware];
+  const build: AutoMovieArchetypeDoor.IBuild = { ...DOOR_BUILD, ...params.build };
+  const { width, height, thickness, mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
+  const { kind, hinge, hardware, deadbolt } = params;
+  const latchBackset = sized("backset", params.latchBackset, DOOR_SIZES.backset, {
+    backset,
+  });
+  const bands = (kit: keyof typeof DOOR_BANDS) => {
+    const {
+      mass: stockMass,
+      force: stockForce,
+      swing: stockSwing,
+      ...rest
+    } = DOOR_BANDS[kit];
     return {
       ...rest,
+      ...(swing === undefined && stockSwing !== undefined
+        ? { swing: stockSwing }
+        : {}),
       ...(mass === undefined ? { mass: stockMass! } : {}),
       ...(force === undefined ? { force: stockForce! } : {}),
     };
@@ -81,6 +92,9 @@ export function createDoorArchetype(
     units: DOOR_DRAW_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed: {
+      width,
+      height,
+      thickness,
       mass,
       swing,
       latchTurn,
@@ -99,10 +113,22 @@ export function createDoorArchetype(
             deadboltTurn: deadbolt.turn,
           }),
     },
-    ...(deadbolt === undefined
+    ...(kind === "sliding" || deadbolt === undefined
       ? {}
       : {
-          constraints: constrainDoorDeadbolt(params.hardware ?? "lever"),
+          constraints: constrainDoorDeadbolt(hardware, build),
+        }),
+    ...(kind === "sliding"
+      ? {}
+      : {
+          laws: {
+            opening: {
+              type: "swing-clearance",
+              width: "width",
+              thickness: "thickness",
+              angle: "swing",
+            },
+          },
         }),
     limits: {
       ...(params.hardware === "knob" ? {
@@ -122,32 +148,44 @@ export function createDoorArchetype(
     },
     choices: {
       hinge: {
-        value: params.hinge ?? "right",
+        value: hinge,
         options: { right: {}, left: {} },
       },
-      nominalWidth: { value: params.nominalWidth, options: DOOR_SIZES.width },
-      nominalHeight: {
-        value: params.nominalHeight,
-        options: DOOR_SIZES.height,
-      },
-      nominalThickness: {
-        value: params.nominalThickness,
-        options: DOOR_SIZES.thickness,
-      },
+      nominalWidth: sized("width", params.nominalWidth, DOOR_SIZES.width, {
+        width,
+      }),
+      nominalHeight: sized("height", params.nominalHeight, DOOR_SIZES.height, {
+        height,
+      }),
+      nominalThickness: sized(
+        "thickness",
+        params.nominalThickness,
+        DOOR_SIZES.thickness,
+        { thickness },
+      ),
       kind: {
-        value: params.kind ?? "hinged",
+        value: kind,
         options: {
           hinged: {
+            // Stated here, so that a sliding door refuses a swing.
+            ...(swing === undefined ? {} : {
+              limits: {
+                swing: { minimum: 0, maximum: 180, open: "minimum" as const, unit: "degrees" as const, source: "A leaf opens until it lies back against the wall" },
+              },
+            }),
             choices: {
               hardware: {
-                value: params.hardware ?? "lever",
+                value: hardware,
                 options: {
                   lever: {
                     bands: bands("lever"),
                     limits: deadboltLimits,
                     choices: {
                       latchBackset,
-                      lever: { value: params.lever, options: DOOR_SIZES.lever },
+                      lever: sized("lever", params.lever, DOOR_SIZES.lever, {
+                        grip,
+                        projection,
+                      }),
                     },
                   },
                   knob: { bands: bands("knob"), limits: deadboltLimits, choices: { latchBackset } },
@@ -161,5 +199,37 @@ export function createDoorArchetype(
       },
     },
   };
-  return declareDoor(params, draw, joint);
+  return declareDoor(params, draw, joint, build);
+}
+
+/**
+ * One of a catalogue's sizes, or the author's own in its place: a figure the
+ * author states needs no name, and one stated beside a name is refused.
+ */
+function sized<Name extends string>(
+  what: string,
+  name: Name | undefined,
+  catalogue: Readonly<
+    Record<Name, IAutoMovieModelOption<AutoMovieArchetypeDoor.Dimension>>
+  >,
+  stated: Readonly<
+    Partial<Record<AutoMovieArchetypeDoor.Dimension, number | undefined>>
+  >,
+): IAutoMovieModelChoice<DoorDrawDimension> {
+  const keys = Object.keys(stated) as AutoMovieArchetypeDoor.Dimension[];
+  if (keys.every((key) => stated[key] === undefined))
+    return { value: name, options: catalogue };
+  return {
+    value: name ?? "stated",
+    options: {
+      stated: {
+        limits: Object.fromEntries(
+          keys.map((key) => [
+            key,
+            authoredLimit(DOOR_UNITS[key], `The author's own ${what} has a ${key}.`),
+          ]),
+        ),
+      },
+    },
+  };
 }

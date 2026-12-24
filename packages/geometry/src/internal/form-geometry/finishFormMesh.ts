@@ -11,10 +11,10 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 export function finishFormMesh(
   mesh: IAutoMovieMesh,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
-  const p: number[] = mesh.positions;
-  const n: number[] = mesh.normals!;
-  const uv: number[] = mesh.uvs!;
-  const indices: number[] = mesh.indices!;
+  const p: ArrayLike<number> = mesh.positions;
+  const n: ArrayLike<number> = mesh.normals!;
+  const uv: ArrayLike<number> = mesh.uvs!;
+  const indices: ArrayLike<number> = mesh.indices!;
   for (let i: number = 0; i < p.length; i += 3) {
     const j: number = (i / 3) * 2;
     const magnitude: number = Math.max(Math.abs(n[i]!), Math.abs(n[i + 1]!), Math.abs(n[i + 2]!));

@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSplit,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionNode, IAutoMovieConstructionSplit } from "@automovie/interface";
 
 import {
   ConstructionRead,
@@ -17,20 +12,22 @@ import {
 import {
   ConstructionSplitCompose as C,
 } from "../../internal/test/engine/construction/ConstructionSplitCompose";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
-  let composedSplit: IAutoMovieConstructionRealization.IRealization | undefined;
-  let plainSplit: IAutoMovieConstructionRealization.IRealization | undefined;
+  let composedSplit: IAutoMovieGeometryRealization.IRealization | undefined;
+  let plainSplit: IAutoMovieGeometryRealization.IRealization | undefined;
 
   /**
    * The composed split at the fixture's lean, and the same tree without
    * `compose` on the roomier host. Realization is a pure function of the tree
    * and the cases below only read them, so each is realized once for all.
    */
-  function composedAtLean(): IAutoMovieConstructionRealization.IRealization {
+  function composedAtLean(): IAutoMovieGeometryRealization.IRealization {
     return (composedSplit ??= C.realize(C.split({ lean: C.LEAN })));
   }
-  function plainAtLean(): IAutoMovieConstructionRealization.IRealization {
+  function plainAtLean(): IAutoMovieGeometryRealization.IRealization {
     return (plainSplit ??= C.realize(
       C.split({ lean: C.LEAN, compose: null, host: C.roomy() }),
     ));
@@ -110,8 +107,8 @@ describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
     const c2: number = Math.cos(b / 2);
     const s2: number = Math.sin(b / 2);
     const apex: number = (9 - C.fork(b)) / Math.tan(b / 2);
-    const real: IAutoMovieConstructionRealization.IRealization = composedAtLean();
-    const plain: IAutoMovieConstructionRealization.IRealization = plainAtLean();
+    const real: IAutoMovieGeometryRealization.IRealization = composedAtLean();
+    const plain: IAutoMovieGeometryRealization.IRealization = plainAtLean();
     assert.equal(plain.diagnostics.length, 0, "plain diagnostics");
     assert.equal(real.diagnostics.length, 0, "composed diagnostics");
     const names: string = real.body.faces
@@ -121,7 +118,7 @@ describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
     assert.equal(names, "band.f.0,band.f.1,band.f.2,f.0,f.1,f.2,trunk", "faces");
 
     function seam(
-      r: IAutoMovieConstructionRealization.IRealization,
+      r: IAutoMovieGeometryRealization.IRealization,
       name: string,
       sign: number,
     ) {
@@ -314,7 +311,7 @@ describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
         round: 0.001,
       },
     };
-    const nested: IAutoMovieConstructionRealization.IRealization = C.realize({
+    const nested: IAutoMovieGeometryRealization.IRealization = C.realize({
       ...outer,
       children: [{ ...outer.children[0], part: inner }, outer.children[1]],
     });
@@ -500,7 +497,7 @@ describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
    */
   test("a composed split refuses a premise it cannot meet with one named diagnostic that leaves the host alone", (): void => {
     function refused(o: C.IOptions, word: string, why: string): void {
-      const r: IAutoMovieConstructionRealization.IRealization = C.realize(
+      const r: IAutoMovieGeometryRealization.IRealization = C.realize(
         C.split(o),
       );
       assert.equal(r.diagnostics.length, 1, `${why} count`);
@@ -547,7 +544,7 @@ describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
    */
   test("one seam of a composed split is shared by its two bands at every clock", (): void => {
     const n: number = C.COLUMNS;
-    function apart(r: IAutoMovieConstructionRealization.IRealization): {
+    function apart(r: IAutoMovieGeometryRealization.IRealization): {
       point: number;
       tangent: number;
     } {
@@ -585,7 +582,7 @@ describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
     const shared = apart(composedAtLean());
     assert.ok(shared.point <= 1e-9, "shared seam points");
     assert.ok(shared.tangent <= 1e-9, "shared seam tangents");
-    const authored: IAutoMovieConstructionRealization.IRealization = C.realize(
+    const authored: IAutoMovieGeometryRealization.IRealization = C.realize(
       C.split({
         lean: C.LEAN,
         compose: null,

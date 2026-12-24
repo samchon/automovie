@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSweep, IAutoMovieSweepFrame, IAutoMovieSweepSurface, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieSweep, IAutoMovieOrientedPlane, IAutoMovieSweepSurface, IAutoMovieVector3 } from "@automovie/interface";
 
 import { compileSweep } from "./compileSweep";
 import { SWEEP_GUIDE_STEP } from "./SWEEP_GUIDE_STEP";
@@ -33,8 +33,8 @@ describe("compileSweep", (): void => {
     const surface: IAutoMovieSweepSurface = compileSweep(straight());
     assert.equal(surface.loops, 1);
     assert.equal(surface.step, SWEEP_GUIDE_STEP);
-    const start: IAutoMovieSweepFrame = surface.frame(0);
-    const end: IAutoMovieSweepFrame = surface.frame(1);
+    const start: IAutoMovieOrientedPlane = surface.frame(0);
+    const end: IAutoMovieOrientedPlane = surface.frame(1);
     assert.ok(close(start.origin, { x: 0, y: 0, z: 0 }), JSON.stringify(start));
     assert.ok(close(end.origin, { x: 0, y: 2, z: 0 }), JSON.stringify(end));
     assert.ok(Math.abs(Math.abs(start.normal.y) - 1) <= 1e-12, JSON.stringify(start));
@@ -61,13 +61,5 @@ describe("compileSweep", (): void => {
       () => compileSweep(straight([{ at: 0.5, section: SQUARE }, { at: 0.5, section: SQUARE }])),
       /sweep station 1 does not follow station 0/,
     );
-  });
-
-  test("refuses features on a parameter sweep", (): void => {
-    const sweep: IAutoMovieSweep = {
-      ...straight(),
-      features: [{ points: [{ at: 0.5, angle: 0, offset: 0.01 }], width: 0.1 }],
-    };
-    assert.throws(() => compileSweep(sweep), /sweep guides and features need direction correspondence/);
   });
 });

@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanSword } from "./IAutoMovieMotionHumanSword";
  * hilt's place from the blade hand's shoulder in arm lengths, the way the blade
  * points and the way its true edge faces, so one row fits every body and every
  * blade. The action ends in the guard: what follows is entered from it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSwordGuard {
   /** A guard, named by where the hilt is held. */

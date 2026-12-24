@@ -1,7 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "../../model";
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 
-/** The plate that calls the car, on the landing's side of the front wall. */
+/**
+ * The plate that calls the car, on the landing's side of the front wall.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
+ */
 export interface IAutoMovieEnvironmentLiftCall {
   /** The plate, its back at the origin and its front along `+Z`. */
   model: IAutoMovieEnvironmentModelSource;

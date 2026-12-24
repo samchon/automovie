@@ -18,6 +18,8 @@ import {
   type IAutoMovieRenderPreparedModel,
 } from "../../index";
 import { createPartSkinnedTubeModel } from "../test/render/createPartSkinnedTubeModel";
+import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 
 /** The tube's first vertex: bottom ring, bound wholly to `lower`. */
 const BOTTOM: number = 0;
@@ -177,7 +179,7 @@ describe("part skins", (): void => {
       assert.equal(mesh.method, "dual-quaternion");
       assert.notEqual(mesh.customDepthMaterial, undefined);
       assert.notEqual(mesh.customDistanceMaterial, undefined);
-      assert.equal(mesh.userData.automovieDualQuaternionSkinning, true);
+      assert.ok(readVertexDeformations(mesh).includes(DUAL_QUATERNION_DEFORMATION));
     }
     assert.notEqual(sleeve.customDepthMaterial, tube.customDepthMaterial);
 

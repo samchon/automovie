@@ -33,6 +33,9 @@ import type { IAutoMovieMotionHumanGripTurn } from "./IAutoMovieMotionHumanGripT
  * - `hook`: the four fingers, with the thumb relaxed
  * - `precision`: the thumb, the index and the middle finger, with the others
  *   relaxed
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanGrip {
   /** The site and hold of an open hand's dorsal contact. */

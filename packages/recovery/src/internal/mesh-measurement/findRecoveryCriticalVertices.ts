@@ -5,6 +5,13 @@ import type {
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
+import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
+import type { IRecoveryVertexLink } from "../mesh-topology/IRecoveryVertexLink";
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
+import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
+import { measureRecoveryHeights } from "./measureRecoveryHeights";
+
 /**
  * Classify critical vertices of a piecewise-linear height function.
  *
@@ -40,17 +47,10 @@ export function findRecoveryCriticalVertices(
   if (scalarHeights && scalarHeights.length !== skin.vertices.length)
     throw new Error("PL scalar chart must align with source vertices");
   const heights: readonly number[] =
-    scalarHeights ??
-    skin.vertices.map((point: AutoMovieVector3Tuple): number =>
-      AutoMovieGeometrySolidVector.dot(point, direction),
-    );
+    scalarHeights ?? measureRecoveryHeights(skin.vertices, direction);
   const invalidStars: Set<number> = new Set();
   const invalidAliases: Set<number> = new Set();
-  const faces: Set<string> = new Set();
-  const radialEdges: Map<string, ICriticalRadialEdgesEntry> = new Map();
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a},${b}` : `${b},${a}`;
-  }
+  const radialEdges: Map<number, ICriticalRadialEdgesEntry> = new Map();
   if (skin.canon.length !== skin.vertices.length)
     throw new Error(
       "Critical classification needs aligned canonical addresses",
@@ -71,13 +71,10 @@ export function findRecoveryCriticalVertices(
       invalidAliases.add(canonical);
   }
   const links: Map<number, Map<number, Set<number>>> = new Map();
-  function edge(vertex: number, a: number, b: number): void {
-    if (!links.has(vertex)) links.set(vertex, new Map());
-    const link: Map<number, Set<number>> = links.get(vertex)!;
-    if (!link.has(a)) link.set(a, new Set());
-    if (!link.has(b)) link.set(b, new Set());
-    link.get(a)!.add(b);
-    link.get(b)!.add(a);
+  function linkOf(vertex: number): Map<number, Set<number>> {
+    const link: Map<number, Set<number>> = links.get(vertex) ?? new Map();
+    links.set(vertex, link);
+    return link;
   }
   for (const triangle of skin.triangles) {
     if (
@@ -89,9 +86,7 @@ export function findRecoveryCriticalVertices(
         "Critical classification needs valid source face addresses",
       );
     const t: number[] = triangle.map((i: number): number => skin.canon[i]);
-    const id: string = [...t]
-      .sort((a: number, b: number): number => a - b)
-      .join(",");
+    const collapsed: boolean = new Set(t).size !== 3;
     const a: AutoMovieVector3Tuple = skin.vertices[t[0]]!,
       b: AutoMovieVector3Tuple = skin.vertices[t[1]]!,
       c: AutoMovieVector3Tuple = skin.vertices[t[2]]!;
@@ -104,27 +99,23 @@ export function findRecoveryCriticalVertices(
     );
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
-      new Set(t).size !== 3 ||
-      faces.has(id) ||
+      collapsed ||
+      linkRecoveryTriangle(linkOf, t) ||
       area <= 0 ||
       area === Infinity
     )
       for (const vertex of t) invalidStars.add(vertex);
-    faces.add(id);
     // Count source uses before Set-based links can erase duplicate or collapsed incidence.
     for (let k: number = 0; k < 3; k++) {
       const p: number = t[k]!,
         q: number = t[(k + 1) % 3]!;
-      const key: string = edgeKey(p, q);
+      const key: number = keyRecoveryMeshEdge(p, q);
       if (!radialEdges.has(key))
         radialEdges.set(key, { uses: 0, orientation: 0 });
       const incident: ICriticalIncident = radialEdges.get(key)!;
       incident.uses++;
       incident.orientation += p < q ? 1 : p > q ? -1 : 0;
     }
-    if (new Set(t).size !== 3) continue;
-    for (let k: number = 0; k < 3; k++)
-      edge(t[k], t[(k + 1) % 3], t[(k + 2) % 3]);
   }
   const events: IAutoMovieMeshCriticalVertex[] = [];
   for (const [vertex, link] of links) {
@@ -135,38 +126,18 @@ export function findRecoveryCriticalVertices(
       );
     }
     function components(lower: boolean): number {
-      const seen: Set<number> = new Set();
-      let count: number = 0;
-      for (const start of link.keys()) {
-        if (seen.has(start) || below(start) !== lower) continue;
-        count++;
-        seen.add(start);
-        const queue: number[] = [start];
-        for (let k: number = 0; k < queue.length; k++)
-          for (const other of link.get(queue[k])!)
-            if (!seen.has(other) && below(other) === lower) {
-              seen.add(other);
-              queue.push(other);
-            }
+      function inside(other: number): boolean {
+        return below(other) === lower;
       }
-      return count;
+      return walkRecoveryComponents(
+        [...link.keys()].filter(inside),
+        (other: number): number[] => [...link.get(other)!].filter(inside),
+      ).length;
     }
     const lower: number = components(true),
       upper: number = components(false);
-    const first: number = link.keys().next().value!;
-    const connected: Set<number> = new Set([first]);
-    const queue: number[] = [first];
-    for (let k: number = 0; k < queue.length; k++)
-      for (const other of link.get(queue[k])!)
-        if (!connected.has(other)) {
-          connected.add(other);
-          queue.push(other);
-        }
-    const manifold: boolean =
-      connected.size === link.size &&
-      [...link.values()].every(
-        (neighbours: Set<number>): boolean => neighbours.size === 2,
-      );
+    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(link);
+    const manifold: boolean = kind === "circle";
     const flat: boolean = [...link.keys()].some(
       (other: number): boolean => heights[other] === level,
     );
@@ -176,26 +147,16 @@ export function findRecoveryCriticalVertices(
       !flat &&
       !invalidStars.has(vertex) &&
       !invalidAliases.has(vertex) &&
-      connected.size === link.size
+      kind === "path"
     ) {
-      const ends: number[] = [...link.keys()].filter(
-        (other: number): boolean => link.get(other)!.size === 1,
-      );
-      const path: boolean =
-        ends.length === 2 &&
-        [...link.values()].every(
-          (neighbors: Set<number>): boolean =>
-            neighbors.size === 1 || neighbors.size === 2,
-        );
       const opposite: boolean =
-        path &&
-        ((heights[ends[0]!]! < level && heights[ends[1]!]! > level) ||
-          (heights[ends[0]!]! > level && heights[ends[1]!]! < level));
+        (heights[ends[0]!]! < level && heights[ends[1]!]! > level) ||
+        (heights[ends[0]!]! > level && heights[ends[1]!]! < level);
       const incidence: boolean =
         opposite &&
         [...link.keys()].every((other: number): boolean => {
           const radial: ICriticalRadial | undefined = radialEdges.get(
-            edgeKey(vertex, other),
+            keyRecoveryMeshEdge(vertex, other),
           );
           return (
             !invalidAliases.has(other) &&

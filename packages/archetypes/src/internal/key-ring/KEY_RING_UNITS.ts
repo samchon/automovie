@@ -11,5 +11,11 @@ export const KEY_RING_UNITS: Readonly<
   keyLength: "m",
   keyWidth: "m",
   keyThickness: "m",
+  swingTravel: "degrees",
+  keyStep: "degrees",
+  bowLength: "m",
+  holeDiameter: "m",
+  holeSetback: "m",
+  bladeWidth: "m",
   mass: "kg",
 };

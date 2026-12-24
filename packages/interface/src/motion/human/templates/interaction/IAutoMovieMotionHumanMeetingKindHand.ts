@@ -2,7 +2,12 @@ import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
-/** A hand surface held at a height band, with the way it faces. */
+/**
+ * A hand surface held at a height band, with the way it faces.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanMeetingKindHand {
   /** The variant's tag. */
   type: "hand";

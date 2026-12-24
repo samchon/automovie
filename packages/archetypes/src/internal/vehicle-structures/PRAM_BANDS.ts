@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import { PRAM_BUGABOO_SOURCE } from "../wheeled-carriages/PRAM_BUGABOO_SOURCE";
+import { PRAM_WHEEL } from "./PRAM_WHEEL";
 
 /** The band of each free dimension. */
 export const PRAM_BANDS: Readonly<
@@ -23,6 +24,16 @@ export const PRAM_BANDS: Readonly<
     41.3 * AutoMovieArchetypeUnits.INCH,
     41.3 * AutoMovieArchetypeUnits.INCH,
     `${PRAM_BUGABOO_SOURCE}: its height open, the push bar's`,
+  ),
+  frontWheelDiameter: AutoMovieArchetypeBand.metres(
+    2 * PRAM_WHEEL.front,
+    2 * PRAM_WHEEL.front,
+    PRAM_BUGABOO_SOURCE,
+  ),
+  rearWheelDiameter: AutoMovieArchetypeBand.metres(
+    2 * PRAM_WHEEL.rear,
+    2 * PRAM_WHEEL.rear,
+    PRAM_BUGABOO_SOURCE,
   ),
   mass: AutoMovieArchetypeBand.of(
     "kg",

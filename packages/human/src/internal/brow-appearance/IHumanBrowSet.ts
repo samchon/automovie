@@ -1,25 +1,17 @@
 import type { AutoMovieHumanHairColor } from "@automovie/interface";
 
-import type { IHumanBrowStrips } from "./IHumanBrowStrips";
+import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 
 /**
  * One side's brow.
  *
- * Only the skin and the authored thickness shape the strips. A colour or
- * density edit returns a new set sharing the same strips and sampler.
+ * The skin and the authored thickness and density shape the hairs. A colour
+ * edit returns a new set sharing the same hairs and sampler.
  */
-export interface IHumanBrowSet extends IHumanBrowStrips {
+export interface IHumanBrowSet extends IHumanBrowHairs {
   /** The wearer's side. */
   readonly side: "left" | "right";
 
   /** Authored colour of the hair. */
   readonly color: AutoMovieHumanHairColor;
-
-  /**
-   * Authored density, which thins the hairs drawn on the strips.
-   *
-   * @exclusiveMinimum 0
-   * @maximum 1
-   */
-  readonly density: number;
 }

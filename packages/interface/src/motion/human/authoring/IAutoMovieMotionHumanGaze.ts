@@ -5,6 +5,10 @@ import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHu
 
 /**
  * Inputs, results and layer settings for gaze planning.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanGaze {
   /** Which segments a gaze may recruit. */

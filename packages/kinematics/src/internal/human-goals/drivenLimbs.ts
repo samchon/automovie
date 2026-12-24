@@ -3,11 +3,14 @@ import type { AutoMovieHumanLimb, IAutoMovieMotionInterval, IAutoMoviePerformanc
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGoalContext } from "./IGoalContext";
 
-/** Intervals whose material frames depend on a later limb solve. */
-export function drivenLimbs(actions: readonly IHumanAction[]): IGoalContext["driven"] {
+/**
+ * Intervals whose material frames depend on a later limb solve.
+ *
+ * @param rigs Tells which hand of a partner a touch takes to a declared place.
+ */
+export function drivenLimbs(actions: readonly IHumanAction[], rigs: IGoalContext["rigs"]): IGoalContext["driven"] {
   const driven = new Map<string, Map<string, IAutoMovieMotionInterval[]>>();
-  function mark(row: Reader.IAction, limb: AutoMovieHumanLimb, from?: string, to?: string): void {
-    const id = row.performer;
+  function mark(row: Reader.IAction, limb: AutoMovieHumanLimb, from?: string, to?: string, id: string = row.performer): void {
     const start = from === undefined ? row.entry : row.instants.find((item) => item.name === from)?.filmSecond;
     const end = to === undefined ? row.interval.end : row.instants.find((item) => item.name === to)?.filmSecond;
     if (start === undefined || end === undefined || start > row.interval.end) return;
@@ -47,8 +50,12 @@ export function drivenLimbs(actions: readonly IHumanAction[]): IGoalContext["dri
       if (part.type === "bearingBear" && part.props.effector.type === "hand")
         mark(row, `${part.props.effector.side}Arm`);
       if (part.type === "meetingLink")
-        for (const { effector } of part.props.holds)
-          if (effector.type === "hand" || effector.type === "forearm") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
+        for (const { effector, on, at, start = part.props.start, end = part.props.end } of part.props.holds) {
+          if (effector.type === "hand" || effector.type === "forearm") mark(row, `${effector.side}Arm`, start, end);
+          const taken = at && effector.type === "hand" ? rigs.get(part.props.partner)?.sites.get(on.site)?.bone : undefined;
+          if (taken === "leftHand" || taken === "rightHand")
+            mark(row, taken === "leftHand" ? "leftArm" : "rightArm", start, end, part.props.partner);
+        }
     }
   }
   return driven;

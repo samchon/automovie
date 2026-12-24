@@ -14,7 +14,12 @@ export function soundPropagationProfileFindings(
     errors.push(productionSoundFinding("range", "$input.profile.speedOfSoundMetersPerSecond", profile.speedOfSoundMetersPerSecond,
       "A positive speed in metres per second", "sound propagation speed must be positive",
       "Declare a positive speed for the propagation medium."));
-  if (profile.distanceGain.coefficient < 0)
+  if (profile.distanceGain.kind === "inverse-distance-v1") {
+    if (profile.distanceGain.referenceMeters <= 0)
+      errors.push(productionSoundFinding("range", "$input.profile.distanceGain.referenceMeters", profile.distanceGain.referenceMeters,
+        "A positive distance in metres", "sound propagation reference distance must be positive",
+        "Declare the distance at which a source has its own level."));
+  } else if (profile.distanceGain.coefficient < 0)
     errors.push(productionSoundFinding("range", "$input.profile.distanceGain.coefficient", profile.distanceGain.coefficient,
       "A nonnegative distance coefficient", "sound propagation distance coefficient must be non-negative",
       "Supply a distance gain that does not amplify sound with distance."));
@@ -28,7 +33,24 @@ export function soundPropagationProfileFindings(
       "One or more nonblank physical assumptions",
       "sound propagation profile must state non-blank physical assumptions",
       "State the physical assumptions of the selected propagation profile."));
-  if (
+  if (profile.spectral.kind === "octave-bands-v1") {
+    if (profile.spectral.bands.length === 0)
+      errors.push(productionSoundFinding("range", "$input.profile.spectral.bands", profile.spectral.bands,
+        "One or more bands", "sound propagation absorption needs at least one band",
+        "Declare the loss of each band, or choose the law \"none\"."));
+    let below: number = 0;
+    for (const [i, { hz, absorptionDbPerMeter }] of profile.spectral.bands.entries()) {
+      if (hz <= below)
+        errors.push(productionSoundFinding("range", `$input.profile.spectral.bands[${i}].hz`, hz,
+          `A frequency above ${below} Hz`, "sound propagation bands must have positive, rising frequencies",
+          "List the bands by rising centre frequency."));
+      if (absorptionDbPerMeter < 0)
+        errors.push(productionSoundFinding("range", `$input.profile.spectral.bands[${i}].absorptionDbPerMeter`, absorptionDbPerMeter,
+          "A nonnegative absorption in decibels per metre", "sound propagation band absorption must be non-negative",
+          "Supply the attenuation of the band per metre of the propagation medium."));
+      below = hz;
+    }
+  } else if (
     profile.spectral.kind !== "none" &&
     profile.spectral.absorptionDbPerMeter < 0
   )

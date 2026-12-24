@@ -1,13 +1,22 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { GOLF_TEE_REFERENCE } from "../../../internal/sport-implements/GOLF_TEE_REFERENCE";
+import { GOLF_TEE_UNITS } from "../../../internal/sport-implements/GOLF_TEE_UNITS";
 import { createGolfTeeArchetype } from "../../../internal/sport-implements/createGolfTeeArchetype";
 
-/** The exposed portion of a planted golf tee. */
+/** A golf tee planted in the turf. */
 export namespace AutoMovieArchetypeGolfTee {
   /**
-   * Build a round stem and a shallow seat that supports the ball above the turf.
-   * The buried part is outside the model. The origin is the turf line.
+   * Build a turned tee that supports the ball above the turf: a stem that flares
+   * to a level seat with a low lip round it. The origin is the turf line. The
+   * spike below it is built only where the author states how deep it goes, since a
+   * level floor has no room for one.
    *
-   * @param params The scene id and any fixed seat height.
+   * @param params The scene id, the seat's height and any other size.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -18,17 +27,49 @@ export namespace AutoMovieArchetypeGolfTee {
     return createGolfTeeArchetype(params, seed);
   }
 
-  /** The seat height above the turf in metres and compiler-derived wood mass in kilograms. */
-  export type Dimension = "height" | "mass";
+  /**
+   * The sizes that are the reference's unless the author states them, metres:
+   *
+   * - `stem`, `head`: the stem's radius and the lip's outer one.
+   * - `seat`: the radius of the level seat, where the lip begins to rise.
+   * - `lip`, `lipWidth`: how high the lip stands over the seat, and how wide its
+   *   top is.
+   * - `flare`: how far below the seat the stem begins to widen.
+   * - `point`: the radius of the spike's end.
+   */
+  export type Shape =
+    | "stem"
+    | "head"
+    | "seat"
+    | "lip"
+    | "lipWidth"
+    | "flare"
+    | "point";
 
-  /** Exposed tee dimensions and identity. */
-  export interface IParams {
+  /**
+   * The dimensions: a {@link Shape}, `height`, the seat's above the turf, and
+   * `buried`, the spike's below it, metres, and `mass`, which the compiler finds
+   * from the wood's density in kilograms.
+   */
+  export type Dimension = Shape | "height" | "buried" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    GOLF_TEE_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> = GOLF_TEE_REFERENCE;
+
+  /** The tee's sizes and identity. */
+  export interface IParams extends Partial<Record<Shape, number>> {
     location: IAutoMovieCompilerLocation;
     /** Wood density in kilograms per cubic metre. */
     density: number;
+    /** The seat's height above the turf, metres. */
     height: number;
+    /** How deep the spike goes below the turf, metres; no spike when absent. */
+    buried?: number;
     /** A unique prop id. */
     id?: string;
-
   }
 }

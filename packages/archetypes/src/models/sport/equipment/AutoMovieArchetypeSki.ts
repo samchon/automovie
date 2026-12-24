@@ -7,6 +7,7 @@ import type {
 
 import { SKI_BANDS } from "../../../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../../../internal/sport-implements/SKI_LENGTHS";
+import { SKI_REFERENCE } from "../../../internal/sport-implements/SKI_REFERENCE";
 import { SKI_UNITS } from "../../../internal/sport-implements/SKI_UNITS";
 import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
 
@@ -15,15 +16,15 @@ export namespace AutoMovieArchetypeSki {
   /**
    * An alpine ski lying flat on the snow, its tip toward `-Z`.
    *
-   * Its length is one of LINE Blend's four, given or drawn from the seed, and
-   * its outline is LINE Blend's shape at that length, as a forebody from the
-   * tip's width to the waist's and an afterbody from the waist's to the tail's,
-   * at the thickness Rossignol's patent claims for an alpine ski's middle.
-   * `stance` marks the top under the boot. `base` marks the underside at the
-   * stance with the two local edge positions, for a staged snow contact. The
-   * binding is represented by its stance anchor.
+   * Its length is one of LINE Blend's four, given or drawn from the seed, or the
+   * author's own. It is narrowest under the boot, widens in a curve to where it
+   * meets the snow before and behind, and turns up at both ends. Unloaded it
+   * stands on those two places with its middle arched above the snow. Its
+   * middle is as thick as Rossignol's patent claims for an alpine ski. A toe and
+   * a heel piece leave a boot's sole between them; they are fixed and do not
+   * release. A size the author does not state is the reference's.
    *
-   * @param params The length LINE lists and any dimension the author fixes.
+   * @param params The length and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -41,25 +42,68 @@ export namespace AutoMovieArchetypeSki {
    * The affordance ids, all at the stance, 20 mm behind the ski's centre:
    *
    * - `stance`: the ski's top under the boot, where the binding holds the boot,
-   *   an unrotated surface frame with `+Y` up, 98 mm wide, the waist's width.
-   * - `base`: the running surface under the stance at snow level, an unrotated
-   *   frame with `+Y` up, 109 mm wide (the afterbody's width) along `X` and 40
-   *   mm long along `Z`, a staged snow contact.
-   * - `leftEdge`, `rightEdge`: the base's two side edges on `+X` and `-X`, each a
-   *   ledge 40 mm long with `+Y` up and `+X` along the edge, toward the tip on
-   *   the left edge and toward the tail on the right; a turning skier sets the
-   *   ski on one of them.
+   *   an unrotated surface frame with `+Y` up, the waist's width along `X` and
+   *   the boot sole's length along `Z`.
+   * - `base`: the running surface under the stance, an unrotated frame with `+Y`
+   *   up, the waist's width along `X` and `contact` along `Z`. It lies the
+   *   camber above the snow until a skier's weight presses it flat.
+   * - `leftEdge`, `rightEdge`: the base's two side edges on `-X` and `+X`, the
+   *   left and right of a skier who faces the tip. Each is a ledge `contact`
+   *   long with `+Y` up and `+X` along the edge, toward the tail on the left
+   *   edge and toward the tip on the right; a turning skier sets the ski on one
+   *   of them.
    */
   export type Affordance = "stance" | "base" | "leftEdge" | "rightEdge";
 
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> = SKI_REFERENCE;
+
   /**
-   * The free dimensions:
+   * The sizes that are the reference's unless the author states them, metres:
    *
-   * - `length`: the ski, metres, its picked length's.
-   * - `thickness`: its middle, metres.
-   * - `mass`: kilograms.
+   * - `tip`, `waist`, `tail`: how wide the ski is where it meets the snow in
+   *   front, under the boot and where it meets the snow behind.
+   * - `stance`: how far behind the ski's middle the boot's middle stands,
+   *   negative ahead of it.
+   * - `tipLength`, `tipRise`, `tailLength`, `tailRise`: how long each turned-up
+   *   end is and how high it ends.
+   * - `endWidth`, `endThickness`: how wide the ski ends, and how thick it is from
+   *   where it meets the snow to its ends.
+   * - `camber`: how high the unloaded ski arches under the boot.
+   * - `contact`: how long the base's and the edges' marked places are.
+   * - `soleLength`: the boot sole between the binding's two pieces.
+   * - `bindingLength`, `bindingWidth`, `bindingHeight`: each of those pieces.
+   * - `linearMass`: what the ski weighs for each metre, kilograms. It follows
+   *   from `mass` where the author states that.
    */
-  export type Dimension = "length" | "thickness" | "mass";
+  export type Shape =
+    | "tip"
+    | "waist"
+    | "tail"
+    | "stance"
+    | "tipLength"
+    | "tipRise"
+    | "tailLength"
+    | "tailRise"
+    | "endWidth"
+    | "endThickness"
+    | "camber"
+    | "contact"
+    | "soleLength"
+    | "bindingLength"
+    | "bindingWidth"
+    | "bindingHeight"
+    | "linearMass";
+
+  /**
+   * The dimensions: a {@link Shape} and
+   *
+   * - `length`: the ski, metres, its picked length's or the author's.
+   * - `thickness`: its middle, metres.
+   * - `mass`: one ski with its binding, kilograms; `length` times `linearMass`
+   *   where the author states none.
+   */
+  export type Dimension = Shape | "length" | "thickness" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -69,28 +113,25 @@ export namespace AutoMovieArchetypeSki {
   /** LINE Blend's lengths. */
   export type Length = "163cm" | "169cm" | "175cm" | "180cm";
 
-  /** Each length LINE Blend lists, metres, the default first. */
+  /** Each length LINE Blend lists, metres. */
   export const LENGTHS: Readonly<
     Record<Length, Readonly<Partial<Record<Dimension, number>>>>
   > = SKI_LENGTHS;
 
   /**
-   * The parameters: the length, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the length and any size the author states. A `specimen`
+   * states its `length`; a listed size brings its own.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "length">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
-    /** LINE Blend's size, which sets `length`; drawn from the seed when absent. */
-    size?: Length;
+    /** LINE Blend's size or `specimen`; a listed one, drawn from the seed, when absent. */
+    size?: Length | "specimen";
 
     /** The model's id, unique in a scene; `ski` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<
-    Partial<Record<Exclude<Dimension, "length">, IAutoMovieModelBand>>
-  > = SKI_BANDS;
+  /** The band of the drawn dimension. */
+  export const BANDS: Readonly<Record<"thickness", IAutoMovieModelBand>> =
+    SKI_BANDS;
 }

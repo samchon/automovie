@@ -3,150 +3,286 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelShape,
+  IAutoMovieModelOutlinePoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
 import { RACKET_NAMES } from "./RACKET_NAMES";
 import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
+import { RACKET_SHAPES } from "./RACKET_SHAPES";
 import { TENNIS_RACKET_HEAD_RIM_STATIONS } from "./TENNIS_RACKET_HEAD_RIM_STATIONS";
-import { TENNIS_RACKET_HEAD_STRING_GAUGE } from "./TENNIS_RACKET_HEAD_STRING_GAUGE";
-import { TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH";
-import { TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH";
+
+type Affordance = AutoMovieArchetypeRacket.Affordance;
+type Dimension = AutoMovieArchetypeRacket.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+type Outline = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  Dimension
+>[];
+
+const FRAME = "#364451";
+const SEGMENTS: number = TENNIS_RACKET_HEAD_RIM_STATIONS;
 
 /**
- * A round handle from the butt, a throat where the head stands off it, and the
- * head. A tennis head shows a perforated frame with a split throat and a
- * Babolat-style 16 by 19 string bed; an undrawn plate in the frame's outline
- * carries its mass and meets the ball.
+ * A handle from the butt, a throat where the head stands off it, and the head:
+ * strings across an oval frame, a blade between two rubbers, or a pierced core.
+ * Every part is drawn, has its share of the weight and meets the ball itself.
  */
 export function declareRacket(
-  params: Pick<AutoMovieArchetypeRacket.IParams, "id" | "location" | "kind">,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeRacket.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRacket.Affordance,
-  AutoMovieArchetypeRacket.Dimension
-> {
-  const headWidth = { dimension: "headWidth" } as const;
-  const headLength = { dimension: "headLength" } as const;
-  const handleLength = { dimension: "handleLength" } as const;
-  const gripDiameter = { dimension: "gripDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const length = { dimension: "length" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const rimWidth = { dimension: "rimWidth" } as const;
-  const neckRadius = { dimension: "neckRadius" } as const;
-  type Dimension = AutoMovieArchetypeRacket.Dimension;
-  type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-  type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+  draw: IAutoMovieModelDraw<Dimension>,
+  params: AutoMovieArchetypeRacket.IParams,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind } = params;
-  const tennis = kind === "tennis";
-  const headRadii = {
-    x: { operator: "*", left: 0.5, right: headWidth },
-    y: { operator: "*", left: 0.5, right: headLength },
-  } as const;
-  const gripRadius = { operator: "*", left: 0.5, right: gripDiameter } as const;
-  const base = { operator: "-", left: length, right: headLength } as const;
-  const halfDepth = { operator: "*", left: 0.5, right: thickness } as const;
-  const head: IAutoMovieModelDeclaration.IBind<IAutoMovieModelShape, Dimension> =
-    kind === "padel"
-      ? {
+  const build = RACKET_SHAPES[kind];
+  const throat =
+    build.type === "blade" ? undefined : (params.throat ?? build.throat);
+  const headWidth = quantity<Dimension>("headWidth");
+  const headLength = quantity<Dimension>("headLength");
+  const handleLength = quantity<Dimension>("handleLength");
+  const gripDiameter = quantity<Dimension>("gripDiameter");
+  const thickness = quantity<Dimension>("thickness");
+  const rimWidth = quantity<Dimension>("rimWidth");
+  const neckRadius = quantity<Dimension>("neckRadius");
+  const shoulder = quantity<Dimension>("shoulderAngle");
+  const gauge = quantity<Dimension>("stringGauge");
+  const rubber = quantity<Dimension>("rubberThickness");
+  const pitch = quantity<Dimension>("holePitch");
+  const hole = scaled(0.5, quantity<Dimension>("holeDiameter"));
+  const gripRadius = scaled(0.5, gripDiameter);
+  const center = { x: 0, y: 0 };
+  const radii = { x: scaled(0.5, headWidth), y: scaled(0.5, headLength) };
+  const bottom = scaled(-1, radii.y);
+  /** The head's centre above the butt. */
+  const middle = difference(quantity<Dimension>("length"), radii.y);
+  /** The handle's end, seen from the head's centre. */
+  const foot = difference(handleLength, middle);
+
+  /** The oval from one shoulder over the top to the other. */
+  const crown = {
+    center,
+    radii,
+    from: difference(shoulder, 90),
+    to: difference(270, shoulder),
+    segments: (3 * SEGMENTS) / 4,
+  };
+  const oval = {
+    center,
+    radii,
+    from: 0,
+    to: 360,
+    segments: build.type === "core" ? RACKET_PADEL_RIM_SEGMENTS : SEGMENTS,
+  };
+  const opening = {
+    center,
+    radii: {
+      x: difference(radii.x, rimWidth),
+      y: difference(radii.y, rimWidth),
+    },
+    from: 0,
+    to: 360,
+    segments: SEGMENTS,
+  };
+  /** The arms of a split throat run from the shoulders to a neck on the handle. */
+  const armed: Outline = [
+    crown,
+    { x: scaled(-1, neckRadius), y: foot },
+    { x: neckRadius, y: foot },
+  ];
+  const fork = sum(foot, scaled(2, rimWidth));
+  const gap: Outline = [
+    {
+      center: { x: 0, y: scaled(-0.5, rimWidth) },
+      radii,
+      from: difference(270, scaled(0.5, shoulder)),
+      to: sum(270, scaled(0.5, shoulder)),
+      segments: SEGMENTS / 8,
+    },
+    { x: scaled(0.5, neckRadius), y: fork },
+    { x: scaled(-0.5, neckRadius), y: fork },
+  ];
+  const body: Outline = throat === "split" ? armed : [oval];
+  const gaps: Outline[] = throat === "split" ? [gap] : [];
+
+  const parts: Node<IAutoMovieModelElement>[] = [
+    {
+      id: "handle",
+      color: "#2c2f33",
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: gripRadius },
+          { y: handleLength, outer: gripRadius },
+        ],
+        // A racket's handle has eight flats, a bat's and a padel racket's none.
+        segments: build.type === "strung" ? 8 : 24,
+        radii: "face",
+      },
+    },
+  ];
+  const connections: Node<IAutoMovieModelConnection>[] = [
+    { parent: { part: null }, child: { part: "handle" } },
+    {
+      parent: { part: null, offset: { y: middle } },
+      child: { part: "head" },
+    },
+  ];
+  if (throat === "shaft")
+    parts.push({
+      id: "throat",
+      color: "#8a8d91",
+      shape: {
+        type: "strut",
+        radius: neckRadius,
+        from: { part: "handle", align: { y: "max" } },
+        // Its round end closes on the oval, which curves away from it.
+        to: {
+          part: "head",
+          offset: {
+            y: sum(
+              bottom,
+              build.type === "strung" ? scaled(0.5, rimWidth) : neckRadius,
+            ),
+          },
+        },
+      },
+    });
+  switch (build.type) {
+    case "strung":
+      parts.push(
+        {
+          id: "head",
+          color: FRAME,
+          shape: {
+            type: "extrusion",
+            outer: body,
+            holes: [[opening], ...gaps],
+            depth: thickness,
+          },
+        },
+        {
+          id: "strings",
+          color: RACKET_HEAD_COLORS[kind],
+          shape: {
+            type: "net",
+            outline: [opening],
+            columns: params.mains ?? build.mains,
+            rows: params.crosses ?? build.crosses,
+            width: gauge,
+            depth: gauge,
+            lap: scaled(-1, gauge),
+          },
+        },
+      );
+      connections.push({
+        parent: { part: "head" },
+        child: { part: "strings" },
+      });
+      break;
+    case "blade": {
+      const wood = difference(thickness, scaled(2, rubber));
+      parts.push({
+        id: "head",
+        color: "#c9a06a",
+        shape: {
           type: "extrusion",
           outer: [
-            {
-              center: { x: 0, y: 0 },
-              radii: headRadii,
-              from: 0,
-              to: 360,
-              segments: RACKET_PADEL_RIM_SEGMENTS,
-            },
+            crown,
+            { x: scaled(-1, gripRadius), y: bottom },
+            { x: gripRadius, y: bottom },
           ],
+          depth: wood,
+        },
+      });
+      for (const [id, side, color] of [
+        ["frontRubber", 0.5, RACKET_HEAD_COLORS[kind]],
+        ["backRubber", -0.5, "#1c1c1e"],
+      ] as const) {
+        parts.push({
+          id,
+          color,
+          shape: { type: "extrusion", outer: [crown], depth: rubber },
+        });
+        connections.push({
+          parent: {
+            part: "head",
+            offset: { z: scaled(side, sum(wood, rubber)) },
+          },
+          child: { part: id },
+        });
+      }
+      break;
+    }
+    case "core": {
+      const { holeRings = 3 } = params;
+      const holes: Outline[] = [];
+      for (let across: number = -holeRings; across <= holeRings; ++across)
+        for (let along: number = -holeRings; along <= holeRings; ++along)
+          if (across ** 2 + along ** 2 <= holeRings ** 2)
+            holes.push([
+              {
+                center: { x: scaled(across, pitch), y: scaled(along, pitch) },
+                radii: { x: hole, y: hole },
+                from: 0,
+                to: 360,
+                segments: 8,
+              },
+            ]);
+      parts.push({
+        id: "head",
+        color: RACKET_HEAD_COLORS[kind],
+        shape: {
+          type: "extrusion",
+          outer: body,
+          holes: [...gaps, ...holes],
           depth: thickness,
-        }
-      : { type: "box", width: headWidth, height: headLength, depth: thickness };
+        },
+      });
+      break;
+    }
+  }
+
+  const arm: Node<IAutoMovieModelSite<Affordance>>[] =
+    throat === "split"
+      ? [
+          {
+            id: "throat",
+            kind: "handle",
+            symmetry: "none",
+            at: {
+              part: "head",
+              limb: {
+                hole: build.type === "strung" ? 1 : 0,
+                side: "x-min",
+                face: "z-min",
+              },
+            },
+            grip: "power",
+          },
+        ]
+      : [];
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "racket",
     name: RACKET_NAMES[kind],
     draw,
-    parts: [
-      {
-        id: "handle",
-        color: "#2c2f33",
-        shape: {
-          type: "strut",
-          radius: gripRadius,
-          from: { part: null },
-          to: { part: null, offset: { y: handleLength } },
-        },
-      },
-      ...(kind !== "tableTennis"
-        ? [
-            {
-              id: "throat",
-              color: "#8a8d91",
-              opacity: tennis ? 0 : 1,
-              shape: {
-                type: "strut",
-                radius: halfDepth,
-                from: { part: "handle", align: { y: "max" } },
-                to: { part: "head", align: { y: "min" } },
-              },
-            } satisfies Element,
-          ]
-        : []),
-      {
-        id: "head",
-        color: RACKET_HEAD_COLORS[kind],
-        density: 0.3,
-        opacity: tennis ? 0 : 1,
-        shape: head,
-      },
-      ...(tennis ? tennisHead() : []),
-    ],
-    connections: [
-      {
-        parent: { part: "handle", align: { y: "min" }, offset: { y: base } },
-        child: { part: "head", align: { y: "min" } },
-      },
-      ...(tennis
-        ? ([
-            { parent: { part: "head" }, child: { part: "head-rim" } },
-            {
-              // The cross strings' front lies flush with the frame's face.
-              parent: {
-                part: "head",
-                offset: { z: { operator: "-", left: halfDepth, right: TENNIS_RACKET_HEAD_STRING_GAUGE } },
-              },
-              child: { part: "head-strings" },
-            },
-          ] satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[])
-        : []),
-    ],
+    parts,
+    connections,
     sites: [
-      ...(tennis
-        ? [
-            {
-              id: "throat",
-              kind: "handle",
-              symmetry: "none",
-              at: {
-                part: "head-rim",
-                limb: { hole: 1, side: "x-min", face: "z-min" },
-              },
-              grip: "power",
-            } satisfies IAutoMovieModelSite<AutoMovieArchetypeRacket.Affordance>,
-          ]
-        : []),
+      ...arm,
       {
         id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
+          align: { x: "center", y: "center", z: "center" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
@@ -158,9 +294,12 @@ export function declareRacket(
         id: "face",
         kind: "surface",
         direction: "normal",
+        // The cross strings stand before the mains, a gauge ahead of the middle.
         at: {
           part: "head",
-          align: { z: "max" },
+          offset: {
+            z: build.type === "strung" ? gauge : scaled(0.5, thickness),
+          },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width: headWidth,
@@ -173,96 +312,11 @@ export function declareRacket(
         at: { part: "head" },
       },
     ],
+    relations: [{ type: "apart", things: ["head"], from: ["handle"] }],
     physics: {
-      mass,
+      mass: quantity<Dimension>("mass"),
       material: "composite",
       acoustic: kind === "tableTennis" ? "wood" : "plastic",
     },
   };
-
-  /** The drawn frame and strings, about the head's centre. */
-  function tennisHead(): Element[] {
-    const gripTop = {
-      operator: "-",
-      left: { operator: "-", left: handleLength, right: base },
-      right: headRadii.y,
-    } as const;
-    const inset = { operator: "*", left: -0.5, right: rimWidth } as const;
-    const foot: Measure = { operator: "+", left: gripTop, right: inset };
-    const fork: Measure = {
-      operator: "+", left: gripTop, right: { operator: "*", left: 2, right: rimWidth },
-    };
-    const neck = {
-      left: { operator: "*", left: -1, right: neckRadius },
-      right: neckRadius,
-    } as const;
-    const prong = {
-      left: { operator: "*", left: -0.5, right: neckRadius },
-      right: { operator: "*", left: 0.5, right: neckRadius },
-    } as const;
-    const opening = {
-      center: { x: 0, y: 0 },
-      radii: {
-        x: { operator: "-", left: headRadii.x, right: rimWidth },
-        y: { operator: "-", left: headRadii.y, right: rimWidth },
-      },
-      from: 0,
-      to: 360,
-      segments: TENNIS_RACKET_HEAD_RIM_STATIONS,
-    } as const;
-    return [
-      {
-        id: "head-rim",
-        color: "#364451",
-        drawn: true,
-        shape: {
-          type: "extrusion",
-          // The oval runs round from shoulder to shoulder, then to the neck.
-          outer: [
-            {
-              center: { x: 0, y: 0 },
-              radii: headRadii,
-              from: -45,
-              to: 225,
-              segments: (3 * TENNIS_RACKET_HEAD_RIM_STATIONS) / 4,
-            },
-            { x: neck.left, y: foot },
-            { x: neck.right, y: foot },
-          ],
-          holes: [
-            [opening],
-            [
-              {
-                center: { x: 0, y: inset },
-                radii: headRadii,
-                from: 247.5,
-                to: 292.5,
-                segments: TENNIS_RACKET_HEAD_RIM_STATIONS / 8,
-              },
-              { x: prong.right, y: fork },
-              { x: prong.left, y: fork },
-            ],
-          ],
-          depth: thickness,
-        },
-      },
-      {
-        id: "head-strings",
-        color: RACKET_HEAD_COLORS.tennis,
-        shape: {
-          type: "net",
-          outline: [opening],
-          columns: 16,
-          rows: 19,
-          width: TENNIS_RACKET_HEAD_STRING_GAUGE,
-          depth: TENNIS_RACKET_HEAD_STRING_GAUGE,
-          lap: -TENNIS_RACKET_HEAD_STRING_GAUGE,
-          seat: {
-            length: TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH,
-            depth: TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH,
-          },
-        },
-      },
-    ];
-  }
 }

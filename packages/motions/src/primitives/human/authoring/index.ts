@@ -1,6 +1,7 @@
 export * from "./balance";
 export * from "./contact";
 export * from "./custody";
+export * from "./dance";
 export * from "./face";
 export * from "./foot";
 export * from "./gaze";

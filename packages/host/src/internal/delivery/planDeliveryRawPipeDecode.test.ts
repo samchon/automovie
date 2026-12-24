@@ -2,6 +2,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { planDeliveryRawPipeDecode } from "./planDeliveryRawPipeDecode";
 
 describe("planDeliveryRawPipeDecode", (): void => {
@@ -29,7 +30,13 @@ describe("planDeliveryRawPipeDecode", (): void => {
       THRESHOLDS,
       true,
     );
-    assert.deepEqual(opaque.slice(5, 15), [
+    const input: number = FFMPEG_LOG_OPTIONS.length;
+    assert.deepEqual(opaque.slice(0, input), FFMPEG_LOG_OPTIONS);
+    assert.deepEqual(opaque.slice(input, input + 14), [
+      "-nostdin",
+      "-nostats",
+      "-xerror",
+      "-copyts",
       "-f",
       "rawvideo",
       "-pix_fmt",

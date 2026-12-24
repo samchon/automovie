@@ -8,5 +8,8 @@ export const TRANSITION_RACK_UNITS: Readonly<
 > = {
   length: "m",
   height: "m",
+  barDiameter: "m",
+  legDiameter: "m",
+  spread: "m",
   mass: "kg",
 };

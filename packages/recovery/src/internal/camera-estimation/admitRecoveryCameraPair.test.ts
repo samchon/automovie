@@ -19,7 +19,6 @@ describe("admitRecoveryCameraPair", (): void => {
       schema: "automovie-recovery-camera-pair-v1",
       objectId: base.objectId,
       rigidity: base.rigidity,
-      cohort: base.cohort,
       views: base.views.slice(0, 2),
       policy: base.seedPolicy,
       budget: { ...base.seedBudget, maxPixels: 12 },

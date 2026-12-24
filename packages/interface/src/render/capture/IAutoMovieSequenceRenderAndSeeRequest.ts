@@ -19,3 +19,17 @@ export interface IAutoMovieSequenceRenderAndSeeRequest {
   /** Capture and encode adapters owned by the host. */
   adapters: IAutoMovieSequenceRenderAdapters;
 }
+
+/** The request of one shot without an edit. */
+export namespace IAutoMovieSequenceRenderAndSeeRequest {
+  /** One shot of a stated length, rendered as a sequence with one entry. */
+  export interface IClip
+    extends Omit<IAutoMovieSequenceRenderAndSeeRequest, "production"> {
+    /**
+     * Length of the shot in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
+    durationSeconds: number;
+  }
+}

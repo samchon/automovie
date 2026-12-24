@@ -5,8 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_PIECES_MORTAR_ELEVATION } from "../stage-mechanisms/CANNON_PIECES_MORTAR_ELEVATION";
+import { declareBoredTube } from "./declareBoredTube";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
 type Quantity =
@@ -14,34 +18,25 @@ type Quantity =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
+const dim = quantity<Dimension>;
 
 /** A mortar on its bed, its tube fixed at 45 degrees about its middle. */
 export function declareMortar(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  own?: Partial<AutoMovieArchetypeCannon.IMortarBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
+  const { tube, bottom, vent, mortar, bed } = { ...CANNON_PIECES_SIZES, ...own };
   const length: Quantity = dim("length");
+  const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const bedWidth: Quantity = dim("bedWidth");
   const trunnions = {
     part: "bed",
     align: { y: "max" },
-    offset: { y: scaled(bedWidth, CANNON_PIECES_ESTIMATES.mortar) },
+    offset: { y: scaled(mortar, bedWidth) },
     turn: { x: 90 - CANNON_PIECES_MORTAR_ELEVATION },
   } as const;
-  const half: Quantity = scaled(length, 0.5);
   return {
     type: "model",
     location,
@@ -55,23 +50,22 @@ export function declareMortar(
         shape: {
           type: "box",
           width: bedWidth,
-          height: scaled(bedWidth, CANNON_PIECES_ESTIMATES.bed),
+          height: scaled(bed, bedWidth),
           depth: dim("bedLength"),
         },
       },
-      {
-        id: "tube",
-        color: "#3f4246",
-        shape: {
-          type: "strut",
-          radius: scaled(dim("bore"), 0.5 * CANNON_PIECES_ESTIMATES.tube),
-          from: { ...trunnions, reach: { y: scaled(half, -1) } },
-          to: { ...trunnions, reach: { y: half } },
-        },
-      },
+      declareBoredTube(
+        "tube",
+        "#3f4246",
+        outer,
+        dim("bore"),
+        scaled(bottom, dim("bore")),
+        length,
+      ),
     ],
     connections: [
       { parent: { part: null }, child: { part: "bed", align: { y: "min" } } },
+      { parent: trunnions, child: { part: "tube", align: { y: "center" } } },
     ],
     sites: [
       {
@@ -79,6 +73,7 @@ export function declareMortar(
         kind: "socket",
         direction: "along",
         at: { part: "tube", align: { y: "max" } },
+        depth: difference(length, scaled(bottom, dim("bore"))),
       },
       {
         id: "vent",
@@ -87,7 +82,7 @@ export function declareMortar(
         at: {
           part: "tube",
           align: { y: "min" },
-          offset: { y: scaled(length, CANNON_PIECES_ESTIMATES.vent) },
+          offset: { y: scaled(vent, length), z: scaled(-1, outer) },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },

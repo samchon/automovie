@@ -8,6 +8,10 @@ import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBon
  * its origin.
  *
  * Each angle is a number or null; null means neutral zero.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieHelperPose {
   /** Which declared helper this articulation applies to. */
@@ -24,7 +28,7 @@ export interface IAutoMovieHelperPose {
 
   /**
    * Slide of the helper's origin in its parent's frame, metres, added to its
-   * rest translation, as a MetaHuman tongue joint slides forward. Omitted or
+   * rest translation, as a protruding tongue slides forward. Omitted or
    * `null`, none.
    */
   translation?: IAutoMovieVector3 | null;
@@ -34,7 +38,7 @@ export interface IAutoMovieHelperPose {
    * its posed frame; one is none. Skinning applies a helper's scale before
    * blending its rigid transform, as Kavan et al. 2008 separate the
    * non-rigid part of a joint's transform from dual-quaternion blending.
-   * MetaHuman's corrective joints scale to swell and flatten muscle.
+   * A corrective helper scales to swell or flatten the muscle it carries.
    * Omitted or `null`, none.
    */
   scale?: IAutoMovieVector3 | null;

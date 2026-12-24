@@ -1,6 +1,6 @@
 import type { IAutoMovieSceneNode } from "@automovie/interface";
 
-import { renderFixtureIdentity } from "./renderFixtureIdentity";
+import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 
 /**
  * One scene node borrowing the fixture's identity transform and supplied model
@@ -13,7 +13,7 @@ export function renderFixtureNode(
   return {
     id,
     model,
-    transform: renderFixtureIdentity,
+    transform: IDENTITY_TRANSFORM,
     motion: null,
     pose: null,
   };

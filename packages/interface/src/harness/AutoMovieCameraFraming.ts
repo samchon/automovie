@@ -5,6 +5,10 @@
  * - `full`: Frames the subject's full body.
  * - `medium`: Frames the subject from the waist up.
  * - `close`: Fills the frame with the subject's head and shoulders.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export type AutoMovieCameraFraming =
   | "wide"

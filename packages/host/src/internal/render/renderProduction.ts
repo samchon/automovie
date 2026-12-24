@@ -21,7 +21,8 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
-import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
+import { createRenderIdentityReader } from "./createRenderIdentityReader";
+import { readDeliveryProfile } from "./readDeliveryProfile";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 import { runRenderDraft } from "./runRenderDraft";
 
@@ -37,7 +38,12 @@ export async function renderProduction(
   const options: AutoMovieHostRender.IOptions = props.options;
 
   const { request, passes = [] }: AutoMovieHostRender.IOptions = options;
-  assertRenderBackgroundPasses(options.background, passes);
+  const delivery: AutoMovieHostRender.IDeliveryProfile = readDeliveryProfile(
+    root,
+    options.delivery ??
+      (options.background === "transparent" ? "layer" : "film"),
+    render.AutoMovieRenderVideo.DELIVERY_FORMATS,
+  );
   if (options.tracks !== undefined && passes.length === 0)
     throw new Error(
       "Render --track is recorded beside control channels and needs --passes",
@@ -75,21 +81,58 @@ export async function renderProduction(
     return { type: "draft", result: draft };
   }
   const sdkIdentity = createCaptureSdkReader(root);
-  const checkpoint: AutoMovieHostRender.ICheckpoint | undefined =
-    options.checkpoint === null
+  const asked: AutoMovieHostRender.ICheckpointRequest | null =
+    options.checkpoint;
+  const readIdentity: (() => Promise<string>) | undefined =
+    asked === null || asked.identity !== undefined
       ? undefined
-      : {
-          ...options.checkpoint,
-          rendererIdentity: hashText(
-            JSON.stringify([
-              options.module,
-              options.backend,
-              options.supersample ?? 2,
-              props.env.CHROME_PATH ?? null,
-              await sdkIdentity(),
-            ]),
-          ),
-        };
+      : createRenderIdentityReader({
+          root,
+          env: props.env,
+          outputs: [
+            asked.directory,
+            ...(options.out === null ? [] : [options.out]),
+          ],
+        });
+  let checkpoint: AutoMovieHostRender.ICheckpoint | undefined;
+  if (asked !== null) {
+    const rendererIdentity: string = hashText(
+      JSON.stringify([
+        options.module,
+        options.backend,
+        options.supersample ?? null,
+        props.env.CHROME_PATH ?? null,
+        await sdkIdentity(),
+      ]),
+    );
+    const identity: string = asked.identity ?? (await readIdentity!());
+    checkpoint = {
+      identity,
+      rendererIdentity,
+      // Each set of inputs keeps its own frames, so an edit starts a new
+      // folder and the frames of the former inputs stay whole.
+      directory:
+        readIdentity === undefined
+          ? asked.directory
+          : path.join(
+              asked.directory,
+              hashText(
+                JSON.stringify([
+                  identity,
+                  rendererIdentity,
+                  request.subject,
+                  data,
+                  delivery,
+                  passes,
+                  options.tracks ?? [],
+                  options.pose ?? null,
+                  options.landmarks ?? [],
+                  options.flow === true,
+                ]),
+              ).slice(0, 16),
+            ),
+    };
+  }
 
   // Open the host within the attempt so build and launch failures can leave a
   // report when the output folder is known.
@@ -143,19 +186,33 @@ export async function renderProduction(
         ? {}
         : { landmarks: options.landmarks }),
       ...(options.flow === true ? { flow: true } : {}),
-      background: options.background,
+      delivery,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),
     }, undefined, slot);
     return { type: "video", result: written, passes };
   } finally {
     if (owner.host !== undefined) await closeCaptureHost(owner.host);
+    // The page reads assets while it draws. An input edited meanwhile may show
+    // in some of the kept frames, so none of them may be used again.
+    if (
+      checkpoint !== undefined &&
+      readIdentity !== undefined &&
+      owner.host !== undefined &&
+      (await readIdentity()) !== checkpoint.identity
+    ) {
+      const kept: string = path.resolve(root, checkpoint.directory);
+      await fs.rm(kept, { recursive: true, force: true });
+      console.error(
+        `A file of the production changed while its frames were drawn. The film may show both states, and the kept frames in ${kept} were removed.`,
+      );
+    }
   }
 }
 
 interface IProductionRender extends AutoMovieHostRender.IRenderVideoRenderer {
   readonly AutoMovieRenderVideo: AutoMovieHostRender.IRenderVideoDraw &
-    Pick<typeof AutoMovieRenderVideo, "renderPreview">;
+    Pick<typeof AutoMovieRenderVideo, "renderPreview" | "DELIVERY_FORMATS">;
 }
 
 interface IProductionRenderOwner {

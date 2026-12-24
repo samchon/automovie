@@ -4,31 +4,23 @@ import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/Auto
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
-import { BEAN_BAG_TOP } from "./BEAN_BAG_TOP";
+import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
 
-/**
- * The slumped bag from the floor to its top: the share of the height and the
- * share of the largest radius. Authored; the filling bulges below half height.
- */
-const SLUMP = [
-  { up: 0, out: 0.8 },
-  { up: 0.06, out: 0.9 },
-  { up: 0.2, out: 0.98 },
-  { up: 0.42, out: 1 },
-  { up: 0.62, out: 0.97 },
-  { up: 0.8, out: 0.88 },
-  { up: 0.92, out: 0.77 },
-  { up: 1, out: BEAN_BAG_TOP },
-] as const;
-
 /** Place of the back's contact, as a share of the bolster above the seat. */
 const BACK = 0.25;
 
-/** A bean bag: a slumped round bag with a raised back bolster. */
+/**
+ * A bean bag: a slumped round bag with a raised back bolster.
+ *
+ * @todo A filled bag takes its shape by its own weight. The compiler has no
+ *   cloth shell that settles round a loose filling of a stated volume and density;
+ *   one replaces the stated profile, so that a half-empty bag sags further than a
+ *   full one.
+ */
 export function createBeanBagArchetype(
   params: AutoMovieArchetypeFloorCushion.IBeanBagParams,
   seed?: number,
@@ -40,7 +32,8 @@ export function createBeanBagArchetype(
   const bolsterHeight = { dimension: "bolsterHeight" } as const;
   const bolsterDepth = { dimension: "bolsterDepth" } as const;
   const radius = mul<Dimension>(0.5, { dimension: "diameter" });
-  const top = mul<Dimension>(BEAN_BAG_TOP, radius);
+  const slump = params.slump ?? BEAN_BAG_SLUMP;
+  const top = mul<Dimension>(slump.at(-1)!.out, radius);
   const halfDepth = mul<Dimension>(0.5, bolsterDepth);
   const handle = carryHandle("#2c5068");
   return {
@@ -55,12 +48,13 @@ export function createBeanBagArchetype(
         shape: {
           type: "tube",
           segments: 48,
-          stations: SLUMP.map(({ up, out }) => ({
+          stations: slump.map(({ up, out }) => ({
             y: mul<Dimension>(up, height),
             outer: mul<Dimension>(out, radius),
           })),
         },
         color: "#3f6f8f",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
         id: "bolster",

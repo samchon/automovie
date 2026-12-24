@@ -8,12 +8,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { floorPlane } from "../../../internal/ballistics/floorPlane";
 import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
 import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
 
 /** A counterweight trebuchet throwing its stone, and the wall the stone breaks. */
 export namespace AutoMovieMotionSiege {
-  /** A trebuchet's throwing beam. */
+  /**
+   * A trebuchet's throwing beam.
+   *
+   * @todo Waits for a lever that reads lengths, masses and angles from its own
+   *   rig. Then this record goes and only the time of release is authored.
+   */
   export interface ITrebuchetMechanics {
     /** The long arm from the axle to the pouch, metres. */
     armLength: number;
@@ -102,14 +108,19 @@ export namespace AutoMovieMotionSiege {
     /** The pouch's site on the beam. */
     pouchSite: string;
 
-    /** The point the stone flies through; the pouch's own throw when absent. */
+    /**
+     * The point the stone flies through; the pouch's own throw when absent.
+     *
+     * @todo Waits for a refusal of an aim that the beam's own throw misses.
+     *   Today the aim replaces the speed the beam gives, whatever its masses.
+     */
     aim?: ITrebuchetAim;
 
     /** The wall it may strike before the floor; none when absent. */
     impactPlane?: Pick<IAutoMovieMotionSupportPlane, "point" | "normal">;
 
-    /** The level floor's world height, metres. */
-    floor: number;
+    /** The floor it lands on: level at a world height in metres, or any plane. */
+    floor: AutoMovieMotionProp.Floor;
 
     /** The stone's authored contact and inertia. */
     shape: AutoMovieMotionProjectile.IBound["shape"];
@@ -143,6 +154,10 @@ export namespace AutoMovieMotionSiege {
   /**
    * Wind a trebuchet, let its beam go and throw the stone from the pouch until
    * it strikes the wall or the floor.
+   *
+   * @todo Waits for a body that rides at a site until it departs from it. Then
+   *   the stone lies in the pouch while the beam is wound and swings; today it
+   *   hangs where it will be let go.
    */
   export function trebuchet<
     TrebuchetLink extends string,
@@ -185,10 +200,7 @@ export namespace AutoMovieMotionSiege {
         },
         planes: [
           ...(impactPlane === undefined ? [] : [impactPlane]),
-          {
-            point: { x: 0, y: props.floor, z: 0 },
-            normal: { x: 0, y: 1, z: 0 },
-          },
+          floorPlane(props.floor),
         ],
         end,
       }),

@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryCanonicalJson,
-  AutoMovieGeometryRenderTarget,
+  AutoMovieGeometryTextDigest,
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
@@ -39,7 +39,7 @@ export function materializeCompiledEffects(
       if (!Number.isFinite(cue.start) || !Number.isFinite(cue.end) || cue.end <= cue.start)
         throw new RangeError("Expected a nonempty interval for " + cue.id);
       admitEffectTransport(recipe);
-      const seedDigest: string = AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+      const seedDigest: string = AutoMovieGeometryTextDigest.sha256(
         AutoMovieGeometryCanonicalJson.canonicalize(
           props.type === "shot"
             ? {
@@ -74,7 +74,7 @@ export function materializeCompiledEffects(
       };
       return {
         ...core,
-        digest: AutoMovieGeometryRenderTarget.autoMovieRenderDigest(AutoMovieGeometryCanonicalJson.canonicalize(core)),
+        digest: AutoMovieGeometryTextDigest.sha256(AutoMovieGeometryCanonicalJson.canonicalize(core)),
       };
     });
 }

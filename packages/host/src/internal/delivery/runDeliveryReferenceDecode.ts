@@ -1,5 +1,7 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import type { IAutoMovieHostDeliveryReferenceDecode } from "../../delivery/IAutoMovieHostDeliveryReferenceDecode";
+import type { IAutoMovieHostDeliveryReferencePlan } from "../../delivery/IAutoMovieHostDeliveryReferencePlan";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
@@ -11,13 +13,12 @@ import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
  * encoder pads and cuts it. The audit attributes a delivered black, frozen or
  * silent interval to the drawn source when this reference shows it too.
  *
- * Both inputs are read from the encoder's own argument vector, so the reference
- * is exactly what produced the delivery: the first `-i` with the `-framerate`
- * before it is the picture, a second `-i` is the soundtrack, and the last `-t`
- * is the cut. Call it while the drawn frames still exist.
+ * Both inputs run on the commissioned clock, so the pictures take the film's
+ * rate and the soundtrack its length. Call it while the drawn frames still
+ * exist.
  *
  * @param binary The FFmpeg executable already resolved by the delivery host.
- * @param encoder The argument vector the delivery encode ran with.
+ * @param plan The files the delivery encode read.
  * @param expected The commissioned frame count and rational frame rate.
  * @param thresholds The effective detector settings of the delivery audit.
  * @param run The established FFmpeg process owner.
@@ -26,27 +27,23 @@ import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
  */
 export async function runDeliveryReferenceDecode(
   binary: string,
-  encoder: readonly string[],
-  expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameCount" | "frameRate">,
+  plan: IAutoMovieHostDeliveryReferencePlan,
+  expected: Pick<
+    IAutoMovieDeliveryContentAudit.IPropsExpected,
+    "frameCount" | "frameRate"
+  >,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   run: typeof runFfmpeg = runFfmpeg,
-): Promise<IRunDeliveryReferenceDecodeResult> {
-  const inputs: IReadEncoderInputsResult | null = readEncoderInputs(encoder);
-  if (inputs === null) {
-    const reason: string = "The delivery encoder arguments name no picture input";
-    return {
-      video: { success: false, type: "uncovered", reason },
-      audio: { success: false, type: "uncovered", reason },
-    };
-  }
-
+): Promise<IAutoMovieHostDeliveryReferenceDecode> {
+  const [numerator, denominator]: IAutoMovieDeliveryContentAudit.Ratio =
+    expected.frameRate;
   let video: IAutoMovieDeliveryContentAudit.IStream;
   try {
     const log: string = await run(
       binary,
-      planDeliveryDecode(inputs.picture, expected.frameRate, thresholds, [
+      planDeliveryDecode(plan.picture, expected.frameRate, thresholds, [
         "-framerate",
-        inputs.frameRate,
+        `${numerator}/${denominator}`,
       ]),
     );
     video = (await readDeliveryDecode(log, expected)).video;
@@ -57,57 +54,16 @@ export async function runDeliveryReferenceDecode(
       reason: error instanceof Error ? error.message : String(error),
     };
   }
-
   const audio: IAutoMovieDeliveryContentAudit.IStream =
-    inputs.soundtrack === null
+    plan.soundtrack === null
       ? { success: false, type: "missing" }
-      : inputs.seconds === null
-        ? {
-            success: false,
-            type: "uncovered",
-            reason: "The delivery encoder arguments name no duration",
-          }
-        : await runDeliverySourceAudioDecode(
-            binary,
-            inputs.soundtrack,
-            inputs.seconds,
-            thresholds.silence,
-            run,
-          );
+      : await runDeliverySourceAudioDecode(
+          binary,
+          plan.soundtrack,
+          (expected.frameCount * denominator) / numerator,
+          plan.soundFormat ?? null,
+          thresholds.silence,
+          run,
+        );
   return { video, audio };
-}
-
-/**
- * Reads the picture input, its frame rate, an optional soundtrack and the cut
- * from an encoder vector.
- */
-function readEncoderInputs(
-  encoder: readonly string[],
-): IReadEncoderInputsResult | null {
-  const first: number = encoder.indexOf("-i");
-  const rate: number = encoder.lastIndexOf("-framerate", first);
-  const picture: string | undefined = encoder[first + 1];
-  const frameRate: string | undefined = encoder[rate + 1];
-  if (first < 0 || rate < 0 || picture === undefined || frameRate === undefined)
-    return null;
-  const second: number = encoder.indexOf("-i", first + 2);
-  const cut: number = encoder.lastIndexOf("-t");
-  return {
-    picture,
-    frameRate,
-    soundtrack: second < 0 ? null : (encoder[second + 1] ?? null),
-    seconds: cut < 0 ? null : (encoder[cut + 1] ?? null),
-  };
-}
-
-interface IRunDeliveryReferenceDecodeResult {
-  video: IAutoMovieDeliveryContentAudit.IStream;
-  audio: IAutoMovieDeliveryContentAudit.IStream;
-}
-
-interface IReadEncoderInputsResult {
-  picture: string;
-  frameRate: string;
-  soundtrack: string | null;
-  seconds: string | null;
 }

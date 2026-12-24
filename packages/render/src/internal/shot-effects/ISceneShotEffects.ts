@@ -9,7 +9,7 @@ export interface ISceneShotEffects {
    * camera, and hide every other shot's.
    */
   update(
-    camera: THREE.PerspectiveCamera,
+    camera: THREE.Camera,
     placements: readonly IShotEffectPlacement[],
   ): void;
 

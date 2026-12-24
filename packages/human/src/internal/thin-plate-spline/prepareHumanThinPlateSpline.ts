@@ -14,16 +14,21 @@ import type { IHumanThinPlateSpline } from "./IHumanThinPlateSpline";
  *
  * The kernel `|r|` has no derivative at a landmark, so the map bends to a
  * point there; `linear`, the affine part alone, is the stretch and turn the
- * whole set shares.
+ * whole set shares. The kernel `|r|^3` is the fundamental solution of the
+ * triharmonic equation. Its map has continuous curvature everywhere, which a
+ * surface needs, and the same affine conditions fix it.
  *
  * @param source The source landmarks, at least four and not coplanar.
  * @param target Their images, in the same order.
+ * @param power Power of the distance in the kernel.
  * @returns The spline.
  */
 export function prepareHumanThinPlateSpline(
   source: readonly (readonly number[])[],
   target: readonly (readonly number[])[],
+  power: 1 | 3 = 1,
 ): IHumanThinPlateSpline {
+  const kernel = (r: number): number => (power === 1 ? r : r * r * r);
   const n: number = source.length;
   if (n < 4 || target.length !== n)
     throw new Error(
@@ -54,11 +59,11 @@ export function prepareHumanThinPlateSpline(
     const rowI: number[] = rows[i]!;
     for (let j: number = i + 1; j < n; ++j) {
       const oj: number = 3 * j;
-      const d: number = Math.hypot(
+      const d: number = kernel(Math.hypot(
         ix - sourceCoords[oj]!,
         iy - sourceCoords[oj + 1]!,
         iz - sourceCoords[oj + 2]!,
-      );
+      ));
       rowI[j] = d;
       rows[j]![i] = d;
     }
@@ -134,11 +139,11 @@ export function prepareHumanThinPlateSpline(
       let v2: number = a20 + a21 * px + a22 * py + a23 * pz;
       for (let i: number = 0; i < n; ++i) {
         const o: number = 3 * i;
-        const r: number = Math.hypot(
+        const r: number = kernel(Math.hypot(
           px - sourceCoords[o]!,
           py - sourceCoords[o + 1]!,
           pz - sourceCoords[o + 2]!,
-        );
+        ));
         v0 += weights[o]! * r;
         v1 += weights[o + 1]! * r;
         v2 += weights[o + 2]! * r;

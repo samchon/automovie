@@ -29,8 +29,19 @@ export namespace AutoMovieArchetypeBarbell {
    * - `gripLeft`: where the left hand holds the shaft, on `+X`, taken from the
    *   `-Z` side.
    * - `gripRight`: where the right hand holds it, on `-X`.
+   * - `sleeveLeft`, `sleeveRight`: where the next loose plate goes on, against the
+   *   collar or the discs of `load`, `+Y` out of the bar. The plate's `bore` is
+   *   set here.
+   * - `spinLeft`, `spinRight`: the bearing each sleeve turns on with its discs and
+   *   its plates, without limit, while the hands hold the shaft still.
+   * - `endLeft`, `endRight`: the ends of the bar, `+Y` out of it, one of which a
+   *   landmine's `sleeve` takes.
    */
-  export type Affordance = "gripLeft" | "gripRight";
+  export type Affordance =
+    | "gripLeft" | "gripRight"
+    | "sleeveLeft" | "sleeveRight"
+    | "spinLeft" | "spinRight"
+    | "endLeft" | "endRight";
 
   /**
    * The free dimensions, metres unless stated:
@@ -40,12 +51,18 @@ export namespace AutoMovieArchetypeBarbell {
    * - `mass`: the bar alone, kilograms.
    * - `grip`: between the middles of the two hands.
    * - `load`: the discs and collar on each side, kilograms; 0 is the empty bar.
+   * - `hand`: the length of shaft one hand closes on.
+   * - `stack`, `disc`: how thick the discs of one side are together, and how wide.
+   * - `between`: between the two inner collars.
+   * - `shoulder`: the width of an inner collar, which the first disc sits against.
+   * - `sleeve`: a sleeve's diameter.
    */
-  export type Dimension = "length" | "diameter" | "mass" | "grip" | "load" | "hand" | "stack" | "disc";
+  export type Dimension = "length" | "diameter" | "mass" | "grip" | "load" | "hand" | "stack" | "disc"
+    | "between" | "shoulder" | "sleeve";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any dimension of a bar of another build. The
+   * kind's published figure holds for each size of the bar left out.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;

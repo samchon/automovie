@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMoviePlanarPoint } from "./IAutoMoviePlanarPoint";
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 
 /**
  * The located planar face of a boundary and the frame openings are measured in.
@@ -40,7 +40,7 @@ export interface IAutoMovieBoundaryFace {
    *
    * @minItems 3
    */
-  outline: IAutoMoviePlanarPoint[];
+  outline: IAutoMovieVector2[];
 
   /**
    * Positive separation thickness along the boundary's local `+Z`, in metres.

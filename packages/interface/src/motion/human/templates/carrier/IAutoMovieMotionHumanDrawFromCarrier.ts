@@ -16,6 +16,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * the body stoops, leans, turns toward it or takes one adjustment step over the
  * draw, a worn carrier riding its wearer; the draw refuses when none of these
  * brings the drawn hand within reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanDrawFromCarrier {
   /** The gripped object's scene subject id. */

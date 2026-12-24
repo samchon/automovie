@@ -2,8 +2,10 @@ import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/A
 import type { IScenicShipProfile } from "./IScenicShipProfile";
 
 /**
- * Length, beam, draft and freeboard bands for fictional sets. All dimensions
- * and masses are provisional scene estimates.
+ * Authored length, beam, draft, freeboard, metres, and mass, kilograms, of
+ * fictional ships by kind.
+ *
+ * `source` names the vessel whose silhouette each one follows.
  */
 export const SCENIC_SHIP_PROFILES: Readonly<
   Record<AutoMovieArchetypeScenicShip.Kind, IScenicShipProfile>

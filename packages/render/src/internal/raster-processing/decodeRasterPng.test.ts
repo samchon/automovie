@@ -74,6 +74,19 @@ describe("decodeRasterPng", (): void => {
     assert.deepEqual(rgba(indexed), [40, 50, 60, 255, 10, 20, 30, 255]);
   });
 
+  test("puts the seven passes of an interlaced file in their places", async (): Promise<void> => {
+    // A 3 × 3 grey file: pass 1 holds (0, 0), pass 4 (2, 0), pass 5 (0, 2)
+    // and (2, 2), pass 6 the odd columns of the even rows, pass 7 the odd row.
+    const passes: [number, number][][] = [
+      [[0, 0]], [[2, 0]], [[0, 2], [2, 2]], [[1, 0]], [[1, 2]], [[0, 1], [1, 1], [2, 1]],
+    ];
+    const image: IAutoMovieRasterImage = await decodeRasterPng(await png(
+      { width: 3, height: 3, depth: 8, colour: 0, interlace: 1 },
+      passes.flatMap((row): number[] => [0, ...row.map(([x, y]): number => 10 * y + x + 1)]),
+    ));
+    assert.deepEqual(rgba(image).filter((_: number, i: number): boolean => i % 4 === 0), [1, 2, 3, 11, 12, 13, 21, 22, 23]);
+  });
+
   test("inflates the concatenation of every IDAT chunk", async (): Promise<void> => {
     const whole: Uint8Array = await png({ width: 2, height: 1, depth: 8, colour: 2 }, [0, 1, 2, 3, 4, 5, 6]);
     // Re-cut the one IDAT payload into two chunks at an arbitrary byte.
@@ -112,7 +125,7 @@ describe("decodeRasterPng", (): void => {
     // IEND's CRC cut short, and three bytes where IEND should start.
     await assert.rejects(decodeRasterPng(good.subarray(0, good.length - 2)), /^Error: A PNG chunk is truncated$/);
     await assert.rejects(decodeRasterPng(good.subarray(0, good.length - 9)), /^Error: A PNG chunk is truncated$/);
-    await assert.rejects(decodeRasterPng(await png({ width: 1, height: 1, depth: 8, colour: 0, interlace: 1 }, [0, 1])), /Interlaced/);
+    await assert.rejects(decodeRasterPng(await png({ width: 1, height: 1, depth: 8, colour: 0, interlace: 2 }, [0, 1])), /interlace method is unknown/);
     await assert.rejects(decodeRasterPng(await png({ width: 1, height: 1, depth: 8, colour: 5 }, [0, 1])), /colour type 5 is unknown/);
     await assert.rejects(decodeRasterPng(await png({ width: 1, height: 1, depth: 4, colour: 2 }, [0, 1])), /colour type 2 has no bit depth 4/);
     await assert.rejects(decodeRasterPng(await png({ width: 1, height: 1, depth: 8, colour: 3 }, [0, 0])), /no valid PLTE chunk/);

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidTraceLawOf } from "./solidTraceLawOf";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const plain = (rows: number[][]): number[][] => rows.map((row: number[]): number[] => row.map((x: number): number => x + 0));
 

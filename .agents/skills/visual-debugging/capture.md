@@ -42,12 +42,18 @@ Frame a close-up from outside the subject. Reuse its resolved camera in later [c
 
 ### Times
 
-Diagnose on chronological sheets at 5 frames per second across the scene. Raise the rate to 10 frames per second for closer inspection.
+<!-- @reference [Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969) gives the sampling theorem. -->
+
+Choose the cadence from the fastest movement in question. Frames show a repeating movement only at more than twice its frequency, and a single event only when a frame falls within it.
+
+Diagnose on chronological sheets across the scene. Start at 5 frames per second and raise the rate until consecutive frames show each phase of the fastest movement.
 
 For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
 
-- Inspect at least 10 distinct frames per second, at most 0.1 seconds apart. Plan the frames with `automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]`.
+- Inspect at least 10 distinct frames per second, at most 0.1 seconds apart, and every native frame where the movement needs more.
+- Plan the frames with the capture command's review plan and mark each decisive interval. Call the command itself, because a script that names a module selects another plan. The command's help gives the options.
 - In diagnosis and final review, inspect every native frame, with adjacent frames, through decisive moves, contacts, cuts and joins.
+- Report a repeating movement at half the native rate or faster as one the cut cannot show.
 - Match source and delivery times. Record windows and frame indices.
 
 Judge pace in continuous 1× playback, separate from the stills.

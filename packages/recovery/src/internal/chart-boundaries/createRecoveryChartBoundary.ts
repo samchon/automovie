@@ -9,7 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
+import { fitRecoveryChartPath } from "./fitRecoveryChartPath";
+import type { IRecoveryChartPath } from "./IRecoveryChartPath";
 import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
 /** Create a boundary owner for one fit policy in millimetres. */
@@ -134,57 +135,17 @@ export function createRecoveryChartBoundary(
       const points: Readonly<AutoMovieVector3Tuple>[] = reversed
         ? [...pointsMm].reverse()
         : [...pointsMm];
-      const corners: number[] = [],
-        accepted: IRecoveryChartBoundaryAcceptedItem[] = [];
-      for (let i: number = 1; i + 1 < points.length; i++) {
-        const a: number[] = points[i]!.map(
-          (x: number, k: number): number => x - points[i - 1]![k]!,
-        ),
-          b: number[] = points[i + 1]!.map(
-            (x: number, k: number): number => x - points[i]![k]!,
-          );
-        const denominator: number = Math.hypot(...a) * Math.hypot(...b);
-        // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-        if (denominator <= 0 || denominator === Infinity)
-          return refuse(
-            `$input.pointsMm[${reversed ? last - i : i}]`, { adjacentLengthProduct: denominator },
-            "A private boundary observation edge is collapsed or unrepresentable",
-          );
-        const cosine: number =
-          a.reduce(
-            (sum: number, x: number, k: number): number => sum + x * b[k]!,
-            0,
-          ) / denominator;
-        if (
-          (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI >=
-          policy.cornerDegrees
-        )
-          corners.push(i);
-      }
       const id: string = `boundary.${registrySize}`;
-      const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
-          {
-            name: id,
-            pointsMm: points,
-            closed: false,
-            corners,
-            toleranceMm: policy.toleranceMm,
-            maxSpans: policy.maxSpans,
-            parameterization: "chord",
-          },
-          (
-            span: number,
-            first: number,
-            last: number,
-            parameters: readonly number[],
-          ): void => {
-            accepted.push({ span, first, last, parameters });
-          },
-        );
+      const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath({
+        name: id,
+        pointsMm: points,
+        toleranceMm: policy.toleranceMm,
+        cornerDegrees: policy.cornerDegrees,
+        maxSpans: policy.maxSpans,
+      });
       if (!fitted.success)
         return {
           ...fitted,
-          value: null,
           errors: fitted.errors.map((
             finding,
           ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => {
@@ -194,33 +155,7 @@ export function createRecoveryChartBoundary(
               : finding;
           }),
         };
-      const fit: IAutoMoviePolylineFit = fitted.value;
-      const total: number = fit.curve.phaseIntervals.reduce(
-        (sum: number, width: number): number => sum + width,
-        0,
-      ),
-        knots: number[] = [0];
-      for (const width of fit.curve.phaseIntervals)
-        knots.push(knots.at(-1)! + width / total);
-      knots[knots.length - 1] = 1;
-      const parameters: number[] = new Array(points.length).fill(NaN);
-      for (const row of accepted)
-        for (let i: number = row.first; i <= row.last; i++)
-          parameters[i] =
-            knots[row.span]! +
-            (knots[row.span + 1]! - knots[row.span]!) *
-              row.parameters[i - row.first]!;
-      parameters[0] = 0;
-      parameters[parameters.length - 1] = 1;
-      if (
-        parameters.some(
-          (x: number, i: number): boolean => i > 0 && x <= parameters[i - 1]!,
-        )
-      )
-        return refuse(
-          "$input.pointsMm", parameters,
-          "The canonical boundary correspondence is not a strict normalized chart",
-        );
+      const { fit, parameters, knots }: IRecoveryChartPath = fitted.value;
       const canonicalIntervals: number[] = knots
         .slice(1)
         .map((end: number, i: number): number => end - knots[i]!);
@@ -281,11 +216,4 @@ export function createRecoveryChartBoundary(
 interface IRecoveryChartBoundaryCornersEntry {
   id: string;
   point: Readonly<AutoMovieVector3Tuple>;
-}
-
-interface IRecoveryChartBoundaryAcceptedItem {
-  span: number;
-  first: number;
-  last: number;
-  parameters: readonly number[];
 }

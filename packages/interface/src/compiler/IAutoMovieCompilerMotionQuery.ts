@@ -19,7 +19,12 @@ import type {
 
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Read prepared motion: its instants and windows, a recording and what a rig shows. */
+/**
+ * Read prepared motion: its instants and windows, a recording and what a rig shows.
+ *
+ * @todo Waits for the engine's reads of a frame, a distance over an interval, a
+ *   constraint's force and its error. Then those four reads replace this query.
+ */
 export interface IAutoMovieCompilerMotionQuery extends IAutoMovieCompilerEntityDraw {
   /** Resolve either an action occurrence or a track cue, including unreferenced tracks. */
   instant(

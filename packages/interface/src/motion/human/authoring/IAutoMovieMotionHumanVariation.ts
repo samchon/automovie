@@ -27,6 +27,10 @@ import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHu
  * action's id and the slot key, so adding or removing a slot moves no other slot. The
  * complete nested iteration path distinguishes repeated occurrences. An
  * invariant value needs no draw.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanVariation {
   /** A variation request bound to the performer only at preparation. */

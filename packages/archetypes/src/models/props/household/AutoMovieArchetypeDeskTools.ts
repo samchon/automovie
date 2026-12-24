@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { DESK_TOOLS_BUILDS } from "../../../internal/desk-tools/DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_REFERENCE } from "../../../internal/desk-tools/DESK_TOOLS_REFERENCE";
 import { DESK_TOOLS_UNITS } from "../../../internal/desk-tools/DESK_TOOLS_UNITS";
 import { createFileFolder } from "../../../internal/desk-tools/createFileFolder";
@@ -56,6 +57,8 @@ export namespace AutoMovieArchetypeDeskTools {
    *
    * - `pressTop`: the stapler's arm, turned down to the anvil; `pressPad`: where
    *   the palm bears on it.
+   * - `capLift`: the stapler's cap, lifted off the magazine; `magazine`: the
+   *   channel a strip of staples is laid in.
    * - `throat`, `base`: the paper mouth and the face on the desk.
    * - `handle`, `stampFace`: the stamp's grip and printing face.
    * - `lid`, `lidEdge`, `padFace`: the ink pad's hinged lid, the edge that lifts
@@ -66,6 +69,8 @@ export namespace AutoMovieArchetypeDeskTools {
   export type Affordance =
     | "pressTop"
     | "pressPad"
+    | "capLift"
+    | "magazine"
     | "throat"
     | "base"
     | "handle"
@@ -164,6 +169,76 @@ export namespace AutoMovieArchetypeDeskTools {
    */
   export const REFERENCE: IReference = DESK_TOOLS_REFERENCE;
 
+  /** How a stapler is made. */
+  export interface IStaplerBuild {
+    /** Depth of the post the arm turns on, of the length. */
+    post: number;
+
+    /** Height of the anvil, of the throat's. */
+    anvil: number;
+
+    /** The channel that holds the staples. */
+    magazine: IMagazine;
+
+    /** Length of the strip of staples in it, of the stapler's. */
+    staples: number;
+
+    /** How far the cap lifts off the magazine, degrees. */
+    opening: number;
+  }
+
+  /** A stapler's magazine. */
+  export interface IMagazine {
+    /** Its width, of the stapler's. */
+    width: number;
+
+    /** Its height, of the arm's; the cap is the rest. */
+    height: number;
+
+    /** Thickness of its steel, of the stapler's width. */
+    wall: number;
+  }
+
+  /** How a stamp is made. */
+  export interface IStampBuild {
+    /** Height of the rubber die, of the mount's with it. */
+    die: number;
+
+    /** The turned handle from its foot to its top. */
+    handle: readonly ITurning[];
+  }
+
+  /** One row of a turned handle. */
+  export interface ITurning {
+    /** Its height, of the handle's. */
+    at: number;
+
+    /** Its radius, of the handle's widest. */
+    radius: number;
+  }
+
+  /** How an ink pad is made. */
+  export interface IInkPadBuild {
+    /** Thickness of the tray's floor, of its height. */
+    floor: number;
+
+    /** Height of the lid's rim, of the lid's. */
+    lip: number;
+
+    /** How far the lid opens, degrees. */
+    opening: number;
+  }
+
+  /** The build of each kind; a folder has none beside its dimensions. */
+  export interface IBuilds {
+    stapler: IStaplerBuild;
+    rubberStamp: IStampBuild;
+    inkPad: IInkPadBuild;
+  }
+
+  /** The builds of tools whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = DESK_TOOLS_BUILDS;
+
   /** Source position and optional scene ID of any kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
@@ -179,6 +254,9 @@ export namespace AutoMovieArchetypeDeskTools {
       Record<StaplerDimension, number> {
     /** Selects the stapler. */
     kind: "stapler";
+
+    /** What the stapler is made to, over {@link BUILDS}. */
+    build?: Partial<IStaplerBuild>;
   }
 
   /** The stamp's parameters. */
@@ -187,6 +265,9 @@ export namespace AutoMovieArchetypeDeskTools {
       Record<StampDimension, number> {
     /** Selects the stamp. */
     kind: "rubberStamp";
+
+    /** What the stamp is made to, over {@link BUILDS}. */
+    build?: Partial<IStampBuild>;
   }
 
   /** The ink pad's parameters. */
@@ -195,6 +276,9 @@ export namespace AutoMovieArchetypeDeskTools {
       Record<InkPadDimension, number> {
     /** Selects the ink pad. */
     kind: "inkPad";
+
+    /** What the ink pad is made to, over {@link BUILDS}. */
+    build?: Partial<IInkPadBuild>;
   }
 
   /** The folder's parameters. */

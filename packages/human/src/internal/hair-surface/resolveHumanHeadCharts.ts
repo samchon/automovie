@@ -3,8 +3,8 @@
  *
  * The native realization keeps the whole head on its `trunk`. The generated
  * body carries it on `head.mass`, which continues into a separate `trunk`
- * below the neck. Each reader bounds the surface geometrically, so admitting
- * both names never adds the generated torso.
+ * below the neck. Each reader bounds the surface geometrically, so admitting the
+ * trunk never adds the generated torso.
  *
  * @param owners Surface owner names by owner index.
  * @returns The owner indices of every present head chart.

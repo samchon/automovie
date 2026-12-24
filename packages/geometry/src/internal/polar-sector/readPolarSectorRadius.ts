@@ -1,7 +1,7 @@
-import type { IAutoMoviePolarSector } from "@automovie/interface";
 
 import { prepareSegment } from "../keyframes/keyframeSearch/prepareSegment";
 import { readPolarSectorJet } from "./readPolarSectorJet";
+import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
 
 /**
  * The radius jet at angle `phi` of a section of guides by increasing angle

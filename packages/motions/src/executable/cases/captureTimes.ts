@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
+import { orderTimes } from "./orderTimes";
 
 /** Keep named moments visible alongside regular capture samples. */
 export function captureTimes(
@@ -18,5 +19,5 @@ export function captureTimes(
     if (out.every((item) => Math.abs(item.time - time) > step / 4))
       out.push({ time, label: `${time.toFixed(2)} s` });
   }
-  return out.sort((a, b) => a.time - b.time);
+  return orderTimes(out);
 }

@@ -1,0 +1,220 @@
+import type {
+  AutoMovieCompilerSide,
+  AutoMovieStagingRank,
+  AutoMovieStagingUnit,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
+  IAutoMovieStagingVelocity,
+} from "@automovie/interface";
+import type {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
+
+import { measureStatement } from "../internal/statement-measuring/measureStatement";
+
+/** Tell how far a pose is from what a statement asks. */
+export namespace AutoMovieKinematicsStatementMeasuring {
+  /** What is asked. */
+  export interface IProps {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Every body that the statement reads. */
+    readonly pose: IAutoMovieResolvedPose;
+
+    /** The second on the staging's clock, for values that change over time. */
+    readonly second: number;
+
+    /** From which side a change at this second is read. */
+    readonly side: AutoMovieCompilerSide;
+
+    /** The second of each moment. */
+    readonly seconds: Float64Array;
+
+    /** Poses at other moments that the statement reads. */
+    readonly kept: readonly IKept[];
+
+    /** Places of the ways that the statement follows, at this second. */
+    readonly ways: readonly IWay[];
+
+    /** Places at which additions want frames, at this second. */
+    readonly moved: readonly IMoved[];
+
+    /**
+     * The solids whose distance counts, or `null` when none does. A clearance is then
+     * answered as unsupported. Only the pairs that name the statement are read.
+     */
+    readonly solids: ISolids | null;
+
+    /**
+     * The bodies where only their bases place them, or `null` when no frame asks for
+     * it.
+     */
+    readonly bases: IAutoMovieResolvedPose | null;
+
+    /**
+     * Roots and coordinates whose effect is asked. An empty list asks for the
+     * error alone.
+     */
+    readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
+  }
+
+  /** The pose at another moment. */
+  export interface IKept {
+    /** Number of the moment. */
+    readonly moment: number;
+
+    /** The bodies there. */
+    readonly pose: IAutoMovieResolvedPose;
+  }
+
+  /** Where a way that was laid and timed is at this second. */
+  export interface IWay {
+    /** Number of the path. */
+    readonly statement: number;
+
+    /** Place and attitude of its frame in the frame in which it is stated. */
+    readonly at: IAutoMovieRigidTransform;
+
+    /** Its velocity there. */
+    readonly velocity: Required<IAutoMovieStagingVelocity>;
+  }
+
+  /** Where a frame has to be so that it has what additions give it. */
+  export interface IMoved {
+    /**
+     * Number of the addition. Additions that move one frame at one second share one
+     * entry, under the first of them, and the others are answered by it.
+     */
+    readonly statement: number;
+
+    /** Number of the frame in the list of that addition. */
+    readonly target: number;
+
+    /**
+     * Place and attitude in the world: those that the frame has in the pose of the same
+     * moment without `moved`, with the sum of all additions on it. That pose has all
+     * corrections and the additions on coordinates, and no addition on a frame. So an
+     * addition of 0 changes nothing.
+     */
+    readonly at: IAutoMovieRigidTransform;
+
+    /** Its velocity there, or `null` when no rates are asked. */
+    readonly velocity: Required<IAutoMovieStagingVelocity> | null;
+
+    /** Whether its place is asked. */
+    readonly shift: boolean;
+
+    /** Whether its attitude is asked. */
+    readonly turn: boolean;
+  }
+
+  /** Solids of the bodies and the distances that they keep. */
+  export interface ISolids {
+    /** Every solid of every body that a pair names. */
+    readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+
+    /** Number of the first link of each body, by the body's number, or -1. */
+    readonly first: Int32Array;
+
+    /** The pairs. One pair of links gives one row, at its nearest points. */
+    readonly pairs: readonly ISolidPair[];
+
+    /**
+     * Metres by which a distance is asked to be greater than its gap. A later proof
+     * accepts one that is smaller by the same amount, so that a pose which has just
+     * reached it is not found again.
+     *
+     * @minimum 0
+     */
+    readonly slack: number;
+  }
+
+  /** Two links that keep a distance. */
+  export interface ISolidPair {
+    /** The links and the gap. */
+    readonly pair: AutoMoviePhysicsClearanceProof.IPair;
+
+    /** Number of the statement that asks for it, or `null` for the shared margin. */
+    readonly statement: number | null;
+
+    /** Its rank. */
+    readonly rank: AutoMovieStagingRank;
+  }
+
+  /** How far the pose is off. */
+  export interface IMeasured {
+    /** One row for each direction or value that the statement asks for. */
+    readonly rows: readonly IRow[];
+
+    /**
+     * Change of each row's value with each freedom, stored by rows. The columns
+     * are the unknowns in their order: a root as three shifts in metres and three
+     * turns in degrees in world axes, then its coordinates in their units.
+     */
+    readonly derivative: Float64Array;
+
+    /**
+     * Change of each row's value per second while no unknown moves, or `null`
+     * when the pose has no rates.
+     */
+    readonly drift: Float64Array | null;
+  }
+
+  /** One compared number. */
+  export interface IRow {
+    /** The direction or value as the report names it, or `null` for the whole. */
+    readonly part: string | null;
+
+    /** Number of the pair in `solids` whose distance it is, or -1. */
+    readonly pair: number;
+
+    /** The value that the pose has. */
+    readonly value: number;
+
+    /** Its unit. */
+    readonly unit: AutoMovieStagingUnit;
+
+    /** Least value that is asked, or negative infinity. */
+    readonly least: number;
+
+    /** Greatest value that is asked, or infinity. */
+    readonly most: number;
+
+    /** Greatest error that counts as met, in the same unit. */
+    readonly tolerance: number;
+
+    /**
+     * Change per second of the asked value that is nearest to `value`, on the asked
+     * side. With `drift` it tells how fast the pose has to follow.
+     */
+    readonly rate: number;
+  }
+
+  /**
+   * Read a statement on a pose.
+   *
+   * It is the only place that says what a relation, a goal or a measure means on
+   * a pose. The search for what does not hold, the solve and the judge all ask
+   * it, so they cannot disagree. Turns are components of one rotation vector, and
+   * a row about half a turn is continued from its bound and does not jump.
+   *
+   * The number of an addition asks how far its frames are from `moved`. A pair of
+   * solids is read at its two nearest points, and its row changes with their distance
+   * along the line between them. Solids whose distance is only bounded give no row.
+   *
+   * A frame that has no place, such as a line that meets no surface, is refused
+   * with its name. It changes nothing and keeps nothing. The cost is one pass
+   * over the links above the frames, and one step for each unknown.
+   */
+  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured> {
+    return measureStatement(props);
+  }
+}

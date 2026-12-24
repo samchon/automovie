@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeRailCarriage {
 
     /**
      * Seat pad top above the cabin floor, 17–19 inches expressed in metres.
-     * Defaults to 0.45 m without a seed and draws in the band with a seed.
+     * A seed draws an omitted height in the band; without a seed it is required.
      */
     seatHeight?: number;
 
@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeRailCarriage {
    * @param params Source location, model id and floor-relative seat height. An
    *   authored `seatHeight` wins over the seed.
    * @param seed Numeric seed that draws an omitted seat height inside the band.
-   *   Omit it for the 0.45 m default height.
+   *   Without it an omitted seat height is refused.
    * @returns The rail carriage model declaration.
    */
   export function create(

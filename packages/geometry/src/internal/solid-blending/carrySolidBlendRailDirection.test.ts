@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import { carrySolidBlendRailDirection } from "./carrySolidBlendRailDirection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("carrySolidBlendRailDirection", () => {
   // A plane chart whose phase runs at 2 mm per radian.

@@ -3,11 +3,8 @@
  * directions.
  *
  * The containing field owns the frame and units. Solid construction commonly
- * uses millimetres. Human's clinical segment frame points forward along +X,
- * up along +Y and anatomically right along +Z. Its registered calibration
- * frame instead uses +Z for anatomical left. Authored scene positions use
- * metres with forward +Z. Sharing
- * this representation does not convert between those frames or units. The
+ * uses millimetres; authored scene positions use metres with forward +Z.
+ * Sharing this representation does not convert between frames or units. The
  * object representation `IAutoMovieVector3` retains its own authored
  * convention.
  *

@@ -159,6 +159,25 @@ describe("auditDeliveryContent", (): void => {
     );
   });
 
+  test("audits a further detector by its own settings, and refuses a name without any", (): void => {
+    const further: Audit = {
+      ...base,
+      thresholds: { ...thresholds, blurred: { media: "video", minimumDuration: frame(2), levels: { maximumSharpness: 0.2 } } },
+      streams: { ...base.streams, video: { ...decodedVideo, observations: [{ detector: "blurred", start: video(1024), end: null }] } },
+    };
+    assert.deepEqual(auditDeliveryContent(further).findings, [
+      { kind: "content", outcome: "unclassified", blocking: true, media: "video", streamIndex: 0, detector: "blurred", start: video(1024), end: video(2048), firstOutputFrame: 2 },
+    ]);
+    const allowed: Audit = { ...further, expected: { ...base.expected, allowances: [{ detector: "blurred", start: frame(2), end: frame(4) }] } };
+    assert.equal(auditDeliveryContent(allowed).passed, true);
+    assert.deepEqual(auditDeliveryContent({ ...further, thresholds }).findings.map(({ kind }) => kind), ["invalid-observation"]);
+    assert.throws((): unknown => auditDeliveryContent({ ...allowed, thresholds }), /names the detector "blurred", which has no thresholds/u);
+    assert.throws(
+      (): unknown => auditDeliveryContent({ ...base, thresholds: { ...thresholds, blurred: { minimumDuration: frame(2), levels: { maximumSharpness: 2 } } } }),
+      /Invalid delivery detector threshold/u,
+    );
+  });
+
   describe("with a drawn reference", (): void => {
     /** The drawn frames on their own 1/30 clock, black from frame 2 to EOF. */
     const drawnVideo = {
@@ -187,11 +206,12 @@ describe("auditDeliveryContent", (): void => {
       assert.deepEqual([waived.findings.map((finding) => finding.blocking), waived.passed], [[true, false], false]);
     });
 
-    test("lets an allowance outrank the reference", (): void => {
+    test("lets an allowance cover drawn black and none that the encoding added", (): void => {
       const result = auditDeliveryContent({
         ...encodedBlack,
-        expected: { ...encodedBlack.expected, allowances: [{ detector: "black", start: frame(2), end: frame(3) }] },
+        expected: { ...encodedBlack.expected, allowances: [{ detector: "black", start: frame(0), end: frame(3) }] },
       });
+      assert.equal(result.passed, false);
       assert.deepEqual(
         content(result).map(({ outcome, start, end }) => [outcome, start, end]),
         [
@@ -200,6 +220,15 @@ describe("auditDeliveryContent", (): void => {
           ["drawn", frame(3), video(2048)],
         ],
       );
+    });
+
+    test("does not take an allowance for proof when the drawn film could not be measured", (): void => {
+      const result = auditDeliveryContent({
+        ...encodedBlack,
+        expected: { ...encodedBlack.expected, allowances: [{ detector: "black", start: frame(0), end: frame(4) }] },
+        reference: { video: { success: false, type: "uncovered", reason: "lost" } },
+      });
+      assert.deepEqual(content(result).map(({ outcome, blocking }) => [outcome, blocking]), [["unclassified", true]]);
     });
 
     test("drops a non-intentional piece shorter than the detector minimum", (): void => {

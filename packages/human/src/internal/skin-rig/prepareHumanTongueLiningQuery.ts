@@ -23,15 +23,11 @@ import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
 export function prepareHumanTongueLiningQuery(
   restPositions: ArrayLike<number>,
   indices: ArrayLike<number>,
-  topologyCache?: {
-    readonly key: object;
-    readonly restPositions: ArrayLike<number>;
-  },
   deferRefit: boolean = false,
   unsignedOnly: boolean = false,
 ): IHumanTongueLiningQuery {
   const topology: IOpenSheetTopology = buildOpenSheetTopology(
-    topologyCache === undefined ? restPositions : topologyCache.restPositions,
+    restPositions,
     indices,
     unsignedOnly,
   );
@@ -488,12 +484,22 @@ function instantiateOpenSheetQuery(
       return;
     }
 
+    // A segment that ends nearest returns its end vertex itself. Its start plus
+    // the whole span can round off that vertex, and triangles sharing it would
+    // then differ by a rounding step and tie by visiting order.
+    const bx: number = triData[dOff + 3]!;
+    const by: number = triData[dOff + 4]!;
+    const bz: number = triData[dOff + 5]!;
+    const cx: number = triData[dOff + 6]!;
+    const cy: number = triData[dOff + 7]!;
+    const cz: number = triData[dOff + 8]!;
+
     // Segment 0: a -> b
     const r0Raw: number = (pax * abx + pay * aby + paz * abz) / aa;
     const ratio0: number = r0Raw <= 0 ? 0 : r0Raw >= 1 ? 1 : r0Raw;
-    let cpx: number = ax + ratio0 * abx;
-    let cpy: number = ay + ratio0 * aby;
-    let cpz: number = az + ratio0 * abz;
+    let cpx: number = ratio0 === 1 ? bx : ax + ratio0 * abx;
+    let cpy: number = ratio0 === 1 ? by : ay + ratio0 * aby;
+    let cpz: number = ratio0 === 1 ? bz : az + ratio0 * abz;
     const d0x: number = px - cpx;
     const d0y: number = py - cpy;
     const d0z: number = pz - cpz;
@@ -502,9 +508,6 @@ function instantiateOpenSheetQuery(
     let winRatio: number = ratio0;
 
     // Segment 1: b -> c
-    const bx: number = triData[dOff + 3]!;
-    const by: number = triData[dOff + 4]!;
-    const bz: number = triData[dOff + 5]!;
     const bcx: number = triData[dOff + 22]!;
     const bcy: number = triData[dOff + 23]!;
     const bcz: number = triData[dOff + 24]!;
@@ -512,9 +515,9 @@ function instantiateOpenSheetQuery(
       ((px - bx) * bcx + (py - by) * bcy + (pz - bz) * bcz) /
       triData[dOff + 25]!;
     const ratio1: number = r1Raw <= 0 ? 0 : r1Raw >= 1 ? 1 : r1Raw;
-    const r1x: number = bx + ratio1 * bcx;
-    const r1y: number = by + ratio1 * bcy;
-    const r1z: number = bz + ratio1 * bcz;
+    const r1x: number = ratio1 === 1 ? cx : bx + ratio1 * bcx;
+    const r1y: number = ratio1 === 1 ? cy : by + ratio1 * bcy;
+    const r1z: number = ratio1 === 1 ? cz : bz + ratio1 * bcz;
     const d1x: number = px - r1x;
     const d1y: number = py - r1y;
     const d1z: number = pz - r1z;
@@ -529,18 +532,15 @@ function instantiateOpenSheetQuery(
     }
 
     // Segment 2: c -> a
-    const cx: number = triData[dOff + 6]!;
-    const cy: number = triData[dOff + 7]!;
-    const cz: number = triData[dOff + 8]!;
     const cax: number = -acx;
     const cay: number = -acy;
     const caz: number = -acz;
     const r2Raw: number =
       ((px - cx) * cax + (py - cy) * cay + (pz - cz) * caz) / bb;
     const ratio2: number = r2Raw <= 0 ? 0 : r2Raw >= 1 ? 1 : r2Raw;
-    const r2x: number = cx + ratio2 * cax;
-    const r2y: number = cy + ratio2 * cay;
-    const r2z: number = cz + ratio2 * caz;
+    const r2x: number = ratio2 === 1 ? ax : cx + ratio2 * cax;
+    const r2y: number = ratio2 === 1 ? ay : cy + ratio2 * cay;
+    const r2z: number = ratio2 === 1 ? az : cz + ratio2 * caz;
     const d2x: number = px - r2x;
     const d2y: number = py - r2y;
     const d2z: number = pz - r2z;
@@ -750,6 +750,21 @@ function instantiateOpenSheetQuery(
     return bestBoundary || signedDistance >= clearance;
   }
 
+  function faces(
+    t: number,
+    facing: IHumanTongueLiningQuery.IFacing | undefined,
+  ): boolean {
+    if (facing === undefined) return true;
+    const o: number = TRI_STRIDE * t + 15;
+    const { normal, cosine }: IHumanTongueLiningQuery.IFacing = facing;
+    return (
+      triData[o]! * normal[0]! +
+        triData[o + 1]! * normal[1]! +
+        triData[o + 2]! * normal[2]! >=
+      cosine
+    );
+  }
+
   function queryWithin(
     px: number,
     py: number,
@@ -757,6 +772,7 @@ function instantiateOpenSheetQuery(
     maxDistance: number,
     outNormal?: Float64Array,
     outNearest?: IHumanTongueLiningQuery.INearest,
+    facing?: IHumanTongueLiningQuery.IFacing,
   ): number {
     if (outNormal !== undefined && unsignedOnly)
       throw new Error("Unsigned mesh query cannot return pseudonormals.");
@@ -799,7 +815,8 @@ function instantiateOpenSheetQuery(
     const seed: number = recentTri;
     if (
       seed >= 0 &&
-      (!bounded || boxDist2(triBounds, seed, px, py, pz) <= bestDist2)
+      (!bounded || boxDist2(triBounds, seed, px, py, pz) <= bestDist2) &&
+      faces(seed, facing)
     )
       considerTriangle(seed, px, py, pz);
 
@@ -851,7 +868,8 @@ function instantiateOpenSheetQuery(
             const lz: number = leafTriBoundsF32[bo + 2]!;
             const hz: number = leafTriBoundsF32[bo + 5]!;
             const dz: number = pz < lz ? lz - pz : pz > hz ? pz - hz : 0;
-            if (d2 + dz * dz <= bestDist2) considerTriangle(t, px, py, pz);
+            if (d2 + dz * dz <= bestDist2 && faces(t, facing))
+              considerTriangle(t, px, py, pz);
           }
           continue;
         }
@@ -1354,10 +1372,6 @@ function instantiateOpenSheetQuery(
 interface IOpenSheetTopology {
   readonly unsignedOnly: boolean;
   readonly vertexCount: number;
-  readonly restPositionsRef: ArrayLike<number>;
-  readonly restPositionsLength: number;
-  readonly indicesRef: ArrayLike<number>;
-  readonly indicesLength: number;
   readonly triCount: number;
   readonly weldedCount: number;
   readonly edgeTotal: number;
@@ -1832,10 +1846,6 @@ function buildOpenSheetTopology(
   return {
     unsignedOnly,
     vertexCount,
-    restPositionsRef: restPositions,
-    restPositionsLength: restPositions.length,
-    indicesRef: indices,
-    indicesLength: indices.length,
     triCount,
     weldedCount,
     edgeTotal,

@@ -2,7 +2,6 @@ import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -10,18 +9,17 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   humanPerformer, motionSession, readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGait } from "../../locomotion/walking/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanStandingTransitions as Standing } from "./AutoMovieMotionHumanStandingTransitions";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.test.ts",
-  line: 43, column: 10,
-};
+const location = here();
 
 function second(action: IAutoMoviePerformanceReader.IAction, name: string): number {
   const event = action.instants.find((candidate) => candidate.name === name);
@@ -34,8 +32,9 @@ function actor(
   next?: IAutoMovieMotionHumanPlay,
   cut?: IAutoMovieMotionPerformance.IAction["until"],
 ) {
-  const performer = humanPerformer(location, "a", next ? [play, next] : [play]);
-  if (!next || !cut) return performer;
+  if (!next || !cut) return humanPerformer(location, "a", next ? [play, next] : [play]);
+  // The scene that cuts an act says in how many seconds its movement dies away.
+  const performer = humanPerformer(location, "a", [AutoMovieMotionHumanChain.modify(play, { release: 0.2 }), next]);
   const [first, second] = performer.actions;
   assert.ok(first && second);
   return {
@@ -60,7 +59,7 @@ function success(result: ReturnType<typeof perform>): IAutoMoviePerformanceReade
 }
 
 const oneKnee = {
-  kind: "one", knee: "right", step: 0.5, lower: 0.5, settle: 0.5,
+  kind: "one", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
 
@@ -68,7 +67,7 @@ test("the kneeling rows keep their own support, hold and exit", () => {
   for (const play of [
     Standing.takeAKnee({ ...oneKnee, hold: 3 }),
     Standing.kneelBriefly({ ...oneKnee, hold: 1 }),
-    Standing.kneelSit({ knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hold: 3, posture: {} }),
+    Standing.kneelSit({ knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5, hold: 3, posture: {} }),
   ]) {
     const reader = success(perform(actor(play)));
     const action = reader.actions[0]!;

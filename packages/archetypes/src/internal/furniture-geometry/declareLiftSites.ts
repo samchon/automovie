@@ -20,14 +20,13 @@ const HAND: number = 0.1;
  * stands in the middle of the wrapped thickness with `+Y` down toward the hand.
  * Left is `+X`, front is `+Z`.
  *
- * @param props `part` names what the grip on a side (`max` is left) and an end
- *   (`max` is front) holds. `along` is the axis the hand closes along: `z` on a
+ * @param props `parts` names what each grip holds. `along` is the axis the hand closes along: `z` on a
  *   side edge, `x` on a front or rear edge. `x` and `z` are the grip's distances
  *   in from that part's faces, metres. `aperture` is the thickness the fingers
  *   wrap.
  */
 export function declareLiftSites<Dimension extends string>(props: {
-  part: (side: "min" | "max", end: "min" | "max") => string;
+  parts: Readonly<Record<LiftSite, string>>;
   along: "x" | "z";
   x: IAutoMovieModelDeclaration.IBind<number, Dimension>;
   z: IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -48,7 +47,7 @@ export function declareLiftSites<Dimension extends string>(props: {
     kind: "handle",
     symmetry: "none",
     at: {
-      part: props.part(side, end),
+      part: props.parts[id],
       align: { x: side, y: "min", z: end },
       offset: {
         x: scaled(side === "max" ? -1 : 1, props.x),

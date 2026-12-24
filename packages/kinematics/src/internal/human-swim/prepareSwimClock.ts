@@ -3,17 +3,15 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { surfaceStroke } from "./surfaceStroke";
 
-/**
- * Veloren e9bd5eb, voxygen/anim/src/character/swim.rs:50-71.
- * At zero translation the animation rate is one. The angular rate is
- * inversely proportional to the skeleton scale. Retarget at unit height
- * variation using measured stature (common/src/comp/body/humanoid.rs:106).
- */
+/** The cycle clock of a stroke, from its declared rhythm or its named stroke. */
 export function prepareSwimClock(
-  { props }: Extract<IHumanAction.Part, { type: "swim" }>, stature: number | undefined, phaseCount: number,
+  { props }: Extract<IHumanAction.Part, { type: "swim" }>, phaseCount: number,
 ) {
-  const { rhythm, cycles, path, turn } = props;
+  const { cycles, path, turn, rhythm } = props;
   const named = rhythm === undefined ? surfaceStroke(props.stroke) : undefined;
+  if (!rhythm && props.stroke === "treadWater")
+    return motionFailure("motion.swim", "service", null, "a declared rhythm",
+      "Treading water has no movement of its own. Declare its period and joints.", ["props", "rhythm"]);
   if (!rhythm && !named)
     return motionFailure("motion.swim", "service", props.stroke, "a sourced stroke cycle",
       "No joint trajectory and cadence are declared for this stroke.", ["props", "stroke"]);
@@ -25,20 +23,12 @@ export function prepareSwimClock(
       "The stroke count cannot form a cycle clock.", ["props", "cycles"]);
   let period: number;
   if (rhythm) {
-    const { sweep, alternate, kick } = rhythm;
-    if (
-      stature === undefined ||
-      stature <= 0 ||
-      rhythm.rate <= 0 ||
-      rhythm.stature <= 0 ||
-      kick.excursion <= 0 ||
-      !Number.isSafeInteger(sweep.beats) || sweep.beats <= 0 ||
-      !Number.isSafeInteger(alternate.beats) || alternate.beats <= 0 ||
-      !Number.isSafeInteger(kick.beats) || kick.beats <= 0
-    )
-      return motionFailure("motion.swim", "range", stature ?? null, "measured stature and a finite periodic rhythm",
-        "The body or stroke dimensions cannot define a complete cycle.");
-    period = (2 * Math.PI * (stature / rhythm.stature)) / rhythm.rate;
+    if (!(rhythm.period > 0) || !rhythm.joints.length || rhythm.joints.some(({ flexion, abduction, twist }) =>
+      [flexion, abduction, twist].some((signal) => signal?.waves?.some(({ beats }) =>
+        !Number.isSafeInteger(beats) || beats < 1))))
+      return motionFailure("motion.swim", "range", rhythm.period, "a positive period and moving joints with whole beats",
+        "The rhythm does not form a complete cycle.", ["props", "rhythm"]);
+    period = rhythm.period;
   } else {
     period = named!.period;
   }

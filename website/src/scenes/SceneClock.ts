@@ -1,4 +1,4 @@
-import { AutoMovieRenderFrameGrid } from "@automovie/render";
+import type { IScenePlayer } from "./structures/IScenePlayer";
 
 /**
  * One film clock that several views read, so the takes of a scene shown
@@ -25,21 +25,20 @@ export class SceneClock {
   /** Frames a second, for frame steps. */
   public fps: number = 24;
 
-  /** The last zero-based frame number of the current presentation. */
+  /** The last zero-based frame number of the current presentation; 0 before a take is loaded. */
   public get lastFrame(): number {
-    return AutoMovieRenderFrameGrid.last(this.duration, this.fps);
+    return this.grid?.last(this.duration, this.fps) ?? 0;
   }
 
-  /** The nearest regular frame while playing, or the end when reached. */
+  /** The nearest regular frame while playing, or the end when reached; 0 before a take is loaded. */
   public get frame(): number {
-    return AutoMovieRenderFrameGrid.nearest(
-      this.time,
-      this.duration,
-      this.fps,
-      this.lastFrame,
+    return (
+      this.grid?.nearest(this.time, this.duration, this.fps, this.lastFrame) ??
+      0
     );
   }
 
+  private grid: IScenePlayer["grid"] | null = null;
   private last: number | null = null;
   private readonly listeners: Set<() => void> = new Set();
 
@@ -48,6 +47,18 @@ export class SceneClock {
    */
   public constructor(playing: boolean) {
     this.playing = playing;
+  }
+
+  /**
+   * Time a loaded take. The clock takes the frames from the take, so a page
+   * loads the packages behind them only with its first take.
+   *
+   * @param take The length, the rate and the frames of the take.
+   */
+  public load(take: Pick<IScenePlayer, "duration" | "fps" | "grid">): void {
+    this.duration = take.duration;
+    this.fps = take.fps;
+    this.grid = take.grid;
   }
 
   /**
@@ -117,7 +128,8 @@ export class SceneClock {
    * @param frame The zero-based frame number, clamped to the presentation.
    */
   public seekFrame(frame: number): void {
-    this.seek(AutoMovieRenderFrameGrid.time(frame, this.duration, this.fps));
+    if (this.grid !== null)
+      this.seek(this.grid.time(frame, this.duration, this.fps));
   }
 
   /** Set the speed or the loop, and tell the listeners. */

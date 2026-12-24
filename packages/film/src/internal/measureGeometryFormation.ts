@@ -28,9 +28,23 @@ import { createGeometryActorReader } from "./createGeometryActorReader";
 import { prepareGeometryGround } from "./prepareGeometryGround";
 
 /**
- * Measure one materialized formation at shot-local seconds: representative
- * ground contacts, bounds, route clearance and analytic chunk/hero visibility
- * and LOD.
+ * Measure one materialized formation at shot-local seconds: the ground under
+ * every member, bounds, route clearance and analytic chunk/hero visibility and
+ * level of detail.
+ *
+ * `representativeSlots` counts the members the ground was measured for, which
+ * is every member present at that time. `groundViolations` counts those over no
+ * ground, over ground nobody may stand on, or away from the height of the
+ * surface nearest to them by more than the asked tolerance. `largestGroundGap`
+ * is the largest such distance in metres and `largestGroundGapSlot` its member;
+ * both are left out when no member stands over any ground.
+ *
+ * `visible:<name>` counts the anonymous members in view at each declared level
+ * of detail.
+ *
+ * `routeClearance` is what the narrowest route leaves beside the members,
+ * measured across their heading from member origin to member origin. Without a
+ * route there is nothing to clear and it is left out; `routeCount` tells which.
  */
 export function measureGeometryFormation(
   props: IAutoMovieGeometryMeasurementInput,
@@ -115,6 +129,12 @@ export function measureGeometryFormation(
       { path: "$input.request.shot", value: request.shot },
     );
 
+  if (request.shot === undefined && participatingShots.length > 1)
+    return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+      `Formation "${request.formation}" appears in several shots (${participatingShots.join(", ")}). Name the shot to measure.`,
+      { path: "$input.request.shot", value: null },
+    );
+
   const selectedShot: string = request.shot ?? firstParticipatingShot;
 
   const compiled: IAutoMovieCompiledShotSource = shots.get(selectedShot)!;
@@ -127,23 +147,27 @@ export function measureGeometryFormation(
       { path: "$input.request.time", value: sampledTime },
     );
 
+  const tolerance: number = request.tolerance ?? 0;
+
+  if (!(tolerance >= 0))
+    return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+      `Formation ground tolerance ${tolerance} is invalid. Choose a distance of zero or more metres.`,
+      { path: "$input.request.tolerance", value: tolerance },
+    );
+
   const sampledMotion: IAutoMovieSampledFormationMotion =
     AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
       compiled.formationMotions,
       formation.id,
     )(sampledTime);
 
-  const representative: number[] = [
-    ...new Set(
-      runtime.chunks.flatMap(
-        (chunk: (typeof runtime.chunks)[number]): number[] => [
-          chunk.start,
-          chunk.start + Math.floor((chunk.count - 1) / 2),
-          chunk.start + chunk.count - 1,
-        ],
+  const slots: number[] = runtime.chunks.flatMap(
+    (chunk: (typeof runtime.chunks)[number]): number[] =>
+      Array.from(
+        { length: chunk.count },
+        (_: unknown, index: number): number => chunk.start + index,
       ),
-    ),
-  ];
+  );
 
   // A member the shot has taken out of this unit is standing nowhere, so
   // reporting it as a unit standing over a void would be a lie about a
@@ -161,23 +185,50 @@ export function measureGeometryFormation(
   const sampleSlot = AutoMovieGeometryPopulationFormation.prepareSampleFormationSlotMotions(
     compiled.formationSlotMotions,
     formation.id,
-    representative,
+    slots,
   );
-  const groundViolations: number[] = representative.filter(
-    (slot: number): boolean => {
-      const placed: IAutoMovieFormationSlotPlacement = placeSlot({
-        position: slotPosition(slot),
-        facingDeg: runtime.facingDeg,
-        member: sampleSlot(slot)(sampledTime),
-      });
-      if (placed.present === false) return false;
-      const sample: IAutoMovieReadGeometryGround.IResult = readGround(placed.position);
-      return (
-        sample.walkable === false ||
-        Math.abs(sample.height - placed.position.y) > 1e-6
-      );
-    },
-  );
+  const heading: number =
+    ((runtime.facingDeg + sampledMotion.facingOffsetDeg) * Math.PI) / 180;
+  const acrossX: number = Math.cos(heading);
+  const acrossZ: number = -Math.sin(heading);
+  let measuredMembers: number = 0;
+  let groundViolations: number = 0;
+  let largestGroundGap: number = -1;
+  let largestGroundGapSlot: number = -1;
+  let leftmost: number = Number.POSITIVE_INFINITY;
+  let rightmost: number = Number.NEGATIVE_INFINITY;
+  for (const slot of slots) {
+    const placed: IAutoMovieFormationSlotPlacement = placeSlot({
+      position: slotPosition(slot),
+      facingDeg: runtime.facingDeg,
+      member: sampleSlot(slot)(sampledTime),
+    });
+    if (placed.present === false) continue;
+    ++measuredMembers;
+    const { x, y, z } = placed.position;
+    const across: number = x * acrossX + z * acrossZ;
+    leftmost = Math.min(leftmost, across);
+    rightmost = Math.max(rightmost, across);
+    const sample: IAutoMovieReadGeometryGround.IResult = readGround(
+      placed.position,
+      y,
+    );
+    if (sample.surface === null) {
+      ++groundViolations;
+      continue;
+    }
+    const gap: number = Math.abs(sample.height - y);
+    if (gap > largestGroundGap) {
+      largestGroundGap = gap;
+      largestGroundGapSlot = slot;
+    }
+    // The rounding of the member's own coordinates is never a violation.
+    const rounding: number =
+      4096 *
+      Number.EPSILON *
+      Math.max(1, Math.abs(x), Math.abs(y), Math.abs(z));
+    if (sample.walkable === false || gap > Math.max(rounding, tolerance)) ++groundViolations;
+  }
 
   const bounds: IAutoMovieFormationBounds = AutoMovieGeometryPopulationFormation.prepareTransformFormationBounds(
     runtime.bounds,
@@ -200,14 +251,13 @@ export function measureGeometryFormation(
     IAutoMovieGeometryMeasurementInput["design"]["world"]
   >["routes"] = props.design.world?.routes ?? [];
 
-  const routeClearance: number =
-    routes.length === 0
-      ? 0
-      : routes.reduce(
-          (clearance: number, route: (typeof routes)[number]): number =>
-            Math.min(clearance, route.allowedFormationWidth - width),
-          Number.POSITIVE_INFINITY,
-        );
+  const memberWidth: number =
+    measuredMembers === 0 ? 0 : rightmost - leftmost;
+  const routeClearance: number = routes.reduce(
+    (clearance: number, route: (typeof routes)[number]): number =>
+      Math.min(clearance, route.width - memberWidth),
+    Number.POSITIVE_INFINITY,
+  );
 
   const camera:
     | IAutoMovieCompiledShotSource["scene"]["cameras"][number]
@@ -269,21 +319,18 @@ export function measureGeometryFormation(
             runtime.facingDeg,
           )(sampledMotion);
         const radius: number =
-          Math.max(
-            0.01,
-            Math.hypot(
-              Math.max(
-                Math.abs(transformedBounds.min.x - center.x),
-                Math.abs(transformedBounds.max.x - center.x),
-              ),
-              Math.max(
-                Math.abs(transformedBounds.min.y - center.y),
-                Math.abs(transformedBounds.max.y - center.y),
-              ),
-              Math.max(
-                Math.abs(transformedBounds.min.z - center.z),
-                Math.abs(transformedBounds.max.z - center.z),
-              ),
+          Math.hypot(
+            Math.max(
+              Math.abs(transformedBounds.min.x - center.x),
+              Math.abs(transformedBounds.max.x - center.x),
+            ),
+            Math.max(
+              Math.abs(transformedBounds.min.y - center.y),
+              Math.abs(transformedBounds.max.y - center.y),
+            ),
+            Math.max(
+              Math.abs(transformedBounds.min.z - center.z),
+              Math.abs(transformedBounds.max.z - center.z),
             ),
           ) + runtime.projectionRadius;
         const distance: number = Math.hypot(
@@ -301,7 +348,7 @@ export function measureGeometryFormation(
         const projectedPixels: number =
           (runtime.projectionRadius * production.frameFormat.height) /
           (halfY *
-            Math.max(0.001, projection.depth) *
+            Math.max(camera.near, projection.depth) *
             (crop.bottom - crop.top));
         return {
           distance,
@@ -311,11 +358,9 @@ export function measureGeometryFormation(
       },
     );
 
-  const tierCounts: IMeasureGeometryFormationTierCounts = {
-    hero: 0,
-    near: 0,
-    far: 0,
-  };
+  const visible: Map<string, number> = new Map(
+    runtime.lod.map(({ tier }): [string, number] => [tier, 0]),
+  );
   let nearestDistance: number = Number.POSITIVE_INFINITY;
   let farthestDistance: number = Number.NEGATIVE_INFINITY;
   let minimumProjectedPixels: number = Number.POSITIVE_INFINITY;
@@ -343,11 +388,10 @@ export function measureGeometryFormation(
       const lod: IAutoMovieFormationLodSelection["lod"] =
         AutoMovieGeometryPopulationFormation.selectFormationLod({
           lod: runtime.lod,
-          distance: measurement.distance,
           projectedPixels: measurement.projectedPixels,
           previous: null,
         }).lod;
-      tierCounts[lod.tier] += chunk.anonymousCount;
+      visible.set(lod.tier, visible.get(lod.tier)! + chunk.anonymousCount);
     },
   );
 
@@ -412,16 +456,21 @@ export function measureGeometryFormation(
         motionFacingOffsetDeg: sampledMotion.facingOffsetDeg,
         lateralSpacingScale: sampledMotion.spacingScale.lateral,
         depthSpacingScale: sampledMotion.spacingScale.depth,
-        routeClearance,
-        representativeSlots: representative.length,
-        groundViolations: groundViolations.length,
+        routeCount: routes.length,
+        ...(routes.length === 0 ? {} : { routeClearance }),
+        representativeSlots: measuredMembers,
+        groundViolations,
+        ...(largestGroundGapSlot === -1
+          ? {}
+          : { largestGroundGap, largestGroundGapSlot }),
         nearestDistance,
         farthestDistance,
         minimumProjectedPixels,
         maximumProjectedPixels,
         heroVisible,
-        nearVisible: tierCounts.near,
-        farVisible: tierCounts.far,
+        ...Object.fromEntries(
+          [...visible].map(([tier, count]): [string, number] => [`visible:${tier}`, count]),
+        ),
         culled,
         compiledDigest: runtime.digest,
         state: "compiled",
@@ -434,10 +483,4 @@ interface IMeasureGeometryFormationChunkMeasurement {
   distance: number;
   projectedPixels: number;
   visible: boolean;
-}
-
-interface IMeasureGeometryFormationTierCounts {
-  hero: number;
-  near: number;
-  far: number;
 }

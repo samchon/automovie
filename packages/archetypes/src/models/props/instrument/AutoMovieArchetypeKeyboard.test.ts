@@ -10,41 +10,38 @@ import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKe
 import { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 
-/** The family that builds the desktop keyboard on its own. */
-const OWN: Readonly<
-  Record<"keyboard", (seed: number) => IAutoMovieModelDeclaration>
+/** Each kind of a saved recipe. */
+const SAVED: Readonly<
+  Record<AutoMovieArchetypeKeyboard.Kind, (seed: number) => IAutoMovieModelDeclaration>
 > = {
-  keyboard: (seed) => AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 17, column: 23 }, ...KEYBOARD_INPUTS.keyboard }, seed),
+  keyboard: (seed) => AutoMovieArchetypeKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 17, column: 23 }, ...KEYBOARD_INPUTS.keyboard, kind: "keyboard" }, seed),
+  laptop: (seed) => AutoMovieArchetypeKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 18, column: 21 }, ...KEYBOARD_INPUTS.laptop, kind: "laptop" }, seed),
 };
 
-test("builds the desktop keyboard as its own family builds it from the same seed", (): void => {
+/** The producer the table names for each kind. */
+const OWN: typeof SAVED = {
+  keyboard: (seed) => AutoMovieArchetypeKeyboard.PRODUCERS.keyboard({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 23, column: 23 }, ...KEYBOARD_INPUTS.keyboard }, seed),
+  laptop: (seed) => AutoMovieArchetypeKeyboard.PRODUCERS.laptop({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 24, column: 21 }, ...KEYBOARD_INPUTS.laptop }, seed),
+};
+
+test("builds each kind as its named producer builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
-      ["keyboard"] as const,
-      (kind, seed) => AutoMovieArchetypeKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 24, column: 23 }, ...KEYBOARD_INPUTS.keyboard, kind }, seed),
+      AutoMovieArchetypeKeyboard.KINDS,
+      (kind, seed) => SAVED[kind](seed),
       OWN,
     ),
     [],
   );
 });
 
-test("builds the laptop's own open body and contacts, standing without the hinge that closes it", (): void => {
-  for (const seed of [1, 7]) {
-    const chosen = prepareStationery(AutoMovieArchetypeKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 33, column: 38 }, ...KEYBOARD_INPUTS.laptop, kind: "laptop" }, seed)).model;
-    const own = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeKeyboard.test.ts", line: 34, column: 35 }, ...KEYBOARD_INPUTS.laptop }, seed)).model;
-    assert.ok(!chosen.affordances.some(({ id }) => id === "hinge"));
-    assert.deepEqual(chosen.parts, own.parts);
-    assert.deepEqual(chosen.masses, own.masses);
-    assert.deepEqual(chosen.properties, own.properties);
-    assert.equal(stationerySite(own, "hinge").travel, KEYBOARD_INPUTS.laptop.opening);
-    assert.ok(own.affordances.some(({ rides }) => rides === "hinge"));
-    assert.deepEqual(
-      chosen.affordances,
-      own.affordances
-        .filter(({ id }) => id !== "hinge")
-        .map(({ rides: _, ...still }) => still),
-    );
-  }
+test("closes a saved laptop by the hinge of its own family", (): void => {
+  const chosen = prepareStationery(SAVED.laptop(1)).model;
+  const own = prepareStationery(OWN.laptop(1)).model;
+  assert.equal(stationerySite(chosen, "hinge").travel, KEYBOARD_INPUTS.laptop.opening);
+  assert.ok(chosen.affordances.some(({ rides }) => rides === "hinge"));
+  assert.deepEqual(chosen.affordances, own.affordances);
+  assert.deepEqual(chosen.masses, own.masses);
 });
 
 test("refuses a conflicting case width on each hardware row", () => {

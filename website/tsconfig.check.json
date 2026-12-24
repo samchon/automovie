@@ -6,7 +6,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
-    "outDir": "./node_modules/.cache/tsc-check",
+    "outDir": "lib",
     "plugins": [],
     "incremental": false,
     "noUnusedLocals": true,

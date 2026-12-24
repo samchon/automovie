@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
-/** Release a held prop with the requested launch conditions. */
+/**
+ * Release a held prop with the requested launch conditions.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartCustodyLaunch<
   Instant extends string = string,
 > {

@@ -2,16 +2,14 @@ import { AutoMovieGeometrySolidIntersectionTrace } from "./AutoMovieGeometrySoli
 import { AutoMovieGeometrySolidMerge } from "./AutoMovieGeometrySolidMerge";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftContract,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieLoftContract } from "@automovie/interface";
 
 import { HumanSolidShapes } from "../../internal/test/engine/HumanSolidShapes";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "./IAutoMovieSolidRail";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 describe("AutoMovieGeometrySolidMerge.create", (): void => {
   /**
@@ -48,22 +46,10 @@ describe("AutoMovieGeometrySolidMerge.create", (): void => {
       [0, 1, 0],
       [0, 0, 1],
     );
-    const savedSurface = { ...host, faces: undefined };
-    const savedAtlas: IAutoMovieSolidAtlas =
-      AutoMovieGeometrySolidIntersectionTrace.atlas(savedSurface);
-    assert.ok(savedAtlas.faces[0] === savedSurface, "a surface's stray faces key does not select the atlas mode");
-    assert.ok(AutoMovieGeometrySolidIntersectionTrace.atlas(savedAtlas) === savedAtlas &&
-        AutoMovieGeometrySolidIntersectionTrace.atlas({
-          type: "atlas",
-          atlas: savedAtlas,
-        }) === savedAtlas, "legacy and tagged atlases retain the same object");
-    const mixedHost: IAutoMovieSolidSurface & IAutoMovieSolidAtlas = {
-      ...host,
-      ...savedAtlas,
-    };
-    // `IAutoMovieSolidHost.IInput`: an untagged host with a `jet` reader is a
-    // surface, so its atlas is that one face.
-    assert.ok(AutoMovieGeometrySolidIntersectionTrace.atlas(mixedHost).faces[0] === mixedHost, "an untagged host with a jet reader reads as a surface");
+    const atlas: IAutoMovieSolidAtlas =
+      AutoMovieGeometrySolidIntersectionTrace.atlas({ type: "surface", surface: host });
+    assert.ok(atlas.faces.length === 1 && atlas.faces[0] === host, "a surface reads as an atlas of that one face");
+    assert.ok(AutoMovieGeometrySolidIntersectionTrace.atlas({ type: "atlas", atlas }) === atlas, "an atlas reads as itself");
     function merge(
       width: IAutoMovieSolidJoin.IInput["width"],
     ): IAutoMovieSolidJoin.IResult {

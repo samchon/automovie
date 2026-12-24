@@ -1,4 +1,10 @@
-/** A straight leg, level, climbing or descending. */
+/**
+ * A straight leg, level, climbing or descending.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionFlightLegClimb {
   /** Selects a straight leg. */
   readonly type: "climb";

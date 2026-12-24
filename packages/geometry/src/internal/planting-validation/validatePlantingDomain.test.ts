@@ -70,13 +70,13 @@ test("admits a recipe exactly at its own caps", () => {
 });
 
 test("refuses a fractional seed and an out-of-range level count", () => {
-  // Thirteen levels also stretch the 0.25 onset over 0.25 * 12 = 3.
-  assert.deepEqual(refusals(recipe({ seed: 1.5, ...structure({ levels: 13 }) })), [
+  // Thirteen and a half levels also stretch the 0.25 onset over 0.25 * 12.5.
+  assert.deepEqual(refusals(recipe({ seed: 1.5, ...structure({ levels: 13.5 }), budget: { maxBranches: 20, maxLeaves: 6 } })), [
     ["$input.seed", "planting seed must be a safe integer"],
-    ["$input.structure.levels", "branching levels must be an integer within [1, 12]"],
+    ["$input.structure.levels", "branching levels must be an integer within [1, Infinity]"],
     [
       "$input.growth.onset",
-      "onset * (levels - 1) must stay below 1, or the deepest level could never emerge, but it is 3",
+      "onset * (levels - 1) must stay below 1, or the deepest level could never emerge, but it is 3.125",
     ],
   ]);
 });
@@ -130,31 +130,28 @@ test("refuses a law without children", () => {
   });
 });
 
-test("refuses seventeen children with an overshoot of one", () => {
+test("bounds sixty leaflets and thirteen levels by the recipe's own caps only", () => {
   const children: IAutoMoviePlantingChild[] = Array.from(
-    { length: 17 },
+    { length: 60 },
     (_, index: number): IAutoMoviePlantingChild => ({ ...child, id: `c${index}` }),
   );
-  const validation: IAutoMovieConstraintValidation = validatePlantingDomain({
-    domain: recipe({ ...structure({ levels: 1, children }), foliage: null }),
-  });
-  assert.deepEqual(validation, {
-    success: false,
-    value: null,
-    errors: [
-      {
-        domain: "constraint",
-        kind: "range",
-        path: "$input.structure.children",
-        expected: "a branch may bear at most 16 children, but declared 17",
-        reason: "a branch may bear at most 16 children, but declared 17",
-        fix: "Use a value for $input.structure.children that meets the requirement (a branch may bear at most 16 children, but declared 17)",
-        value: 17,
-        overshoot: 1,
-        severity: "error",
-      },
-    ],
-  });
+  const fern = (maxBranches: number): IAutoMoviePlantingDomain =>
+    recipe({ ...structure({ children }), foliage: null, budget: { maxBranches, maxLeaves: 0 } });
+  assert.deepEqual(refusals(fern(61)), []);
+  assert.deepEqual(refusals(fern(60)), [
+    ["$input.budget.maxBranches", "the declared branching law grows 61 segments unpruned, which its own cap of 60 refuses"],
+  ]);
+  // 60^4 + 60^3 + 60^2 + 60 + 1 branches of 512 bytes pass 4 GiB.
+  assert.deepEqual(
+    refusals(recipe({ ...structure({ children, levels: 5 }), growth: { stage: 1, onset: 0 }, foliage: null, budget: { maxBranches: 20_000_000, maxLeaves: 0 } })),
+    [["$input.structure", "13179661 segments and 0 blades take 6747986432 bytes, but a program holds 4294967296"]],
+  );
+  const deep = (maxBranches: number): IAutoMoviePlantingDomain =>
+    recipe({ ...structure({ levels: 13 }), growth: { stage: 1, onset: 0 }, foliage: null, budget: { maxBranches, maxLeaves: 0 } });
+  assert.deepEqual(refusals(deep(13)), []);
+  assert.deepEqual(refusals(deep(12)), [
+    ["$input.budget.maxBranches", "13 levels grow at least as many segments, which the recipe's own cap of 12 refuses"],
+  ]);
 });
 
 test("refuses a duplicated child, a zero child direction and an offset above one", () => {
@@ -240,7 +237,7 @@ test("refuses each foliage field outside its interval", () => {
       recipe({
         foliage: {
           density: 0,
-          minLevel: 13,
+          minLevel: -1,
           size: { x: 0.1, y: 0, z: 0.01 },
           scaleJitter: 1.5,
           rollJitter: -1,
@@ -249,12 +246,28 @@ test("refuses each foliage field outside its interval", () => {
     ),
     [
       ["$input.foliage.density", "foliage density must be within (0, Infinity]"],
-      ["$input.foliage.minLevel", "foliage minimum level must be an integer within [0, 12]"],
+      ["$input.foliage.minLevel", "foliage minimum level must be an integer within [0, Infinity]"],
       ["$input.foliage.size.y", "leaf size y must be within (0, Infinity]"],
       ["$input.foliage.scaleJitter", "leaf scale jitter must be within [0, 1]"],
       ["$input.foliage.rollJitter", "leaf roll jitter must be within [0, 1]"],
     ],
   );
+});
+
+test("admits a complete leaf mesh and refuses one that cannot be drawn", () => {
+  const leaf = {
+    positions: [0, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
+    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    uvs: [0.5, 0, 1, 1, 0, 1],
+    indices: [0, 1, 2],
+    skin: null,
+  };
+  const borne = (over: object): Partial<IAutoMoviePlantingDomain> => ({ foliage: { ...recipe().foliage!, leaf: { ...leaf, ...over } } });
+  assert.deepEqual(refusals(recipe(borne({}))), []);
+  assert.deepEqual(refusals(recipe(borne({ normals: null }))), [
+    ["$input.foliage.leaf", "a plant's leaf needs indices, normals and texture coordinates"],
+  ]);
+  assert.deepEqual(refusals(recipe(borne({ uvs: [0, 0] }))).map(([path]) => path), ["$input.foliage.leaf.uvs"]);
 });
 
 test("admits a fork ratio and an attachment inside their intervals and refuses each outside", () => {
@@ -271,8 +284,9 @@ test("admits a fork ratio and an attachment inside their intervals and refuses e
 });
 
 test("refuses caps the unpruned worst case exceeds, with the excess as overshoot", () => {
+  // Branches 1 + 2; leaves floor(4 * 1) + 2 * floor(4 * 0.5).
   const validation: IAutoMovieConstraintValidation = validatePlantingDomain({
-    domain: recipe({ budget: { maxBranches: 1, maxLeaves: 5 } }),
+    domain: recipe({ ...structure({ children: [child, { ...child, id: "b" }] }), budget: { maxBranches: 2, maxLeaves: 7 } }),
   });
   assert.deepEqual(validation, {
     success: false,
@@ -283,10 +297,10 @@ test("refuses caps the unpruned worst case exceeds, with the excess as overshoot
         kind: "range",
         path: "$input.budget.maxBranches",
         expected:
-          "the declared branching law grows 2 segments unpruned, which its own cap of 1 refuses",
-        reason: "the declared branching law grows 2 segments unpruned, which its own cap of 1 refuses",
-        fix: "Use a value for $input.budget.maxBranches that meets the requirement (the declared branching law grows 2 segments unpruned, which its own cap of 1 refuses)",
-        value: 1,
+          "the declared branching law grows 3 segments unpruned, which its own cap of 2 refuses",
+        reason: "the declared branching law grows 3 segments unpruned, which its own cap of 2 refuses",
+        fix: "Use a value for $input.budget.maxBranches that meets the requirement (the declared branching law grows 3 segments unpruned, which its own cap of 2 refuses)",
+        value: 2,
         overshoot: 1,
         severity: "error",
       },
@@ -295,10 +309,10 @@ test("refuses caps the unpruned worst case exceeds, with the excess as overshoot
         kind: "range",
         path: "$input.budget.maxLeaves",
         expected:
-          "the declared foliage rule bears 6 blades on an unpruned structure, which its own cap of 5 refuses",
-        reason: "the declared foliage rule bears 6 blades on an unpruned structure, which its own cap of 5 refuses",
-        fix: "Use a value for $input.budget.maxLeaves that meets the requirement (the declared foliage rule bears 6 blades on an unpruned structure, which its own cap of 5 refuses)",
-        value: 5,
+          "the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 refuses",
+        reason: "the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 refuses",
+        fix: "Use a value for $input.budget.maxLeaves that meets the requirement (the declared foliage rule bears 8 blades on an unpruned structure, which its own cap of 7 refuses)",
+        value: 7,
         overshoot: 1,
         severity: "error",
       },
@@ -308,7 +322,7 @@ test("refuses caps the unpruned worst case exceeds, with the excess as overshoot
 
 test("counts no worst case for an out-of-range depth or without foliage", () => {
   assert.deepEqual(refusals(recipe({ ...structure({ levels: 0 }), budget: { maxBranches: 1, maxLeaves: 0 } })), [
-    ["$input.structure.levels", "branching levels must be an integer within [1, 12]"],
+    ["$input.structure.levels", "branching levels must be an integer within [1, Infinity]"],
   ]);
   assert.deepEqual(
     validatePlantingDomain({ domain: recipe({ foliage: null, budget: { maxBranches: 2, maxLeaves: 0 } }) }),
@@ -333,10 +347,10 @@ test("refuses an absurd depth without walking it, and a fractional cap without a
 
 test("refuses caps outside their own integer ranges", () => {
   assert.deepEqual(
-    refusals(recipe({ foliage: null, budget: { maxBranches: 0.5, maxLeaves: 1_000_001 } })),
+    refusals(recipe({ foliage: null, budget: { maxBranches: 0.5, maxLeaves: -1 } })),
     [
-      ["$input.budget.maxBranches", "branch cap must be an integer within [1, 100000]"],
-      ["$input.budget.maxLeaves", "leaf cap must be an integer within [0, 1000000]"],
+      ["$input.budget.maxBranches", "branch cap must be an integer within [1, Infinity]"],
+      ["$input.budget.maxLeaves", "leaf cap must be an integer within [0, Infinity]"],
     ],
   );
 });

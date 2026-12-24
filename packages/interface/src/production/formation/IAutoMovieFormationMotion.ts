@@ -1,13 +1,7 @@
-import type { AutoMovieFormationCapability } from "./AutoMovieFormationCapability";
 import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
 import type { IAutoMovieFormationMotionState } from "./IAutoMovieFormationMotionState";
 
-/**
- * One source-authored compact formation cue.
- *
- * Capability labels do not grant this motion; source code authors each cue
- * explicitly.
- */
+/** One source-authored compact formation cue. */
 export interface IAutoMovieFormationMotion {
   /** Stable cue id, unique inside one shot. */
   id: string;
@@ -15,14 +9,17 @@ export interface IAutoMovieFormationMotion {
   /** Participating compiled formation id. */
   formation: string;
 
-  /** Review-facing action expressed by this exact cue. */
-  action: AutoMovieFormationCapability;
+  /**
+   * What the cue expresses, in the author's words, such as an advance. No
+   * program reads it; {@link gait} names what the members perform.
+   */
+  action: string;
 
   /**
    * Profile-owned gait name the unit's members perform during this cue.
    *
-   * Omitted, the cue's `action` label is tried as a gait name, and the figure's
-   * first declared gait performs when nothing carries that name.
+   * Omitted, each figure's first declared gait performs. A name that a figure
+   * with gaits does not declare is refused.
    */
   gait?: string;
 

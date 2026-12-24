@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelAnchor, IAutoMovieModelEllipticArc, IAutoMovieModelShapePath, IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { arcSegments } from "../model-form/arcSegments";
 import { ellipseAxes } from "../model-form/ellipseAxes";
 import { facing } from "../rigid-transforms/transform/facing";
 
@@ -14,14 +15,15 @@ export function arcStation(
   const sign = Math.sign(to - from);
   const delta = ((sign * (angle - from)) % 360 + 360) % 360;
   if (delta > Math.abs(to - from)) throw new RangeError("The angle lies outside the selected arc");
-  const { x, y } = ellipseAxes(source);
+  const radii = ellipseAxes(source);
+  const { x, y } = radii;
   const radians = (angle % 360) * Math.PI / 180;
   const c = Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians);
   const s = angle % 180 === 0 ? 0 : Math.sin(radians);
   // A vertex-defined ellipse is the generating curve. For a face-defined
   // polygon each edge projects to one unit on its sector bisector before
   // stretching. Intersect the station ray with that tangent.
-  const step: number = Math.abs(to - from) / source.segments;
+  const step: number = Math.abs(to - from) / arcSegments(source, radii);
   const half: number = step / 2;
   const radius: number = source.touch === "face" ? 1 / Math.cos((delta % step - half) * Math.PI / 180) : 1;
   return facing({ x: center.x + x * c * radius, y: center.y + y * s * radius, z: 0 },

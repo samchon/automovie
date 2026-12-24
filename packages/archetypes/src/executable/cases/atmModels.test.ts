@@ -34,7 +34,7 @@ function build(seed: number) {
 }
 
 describe("an ATM", (): void => {
-  test("lays its upright screen on the cabinet's outer face", (): void => {
+  test("sets its upright screen back in the cabinet's front", (): void => {
     for (const seed of [1, 2, 3]) {
       const { model: atm, reader } = build(seed);
       const screen = atm.affordances.find(({ id }) => id === "screen")!;
@@ -44,19 +44,19 @@ describe("an ATM", (): void => {
           1e-9,
         `screen faces +Z at seed ${seed}`,
       );
-      const front: number = archetypeExtent(reader, "z").high;
-      assert.ok(screen.frame.translation.z <= front + 1e-9);
+      const front: number = archetypeExtent(reader, "z", ["cabinet-front"]).high;
+      // NCR's 244 mm behind the front of a shelf that stands 174 mm out.
+      assert.ok(Math.abs(front - screen.frame.translation.z - 0.07) <= 1e-9);
     }
   });
 
-  // NCR's 381 mm screen diagonal, on the cabinet's front at z = 0.4 m.
-  test("splits the screen's 15 in diagonal on the front face", (): void => {
+  // NCR's 381 mm screen diagonal.
+  test("splits the screen's 15 in diagonal", (): void => {
     const screen = build(1).model.affordances.find(
       ({ id }) => id === "screen",
     )!;
     const width: number = screen.width! * 1000;
     const depth: number = screen.depth! * 1000;
     assert.ok(Math.abs(width * width + depth * depth - 381 * 381) <= 0.5);
-    assert.ok(Math.abs(screen.frame.translation.z - 0.4) <= 1e-9);
   });
 });

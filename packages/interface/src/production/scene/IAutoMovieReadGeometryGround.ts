@@ -1,4 +1,10 @@
-/** World-ground query result used by direct geometry and formation measurements. */
+/**
+ * World-ground query result used by direct geometry and formation measurements.
+ *
+ * @todo Waits for the engine to answer the support under any point from one
+ *   query of compiled surfaces. Then the answer of that query, with its height,
+ *   normal, surface and walkability, replaces this type.
+ */
 export namespace IAutoMovieReadGeometryGround {
   /**
    * Fresh scalar result for the first authored world surface containing the

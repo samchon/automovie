@@ -36,6 +36,11 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     } else if (length === undefined ? typeof spacing !== "number" : spacing !== undefined)
       throw new RangeError("Choose two of count, spacing and line length");
   } else if (spacing !== undefined) throw new RangeError("Unexpected course spacing");
+  else if (course.type === "places") {
+    if (spec.at) throw new RangeError("A repeat over places states no frame of its own");
+    count ??= course.places.length;
+    if (count > course.places.length) throw new RangeError(`${count} copies need as many places, not ${course.places.length}`);
+  }
   if (count === undefined || !Number.isSafeInteger(count) || count < 1 || count > 10000)
     throw new RangeError("Expected one to ten thousand copies");
   const size = count;
@@ -63,6 +68,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     const known = cache.get(index);
     if (known) return known;
     if (active) throw new RangeError("Cyclic repeat placement");
+    if (index === size && course.type === "places") throw new RangeError("No place beyond the last copy");
     if (index === size && (course.type === "span" || (course.type === "line" && course.length !== undefined)) &&
       course.space !== "start") throw new RangeError("No step beyond the last copy");
     active = true;
@@ -72,6 +78,10 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
       const local = identity();
       let result: IAutoMovieTransform;
       switch (course.type) {
+        case "places":
+          result = resolve(course.places[index]!);
+          cache.set(index, result);
+          return result;
         case "span":
           end ??= resolve(course.to);
           result = of(add(base.translation, scale(subtract(end.translation, base.translation),

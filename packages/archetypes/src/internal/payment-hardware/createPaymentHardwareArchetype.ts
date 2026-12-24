@@ -2,9 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { PAYMENT_BUILD } from "./PAYMENT_BUILD";
+import { PAYMENT_UNITS } from "./PAYMENT_UNITS";
 import { declareCardTerminal } from "./declareCardTerminal";
 import { declarePaymentCard } from "./declarePaymentCard";
-import { PAYMENT_UNITS } from "./PAYMENT_UNITS";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
@@ -16,26 +17,47 @@ export function createPaymentHardwareArchetype(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
-  const draw = authoredKindDraw<Dimension, AutoMovieArchetypePaymentHardware.Kind>(
+  const draw = authoredKindDraw<
+    Dimension,
+    AutoMovieArchetypePaymentHardware.Kind
+  >(
     "paymentHardware",
     PAYMENT_UNITS,
     {
       paymentCard: ["width", "height", "thickness", "mass"],
-      cardTerminal: ["width", "depth", "height", "keySize", "keyPitch", "travel", "slotWidth", "mass"],
+      cardTerminal: [
+        "width",
+        "depth",
+        "height",
+        "keySize",
+        "keyPitch",
+        "travel",
+        "slotWidth",
+        "mass",
+      ],
     },
     params.kind,
     params,
     seed,
-    params.kind === "cardTerminal"
-      ? [
-          { terms: { keyPitch: 1, keySize: -1 }, minimum: 0, reason: "Neighbouring keys do not overlap." },
-          { terms: { width: 1, keyPitch: -2, keySize: -1 }, minimum: 0, reason: "Three columns of keys fit the body." },
-          { terms: { depth: 0.63, keyPitch: -4, keySize: -0.5 }, minimum: 0, reason: "Four rows of keys fit in front of the screen." },
-          { terms: { width: 1, slotWidth: -1 }, minimum: 0, reason: "The card slots fit the body." },
-        ]
-      : [],
+    [
+      {
+        terms: { width: 1, slotWidth: -1.1 },
+        minimum: 0,
+        reason: "The chip slot has a wall on each side.",
+      },
+      {
+        terms: { slotWidth: 1 },
+        // The height ISO/IEC 7810 gives an ID-1 card.
+        minimum: 0.05398,
+        reason: "A card's short side enters the chip slot.",
+      },
+    ],
   );
+  const build: AutoMovieArchetypePaymentHardware.IBuild = {
+    ...PAYMENT_BUILD,
+    ...params.build,
+  };
   return params.kind === "paymentCard"
-    ? declarePaymentCard(params, draw)
-    : declareCardTerminal(params, draw);
+    ? declarePaymentCard(params, draw, build)
+    : declareCardTerminal(params, draw, build);
 }

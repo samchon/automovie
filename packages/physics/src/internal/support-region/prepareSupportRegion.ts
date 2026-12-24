@@ -35,8 +35,13 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
  * the region at `-omega v`. The forces that contacts give through one point form
  * a convex cone, which holds every force between those two.
  *
+ * A body whose spin changes asks for a moment too. Its part square to the force only
+ * moves the line of the force, so the caller asks about the moved line. What is left is
+ * a twist about that line.
+ *
  * @returns A reader of the acceleration of the mass centre, m/s², whose vertical
- *   part is above free fall. Zero is a body at rest.
+ *   part is above free fall, and of the twist that the contacts give about the line of
+ *   their force, newton metres. Zero is a body at rest.
  */
 export function prepareSupportRegion({ contacts, mass, tolerance }: ISupportRegionProps) {
   const middle: Vector = V.scale(
@@ -59,10 +64,14 @@ export function prepareSupportRegion({ contacts, mass, tolerance }: ISupportRegi
     };
   }
 
-  return (acceleration: Vector): ISupportRegion | IUnbalancedSupport => {
+  return (acceleration: Vector, twist: number = 0): ISupportRegion | IUnbalancedSupport => {
     const vertical: number = V.length(Gravity.down()) + acceleration.y;
     const weight: number = mass * vertical;
     const push: Vector = { x: acceleration.x / vertical, y: 1, z: acceleration.z / vertical };
+    // A turn about the line of the force adds to the moments, and moves the place that they
+    // tell by the parts of it along x and z.
+    const slant: number = V.length(push);
+    const lift: number = twist / (weight * slant);
     // A pull moves the friction cone, so the cone itself carries the pull as well.
     const pulled: Vector = bearings.reduce(
       (sum, { normal, pull }) => V.addScaled(sum, normal, pull / weight), ZERO);
@@ -70,7 +79,7 @@ export function prepareSupportRegion({ contacts, mass, tolerance }: ISupportRegi
       (sum, { pull }, i) => V.addScaled(sum, turns[i]!, pull / weight), ZERO);
     const search: ReturnType<typeof prepareLoadSearch> = prepareLoadSearch(
       bearings, push,
-      Float64Array.of(push.x + pulled.x, 1 + pulled.y, push.z + pulled.z, V.dot(turned, push) / extent),
+      Float64Array.of(push.x + pulled.x, 1 + pulled.y, push.z + pulled.z, (V.dot(turned, push) + lift * slant * slant) / extent),
       extent,
     );
 
@@ -90,7 +99,7 @@ export function prepareSupportRegion({ contacts, mass, tolerance }: ISupportRegi
         const length: number = Math.hypot(outcome.x, outcome.z);
         return { ...outcome, x: outcome.x / length, z: outcome.z / length, loads: search.loads() };
       }
-      return { ...outcome, x: outcome.x - turned.z, z: outcome.z + turned.x, loads: search.loads() };
+      return { ...outcome, x: outcome.x - turned.z - lift * push.z, z: outcome.z + turned.x + lift * push.x, loads: search.loads() };
     }, extent, tolerance / 2);
 
     return {

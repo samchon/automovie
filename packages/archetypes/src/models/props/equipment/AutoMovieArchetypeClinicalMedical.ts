@@ -6,13 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
+import { CLINICAL_BUILDS } from "../../../internal/clinical-medical/CLINICAL_BUILDS";
 import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNITS";
 
 /** Declares the equipment of a clinical examination and first aid. */
 export namespace AutoMovieArchetypeClinicalMedical {
   /**
-   * Declare a stethoscope, syringe, thermometer, bandage roll or stretcher
-   * lying on height zero.
+   * Declare a stethoscope, syringe, needle cap, thermometer, bandage roll or
+   * stretcher lying on height zero.
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
@@ -26,38 +27,48 @@ export namespace AutoMovieArchetypeClinicalMedical {
     return createClinicalMedicalArchetype(params, seed);
   }
 
-  /** The kind of equipment. */
+  /** The kind of equipment. A syringe comes without its needle cap. */
   export type Kind =
     | "stethoscope"
     | "syringe"
+    | "needleCap"
     | "medicalThermometer"
     | "bandageRoll"
     | "stretcher";
 
   /**
-   * - Stethoscope: `chestpiece`, `leftEarpiece`, `rightEarpiece`, `neckDrape`.
-   * - Syringe: `barrelGrip`, `flange`, `needleTip`, `capGrip`, and the
-   *   `plunger` and `cap` sliders.
-   * - Thermometer: `grip`, `probeTip`, `display` and the `button`.
+   * - Stethoscope: `chestpiece`, the face of the diaphragm; `chestGrip`, the
+   *   neck above it that the fingers hold; `leftEarpiece`, `rightEarpiece`,
+   *   `neckDrape`.
+   * - Syringe: `barrelGrip`, `flange`, `needleTip`, `capSeat` on the hub, and the
+   *   `plunger` slider with `plungerPad`, the thumb rest's outer face that moves
+   *   with it.
+   * - Needle cap: `grip` and `seat`, the rim of its open end. The cap is on when
+   *   its `seat` coincides with the syringe's `capSeat`.
+   * - Thermometer: `grip`, `probeTip`, `display`, the `button` and its top
+   *   `buttonPad`, which moves with it.
    * - Bandage roll: `rollCore`, `tailEnd`.
    * - Stretcher: `leftHeadHandle`, `rightHeadHandle`, `leftFootHandle`,
    *   `rightFootHandle`, `bedSurface`.
    */
   export type Affordance =
     | "chestpiece"
+    | "chestGrip"
     | "leftEarpiece"
     | "rightEarpiece"
     | "neckDrape"
     | "barrelGrip"
     | "flange"
     | "needleTip"
-    | "capGrip"
+    | "capSeat"
+    | "seat"
     | "plunger"
-    | "cap"
+    | "plungerPad"
     | "grip"
     | "probeTip"
     | "display"
     | "button"
+    | "buttonPad"
     | "rollCore"
     | "tailEnd"
     | "leftHeadHandle"
@@ -66,7 +77,10 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "rightFootHandle"
     | "bedSurface";
 
-  /** Sizes and travels in metres and the mass in kilograms. */
+  /**
+   * Sizes and travels in metres and the mass in kilograms. A needle cap takes the
+   * `barrelDiameter` and `needleLength` of the syringe it fits.
+   */
   export type Dimension =
     | "chestDiameter"
     | "chestThickness"
@@ -98,12 +112,270 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "footHeight"
     | "mass";
 
-  /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Parameters of any kind. */
+  export type IParams =
+    | IStethoscopeParams
+    | ISyringeParams
+    | INeedleCapParams
+    | IThermometerParams
+    | IBandageParams
+    | IStretcherParams;
+
+  /** Source location, optional scene ID and the dimensions of a kind. */
+  export interface IShared extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    kind: Kind;
   }
+
+  /** Parameters of a stethoscope. */
+  export interface IStethoscopeParams extends IShared {
+    kind: "stethoscope";
+
+    /** What it is made to, over {@link BUILDS}. */
+    build?: Partial<IStethoscopeBuild>;
+  }
+
+  /** Parameters of a syringe. */
+  export interface ISyringeParams extends IShared {
+    kind: "syringe";
+
+    /** What it is made to, over {@link BUILDS}. */
+    build?: Partial<ISyringeBuild>;
+  }
+
+  /** Parameters of a needle cap. */
+  export interface INeedleCapParams extends IShared {
+    kind: "needleCap";
+
+    /** What it is made to, over {@link BUILDS}. */
+    build?: Partial<INeedleCapBuild>;
+  }
+
+  /** Parameters of a thermometer. */
+  export interface IThermometerParams extends IShared {
+    kind: "medicalThermometer";
+
+    /** What it is made to, over {@link BUILDS}. */
+    build?: Partial<IThermometerBuild>;
+  }
+
+  /** Parameters of a bandage roll. */
+  export interface IBandageParams extends IShared {
+    kind: "bandageRoll";
+
+    /** What it is made to, over {@link BUILDS}. */
+    build?: Partial<IBandageBuild>;
+  }
+
+  /** Parameters of a stretcher. */
+  export interface IStretcherParams extends IShared {
+    kind: "stretcher";
+
+    /** What it is made to, over {@link BUILDS}. */
+    build?: Partial<IStretcherBuild>;
+  }
+
+  /** How a stethoscope is made. */
+  export interface IStethoscopeBuild {
+    /** Widths of the chestpiece, of its diameter. */
+    chest: IChestpiece;
+
+    /** The yoke between tube and arms, in tube diameters. */
+    yoke: IYoke;
+
+    /** Where the arms turn back to the ears. */
+    bow: IBow;
+
+    /** Colour of the tubing, as `#rrggbb`. */
+    tubeColor: string;
+
+    /** Colour of the chestpiece and the arms, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the diaphragm, as `#rrggbb`. */
+    diaphragmColor: string;
+
+    /** Colour of the ear tips, as `#rrggbb`. */
+    tipColor: string;
+  }
+
+  /** Widths of a chestpiece, of its diameter. */
+  export interface IChestpiece {
+    /** The neck between diaphragm and bell. */
+    neck: number;
+
+    /** The bell. */
+    bell: number;
+
+    /** The bell's mouth. */
+    cup: number;
+  }
+
+  /** The yoke, in tube diameters. */
+  export interface IYoke {
+    width: number;
+    length: number;
+  }
+
+  /** Where each arm turns back to its ear. */
+  export interface IBow {
+    /** Its place from the middle, of the ears' spread. */
+    out: number;
+
+    /** Its place behind the yoke, of the arms' length. */
+    back: number;
+  }
+
+  /** How a syringe is made, in barrel diameters unless stated. */
+  export interface ISyringeBuild {
+    /** Thickness of the barrel's wall. */
+    wall: number;
+
+    /** Thickness of flange, seal and thumb rest. */
+    plate: number;
+
+    /** The hub that holds the needle. */
+    hub: IHub;
+
+    /** Diameter of the thumb rest, of the flange's. */
+    rest: number;
+
+    /** Graduations from the barrel's middle, of its length. */
+    marks: readonly number[];
+
+    /** Colour of the barrel and its flange, as `#rrggbb`. */
+    barrelColor: string;
+
+    /** Colour of the plunger, as `#rrggbb`. */
+    plungerColor: string;
+
+    /** Colour of the graduations, as `#rrggbb`. */
+    markColor: string;
+
+    /** Colour of the needle's hub, as `#rrggbb`. */
+    hubColor: string;
+
+    /** Colour of the needle, as `#rrggbb`. */
+    needleColor: string;
+
+    /** Colour of the plunger's seal, as `#rrggbb`. */
+    sealColor: string;
+  }
+
+  /** The hub of a needle, in barrel diameters. */
+  export interface IHub {
+    width: number;
+    length: number;
+  }
+
+  /** How a needle cap is made, in the barrel diameters of its syringe. */
+  export interface INeedleCapBuild {
+    /** Its outer diameter. */
+    width: number;
+
+    /** Its inner diameter. */
+    bore: number;
+
+    /** Thickness of its closed end. */
+    end: number;
+
+    /** Colour of the cap, as `#rrggbb`. */
+    color: string;
+  }
+
+  /** How a thermometer is made. */
+  export interface IThermometerBuild {
+    /** Thickness of the cover, of the case's. */
+    cover: number;
+
+    /** The window over the screen. */
+    window: IWindow;
+
+    /** Place of the key from the case's middle, of its length. */
+    key: number;
+
+    /** Length of the tapered nose, of the case's. */
+    nose: number;
+
+    /** Colour of the case and its nose, as `#rrggbb`. */
+    caseColor: string;
+
+    /** Colour of the cover, as `#rrggbb`. */
+    coverColor: string;
+
+    /** Colour of the probe, as `#rrggbb`. */
+    probeColor: string;
+
+    /** Colour of the screen, as `#rrggbb`. */
+    screenColor: string;
+
+    /** Colour of the key, as `#rrggbb`. */
+    keyColor: string;
+  }
+
+  /** The window of a thermometer. */
+  export interface IWindow {
+    /** Its middle from the case's, of the length. */
+    along: number;
+
+    /** Its size, of the case's length. */
+    length: number;
+
+    /** Its size across, of the case's width. */
+    width: number;
+  }
+
+  /** How a bandage lies. */
+  export interface IBandageBuild {
+    /** How far the tail starts behind the roll's middle, of its diameter. */
+    under: number;
+
+    /** Colour of the cloth, as `#rrggbb`. */
+    color: string;
+  }
+
+  /** How a stretcher is made. */
+  export interface IStretcherBuild {
+    /** Place of a spreader and its feet from the middle, of the length. */
+    spreaders: number;
+
+    /** Length of a pole's sleeve, of the length. */
+    sleeve: number;
+
+    /** Diameter of a spreader, of a pole's. */
+    bar: number;
+
+    /** Diameter of a foot, of a pole's. */
+    foot: number;
+
+    /** Diameter of a hand grip, of a pole's. */
+    grip: number;
+
+    /** Colour of the canvas and its sleeves, as `#rrggbb`. */
+    canvasColor: string;
+
+    /** Colour of the poles, as `#rrggbb`. */
+    poleColor: string;
+
+    /** Colour of the spreaders and the feet, as `#rrggbb`. */
+    spreaderColor: string;
+
+    /** Colour of the hand grips, as `#rrggbb`. */
+    gripColor: string;
+  }
+
+  /** The build of each kind. */
+  export interface IBuilds {
+    stethoscope: IStethoscopeBuild;
+    syringe: ISyringeBuild;
+    needleCap: INeedleCapBuild;
+    medicalThermometer: IThermometerBuild;
+    bandageRoll: IBandageBuild;
+    stretcher: IStretcherBuild;
+  }
+
+  /** The builds whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = CLINICAL_BUILDS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -115,15 +387,14 @@ export namespace AutoMovieArchetypeClinicalMedical {
   > = {
     stethoscope: {},
     syringe: {},
+    needleCap: {},
     medicalThermometer: {},
     bandageRoll: {},
     stretcher: {},
   };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     stethoscope: {
       chestDiameter: 0.046,
       chestThickness: 0.02,
@@ -140,9 +411,14 @@ export namespace AutoMovieArchetypeClinicalMedical {
       flangeDiameter: 0.03,
       needleLength: 0.025,
       needleDiameter: 0.0008,
-      capLength: 0.032,
       stroke: 0.05,
-      mass: 0.012,
+      mass: 0.011,
+    },
+    needleCap: {
+      barrelDiameter: 0.016,
+      needleLength: 0.025,
+      capLength: 0.036,
+      mass: 0.001,
     },
     medicalThermometer: {
       length: 0.11,
@@ -171,5 +447,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
       footHeight: 0.08,
       mass: 7,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

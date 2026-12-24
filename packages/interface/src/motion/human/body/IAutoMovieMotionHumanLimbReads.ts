@@ -5,6 +5,9 @@ import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
 /**
  * Contracts of `humanLimbReads`: what each limb's fit reads of a pose, read
  * once from the rig.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanLimbReads {
   /** One limb's reads under one placement. */

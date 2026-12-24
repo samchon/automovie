@@ -5,6 +5,7 @@ import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCap
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
+import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { serveProductionDrawPage } from "../page/serveProductionDrawPage";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
@@ -17,7 +18,7 @@ export async function openCaptureHost(
   slot?: IFrameBufferSlot,
 ): Promise<IOpenedCaptureHost> {
   const { observe }: AutoMovieHostCaptureSession.IOpenProps = props;
-  const timeout: number = (props.timeout ?? 120_000);
+  const timeout: number = props.timeout ?? PAGE_TIMEOUT_DEFAULT;
 
   const render: AutoMovieHostCaptureSession.IRender =
     loadProductionDependency<AutoMovieHostCaptureSession.IRender>(
@@ -52,9 +53,11 @@ export async function openCaptureHost(
     launchedChromium?.();
     return {
       render,
-      backend: props.supersample === 1
-        ? `${launched.backend}; supersample 1`
-        : launched.backend,
+      // The renderer's default of two leaves the name as it was.
+      backend:
+        props.supersample === undefined || props.supersample === 2
+          ? launched.backend
+          : `${launched.backend}; supersample ${props.supersample}`,
       ...(props.supersample === undefined ? {} : { supersample: props.supersample }),
       root: props.root,
       timeout,

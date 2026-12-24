@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionLegacy, IAutoMovieLoftSectionNative, IAutoMovieLoftSectionPhase, IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
-import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";
+import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import type { Family } from "./Family";
 import { familyPhase } from "./familyPhase";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const E: number = Math.SQRT2 - 1;
 const row = (v: number): IAutoMovieViewSectionField.IStationJet => [v, 0.3, -0.2];
@@ -38,17 +41,17 @@ describe("familyPhase", () => {
       }
     });
 
-  test("reads a basis family as a prepared legacy value of its coefficient row", () => {
+  test("reads a basis family as a prepared basis value of its coefficient row", () => {
     const rows: readonly [number[], number[], number[]] = [
       [2, 0.5],
       [0.1, 0.2],
       [0.3, 0.4],
     ];
     const field: Family = { kind: "basis", order: 1, rows };
-    const prepared: IAutoMovieLoftSectionLegacy.IPrepared = { kind: "value", order: 1, rows: [rows[0]] };
+    const prepared: ILoftSectionBasis.IPrepared = { kind: "value", order: 1, rows: [rows[0]] };
     const read: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> =
       requireGeometryValue(familyPhase(field));
     for (const phi of [0.2, 2.9])
-      assert.deepEqual(requireGeometryValue(read(phi)), legacyPhase(prepared, phi));
+      assert.deepEqual(requireGeometryValue(read(phi)), basisPhase(prepared, phi));
   });
 });

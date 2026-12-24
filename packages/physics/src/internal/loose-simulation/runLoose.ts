@@ -1,0 +1,88 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseSpan } from "./ILooseSpan";
+import type { ILooseState } from "./ILooseState";
+import { checkCords } from "./checkCords";
+import { checkReach } from "./checkReach";
+import { isKnownSecond } from "./isKnownSecond";
+import { isQuiet } from "./isQuiet";
+import { listFrames } from "./listFrames";
+import { listKnownSeconds } from "./listKnownSeconds";
+import { prepareSpan } from "./prepareSpan";
+import { readMomenta } from "./readMomenta";
+import { readTies } from "./readTies";
+import { sampleState } from "./sampleState";
+import { stepFrame } from "./stepFrame";
+import { stopState } from "./stopState";
+import { turnMarks } from "./turnMarks";
+import { watchRest } from "./watchRest";
+
+/**
+ * Step everything that is loose from the begin of the request to its end.
+ *
+ * What rests is not stepped on. It stands exactly until something that leads moves or
+ * something that is known changes.
+ *
+ * @param begins Whether the state comes without a memory.
+ * @returns The frames between each two known seconds.
+ */
+export function runLoose(
+  one: ILooseCase,
+  given: ILooseState,
+  begins: boolean,
+  budget: { left: number },
+): IAutoMovieStagingResult<readonly (readonly ILooseFrame[])[]> {
+  const seconds: readonly number[] = listKnownSeconds(one);
+  const spans: ILooseFrame[][] = [];
+  let state: ILooseState = given;
+  for (let number: number = 0; number + 1 < seconds.length; ++number) {
+    const [start, end]: [number, number] = [seconds[number], seconds[number + 1]];
+    const prepared = prepareSpan(one, start, end, state);
+    if (!prepared.success) return prepared;
+    let span: ILooseSpan = prepared.value;
+    // A request that goes on where nothing changes keeps everything, as one request would.
+    if (number > 0 || begins || isKnownSecond(one, start)) {
+      const marks = turnMarks(one, span, state, start, begins && number === 0);
+      if (!marks.success) return marks;
+      // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
+      // that begins to move along gets its momentum here and takes none from the body.
+      const momenta: Float64Array = readMomenta(one.rigids, state.rigids, start);
+      state = { ...state, ...marks.value, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: state.rigids, since: start };
+    }
+
+    const frames: ILooseFrame[] = [];
+    let kept: ILooseFrame | null = null;
+    for (const [from, to] of listFrames(start, end)) {
+      const spots: Float64Array = state.places.slice();
+      readTies(one, to, "left", spots, null);
+      const reached = checkReach(one, span, spots, state.rigids, state.lengths, to);
+      if (!reached.success) return reached;
+      const rests: boolean = watchRest(one, state, from).rests && span.shape === null && isQuiet(one, from, to);
+      if (rests && kept) {
+        const [still] = kept.states;
+        frames.push({ ...kept, start: from, end: to, states: [{ ...still, second: from }, { ...still, second: to }] });
+        continue;
+      }
+      const read = stepFrame(one, span, state, from, to, false, budget);
+      if (!read.success) return read;
+      if (rests) {
+        // The step only tells what is borne. The places stay as they are.
+        state = stopState(one, state, from);
+        const still = { ...sampleState(one, state, from, "right"), swings: new Float64Array(state.turns.length) };
+        kept = { ...read.value, start: from, end: to, count: 1, states: [still, { ...still, second: to }], state };
+        frames.push(kept);
+        continue;
+      }
+      kept = null;
+      frames.push(read.value);
+      ({ span } = read.value);
+      ({ state } = watchRest(one, read.value.state, to));
+      const met = checkCords(one, state, to);
+      if (!met.success) return met;
+    }
+    spans.push(frames);
+  }
+  return { success: true, value: spans };
+}

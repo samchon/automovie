@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelLod } from "../subject/IAutoMovieModelLod";
-import type { AutoMovieFormationCapability } from "./AutoMovieFormationCapability";
 import type { IAutoMovieFormationBlock } from "./IAutoMovieFormationBlock";
 import type { IAutoMovieFormationLayout } from "./IAutoMovieFormationLayout";
 
@@ -13,21 +12,18 @@ export interface IAutoMovieFormationDesign {
   model: string;
 
   /**
-   * Ordered distance tiers for anonymous members; omitted or empty draws
-   * `model` as one unbounded `near` tier. Tiers must be ordered `hero`, `near`,
-   * `far` with increasing positive distances and an unbounded tier only at the
-   * end; compilation drops a `hero` tier because named hero nodes draw
-   * themselves.
+   * Levels of detail of the members that no actor of their own replaces, finest
+   * first, in strictly descending `minimumPixels` with 0 on the last. The order
+   * is not checked. Omitted or empty draws `model` at every size.
    */
   lod?: IAutoMovieModelLod[];
 
   /**
-   * Integer number of derived slots from 1 through 100,000. Generated output
-   * stores bounded chunks and hero exceptions; anonymous slots are regenerated
-   * from index and seed and rendered through instancing.
+   * Positive integer number of derived slots. Generated output stores bounded
+   * chunks and hero exceptions; anonymous slots are regenerated from index and
+   * seed and rendered through instancing.
    *
    * @minimum 1
-   * @maximum 100000
    * @multipleOf 1
    */
   count: number;
@@ -65,12 +61,11 @@ export interface IAutoMovieFormationDesign {
   seed: number;
 
   /**
-   * Unique intended formation behaviors for source/review coordination.
-   *
-   * These labels are not a permission boundary and do not prove that
-   * source implemented or avoided a motion.
+   * What the author intends the unit to do, in the author's words, for whoever
+   * reviews the source. No program reads these notes: they permit nothing and
+   * prove nothing about the motion.
    */
-  capabilities: AutoMovieFormationCapability[];
+  capabilities: string[];
 
   /** Slots promoted to named hero actors. */
   heroOverrides: Array<IAutoMovieFormationDesign.IHeroOverride>;

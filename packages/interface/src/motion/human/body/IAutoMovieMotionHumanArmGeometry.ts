@@ -16,6 +16,9 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  * wrist's clinical angles; the arm's forward kinematics from its shoulder in a
  * posed frame and its probes; the shapes in its way and the
  * probes' distances to them are `HumanArmShapes`'.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanArmGeometry {
   /** What an arm's coordinates are read with, built once per body and side. */

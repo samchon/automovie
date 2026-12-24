@@ -1,11 +1,10 @@
-export type * from "./AutoMoviePlantingInstallationKind";
-export type * from "./AutoMoviePlantingIrrigationMedium";
 export type * from "./AutoMovieSoftAnalysisKind";
 export type * from "./AutoMovieSoftAnalysisStatus";
-export type * from "./AutoMovieSoftFurnishingKind";
 export type * from "./AutoMovieSoftFurnishingMode";
 export type * from "./AutoMovieSoftTetherDistance";
 export type * from "./IAutoMovieApplySoftBodyFriction";
+export type * from "./IAutoMovieGarmentAerodynamics";
+export type * from "./IAutoMovieGarmentChamber";
 export type * from "./IAutoMovieGatherSoftBodyCorrections";
 export type * from "./IAutoMovieIndexedSoftCloth";
 export type * from "./IAutoMovieLowerPlantingInstallation";

@@ -34,16 +34,21 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
     const tipSite = publication.model.affordances.find(
       ({ id }) => id === "tip",
     );
-    assert.ok(nozzleSite !== undefined && tipSite !== undefined);
-    // The run bends inside the nozzle's rear, at the hand's hold.
+    const flex = publication.model.affordances.find(({ id }) => id === "flex");
+    assert.ok(
+      nozzleSite !== undefined && tipSite !== undefined && flex !== undefined,
+    );
+    // The run bends behind the coupling, so that it never cuts the nozzle's wall.
     assert.ok(Math.abs(line.low) <= 1e-12, "the line starts at the origin");
     assert.ok(
-      Math.abs(line.high - nozzleSite.frame.translation.z) <= 1e-12,
-      "the line runs to the bend at the nozzle hold",
+      Math.abs(line.high - flex.frame.translation.z) <= 1e-12,
+      "the line runs to its bend",
     );
+    const coupling = archetypeExtent(reader, "z", ["lead"]);
     assert.ok(
-      line.high > nozzle.low && line.high < nozzle.high,
-      "the bend lies inside the nozzle's run",
+      Math.abs(coupling.low - line.high) <= 1e-12 &&
+        Math.abs(coupling.high - nozzle.low) <= 1e-12,
+      "the coupling joins the bend to the nozzle",
     );
     assert.ok(
       Math.abs(tipSite.frame.translation.z - length) <= 1e-12,
@@ -89,12 +94,27 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
         archetypeExtent(reader, "z", ["bailBar"]).low,
       "clear behind the bail",
     );
-    assert.ok((bail.travel ?? 0) > 0, "the bail swings");
-    assert.deepEqual(bail.parts, ["bailBar"]);
+    assert.equal(bail.travel, 90);
+    assert.deepEqual([...(bail.parts ?? [])].sort((a, b) => a.localeCompare(b)), [
+      "bailArm-left",
+      "bailArm-right",
+      "bailBar",
+    ]);
     assert.equal(bailTip.rides, "bail");
+    const open = archetypeExtent(reader, "z", ["bailBar"], { bail: [90] });
+    assert.ok(open.high < bail.frame.translation.z, "swung back over its hinge");
+    assert.ok(
+      grip.frame.translation.z + length / 2 < open.low,
+      "the hand still ends behind the open bail",
+    );
+    assert.ok(
+      archetypeExtent(reader, "y", ["bailBar"], { bail: [90] }).low >
+        archetypeExtent(reader, "y", ["nozzle"]).high,
+      "over the nozzle",
+    );
   });
 
-  test("bends the line at the nozzle hold and backs it up round the hose on the run behind the nozzle", (): void => {
+  test("bends the line behind the nozzle and backs it up round the hose on the run behind the bend", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeHoseLine.create({ location: LOCATION }),
@@ -121,8 +141,8 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
     );
     const hold: number = nozzleSite.frame.translation.z;
     assert.ok(
-      Math.abs(flex.frame.translation.z - hold) <= 1e-12,
-      "at the nozzle hold",
+      flex.frame.translation.z < archetypeExtent(reader, "z", ["nozzle"]).low,
+      "behind the nozzle",
     );
     assert.ok((flex.travel ?? 0) > 0, "the line bends");
     assert.equal(flexPitch.rides, "flex");

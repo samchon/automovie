@@ -47,7 +47,7 @@ export namespace AutoMovieMotionQuadruped {
     window: IAutoMovieMotionLegged.IPoseShake<Link>;
   }
 
-  /** A planted attention turn with an optional subsequent sit. */
+  /** A planted turn of attention to a target with an optional sit. */
   export interface IAttend<
     Gait extends string,
     Effector extends string,
@@ -56,17 +56,20 @@ export namespace AutoMovieMotionQuadruped {
     /** Film second of the initial square stand. */
     start: number;
 
-    /** Film second when the turn begins, after `start`. */
-    cue: number;
+    /** Film second of the final posture, not before the attention ends. */
+    end: number;
 
-    /** Film second when the turn reaches the authored angles, after `cue`. */
-    focused: number;
+    /** What it turns to, when, and by which links; it follows a target that moves. */
+    attention: IAutoMovieMotionLeggedAttention;
 
-    /** Local spherical joint angles in degrees for the attended pose. */
-    turns: NonNullable<IAutoMovieMotionLegged.IPoseKey<Effector, Link>["turns"]>;
+    /** A sit under the attention, using a pelvis effector; it stays standing when absent. */
+    seated?: {
+      /** Film second it starts down, after the act's `start`. */
+      start: number;
 
-    /** Film second to complete a sit, after `focused`, using a pelvis effector. */
-    seated?: number;
+      /** Film second it sits, before the act's `end`. */
+      end: number;
+    };
   }
 
   /** A rest on the chest, with an optional roll onto a side or the back. */
@@ -110,6 +113,10 @@ export namespace AutoMovieMotionQuadruped {
    * Lie down on the chest, optionally roll over, and rise to a square stand.
    *
    * Rest on the chest and on a side are distinct observed postures (PMC13491436).
+   *
+   * @todo Waits for a rest of the trunk on the ground over limbs folded at every
+   *   joint. Then the chest bears; today one joint of each leg folds and the
+   *   animal rests on its carpi and hocks.
    */
   export function lie<
     Gait extends string,
@@ -187,25 +194,27 @@ export namespace AutoMovieMotionQuadruped {
     };
   }
 
-  /** Turn the head of a square-standing animal on cue and optionally sit. */
+  /** Turn the head of a planted animal to a target on cue and optionally sit down. */
   export function attend<
     Gait extends string,
     Effector extends string,
     Link extends string,
   >(props: IAttend<Gait, Effector, Link>): IAutoMovieMotionMovementLeggedPose {
-    const { start, cue, focused, turns, seated, ...subject } = props;
-    return {
+    const { start, end, attention, seated, ...subject } = props;
+    return face({
       type: "leggedPose",
       ...subject,
       keys: [
         { time: start, posture: "stand", stop: true },
-        { time: cue, posture: "stand", stop: true },
-        { time: focused, posture: "stand", turns, stop: true },
         ...(seated === undefined
           ? []
-          : [{ time: seated, posture: "sit" as const, turns, stop: true }]),
+          : [
+              { time: seated.start, posture: "stand" as const, stop: true },
+              { time: seated.end, posture: "sit" as const, stop: true },
+            ]),
+        { time: end, posture: seated === undefined ? "stand" : "sit", stop: true },
       ],
-    };
+    }, [attention]);
   }
 
   /**

@@ -97,15 +97,15 @@ test("loop rotation carries the outer cable edge and leaves the handles fixed", 
 });
 
 test("FIG rail height refers to the upper edge and the oval section clears both supports", () => {
-  const { reader } = prepare(AutoMovieArchetypeParallelBars.create({
+  const { reader, dimensions } = prepare(AutoMovieArchetypeParallelBars.create({
     location: { file, line: 90, column: 30 }, ...GYM_INPUTS.parallel.parallelBars,
   }, 1));
   for (const side of ["left", "right"]) {
     const rail = [`bar-${side}`];
     const vertical = archetypeExtent(reader, "y", rail);
-    near(vertical.high, 2);
-    near(vertical.size, 0.05);
-    near(archetypeExtent(reader, "x", rail).size, 0.04);
+    near(vertical.high, dimensions.top!);
+    near(vertical.size, dimensions.rise!);
+    near(archetypeExtent(reader, "x", rail).size, dimensions.diameter!);
     for (const end of ["front", "back"])
       near(archetypeExtent(reader, "y", [`upright-${side}-${end}`]).high, vertical.low);
   }
@@ -144,11 +144,14 @@ test("the left suspension swings without carrying the other ring or the beam", (
   }
 });
 
-test("a straight rope may touch the floor but cannot keep hidden length below it", () => {
+test("a rope may touch the floor and lays what is longer on it, but cannot lack a length", () => {
   const input = GYM_INPUTS.climbingRope;
   const { reader } = prepare(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 141, column: 30 },  ...input, length: input.anchor }));
   near(archetypeExtent(reader, "y", ["rope"]).low, 0);
-  const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 143, column: 41 },  ...input, length: 5.01 }));
+  const longer = prepare(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 143, column: 26 },  ...input, length: 5.01 })).reader;
+  near(archetypeExtent(longer, "y", ["tail"]).low, 0);
+  near(archetypeExtent(longer, "y", ["rope"]).size + archetypeExtent(longer, "z", ["tail"]).size, 5.01);
+  const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 146, column: 41 },  ...input, length: 0 }));
   assert.ok(!result.success);
   assert.ok(result.errors.some(({ segments }) => segments.includes("length")));
 });
@@ -195,6 +198,32 @@ test("the regulation frame includes the rail diameter outside the bed", () => {
     near(archetypeExtent(reader, "z").size, 5.05);
     near(archetypeExtent(reader, "y", ["bed"]).high, 1.155);
   }
+});
+
+test("every spring of a trampoline runs from the bed to its rail", () => {
+  const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeTrampoline.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 200, column: 37 }, ...GYM_INPUTS.trampoline, springs: { side: 5, end: 3 } }, 1)));
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
+  const middle = (axis: "x" | "y" | "z", part: string): number => {
+    const { low, high } = archetypeExtent(reader, axis, [part]);
+    return (low + high) / 2;
+  };
+  for (const [side, count, out, sign] of [
+    ["left", 5, "x", 1], ["right", 5, "x", -1], ["front", 3, "z", 1], ["back", 3, "z", -1],
+  ] as const) {
+    const bed = archetypeExtent(reader, out, ["bed"]);
+    const along = out === "x" ? "z" : "x";
+    const edge = archetypeExtent(reader, along, ["bed"]);
+    for (let index = 1; index <= count; ++index) {
+      const id = `spring-${side}-${index}`;
+      const spring = archetypeExtent(reader, out, [id]);
+      const inner = sign > 0 ? spring.low : spring.high;
+      assert.ok(inner > bed.low - 1e-9 && inner < bed.high + 1e-9, `${id} holds the bed`);
+      near(sign > 0 ? spring.high : spring.low, middle(out, `rail-${side}`));
+      near(middle("y", id), middle("y", `rail-${side}`));
+      assert.ok(middle(along, id) > edge.low - 1e-9 && middle(along, id) < edge.high + 1e-9, id);
+    }
+  }
+  assert.equal(Object.keys(publication.model.masses).filter((id) => id.startsWith("spring-")).length, 16);
 });
 
 test("the two measured pole masses are part of each sled's unloaded weight", () => {

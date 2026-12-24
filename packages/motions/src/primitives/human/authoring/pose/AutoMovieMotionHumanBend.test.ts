@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryFilmToleranceOperations,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,14 +16,11 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
-import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
+import { here } from "../../../../internal/test/here";
+import { motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts",
-  line: 22,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const BODIES = ["m-average", "f-small"] as const;
@@ -116,7 +112,47 @@ describe("AutoMovieMotionHumanBend", () => {
     );
   });
 
-  test("arm, solve, level, forearmLevel and crossed declare bend policies and crossed-arm operations", () => {
+  test("crossed lays each palm on the other upper arm, either forearm over the other", () => {
+    playHumanOperand.keeps((["left", "right"] as const).flatMap((over) => BODIES.map((body): IMotionFeatureCase => {
+      const under = over === "left" ? "right" : "left";
+      const elbow = { height: "hips", outward: 0, forward: 1 } as const;
+      const folded = { type: "between", from: own("folded"), to: own("part") } as const;
+      return {
+        name: `bend-crossed-${over}-over-${body}`,
+        location,
+        performers: [{ subject: "a", body }],
+        composition: playHumanOperand.compose({
+          location,
+          phases: [
+            { name: "fold", length: 0.8 },
+            { name: "folded", length: 0.8, event: true },
+            { name: "part", length: 0.8, event: true },
+          ],
+          declare: () => [Bend.crossed<string>({
+            over, above: { left: 0.5, right: 0.5 }, elbows: { left: elbow, right: elbow },
+            folded: "folded", part: "part", back: "end",
+          })],
+        }),
+        promises: [
+          {
+            type: "meet", on: "surface", during: folded, within: 0.02,
+            a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "upperArmRight" },
+          },
+          {
+            type: "meet", on: "surface", during: folded, within: 0.02,
+            a: { type: "region", region: "palmRight" }, b: { type: "region", region: "upperArmLeft" },
+          },
+          {
+            type: "past", during: folded, along: { x: 0, y: 0, z: 1 }, minimum: 0.02,
+            point: { type: "region", region: over === "left" ? "forearmLeft" : "forearmRight" },
+            of: { type: "region", region: under === "left" ? "forearmLeft" : "forearmRight" },
+          },
+        ],
+      };
+    })));
+  });
+
+  test("arm, solve, level and forearmLevel declare bend policies", () => {
     for (const side of ["left", "right"] as const) {
       const shoulder = { type: "link", link: `${side}UpperArm` };
       assert.deepEqual(Bend.arm(side, "hips", 1, 0.5), {
@@ -131,40 +167,5 @@ describe("AutoMovieMotionHumanBend", () => {
     assert.deepEqual(Bend.solve(), { type: "strain" });
     assert.deepEqual(Bend.level(), { type: "level" });
     assert.deepEqual(Bend.forearmLevel(), { type: "forearmLevel" });
-
-    const crossed = Bend.crossed<"folded" | "part" | "rest">({
-      shares: { left: 0.5, right: 1 },
-      folded: "folded",
-      part: "part",
-      back: "rest",
-    });
-    assert.equal(crossed.type, "reachBoth");
-    assert.deepEqual(crossed.props.left.elbow, Bend.arm("left", "hips", 0, 1));
-    assert.deepEqual(crossed.props.right.rests, [{ part: "lowerArm", on: "leftLowerArm" }]);
-
-    const [action] = humanPerformer(location, "a", [{
-      name: "crossed",
-      law: {
-        type: "human",
-        timing: { type: "input" },
-        base: { type: "entered", props: {} },
-        parts: [{ type: "input", operation: "reachBoth", name: "arms" }],
-        policy: {},
-      },
-      binding: {
-        timing: {
-          phases: [
-            { name: "fold", length: 0.6, fixed: true, event: false },
-            { name: "folded", length: 0.8, fixed: true },
-            { name: "part", length: 0.6, fixed: true },
-            { name: "rest", length: 0.2, fixed: true },
-          ],
-        },
-        operands: { arms: crossed },
-      },
-    }]).actions;
-    assert.ok(action?.program.type === "program");
-    const compiled = motionSession().motion.author.program(action.program);
-    if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   });
 });

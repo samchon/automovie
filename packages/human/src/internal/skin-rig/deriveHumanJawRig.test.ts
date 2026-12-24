@@ -8,8 +8,8 @@ import type {
 
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { HUMAN_JAW_METAHUMAN } from "./HUMAN_JAW_METAHUMAN";
-import type { IHumanJawMetaHuman } from "./IHumanJawMetaHuman";
+import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
+import type { IHumanJawLaw } from "./IHumanJawLaw";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 
@@ -63,25 +63,25 @@ function close(
 describe("deriveHumanJawRig", (): void => {
   const eye: [number, number] = [90, 1594];
   const incisor: [number, number] = [
-    eye[0] + HUMAN_JAW_METAHUMAN.incisor[0],
-    eye[1] + HUMAN_JAW_METAHUMAN.incisor[1],
+    eye[0] + HUMAN_JAW_LAW.incisor[0],
+    eye[1] + HUMAN_JAW_LAW.incisor[1],
   ];
   const rig: IHumanJawRig = head(eye, incisor);
 
   test("an observed pivot keeps the donor incisor motion in the residual", (): void => {
     const pivot: AutoMovieVector3Tuple = [0.01, 1.54, 0.003];
     const measured: IHumanJawRig = deriveHumanJawRig(
-      eye, { teeth: [central(incisor, 1), central(incisor, -1)] }, HUMAN_JAW_METAHUMAN, pivot,
+      eye, { teeth: [central(incisor, 1), central(incisor, -1)] }, HUMAN_JAW_LAW, pivot,
     );
     close(measured.pivot, pivot, 1e-12, "observed hinge in metres");
     for (const [i, channel] of measured.channels.entries())
       close(channel.incisorShift, rig.channels[i]!.incisorShift, 1e-12, channel.channel);
   });
 
-  test("the pivot and channel residuals share each measured slide", (): void => {
+  test("each slide is read once and an opening about the pivot leaves no residual", (): void => {
     let reads: number = 0;
-    type Row = IHumanJawMetaHuman["channels"][number];
-    const channels: Row[] = HUMAN_JAW_METAHUMAN.channels.map(
+    type Row = IHumanJawLaw["channels"][number];
+    const channels: Row[] = HUMAN_JAW_LAW.channels.map(
       (row: Row): Row => ({
         ...row,
         get slide(): Row["slide"] {
@@ -93,9 +93,14 @@ describe("deriveHumanJawRig", (): void => {
     const measured: IHumanJawRig = deriveHumanJawRig(
       eye,
       { teeth: [central(incisor, 1), central(incisor, -1)] },
-      { ...HUMAN_JAW_METAHUMAN, channels },
+      { ...HUMAN_JAW_LAW, channels },
     );
     assert.equal(reads, channels.length);
+    close(measured.pivot, [
+      (eye[0] + HUMAN_JAW_LAW.pivot[0]) / 1000,
+      (eye[1] + HUMAN_JAW_LAW.pivot[1]) / 1000,
+      0,
+    ], 1e-12, "pivot in metres");
     const open: IHumanJawRig.IChannel = measured.channels.find(
       (c: IHumanJawRig.IChannel): boolean => c.channel === "jawOpen",
     )!;
@@ -125,8 +130,8 @@ describe("deriveHumanJawRig", (): void => {
 
   test("scales slides and reach with the head and keeps its angles", (): void => {
     const big: IHumanJawRig = head(eye, [
-      eye[0] + 2 * HUMAN_JAW_METAHUMAN.incisor[0],
-      eye[1] + 2 * HUMAN_JAW_METAHUMAN.incisor[1],
+      eye[0] + 2 * HUMAN_JAW_LAW.incisor[0],
+      eye[1] + 2 * HUMAN_JAW_LAW.incisor[1],
     ]);
     assert.ok(Math.abs(big.reach - 2 * rig.reach) < 1e-12);
     big.channels.forEach((channel: IHumanJawRig.IChannel, i: number): void => {

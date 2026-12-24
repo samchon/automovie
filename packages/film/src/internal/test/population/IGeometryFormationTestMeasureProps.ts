@@ -30,4 +30,7 @@ export interface IGeometryFormationTestMeasureProps {
 
   /** Sample time in seconds; omission preserves the query's zero time default. */
   time?: number;
+
+  /** Distance in metres that a member may stand off its ground; omission asks for none. */
+  tolerance?: number;
 }

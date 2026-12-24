@@ -1,9 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftRelief,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { width } from "./width";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /**
  * Read a relief's displacement direction at a phase and its phase partials.

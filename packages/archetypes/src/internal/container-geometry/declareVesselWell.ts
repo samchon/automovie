@@ -6,18 +6,18 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
-import { VESSEL_WALL } from "./VESSEL_WALL";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeVessel.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const WALLS = [
-  { id: "wallFront", edge: { z: "max" } },
-  { id: "wallBack", edge: { z: "min" } },
-  { id: "wallLeft", edge: { x: "max" } },
-  { id: "wallRight", edge: { x: "min" } },
-] as const;
+/** Flat sides of a whole wall. */
+const SIDES: number = 32;
 
-/** An open vessel's round floor, four walls, rim and supported inside. */
+/** An open vessel's round floor and wall, its rim and its supported inside. */
 interface IVesselWell {
   parts: readonly IAutoMovieModelDeclaration.INode<
     IAutoMovieModelElement,
@@ -31,51 +31,75 @@ interface IVesselWell {
     IAutoMovieModelSite<"rim" | "inside">,
     Dimension
   >[];
+
+  /** The bottoms of the notches, from `+X` toward `+Z`. */
+  rests: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<`rest-${number}`>,
+    Dimension
+  >[];
 }
 
-/** The floor, walls, rim and inside every vessel shares. */
-export function declareVesselWell(color: string): IVesselWell {
-  const diameter: IAutoMovieModelDeclaration.IQuantity<Dimension> = {
-    dimension: "diameter",
+/**
+ * The floor, wall, rim and inside every vessel shares. The wall flares straight
+ * from the floor to the rim, and notches cut its rim into arcs.
+ */
+export function declareVesselWell(
+  color: string,
+  build: AutoMovieArchetypeVessel.IWellBuild & {
+    notches?: AutoMovieArchetypeVessel.INotches;
+  },
+): IVesselWell {
+  const { wall, floor, foot } = build;
+  const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
+  const height = quantity<Dimension>("height");
+  const tall = difference<Dimension>(height, floor);
+  const cut = build.notches?.depth ?? 0;
+  const count = build.notches?.count ?? 0;
+  const turn = build.notches?.turn ?? 0;
+  /** The wall's section a share of the way up from the floor to the rim. */
+  const station = (at: number, y: Value) => {
+    const outer = scaled(foot + (1 - foot) * at, radius);
+    return { y, outer, inner: difference<Dimension>(outer, wall) };
   };
-  const height: IAutoMovieModelDeclaration.IQuantity<Dimension> = {
-    dimension: "height",
-  };
-  const radius: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "*",
-    left: diameter,
-    right: 0.5,
-  };
-  const tall: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "-",
-    left: height,
-    right: VESSEL_WALL,
-  };
-  const inner: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "-",
-    left: diameter,
-    right: 2 * VESSEL_WALL,
-  };
+  const pitch = 360 / Math.max(count, 1);
+  // The arcs lie about the axes, so that a cut rim keeps its full diameter.
+  const rims = Array.from({ length: count }, (_, index) => ({
+    id: `rim-${index}`,
+    from: index * pitch - (pitch - turn) / 2,
+    to: index * pitch + (pitch - turn) / 2,
+  }));
   return {
     parts: [
       {
         id: "floor",
-        shape: { type: "cylinder", radius, height: VESSEL_WALL },
+        shape: { type: "cylinder", radius: scaled(foot, radius), height: floor },
         color,
       },
-      ...WALLS.map(
-        (
-          wall,
-        ): IAutoMovieModelDeclaration.INode<
+      {
+        id: "wall",
+        shape: {
+          type: "tube",
+          segments: SIDES,
+          stations: [station(0, 0), station(1 - cut, scaled(1 - cut, tall))],
+        },
+        color,
+      },
+      ...rims.map(
+        ({
+          id,
+          from,
+          to,
+        }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelElement,
           Dimension
         > => ({
-          id: wall.id,
+          id,
           shape: {
-            type: "box",
-            width: "z" in wall.edge ? diameter : VESSEL_WALL,
-            height: tall,
-            depth: "z" in wall.edge ? VESSEL_WALL : inner,
+            type: "tube",
+            // An even number of sides puts a corner on the arc's middle.
+            segments: 2 * Math.ceil((SIDES * (to - from)) / 720),
+            stations: [station(1 - cut, 0), station(1, scaled(cut, tall))],
+            arc: { from, to },
           },
           color,
         }),
@@ -83,33 +107,60 @@ export function declareVesselWell(color: string): IVesselWell {
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
-      ...WALLS.map(
-        (
-          wall,
-        ): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelConnection,
-          Dimension
-        > => ({
-          parent: { part: "floor", align: { ...wall.edge, y: "max" } },
-          child: { part: wall.id, align: { ...wall.edge, y: "min" } },
-        }),
-      ),
+      {
+        parent: { part: "floor", align: { y: "max" } },
+        child: { part: "wall", align: { y: "min" } },
+      },
+      ...rims.map(({ id }) => ({
+        parent: { part: "wall", align: { y: "max" } } as const,
+        child: { part: id, align: { y: "min" } } as const,
+      })),
     ],
     sites: [
       {
         id: "rim",
         kind: "surface",
         at: { part: null, offset: { y: height } },
-        width: diameter,
-        depth: diameter,
+        width: quantity("diameter"),
+        depth: quantity("diameter"),
       },
       {
         id: "inside",
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         materialPart: "floor",
-        cover: { clear: WALLS.map((wall) => wall.id) },
+        // The rim's arcs stand on the wall, not on the floor.
+        cover: { clear: ["wall"] },
       },
     ],
+    rests: rims.map(
+      (
+        _,
+        index,
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelSite<`rest-${number}`>,
+        Dimension
+      > => ({
+        id: `rest-${index}`,
+        kind: "surface",
+        at: {
+          part: null,
+          offset: { y: sum<Dimension>(floor, scaled(1 - cut, tall)) },
+          turn: { y: -(index + 0.5) * pitch },
+          reach: {
+            x: difference<Dimension>(
+              scaled(foot + (1 - foot) * (1 - cut), radius),
+              wall / 2,
+            ),
+          },
+        },
+        materialPart: "wall",
+        width: wall,
+        depth: scaled(
+          2 * Math.sin((turn * Math.PI) / 360) * (foot + (1 - foot) * (1 - cut)),
+          radius,
+        ),
+      }),
+    ),
   };
 }

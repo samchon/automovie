@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanSurface } from "./IAutoMovieMotionHumanSurface";
 
-/** A snow glide with a Nordic pole stroke and kick. */
+/**
+ * A snow glide with a Nordic pole stroke and kick.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanSurfaceNordicSnowGlide
   extends IAutoMovieMotionHumanSurface.ISnowGlideBase {
   /** Discriminant of the Nordic glide. */

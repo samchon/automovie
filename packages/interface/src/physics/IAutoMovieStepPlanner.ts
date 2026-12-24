@@ -10,6 +10,9 @@ import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
  * Sampling accepts any finite time and a known bone, using initial/final
  * planted poses outside its schedule. This plan requests kinematic support
  * movement and does not observe physical landings.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieStepPlanner {
   /**

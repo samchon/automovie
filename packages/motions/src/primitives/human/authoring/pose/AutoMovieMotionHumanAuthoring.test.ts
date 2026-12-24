@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPartInput,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -10,13 +9,10 @@ import {
   AutoMovieMotionHumanReach as Reach,
   AutoMovieMotionHumanTrunk as Trunk,
 } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring.test.ts",
-  line: 14,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanAuthoring", () => {
   test("over attaches earlier part names without mutating the input part and admits in a human program", () => {

@@ -7,7 +7,7 @@ import { admitTriangleIndicesOf } from "./admitTriangleIndicesOf";
 export function triangleIndicesOf(
   mesh: IAutoMovieMesh,
   label: string,
-): number[] {
+): number[] | Uint16Array | Uint32Array {
   const result = admitTriangleIndicesOf(mesh, label);
   if (!result.success) throw new Error(readGeometryFailureReason(result));
   return result.value;

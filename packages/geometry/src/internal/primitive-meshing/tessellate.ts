@@ -3,12 +3,12 @@ import type {
   IAutoMovieTessellation,
 } from "@automovie/interface";
 
-import { PRIMITIVE_RADIAL_SEGMENTS } from "../primitive-tessellation/PRIMITIVE_RADIAL_SEGMENTS";
-import { PRIMITIVE_SPHERE_RINGS } from "../primitive-tessellation/PRIMITIVE_SPHERE_RINGS";
 import { box } from "./box";
 import { cylinder } from "./cylinder";
+import { roundCounts } from "./roundCounts";
 import { sphere } from "./sphere";
 
+/** Mesh a primitive shape within the deviation it states. */
 export function tessellate(
   shape: IAutoMoviePrimitiveShape,
 ): IAutoMovieTessellation {
@@ -17,27 +17,17 @@ export function tessellate(
       return box(shape.width, shape.height, shape.depth);
     case "plane":
       return box(shape.width, 0, shape.depth);
+  }
+  const { radius } = shape;
+  const { sides, bands } = roundCounts(shape);
+  switch (shape.type) {
     case "sphere":
-      return sphere(
-        shape.radius,
-        PRIMITIVE_RADIAL_SEGMENTS,
-        PRIMITIVE_SPHERE_RINGS,
-      );
+      return sphere(radius, sides, bands);
     case "cylinder":
-      return cylinder(
-        shape.radius,
-        shape.radius,
-        shape.height,
-        PRIMITIVE_RADIAL_SEGMENTS,
-      );
+      return cylinder(radius, radius, shape.height, sides);
     case "cone":
-      return cylinder(shape.radius, 0, shape.height, PRIMITIVE_RADIAL_SEGMENTS);
+      return cylinder(radius, 0, shape.height, sides);
     case "capsule":
-      return sphere(
-        shape.radius,
-        PRIMITIVE_RADIAL_SEGMENTS,
-        PRIMITIVE_SPHERE_RINGS,
-        shape.height,
-      );
+      return sphere(radius, sides, bands, shape.height);
   }
 }

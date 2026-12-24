@@ -14,6 +14,9 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
+import { writeMp4Box } from "../test/mp4/writeMp4Box";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IDeliveryProfileFinding } from "./IDeliveryProfileFinding";
 import { auditDeliveryProfile } from "./auditDeliveryProfile";
@@ -68,12 +71,10 @@ describe("auditDeliveryProfile", () => {
     ]);
   });
 
-  test("decomposes a documented refusal into its field, expectation and observation", async () => {
+  test("takes the findings of both comparisons as they are", async () => {
     const host: IHost = createHost({
-      video:
-        "unsupported-video-profile.frameRate: expected 24000/1001, observed 24/1.",
-      audio:
-        "unsupported-audio-profile.channels: expected 2, observed 1, mono.",
+      video: { field: "frameRate", expected: "24000/1001", observed: "24/1" },
+      audio: { field: "channels", expected: "2", observed: "1, mono" },
     });
     const bytes: Buffer = writeDeliveryMp4Header({
       movieTimescale: 24,
@@ -96,25 +97,6 @@ describe("auditDeliveryProfile", () => {
         },
       ]);
     });
-  });
-
-  test("keeps an undocumented refusal whole as a probe finding of its track", async () => {
-    const host: IHost = createHost({
-      video: "the profile table is unavailable",
-    });
-    await withFile(
-      writeDeliveryMp4Header({ movieTimescale: 24, video: VIDEO }),
-      async (file) => {
-        assert.deepEqual(await audit(host, file, false), [
-          {
-            media: "video",
-            field: "probe",
-            expected: "a check",
-            observed: "the profile table is unavailable",
-          },
-        ]);
-      },
-    );
   });
 
   test("requires an audio track exactly when a soundtrack was muxed", async () => {
@@ -147,6 +129,69 @@ describe("auditDeliveryProfile", () => {
         },
       ]);
     });
+  });
+
+  test("lists the tracks of a file that holds more than the encoder writes", async () => {
+    // Two languages of sound, and a picture track of another codec.
+    const picture: Buffer = writeMp4Track({
+      handler: "vide",
+      timescale: 24,
+      times: [[48, 1]],
+      entry: writeMp4Box("hvc1", Buffer.alloc(78)),
+    });
+    const [english, korean]: Buffer[] = ["eng", "kor"].map(
+      (language: string): Buffer =>
+        writeMp4Track({
+          handler: "soun",
+          timescale: 48_000,
+          language,
+          times: [[94, 1024]],
+          entry: writeMp4Box("Opus", Buffer.alloc(28)),
+        }),
+    );
+    const file: Buffer = writeMp4Box(
+      "moov",
+      writeMp4Movie(24, picture, english!, korean!),
+    );
+    await withFile(file, async (path) => {
+      const codec: IDeliveryProfileFinding = {
+        media: "video",
+        field: "codec",
+        expected: "h264",
+        observed: "hvc1",
+      };
+      // The profile's own check judges the codec, as every other fact.
+      const refusing: IHost = createHost();
+      const policy = refusing.render.AutoMovieRenderDelivery;
+      policy.compareVideoProfile = (props) =>
+        AutoMovieRenderDelivery.compareVideoProfile(props).slice(0, 1);
+      for (const [audio, expected] of [
+        [true, "one audio track"],
+        [false, "no audio track"],
+      ] as const)
+        assert.deepEqual(await audit(refusing, path, audio), [
+          codec,
+          {
+            media: "audio",
+            field: "track",
+            expected,
+            observed: "Opus (eng), Opus (kor)",
+          },
+        ]);
+    });
+    await withFile(
+      writeMp4Box("moov", writeMp4Movie(24, picture, picture)),
+      async (path) => {
+        assert.deepEqual(await audit(createHost(), path, false), [
+          {
+            media: "video",
+            field: "track",
+            expected: "one video track",
+            observed: "hvc1 (und), hvc1 (und)",
+          },
+        ]);
+      },
+    );
   });
 
   test("refuses each nonconforming header Render's own policy judges at its own field", async () => {
@@ -194,10 +239,10 @@ describe("auditDeliveryProfile", () => {
       ],
       [
         [],
-        ["video.color.container.kind"],
+        ["video.color.container.kind", "video.color.resolved.kind"],
         ["video.trackMatrix"],
         ["video.presentation.edits"],
-        ["video.samples.firstCts"],
+        ["video.samples.firstCts", "video.samples.lastCts"],
       ],
     );
   });
@@ -205,7 +250,7 @@ describe("auditDeliveryProfile", () => {
   test("reports an unreadable file as one probe finding", async () => {
     // Refusing policies would add findings if any profile were checked.
     const host: IHost = createHost({
-      video: "unsupported-video-profile.width: expected 64, observed 0.",
+      video: { field: "width", expected: "64", observed: "0" },
     });
     await withFile(Buffer.from("not an mp4 file"), async (file) => {
       const [finding, ...rest]: IDeliveryProfileFinding[] = await audit(
@@ -225,8 +270,10 @@ interface IHost {
   resolved: IAutoMovieResolveProductionVideoProfileProps[];
 }
 
-/** A policy that records the profiles it resolves and refuses with the given messages. */
-function createHost(refuse: { video?: string; audio?: string } = {}): IHost {
+type IDifference = Omit<IDeliveryProfileFinding, "media">;
+
+/** A policy that records the profiles it resolves and finds the given differences. */
+function createHost(refuse: { video?: IDifference; audio?: IDifference } = {}): IHost {
   const host: IHost = {
     resolved: [],
     render: {
@@ -238,22 +285,21 @@ function createHost(refuse: { video?: string; audio?: string } = {}): IHost {
           host.resolved.push(props);
           return PROFILE;
         },
-        assertVideoProfile: (
+        compareVideoProfile: (
           props: IAutoMovieAssertProductionVideoProfileProps,
-        ): void => {
+        ): IDeliveryProfileFinding[] => {
           assert.equal(props.expected, PROFILE);
-          if (refuse.video !== undefined) throw new Error(refuse.video);
+          return refuse.video === undefined ? [] : [{ media: "video", ...refuse.video }];
         },
-        assertAacProfile: (): void => {
-          if (refuse.audio !== undefined) throw new Error(refuse.audio);
-        },
+        compareAacProfile: (): IDeliveryProfileFinding[] =>
+          refuse.audio === undefined ? [] : [{ media: "audio", ...refuse.audio }],
       },
     },
   };
   return host;
 }
 
-/** A real profile, compared by identity to prove the resolved one is asserted. */
+/** A real profile, compared by identity to prove the resolved one is compared. */
 const PROFILE: IAutoMovieProductionVideoProfile =
   AutoMovieRenderDelivery.resolveVideoProfile({
     width: 64,

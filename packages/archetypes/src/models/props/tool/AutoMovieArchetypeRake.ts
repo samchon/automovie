@@ -11,10 +11,10 @@ import { createRakeArchetype } from "../../../internal/hand-tool-geometry/create
 export namespace AutoMovieArchetypeRake {
   /**
    * A garden rake or a hoe: a crosswise head on a long handle, pulled along the
-   * ground in two hands. It stands on the origin on its tines (a hoe on its
-   * blade's lower edge, its head 7 cm up) with the handle up `+Y` and the tines
-   * toward `+Z`; `face` is the line of the tine tips facing `+Z`, and `shaft`
-   * the handle the two hands hold.
+   * ground in two hands. It stands on the origin on its parted tines (a hoe on
+   * the edge of a blade that falls from its raised head) with the handle up `+Y`
+   * and the tines toward `+Z`; `face` is the line of the tine tips facing `+Z`,
+   * and `shaft` the handle the two hands hold.
    *
    * @param params Scene identity, the kind and dimensions within their bands.
    * @param seed Draws free dimensions within their bands.
@@ -39,33 +39,74 @@ export namespace AutoMovieArchetypeRake {
    */
   export type Kind = "rake" | "hoe";
 
+  /** Both kinds in gallery order. */
+  export const KINDS: readonly Kind[] = ["rake", "hoe"];
+
   /**
    * The affordance ids. The tool stands on its tines or blade with the handle
    * up `+Y` and the tines toward `+Z`:
    *
-   * - `face`: the line of the tine tips (a hoe's blade edge), 9.5 cm out along
-   *   `+Z`, the working face pulled through the ground. Its `+Y` points out
+   * - `face`: the line of the tine tips (a hoe's blade edge), its `reach` before
+   *   the head, the working face pulled through the ground. Its `+Y` points out
    *   along `+Z`, its `+X` up, and it is the head's `width` across.
-   * - `shaft`: the handle above the 3 cm head, a bar both hands hold in a
-   *   two-hand grip round its 28 mm. Its frame sits on the axis at the handle's
-   *   middle, with `+X` up the handle and `+Y` toward `-Z`; any turn about it
-   *   is the same grasp.
+   * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
+   *   grip round its `handleDiameter`. Its frame sits on the axis at the
+   *   handle's middle, with `+X` up the handle and `+Y` toward `-Z`; any turn
+   *   about it is the same grasp.
    */
   export type Affordance = "face" | "shaft";
 
-  /** The overall length, the head's width and the mass. */
-  export type Dimension = "length" | "width" | "mass";
+  /**
+   * The overall length, the head's width, the head bar's height and depth, how
+   * far the tines or the blade stand before it, their thickness, how high a
+   * hoe's blade stands, the handle's thickness and the mass.
+   */
+  export type Dimension =
+    | "length"
+    | "width"
+    | "headSize"
+    | "reach"
+    | "thickness"
+    | "bladeHeight"
+    | "handleDiameter"
+    | "mass";
 
   /** Source location, kind, optional scene id and required positive dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<"length" | "width" | "mass", number> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;
 
-    /** The kind; a rake when absent. */
-    kind?: Kind;
+    /** A rake or a hoe. */
+    kind: Kind;
+
+    /**
+     * Tines of a rake, side by side; 14 when absent.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    tines?: number;
+
+    /** Height and depth of the head bar, metres; 0.03 when absent. */
+    headSize?: number;
+
+    /** The tines' or the blade's reach before the head, metres; 0.08 when absent. */
+    reach?: number;
+
+    /**
+     * Thickness of the tines or the blade, metres; 0.01 on a rake and 0.003 on a
+     * hoe when absent.
+     */
+    thickness?: number;
+
+    /** Height of a hoe's blade from its edge to the head's top, metres; 0.1 when absent. */
+    bladeHeight?: number;
+
+    /** Thickness of the round handle, metres; 0.028 when absent. */
+    handleDiameter?: number;
   }
 
   /** Units of each dimension. */

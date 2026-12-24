@@ -7,7 +7,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { OUTLINE_TOLERANCE } from "./OUTLINE_TOLERANCE";
+import { weldDistance } from "../mesh-topology/weldDistance";
 
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
 const tupleSegmentsMeet = AutoMovieGeometryPlanarIntersectionOperations.tupleSegmentsMeet;
@@ -53,7 +53,7 @@ export function validateOutline(
       ["x", halfWidth],
       ["z", halfDepth],
     ] as const)
-      if (Math.abs(point[axis]) > half + OUTLINE_TOLERANCE) {
+      if (Math.abs(point[axis]) > half + weldDistance(half)) {
         inside = false;
         collector.push(
           "range",

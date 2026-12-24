@@ -40,11 +40,17 @@ export namespace AutoMovieHumanGarmentWearer {
     /** Girth at the narrowest level between the seat and the armpits. */
     readonly waist: number;
 
+    /** The part of `waist` across the back, from side to side. The sides lie on the upright plane through the waist's centre. */
+    readonly waistBack: number;
+
     /** Top hip girth, midway between the waist and the seat (ISO 8559-1 5.3.12). */
     readonly hips: number;
 
     /** Girth where the buttocks stand out furthest. */
     readonly seat: number;
+
+    /** The part of `seat` across the back, between the same sides. */
+    readonly seatBack: number;
 
     /** Fullest girth of the thigh below the crotch, the mean of both legs. */
     readonly upperLeg: number;
@@ -75,6 +81,9 @@ export namespace AutoMovieHumanGarmentWearer {
 
     /** Waist down to the seat. */
     readonly waistToSeat: number;
+
+    /** Outline of the side from the waist to the seat seen from the front, the mean of both sides. */
+    readonly waistToSeatSide: number;
 
     /** Waist down to the level of the thigh girth. */
     readonly waistToUpperLeg: number;

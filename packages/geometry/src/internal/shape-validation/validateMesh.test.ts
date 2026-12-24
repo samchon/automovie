@@ -20,7 +20,7 @@ function check(over: object): unknown[][] {
 
 describe("validateMesh", (): void => {
   test("one indexed triangle with matching attribute buffers is valid", (): void => {
-    assert.deepEqual(check({ normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], uvs: [0, 0, 1, 0, 0, 1], colors: [1, 1, 1, 0, 0, 0, 0.5, 0.5, 0.5], reliefWeights: [0, 1, 2] }), []);
+    assert.deepEqual(check({ normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], uvs: [0, 0, 1, 0, 0, 1], moreUvs: [[1, 1, 0, 1, 1, 0]], colors: [1, 1, 1, 0, 0, 0, 0.5, 0.5, 0.5], reliefWeights: [0, 1, 2] }), []);
   });
 
   test("a mesh with no vertex is refused", (): void => {
@@ -28,8 +28,8 @@ describe("validateMesh", (): void => {
   });
 
   test("attribute buffers must match the vertex count", (): void => {
-    const paths = check({ normals: [0, 0, 1], uvs: [0, 0, 1, 0], reliefWeights: [1] }).map((item) => item[1]);
-    assert.deepEqual(paths, ["$m.normals", "$m.uvs", "$m.reliefWeights"]);
+    const paths = check({ normals: [0, 0, 1], uvs: [0, 0, 1, 0], moreUvs: [[0, 0, 1, 0, 0, 1], [0, 0]], reliefWeights: [1] }).map((item) => item[1]);
+    assert.deepEqual(paths, ["$m.normals", "$m.uvs", "$m.moreUvs[1]", "$m.reliefWeights"]);
   });
 
   test("colour components lie in [0, 1] and relief weights are nonnegative", (): void => {
@@ -51,6 +51,10 @@ describe("validateMesh", (): void => {
       ["range", "$m.partSkin.weights[8]", 0.75],
     ]);
     const skin = { joints: ["hips"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
+    const wide = { ...partSkin, influences: 6, boneIndices: Array.from({ length: 18 }, () => 1),
+      weights: [0.5, 0, 0, 0, 0, 0.5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] };
+    assert.deepEqual(check({ partSkin: wide }), []);
+    assert.deepEqual(check({ partSkin: { ...wide, influences: 0 } }), [["range", "$m.partSkin.influences", 0]]);
     const both = { ...partSkin, boneIndices: skin.boneIndices, weights: skin.weights };
     assert.deepEqual(check({ skin, partSkin: both }), [["type", "$m.partSkin", both]]);
   });

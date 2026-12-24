@@ -2,33 +2,28 @@ import { AutoMovieArchetypeFingerRing } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface IRingStage {
-  ring?: Omit<AutoMovieArchetypeFingerRing.IParams, "location" | "id"> & { seed?: number };
-  present?: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.presentHand>[0], "hold">;
-  slip?: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.slipRing>[0], "prop" | "partner">;
-}
-
 /**
  * A held ring is slid onto the ring finger of a partner's presented left hand
  * and stays on that finger.
  */
-export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCase[] {
+export function ringFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "dress-slip-ring",
-      location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 23, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
       ],
       get props() {
-        const { seed, ...rest } = stage.ring ?? DEFAULT_RING;
-        const location = { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 31, column: 9 };
+        const { seed, ...rest } = RING;
+        const location = here();
         return [
           {
             ...AutoMovieMotionHumanObject.prop({
@@ -42,17 +37,17 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
         ];
       },
       get composition() {
-        const present = stage.present ?? DEFAULT_PRESENT;
-        const slip = stage.slip ?? DEFAULT_SLIP;
+        const present = PRESENT;
+        const slip = SLIP;
         return [
           AutoMovieMotionHumanChain.subject("b").play({
             id: "present",
-            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 46, column: 11 },
+            location: here(),
             ...AutoMovieMotionHumanWardrobe.presentHand({ ...present, hold: 6 }),
           }),
           AutoMovieMotionHumanChain.subject("a").play({
             id: "slip",
-            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 51, column: 11 },
+            location: here(),
             ...AutoMovieMotionHumanWardrobe.slipRing({ ...slip, prop: "ring", partner: "b" }),
           }),
         ];
@@ -68,6 +63,23 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
           minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
+          // It lies on the first phalanx, two fifths from the knuckle.
+          type: "apart",
+          a: { type: "site", prop: "ring", site: "wear" },
+          b: { type: "joint", subject: "b", bone: "leftRingProximal" },
+          during: { type: "at", instants: ["strokeEnd", { type: "film", bound: "end" }] },
+          maximum: 0.03,
+        },
+        {
+          // The free palm is under the forearm while the ring goes on.
+          type: "past",
+          point: { type: "socket", subject: "a", socket: "palmLeft" },
+          of: { type: "joint", subject: "b", bone: "leftHand" },
+          along: { x: 0, y: -1, z: 0 },
+          during: { type: "between", from: "ready", to: "strokeEnd" },
+          minimum: 0.01,
+        },
+        {
           type: "contact",
           part: "rightHand",
           with: "ring",
@@ -81,13 +93,13 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const DEFAULT_RING: NonNullable<IRingStage["ring"]> = {
+const RING: Omit<AutoMovieArchetypeFingerRing.IParams, "location" | "id"> & { seed?: number } = {
   wire: 0.002,
   mass: 0.004,
   seed: 1,
 };
 
-const DEFAULT_PRESENT: NonNullable<IRingStage["present"]> = {
+const PRESENT: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.presentHand>[0], "hold"> = {
   side: "left",
   approach: 0.45,
   recover: 0.45,
@@ -97,7 +109,7 @@ const DEFAULT_PRESENT: NonNullable<IRingStage["present"]> = {
   },
 };
 
-const DEFAULT_SLIP: NonNullable<IRingStage["slip"]> = {
+const SLIP: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.slipRing>[0], "prop" | "partner"> = {
   side: "right",
   hand: "left",
   finger: "ring",

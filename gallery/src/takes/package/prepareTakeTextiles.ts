@@ -58,7 +58,7 @@ export interface ITextileSourceInput {
  */
 export function prepareTakeTextiles(
   built: ITextileSourceInput,
-  objects: readonly IPlaygroundComposition.IObject[],
+  objects: readonly { readonly subject: string; readonly soft?: { readonly staff?: string } }[],
   garments: readonly IPlaygroundComposition.IGarment[],
 ): IAutoMovieResult<ITextileSource, IAutoMovieError> {
   const errors: IAutoMovieError[] = [];
@@ -128,15 +128,18 @@ export function prepareTakeTextiles(
       return [];
     }
     return [(): ITextileReader => {
+      // A staff is a rigid copy of its flag, so both models hold the same part.
+      // @todo Waits for the compiler's record of a simulated surface to list the
+      // parts it was built from. Then this name goes.
+      const part: string = columns === 1 ? "line" : "panel";
       const track: ITake.ITextile = {
         subject,
-        part: columns === 1 ? "line" : "panel",
+        replaces: [subject, ...(staff === undefined ? [] : [staff])].map((each) => ({ subject: each, part })),
         topology: { indices: [], uvs: [] },
         status: "solved",
         frames: [],
-        ...(sewn ? { finish: playgroundTrousers.FINISH } : {}),
-        ...(staff === undefined ? {} : { staff }),
-        ...(cordRadius === undefined ? {} : { cordRadius }),
+        ...(sewn ? { material: playgroundTrousers.MATERIAL } : {}),
+        ...(cordRadius === undefined ? {} : { shape: { type: "line" as const, radius: cordRadius } }),
       };
       return {
         track,

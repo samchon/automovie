@@ -16,6 +16,9 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * `maxDistance` of its skinned position, then pushes it out of its back stop,
  * so it ends every sweep in front of the back stop. A held anchor overrides its
  * particle's skin.
+ *
+ * @todo Waits for the engine to give the frame of any joint to a soft body.
+ *   Then that frame replaces the bone here.
  */
 export interface IAutoMovieSoftSkin {
   /** Stable actor participant whose resolved bones place the skin. */

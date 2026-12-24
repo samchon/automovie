@@ -1,8 +1,8 @@
-import type { IAutoMoviePolarSector } from "@automovie/interface";
 
 import { polarSectorFullnessAt } from "../../internal/polar-sector/polarSectorFullnessAt";
 import { readPolarSectorPoint } from "../../internal/polar-sector/readPolarSectorPoint";
 import { readPolarSectorRadius } from "../../internal/polar-sector/readPolarSectorRadius";
+import type { IAutoMoviePolarSector } from "../curve/IAutoMoviePolarSector";
 /**
  * A closed section about an axis point as a radius in the polar angle, built
  * from guides and the sectors between them (rule J2's sector fill).

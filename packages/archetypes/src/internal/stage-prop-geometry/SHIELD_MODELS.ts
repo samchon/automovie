@@ -4,7 +4,10 @@ import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArc
 /** Each shield kind's read models whole. */
 export const SHIELD_MODELS: Readonly<{
   [K in AutoMovieArchetypeShield.Kind]?: Readonly<
-    Record<AutoMovieArchetypeShield.IKindModels[K], Readonly<Partial<Record<AutoMovieArchetypeShield.Dimension, number>>>>
+    Record<
+      Exclude<AutoMovieArchetypeShield.IKindModels[K], "specimen">,
+      Readonly<Partial<Record<AutoMovieArchetypeShield.Dimension, number>>>
+    >
   >;
 }> = {
   buckler: {

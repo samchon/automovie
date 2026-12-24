@@ -70,3 +70,25 @@ test("a car on a lane the street lacks is refused at its lane", (): void => {
     JSON.stringify(moved.errors),
   );
 });
+
+/** At a red light a queue forms behind the line and keeps its distance; it goes when the light does. */
+test("a street stops its queue behind the red line and never runs one car into the next", (): void => {
+  const line: number = 20 + 12;
+  const moved = playMovement(AutoMovieMotionTraffic.street({
+    ...street([
+      { ...CAR, id: "leader", distance: 6, start: 8, speed: 2 },
+      { ...CAR, id: "follower", distance: 0, start: 8, speed: 2 },
+    ]),
+    signals: [{ lane: "main", distance: 12, lights: [{ time: 8, color: "red" }, { time: 20, color: "green" }] }],
+    end: 26,
+  }));
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+  const [leader, follower] = moved.value.bodies.map((body) => (time: number): number => body.pose(time).root.position.z);
+  for (let time: number = 8; time <= 26; time += 0.25) {
+    if (time <= 20) assert.ok(leader!(time) <= line + 1e-6, `it runs the red light at ${time} s`);
+    assert.ok(leader!(time) - follower!(time) >= CAR.length, `they are ${leader!(time) - follower!(time)} m apart at ${time} s`);
+    if (time > 8) assert.ok(follower!(time) >= follower!(time - 0.25) - 1e-9, `it rolls back at ${time} s`);
+  }
+  assert.ok(leader!(20) - leader!(19) <= 0.05, "it does not stand at the line");
+  assert.ok(leader!(26) > line, "it does not go at the green");
+});

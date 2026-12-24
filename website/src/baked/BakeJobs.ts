@@ -1,4 +1,3 @@
-import { MOTION_SOLO_TRIALS } from "../motions/MOTION_SOLO_TRIALS";
 import { MotionUsage } from "../motions/MotionUsage";
 import { MotionReference } from "../motions/package/MotionReference";
 import type { IMotionReference } from "../motions/structures/IMotionReference";
@@ -31,8 +30,35 @@ export namespace BakeJobs {
         id: scene.id,
         composition: SceneTake.apply(scene.composition!, take),
         view: scene.camera.view,
-        from: 0,
+        act: null,
+        unstaged: false,
       };
+    });
+  }
+
+  /**
+   * One job for every motion tried alone. A motion tried in a scene shares that
+   * scene's take, and one without a trial has nothing to bake.
+   *
+   * @param names The motions, in the order the pages list them.
+   * @param trial What a motion's "Try it" link opens.
+   * @returns The motion jobs, one per name.
+   */
+  export function motions(
+    names: Iterable<string>,
+    trial: (name: string) => MotionUsage.ITrial | null,
+  ): IBakeJob[] {
+    return [...new Set(names)].flatMap((name: string): IBakeJob[] => {
+      const tried: MotionUsage.ITrial | null = trial(name);
+      if (tried === null || !tried.alone) return [];
+      return [{
+        kind: "motion",
+        id: name,
+        composition: tried.composition,
+        view: "three-quarter",
+        act: tried.act,
+        unstaged: tried.unstaged,
+      }];
     });
   }
 
@@ -43,49 +69,30 @@ export namespace BakeJobs {
    */
   export function list(): IBakeJob[] {
     const reference: IMotionReference = MotionReference.read();
-    const motions: IBakeJob[] = [];
-    const seen: Set<string> = new Set<string>();
-    for (const row of [
-      ...reference.actions,
-      ...reference.families.flatMap(
-        (family: IMotionReference.IFamily): IMotionReference.IRow[] =>
-          family.rows,
+    const rows: IMotionReference.IRow[] = reference.families.flatMap(
+      (family: IMotionReference.IFamily): IMotionReference.IRow[] => family.rows,
+    );
+    return [
+      ...scenes(SCENES),
+      ...motions(
+        [...reference.actions, ...rows].map(({ name }): string => name),
+        MotionUsage.trial,
       ),
-    ]) {
-      if (seen.has(row.name)) continue;
-      seen.add(row.name);
-      const trial: MotionUsage.ITrial | null = MotionUsage.trial(row.name);
-      if (trial === null || !trial.alone) continue;
-      motions.push({
-        kind: "motion",
-        id: row.name,
-        composition: trial.composition,
-        view: "three-quarter",
-        from:
-          trial.composition.performers[0]?.actions[0]?.name === "stand"
-            ? MotionUsage.OPENING
-            : 0,
-      });
-    }
-    return [...scenes(SCENES), ...motions];
+    ];
   }
 
   /**
    * Whether a job's refusal leaves its page to play the act's first scene.
    *
-   * A trial copied from a scene opens standing, so an act that declares another
-   * entry base refuses it on `base`. An authored trial sets its own entry, and
-   * its refusal stays a refusal.
+   * An act copied from a scene opens on a base of its own, so one that needs
+   * the base its scene gives it refuses on `base`. A staged trial brings the
+   * entry it needs, and its refusal stays a refusal.
    *
    * @param job The refused job.
    * @param kind The refusal's kind.
    * @returns Whether the refusal is the act's entry requirement.
    */
   export function needsScene(job: IBakeJob, kind: string): boolean {
-    return (
-      job.kind === "motion" &&
-      kind === "base" &&
-      !MOTION_SOLO_TRIALS.has(job.id)
-    );
+    return job.unstaged && kind === "base";
   }
 }

@@ -1,15 +1,12 @@
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { curvature } from "../engineConicArcField/curvature";
 import type { Own } from "./Own";
 import { end } from "./end";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /**
  * Build one preparation's quarters.

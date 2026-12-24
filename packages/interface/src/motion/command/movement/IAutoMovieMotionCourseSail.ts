@@ -1,7 +1,13 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** A hull that sails at the speed, leeway, heel and trim the wind gives it. */
+/**
+ * A hull that sails at the speed, leeway, heel and trim the wind gives it.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionCourseSail {
   /** Sailing. */
   readonly type: "sail";

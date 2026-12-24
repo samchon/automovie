@@ -9,6 +9,7 @@ import { meshForm } from "../model-form/meshForm";
 import { ovalSection } from "../model-form/ovalSection";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { compose } from "../rigid-transforms/transform/compose";
+import { SKIN_WEIGHT_STEP } from "../shape-validation/SKIN_WEIGHT_STEP";
 import type { ISkinSection } from "./ISkinSection";
 import type { ISkinSurface } from "./ISkinSurface";
 import { chainSections } from "./chainSections";
@@ -25,6 +26,9 @@ export function skinForm(
   const indices: number[] = [];
   const boneIndices: number[] = [];
   const weights: number[] = [];
+  /** What each vertex follows, and the most that one follows. */
+  const held: { slots: readonly number[]; values: readonly number[] }[] = [];
+  let width: number = 4;
   const palette: Map<string, number> = new Map();
   const skin: IAutoMovieMeshPartSkin = { joints: [], binds: [], boneIndices, weights };
   const target: ISkinSurface = { indices, reserve, bind };
@@ -33,7 +37,7 @@ export function skinForm(
       skinCover(target, tube, part);
       continue;
     }
-    if (tube.sides < 4 || tube.sides % 4 !== 0)
+    if (tube.sides !== undefined && (tube.sides < 4 || tube.sides % 4 !== 0))
       throw new RangeError("Use a positive multiple of four sides for a skin section");
     let rows: ISkinSection[];
     if (tube.type === "chain") rows = chainSections(tube, part);
@@ -46,12 +50,19 @@ export function skinForm(
     }
     skinTube(target, tube, rows);
   }
+  if (held.length * width > 0xffffffff) throw new RangeError("Skin resolution exceeds array capacity");
+  for (const { slots, values } of held)
+    for (let i: number = 0; i < width; ++i) {
+      boneIndices.push(slots[i] ?? 0);
+      weights.push(values[i] ?? 0);
+    }
+  if (width > 4) skin.influences = width;
   const mesh: IAutoMovieMesh = meshOf(positions, indices);
   mesh.partSkin = skin;
   return meshForm({ type: "mesh", mesh }, false);
 
   function reserve(vertices: number, corners: number): void {
-    if (weights.length + vertices * 4 > 0xffffffff || indices.length + corners > 0xffffffff)
+    if (positions.length + vertices * 3 > 0xffffffff || indices.length + corners > 0xffffffff)
       throw new RangeError("Skin resolution exceeds array capacity");
   }
 
@@ -73,37 +84,27 @@ export function skinForm(
   function bind(
     influences: readonly IAutoMovieModelShapeSkin.IInfluence[],
   ): (point: IAutoMovieVector3) => number {
-    if (!influences.length || influences.length > 4)
-      throw new RangeError("A skin vertex needs one to four influences");
-    const slots: number[] = [0, 0, 0, 0];
-    const values: number[] = [0, 0, 0, 0];
+    if (!influences.length) throw new RangeError("A skin vertex needs an influence");
+    const slots: number[] = [];
+    const values: number[] = [];
     let total: number = 0;
-    for (const [i, influence] of influences.entries()) {
+    for (const influence of influences) {
       const weight: number = influence.weight;
       if (weight < 0 || weight > 1) throw new RangeError("Skin weight outside [0,1]");
       const index: number = joint(influence.part);
-      const previous: number = slots.indexOf(index);
-      if (previous >= 0 && previous < i)
+      if (slots.includes(index))
         throw new RangeError(`Duplicate skin influence ${influence.part}`);
-      slots[i] = index;
-      values[i] = weight;
+      slots.push(index);
+      values.push(weight);
       total += weight;
     }
-    // IAutoMovieMeshPartSkin and validateSkinInfluences use the same sum tolerance.
-    if (Math.abs(total - 1) > 1e-6) throw new RangeError("Skin weights must sum to one");
-    const s0: number = slots[0]!;
-    const s1: number = slots[1]!;
-    const s2: number = slots[2]!;
-    const s3: number = slots[3]!;
-    const v0: number = values[0]!;
-    const v1: number = values[1]!;
-    const v2: number = values[2]!;
-    const v3: number = values[3]!;
+    if (Math.abs(total - 1) > values.filter(Boolean).length * SKIN_WEIGHT_STEP) throw new RangeError("Skin weights must sum to one");
+    width = Math.max(width, slots.length);
+    const influence = { slots, values };
     return (point: IAutoMovieVector3): number => {
       const index: number = positions.length / 3;
       positions.push(point.x, point.y, point.z);
-      boneIndices.push(s0, s1, s2, s3);
-      weights.push(v0, v1, v2, v3);
+      held.push(influence);
       return index;
     };
   }

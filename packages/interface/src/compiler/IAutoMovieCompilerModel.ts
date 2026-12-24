@@ -18,7 +18,6 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -30,7 +29,13 @@ import type {
   IAutoMovieVector3,
 } from "..";
 
-/** Demand independent projections of a declared or supplied model. */
+/**
+ * Demand independent projections of a declared or supplied model.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
+ */
 export interface IAutoMovieCompilerModel {
   /** Bind ordered Human surface frames once. A reader keeps its measurements across edits and close. */
   prepareSites(
@@ -86,7 +91,7 @@ export interface IAutoMovieCompilerModel {
    * a carrier eligible for collision with every other part.
    */
   polygonContacts(
-    profile: IAutoMoviePhysicalProfile,
+    profile: IAutoMovieCompilerModel.IPolygonContactProfile,
     partIds: readonly string[],
   ): IAutoMovieResult<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
@@ -132,7 +137,7 @@ export declare namespace IAutoMovieCompilerModel {
     /** One UV pair per vertex. */
     readonly uvs: Float32Array;
     /** Triangle indices or null for successive triples of vertices. */
-    readonly indices: readonly number[] | null;
+    readonly indices: readonly number[] | Uint16Array | Uint32Array | null;
   }
 
   /** A string selects the shared model id space. Other roots keep their tag. */
@@ -279,6 +284,15 @@ export declare namespace IAutoMovieCompilerModel {
     readonly give: number;
   }
 
+  /**
+   * What decides which polygon parts can collide. A complete physical profile
+   * and the neutral `humanSegments` product both carry it.
+   */
+  export type IPolygonContactProfile = Pick<
+    IAutoMovieModelProducts.IHumanSegments,
+    "segments" | "collisionExclusions" | "joints"
+  >;
+
   /** Contact policy for the displayed polygon parts, independent of their pose. */
   export interface IPolygonContacts extends Pick<IAutoMovieCompilerModel.IRings, "give"> {
     /** Each excluded unordered pair of distinct part identifiers occurs once. */
@@ -314,11 +328,13 @@ export declare namespace IAutoMovieCompilerModel {
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">
-        : Name extends "cut"
-          ? IAutoMovieCompilerModel.IInput<"garment">
-          : Name extends "wearer" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
-            ? IAutoMovieCompilerModel.IInput<"dressing">
-            : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
+        : Name extends "rig"
+          ? IAutoMovieCompilerModel.IInput<"human" | "skin">
+          : Name extends "cut"
+            ? IAutoMovieCompilerModel.IInput<"garment">
+            : Name extends "wearer" | "wearerSkin" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
+              ? IAutoMovieCompilerModel.IInput<"dressing">
+              : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
 
   /** One product discriminator, independent of the source's spelling. */
   export interface ISelection<Name extends keyof IAutoMovieModelProducts> {

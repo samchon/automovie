@@ -13,21 +13,21 @@ export namespace AutoMovieArchetypeValve {
   /**
    * A gate valve on a pipe, opened and closed by its handwheel.
    *
-   * The pipe runs along `X` lying on the floor, its axis one outside radius up
-   * over the origin; the valve's bonnet and stem rise along `+Y` to the
-   * handwheel, which lies level at the valve's height open above the pipe's
-   * axis. It is one of the maker's two valves read, whole: the model given, or
-   * one drawn from the seed. `wheel` is the handwheel, a wheel turned about
-   * `+Y`; it states no travel, since no source read gives its turns from open
-   * to closed.
+   * The pipe runs along `X` through the valve's round body, which lies on the
+   * floor under the origin; bonnet and stem rise along `+Y` to the handwheel,
+   * which lies level at the valve's height open above the pipe's axis. It is one
+   * of the maker's two valves read, whole, the model given or one drawn from the
+   * seed, or a valve its author measured. It is declared closed, its gate across
+   * the pipe. `wheel` is the handwheel, a wheel turned about `+Y`, seen from
+   * above against the clock, until its screw has raised the gate by the bore.
    *
    * It rests on its iron pipe: steel on concrete
    * (`AutoMovieArchetypeFriction`).
    *
    * @param params The model and any dimension the author fixes.
    * @param seed The seed that draws the model when it is not given and every
-   *   dimension left free inside its band; absent, the first model and the
-   *   middle of each band.
+   *   dimension left free inside its band. Without a seed, a model or dimension
+   *   left free is refused.
    * @returns The fixture declaration.
    */
   export function create(
@@ -43,13 +43,13 @@ export namespace AutoMovieArchetypeValve {
   /**
    * The valves read, NIBCO F-617-ON class 125 iron gate valves:
    *
-   * - `4in`: the 4 in (100 mm) valve; the default.
+   * - `4in`: the 4 in (100 mm) valve.
    * - `6in`: the 6 in (150 mm) valve.
    */
   export type Model = "4in" | "6in";
 
   /**
-   * Each valve's figures, metres, the default first: NIBCO F-617-ON class 125
+   * Each valve's figures, metres: NIBCO F-617-ON class 125
    * iron gate valve sheet, the 4 in (100 mm) valve 24.00 in (610 mm) high open
    * with a 10 in (254 mm) handwheel, the 6 in (150 mm) valve 31.06 in (789 mm)
    * high open with a 12 in (305 mm) handwheel, the handwheel the drawing's
@@ -59,8 +59,16 @@ export namespace AutoMovieArchetypeValve {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = VALVE_MODELS;
 
-  /** The affordance id: `wheel`, the handwheel turned about `+Y`. */
-  export type Affordance = "wheel";
+  /**
+   * The affordance ids:
+   *
+   * - `wheel`: the handwheel turned about `+Y`.
+   * - `gate`: the gate's slide up along `+Y`, which follows the wheel.
+   */
+  export type Affordance = "gate" | "wheel";
+
+  /** The dimensions of a model read, which only a specimen states. */
+  export type Published = "bore" | "height" | "wheel";
 
   /**
    * The dimensions, metres unless stated:
@@ -68,35 +76,49 @@ export namespace AutoMovieArchetypeValve {
    * - `bore`: the pipe's nominal bore, its model's.
    * - `height`: the valve's height open above the pipe's axis, its model's.
    * - `wheel`: the handwheel's diameter, its model's.
-   * - `mass`: kilograms, free.
+   * - `pipeLength`, `pipeWall`: the pipe's.
+   * - `bodyDiameter`, `bodyLength`: the round body's, across and along the pipe.
+   * - `gateThickness`: the gate's.
+   * - `stemLead`: how far one turn of the wheel raises the gate.
+   * - `bonnetDiameter`: the bonnet's.
+   * - `bonnetHeight`: the bonnet's top over the pipe's.
+   * - `stemDiameter`, `rimDiameter`, `spokeDiameter`: the round bars'.
+   * - `mass`: kilograms.
    */
-  export type Dimension = "bore" | "height" | "wheel" | "mass";
+  export type Dimension =
+    | Published
+    | "pipeLength"
+    | "pipeWall"
+    | "bodyDiameter"
+    | "bodyLength"
+    | "gateThickness"
+    | "stemLead"
+    | "bonnetDiameter"
+    | "bonnetHeight"
+    | "stemDiameter"
+    | "rimDiameter"
+    | "spokeDiameter"
+    | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     VALVE_UNITS;
 
-  /**
-   * The parameters: the model, and any free dimension fixed to a value inside
-   * its band.
-   */
-  export interface IParams extends Partial<Record<"mass", number>> {
+  /** The parameters: the model or a specimen's measures, and the author's own. */
+  export interface IParams
+    extends Partial<Record<Published, number>>,
+      Record<Exclude<Dimension, Published>, number> {
+    /**
+     * `published`, when absent, is a model read. `specimen` is a valve the
+     * author measured, who then states its bore, height and wheel.
+     */
+    source?: "published" | "specimen";
+
     /** Which valve; drawn from the seed when absent. */
     model?: Model;
 
     /** The model's id, unique in a scene; `valve` when absent. */
     id?: string;
     location: IAutoMovieCompilerLocation;
-    mass: number;
-    /** Load rating of the installation in kilograms. */
-    maximumMass: number;
-    pipeLength: number;
-    pipeWall: number;
-    bonnetDiameter: number;
-    bonnetHeight: number;
-    stemDiameter: number;
-    rimDiameter: number;
-    spokeDiameter: number;
   }
-
 }

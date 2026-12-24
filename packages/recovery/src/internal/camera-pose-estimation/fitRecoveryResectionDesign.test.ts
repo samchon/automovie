@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesign,
+  IAutoMovieRecoveryResectionDesignTrace,
 } from "@automovie/interface";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
@@ -32,10 +33,7 @@ describe("fitRecoveryResectionDesign", (): void => {
       fixture.input.policy,
       fixture.input.budget,
     );
-    assert.ok(
-      fitted.projectionError > 1e-5 && fitted.projectionError < fixture.input.policy.maximumRotationProjectionError,
-      "noise distinguishes projective and rigid blocks",
-    );
+    assert.ok(fitted.rayError > 1e-5, "the noise keeps the points off their rays");
     const identity: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
     const angle: number = 0.23;
     const rotated: number[] = [Math.cos(angle), 0, Math.sin(angle), 0, 1, 0, -Math.sin(angle), 0, Math.cos(angle)];
@@ -99,5 +97,47 @@ describe("fitRecoveryResectionDesign", (): void => {
         "same physical points keep their pixel predictions",
       );
     }
+  });
+
+  test("places a camera from the four corners of a board", (): void => {
+    const fixture = createRecoveryMapNumericalFixture();
+    const truth: IAutoMovieRecoveryMapPose = fixture.poses[2]!;
+    const chart: IAutoMovieRecoveryCameraChartCreation.IResult = requireRecoveryValue(createRecoveryCameraChart(fixture.input.views[2]!));
+    const corners: [number, number, number][] = [[-1, -1, 9], [1, -1, 10], [1, 1, 10], [-1, 1, 9]];
+    const trace: IAutoMovieRecoveryResectionDesignTrace = { stage: "admission" };
+    const { pose, alternatives } = fitRecoveryResectionDesign(
+      corners,
+      corners.map((corner: [number, number, number]): [number, number] => projectRecoveryMapPoint(truth, corner, chart.matrix)!.pixel),
+      chart.inverse,
+      fixture.input.policy,
+      fixture.input.budget,
+      trace,
+    );
+    assert.ok(pose.rotation.every((value: number, at: number): boolean => nclose(value, truth.rotation[at]!, 1e-7)));
+    assert.ok(pose.translation.every((value: number, at: number): boolean => nclose(value, truth.translation[at]!, 1e-6)));
+    assert.equal(trace.stage, "complete");
+    assert.equal(trace.poses!.length, 1 + alternatives.length);
+  });
+
+  test("refuses points on one line, which leave the camera free to turn", (): void => {
+    const fixture = createRecoveryMapNumericalFixture();
+    const chart: IAutoMovieRecoveryCameraChartCreation.IResult = requireRecoveryValue(createRecoveryCameraChart(fixture.input.views[2]!));
+    const line: [number, number, number][] = Array.from({ length: 8 }, (_: unknown, at: number): [number, number, number] => [at / 4 - 1, at / 8, 9 + at / 6]);
+    const trace: IAutoMovieRecoveryResectionDesignTrace = { stage: "admission" };
+    assert.throws(
+      (): unknown =>
+        fitRecoveryResectionDesign(
+          line,
+          line.map((point: [number, number, number]): [number, number] =>
+            projectRecoveryMapPoint(fixture.poses[2]!, point, chart.matrix)!.pixel,
+          ),
+          chart.inverse,
+          fixture.input.policy,
+          fixture.input.budget,
+          trace,
+        ),
+      /rank-degenerate/u,
+    );
+    assert.equal(trace.stage, "search");
   });
 });

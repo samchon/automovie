@@ -1,13 +1,18 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionSourceFamily, IAutoMovieLoftViewRead } from "@automovie/interface";
 
 import { create } from "../engineLoftSectionBoundary/create";
 import { bind } from "../engineLoftSectionSource/bind";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { active } from "./active";
+import type {
+  IAutoMovieLoftSectionSourceFamily,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const inputs: IAutoMovieLoftViewRead.IJets = {
   extents: [[2, 0, 0], [2, 0, 0], [2, 0, 0], [2, 0, 0]],

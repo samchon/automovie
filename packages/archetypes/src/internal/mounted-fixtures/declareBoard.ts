@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
-import { BOARD_ESTIMATES } from "./BOARD_ESTIMATES";
+
 import { BOARD_NAMES } from "./BOARD_NAMES";
 
 type Dimension = AutoMovieArchetypeBoard.Dimension;
@@ -27,7 +27,7 @@ export function declareBoard(
   const hasTray: boolean = kind !== "noticeBoard";
   const foot = {
     part: null,
-    offset: { y: kind === "whiteboard" ? ({ dimension: "mount" } as Quantity) : 0 },
+    offset: { y: { dimension: "mount" } },
   } as const;
   return {
     type: "model",
@@ -49,7 +49,7 @@ export function declareBoard(
               shape: {
                 type: "box" as const,
                 width,
-                height: BOARD_ESTIMATES.lip,
+                height: { dimension: "trayHeight" as const },
                 depth: { dimension: "tray" as const },
               },
             },

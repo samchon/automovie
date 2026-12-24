@@ -81,7 +81,7 @@ export namespace PlaygroundChain {
           next = next.until(cues.until(AutoMovieKinematicsScheduleCut.normalize(action.until), subject, id));
         const over = action.over;
         if (over !== undefined && over.length !== 0)
-          next = next.over((overlay) => prefix(overlay, over, subject));
+          next = next.over(prefix(AutoMovieMotionHumanChain.subject(subject), over, subject));
         if (action.sync !== undefined) {
           const at = cues.sync(action.sync);
           if (at !== undefined) next = next.sync(at, action.sync.align);

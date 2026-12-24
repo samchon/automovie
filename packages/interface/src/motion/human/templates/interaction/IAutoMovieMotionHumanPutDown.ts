@@ -3,9 +3,6 @@ import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IA
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanPutDownPlacement } from "./IAutoMovieMotionHumanPutDownPlacement";
-import type { IAutoMovieMotionHumanPutDownSavedBone } from "./IAutoMovieMotionHumanPutDownSavedBone";
-import type { IAutoMovieMotionHumanPutDownSavedSocket } from "./IAutoMovieMotionHumanPutDownSavedSocket";
-import type { IAutoMovieMotionHumanPutDownSavedWorld } from "./IAutoMovieMotionHumanPutDownSavedWorld";
 
 /**
  * Set down a held prop and let it go.
@@ -16,14 +13,13 @@ import type { IAutoMovieMotionHumanPutDownSavedWorld } from "./IAutoMovieMotionH
  *
  * The grip ends at `placed`, and the fingers have opened by `release`. The rest
  * of the body helps when the arm alone does not reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPutDown {
   /** Parameters. */
-  export type IParams =
-    | IAutoMovieMotionHumanPutDownPlacement
-    | IAutoMovieMotionHumanPutDownSavedWorld
-    | IAutoMovieMotionHumanPutDownSavedBone
-    | IAutoMovieMotionHumanPutDownSavedSocket;
+  export type IParams = IAutoMovieMotionHumanPutDownPlacement;
 
   /** The onto object of {@link IParams}. */
   export interface IParamsOnto {

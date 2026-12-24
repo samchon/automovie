@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { IDatabase } from "../database";
 
 export function read<Value>(
-  db: IDatabase,
+  db: Pick<IDatabase, "bind">,
   operation: (context: IAutoMovieCompilerQueryContext) => Value,
 ): Value {
   const result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, null> =

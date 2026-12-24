@@ -46,6 +46,6 @@ export namespace AutoMovieArchetypeStageCartridgeProp {
   /** The model's source location, scene id and cartridge dimensions. */
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IKindParams<"cartridge">,
-    "location" | "id" | "diameter" | "length" | "mass"
+    "location" | "id" | "sizes" | "material" | "diameter" | "length" | "mass"
   >;
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieGeometry,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinJaw,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
@@ -194,6 +195,13 @@ describe("prepared skin archive", (): void => {
         assert.match(conflict.errors[0]!.reason, /combined/u);
         assert.equal(instance.poseRevision, before);
         assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+        // A mixture between the observed ends is reached.
+        const limit: number = (cold.jaw as IAutoMovieHumanPreparedSkinJaw.IInterincisal).flexionLimit;
+        const mixed: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch({
+          joints: [{ bone: "jaw", flexion: limit / 4, abduction: 0, twist: 0 }],
+          expressionWeights: { jawOpen: 0.75 },
+        });
+        assert.ok(mixed.success);
       }
       assert.deepEqual(a.partPositions("mouth.teeth.lower"), b.partPositions("mouth.teeth.lower"));
       assert.deepEqual(a.partPositions("mouth.tongue"), b.partPositions("mouth.tongue"));
@@ -320,8 +328,8 @@ describe("prepared skin archive", (): void => {
     );
     for (const [field, value, message] of [
       ["movedBits", 0, /do not match the body/u],
-      ["triangles", 0xffff, /leave the template/u],
-      ["cornerShares", 0xffff, /leave the template/u],
+      ["followedVertices", 0xffff, /leave the template/u],
+      ["followedShares", 0, /leave the template/u],
       ["rowLengths", 0, /influences do not match/u],
     ] as const) {
       const [key]: string[] = Object.keys(header).filter(
@@ -331,7 +339,6 @@ describe("prepared skin archive", (): void => {
       const tensor: IHumanSkinTensor = header[key as `${string}.${number}`]!;
       const at: number = start + tensor.data_offsets[0]!;
       const size: number = tensor.dtype === "U8" ? 1 : 2;
-      // Two entries cover both shares of one vertex.
       for (let i: number = 0; i < 2; ++i)
         damaged.writeUIntLE(value, at + size * i, size);
       createHash("sha256").update(damaged.subarray(0, -32)).digest().copy(damaged, damaged.length - 32);
@@ -437,7 +444,17 @@ describe("prepared skin archive", (): void => {
     assert.ok(indices.length > 0);
     assert.ok(indices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
     assert.ok(normals.length > 0);
-    assert.ok(normals.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "I16"));
+    // Rest normals and short shapes keep 16-bit fields. Longer shapes go in whole steps.
+    const steps: Set<string> = new Set(
+      [...header.__metadata__.skin!.matchAll(/"tensor":"([^"]+)","encoding":"step-planes"/gu)].map(
+        ([, name]: RegExpMatchArray): string => name!,
+      ),
+    );
+    for (const [name, t] of normals)
+      assert.equal(t.dtype, steps.has(name) ? "U8" : "I16", name);
+    assert.ok(normals.some(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "I16"));
+    for (const key of ["positions.", "normals."])
+      assert.ok([...steps].some((name: string): boolean => name.startsWith(key)), key);
     // Every vertex's U16 weights sum to 65535 exactly, keeping float32 sums
     // within 1e-6 of one.
     const skin = prepared.bodyMesh.skin!;

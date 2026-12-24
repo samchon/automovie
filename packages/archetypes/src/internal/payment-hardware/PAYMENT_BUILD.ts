@@ -1,0 +1,20 @@
+import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+
+/** The build of a card and of a terminal. All of it is authored: none was measured. */
+export const PAYMENT_BUILD: AutoMovieArchetypePaymentHardware.IBuild = {
+  film: 0.1,
+  corner: 0.06,
+  chip: { x: -0.28, y: 0, width: 0.14, height: 0.2 },
+  stripe: { x: 0, y: -0.3, width: 0.98, height: 0.2 },
+  base: 0.36,
+  chipGap: 0.08,
+  deck: 0.9,
+  swipeGap: 0.04,
+  rail: 0.46,
+  cover: 0.2,
+  paperGap: 0.02,
+  screen: { x: 0, y: 0.13, width: 0.78, height: 0.26 },
+  keyHeight: 2.5,
+  keyGap: 0.1,
+  keypadRim: 0.1,
+};

@@ -1,7 +1,7 @@
 /**
  * The complete conserved state of a fluid domain at one absolute step.
  *
- * SimulateFluidDomain replays the supplied domain from its authored state for
+ * simulateFluidDomain replays the supplied domain from its authored state for
  * each absolute integer step, with no retained inter-call state. A seek to n
  * costs n lattice updates and rejects a step outside [0, solver.maxSteps].
  * After each update it refuses a depth or face velocity that overflows

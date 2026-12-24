@@ -1,0 +1,31 @@
+import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
+import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
+import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
+
+/**
+ * Statements that belong together under one id, such as those that one builder
+ * returns.
+ *
+ * Its statements mean what they would mean without it, at the same place in the
+ * order. Ids inside it belong to it, so the same builder can be used twice. A
+ * reference inside the group finds an id of the group first and then one outside.
+ * A reference from outside puts the id of the group and a slash before it, such
+ * as `first/end`. An id itself has no slash.
+ */
+export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
+  /** The variant. */
+  readonly type: "group";
+
+  /** The statements. */
+  readonly statements: readonly IAutoMovieStagingStatement[];
+
+  /**
+   * Moment at which the group is called off, such as the first touch that stops a
+   * movement. What is in force ends there, and what would begin later does not
+   * happen. A moment that never comes cuts nothing. An event may read the very
+   * statements that it cuts, because it reads only what lies before it. An impact at
+   * this very moment still meets what was in force just before it. The id is looked up
+   * in the group first and then outside, as any other.
+   */
+  readonly until?: IAutoMovieInstantReference;
+}

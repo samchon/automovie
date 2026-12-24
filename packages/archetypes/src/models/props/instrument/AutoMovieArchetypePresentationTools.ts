@@ -6,12 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
+import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
 
 /** Declares the hand tools of a presentation at a whiteboard or screen. */
 export namespace AutoMovieArchetypePresentationTools {
   /**
-   * Declare a marker, eraser or laser pointer lying on height zero.
+   * Declare a marker, marker cap, eraser or laser pointer lying on height zero.
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
@@ -25,25 +26,40 @@ export namespace AutoMovieArchetypePresentationTools {
     return createPresentationToolsArchetype(params, seed);
   }
 
-  /** A whiteboard marker, a board eraser or a laser pointer. */
-  export type Kind = "whiteboardMarker" | "boardEraser" | "laserPointer";
+  /**
+   * A whiteboard marker without its cap, the cap, a board eraser or a laser
+   * pointer.
+   */
+  export type Kind =
+    | "whiteboardMarker"
+    | "whiteboardMarkerCap"
+    | "boardEraser"
+    | "laserPointer";
 
   /**
-   * - Marker: `grip`, `tip`, `capGrip`, and the `cap` slider that pulls the cap
-   *   off along `+X`.
+   * - Marker: `grip`, `tip`, and `frontSeat` and `rearSeat`, where the cap goes on
+   *   over the tip or over the other end.
+   * - Marker cap: `grip` and `seat`, the rim of its open end. The cap is on when
+   *   its `seat` coincides with a seat of the marker.
    * - Eraser: `grip`, `feltFace`.
-   * - Laser pointer: `grip`, `emitterAxis`, and the `thumbButton` button.
+   * - Laser pointer: `grip`, `emitterAxis`, the `thumbButton` button and its
+   *   top `thumbButtonPad`, which moves with it.
    */
   export type Affordance =
     | "grip"
     | "tip"
-    | "capGrip"
-    | "cap"
+    | "frontSeat"
+    | "rearSeat"
+    | "seat"
     | "feltFace"
     | "emitterAxis"
-    | "thumbButton";
+    | "thumbButton"
+    | "thumbButtonPad";
 
-  /** Sizes and button travel in metres and the mass in kilograms. */
+  /**
+   * Sizes and button travel in metres and the mass in kilograms. A cap takes the
+   * `diameter` and `tipLength` of the marker it fits.
+   */
   export type Dimension =
     | "length"
     | "diameter"
@@ -61,7 +77,67 @@ export namespace AutoMovieArchetypePresentationTools {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How the tools are made. Each kind reads its own rows. */
+  export interface IBuild {
+    /**
+     * A marker's plug and neck, of its diameter. A cap reads it too, since it goes
+     * on over either.
+     */
+    plug: number;
+
+    /** The neck's part of the tip's length; the felt nib has the rest. */
+    neck: number;
+
+    /** The nib at the neck, of the marker's diameter. */
+    nibBase: number;
+
+    /** The nib's writing end, of the marker's diameter. */
+    nibEnd: number;
+
+    /** A cap's bore, of its diameter. */
+    bore: number;
+
+    /** The cap's closed end, of its diameter. */
+    capEnd: number;
+
+    /** The round of an eraser's corners, of its width. */
+    corner: number;
+
+    /** The flat plate over the felt, of the body's height; the ridge has the rest. */
+    backing: number;
+
+    /** The ridge for the hand, of the eraser's length and width. */
+    ridge: IRidge;
+
+    /** The pointer's open nose, of its diameter. */
+    nose: number;
+
+    /** The lens set back in the nose, of the diameter and of the nose's length. */
+    lens: ILens;
+
+    /** The thumb button's place before the middle, of the pointer's length. */
+    button: number;
+  }
+
+  /** The ridge on an eraser's back. */
+  export interface IRidge {
+    length: number;
+    width: number;
+  }
+
+  /** The lens in a pointer's nose. */
+  export interface ILens {
+    diameter: number;
+    length: number;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = PRESENTATION_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -70,18 +146,26 @@ export namespace AutoMovieArchetypePresentationTools {
   /** No dimension is sampled; every one is authored. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = { whiteboardMarker: {}, boardEraser: {}, laserPointer: {} };
+  > = {
+    whiteboardMarker: {},
+    whiteboardMarkerCap: {},
+    boardEraser: {},
+    laserPointer: {},
+  };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     whiteboardMarker: {
       length: 0.11,
       diameter: 0.018,
       tipLength: 0.008,
+      mass: 0.016,
+    },
+    whiteboardMarkerCap: {
+      diameter: 0.018,
+      tipLength: 0.008,
       capLength: 0.03,
-      mass: 0.02,
+      mass: 0.004,
     },
     boardEraser: {
       length: 0.14,
@@ -97,5 +181,7 @@ export namespace AutoMovieArchetypePresentationTools {
       buttonTravel: 0.001,
       mass: 0.05,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

@@ -1,15 +1,25 @@
 import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
-import { changeInspectorPlayhead } from "./changeInspectorPlayhead";
+import { clampViewerSecond } from "../playback/clampViewerSecond";
+import { moveViewerClock } from "../playback/moveViewerClock";
+import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
-/** Clamp the requested second and count a real jump. */
+/**
+ * Show the subject's second nearest to the wanted one and keep playing from
+ * it. While playing, the second stays inside the played interval.
+ */
 export function seekInspectorPlayhead(
   state: IInspectorPlayheadState,
   seconds: number,
 ): void {
-  const clamped: number = Math.min(
-    Math.max(seconds, 0),
-    state.snapshot.durationSeconds,
+  const { clock }: IInspectorPlayheadState = state;
+  const second: number = clampViewerSecond(
+    clock.transport.playing
+      ? clock.transport.interval
+      : [0, state.durationSeconds],
+    seconds,
   );
-  if (clamped !== state.snapshot.seconds)
-    changeInspectorPlayhead(state, { seconds: clamped, jump: state.snapshot.jump + 1 });
+  if (second === state.seconds) return;
+  moveViewerClock(clock, second, true);
+  state.seconds = second;
+  publishInspectorPlayhead(state);
 }

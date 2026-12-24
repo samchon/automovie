@@ -10,7 +10,8 @@ import type {
  *
  * Raster, bit depth, channel layout, alpha, interlace, color space and
  * orientation must equal the profile, and a declared physical pixel ratio must
- * be square; an absent ratio counts as square. The first difference, in that
+ * be square; an absent ratio counts as square. Linear light is observed as a
+ * stated gamma of one, and data as no colour statement. The first difference, in that
  * order, throws an `Error` naming the role, the field, and the expected and
  * observed values.
  */
@@ -19,6 +20,13 @@ export function assertProductionPngPicture(
 ): void {
   const expected: IAutoMovieProductionPngProfile = props.profile;
   const actual: IAutoMovieProductionPngPicture = props.actual;
+  // The profile's own names for what the file states about its colour.
+  const meaning: string =
+    actual.colorSpace === "gamma" && actual.gamma === 1
+      ? "linear"
+      : actual.colorSpace === "unidentified" && expected.colorSpace === "data"
+        ? "data"
+        : actual.colorSpace;
   const entries: Array<[string, unknown, unknown]> = [
     ["width", expected.width, actual.width],
     ["height", expected.height, actual.height],
@@ -26,7 +34,7 @@ export function assertProductionPngPicture(
     ["color", expected.color, actual.color],
     ["alpha", expected.alpha, actual.alpha],
     ["interlace", expected.interlace, actual.interlace],
-    ["colorSpace", expected.colorSpace, actual.colorSpace],
+    ["colorSpace", expected.colorSpace, meaning],
     ["orientation", expected.orientation, actual.orientation],
   ];
   if (

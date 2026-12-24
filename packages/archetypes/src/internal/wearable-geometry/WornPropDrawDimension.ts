@@ -4,8 +4,11 @@
  * each value for the kind. `bridge` is a spectacle nose bridge's width and
  * `lensHeight` the clear height of a spectacle lens. `visorLength` is how far a
  * cap's visor stands before its crown and `cuffHeight` a knitted cuff's height.
- * `wristDiameter` is the wrist a closed watch strap circles and `crownDiameter`
- * a watch's winding crown.
+ * `wristDiameter` is the width and `wristDepth` the depth of the wrist a closed
+ * watch strap circles, and `crownDiameter` a watch's winding crown. `minuteLength`
+ * and `hourLength` are a watch's hands, `templeBend` how far behind the front a
+ * temple bends, and `browHeight` and `domeHeight` the rings of a helmet's shell.
+ * A share is a ring's outline over the shell's rim.
  */
 export type WornPropDrawDimension =
   | "width"
@@ -21,4 +24,24 @@ export type WornPropDrawDimension =
   | "visorLength"
   | "cuffHeight"
   | "wristDiameter"
-  | "crownDiameter";
+  | "crownDiameter"
+  | "wristDepth"
+  | "crownReach"
+  | "bezelDepth"
+  | "minuteLength"
+  | "hourLength"
+  | "handWidth"
+  | "handHeight"
+  | "buckleWidth"
+  | "buckleLength"
+  | "buckleThickness"
+  | "templeBend"
+  | "templeHeight"
+  | "tipHeight"
+  | "noseHeight"
+  | "padHeight"
+  | "browHeight"
+  | "domeHeight"
+  | "browShare"
+  | "domeShare"
+  | "topShare";

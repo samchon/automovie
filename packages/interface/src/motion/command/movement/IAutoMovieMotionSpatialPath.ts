@@ -23,9 +23,21 @@ export interface IAutoMovieMotionSpatialPath {
   /** Whether the last point joins the first; false when absent. */
   readonly closed?: boolean;
 
-  /** Initial +Y guide in the point frame. Defaults to +Y. Must span a plane with the tangent. */
+  /**
+   * Initial +Y guide in the point frame, which must span a plane with the first
+   * tangent. Defaults to +Y, and to +X or +Z for a path that starts within about
+   * 26 degrees of the vertical. Declare it where the roll at the start matters.
+   */
   readonly up?: IAutoMovieVector3;
 
   /** One right-handed turn in degrees per point about forward +Z. Omit for no cant. */
   readonly tilt?: readonly number[];
+
+  /**
+   * Farthest the chords that measure the path may stand from it, metres. Omitted,
+   * a millimetre.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly deviation?: number;
 }

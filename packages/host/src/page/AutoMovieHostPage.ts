@@ -1,21 +1,44 @@
 import type { IAutoMovieRenderDrawFrameTransport } from "@automovie/render";
 
+import { HUMAN_SKIN_PRODUCER } from "../internal/page/HUMAN_SKIN_PRODUCER";
+import type { IPageArchiveProducer } from "../internal/page/IPageArchiveProducer";
 import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
-import { resolveHumanSkinArchive } from "../internal/page/resolveHumanSkinArchive";
+import { resolvePageArchive } from "../internal/page/resolvePageArchive";
+import { resolvePageArchiveProducer } from "../internal/page/resolvePageArchiveProducer";
 import { readProductionSdkIdentity } from "../internal/production/imports/readProductionSdkIdentity";
 import { serveProductionDrawPage } from "../internal/page/serveProductionDrawPage";
 
 /** Public page-serving operations for the CLI. */
 export namespace AutoMovieHostPage {
-  /** Locate archives for the current SDK snapshot without preparing a skin. */
+  /** Locate the prepared skins of `human`, as `archiveLocator` does. */
   export async function skinArchiveLocator(
     root: string,
   ): Promise<(version: string, hash: string) => string> {
+    return archiveLocator(root, HUMAN_SKIN_PRODUCER.name);
+  }
+
+  /**
+   * Locate a producer's archives for the current SDK snapshot without
+   * preparing one.
+   *
+   * @param name The producer: lower-case words and digits joined by hyphens.
+   * @throws When the name, a version or a hash is malformed.
+   */
+  export async function archiveLocator(
+    root: string,
+    name: string,
+  ): Promise<(version: string, hash: string) => string> {
+    const producer: IPageArchiveProducer | null =
+      resolvePageArchiveProducer(name);
+    if (producer === null)
+      throw new Error(
+        `An archive producer is named by lower-case words and hyphens: ${name}`,
+      );
     const sdk = await readProductionSdkIdentity(root, "process");
     return (version: string, hash: string): string => {
       if (!/^v[1-9]\d{0,8}$/u.test(version) || !/^[0-9a-f]{64}$/u.test(hash))
-        throw new Error("Expected a skin version and SHA-256 input hash.");
-      return resolveHumanSkinArchive(root, version, hash, sdk).file;
+        throw new Error("Expected an archive version and SHA-256 input hash.");
+      return resolvePageArchive(root, producer, version, hash, sdk).file;
     };
   }
 
@@ -45,7 +68,7 @@ export namespace AutoMovieHostPage {
     begin?: (stage: "vite-serve") => (() => void) | undefined;
 
     /**
-     * Retain served prepared-skin archives in memory until close.
+     * Retain the served archives of every producer in memory until close.
      *
      * Every GET of one archive after the first reads no disk, so pages sharing
      * this server reuse one another's preparations. The bytes are host-owned,

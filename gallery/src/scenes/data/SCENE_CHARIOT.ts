@@ -1,21 +1,20 @@
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
-import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTargetAimed, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
+import { chariotWheeler } from "./chariotWheeler";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
 /** Steady chariot advance while the archer shoots from the moving deck. */
-const TROT: number = 1.6;
+const WALK: number = 1.6;
 const RUN: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
   at: 0.5,
   startSpeed: 0,
-  cruise: TROT,
+  cruise: WALK,
   acceleration: 1.0,
   deceleration: 1.0,
   legs: [{ kind: "straight", length: 13 }],
@@ -47,18 +46,6 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
     },
   },
 };
-
-/** One harnessed wheel horse matching the pole head's height and route. */
-function wheeler(subject: string, x: number, pole: IAutoMovieVector3): IPlaygroundComposition.IObject {
-  const shoulder: number = AutoMovieArchetypeHorse.BODY.lengths.trunk * pole.y / 2;
-  return {
-    ...SceneBuild.harnessedHorse(subject, x, CHARIOT.z + pole.z - shoulder, 0, {
-      withersHeight: pole.y,
-    }),
-    gait: GALLERY_GAITS.equine,
-    trajectory: RUN,
-  };
-}
 
 const CHARIOT_ABOUT: SceneBuild.IAbout = {
   id: "chariot",
@@ -156,8 +143,8 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
       ],
       [
         CHARIOT,
-        wheeler("near", 0.6, pole),
-        wheeler("off", -0.6, pole),
+        chariotWheeler(CHARIOT, "near", 0.6, pole),
+        chariotWheeler(CHARIOT, "off", -0.6, pole),
         {
           ...object("bow", "createBow", "horseBow", 0, 0, 0, 0, {
             model: "warrior",
@@ -178,6 +165,7 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
           ...object("quiver", "createStageQuiver", undefined, 0, 0, 0, 0, {
             length: 0.5,
             diameter: 0.09,
+            wall: 0.003,
             slots: 12,
             mass: 0.65,
           }),
@@ -200,8 +188,10 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
             subject: "archer",
             bone: "hips",
             offset: {
-              position: { x: -0.22, y: -0.08, z: 0.08 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              // Point down on the quiver's floor: the nock stands the arrow's
+              // 0.78 m above it, on a bottom one wall thick.
+              position: { x: -0.22, y: 0.433, z: 0.08 },
+              rotation: { x: 1, y: 0, z: 0, w: 0 },
             },
           },
         },

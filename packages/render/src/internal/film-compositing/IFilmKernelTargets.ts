@@ -7,7 +7,7 @@ import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAuto
  */
 export interface IFilmKernelTargets {
   /**
-   * The kernel's plan.
+   * The kernel's plan at the last prepared second.
    */
   plan: IAutoMovieRenderFilmGlareKernel;
 

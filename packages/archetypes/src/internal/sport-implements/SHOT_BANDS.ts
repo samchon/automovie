@@ -18,12 +18,6 @@ export const SHOT_BANDS: Readonly<
       0.13,
       `${SHOT_RULE_SOURCE}: the men's 110 to 130 mm across`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      7.26,
-      7.26,
-      `${SHOT_RULE_SOURCE}: the men's at least 7.26 kg for admission, the minimum the model takes`,
-    ),
   },
   women: {
     diameter: AutoMovieArchetypeBand.of(
@@ -31,12 +25,6 @@ export const SHOT_BANDS: Readonly<
       0.095,
       0.11,
       `${SHOT_RULE_SOURCE}: the women's 95 to 110 mm across`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      4,
-      4,
-      `${SHOT_RULE_SOURCE}: the women's at least 4 kg for admission, the minimum the model takes`,
     ),
   },
 };

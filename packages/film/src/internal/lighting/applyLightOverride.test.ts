@@ -41,6 +41,14 @@ test("moves a light while preserving the other staged transform records", () => 
   assert.deepEqual(lamp.transform.translation, { x: -2, y: 3, z: 1 });
 });
 
+test("a panel takes the size that a track writes, and no other light does", () => {
+  const panel = { ...lamp, type: "area", width: 2, height: 3 } as const;
+  assert.deepEqual(applyLightOverride(panel, { width: 0.5 }), { ...panel, width: 0.5 });
+  assert.deepEqual(applyLightOverride(panel, { width: 0.5, height: 1 }), { ...panel, width: 0.5, height: 1 });
+  const point = { ...lamp, type: "point", range: 8 } as const;
+  assert.deepEqual(applyLightOverride(point, { width: 0.5, height: 1 }), point);
+});
+
 test("applies only the fields a directional, spot or panel light carries", () => {
   const override = { intensity: 3, range: 14, coneAngle: 30 };
   assert.deepEqual(applyLightOverride({ ...lamp, type: "directional" }, override), {

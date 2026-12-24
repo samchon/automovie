@@ -47,6 +47,9 @@ import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTar
  * a non-human one read frames the same way. A frame's origin is the contact
  * point; its +Y is the outward normal of the surface there, and its +X follows
  * the site's own convention (for an affordance, `AutoMovieAffordanceKind`'s).
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetWorld

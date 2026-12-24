@@ -15,11 +15,19 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  *
  * The points read the figures `slopeTurn`, the direction of the shoulder line,
  * and `<face>.neck`, the neckline's height, which `declareShirt` states.
+ *
+ * @param lap How far past the centre the neckline ends, at the front's edge.
+ * @param lapel The neckline runs straight, as the roll line of a lapel does that goes on
+ *   from it.
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs` 110-119:
+ *   a lapel breaks at the front's edge and rolls straight up to the neck.
  */
 export function shirtNeck(
   params: Shirt.IParams,
   shoulder: number,
   face: "front" | "back",
+  lap: number = 0,
+  lapel: boolean = false,
 ): {
   points: readonly IAutoMovieGarmentDeclaration.Construction[];
   curve: IAutoMovieGarmentDeclaration.ICurve;
@@ -32,8 +40,8 @@ export function shirtNeck(
   const curve: IAutoMovieGarmentDeclaration.ICurve = {
     from: "neck",
     // 207-208.
-    bend:
-      face === "front"
+    bend: lapel ? "neckMiddle"
+      : face === "front"
         ? ["neckHandle", "centreHandle"]
         : ["neckCorner", "neckline"],
     to: "neckline",
@@ -60,7 +68,7 @@ export function shirtNeck(
         ],
       },
       // 186-187 and 197-202: square to the shoulder, down to the neck's depth.
-      { type: "point", id: "neckline", x: 0, y: level },
+      { type: "point", id: "neckline", x: -lap, y: level },
       {
         type: "rotate",
         id: "neckDown",
@@ -74,6 +82,7 @@ export function shirtNeck(
         a: ["neck", "neckDown"],
         b: ["neckline", { x: halfNeck, y: level }],
       },
+      ...(lapel ? [{ type: "toward", id: "neckMiddle", from: "neck", to: "neckline", fraction: 1 / 2 } as const] : []),
       ...(face === "front"
         ? ([
             // 203-204.

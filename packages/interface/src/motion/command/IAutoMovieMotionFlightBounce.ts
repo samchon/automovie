@@ -1,4 +1,9 @@
-/** Impact policy for a spherical body with no incoming spin. */
+/**
+ * Impact policy for a spherical body with no incoming spin.
+ *
+ * @todo Waits for the engine to move any free body under declared forces and
+ *   contacts. Then that motion of a free body replaces this type.
+ */
 export interface IAutoMovieMotionFlightBounce {
   /**
    * Outgoing to incoming normal speed ratio in the surface frame.

@@ -2,16 +2,7 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidSharedCurve,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
@@ -22,7 +13,11 @@ import { SOLID_SHARED_CURVE_GRID } from "./SOLID_SHARED_CURVE_GRID";
 import { SOLID_SHARED_CURVE_ROUNDING } from "./SOLID_SHARED_CURVE_ROUNDING";
 import { SOLID_SHARED_CURVE_STEPS } from "./SOLID_SHARED_CURVE_STEPS";
 import { solidSharedCurveRefuseFoot } from "./solidSharedCurveRefuseFoot";
-import { solidSurfaceJet1 } from "./solidSurfaceJet1";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidSharedCurve } from "../../geometry/solid/IAutoMovieSolidSharedCurve";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
@@ -319,13 +314,13 @@ export function solidSharedCurveCreate(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(part);
+    | undefined = part.jet1;
   const readFaceJet1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(face);
+    | undefined = face.jet1;
   const opened: IAutoMovieResult<
     ISolidSurfaceJet1,
     IAutoMovieGeometryError,

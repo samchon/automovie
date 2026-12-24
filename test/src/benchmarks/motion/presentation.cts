@@ -7,7 +7,7 @@ export type presentation = {
   /** Pair Chromium compositor pipeline reports with Viz display timestamps. */
   reportedPresentation: typeof reportedPresentation;
 };
-const prefix = "automovie.stagedCrowd.";
+const prefix = "automovie.motion.";
 
 const displayEvent = "Display::FrameDisplayed";
 

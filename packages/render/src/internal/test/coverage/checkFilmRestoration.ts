@@ -46,6 +46,8 @@ export function checkFilmRestoration(
         },
       });
       const path: string = masked ? "masked" : "plain";
+      // The draws of an uninterrupted frame, counted on the first one.
+      let passes: number | null = null;
       function draw(interrupt: number | null): void {
         const label: string = path + " " + (interrupt === null ? "complete" : "interruption " + interrupt);
         if (interrupt === 0) materials[1] = unreadable;
@@ -79,7 +81,8 @@ export function checkFilmRestoration(
           if (error !== interruption) throw error;
           caught = true;
         }
-        if (draws !== (interrupt ?? 3) || caught !== (interrupt !== null))
+        if (interrupt === null) passes ??= draws;
+        if (draws !== (interrupt ?? passes) || caught !== (interrupt !== null))
           errors.push(label + " film draw took an unexpected path");
         if (
           mark.layers.mask !== layers || scene.background !== background ||
@@ -93,8 +96,8 @@ export function checkFilmRestoration(
       }
       draw(null);
       const baseline: number[] = sample();
-      // Fail before submission, then after the normal, horizon and blur draws.
-      for (const step of [0, 1, 2, 3]) {
+      // Fail before submission, then after each draw of the frame.
+      for (let step: number = 0; step <= passes!; ++step) {
         draw(step);
         draw(null);
         const actual: number[] = sample();

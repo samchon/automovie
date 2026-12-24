@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { patternForms } from "../model-pattern/patternForms";
 import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
@@ -72,6 +73,12 @@ export function modelForms({ shape, physical }: {
       case "extrusion": return { success: true, value: extrudedForms(shape) };
       case "loft": return { success: true, value: loftForms(shape) };
       case "masonry": return { success: true, value: masonryForms(shape) };
+      case "pattern": {
+        const element: ReturnType<typeof modelForms> = modelForms({ shape: shape.element, physical });
+        if (!element.success) return { ...element, errors: element.errors.map((item) =>
+          ({ ...item, via: [{ segments: ["element"] }, ...(item.via ?? [])] })) };
+        return { success: true, value: patternForms(shape, physical, element.value) };
+      }
       case "assembly":
       case "drape":
       case "foliage":

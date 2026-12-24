@@ -8,8 +8,11 @@ import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHuma
  * A spherical joint is bounded by a swing region and a twist interval
  * (swing-twist decomposition, Dobrowolski 2015; swing reach cones, Baerlocher
  * and Boulic 2001). A hinge is bounded by one interval. Any axis may be
- * locked, as Unreal's full-body IK locks a bone axis. Angles are clinical
- * degrees on the joint's own axes.
+ * locked. Angles are clinical degrees on the joint's own axes.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanLimits {
   /** Each joint's range, by bone; a bone absent here is free. */

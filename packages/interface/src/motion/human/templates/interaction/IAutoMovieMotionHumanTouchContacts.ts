@@ -6,6 +6,9 @@ import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumano
  * while the hand is on its region, as a self-hug's forearms lie on each other
  * and on the chest: what a touch row declares as rests, each arm's rests, and
  * the windows.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTouchContacts {
   /** A rest as a touch row declares it. */

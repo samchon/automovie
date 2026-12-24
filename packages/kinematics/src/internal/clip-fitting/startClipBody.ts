@@ -1,0 +1,40 @@
+import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieStagingBodyStart } from "@automovie/interface";
+
+import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import type { IClipPose } from "./IClipPose";
+import type { IClipPoseRate } from "./IClipPoseRate";
+import { clipPlaceAt } from "./clipPlaceAt";
+import { clipTurnAt } from "./clipTurnAt";
+import { nameRigCoordinate } from "./nameRigCoordinate";
+
+/**
+ * How the body begins: the first pose with its rates.
+ *
+ * A start states the speed of the root in world axes. In another frame than the world
+ * these are not known here, and the way of the root alone states it.
+ */
+export function startClipBody(
+  { rig, map }: AutoMovieKinematicsClipFitting.IProps,
+  { root, values }: IClipPose,
+  rate: IClipPoseRate,
+  pace: number,
+): IAutoMovieStagingBodyStart {
+  const followers: ReadonlySet<number> = new Set(rig.couplings.flatMap((coupling) => (coupling.type === "table" ? [coupling.follower] : [])));
+  return {
+    in: map.place.in,
+    place: { position: clipPlaceAt(root, 0), rotation: clipTurnAt(root, 3) },
+    values: rig.coordinates.flatMap(({ rest }, coordinate) => {
+      const value: number = values[coordinate]!;
+      const speed: number = rate.values[coordinate]! / pace;
+      if (followers.has(coordinate) || (value === rest && speed === 0)) return [];
+      return [{ ...nameRigCoordinate(rig, coordinate), value, rate: speed }];
+    }),
+    ...(map.place.in.type === "world" && {
+      velocity: {
+        linear: V.scale(clipPlaceAt(rate.travel, 0), 1 / pace),
+        angular: V.scale(clipPlaceAt(rate.turning, 0), M.degrees(1) / pace),
+      },
+    }),
+  };
+}

@@ -11,6 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
@@ -20,10 +21,7 @@ import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotio
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanTasks as Tasks } from "./AutoMovieMotionHumanTasks";
 
-const location = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.test.ts",
-  line: 79, column: 14,
-};
+const location = here();
 const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
 
 function cue(action: IAutoMoviePerformanceReader.IAction, name: string, seconds: number) {
@@ -234,7 +232,7 @@ test("the underbody reach uses only the free arm while the back stays supported"
 
 test("both palms reach from the supported kneel", () => {
   const kneel = AutoMovieMotionHumanEveryday.kneel({
-    kind: "both", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hold: 1, rise: false, posture: {},
+    kind: "both", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5, hold: 1, rise: false, posture: {},
   });
   const shoulders = entered(kneel);
   function target(index: number) {

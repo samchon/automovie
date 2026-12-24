@@ -1,14 +1,21 @@
 import type {
-  IAutoMovieActionEvent,
+
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
-import type { IAutoMovieRenderApplyInspectionProps } from "@automovie/render";
+import type {
+  AutoMovieRenderPicture,
+  IAutoMovieRenderApplyInspectionProps,
+  IAutoMovieRenderDrawScene,
+} from "@automovie/render";
+
+import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
 
 /** Control a subject mounted on the inspector canvas. */
 export interface IAutoMovieViewerInspectorScene {
@@ -27,6 +34,38 @@ export interface IAutoMovieViewerInspectorScene {
    * Checks, reports and console incidents continue in either state.
    */
   overlay(show: boolean): void;
+
+  /**
+   * Draw a paused picture with the samples the delivery has, on at first, or
+   * leave the picture of one sample standing, as on a small device.
+   */
+  refine(on: boolean): void;
+
+  /**
+   * Turn the subject's sound on or off, off at first.
+   *
+   * The soundtrack is mixed when it is first turned on, and playback then
+   * follows it. The report's `sound` tells when it is ready and why it failed.
+   */
+  sound(on: boolean): void;
+
+  /**
+   * Write the camera a view was last drawn through as a fixed view that draws
+   * the same picture.
+   *
+   * @param view The text of one of the request's views, the first one drawn by
+   *   default.
+   */
+  holdView(view?: string): IAutoMovieViewerInspectorScene.IViewResult;
+
+  /**
+   * Write the fixed view that frames what the inspection leaves drawn, seen
+   * from the direction a view was last drawn from.
+   *
+   * @param view The text of one of the request's views, the first one drawn by
+   *   default.
+   */
+  frameView(view?: string): IAutoMovieViewerInspectorScene.IViewResult;
 
   /**
    * End the mount once.
@@ -52,7 +91,7 @@ export namespace IAutoMovieViewerInspectorScene {
    */
   export type IIncident = IFirstIncident | IEpisodeIncident;
 
-  /** A confirmed error's first visit in the mount's recent history. */
+  /** A confirmed error's first visit since the mount began. */
   export interface IFirstIncident {
     /** Discriminates a first visit. */
     kind: "first";
@@ -82,6 +121,51 @@ export namespace IAutoMovieViewerInspectorScene {
     firstSample: IAutoMovieInspectionDiagnostics.ITime;
   }
 
+  /** A view text, or why there is none. */
+  export type IViewResult =
+    | {
+        /** Discriminates a written view. */
+        success: true;
+
+        /** Text of a fixed view. */
+        view: string;
+      }
+    | {
+        /** Discriminates a refusal. */
+        success: false;
+
+        /** Why no view was written. */
+        reason: string;
+      };
+
+  /**
+   * One view a person can choose: the film camera, a camera of the scene, a
+   * viewpoint fitted to what is drawn, or a camera typed by coordinates.
+   */
+  export type IViewOption =
+    | {
+        /** The delivery camera. */
+        kind: "film";
+      }
+    | {
+        /** A camera by coordinates. */
+        kind: "fixed";
+      }
+    | {
+        /** A camera of the subject. */
+        kind: "scene";
+
+        /** The camera's name, which a viewpoint may have too. */
+        name: string;
+      }
+    | {
+        /** A viewpoint fitted to what is drawn. */
+        kind: "viewpoint";
+
+        /** The viewpoint's name. */
+        name: string;
+      };
+
   /** Subject facts after its first draw. */
   export interface IFacts {
     /** Drawn objects in scene order, followed by the supplied marks. */
@@ -93,11 +177,24 @@ export namespace IAutoMovieViewerInspectorScene {
     /** Declared kinds, including those absent from the first draw. */
     markKinds?: IAutoMovieRenderApplyInspectionProps["markKinds"];
 
+    /** Every pass the subject can be drawn in, the built-in ones first. */
+    passes: readonly IAutoMovieInspectionPass[];
+
     /** Subject view names followed by named viewpoints for fitted views. */
     views: string[];
 
-    /** The performers' action events on the subject's clock, in order. */
-    actionEvents: readonly IAutoMovieActionEvent[];
+    /**
+     * The colours a path has before any inspection, or null for a path that
+     * leads to no surface and no mark. A path that only leads to others has the
+     * colours beneath it.
+     */
+    colorsOf: (path: string) => IPathColors | null;
+
+    /** Every view to choose from, each with its kind. */
+    viewOptions: readonly IViewOption[];
+
+    /** The subject's events of every kind on its clock, by second and then id. */
+    events: readonly IAutoMovieRenderDrawScene.IEvent[];
 
     /** Width in pixels of a still of the subject. */
     width: number;
@@ -110,21 +207,112 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Frame rate of the time slider's grid. */
     fps: number;
+
+    /** Whether the subject has sound to play. */
+    sound: boolean;
   }
 
-  /** The labels of one paused picture, placed for the canvas as laid out. */
-  export interface ILabels {
+  /** The colours the surfaces at a path have by themselves, before light. */
+  export interface IPathColors {
     /**
-     * Each kept label: its path, its text, and its top-left corner in CSS
-     * pixels from the canvas's top-left.
+     * sRGB hex colours in scene order, each once. A surface whose shader
+     * computes its colour adds none.
      */
-    labels: ILabel[];
+    readonly colors: readonly number[];
 
     /**
-     * Height of the stamp's label box in CSS pixels, which the overlap was
-     * decided for.
+     * Whether a texture that could not be read changes one of them; a texture
+     * that could is part of its colour by its mean.
      */
-    lineHeight: number;
+    readonly textured: boolean;
+  }
+
+  /** One value the subject reports of itself for a painted picture. */
+  export interface IValue {
+    /** The name the subject gave it. */
+    readonly id: string;
+
+    /** The second of the picture. */
+    readonly seconds: number;
+
+    /** The value, or undefined when there is none at the second. */
+    readonly value: unknown;
+  }
+
+  /** What the sound of a mounted subject does. */
+  export interface ISoundState {
+    /** `preparing` while the soundtrack is mixed. */
+    readonly status: "off" | "preparing" | "on";
+
+    /** Why the sound failed or what it leaves out, or null. */
+    readonly message: string | null;
+  }
+
+  /** Where the pictures of a request lie on the canvas. */
+  export interface IPictures {
+    /** One for each view and pass, a row for each view. */
+    readonly pictures: readonly IPicture[];
+
+    /**
+     * How many more pictures the request asks for than the host has room for. A
+     * host that shows its renderer's own canvas has room for one.
+     */
+    readonly missing: number;
+  }
+
+  /** One picture of the canvas, in CSS pixels from its upper left corner. */
+  export interface IPicture {
+    /** The view's text. */
+    readonly view: string;
+
+    /** Id of the pass. */
+    readonly pass: string;
+
+    /** Pixels from the canvas's left edge. */
+    readonly left: number;
+
+    /** Pixels from the canvas's top edge. */
+    readonly top: number;
+
+    /** Width of the picture. */
+    readonly width: number;
+
+    /** Height of the picture, without a caption. */
+    readonly height: number;
+
+    /** Why it could not be drawn while others were, or null. */
+    readonly error: string | null;
+
+    /**
+     * Paths of the drawn bodies that the pass has no picture of, such as a horse
+     * among the keypoints of people. Absent when there are none.
+     */
+    readonly undrawn?: readonly string[];
+  }
+
+  /** With how many samples a picture is drawn. */
+  export interface IPrecision {
+    /**
+     * `delivery` for a picture drawn as the delivery draws it, `drawing` while
+     * the samples of one are drawn and the picture before it still stands, and
+     * `preview` for one sample of each pixel and one moment, as while playing.
+     */
+    readonly status: "preview" | "drawing" | "delivery";
+
+    /** Pixels drawn per side of a pixel shown, and how many were asked for. */
+    readonly side: { readonly drawn: number; readonly asked: number };
+
+    /**
+     * How many moments of the shutter and points of the lens are drawn, of how
+     * many; null when none are being drawn.
+     */
+    readonly moments: { readonly drawn: number; readonly of: number } | null;
+  }
+
+  /** The labels of the paused pictures, placed for the canvas as laid out. */
+  export interface ILabels {
+    /** Each kept label with the box it is painted in. */
+    labels: ILabel[];
 
     /**
      * How many asked labels were dropped because they would overlap a kept one,
@@ -152,6 +340,15 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Width of the admitted paint box in CSS pixels. */
     width: number;
+
+    /**
+     * Height of the admitted paint box in CSS pixels, which the overlap was
+     * decided for.
+     */
+    height: number;
+
+    /** Where the text itself lies in the box, in CSS pixels of the canvas. */
+    glyphs: AutoMovieRenderPicture.IGlyphArea;
   }
 
   /** Reports from the mounted inspector scene. */
@@ -184,11 +381,60 @@ export namespace IAutoMovieViewerInspectorScene {
     ): void;
 
     /**
-     * Report picks in request order after each paused draw.
+     * Hear whether a paused picture still waits for its trails, whose samples
+     * need the subject at other seconds.
+     */
+    sampling?(active: boolean): void;
+
+    /**
+     * Report picks in request order after each paused draw, every point through
+     * the first view of `views`, then through the next.
      *
      * An empty list clears the picks on playback or when no point is requested.
+     * `pixels` holds, for each hit of each pick, the metres that one pixel of
+     * the picture spans at the hit, which no place under the point is known
+     * better than.
      */
-    picks?(picks: readonly IAutoMovieInspectionPick[], seconds: number): void;
+    picks?(
+      picks: readonly IAutoMovieInspectionPick[],
+      seconds: number,
+      views: readonly string[],
+      pixels: readonly (readonly number[])[],
+    ): void;
+
+    /**
+     * Hear where the pictures of the request lie before they are first drawn,
+     * and on each change, as when one cannot be drawn.
+     */
+    pictures?(state: IPictures): void;
+
+    /**
+     * Hear the size the picture is drawn with before it is first drawn, and on
+     * each change.
+     */
+    drawing?(size: AutoMovieViewerDisplay.IDrawingSize): void;
+
+    /** Hear on each change with how many samples the picture is drawn. */
+    precision?(state: IPrecision): void;
+
+    /**
+     * Hear on each change which shot a picture inside a transition shows alone,
+     * because its pass or its request does not mix the shots; null for a
+     * picture that shows what the film shows.
+     */
+    alone?(shot: string | null): void;
+
+    /**
+     * Hear on each change which of the subject's drawing steps the picture
+     * lacks, because the inspector has no WebGL renderer to run them with.
+     */
+    unprepared?(steps: readonly string[]): void;
+
+    /** Hear each change of the subject's sound. */
+    sound?(state: ISoundState): void;
+
+    /** Hear each value of the draw scene's `reports` after a painted picture. */
+    value?(entry: IValue): void;
 
     /**
      * Console evidence from the current mount's confirmed diagnostic

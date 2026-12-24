@@ -1,15 +1,15 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { readLoftChainFrame } from "../../internal/loft/loftChainSampling/readLoftChainFrame";
 import * as implementation from "../../internal/surface-frame/engineLoftFrameSource";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "./IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "./IAutoMovieViewAxisJet";
 
 /**
  * Explicit actual-axis ownership of a loft's frame, with the original Hermite

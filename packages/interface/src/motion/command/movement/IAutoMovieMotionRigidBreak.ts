@@ -1,7 +1,13 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
 
-/** A rigid prop replaced by its convex pieces, which publish `fracture`. */
+/**
+ * A rigid prop replaced by its convex pieces, which publish `fracture`.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionRigidBreak {
   /** The movement whose last body breaks where it then stands. */
   readonly source: IAutoMovieMotionMovement;

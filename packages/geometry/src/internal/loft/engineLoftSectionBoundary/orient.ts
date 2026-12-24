@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieLoftViewRead,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
 
 import { CHAIN } from "./CHAIN";
 import { chained } from "./chained";
 import { copy } from "./copy";
 import { valid } from "./valid";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /**
  * Reflect endpoint inputs along the station, negating first derivatives.

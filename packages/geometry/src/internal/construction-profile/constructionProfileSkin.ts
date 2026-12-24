@@ -4,14 +4,16 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieConstructionProfileBody,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidBodyMerge } from "../../geometry/solid/AutoMovieGeometrySolidBodyMerge";
 
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
+import type {
+  IAutoMovieConstructionProfileBody,
+} from "../../geometry/construction/IAutoMovieConstructionProfileBody";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 export function constructionProfileSkin(
   body: IAutoMovieSolidBody.IBody,

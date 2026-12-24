@@ -37,6 +37,9 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * boxes; a body with no such shape has no rebound to measure, so it does not
  * bounce. A roll is on the ground and meets nothing on its way; a body that
  * rebounds and flies is swept again by the flight's one sweep.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPropOutcome {
   /** A leg of a flight after its first contact. */

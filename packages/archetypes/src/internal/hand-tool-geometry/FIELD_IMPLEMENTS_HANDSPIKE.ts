@@ -5,7 +5,14 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  */
 export const FIELD_IMPLEMENTS_HANDSPIKE: Readonly<
   Record<
-    "length" | "mass" | "conical" | "upper" | "lower" | "largest",
+    | "length"
+    | "mass"
+    | "conical"
+    | "upper"
+    | "lower"
+    | "largest"
+    | "stop"
+    | "stopReach",
     number
   >
 > = {
@@ -33,4 +40,12 @@ export const FIELD_IMPLEMENTS_HANDSPIKE: Readonly<
    * The largest diameter, 3.0 in, where the conical part meets the rest.
    */
   largest: 3 * AutoMovieArchetypeUnits.INCH,
+  /**
+   * The far side of the iron stop from the lower end, 9 in.
+   */
+  stop: 9 * AutoMovieArchetypeUnits.INCH,
+  /**
+   * How far the stop projects from the wood, 0.3 in (p. 136).
+   */
+  stopReach: 0.3 * AutoMovieArchetypeUnits.INCH,
 };

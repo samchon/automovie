@@ -1,0 +1,17 @@
+/** The distance of one pair of solids at a pose, with its change. */
+export interface ISolidGap {
+  /** Number of the pair in the solids. */
+  readonly pair: number;
+
+  /** Metres between the surfaces, negative for a depth. */
+  readonly distance: number;
+
+  /** Whether it is the distance itself and no bound of it. */
+  readonly exact: boolean;
+
+  /** Change with each unknown, then per second while none of them moves. */
+  readonly change: Float64Array;
+
+  /** Whether the last entry of `change` is known. */
+  readonly drifts: boolean;
+}

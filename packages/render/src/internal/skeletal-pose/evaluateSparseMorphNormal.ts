@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import { SPARSE_MORPH_NORMAL_INDEX } from "../scene-assembly/SPARSE_MORPH_NORMAL_INDEX";
 
 /**
  * Accumulate one vertex's sparse morph normal deltas on the CPU using the
@@ -22,8 +23,9 @@ export function evaluateSparseMorphNormal(
   let dz: number = 0;
   for (let e: number = start; e < end; ++e) {
     const src: number = e * 4;
-    const t: number = Math.round(
-      THREE.DataUtils.fromHalfFloat(entries[src + 3]!),
+    const t: number = SPARSE_MORPH_NORMAL_INDEX.read(
+      entries[src + 3]!,
+      layout.targetCount,
     );
     const weight: number = influences[t] ?? 0;
     if (weight === 0) continue;

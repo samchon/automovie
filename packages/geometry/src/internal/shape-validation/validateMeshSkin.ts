@@ -8,10 +8,11 @@ import {
 import { validateBufferLength } from "./validateBufferLength";
 import { validateSkinCorrectives } from "./validateSkinCorrectives";
 import { validateSkinInfluences } from "./validateSkinInfluences";
+import { validateSkinWidth } from "./validateSkinWidth";
 
 /**
  * Require declared unique joints (humanoid bones, declared roll helpers or
- * skeleton helpers), optional strain or correctives, and the four- or eight-influence
+ * skeleton helpers), optional strain or correctives, and the influence
  * packing `validateSkinInfluences` judges.
  *
  * J joints and I influences are scanned linearly; one joint seen set shares
@@ -25,15 +26,7 @@ export function validateMeshSkin(
   collector: IAutoMovieViolationAppendRangeSink,
   skeletonHelperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
-  const stride: number = skin.influences ?? 4;
-  if (stride !== 4 && stride !== 8)
-    collector.push(
-      "range",
-      `${path}.influences`,
-      `skin influences per vertex must be 4 or 8, but was ${stride}`,
-      stride,
-    );
-  const slotCount: 4 | 8 = stride === 8 ? 8 : 4;
+  const stride: number | null = validateSkinWidth(skin.influences, path, collector);
   if (skin.strain !== undefined) {
     const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
     collector.range(
@@ -53,21 +46,6 @@ export function validateMeshSkin(
     for (let i: number = 0; i < radii.length; ++i)
       collector.range(`${path}.strain.radii[${i}]`, radii[i]!, 0, Number.MAX_VALUE, "radius");
   }
-  if (skin.correctives !== undefined)
-    validateSkinCorrectives(
-      skin.correctives,
-      vertexCount,
-      `${path}.correctives`,
-      boneNames,
-      collector,
-    );
-  if (skin.correctives !== undefined && skin.strain !== undefined)
-    collector.push(
-      "type",
-      `${path}.correctives`,
-      "a skin takes either strain or correctives",
-      skin.strain,
-    );
   const helperNames: Set<string> = new Set<string>();
   const helpers: readonly IAutoMovieSkinRollHelper[] = skin.rollHelpers ?? [];
   for (let i: number = 0; i < helpers.length; ++i) {
@@ -111,6 +89,22 @@ export function validateMeshSkin(
       );
     collector.range(`${hp}.weight`, helper.weight, -1, 1, "roll helper weight");
   }
+  if (skin.correctives !== undefined)
+    validateSkinCorrectives(
+      skin.correctives,
+      vertexCount,
+      `${path}.correctives`,
+      boneNames,
+      new Set([...boneNames, ...helperNames, ...skeletonHelperNames]),
+      collector,
+    );
+  if (skin.correctives !== undefined && skin.strain !== undefined)
+    collector.push(
+      "type",
+      `${path}.correctives`,
+      "a skin takes either strain or correctives",
+      skin.strain,
+    );
 
   const seen: Set<string> = new Set<string>();
   for (let i: number = 0; i < skin.joints.length; ++i) {
@@ -136,12 +130,13 @@ export function validateMeshSkin(
     seen.add(joint);
   }
 
-  validateSkinInfluences(
-    skin,
-    skin.joints.length,
-    vertexCount,
-    path,
-    collector,
-    slotCount,
-  );
+  if (stride !== null)
+    validateSkinInfluences(
+      skin,
+      skin.joints.length,
+      vertexCount,
+      path,
+      collector,
+      stride,
+    );
 }

@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 
-/** Plane translating at constant world velocity during one flight. */
+/**
+ * Plane translating at constant world velocity during one flight.
+ *
+ * @todo Waits for the engine to move any free body under declared forces and
+ *   contacts. Then that motion of a free body replaces this type.
+ */
 export interface IAutoMovieMotionFlightPlane {
   /**
    * Surface identity within the binding.

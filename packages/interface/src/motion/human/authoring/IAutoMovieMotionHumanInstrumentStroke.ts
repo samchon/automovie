@@ -3,7 +3,13 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMoti
 import type { IAutoMovieMotionHumanDance } from "../templates/expression/IAutoMovieMotionHumanDance";
 import type { IAutoMovieMotionHumanQuantity } from "./IAutoMovieMotionHumanQuantity";
 
-/** Strokes of a held baton, bow or stick (`AutoMovieMotionHumanInstrumentStroke`). */
+/**
+ * Strokes of a held baton, bow or stick (`AutoMovieMotionHumanInstrumentStroke`).
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
+ */
 export namespace IAutoMovieMotionHumanInstrumentStroke {
   /** One beat's tip position in shares of the figure's half size. */
   export interface IIctus {

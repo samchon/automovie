@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 /**
  * One piece of visible environment geometry with no cast role.
  *
- * `stageScene` lowers it to a scene node with no motion of its own. It is still
+ * Staging lowers it to a scene node with no motion of its own. It is still
  * a staged scene node, so a shot may aim at it and may move it as an object
  * through a supplied object-motion clip, a `launch` projectile or an `attachTo`
  * child.

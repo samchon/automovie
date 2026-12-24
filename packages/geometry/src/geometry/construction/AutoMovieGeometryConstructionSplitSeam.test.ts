@@ -3,12 +3,7 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 
 import {
   ConstructionRead,
@@ -16,17 +11,20 @@ import {
 import {
   ConstructionSplitSeam as S,
 } from "../../internal/test/engine/construction/ConstructionSplitSeam";
+import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 describe("AutoMovieGeometryConstructionSplitSeam.create", (): void => {
-  let profiledSplit: IAutoMovieConstructionRealization.IRealization | undefined;
+  let profiledSplit: IAutoMovieGeometryRealization.IRealization | undefined;
 
   /**
    * The profiled split without its skin. Realization is a pure function of the
    * tree and the cases below only read it, so it is realized once for all.
    */
-  function profiled(): IAutoMovieConstructionRealization.IRealization {
+  function profiled(): IAutoMovieGeometryRealization.IRealization {
     return (profiledSplit ??= S.realize(S.split(S.profile())));
   }
 
@@ -55,7 +53,7 @@ describe("AutoMovieGeometryConstructionSplitSeam.create", (): void => {
   test("a split with a curved seam realizes its two bands along the seam and the host's arcs", (): void => {
     const n: number = S.COLUMNS;
     const m: number = n / 2;
-    const real: IAutoMovieConstructionRealization.IRealization = profiled();
+    const real: IAutoMovieGeometryRealization.IRealization = profiled();
     assert.equal(real.diagnostics.length, 0, "diagnostics");
     const names: string = real.body.faces
       .map((f: { chain: string }): string => f.chain)
@@ -156,7 +154,7 @@ describe("AutoMovieGeometryConstructionSplitSeam.create", (): void => {
    *    within 1e-9 mm.
    */
   test("`AutoMovieGeometryConstructionSplitSeam.create` builds a curved seam on a realized host that leaves both forks along the host's own surface", (): void => {
-    const real: IAutoMovieConstructionRealization.IRealization = profiled();
+    const real: IAutoMovieGeometryRealization.IRealization = profiled();
     const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
     const made: ReturnType<typeof AutoMovieGeometryConstructionSplitSeam.create> =
       AutoMovieGeometryConstructionSplitSeam.create({
@@ -232,7 +230,7 @@ describe("AutoMovieGeometryConstructionSplitSeam.create", (): void => {
    */
   test("where a curved seam leaves a fork, each band meets the host G1", (): void => {
     const m: number = S.COLUMNS / 2;
-    const real: IAutoMovieConstructionRealization.IRealization = profiled();
+    const real: IAutoMovieGeometryRealization.IRealization = profiled();
     const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
     const band: IAutoMovieSolidSurface = ConstructionRead.surface(real, "band.a");
     const corners: [number, number][] = [
@@ -245,7 +243,7 @@ describe("AutoMovieGeometryConstructionSplitSeam.create", (): void => {
       assert.ok(S.off(requireGeometryValue(band.jet(0, S.clock(k))).u, diagonal) <= 1e-9, `column ${k} diagonal`);
       assert.ok(S.fork(real, "band.a", k, phi) < 1, `column ${k} normals`);
     }
-    const straight: IAutoMovieConstructionRealization.IRealization = S.realize(
+    const straight: IAutoMovieGeometryRealization.IRealization = S.realize(
       S.split(undefined),
     );
     assert.ok(S.fork(straight, "band.a", 0, 0) > 20, "straight chord crease");
@@ -290,7 +288,7 @@ describe("AutoMovieGeometryConstructionSplitSeam.create", (): void => {
       }
       assert.ok(message.includes(word), `a bad ${word}`);
     }
-    const beyond: IAutoMovieConstructionRealization.IRealization = S.realize(
+    const beyond: IAutoMovieGeometryRealization.IRealization = S.realize(
       S.split({ knots: [{ alongM: 0.05, depthM: 0.005 }], corner: S.CORNER }),
     );
     const kept: string = beyond.body.faces
@@ -332,7 +330,7 @@ describe("AutoMovieGeometryConstructionSplitSeam.create", (): void => {
       S.KNOTS[1]!,
       S.KNOTS[2]!,
     ];
-    const out: IAutoMovieConstructionRealization.IRealization = S.realize(
+    const out: IAutoMovieGeometryRealization.IRealization = S.realize(
       S.split({ knots, corner: S.CORNER }, true),
     );
     assert.equal(out.diagnostics.length, 0, "diagnostics");

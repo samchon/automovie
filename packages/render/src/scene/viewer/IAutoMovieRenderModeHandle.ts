@@ -1,4 +1,4 @@
-import type { AutoMovieGuidePass } from "@automovie/interface";
+import type * as THREE from "three";
 
 /**
  * A reversible render-mode override. Successful `restore()` puts every touched
@@ -19,12 +19,18 @@ import type { AutoMovieGuidePass } from "@automovie/interface";
  * applied again.
  */
 export interface IAutoMovieRenderModeHandle {
-  /** The pass this override draws. */
-  mode: AutoMovieGuidePass;
+  /** Id of the pass this override draws. */
+  mode: string;
+
+  /**
+   * What the override changed in the scene, as bits of
+   * `AutoMovieRenderInspectionEffect`. Zero is the scene as built.
+   */
+  effects: number;
 
   /**
    * What the `mask` pass segmented, or `null` for every other pass and for a
-   * mask pass drawn from the index ramp.
+   * mask pass of a scene without a palette.
    *
    * A structural pass is evidence, and evidence has to answer for what it left
    * out. These are the same three counts
@@ -33,6 +39,20 @@ export interface IAutoMovieRenderModeHandle {
    * handle it was given.
    */
   semantic: IAutoMovieRenderModeHandle.ISemanticCoverage | null;
+
+  /**
+   * The colour of each top-level object by its declared id or name, on a `mask`
+   * pass of a scene without a palette.
+   */
+  palette?: ReadonlyMap<string, THREE.Color>;
+
+  /**
+   * What the beauty picture draws and this pass cannot: point clouds, lines and
+   * sprites that are not marked as helpers, by type and name. Absent on a
+   * beauty handle. Build one as a mesh or as instances to have it in every
+   * pass, or mark it with `AutoMovieRenderSceneRenderMode.markHelper`.
+   */
+  omitted?: readonly string[];
 
   /**
    * Bring the override to the scene as it stands now. Present when the override

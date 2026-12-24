@@ -8,31 +8,21 @@ import type {
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
-
-/** Seconds below which two output times of one cut differ only by roundoff. */
-const SECOND_ROUNDOFF: number = 1e-6;
+import { roundoff } from "../../roundoff";
 
 /**
- * List why a cut cannot be written: another schema family, a rate that is not
- * a ratio of positive whole numbers, rows that do not belong to the sequence,
- * rows that do not tile the film, or a media path that leaves the delivery.
+ * List why a cut cannot be written: a rate that is not a ratio of positive
+ * whole numbers, rows that do not belong to the sequence, rows that do not tile
+ * the film, or a media path that leaves the delivery.
  */
 export function checkExportTimeline(
   props: IAutoMovieExportTimeline,
 ): IAutoMovieExportError[] {
   const errors: IAutoMovieExportError[] = [];
   const { cut, sequence, media }: IAutoMovieExportTimeline = props;
-  if (props.schema !== "0.18.1")
-    errors.push(
-      exportError(
-        "policy",
-        "schema",
-        props.schema,
-        "0.18.1",
-        "The writer knows the schema versions of one OpenTimelineIO release.",
-        'Request schema "0.18.1".',
-      ),
-    );
+  // A time of the cut sums the lengths and handles of up to all rows before it.
+  const longest: number = cut.at(-1)?.activeEnd ?? 0;
+  const operations: number = 4 * (cut.length + 2);
 
   function checkRate(rate: IAutoMovieProductionFrameRate, path: string): void {
     for (const key of ["numerator", "denominator"] as const)
@@ -164,36 +154,38 @@ export function checkExportTimeline(
     next = end;
   }
   return errors;
-}
 
-/** Whether two finite times agree within output roundoff. */
-function close(a: number, b: number): boolean {
-  return Math.abs(a - b) <= SECOND_ROUNDOFF;
-}
+  /** Whether two times of the cut can be the same number before rounding. */
+  function close(a: number, b: number): boolean {
+    return (
+      Math.abs(a - b) <=
+      roundoff(operations, Math.max(longest, Math.abs(a), Math.abs(b)))
+    );
+  }
 
-/** Whether two resolved source ranges agree within output roundoff. */
-function sameRange(
-  a: IAutoMovieSequenceDisplay.IRange,
-  b: IAutoMovieSequenceDisplay.IRange,
-): boolean {
-  return (
-    close(a.start, b.start) &&
-    close(a.end, b.end) &&
-    close(a.duration, b.duration)
-  );
-}
+  function sameRange(
+    a: IAutoMovieSequenceDisplay.IRange,
+    b: IAutoMovieSequenceDisplay.IRange,
+  ): boolean {
+    return (
+      close(a.start, b.start) &&
+      close(a.end, b.end) &&
+      close(a.duration, b.duration)
+    );
+  }
 
-/** Whether two outgoing transitions agree within output roundoff. */
-function sameTransition(
-  a: Omit<IAutoMovieTransition, "location"> | null,
-  b: Omit<IAutoMovieTransition, "location"> | null,
-): boolean {
-  return (
-    a === b ||
-    (a !== null &&
-      b !== null &&
-      a.kind === b.kind &&
-      close(a.inOffset, b.inOffset) &&
-      close(a.outOffset, b.outOffset))
-  );
+  function sameTransition(
+    a: Omit<IAutoMovieTransition, "location"> | null,
+    b: Omit<IAutoMovieTransition, "location"> | null,
+  ): boolean {
+    return (
+      a === b ||
+      (a !== null &&
+        b !== null &&
+        a.kind === b.kind &&
+        close(a.inOffset, b.inOffset) &&
+        close(a.outOffset, b.outOffset) &&
+        JSON.stringify(a.curve) === JSON.stringify(b.curve))
+    );
+  }
 }

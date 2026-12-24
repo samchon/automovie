@@ -1,10 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieContourLoftCurves64,
-  IAutoMovieCubicBezierCurve64,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineContourLoftCurves64";
+import type { IAutoMovieContourLoftCurves64 } from "../curve/IAutoMovieContourLoftCurves64";
 
 /**
  * Curve sampling and oriented slit construction for a generic closed-section

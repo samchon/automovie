@@ -106,8 +106,9 @@ export namespace AutoMovieGeometrySplineCurve {
    *
    * @param samples Points `[x, z]` at phases `2pi m / M`, m = 0 .. M-1.
    * @param count Number of control points N.
-   * @param cutoff Half-response frequency in cycles per section; omitted, plain
-   *   least squares.
+   * @param cutoff Half-response frequency in cycles per section, above 0 and at
+   *   most `count / 2`; omitted, plain least squares. Above 2 the position and the
+   *   ellipse of a section pass almost whole.
    */
   export function project(
     samples: readonly (readonly [number, number])[],

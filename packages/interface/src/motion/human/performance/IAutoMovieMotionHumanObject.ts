@@ -9,7 +9,6 @@ import type { IAutoMoviePhysicalShape } from "../../../physics/IAutoMoviePhysica
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanSoftCord } from "../templates/interaction/IAutoMovieMotionHumanSoftCord";
-import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
 import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
 
 /**
@@ -22,6 +21,10 @@ import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovie
  * scene puts it. A sitting action then sits on the seat the chair declares, at
  * the height and depth the chair has, and a grasp, a touch or a look goes to
  * the contact the object names instead of to coordinates written by hand.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanObject {
   /** Select the attachment frame for a held or worn prop. */
@@ -121,9 +124,7 @@ export namespace IAutoMovieMotionHumanObject {
    * `fixed` sets it as a fixture, which hands grip and never carry
    * (`IAutoMovieMotionHumanProp.fixed`).
    */
-  export type IPlacement =
-    | IAutoMovieMotionHumanObjectPlacementSelection
-    | IAutoMovieMotionHumanObjectLegacyPlacement;
+  export type IPlacement = IAutoMovieMotionHumanObjectPlacementSelection;
 
   /** A placement given as a rigid transform, without the floor fields. */
   export interface IRigidPlacementFields

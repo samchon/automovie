@@ -1,18 +1,18 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { scaled } from "../authored-measures/scaled";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
-import { TREE_OAK_LEAF } from "./TREE_OAK_LEAF";
-import { TREE_OAK_WOOD } from "./TREE_OAK_WOOD";
+import { TREE_FORMS } from "./TREE_FORMS";
 
 /**
- * A round trunk to the crown base, a ball of a crown above it and, when asked
- * for, level branches that wind up the trunk.
+ * A round trunk to the crown base, drawn limbs and leaves above it with an unseen
+ * ball for their mass and collider and, when asked for, level branches that wind
+ * up the trunk.
  *
  * The diameter gives the dry mass and the stem's share of it by the species'
  * biomass equations; moisture adds to the mass. A branch weighs as the trunk's
@@ -34,9 +34,17 @@ export function declareTree(
   const depth = { operator: "-", left: height, right: base } as const;
   const radius = { operator: "/", left: { dimension: "dbh" }, right: 2 } as const;
   const branchRadius = { operator: "/", left: branchDiameter, right: 2 } as const;
-  const bark: string = "#6b4a2b";
-  const leaf: string = "#4f6b3a";
-  const oak: boolean = kind === "whiteOak";
+  const form: AutoMovieArchetypeTree.IForm = TREE_FORMS[kind];
+  const { width, ...wood }: AutoMovieArchetypeTree.IWood = {
+    ...form.wood,
+    ...params.form?.wood,
+  };
+  const leaf: AutoMovieArchetypeTree.ILeaf = {
+    ...form.leaf,
+    ...params.form?.leaf,
+  };
+  const colors = { ...form.colors, ...params.form?.colors };
+  const { bark } = colors;
   // The branches wind up the trunk, each turned the divergence from the last
   // and a gap higher, the first at the branch height.
   const limbs: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>[] =
@@ -64,7 +72,9 @@ export function declareTree(
     type: "model",
     location,
     id,
-    name: kind === "whiteOak" ? "white oak" : "Douglas-fir",
+    name:
+      params.species?.name ??
+      (kind === "whiteOak" ? "white oak" : "Douglas-fir"),
     draw,
     parts: [
       {
@@ -76,51 +86,55 @@ export function declareTree(
       ...limbs,
       {
         id: "crown",
-        color: leaf,
-        // The drawn oak replaces the ball; the ball keeps the crown's mass and
-        // collider and draws nothing.
-        ...(oak ? { opacity: 0 } : {}),
+        color: colors.leaf,
+        // The drawn limbs and leaves stand in its place; the ball keeps the
+        // crown's mass and collider and draws nothing.
+        opacity: 0,
         shape: {
           type: "sphere",
           radius: { operator: "/", left: depth, right: 2 },
         },
       },
-      ...(oak
-        ? [
-            {
-              id: "wood",
-              color: bark,
-              drawn: true,
-              shape: {
-                type: "growth",
-                ...TREE_OAK_WOOD,
-                height: depth,
-                radius,
-              },
-            } satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>,
-            {
-              id: "leaves",
-              drawn: true,
-              color: leaf,
-              shape: {
-                type: "foliage",
-                seed: TREE_OAK_LEAF.seed,
-                blade: {
-                  length: TREE_OAK_LEAF.length,
-                  widths: [
-                    { at: 0, width: 0 },
-                    { at: TREE_OAK_LEAF.widest, width: TREE_OAK_LEAF.width },
-                    { at: 1, width: 0 },
-                  ],
-                  bend: 0,
-                  rows: 2,
-                },
-                place: { type: "twigs", part: "wood", ...TREE_OAK_LEAF.twigs },
-                vary: { size: TREE_OAK_LEAF.vary },
-              },
-            } satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>,
-          ]
-        : []),
+      {
+        id: "wood",
+        color: bark,
+        drawn: true,
+        shape: {
+          type: "growth",
+          ...wood,
+          height: depth,
+          radius,
+          ...(width === undefined ? {} : { width: scaled(width, depth) }),
+        },
+      },
+      {
+        id: "leaves",
+        drawn: true,
+        color: colors.leaf,
+        shape: {
+          type: "foliage",
+          seed: leaf.seed,
+          blade: {
+            length: leaf.length,
+            widths: [
+              { at: 0, width: 0 },
+              { at: leaf.widest, width: leaf.width },
+              { at: 1, width: 0 },
+            ],
+            bend: 0,
+            rows: 2,
+          },
+          place: {
+            type: "twigs",
+            part: "wood",
+            count: leaf.count,
+            start: leaf.start,
+            pitch: leaf.pitch,
+            scaled: leaf.scaled,
+          },
+          vary: { size: leaf.vary },
+        },
+      },
     ],
     repeats:
       limb === undefined
@@ -178,14 +192,10 @@ export function declareTree(
         parent: { part: "trunk", align: { y: "max" } },
         child: { part: "crown", align: { y: "min" } },
       },
-      ...(oak
-        ? [
-            {
-              parent: { part: "trunk", align: { y: "max" } },
-              child: { part: "wood", align: { y: "min" } },
-            } satisfies IAutoMovieModelConnection,
-          ]
-        : []),
+      {
+        parent: { part: "trunk", align: { y: "max" } },
+        child: { part: "wood" },
+      },
     ],
     sites: [
       ...(limb === undefined

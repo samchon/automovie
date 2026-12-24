@@ -12,7 +12,7 @@ Mount the same subject record and request in the inspector as in capture.
 
 Route `AutoMovieViewer.release` and a mount handle's `stop()` through the same release steps.
 
-Declare `three` from the workspace catalog, as `render` does. Keep React and React DOM as peers.
+Keep `three`, React and React DOM as peers, so a production holds one copy of each.
 
 ## Verify
 

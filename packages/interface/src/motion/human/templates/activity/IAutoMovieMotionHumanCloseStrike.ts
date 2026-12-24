@@ -24,6 +24,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * punch's measured jab delivery (Stanley et al. 2018) and hand recovery, scaled
  * by skill, and a spin adds one more delivery for its turn; all are
  * provisional.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCloseStrike {
   /** The close strikes. */

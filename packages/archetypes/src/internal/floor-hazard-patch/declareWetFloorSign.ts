@@ -11,24 +11,13 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { FLOOR_HAZARD_UNITS } from "./FLOOR_HAZARD_UNITS";
+import { WET_FLOOR_SIGN_BUILD } from "./WET_FLOOR_SIGN_BUILD";
 
 type Dimension = AutoMovieArchetypeFloorHazardPatch.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const YELLOW: string = "#f2c230";
-
-/** Length of the carrying bar, a hand's breadth and more, metres: authored. */
-const HANDLE: number = 0.12;
-
-/** Radius of the bar and of the posts that hold it, metres: authored. */
-const ROD: number = 0.009;
-
-/** The bar's middle above the cap, room for the fingers, metres: authored. */
-const RISE: number = 0.05;
-
-/** Height of the cap over the panels' upper edges, metres: authored. */
-const CAP: number = 0.03;
 
 const PANELS = [
   { name: "front", sign: 0.5, face: "max", turn: 0 },
@@ -43,13 +32,15 @@ export function declareWetFloorSign(
   AutoMovieArchetypeFloorHazardPatch.Affordance,
   Dimension
 > {
+  const { build, location: _location, id: _id, kind: _kind, ...fixed } = params;
+  const { bar, rod, rise, cap } = { ...WET_FLOOR_SIGN_BUILD, ...build };
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const panel = quantity<Dimension>("panel");
   const spread = quantity<Dimension>("spread");
-  const capTop: Value = difference(height, RISE + ROD);
-  const upperEdge: Value = difference(capTop, CAP);
-  const end = (side: number): number => side * (0.5 * HANDLE);
+  const capTop: Value = difference(height, rise + rod);
+  const upperEdge: Value = difference(capTop, cap);
+  const end = (side: number): number => side * (0.5 * bar);
   return {
     type: "model",
     location: params.location,
@@ -59,7 +50,7 @@ export function declareWetFloorSign(
       family: "floorHazardPatch",
       units: FLOOR_HAZARD_UNITS,
       seed,
-      fixed: params,
+      fixed,
       limits: authoredLimits(FLOOR_HAZARD_UNITS, {
         width: "The panels show the warning.",
         height: "The sign stands on the floor.",
@@ -67,24 +58,32 @@ export function declareWetFloorSign(
         panel: "A panel is a solid sheet.",
         mass: "Weigh the sign.",
       }),
+      // `stands` puts the lowest part on the floor, so that a relation could
+      // not tell a cap below the panels' feet.
       constraints: [
         {
-          terms: { width: 1 },
-          minimum: HANDLE + 2 * ROD,
-          reason: "The carrying bar's posts stand on the cap.",
-        },
-        {
-          terms: { height: 1, spread: -1 },
-          minimum: RISE + ROD + CAP,
-          reason: "The panels stand steeper than they spread.",
-        },
-        {
-          terms: { spread: 1, panel: -1 },
-          minimum: 0,
-          reason: "The panels' feet stand apart.",
+          terms: { height: 1 },
+          minimum: rise + rod + cap,
+          reason: "The cap stays over the floor.",
         },
       ],
     },
+    relations: [
+      // The bar's posts stand on the cap and the panels' feet apart.
+      {
+        type: "inside",
+        things: [
+          { part: "handle-post-left", end: "y-min" },
+          { part: "handle-post-right", end: "y-min" },
+        ],
+        of: "cap",
+      },
+      {
+        type: "apart",
+        things: [{ part: "panel-front", end: "y-min" }],
+        from: [{ part: "panel-back", end: "y-min" }],
+      },
+    ],
     stands: true,
     parts: [
       ...PANELS.flatMap(({ name, sign }): Node<IAutoMovieModelElement>[] => [
@@ -129,7 +128,7 @@ export function declareWetFloorSign(
         shape: {
           type: "box",
           width,
-          height: CAP,
+          height: cap,
           depth: scaled(4, panel),
         },
       },
@@ -140,12 +139,12 @@ export function declareWetFloorSign(
           surface: "plastic",
           shape: {
             type: "strut",
-            radius: ROD,
+            radius: rod,
             from: { part: "cap", offset: { x: end(side) } },
             to: {
               part: "cap",
               align: { y: "max" },
-              offset: { x: end(side), y: RISE },
+              offset: { x: end(side), y: rise },
             },
           },
         }),
@@ -156,24 +155,24 @@ export function declareWetFloorSign(
         surface: "plastic",
         shape: {
           type: "strut",
-          radius: ROD,
+          radius: rod,
           round: true,
           from: {
             part: "cap",
             align: { y: "max" },
-            offset: { x: end(-1), y: RISE },
+            offset: { x: end(-1), y: rise },
           },
           to: {
             part: "cap",
             align: { y: "max" },
-            offset: { x: end(1), y: RISE },
+            offset: { x: end(1), y: rise },
           },
         },
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: sum(upperEdge, 0.5 * CAP) } },
+        parent: { part: null, offset: { y: sum(upperEdge, 0.5 * cap) } },
         child: { part: "cap" },
       },
       ...PANELS.map(
@@ -199,8 +198,8 @@ export function declareWetFloorSign(
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
         grip: "hook",
-        aperture: 2 * ROD,
-        length: HANDLE - 2 * ROD,
+        aperture: 2 * rod,
+        length: bar - 2 * rod,
       },
     ],
     physics: {

@@ -4,6 +4,26 @@ import * as THREE from "three";
 
 import { offsetLens } from "./offsetLens";
 
+test("moves the eye of a camera that stands by a matrix of its owner, or is of no class", () => {
+  const placed: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 2, 0.5, 50);
+  placed.matrixAutoUpdate = false;
+  placed.matrix.makeTranslation(1, 2, 3);
+  const custom: THREE.Camera = new THREE.Camera();
+  custom.position.set(1, 2, 3);
+  custom.projectionMatrix.copy(placed.projectionMatrix);
+  custom.layers.set(3);
+  for (const base of [placed, custom]) {
+    const lens: THREE.PerspectiveCamera = offsetLens(new THREE.PerspectiveCamera(), base, { x: 0.5, y: 0 }, 4);
+    assert.deepEqual(new THREE.Vector3().setFromMatrixPosition(lens.matrixWorld).toArray(), [1.5, 2, 3]);
+    assert.equal(lens.layers.mask, base.layers.mask);
+    assert.ok(Math.abs(lens.near - 0.5) < 1e-12 && Math.abs(lens.far - 50) < 1e-10);
+    // The plane in focus keeps its picture.
+    const before: THREE.Vector3 = new THREE.Vector3(1.4, 2.3, -1).project(base);
+    const after: THREE.Vector3 = new THREE.Vector3(1.4, 2.3, -1).project(lens);
+    assert.ok(Math.abs(before.x - after.x) < 1e-12 && Math.abs(before.y - after.y) < 1e-12);
+  }
+});
+
 test("moves the eye across the base view and shears the projection toward the focus plane", () => {
   const base: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 2, 0.5, 50);
   base.position.set(0, 1, 5);

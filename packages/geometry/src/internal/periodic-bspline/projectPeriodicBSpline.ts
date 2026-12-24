@@ -45,9 +45,11 @@ export function projectPeriodicBSpline(
   // the weight that halves the response at the cutoff: the data
   // eigenvalue there equals the penalty eigenvalue there.
   if (cutoff !== undefined) {
-    // At least two cycles: the position and the ellipse always pass.
-    const omega: number =
-      (2 * Math.PI * Math.min(Math.max(2, cutoff), count / 2)) / count;
+    if (!(cutoff > 0 && cutoff <= count / 2))
+      throw new Error(
+        `A cutoff of ${cutoff} cycles is not above 0 and within the ${count / 2} that ${count} control points can carry`,
+      );
+    const omega: number = (2 * Math.PI * cutoff) / count;
     let data: number = 0;
     for (let k: number = 0; k < count; k++) data += g[k]! * Math.cos(omega * k);
     const lambda: number = data / (2 - 2 * Math.cos(omega)) ** 2;

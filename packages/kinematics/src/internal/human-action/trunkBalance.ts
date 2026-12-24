@@ -205,7 +205,7 @@ export function trunkBalance(
         "trunk",
       );
       if (!result.success) return { excess: Infinity, spread: Infinity };
-      path = prepareArmPath(reachingArm.side, resolve!, 0, 1, pose, result.value.pose);
+      path = prepareArmPath(reachingArm.side, rig, 0, 1, pose, result.value.pose);
     }
     const c1 = comAt(state, 1, path);
     if (!c1) return { excess: Infinity, spread: Infinity };

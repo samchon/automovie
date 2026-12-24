@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftRelief } from "@automovie/interface";
 
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 import { constructionBoundary } from "./constructionBoundary";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
 
 describe("constructionBoundary", () => {
   const RELIEF: string = "Different section orders require native ends without relief fields.";

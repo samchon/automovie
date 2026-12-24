@@ -30,6 +30,14 @@ test("builds each kind as that kind's own family builds it from the same seed", 
     }
 });
 
+test("names each kind's own family in the producer table", (): void => {
+  const { PRODUCERS } = AutoMovieArchetypeAppliance;
+  assert.equal(PRODUCERS.refrigerator, AutoMovieArchetypeRefrigerator.create);
+  assert.equal(PRODUCERS.cooker, AutoMovieArchetypeRange.create);
+  assert.equal(PRODUCERS.microwave, AutoMovieArchetypeMicrowave.create);
+  assert.equal(PRODUCERS.washingMachine, AutoMovieArchetypeWashingMachine.create);
+});
+
 test("refuses a cooker taller than its band, naming the height", (): void => {
   const { maximum } = AutoMovieArchetypeAppliance.BANDS.cooker.height!;
   const built = compiler.model.compile(AutoMovieArchetypeAppliance.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeAppliance.test.ts", line: 35, column: 40 },  kind: "cooker", height: maximum * 2 }, 1));

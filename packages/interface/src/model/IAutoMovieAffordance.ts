@@ -13,6 +13,10 @@ import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCouplin
  * model-local contact for prop anchoring and support. Human action laws read
  * the optional dimensions named below, and each field names the kinds that read
  * it. Engine admission checks dimension positivity and resolves references.
+ *
+ * @todo Waits for the engine to use any declared site and joint with any
+ *   effector whose shape and load fit. Then a site with its contact shape, or a
+ *   joint, replaces this type.
  */
 export interface IAutoMovieAffordance<Id extends string = string> {
   /** Stable id, unique within the model; action targets cite it by this. */

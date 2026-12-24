@@ -1,0 +1,57 @@
+import type { IAutoMovieResolvedCamera, IAutoMovieShotEasing } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { frameInputs } from "./frameInputs";
+import { prepareFocus } from "./prepareFocus";
+import { prepareShotEasing } from "./prepareShotEasing";
+
+const camera: IAutoMovieResolvedCamera = { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const inputs = { frames: [], paths: new Map(), regions: new Map(), points: new Map() } as ReturnType<typeof frameInputs>;
+const still = { filmSecond: 0, performers: [] };
+
+test("focus goes from a distance to a point as a depth, by the easing of the key it leaves", (): void => {
+  const point = { x: 3, y: 0, z: -4 };
+  for (const [easing, middle] of [[undefined, 5], ["easeIn", 3.5], ["step", 2]] as const) {
+    const read = prepareFocus({ type: "keys", keys: [
+      { seconds: 1, focus: { type: "distance", metres: 2 }, ...(easing === undefined ? {} : { easing }) },
+      { seconds: 3, focus: { type: "point", point } },
+    ] }, inputs);
+    assert.ok(read);
+    assert.deepEqual(read(still, camera, 0), { depth: 2, point: null });
+    assert.deepEqual(read(still, camera, 2), { depth: middle, point: null });
+    // The point lies 8 m ahead of the lens and 3 m aside, which adds no depth.
+    assert.deepEqual(read(still, camera, 3), { depth: 8, point });
+    assert.deepEqual(read(still, camera, 9), { depth: 8, point });
+  }
+  const one = prepareFocus({ type: "distance", metres: 2 }, inputs);
+  assert.deepEqual(one?.(still, camera, 5), { depth: 2, point: null });
+});
+
+test("focus keys that do not increase in time are refused", (): void => {
+  const focus = { type: "distance", metres: 2 } as const;
+  assert.equal(prepareFocus({ type: "keys", keys: [{ seconds: 1, focus }, { seconds: 1, focus }] }, inputs), null);
+  assert.equal(prepareFocus({ type: "keys", keys: [{ seconds: 1, focus }] }, inputs), null);
+});
+
+test("every easing starts at its key, ends at the next and never turns back", (): void => {
+  const curves: readonly IAutoMovieShotEasing[] = [
+    "linear", "easeIn", "easeOut", "easeInOut", "step", { x1: 0.42, y1: 0, x2: 0.58, y2: 1 }, { x1: 1, y1: 0, x2: 0, y2: 1 },
+  ];
+  for (const curve of curves) {
+    const ease = prepareShotEasing(curve);
+    assert.ok(ease);
+    assert.equal(ease(0), 0);
+    assert.equal(ease(1), 1);
+    let previous: number = 0;
+    for (let i: number = 1; i <= 64; ++i) {
+      const value: number = ease(i / 64);
+      assert.ok(value >= previous - 1e-15 && value <= 1);
+      previous = value;
+    }
+  }
+  // Both controls on the diagonal give the straight line.
+  const straight = prepareShotEasing({ x1: 0.25, y1: 0.25, x2: 0.75, y2: 0.75 });
+  for (const share of [0.1, 0.5, 0.9]) assert.ok(Math.abs(straight!(share) - share) < 1e-15);
+  assert.equal(prepareShotEasing({ x1: 0, y1: -0.1, x2: 1, y2: 1 }), null);
+});

@@ -18,8 +18,8 @@ export interface IAutoMovieRenderTextureSource {
   colorSpace?: "srgb" | "linear" | "linear-environment";
 
   /**
-   * Scene image-lighting decoding selected from the actual component type.
-   * Explicit internal storage width does not override that decoding decision.
+   * Scene image-lighting decoding of the texture: its own colour space, or
+   * without one sRGB for bytes and linear for any other component type.
    */
   environmentColorSpace?: "srgb" | "linear-environment";
 
@@ -80,6 +80,14 @@ export interface IAutoMovieRenderTextureSource {
    * parameter.
    */
   format?: "r16f" | "rgba8" | "rg16f" | "rgba16f" | "rgba32f";
+
+  /**
+   * Bytes of the whole texture as its host counts them from the real format:
+   * every level, layer and face, whole blocks of a compressed format. Null when
+   * the format has no known size. It replaces the count from {@link format} and
+   * the extents; omitted, that count is used.
+   */
+  storageBytes?: number | null;
 
   /**
    * The decoded source's inherited sampler, reported by its host when known.

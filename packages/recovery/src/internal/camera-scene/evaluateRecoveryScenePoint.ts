@@ -12,7 +12,7 @@ import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMa
 /**
  * Qualify a proposed landmark in its retained camera gauge. Check positive
  * depth and maximum reprojection error in pixels for every registered
- * observation. Qualify the largest acute supporting ray angle in degrees
+ * observation. Qualify the largest acute supporting ray angle in radians
  * against the configured parallax threshold. Return reasons for unsupported
  * observations or deficient geometry.
  */
@@ -116,9 +116,7 @@ export function evaluateRecoveryScenePoint(
         az * bx - ax * bz,
         ax * by - ay * bx,
       );
-      const acute: number =
-        (Math.atan2(cross, Math.abs(ax * bx + ay * by + az * bz)) * 180) /
-        Math.PI;
+      const acute: number = Math.atan2(cross, Math.abs(ax * bx + ay * by + az * bz));
       if (acute > angle) {
         angle = acute;
         supportingViews = [dirViews[first]!, dirViews[second]!];
@@ -127,7 +125,7 @@ export function evaluateRecoveryScenePoint(
   }
   if (maximumReprojectionPx > policy.maximumReprojectionErrorPx)
     reasons.add("reprojection-error");
-  if (angle < policy.minimumPointParallaxDegrees)
+  if (angle < policy.minimumPointParallaxRadians)
     reasons.add("low-point-parallax");
   return {
     accepted: reasons.size === 0,
@@ -140,6 +138,6 @@ export function evaluateRecoveryScenePoint(
         : null,
     minimumDepth: minimumDepth !== Infinity ? minimumDepth : null,
     supportingViews,
-    acuteParallaxDegrees: angle !== -Infinity ? angle : null,
+    acuteParallaxRadians: angle !== -Infinity ? angle : null,
   };
 }

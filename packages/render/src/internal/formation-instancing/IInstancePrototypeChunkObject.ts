@@ -6,7 +6,7 @@ import type * as THREE from "three";
 
 /**
  * One chunk's prototype tier meshes and the hysteretic tier selected by its
- * last update.
+ * last update. A prototype's mirrored members have an entry of their own.
  */
 export interface IInstancePrototypeChunkObject {
   /**
@@ -30,7 +30,7 @@ export interface IInstancePrototypeChunkObject {
   tiers: Map<IAutoMovieCompiledFormationLod["tier"], THREE.InstancedMesh>;
 
   /**
-   * Previous selected tier for hysteresis; null before the first update.
+   * Previous selected tier for its deadband; null before the first update.
    */
   selected: IAutoMovieCompiledFormationLod["tier"] | null;
 }

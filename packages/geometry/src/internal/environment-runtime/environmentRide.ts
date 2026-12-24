@@ -3,15 +3,18 @@ import type {
   IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { acousticClass } from "../family/acousticClass";
+import { materialSound } from "../physical-material/materialSound";
 import { placedExtent } from "../family/placedExtent";
 import { convexForm } from "../model-form/convexForm";
 import { restExtent } from "../model-runtime/restExtent";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import { spatialPathTable } from "../spatial-path/spatialPathTable";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import { environmentFrame } from "./environmentFrame";
@@ -36,7 +39,6 @@ export function environmentRide(
   const { length } = curve;
   const at = (distance: number) => spatialFrame(curve, distance);
   const world = prepareCompose(frame);
-  const eps = SURFACE_EDGE_TOLERANCE;
   if (rail.gauge <= rail.width || rail.width <= 0 || rail.height <= 0 || !Number.isSafeInteger(rail.segments) ||
     rail.segments <= 0 || rail.segments > 0xffffffff) throw new EnvironmentFault([...field, "rail"], "Invalid rail section");
   if (!body.cars.length) throw new EnvironmentFault([...field, "cars"], "Declare at least one car");
@@ -60,7 +62,7 @@ export function environmentRide(
   for (const [i, a] of cars.entries()) for (const b of cars.slice(0, i))
     if ((["x", "y", "z"] as const).every((k) => a.bounds.min[k] < b.bounds.max[k] && b.bounds.min[k] < a.bounds.max[k]))
       throw new EnvironmentFault([...field, "cars", a.car.id, "rest"], "Car rest bounds overlap " + b.car.id);
-  const platforms = new Map<string, string>();
+  const platforms: IPathTree<string | number | undefined, string> = { next: new Map() };
   const occupied: V[][] = [];
   const clearance = body.stations?.length ? platformClearance(curve, cars.map((c) => c.extent)) : undefined;
   const railChecks: { clear: (points: V[]) => boolean; loc: string[] }[] = [];
@@ -75,7 +77,7 @@ export function environmentRide(
     const stationFrame = at(station.at);
     const held = world(stationFrame);
     const sill = prepareCompose(held)({ position: site.frame.translation, rotation: site.frame.rotation });
-    if (Math.abs(held.rotation.x) > eps || Math.abs(held.rotation.z) > eps ||
+    if (Math.max(Math.abs(held.rotation.x), Math.abs(held.rotation.z)) > weldDistance(1) ||
       width <= 0 || thickness <= 0 || station.length <= 0 || gap < 0)
       throw new EnvironmentFault(loc, "Use a level track and positive platform dimensions");
     publish(key, sill);
@@ -85,18 +87,20 @@ export function environmentRide(
     const outline = { type: "rectangle", x: sign > 0 ? edge : -edge - width,
       z: site.frame.translation.z - depth / 2, width, depth } as const;
     const ring = environmentOutline(outline, held, site.frame.translation.y).boundary;
-    const signature = JSON.stringify([ring, thickness, finish]);
-    const spaceId = platforms.get(signature) ?? qualify(key);
+    // Stations that name the same slab in the same finish share one platform.
+    const platform = pathNode(platforms, [thickness, finish.color, finish.metallic, finish.roughness, finish.material,
+      ...ring.flatMap(({ x, y, z }) => [x, y, z])]);
+    const spaceId = platform.value ?? qualify(key);
     const portalId = qualify(key) + "/boarding";
     builder.landings.set(qualify(key), spaceId);
     const here = row.car.rest === station.at || path.closed === true && Math.abs(row.car.rest - station.at) === length;
     stops.push({ id, frame: sill, portalId, doorId: null, occupied: here, open: here });
     const facing = prepareCompose(sill)(environmentFrame({ x: sign * (site.width! / 2 + gap), y: 0, z: 0 }, sign * 90));
     emit.push(() => state.portals.push({ id: portalId, kind: "station", frame: facing, spaceId, width: site.depth!, height: null }));
-    if (platforms.has(signature)) continue;
-    if (occupied.some((other) => planOverlap(ring, other) > eps)) throw new EnvironmentFault(loc, "Overlapping platforms");
+    if (platform.value !== undefined) continue;
+    if (occupied.some((other) => planOverlap(ring, other) > placeWeldDistance([...ring, ...other]))) throw new EnvironmentFault(loc, "Overlapping platforms");
     occupied.push(ring);
-    platforms.set(signature, spaceId);
+    platform.value = spaceId;
     const clear = clearance!(stationFrame, {
       min: { x: outline.x, y: site.frame.translation.y - thickness, z: outline.z },
       max: { x: outline.x + width, y: site.frame.translation.y, z: outline.z + depth },
@@ -108,25 +112,25 @@ export function environmentRide(
       const pose = prepareCompose(held)(environmentFrame({ x: 0, y: site.frame.translation.y - thickness, z: 0 }));
       builder.built(key, pose, scene, shapes, finish.material);
       builder.space(spaceId, key, [environmentPatch(spaceId, spaceId, { id: "platform", kind: "floor",
-        anchor: ring[0]!, polygon: ring, material: finish.material }, environmentFrame(), true)]);
+        height: { kind: "constant", value: ring[0]!.y }, polygon: ring, material: finish.material }, environmentFrame(), true)]);
     });
   }
-  state.tracks.set(JSON.stringify([entry]), { id: owner, frame, path, length,
+  pathNode(state.tracks, [entry]).value = { id: owner, frame, path, length,
     rest: Object.fromEntries(body.cars.map((c) => [c.id, c.rest])),
-    stops: Object.fromEntries((body.stations ?? []).map((s) => [s.id, s.at])) });
+    stops: Object.fromEntries((body.stations ?? []).map((s) => [s.id, s.at])) };
   for (const row of cars) {
     const key: Path = [entry, row.car.id];
     const fixture: IAutoMovieEnvironmentFixture = { id: qualify(key), kind: "ride", frame: row.pose,
       entryId: qualify(key), jointIds: row.model.joints.map((j) => j.id),
       stops: stops.filter((s) => body.stations?.some((p) => p.id === s.id && p.car === row.car.id)) };
-    state.fixtures.set(JSON.stringify(key), fixture);
-    if (cars.length === 1) state.fixtures.set(JSON.stringify([entry]), fixture);
+    pathNode(state.fixtures, key).value = fixture;
+    if (cars.length === 1) pathNode(state.fixtures, [entry]).value = fixture;
   }
   return () => {
     const key: Path = [entry, "track"];
     const id = qualify(key);
     const scene: IAutoMovieModel = { id, name: id, origin: "generated", asset: null, body: null, skeleton: null,
-      parts: [], materials: [environmentMaterial(id, rail.finish)], acoustic: acousticClass(rail.finish.material) };
+      parts: [], materials: [environmentMaterial(id, rail.finish)], acoustic: materialSound(rail.finish.material) };
     const shapes: IAutoMoviePhysicalShape[] = [];
     const count = (path.points.length - (path.closed ? 0 : 1)) * rail.segments;
     let start = preparePoint(at(0));

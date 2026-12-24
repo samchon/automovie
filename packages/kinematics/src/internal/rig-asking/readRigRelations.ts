@@ -1,0 +1,106 @@
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigLink,
+  IAutoMovieRigRelation,
+} from "@automovie/interface";
+
+import type { IRelationAsk } from "./IRelationAsk";
+import type { IRelationMeasure } from "./IRelationMeasure";
+import type { IRelationPair } from "./IRelationPair";
+import type { IRelationPiece } from "./IRelationPiece";
+import { measureCover } from "./measureCover";
+import { refuseAsking } from "./refuseAsking";
+
+/**
+ * Find the parts that relations name, and make a pair of each part of one side with each
+ * of the other one.
+ *
+ * @param errors Receives every name that the rig does not have, and every number that
+ *   makes no relation.
+ */
+export function readRigRelations(
+  rig: IAutoMovieResolvedRig,
+  relations: readonly IAutoMovieRigRelation[],
+  errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[],
+): readonly IRelationAsk[] {
+  const links: ReadonlyMap<string, IAutoMovieRigLink> = new Map(rig.rig.links.map((link) => [link.id, link]));
+  const pieces: Map<string, IRelationPiece> = new Map();
+  for (const [link, { id }] of rig.links.entries()) {
+    const { solids, drawn }: IAutoMovieRigLink = links.get(id)!;
+    pieces.set(id, { name: id, link, solids, drawn: drawn === undefined ? 0 : drawn });
+  }
+  // Where a solid has the id of a link, the solid is meant, as in the admission of the rig.
+  for (const { link, solids, drawn } of [...pieces.values()])
+    for (const solid of solids) pieces.set(solid.id, { name: solid.id, link, solids: [solid], drawn });
+
+  return relations.map((relation, index): IRelationAsk => {
+    const { id, tolerance } = relation;
+    const at: readonly (string | number)[] = ["relations", index];
+    if (!(tolerance > 0) || tolerance === Infinity)
+      errors.push(refuseAsking([...at, "tolerance"], {
+        kind: "range", value: tolerance, expected: "A length above 0",
+        reason: `The relation "${id}" may be missed by ${tolerance} metres, and a proof needs room above 0.`,
+        fix: "State the length by which the relation may be missed.",
+      }));
+    if (relation.type === "covered") {
+      for (const side of ["of", "on"] as const)
+        if (!rig.sites.some((site) => site.id === relation[side])) refuseName([...at, side], relation[side], "a site");
+      if (errors.length > 0) return { id, tolerance, pairs: [], missing: null };
+      const measure: IRelationMeasure | string = measureCover(rig, relation);
+      if (typeof measure === "string") return { id, tolerance, pairs: [], missing: measure };
+      const a: IRelationPiece = { name: relation.of, link: measure.a, solids: [], drawn: 0 };
+      const b: IRelationPiece = { name: relation.on, link: measure.b, solids: [], drawn: 0 };
+      return { id, tolerance, pairs: [{ type: "measured", a, b, gap: 0, drawn: 0, measure }], missing: null };
+    }
+    if (relation.gap - relation.gap !== 0)
+      errors.push(refuseAsking([...at, "gap"], {
+        kind: "range", value: relation.gap, expected: "A finite length",
+        reason: `The relation "${id}" asks for a gap of ${relation.gap} metres.`,
+        fix: "State a gap that a distance can have.",
+      }));
+    const [first, second]: readonly IRelationPiece[][] = relation.type === "apart"
+      ? [find(relation.a, [...at, "a"]), find(relation.b, [...at, "b"])]
+      : [find(relation.group, [...at, "group"]), find(relation.volume, [...at, "volume"])];
+    const bare: IRelationPiece | undefined = [...first!, ...second!].find(({ solids }) => solids.length === 0);
+    if (bare !== undefined) return { id, tolerance, pairs: [], missing: `The solids of link "${bare.name}".` };
+    if (relation.type === "apart")
+      return { id, tolerance, pairs: first!.flatMap((a) => second!.map((b) => pairOf("apart", a, b, relation.gap))), missing: null };
+    // Solids of one link hold the group together, so they are one room.
+    if (new Set(second!.map(({ link }) => link)).size > 1)
+      return { id, tolerance, pairs: [], missing: `A room whose walls stand on more than one link, as in "${id}".` };
+    const [wall] = second!;
+    const room: IRelationPiece[] = wall === undefined ? [] : [{ ...wall, solids: [...new Set(second!.flatMap(({ solids }) => solids))] }];
+    return { id, tolerance, pairs: first!.flatMap((a) => room.map((b) => pairOf("inside", a, b, relation.gap))), missing: null };
+  });
+
+  function pairOf(type: "apart" | "inside", a: IRelationPiece, b: IRelationPiece, gap: number): IRelationPair {
+    // What is drawn around a wall lies outside of it and takes nothing from the room.
+    const drawn: number = type === "apart" ? a.drawn + b.drawn : a.drawn;
+    return { type, a, b, gap: gap + drawn, drawn, measure: null };
+  }
+
+  function find(names: readonly string[], segments: readonly (string | number)[]): IRelationPiece[] {
+    if (names.length === 0)
+      errors.push(refuseAsking(segments, {
+        kind: "missing", value: null, expected: "The id of one link or solid at least",
+        reason: "A group without a part keeps nothing.",
+        fix: "Name what the relation is about.",
+      }));
+    return names.flatMap((name, index) => {
+      const piece: IRelationPiece | undefined = pieces.get(name);
+      if (piece !== undefined) return [piece];
+      refuseName([...segments, index], name, "a link or a solid");
+      return [];
+    });
+  }
+
+  function refuseName(segments: readonly (string | number)[], name: string, kind: string): void {
+    errors.push(refuseAsking(segments, {
+      kind: "reference", value: name, expected: `The id of ${kind} of ${rig.rig.id}`,
+      reason: `The rig ${rig.rig.id} has no "${name}" that is ${kind}.`,
+      fix: `Name ${kind} of the rig.`,
+    }));
+  }
+}

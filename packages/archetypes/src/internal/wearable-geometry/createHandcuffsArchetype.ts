@@ -3,206 +3,347 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import { angleLimit } from "../authored-measures/angleLimit";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
+import { HANDCUFFS_REFERENCE } from "./HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "./HANDCUFFS_UNITS";
+
+type Affordance = AutoMovieArchetypeHandcuffs.Affordance;
+type Dimension = AutoMovieArchetypeHandcuffs.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** The straight pieces that draw each strand. */
+const PIECES: number = 6;
+
+/** The nickel finish. */
+const NICKEL: string = "#c8ccd1";
+
+/** The two cuffs; each lock box's `near` side holds the chain. */
+const CUFFS = [
+  {
+    box: "wornBox",
+    double: "wornDouble",
+    under: "wornDoubleUnder",
+    single: "wornSingle",
+    pin: "wornPivot",
+    swing: "swing",
+    wear: "wear",
+    keyhole: "keyhole",
+    sign: 1,
+    near: "max",
+    far: "min",
+  },
+  {
+    box: "linkedBox",
+    double: "linkedDouble",
+    under: "linkedDoubleUnder",
+    single: "linkedSingle",
+    pin: "linkedPivot",
+    swing: "linkedSwing",
+    wear: "linkedWear",
+    keyhole: "linkedKeyhole",
+    sign: -1,
+    near: "min",
+    far: "max",
+  },
+] as const;
 
 /**
  * A pair of chain handcuffs lying flat, both cuffs closed. Each cuff is a lock
- * box at the chain's end, a fixed double strand round its `-Z` half and a single
- * strand round its `+Z` half that swings on a pivot opposite the box.
+ * box at the chain's end, two fixed strands one over the other round its `-Z`
+ * half and a single strand round its `+Z` half that swings on a pin opposite the
+ * box, through the slot of the box and between the fixed two.
+ *
+ * @todo The single strand turns freely both ways. When the engine has a joint
+ *   that moves one way until it is released, the strand's teeth pass the lock's
+ *   pawl only inward, and a key turned in the keyhole lets it out.
  */
 export function createHandcuffsArchetype(
-  params: AutoMovieArchetypeHandcuffs.IParams,
+  { location, id, model, ...stated }: AutoMovieArchetypeHandcuffs.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHandcuffs.Affordance,
-  AutoMovieArchetypeHandcuffs.Dimension
-> {
-  const chain = { dimension: "chain" } as const;
-  const mass = { dimension: "mass" } as const;
-  const strand = { dimension: "strand" } as const;
-  const link = { dimension: "link" } as const;
-  const boxHeight = { dimension: "boxHeight" } as const;
-  const boxWidth = { dimension: "boxWidth" } as const;
-  const boxLength = { dimension: "boxLength" } as const;
-  const perimeter = { dimension: "perimeter" } as const;
-  const bore = { operator: "/", left: perimeter, right: 2 * Math.PI } as const;
-  const ring = { operator: "+", left: bore, right: strand } as const;
-  const pivot = { operator: "+", left: bore, right: ring } as const;
-  const middle = { operator: "*", left: 0.5, right: chain } as const;
-  const negativeBore = { operator: "*", left: -1, right: bore } as const;
-  const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measured hardware span.",
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const chain = quantity<Dimension>("chain");
+  const strand = quantity<Dimension>("strand");
+  const link = quantity<Dimension>("link");
+  const boxHeight = quantity<Dimension>("boxHeight");
+  const boxWidth = quantity<Dimension>("boxWidth");
+  const boxLength = quantity<Dimension>("boxLength");
+  const slotDepth = quantity<Dimension>("slotDepth");
+  const bore = {
+    operator: "/",
+    left: quantity<Dimension>("perimeter"),
+    right: 2 * Math.PI,
   } as const;
-  const cuffs = [
-    {
-      box: "wornBox",
-      double: "wornDouble",
-      single: "wornSingle",
-      swing: "swing",
-      wear: "wear",
-      sign: 1,
-      near: "max",
-      far: "min",
-    },
-    {
-      box: "linkedBox",
-      double: "linkedDouble",
-      single: "linkedSingle",
-      swing: "linkedSwing",
-      wear: "linkedWear",
-      sign: -1,
-      near: "min",
-      far: "max",
-    },
-  ] as const;
+  const ring = sum<Dimension>(bore, strand);
+  const pivot = sum<Dimension>(bore, ring);
+  const slot = sum<Dimension>(strand, quantity<Dimension>("play"));
+  const high = scaled<Dimension>(0.5, boxHeight);
+  // The two fixed strands fill what the slot leaves of the box's height.
+  const cheek = scaled<Dimension>(0.5, difference<Dimension>(high, slot));
+  // A pair weighed by its author is none of the maker's models.
+  const own = stated.mass !== undefined;
+  const measured = statedOrPublished<Dimension>(
+    HANDCUFFS_BANDS,
+    HANDCUFFS_UNITS,
+    stated,
+  );
+  /** A length from a lock box's far side out into its cuff. */
+  const out = (sign: 1 | -1, length: Bind): Bind =>
+    scaled<Dimension>(-sign, length);
   const half = (
-    id: string,
+    name: string,
+    radius: Bind,
     from: number,
     to: number,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHandcuffs.Dimension> => ({
-    id,
+  ): Node<IAutoMovieModelElement> => ({
+    id: name,
     shape: {
       type: "path",
       points: [
-        {
-          center: { x: 0, y: 0 },
-          radii: { x: ring, y: ring },
-          from,
-          to,
-          segments: PIECES,
-        },
+        { center: { x: 0, y: 0 }, radii: { x: ring, y: ring }, from, to, segments: PIECES },
       ],
-      radius: strand,
+      radius,
       round: true,
     },
     color: NICKEL,
   });
+  /** A lock box seen from the side, its slot open toward the cuff. */
+  const lock = (sign: 1 | -1): { x: Bind; y: Bind }[] => {
+    const mouth = scaled<Dimension>(-0.5 * sign, boxLength);
+    const back = scaled<Dimension>(0.5 * sign, boxLength);
+    const floor = sum<Dimension>(mouth, scaled<Dimension>(sign, slotDepth));
+    const low = scaled<Dimension>(-1, high);
+    const under = scaled<Dimension>(-1, slot);
+    const outline: { x: Bind; y: Bind }[] = [
+      { x: mouth, y: low },
+      { x: back, y: low },
+      { x: back, y: high },
+      { x: mouth, y: high },
+      { x: mouth, y: slot },
+      { x: floor, y: slot },
+      { x: floor, y: under },
+      { x: mouth, y: under },
+    ];
+    return sign === 1 ? outline : outline.reverse();
+  };
   return {
-    type: "model", id: params.id ?? "handcuffs", location: params.location,
+    type: "model",
+    id: id ?? "handcuffs",
+    location,
     name: "handcuffs",
-    draw: {
-      family: "handcuffs",
-      units: HANDCUFFS_UNITS,
-      seed,
-      fixed: params,
-      bands: HANDCUFFS_BANDS,
-      limits: { strand: span, link: span, boxHeight: span, boxWidth: span, boxLength: span },
-      choices: {
-        model: {
-          value: params.model,
-          options: {
-            "700C": { figures: HANDCUFFS_MODELS["700C"], limits: { chain: span } },
-            "700C-6X": { figures: HANDCUFFS_MODELS["700C-6X"] },
-          },
-        },
-      },
-      laws: {
-        length: {
-          operator: "+", left: chain,
-          right: { operator: "*", left: 2, right: {
-            operator: "+", left: boxLength, right: { operator: "*", left: 2, right: ring },
-          } },
-        },
-      },
-      constraints: [
-        { terms: { length: 1, maximumLength: -1 }, maximum: 0, reason: "The pair fits the measured overall length." },
-        { terms: { boxHeight: 1, strand: -2 }, minimum: 0, reason: "Both strands clear the supporting plane." },
-        { terms: { boxHeight: 1, link: -2 }, minimum: 0, reason: "The chain clears the supporting plane." },
-      ],
-    },
-    parts: cuffs.flatMap(({ box, double, single }) => [
-      half(double, 180, 360),
-      half(single, 0, 180),
+    draw: withReference<Dimension>(
       {
-        id: box,
-        shape: {
-          type: "box",
-          width: boxLength,
-          height: boxHeight,
-          depth: boxWidth,
+        family: "handcuffs",
+        units: HANDCUFFS_UNITS,
+        seed,
+        fixed: stated,
+        bands: own ? measured.bands : HANDCUFFS_BANDS,
+        limits: {
+          ...(own
+            ? {
+                ...measured.limits,
+                ...authoredLimits<Dimension>(HANDCUFFS_UNITS, {
+                  chain: "The chain joins the two lock boxes.",
+                  mass: "The pair has a mass.",
+                }),
+              }
+            : {}),
+          ...authoredLimits<Dimension>(HANDCUFFS_UNITS, {
+            strand: "The strand has a thickness.",
+            link: "The chain has a thickness.",
+            boxHeight: "The lock box has a height.",
+            boxWidth: "The lock box has a width.",
+            boxLength: "The lock box has a length.",
+          }),
+          ...statedLimits<Dimension>(stated, HANDCUFFS_UNITS, {
+            slotDepth: "The strand enters the lock box.",
+          }),
+          opening: angleLimit(0, 360, "The strand swings at most once round its pin."),
+          tightening: angleLimit(0, 90, "The strand closes on a wrist, not on itself."),
         },
-        color: "#9ea3a9",
+        ...(own
+          ? {}
+          : {
+              choices: {
+                model: {
+                  value: model,
+                  options: {
+                    "700C": {
+                      figures: HANDCUFFS_MODELS["700C"],
+                      limits: {
+                        chain: authoredLimit<Dimension>("m", "The chain joins the two lock boxes."),
+                      },
+                    },
+                    "700C-6X": { figures: HANDCUFFS_MODELS["700C-6X"] },
+                  },
+                },
+              },
+            }),
+        laws: {
+          length: sum<Dimension>(
+            chain,
+            scaled<Dimension>(2, sum<Dimension>(boxLength, scaled<Dimension>(2, ring))),
+          ),
+          ...(own ? { maximumLength: scaled<Dimension>(1, quantity<Dimension>("length")) } : {}),
+          ...openLaws<Dimension>(stated, { slotDepth: scaled<Dimension>(0.7, boxLength) }),
+        },
+        constraints: [
+          ...(own
+            ? []
+            : [
+                {
+                  terms: { length: 1, maximumLength: -1 },
+                  maximum: 0,
+                  reason: "The pair fits the measured overall length.",
+                },
+              ]),
+          {
+            terms: { boxHeight: 1, strand: -2, play: -2 },
+            minimum: 0,
+            reason: "The fixed strands lie above and below the swinging one.",
+          },
+          {
+            terms: { boxHeight: 1, link: -2 },
+            minimum: 0,
+            reason: "The chain clears the supporting plane.",
+          },
+          {
+            terms: { boxLength: 1, slotDepth: -1 },
+            minimum: 0,
+            reason: "The slot ends inside the lock box.",
+          },
+        ],
       },
-    ]),
-    connections: cuffs.flatMap(
-      ({ box, double, single, sign, near, far }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeHandcuffs.Dimension>[] => [
+      HANDCUFFS_REFERENCE,
+    ),
+    parts: CUFFS.flatMap(
+      ({ box, double, under, single, pin, sign, far }): Node<IAutoMovieModelElement>[] => [
+        half(double, cheek, 180, 360),
+        half(under, cheek, 180, 360),
+        half(single, strand, 0, 180),
         {
-          parent: { part: null, offset: { x: { operator: "*", left: -sign, right: middle } } },
+          id: box,
+          shape: { type: "extrusion", outer: lock(sign), depth: boxWidth },
+          color: "#9ea3a9",
+        },
+        {
+          id: pin,
+          shape: {
+            type: "strut",
+            radius: strand,
+            from: { part: box, align: { x: far, y: "min" }, offset: { x: out(sign, pivot) } },
+            to: { part: box, align: { x: far, y: "max" }, offset: { x: out(sign, pivot) } },
+          },
+          color: NICKEL,
+        },
+      ],
+    ),
+    connections: CUFFS.flatMap(
+      ({ box, double, under, single, sign, near, far }): Node<IAutoMovieModelConnection>[] => [
+        {
+          parent: { part: null, offset: { x: scaled<Dimension>(-0.5 * sign, chain) } },
           child: { part: box, align: { x: near, y: "min" } },
         },
-        ...[double, single].map((part) => ({
+        ...(
+          [
+            [double, sum<Dimension>(slot, cheek)],
+            [under, scaled<Dimension>(-1, sum<Dimension>(slot, cheek))],
+            [single, 0],
+          ] as const
+        ).map(([part, y]) => ({
           parent: {
             part: box,
             align: { x: far },
-            offset: { x: sign === 1 ? negativeBore : bore },
+            offset: { x: out(sign, bore), y },
             turn: { x: 90 },
           },
           child: { part },
         })),
       ],
     ),
-    joints: cuffs.map(
-      ({
-        box,
-        single,
-        swing,
-        sign,
-        far,
-      }): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeHandcuffs.Affordance>, AutoMovieArchetypeHandcuffs.Dimension> => ({
+    joints: CUFFS.map(
+      ({ box, single, swing, sign, far }): Node<IAutoMovieModelJoint<Affordance>> => ({
         id: swing,
         kind: "hinge",
         // A positive travel swings the toothed end out of the box toward +Z.
         at: {
           part: box,
           align: { x: far },
-          offset: { x: { operator: "*", left: -sign, right: pivot } },
+          offset: { x: out(sign, pivot) },
           facing: {
             out: { x: 0, y: -sign, z: 0 },
             along: { x: sign, y: 0, z: 0 },
           },
         },
-        travel: OPENING,
+        travel: quantity<Dimension>("opening"),
+        reverse: quantity<Dimension>("tightening"),
         carries: [single],
       }),
     ),
     sites: [
-      ...cuffs.map(
-        ({
-          box,
-          wear,
-          sign,
-          far,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeHandcuffs.Affordance>, AutoMovieArchetypeHandcuffs.Dimension> => ({
-          id: wear,
-          kind: "socket",
-          at: {
-            part: box,
-            align: { x: far },
-            offset: { x: sign === 1 ? negativeBore : bore, z: negativeBore },
-            facing: {
-              out: { x: 0, y: 0, z: 1 },
-              along: { x: sign, y: 0, z: 0 },
+      ...CUFFS.flatMap(
+        ({ box, wear, keyhole, sign, far }): Node<IAutoMovieModelSite<Affordance>>[] => [
+          {
+            id: wear,
+            kind: "socket",
+            at: {
+              part: box,
+              align: { x: far },
+              offset: { x: out(sign, bore), z: scaled<Dimension>(-1, bore) },
+              facing: {
+                out: { x: 0, y: 0, z: 1 },
+                along: { x: sign, y: 0, z: 0 },
+              },
             },
           },
-        }),
+          {
+            id: keyhole,
+            kind: "socket",
+            at: {
+              part: box,
+              align: { y: "max" },
+              facing: {
+                out: { x: 0, y: 1, z: 0 },
+                along: { x: sign, y: 0, z: 0 },
+              },
+            },
+          },
+        ],
       ),
       {
         id: "hold",
         kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: { y: { operator: "*", left: 0.5, right: boxHeight } } },
+        at: { part: null, offset: { y: high } },
         grip: "power",
-        aperture: { operator: "*", left: 2, right: link },
+        aperture: scaled<Dimension>(2, link),
         length: chain,
       },
     ],
+    relations: CUFFS.map(
+      ({ box, double, under, single }): Node<IAutoMovieModelRelation<Affordance>> => ({
+        type: "apart",
+        things: [single],
+        from: [box, double, under],
+      }),
+    ),
     lines: [
       {
         id: "chain",
@@ -213,19 +354,6 @@ export function createHandcuffsArchetype(
         color: NICKEL,
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
-
-/** The straight pieces that draw each strand. */
-const PIECES: number = 6;
-
-/**
- * The single strand's widest swing, degrees: laid straight out from the pivot.
- * The real strand swings on through the double strand, which this one does not
- * part for.
- */
-const OPENING: number = 180;
-
-/** The nickel finish. */
-const NICKEL: string = "#c8ccd1";

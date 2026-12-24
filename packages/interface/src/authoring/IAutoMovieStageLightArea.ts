@@ -32,9 +32,15 @@ export interface IAutoMovieStageLightArea extends IAutoMovieStageLight.IBase {
    */
   height: number;
 
-  /** Area lights render no shadow map. */
+  /**
+   * No shadow is staged for an area light yet.
+   *
+   * @todo Waits for the compiler to lower `castShadow` and `shadow` of
+   *   `IAutoMovieAreaLight` from a stage. Then both fields take the types they
+   *   have on a spot light.
+   */
   castShadow?: never;
 
-  /** Area lights render no shadow map. */
+  /** Comes with {@link castShadow}. */
   shadow?: never;
 }

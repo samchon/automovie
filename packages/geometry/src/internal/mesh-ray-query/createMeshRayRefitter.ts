@@ -23,7 +23,7 @@ const buildRayHierarchy = AutoMovieGeometrySpatialSearchOperations.buildRayHiera
 export function createMeshRayRefitter(
   mesh: IAutoMovieMesh,
 ): (positions: readonly number[]) => IAutoMovieDetailedMeshRayCaster {
-  const indices: number[] = triangleIndicesOf(
+  const indices: ArrayLike<number> = triangleIndicesOf(
     mesh,
     "Ray casting (complete triangle buffers)",
   );

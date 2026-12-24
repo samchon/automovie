@@ -6,14 +6,15 @@ import type {
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IRow } from "./IRow";
+import { NOT_REACHED } from "./NOT_REACHED";
 
 /**
  * Report a cut by the frame's sides as a warning and return its coverage row.
  *
  * A cut confirmed on an opaque drawn surface is `confirmed`; one seen only on a
  * transparent surface, or inferred from bounds the surface could not check, is
- * a `candidate`. A budget stop leaves the row `deferred` and an unreadable
- * surface leaves it `unsupported`, each with its candidate.
+ * a `candidate`. A surface the time did not reach leaves the row `deferred` and
+ * an unreadable one leaves it `unsupported`, each with its candidate.
  */
 export function reportFrameEdge(
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
@@ -25,6 +26,7 @@ export function reportFrameEdge(
       ...row,
       success: false,
       type: "unsupported",
+      code: result.errors[0]!.cause,
       reason: result.errors[0]!.reason,
     };
   const measured = result.value!;
@@ -101,9 +103,12 @@ export function reportFrameEdge(
     : {
         ...row,
         success: false,
-        type: surface.errors[0]!.cause === "over-budget"
-          ? "deferred"
-          : "unsupported",
-        reason: surface.errors[0]!.reason,
+        ...(surface.errors[0]!.cause === "over-budget"
+          ? NOT_REACHED
+          : {
+              type: "unsupported",
+              code: surface.errors[0]!.cause,
+              reason: surface.errors[0]!.reason,
+            }),
       };
 }

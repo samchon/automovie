@@ -4,16 +4,23 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
-import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /**
- * A pole from the floor to the overhead rail's height, or a tape hanging from a
- * short run of that rail. The tape is drawn down to the middle of its loop, and
- * the loop's foot is the grip.
+ * A pole from the floor to the overhead rail's height, or a strap hanging from a
+ * short run of that rail: a clamp round the rail, a tape, and a loop whose two
+ * sides spread to the ends of the grip.
+ *
+ * @todo The tape turns stiffly about the rail. Webbing that bends along its
+ *   length needs the engine's cord or cloth, which then replaces the one hinge of
+ *   the strap by the tape's own bending.
  */
 export function declareHandhold(
   params: AutoMovieArchetypeHandhold.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHandhold.Dimension>,
+  build: AutoMovieArchetypeHandhold.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
@@ -37,7 +44,7 @@ export function declareHandhold(
       parts: [
         {
           id: "pole",
-          color: "#d9c21a",
+          color: build.poleColor,
           surface: "steel",
           shape: {
             type: "strut",
@@ -65,6 +72,20 @@ export function declareHandhold(
       physics: { mass, material: "steel", acoustic: "metal" },
     };
 
+  const place = (
+    x: IAutoMovieModelDeclaration.IBind<
+      number,
+      AutoMovieArchetypeHandhold.Dimension
+    >,
+    drop?: typeof length,
+  ) => ({
+    part: null,
+    offset: { x, y: drop === undefined ? height : difference(height, drop) },
+  });
+  const sides = [
+    { part: "loop-left", x: build.opening / 2 },
+    { part: "loop-right", x: -build.opening / 2 },
+  ] as const;
   return {
     type: "model",
     id,
@@ -74,36 +95,55 @@ export function declareHandhold(
     parts: [
       {
         id: "rail",
-        color: "#b9bec4",
+        color: build.railColor,
         surface: "steel",
         shape: {
           type: "strut",
           radius,
-          from: {
-            part: null,
-            offset: {
-              x: { operator: "*", left: -0.5, right: run },
-              y: height,
-            },
-          },
-          to: {
-            part: null,
-            offset: {
-              x: { operator: "*", left: 0.5, right: run },
-              y: height,
-            },
-          },
+          from: place(scaled(-0.5, run)),
+          to: place(scaled(0.5, run)),
+        },
+      },
+      {
+        // Half again as wide as the tape it holds.
+        id: "clamp",
+        color: build.strapColor,
+        shape: {
+          type: "strut",
+          radius: sum(radius, build.clamp),
+          from: place(scaled(-0.75, tape)),
+          to: place(scaled(0.75, tape)),
         },
       },
       {
         id: "strap",
-        color: "#1d1d1d",
+        color: build.strapColor,
         shape: {
           type: "box",
           width: tape,
-          // The tape ends half the loop above the grip.
-          height: { operator: "-", left: length, right: HANDHOLD_LOOP / 2 },
+          height: difference(length, build.loop),
           depth: tape,
+        },
+      },
+      ...sides.map(({ part, x }) => ({
+        id: part,
+        color: build.strapColor,
+        shape: {
+          type: "strut" as const,
+          section: { width: tape, depth: tape },
+          from: { part: "strap", align: { y: "min" as const } },
+          to: place(x, length),
+        },
+      })),
+      {
+        id: "grip",
+        color: build.strapColor,
+        shape: {
+          type: "strut",
+          radius: scaled(0.5, tape),
+          round: true,
+          from: place(build.opening / 2, length),
+          to: place(-build.opening / 2, length),
         },
       },
     ],
@@ -111,6 +151,21 @@ export function declareHandhold(
       {
         parent: { part: null, offset: { y: height } },
         child: { part: "strap", align: { y: "max" } },
+      },
+    ],
+    joints: [
+      {
+        id: "swing",
+        kind: "hinge",
+        at: {
+          part: "rail",
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        travel: build.swing,
+        reverse: build.swing,
+        carries: ["clamp", "strap", ...sides.map(({ part }) => part), "grip"],
+        rides: null,
       },
     ],
     sites: [
@@ -132,12 +187,13 @@ export function declareHandhold(
         kind: "handle",
         symmetry: "none",
         at: {
-          part: "strap",
-          align: { y: "min" },
-          offset: { y: -HANDHOLD_LOOP / 2 },
+          part: "grip",
+          axes: "model",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "hook",
+        aperture: tape,
+        length: build.opening,
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },

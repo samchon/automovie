@@ -35,7 +35,7 @@ export function captureReviewPick(
       new Map([
         ["subject", input.subject],
         ["at", String(input.seconds)],
-        ["views", "film"],
+        ["views", input.view],
         ["pick", input.points],
       ]),
     );

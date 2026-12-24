@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieRecoveryCurvatureReport,
-  IAutoMovieRecoveryFeasibleDiagnostics,
-  IAutoMovieRecoveryRegularizationReport,
-} from "../..";
+import type { IAutoMovieRecoveryPixelLimitReport } from "../..";
 
 /**
  * Joint refinement report for a fixed population of retained calibrated pixel
@@ -13,30 +9,17 @@ export interface IAutoMovieRecoveryMapJointFit {
   /** Whether the fit reached its local numerical convergence rule. */
   converged: boolean;
 
-  /**
-   * Recorded local stopping condition. `pixel-kkt` indicates constrained
-   * stationarity, while exhausted, incomplete or stalled fits remain
-   * nonconverged.
-   */
+  /** Why the fit stopped. `iteration-budget` is the only one that is no convergence. */
   termination:
     | "gradient"
     | "step"
     | "cost"
-    | "iteration-budget"
-    | "pixel-kkt"
-    | "direction-incomplete"
-    | "abnormal-or-stalled";
+    | "iteration-budget";
 
-  /**
-   * Numerical trial count under the selected method. Feasible mode counts full
-   * evaluated candidates, including qualified candidates it did not select.
-   */
+  /** Number of evaluated trials. */
   iterations: number;
 
-  /**
-   * Updates selected for a strict decrease in robust cost on the complete
-   * observation population.
-   */
+  /** Trials that lowered the cost and were kept. */
   acceptedSteps: number;
 
   /**
@@ -75,21 +58,6 @@ export interface IAutoMovieRecoveryMapJointFit {
    */
   minimumPointDesignRatio: number;
 
-  /**
-   * Fit-local accepted-agreement diagnostics when that regularization option
-   * runs.
-   */
-  regularization?: IAutoMovieRecoveryRegularizationReport;
-
-  /**
-   * Lagged-curvature admission and use diagnostics when requested by the
-   * feasible method.
-   */
-  curvature?: IAutoMovieRecoveryCurvatureReport;
-
-  /**
-   * Completed feasible-fit diagnostics, with explicit JSON values for nonfinite
-   * entries. Absent for an ordinary fit.
-   */
-  feasible?: IAutoMovieRecoveryFeasibleDiagnostics;
+  /** How the fit ended within the pixel limit. Absent without that request. */
+  pixelLimit?: IAutoMovieRecoveryPixelLimitReport;
 }

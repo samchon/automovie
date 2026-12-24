@@ -7,29 +7,31 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
+
 import type { IHairbrushHead } from "./IHairbrushHead";
 import { declareHairbrushPin } from "./declareHairbrushPin";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
-/** The rings of bristles by their share of the barrel's length. */
-const RINGS = [
-  { id: "bristleA", share: 0.1 },
-  { id: "bristleB", share: 0.214 },
-  { id: "bristleC", share: 0.329 },
-  { id: "bristleD", share: 0.443 },
-  { id: "bristleE", share: 0.557 },
-  { id: "bristleF", share: 0.671 },
-  { id: "bristleG", share: 0.786 },
-  { id: "bristleH", share: 0.9 },
-] as const;
+/** Where the first and the last ring of bristles stand along the barrel, shares of it. */
+const FIRST: number = 0.1;
+const LAST: number = 0.9;
 
 /**
  * A round barrel with rings of bristles all round it. Its axis rises from the
  * handle's butt to the first ring, both of which lie on the table.
+ *
+ * @param count The number of rings, two at least.
+ * @param bristles The bristles of each ring.
  */
-export function declareRoundHead(): IHairbrushHead {
+export function declareRoundHead(
+  count: number,
+  bristles: number,
+): IHairbrushHead {
+  const rings = Array.from(
+    { length: count },
+    (_, index) => `bristle${String.fromCharCode(65 + index)}`,
+  );
   const handleLength = quantity<Dimension>("handleLength");
   const headLength = quantity<Dimension>("headLength");
   const barrel = scaled(0.5, quantity<Dimension>("headWidth"));
@@ -47,7 +49,7 @@ export function declareRoundHead(): IHairbrushHead {
           part: null,
           offset: {
             y: reach,
-            z: sum(handleLength, scaled(RINGS[0].share, headLength)),
+            z: sum(handleLength, scaled(FIRST, headLength)),
           },
         },
       },
@@ -69,23 +71,27 @@ export function declareRoundHead(): IHairbrushHead {
         color: "#9a6b4a",
         surface: "wood",
       },
-      ...RINGS.map((ring) =>
+      ...rings.map((ring) =>
         declareHairbrushPin(
-          ring.id,
+          ring,
           { part: null, offset: { x: scaled(0.9, barrel) } },
           { part: null, offset: { x: reach } },
         ),
       ),
     ],
-    repeats: RINGS.map((ring) => ({
-      parts: [ring.id],
+    repeats: rings.map((ring, index) => ({
+      parts: [ring],
       at: {
         part: "barrel",
-        align: { y: "min" },
-        offset: { y: scaled(ring.share, headLength) },
+        align: { y: { share: FIRST } },
+        spread: {
+          index,
+          count: rings.length,
+          to: { part: "barrel", align: { y: { share: LAST } } },
+        },
       },
       course: { type: "circle" },
-      count: 12,
+      count: bristles,
     })),
     connections: [],
     face: {
@@ -95,7 +101,12 @@ export function declareRoundHead(): IHairbrushHead {
       // The bar's own axes: +Y runs along it and -Z is its upper side.
       at: {
         part: "barrel",
-        offset: { z: scaled(-1, sum<Dimension>(reach, HAIRBRUSH_PIN)) },
+        offset: {
+          z: scaled(
+            -1,
+            sum<Dimension>(reach, quantity<Dimension>("bristleRadius")),
+          ),
+        },
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
       },
       width: quantity<Dimension>("headWidth"),

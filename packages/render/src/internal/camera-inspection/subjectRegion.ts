@@ -10,7 +10,7 @@ export function subjectRegion(
   subjects: ICameraOcclusionDrawRange,
   sampleWidth: number,
   sampleHeight: number,
-  factor: 1 | 2,
+  factor: number,
 ): ICameraOcclusionRegion | undefined {
   function span(
     min: number,

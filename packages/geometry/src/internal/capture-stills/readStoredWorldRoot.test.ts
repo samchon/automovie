@@ -54,6 +54,7 @@ describe("readStoredWorldRootCue", (): void => {
   test("copies the cue without its duplicate time", (): void => {
     const { time: _, ...expected } = CUE;
     assert.deepEqual(readStoredWorldRootCue(CUE), expected);
+    assert.equal(readStoredWorldRootCue({ ...CUE, kind: "splash" })?.kind, "splash");
   });
 
   test("refuses each broken field", (): void => {
@@ -62,7 +63,7 @@ describe("readStoredWorldRootCue", (): void => {
       { entry: 0.5 },
       { entry: -1 },
       { actor: 1 },
-      { kind: "kick" },
+      { kind: " " },
       { source: "guess" },
       { shotTime: -1, time: -1 },
       { time: 2 },
@@ -92,7 +93,7 @@ describe("readStoredWorldRoot", (): void => {
   test("refuses a stated but broken source or cue, a video or a bad subject", (): void => {
     for (const broken of [
       { section: { worldRoot: { ...SOURCE, role: "" } } },
-      { playedCue: { ...CUE, kind: "kick" } },
+      { playedCue: { ...CUE, kind: "" } },
       { video: "film.mp4" },
       { files: {} },
       { subject: { name: "film", fps: 0, durationSeconds: 2 } },

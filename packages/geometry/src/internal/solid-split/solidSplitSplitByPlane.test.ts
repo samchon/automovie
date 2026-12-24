@@ -36,7 +36,7 @@ const corner = (mesh: IAutoMovieMesh, k: number): [number, number, number] => [
  * theorem, the sum of the signed tetrahedra a . (b x c) / 6 over the faces.
  */
 function assertSolid(mesh: IAutoMovieMesh, volume: number, count: number): void {
-  const triangles: number[] = mesh.indices!;
+  const triangles: number[] = Array.from(mesh.indices!);
   const directed: Map<string, number> = new Map();
   let sixfold: number = 0;
   const welded: Map<string, number> = new Map();
@@ -77,7 +77,7 @@ function assertSolid(mesh: IAutoMovieMesh, volume: number, count: number): void 
 
 /* The generalized winding number: the summed solid angles of the faces seen from p, over 4 pi (Van Oosterom and Strackee 1983). */
 function winding(mesh: IAutoMovieMesh, p: [number, number, number]): number {
-  const triangles: number[] = mesh.indices!;
+  const triangles: ArrayLike<number> = mesh.indices!;
   let total: number = 0;
   for (let first: number = 0; first < triangles.length; first += 3) {
     const [a, b, c] = [0, 1, 2].map((e: number): number[] =>
@@ -96,8 +96,8 @@ function winding(mesh: IAutoMovieMesh, p: [number, number, number]): number {
 
 /* Signed area of the triangles lying on z = 0, positive when they face +z. */
 function capArea(mesh: IAutoMovieMesh): number {
-  const triangles: number[] = mesh.indices!;
-  const xyz: number[] = mesh.positions;
+  const triangles: ArrayLike<number> = mesh.indices!;
+  const xyz: ArrayLike<number> = mesh.positions;
   let doubled: number = 0;
   for (let first: number = 0; first < triangles.length; first += 3) {
     const a: number = triangles[first]! * 3;

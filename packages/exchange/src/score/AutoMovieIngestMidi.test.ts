@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import type {
+  IAutoMovieDecodedScore,
+  IAutoMovieScore,
+} from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestMidi } from "./AutoMovieIngestMidi";
 
-describe("AutoMovieIngestMidi.read", (): void => {
+describe("AutoMovieIngestMidi", (): void => {
   /** Big-endian bytes of `value` in `length` bytes. */
   function be(value: number, length: number): number[] {
     return Array.from({ length }, (_, i: number): number => (value >>> (8 * (length - 1 - i))) & 0xff);
@@ -125,10 +128,69 @@ describe("AutoMovieIngestMidi.read", (): void => {
     ]);
   });
 
+  test("counts seconds by a time code whatever the tempo says, and beats by the tempo", (): void => {
+    // 25 frames of 40 ticks: 1,000 ticks a second. A quarter lasts 0.5 s, then 0.25 s.
+    const [score]: IAutoMovieScore[] = AutoMovieIngestMidi.decode(file(0, 0xe728, [
+      0x00, ...tempo(500_000), 0x00, 0xff, 0x58, 0x04, 2, 2, 24, 8,
+      ...delta(1500), 0x90, 60, 64, 0x00, ...tempo(250_000), ...delta(500), 0x80, 60, 0, ...END,
+    ]));
+    assert.deepEqual(score!.clock, { type: "second", numerator: 1000, denominator: 1 });
+    assert.deepEqual(score!.notes[0]!.seconds, { start: 1.5, end: 2 });
+    assert.deepEqual(
+      score!.beats.map(({ tick, bar, beat }) => [tick, bar, beat]),
+      [[0, 0, 1], [500, 0, 2], [1000, 1, 1], [1500, 1, 2], [1750, 2, 1]],
+    );
+    // Drop-frame code: 100 ticks in each of 30000/1001 frames.
+    const [drop]: IAutoMovieScore[] = AutoMovieIngestMidi.decode(file(0, 0xe364, [
+      ...delta(3000), 0x90, 60, 64, 0x01, 0x80, 60, 0, ...END,
+    ]));
+    assert.equal(drop!.notes[0]!.seconds!.start, 1.001);
+  });
+
+  test("reads each track of format 2 as a piece with its own tempo", (): void => {
+    const piece = (micros: number, key: number): number[] => [
+      0x00, ...tempo(micros), 0x00, 0x90, key, 64, 0x60, 0x80, key, 0, ...END,
+    ];
+    const scores: IAutoMovieScore[] = AutoMovieIngestMidi.decode(
+      file(2, 96, piece(500_000, 60), piece(250_000, 62), piece(1_000_000, 64)),
+    );
+    assert.deepEqual(
+      scores.map(({ notes }): unknown => notes.map(({ pitch, seconds }) => [pitch, seconds!.end])),
+      [[[60, 0.5]], [[62, 0.25]], [[64, 1]]],
+    );
+  });
+
+  test("skips a chunk of another type and the unknown end of a longer header", (): void => {
+    const plain: Uint8Array = file(0, 96, [0x00, 0x90, 60, 64, 0x60, 0x80, 60, 0, ...END]);
+    const extended: Uint8Array = Uint8Array.from([
+      ...plain.subarray(0, 4), ...be(8, 4), ...plain.subarray(8, 14), 0, 0,
+      ...[0x58, 0x46, 0x49, 0x48], ...be(3, 4), 1, 2, 3, ...plain.subarray(14),
+    ]);
+    assert.deepEqual(AutoMovieIngestMidi.decode(extended), AutoMovieIngestMidi.decode(plain));
+  });
+
+  test("beats 6/4 by its counts and says that three of them may make one", (): void => {
+    const bytes: Uint8Array = file(0, 1, [
+      0x00, ...tempo(500_000), 0x00, 0xff, 0x58, 0x04, 6, 2, 24, 8,
+      0x00, 0x90, 60, 64, 0x06, 0x80, 60, 0, ...END,
+    ]);
+    const open: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(bytes);
+    assert.equal(open.beats.length, 6);
+    assert.deepEqual(open.unsupported.map(({ kind }) => kind), ["meter"]);
+    const chosen: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(bytes, {
+      grouping: (): "compound" => "compound",
+    });
+    assert.deepEqual(chosen.beats.map(({ tick }) => tick), [0, 3]);
+    assert.deepEqual(chosen.unsupported, []);
+  });
+
   test("refuses what music21 guesses at, and malformed files", (): void => {
     const cases: readonly [Uint8Array, RegExp][] = [
-      [file(2, 96, END), /format 2/],
+      [file(3, 96, END), /format 3/],
+      [file(2, 96, END, END), /2 pieces/],
       [file(0, 0xe728, END), /SMPTE/],
+      [file(0, 0xe700, END), /at least one tick/],
+      [file(0, 0xe028, END), /32 frames/],
       [file(0, 96, [0x00, 60, 64, ...END]), /running status/],
       [file(0, 96, [0x00, ...tempo(0), ...END]), /tempo of zero/],
       [file(0, 96, [0x80, 0x80, 0x80, 0x80, 0x00, 0x90, 60, 64]), /four bytes/],

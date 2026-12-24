@@ -1,5 +1,4 @@
 export type * from "./AutoMovieLightProperty";
-export type * from "./AutoMovieSurfaceKind";
 export type * from "./IAutoMovieAreaLight";
 export type * from "./IAutoMovieBoundProfile";
 export type * from "./IAutoMovieCamera";
@@ -31,7 +30,9 @@ export type * from "./IAutoMovieScene";
 export type * from "./IAutoMovieSceneDisplay";
 export type * from "./IAutoMovieSceneEnvironment";
 export type * from "./IAutoMovieSceneNode";
+export type * from "./IAutoMovieScenePerformed";
 export type * from "./IAutoMovieSceneShadows";
+export type * from "./IAutoMovieSceneStaged";
 export type * from "./IAutoMovieSceneToNodes";
 export type * from "./IAutoMovieShotLightingInput";
 export type * from "./IAutoMovieSpace";

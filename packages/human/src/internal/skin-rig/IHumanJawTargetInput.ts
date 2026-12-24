@@ -34,6 +34,8 @@ export interface IHumanJawTargetInput {
   liningField?: IHumanMouthLiningField | null;
   mouth?: IAutoMovieHumanOralAnatomy;
   rimSides?: Int8Array;
+  /** Lip of each skin vertex beside the mouth, where the skin names one. */
+  lipSides?: Int8Array;
   lipContact?: (z: number) => number;
   followers: IHumanFaceUnitsFollowers | null;
   shape: ReturnType<typeof prepareHumanSkinTargetShape>;

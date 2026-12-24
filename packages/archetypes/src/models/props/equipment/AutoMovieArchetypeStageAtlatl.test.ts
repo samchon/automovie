@@ -35,4 +35,33 @@ describe("AutoMovieArchetypeStageAtlatl", (): void => {
       assert.equal(publication.model.id, "camp/atlatl");
     }
   });
+
+  test("points a drawn spur back at the handle, its setback from the far end and its rise over the face", (): void => {
+    const { kind: _kind, ...inputs } = LONG_TOOL_INPUTS.atlatl;
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeStageAtlatl.create({ ...inputs, spurRise: 0.008 }),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const { length, thickness, spurSetback, spurLength } = publication.model.dimensions;
+    assert.ok(
+      length !== undefined &&
+        thickness !== undefined &&
+        spurSetback !== undefined &&
+        spurLength !== undefined,
+    );
+    const spur = publication.model.affordances.find(({ id }) => id === "spur");
+    assert.ok(spur !== undefined);
+    const run = archetypeExtent(reader, "y", ["spur"]);
+    const rise = archetypeExtent(reader, "z", ["spur"]);
+    assert.ok(Math.abs(run.low - (length - spurSetback)) <= 1e-12, "the point");
+    assert.ok(Math.abs(run.size - spurLength) <= 1e-12, "the root beyond it");
+    assert.ok(Math.abs(rise.low - thickness / 2) <= 1e-12, "on the face");
+    assert.ok(Math.abs(rise.size - 0.008) <= 1e-12, "risen as stated");
+    assert.ok(Math.abs(spur.frame.translation.y - run.low) <= 1e-12);
+    assert.ok(Math.abs(spur.frame.translation.z - rise.high) <= 1e-12);
+  });
 });

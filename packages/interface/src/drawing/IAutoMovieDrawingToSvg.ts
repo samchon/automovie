@@ -11,13 +11,13 @@ export namespace IAutoMovieDrawingToSvg {
    * size, as an empty group when it has no outline; every dimension and note
    * its status, as an empty group with its reason when stale; and every gap is
    * a marker, so a sheet cannot look complete while its record says it is not.
-   * The root carries the drawing's protocol, view, environment, projection,
+   * The root carries the drawing's protocol, view, environment, title,
    * discipline, scale and digest.
    *
    * The scale is drafting scale: one model metre is `1000 / scale` page
    * millimetres, so a 1:50 plan prints at 1:50, and pen weights and text height
-   * are page millimetres. The page is the drawing's extent plus a fixed
-   * {@link AutoMovieCoreDrawingSvgMargin} on each side, with y flipped because
+   * are page millimetres. The page is the drawing's extent plus a margin
+   * on each side, with y flipped because
    * SVG y grows downward. Numbers are rounded and printed to three decimals and
    * every attribute value is XML-escaped, so one drawing and view yield one
    * byte sequence.

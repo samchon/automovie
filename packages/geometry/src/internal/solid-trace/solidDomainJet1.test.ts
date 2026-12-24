@@ -3,28 +3,24 @@ import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeome
 import { AutoMovieGeometryViewSection } from "../../geometry/surface/AutoMovieGeometryViewSection";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometryViewLoft";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 import { solidDomainJet1 } from "./solidDomainJet1";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 describe("solidDomainJet1", (): void => {
-  test("uses registered solidSurfaceJet1 and matches solidDomainJet bitwise on (p, u, v)", (): void => {
+  test("uses the surface's jet1 and matches solidDomainJet bitwise on (p, u, v)", (): void => {
     const stations: number[] = [0, 25, 50, 75, 100];
     const outline = (
       tag: string,
@@ -69,7 +65,7 @@ describe("solidDomainJet1", (): void => {
     const surface: IAutoMovieSolidSurface = requireGeometryValue(
       solidChainSurface(chain),
     );
-    assert.ok(solidSurfaceJet1.get(surface) !== undefined);
+    assert.ok(surface.jet1 !== undefined);
 
     // Out-of-domain station returns null cleanly.
     const outside: IAutoMovieResult<

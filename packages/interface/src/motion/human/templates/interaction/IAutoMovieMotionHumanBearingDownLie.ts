@@ -3,6 +3,9 @@
  * (`IAutoMovieMotionHumanBearing.ICouple.down`). The borne part records a
  * lying base in `IAutoMovieMotionHumanPreparedPart.ends` so the next action
  * enters from the floor.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBearingDownLie {
   /** The variant's tag. */

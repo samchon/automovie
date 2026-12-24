@@ -78,6 +78,7 @@ describe("realizeRecoveryAnalyticDomains", (): void => {
     const [report] = result.reports;
     assert.ok(report !== undefined);
     assert.deepEqual([report.id, report.admitted, report.observationComplete], ["tube", true, true]);
+    assert.deepEqual(report.refusals, []);
     assert.deepEqual(result.parts.map((part) => [part.id, part.geometry.type]), [["tube", "mesh"]]);
     assert.deepEqual([...result.closedGroups], [["0:0", "tube"]]);
     // One construction polygon per native authority, in metres, in authority order.
@@ -136,6 +137,7 @@ describe("realizeRecoveryAnalyticDomains", (): void => {
         ["b", false, ["Multiple analytic owners claim c:0:0"]],
       ],
     );
+    assert.deepEqual(shared.reports.map((report) => report.refusals.map((refusal) => refusal.code)), [["conflict"], ["conflict"]]);
     const repeated = realize(tube("a"), { ...tube("a"), closedGroups: [] });
     assert.deepEqual(repeated.reports.map((report) => report.diagnostics), [
       ["Analytic identity is not unique: a"],

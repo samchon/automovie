@@ -1,15 +1,12 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovieGeometryLoftCapSource";
 import { frame } from "../../surface-frame/engineLoftFrameSource/frame";
 import { admitLayerStation } from "./admitLayerStation";
 import { locateLayerBracket } from "./locateLayerBracket";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 /**
  * Read a chain's section frame at a station, from its cap axis past the layers.

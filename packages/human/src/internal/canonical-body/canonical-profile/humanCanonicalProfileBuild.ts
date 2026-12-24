@@ -31,6 +31,7 @@ import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-str
 import { readHumanJointStrength } from "../../joint/read-human-joint-strength/readHumanJointStrength";
 import { humanCanonicalSolidsBuild } from "../canonical-solids/humanCanonicalSolidsBuild";
 import { humanPhalanxCapsule } from "../canonical-solids/humanPhalanxCapsule";
+import { humanAnatomicalExclusions } from "./humanAnatomicalExclusions";
 import { humanMassGroups } from "./humanMassGroups";
 
 /**
@@ -330,33 +331,7 @@ export function humanCanonicalProfileBuild(
           reason: "adjacent polygon modules overlap at their shared joint",
         }),
       ),
-      // The shoulder lies inside the chest's girth, so a hanging upper
-      // arm's root crosses the ring the chest shares with the abdomen
-      // below it, whatever the abduction short of a raised arm.
-      ...(["left", "right"] as const).map(
-        (
-          side: "left" | "right",
-        ): { a: string; b: string; reason: string } => ({
-          a: "spine",
-          b: `${side}UpperArm`,
-          reason:
-            "the upper arm's root crosses the trunk ring the chest shares with the abdomen at the shoulder",
-        }),
-      ),
-      // The thumb's carpometacarpal joint sits on the trapezium at the
-      // wrist, so the metacarpal's base meets the forearm's distal end
-      // across the wrist's flexion, as when a hand opens flat on a bent
-      // wrist.
-      ...(["left", "right"] as const).map(
-        (
-          side: "left" | "right",
-        ): { a: string; b: string; reason: string } => ({
-          a: `${side}LowerArm`,
-          b: `${side}ThumbMetacarpal`,
-          reason:
-            "the thumb's carpometacarpal joint sits at the wrist, so the metacarpal's base meets the forearm's distal end across the wrist's range",
-        }),
-      ),
+      ...humanAnatomicalExclusions(new Set(segmentByBone.keys())),
       ...hands.flatMap((hand: AutoMovieHumanoidBone[]) =>
         hand.flatMap((a: AutoMovieHumanoidBone, i: number) =>
           hand

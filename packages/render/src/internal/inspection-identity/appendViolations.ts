@@ -3,6 +3,9 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
+import type { ITupleMap } from "./ITupleMap";
+import { createTupleMap } from "./createTupleMap";
+
 /**
  * Append one confirmed finding per distinct violation of a rule, merging the
  * expectations of violations that share kind, path and severity, and ranking
@@ -17,13 +20,13 @@ export function appendViolations(
   witness: IAutoMovieInspectionDiagnostics.IWitness,
 ): void {
   if (violations.length === 0) return;
-  const unique: Map<string, IAutoMovieConstraintViolation> = new Map();
+  const unique: ITupleMap<IAutoMovieConstraintViolation> = createTupleMap();
   for (const violation of violations) {
-    const identity: string = JSON.stringify([
+    const identity: ITupleMap.Key = [
       violation.kind,
       violation.path,
       violation.severity,
-    ]);
+    ];
     const prior: IAutoMovieConstraintViolation | undefined =
       unique.get(identity);
     unique.set(

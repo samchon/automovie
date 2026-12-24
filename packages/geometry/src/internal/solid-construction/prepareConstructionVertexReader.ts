@@ -1,23 +1,25 @@
-import type {
-  IAutoMovieSolidBody,
-  IAutoMovieSolidSurface,
-  IAutoMovieConstructionRealization as Realization,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
+import type { IAutoMovieGeometryRealization } from "../../geometry/construction/IAutoMovieGeometryRealization";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
 import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Resolve every owner once against the committed body. Retain only the raw
  * mesh and one occurrence per owner after the construction returns. Names
  * locate candidates. The registered evaluator must match by identity.
+ * `registered` holds the drawn body's owners in the order of `mesh.owners`.
  */
 export function prepareConstructionVertexReader(
-  mesh: Realization.IMesh,
+  mesh: IAutoMovieConstructionRealization.IMesh,
   body: IAutoMovieSolidBody.IPublished,
   surfaces: readonly IAutoMovieSolidSurface[],
-  trace: IConstructionVertexTrace,
-): NonNullable<IConstructionVertexTrace["read"]> {
+  registered: readonly IAutoMovieSolidMesh.IOwner[],
+  sources: IConstructionVertexTrace["sources"],
+):NonNullable<IConstructionVertexTrace["read"]> {
   const generation: symbol = Symbol();
   const faces: Map<string, number | null> = new Map();
   for (const [ordinal, face] of body.faces.entries())
@@ -25,7 +27,7 @@ export function prepareConstructionVertexReader(
   const authorities: ReturnType<typeof indexConstructionSurfaces> = indexConstructionSurfaces(
     surfaces,
   );
-  type Binding = Pick<Realization.IVertex, "owner" | "face" | "declaration" | "orientation">;
+  type Binding = Pick<IAutoMovieGeometryRealization.IVertex, "owner" | "face" | "declaration" | "orientation">;
   const owners: (Binding | null)[] = mesh.owners.map((
     name: string,
     owner: number,
@@ -33,17 +35,17 @@ export function prepareConstructionVertexReader(
     const face: number | null | undefined = faces.get(name);
     const authority: IAutoMovieSolidSurface | null | undefined = authorities.get(name);
     if (
-      face === undefined || face === null || !authority || trace.authorities[owner] !== authority
+      face === undefined || face === null || !authority || registered[owner]!.surface !== authority
     )
       return null;
     return {
-      owner, face, declaration: trace.sources.get(authority) ?? null,
+      owner, face, declaration: sources.get(authority) ?? null,
       orientation: body.faces[face]!.inverted === true
         ? authority.orientation === 1 ? -1 : 1
         : authority.orientation,
     };
   });
-  return (raw: number): Realization.IVertex | null => {
+  return (raw: number): IAutoMovieGeometryRealization.IVertex | null => {
     if (
       !Number.isSafeInteger(raw) ||
       raw < 0 ||

@@ -6,6 +6,7 @@ export interface IOwnSlot {
     | "detailNormalTexture"
     | "occlusionTexture"
     | "emissiveTexture"
-    | "thicknessTexture";
+    | "thicknessTexture"
+    | "specularIntensityTexture";
   colorSpace: "srgb" | "linear";
 }

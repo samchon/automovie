@@ -1,0 +1,97 @@
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedOrder,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
+
+import type { IPasses } from "./IPasses";
+import type { IRateBound } from "./IRateBound";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import type { IStated } from "./IStated";
+import { boundRates } from "./boundRates";
+import { placeCarried } from "./placeCarried";
+import { weighUnknowns } from "./weighUnknowns";
+
+/** Rounds after which a solve gives up. Then its answer counts as undecided. */
+const ROUNDS: number = 60;
+
+/** What one moment is solved from. */
+interface IMomentRequest {
+  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose">;
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly reads: IAutoMovieResolvedReads;
+  /** Name of the moment, which its records are kept under. */
+  readonly unit: string;
+  readonly second: number;
+  readonly side: AutoMovieCompilerSide;
+  readonly seconds: Float64Array;
+  /** What is solved together there, and what follows without a solve. */
+  readonly order: IAutoMovieResolvedOrder;
+  /** Every body, from which the answer departs as little as it can. */
+  readonly near: IAutoMovieResolvedPose;
+  readonly guess: IAutoMovieResolvedPose | null;
+  readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
+  readonly ways: AutoMovieKinematicsPoseSolve.IProps["ways"];
+  readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
+  /** Bounds of the rates, where some are asked. */
+  readonly rates?: IRateBound;
+  /** Which freedoms have a value from a base there, and the numbers of these bases. */
+  readonly stated: IStated;
+  readonly bases: readonly number[];
+}
+
+/**
+ * Find one pose that serves everything that holds at a moment.
+ *
+ * The parts are solved in their order, each on what the parts before it have found. A
+ * body that is carried follows its holder without a solve, and it does so before a part
+ * reads it.
+ */
+export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> {
+  const { passes, staging, reads, order, kept } = props;
+  const carry = (pose: IAutoMovieResolvedPose): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
+    placeCarried({ passes, staging, reads, carried: order.carried, kept, pose });
+
+  const first: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry(props.near);
+  if (!first.success) return first;
+  let pose: IAutoMovieResolvedPose = first.value;
+  const parts: AutoMovieKinematicsPoseSolve.ISolved[] = [];
+  for (const part of order.parts) {
+    const bodies: readonly number[] = part.unknowns.map((unknown) => unknown.body);
+    const solved: IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.ISolved> = passes.solvePose(
+      `${props.unit}/${staging.bodies[bodies[0]!]!.id}`,
+      {
+        staging,
+        part,
+        second: props.second,
+        side: props.side,
+        seconds: props.seconds,
+        near: pose,
+        ...weighUnknowns({ staging, part, stated: props.stated, bases: props.bases }),
+        guess: props.guess,
+        kept,
+        ways: props.ways.filter((way) => part.statements.includes(way.statement)),
+        moved: [],
+        solids: null,
+        bases: null,
+        masses: props.masses.filter((mass) => mass.bodies.some((body) => bodies.includes(body))),
+        reach: null,
+        rates: props.rates === undefined ? null : boundRates(part.unknowns, props.rates),
+        rounds: ROUNDS,
+      },
+    );
+    if (!solved.success) return solved;
+    parts.push(solved.value);
+    const answer: IAutoMovieResolvedPose = solved.value.pose;
+    const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry({
+      bodies: pose.bodies.map((one) => answer.bodies.find((other) => other.body === one.body) ?? one),
+    });
+    if (!next.success) return next;
+    pose = next.value;
+  }
+  return { success: true, value: { pose, asked: order.parts, parts } };
+}

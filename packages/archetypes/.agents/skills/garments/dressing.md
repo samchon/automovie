@@ -2,7 +2,7 @@
 
 ## Define support states
 
-Identify where the same item rests on a hanger, where a hand can grip it and which regions support it when worn. For each closure state, specify the joined edges, free opening and fastener load limits.
+Identify where the same item rests on a hanger, where it can be gripped and which regions support it when worn. For each closure state, specify the joined edges, free opening and fastener load limits.
 
 Declare grip, release, fastening and support transfers in the motion SDK. The compiler resolves timing and drape over time.
 
@@ -12,7 +12,7 @@ For a skirt pulled over the hips, compare the waistband opening at permitted ext
 
 ## Check each support
 
-Verify that the grip bears the item without the hanger. Verify that the wearer and engaged closures bear it without the hand.
+Verify that the grip bears the item without the hanger. Verify that the wearer and engaged closures bear it without the grip.
 
 ## Test wear
 

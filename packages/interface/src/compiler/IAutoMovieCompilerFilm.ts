@@ -33,6 +33,7 @@ import type {
   IAutoMovieMotionTakeAnchor,
   IAutoMovieMotionTakeProvenance,
   IAutoMoviePerformanceReader,
+  IAutoMoviePictureExposure,
   IAutoMoviePinholeCamera,
   IAutoMoviePlaybackEditorialMarker,
   IAutoMoviePoseKeypoint,
@@ -63,13 +64,21 @@ import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilm
 import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTerminal";
 import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
 
-/** Each operation requests only its dependencies from the current source. */
+/**
+ * Each operation requests only its dependencies from the current source.
+ *
+ * @todo Waits for the engine's one declaration of a model by a registered
+ *   generator, and its contacts that begin. Then those replace the human fields
+ *   here.
+ */
 export interface IAutoMovieCompilerFilm {
   /**
-   * Locate rigid attention poses outside intentional holds on the film clock.
+   * Find the spans in which a body of any kind stays still outside its declared
+   * holds, on the film clock.
    *
-   * These spans inform editing. Refuse unavailable keypoints rather than
-   * reporting a clean observation for a performer who could not be sampled.
+   * A body is still while its joints move slower than a share of its own size
+   * per second. Whether a still span looks wrong is left to the editor. A body
+   * whose joints were not sampled is refused and never reported as moving.
    */
   attention(
     input: IAutoMovieCompilerFilm.IAttention,
@@ -269,9 +278,28 @@ export declare namespace IAutoMovieCompilerFilm {
   export interface IAttention {
     readonly performance: IAutoMoviePerformanceReader;
     readonly subjects: readonly string[];
+    /** Film seconds to judge, at least as long as `shortest`. A shorter one is refused. */
     readonly interval: IAutoMovieMotionInterval;
     /** Intentional holds in the same film seconds. */
     readonly holds?: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[];
+
+    /**
+     * Seconds between two observations, above zero. A motion that repeats
+     * exactly in this time reads as still, so give the period of the output
+     * frame where that matters. Omitted, 0.25.
+     */
+    readonly period?: number;
+
+    /** Seconds of the shortest still span to report, above zero. Omitted, 1.5. */
+    readonly shortest?: number;
+
+    /**
+     * Speed in shares of the body's own size per second, above zero, at and
+     * below which the body is still. Omitted, 24 / 1080: a body that fills a
+     * picture of 1080 lines then moves by one line per frame at 24 frames per
+     * second.
+     */
+    readonly relativeSpeed?: number;
   }
 
   /** Nonblocking editorial observation for a single performer. */
@@ -431,8 +459,13 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly shown: string | null;
     /** Present exactly when two plays overlap. */
     readonly transition: IAutoMovieCompilerFilm.ITransition | null;
-    /** One gap or play, or two plays in outgoing and incoming order. */
-    readonly entries: readonly [string] | readonly [string, string];
+    /** One gap or play, or all active entries and clips from the bottom to the top. */
+    readonly entries: readonly [string, ...string[]];
+    /**
+     * Weight of each entry in the finished picture, in the order of `entries`.
+     * Present when more than two plays overlap or a layer has an active clip.
+     */
+    readonly weights?: readonly number[];
     /** Source times per play. Empty for a gap. */
     readonly sources: readonly IAutoMovieCompilerFilm.ISource[];
   }
@@ -477,7 +510,20 @@ export declare namespace IAutoMovieCompilerFilm {
       | IAutoMovieFilmShotKey
       | IAutoMovieCompilerFilmInlineShot
       | IAutoMovieCompilerFilm.IPlay;
+    /**
+     * What is inspected. For `exposure`, the semantic id of the mask, such as
+     * `node:hero`.
+     */
     readonly target: string;
+    /**
+     * Read by `exposure` only: what the author accepts, and what was measured in
+     * the drawn frames. Without a limit, or at a second without a picture, the
+     * check stays undecided.
+     */
+    readonly exposure?: {
+      readonly limits: IAutoMoviePictureExposure.ILimits;
+      readonly frames: readonly IAutoMovieCompilerFilm.IExposedFrame[];
+    };
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];
     /**
@@ -492,6 +538,13 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly occlusions?: readonly IAutoMovieCompilerFilm.IOcclusion[];
     /** Separately include the exact closing pose, without adding an encoded frame. */
     readonly terminal?: boolean;
+  }
+
+  /** The subjects of one drawn frame, as `AutoMovieFilmExposure.measure` gives them. */
+  export interface IExposedFrame {
+    /** Same clock as the inspected interval, within a microsecond of the sample. */
+    readonly second: number;
+    readonly subjects: readonly IAutoMoviePictureExposure[];
   }
 
   export interface IOcclusion {
@@ -529,6 +582,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly result: "passed" | "violated" | "excepted" | "undecided";
     readonly blocker: string | null;
     readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
+    /** The figures an `exposure` check decided on. */
+    readonly exposure?: IAutoMoviePictureExposure;
   }
 
   /** Check the origin even for zero travel. Earlier uncertainty precludes a first hit. */

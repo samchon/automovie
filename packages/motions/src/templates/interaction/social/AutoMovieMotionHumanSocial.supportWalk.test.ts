@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain as Chain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSocial as Social } from "./AutoMovieMotionHumanSocial";
 
-const location = {
-  file: "packages/motions/src/templates/interaction/social/AutoMovieMotionHumanSocial.supportWalk.test.ts",
-  line: 28, column: 17,
-};
+const location = here();
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const contacts = [
   ["forearmLeft", "b", "shoulderRight"],

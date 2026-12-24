@@ -49,11 +49,10 @@ describe("checkAsset", (): void => {
     assert.deepEqual(check({ facts: { mediaType: "image/webp", width: 0, height: 0 } as IAutoMovieTextureImageFacts }), [["$m.baseColorTexture", "image/webp"]]);
   });
 
-  test("each edge must be positive and within the portable limit", (): void => {
-    assert.deepEqual(check({ facts: { mediaType: "image/png", width: 0, height: 8193 } as IAutoMovieTextureImageFacts }), [
+  test("each edge must be positive, and no length of it is refused before a renderer is known", (): void => {
+    assert.deepEqual(check({ facts: { mediaType: "image/png", width: 0, height: 16384 } as IAutoMovieTextureImageFacts }), [
       ["$m.baseColorTexture.width", 0],
-      ["$m.baseColorTexture.height", 8193],
     ]);
-    assert.deepEqual(check({ facts: { mediaType: "image/png", width: 8192, height: 1 } as IAutoMovieTextureImageFacts }), []);
+    assert.deepEqual(check({ facts: { mediaType: "image/png", width: 16384, height: 1 } as IAutoMovieTextureImageFacts }), []);
   });
 });

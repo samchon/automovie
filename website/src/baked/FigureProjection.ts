@@ -1,7 +1,9 @@
-import { SceneTrack } from "@automovie/gallery";
+import { SceneTrack } from "@automovie/gallery/page";
 import type { IScene, ITake } from "@automovie/gallery";
 import type { IAutoMovieFluidSprayParticle } from "@automovie/interface";
-import { AutoMovieRenderFrameGrid } from "@automovie/render";
+import type { AutoMovieRenderFrameGrid } from "@automovie/render";
+
+import { NamedView } from "../stage/NamedView";
 
 /**
  * A take's figures seen orthographically from a named view, as flat capsules:
@@ -61,7 +63,7 @@ export namespace FigureProjection {
     /** World-space triples of the projected cloth, when one was baked. */
     cloth?: readonly number[];
 
-    /** World-space triples of the soft props placed by a human performance. */
+    /** World-space triples of each soft prop, in the take's order; empty for one without a sample here. */
     textiles: readonly (readonly number[])[];
   }
 
@@ -116,16 +118,6 @@ export namespace FigureProjection {
   /** Radius of the head, metres. */
   const HEAD: number = 0.1;
 
-  /** The direction each named view looks from, as the 3D player's views do. */
-  const VIEWS: Readonly<
-    Record<IScene.ICamera["view"], [number, number, number]>
-  > = {
-    "three-quarter": [0.62, 0.42, 0.66],
-    front: [0, 0.28, 1],
-    side: [1, 0.28, 0],
-    top: [0, 1, 0.02],
-  };
-
   /**
    * The camera of a named view.
    *
@@ -133,7 +125,7 @@ export namespace FigureProjection {
    * @returns Its screen axes.
    */
   export function camera(view: IScene.ICamera["view"]): ICamera {
-    const toward: [number, number, number] = normalize(VIEWS[view]);
+    const toward: [number, number, number] = NamedView.toward(view);
 
     // A view from straight above keeps world -Z as its up.
     const worldUp: [number, number, number] =
@@ -143,10 +135,29 @@ export namespace FigureProjection {
     return { right, up, toward };
   }
 
-  /** Bind the skeleton and camera once for all stills and playback seeks. */
-  export function prepare(take: ITake, view: ICamera): (seconds: number) => IFrame {
+  /**
+   * Bind the skeleton and camera once for all stills and playback seeks.
+   *
+   * @param take The take.
+   * @param view The camera.
+   * @param grid The film clock that names the frame of a soft surface at a
+   *   second. Without it, water, cloth and textiles are left out, so a drawing
+   *   of figures alone does not load the packages behind the clock.
+   */
+  export function prepare(
+    take: ITake,
+    view: ICamera,
+    grid?: typeof AutoMovieRenderFrameGrid,
+  ): (seconds: number) => IFrame {
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(take.track);
-    return (seconds: number): IFrame => projectFrame(take, view, seconds, reader.sample(seconds));
+    return (seconds: number): IFrame =>
+      projectFrame(
+        take,
+        view,
+        seconds,
+        reader.sample(seconds),
+        grid?.nearest(seconds, take.duration, take.track.fps, take.track.frames - 1),
+      );
   }
 
   function projectFrame(
@@ -154,6 +165,7 @@ export namespace FigureProjection {
     view: ICamera,
     seconds: number,
     groups: SceneTrack.IPlacement[][],
+    frame: number | undefined,
   ): IFrame {
     const m: number[] = take.reflection;
     const m0: number = m[0]!;
@@ -210,10 +222,9 @@ export namespace FigureProjection {
       figures[f] = out;
     }
     const props: SceneTrack.IPlacement[][] = groups.slice(figureCount);
+    if (frame === undefined)
+      return { seconds, figures, hips, props, water: [], spray: [], textiles: [] };
     const surfaces: ITake.IWater[] = take.water ?? [];
-    const frame: number = surfaces.length === 0 && take.cloth === undefined && take.textiles === undefined ? 0 : AutoMovieRenderFrameGrid.nearest(
-      seconds, take.duration, take.track.fps, take.track.frames - 1,
-    );
     const water: number[][] = new Array<number[]>(surfaces.length);
     const spray: IAutoMovieFluidSprayParticle[] = [];
     for (let i: number = 0; i < surfaces.length; ++i) {
@@ -226,8 +237,7 @@ export namespace FigureProjection {
     const textiles: (readonly number[])[] = [];
     if (take.textiles !== undefined)
       for (let i: number = 0; i < take.textiles.length; ++i) {
-        const positions = take.textiles[i]!.frames[frame]?.mesh.positions;
-        if (positions !== undefined) textiles.push(positions);
+        textiles.push(take.textiles[i]!.frames[frame]?.mesh.positions ?? []);
       }
     return {
       seconds, figures, hips, props, water, spray,

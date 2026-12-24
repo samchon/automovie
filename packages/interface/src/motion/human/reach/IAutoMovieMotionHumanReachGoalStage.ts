@@ -1,7 +1,12 @@
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 
-/** A goal reached at an instant and held until another. */
+/**
+ * A goal reached at an instant and held until another.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanReachGoalStage<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,
 > {

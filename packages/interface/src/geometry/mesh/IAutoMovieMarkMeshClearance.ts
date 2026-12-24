@@ -1,4 +1,5 @@
 import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
+import type { AutoMovieMeshDepthAxis } from "./AutoMovieMeshDepthAxis";
 import type { IAutoMovieMeshClearanceWitness } from "./IAutoMovieMeshClearanceWitness";
 
 /**
@@ -25,8 +26,7 @@ export namespace IAutoMovieMarkMeshClearance {
    * object that frame belongs to, or null for world space.
    *
    * Each witness must have three safe vertex ordinals and three finite weights.
-   * Affine weights may extrapolate. Invalid axes and endpoints whose arithmetic
-   * overflows throw.
+   * Affine weights may extrapolate. Endpoints whose arithmetic overflows throw.
    */
   export interface IProps {
     /**
@@ -45,7 +45,7 @@ export namespace IAutoMovieMarkMeshClearance {
      * The depth axis used by the measurement; each back endpoint subtracts
      * witness.gap along this axis.
      */
-    axis: "x" | "y" | "z";
+    axis: AutoMovieMeshDepthAxis;
 
     /**
      * Borrowed measurement witnesses in output mark order, including clear

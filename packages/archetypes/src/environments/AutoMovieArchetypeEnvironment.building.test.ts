@@ -16,7 +16,7 @@ import { requireArchetypeFixture } from "../internal/seeded-parameters/requireAr
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 /** Walls and slabs of a level plan. */
-const SHELL = { type: "levels", wallThickness: 0.15, slabThickness: 0.18 } as const;
+const SHELL = { type: "levels", color: "#c1b7a5", wallThickness: 0.15, slabThickness: 0.18 } as const;
 
 /** Two rooms, a door standing open between them and a window outdoors. */
 const HOUSE: AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps = {
@@ -39,13 +39,16 @@ const HOUSE: AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps = {
         {
           id: "door",
           kind: "door",
+          door: { hinge: "right", hardware: "lever" },
           between: { from: "hall", to: "study" },
+          offset: 0,
           open: 90,
         },
         {
           id: "view",
           kind: "window",
           between: { from: "hall", to: null },
+          offset: 0,
           edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
           width: 1,
           height: 1.2,
@@ -55,6 +58,7 @@ const HOUSE: AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps = {
           id: "way",
           kind: "passage",
           between: { from: "study", to: null },
+          offset: 0,
           edge: { from: { x: 4, z: 0 }, to: { x: 8, z: 0 } },
           width: 1,
           height: 2.1,
@@ -128,6 +132,17 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     assert.ok(!building.connectors.some(({ id }) => id === view.id));
   });
 
+  test("takes the author's floor and wall finish, and dull ones where none is stated", (): void => {
+    const floor = { color: "#6b4a2b", roughness: 0.3, material: "wood" } as const;
+    const own = declare({ ...HOUSE, floor, finish: { roughness: 0.5 } });
+    assert.ok(own.type === "building");
+    assert.deepEqual(own.floor, floor);
+    assert.deepEqual(own.finish, { color: HOUSE.color, metallic: 0, roughness: 0.5 });
+    const stock = declare();
+    assert.ok(stock.type === "building");
+    assert.equal(stock.finish.roughness, 1);
+  });
+
   test("walks the threshold of the open door and of the outdoor passage only", (): void => {
     assert.deepEqual(
       building.surfaces
@@ -172,7 +187,9 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
             {
               id: "door",
               kind: "door",
+              door: { hinge: "right", hardware: "lever" },
               between: { from: "hall", to: "office" },
+              offset: 0,
               ...door,
             },
           ],
@@ -251,6 +268,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
               id: "view",
               kind: "window",
               between: { from: "hall", to: null },
+              offset: 0,
               edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
               width,
               height,
@@ -314,6 +332,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
               id,
               kind: "passage",
               between: { from, to },
+              offset: 0,
               width: 0.9,
               height: 2,
             },
@@ -411,7 +430,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     ],
     [
       "a facade of no height",
-      { type: "exterior", footprint: HALL, height: 0 },
+      { type: "exterior", color: "#c1b7a5", footprint: HALL, height: 0 },
       "height",
     ],
   ] satisfies [
@@ -448,8 +467,10 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
             {
               id: "door",
               kind: "door" as const,
+              door: { hinge: "right" as const, hardware: "lever" as const },
               between: { from: "hall", to: null },
               edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
+              offset: 0,
             },
           ],
         },
@@ -463,7 +484,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
           openings: [
             {
               ...base.levels[0]!.openings[0]!,
-              door: { hardware: "lever" as const, latchTurn: -1 },
+              door: { hinge: "right" as const, hardware: "lever" as const, latchTurn: -1 },
             },
           ],
         },
@@ -527,6 +548,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     ];
     const content = declare({
       type: "exterior",
+      color: "#c1b7a5",
       footprint: {
         type: "polygon",
         value: { vertices: ring(0, 9), holes: [ring(3, 6)] },
@@ -591,6 +613,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
         id: "house",
         type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 564, column: 9 }, content: declare({
           type: "exterior",
+          color: "#c1b7a5",
           footprint: HALL,
           height: 7,
         }),

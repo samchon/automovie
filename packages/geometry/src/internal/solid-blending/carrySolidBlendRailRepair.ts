@@ -1,12 +1,7 @@
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
@@ -14,6 +9,7 @@ import { carrySolidBlendRailRibbon } from "./carrySolidBlendRailRibbon";
 import { carrySolidBlendRailRibbon1 } from "./carrySolidBlendRailRibbon1";
 import { carrySolidBlendRailSquare } from "./carrySolidBlendRailSquare";
 import { smootherstepJet } from "../unit-step/smootherstepJet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * A reversed transverse jet cannot be patched locally into the old strip.
@@ -70,7 +66,7 @@ export function carrySolidBlendRailRepair(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(strip);
+    | undefined = strip.jet1;
   const jet1 = (
     u: number,
     c: number,
@@ -161,6 +157,7 @@ export function carrySolidBlendRailRepair(
   const surface: IAutoMovieSolidSurface = {
     ...strip,
     jet,
+    jet1,
     point: (u: number, v: number) => {
       const sampled: ReturnType<typeof jet1> = jet1(u, v);
       return sampled.success
@@ -174,7 +171,6 @@ export function carrySolidBlendRailRepair(
         : sampled;
     },
   };
-  solidSurfaceJet1.set(surface, jet1);
   return {
     success: true,
     value: surface,

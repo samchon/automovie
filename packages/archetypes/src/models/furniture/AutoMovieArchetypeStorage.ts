@@ -1,11 +1,10 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { STORAGE_BANDS } from "../../internal/storage-mechanisms/STORAGE_BANDS";
+import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
 import { STORAGE_UNITS } from "../../internal/storage-mechanisms/STORAGE_UNITS";
 import { createStorageArchetype } from "../../internal/storage-mechanisms/createStorageArchetype";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
@@ -21,13 +20,17 @@ export namespace AutoMovieArchetypeStorage {
    * variants expose `push` and `top` in the model's floor-based frame.
    *
    * @example
-   *   const cabinet = AutoMovieArchetypeStorage.create({ kind: "locker" });
-   *   const hatShelf = cabinet.affordance("shelf1");
+   *   const cabinet = AutoMovieArchetypeStorage.create({
+   *     location,
+   *     kind: "locker",
+   *     model: "12x18",
+   *     mass: 35,
+   *   });
    *
-   * @param params Saved kind, optional scene ID and optional applicable
-   *   dimensions or catalogue choice. Defaults to ID `storage`.
-   * @param seed Numeric seed for free dimensions and catalogue choices. Omit it
-   *   for band midpoints and the first available catalogue entry.
+   * @param params Saved kind, optional scene ID and the applicable sizes, count
+   *   and catalogue choice. Defaults to ID `storage`.
+   * @param seed Numeric seed for the catalogue choice. Without it a choice left
+   *   free is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -140,12 +143,12 @@ export namespace AutoMovieArchetypeStorage {
    *
    * All kinds expose the `+X` side `push` surface and the upper `top` surface.
    * Wardrobes expose `leftDoor` on the `+X` hinge edge, `rightDoor` on the `-X`
-   * edge and their carried `leftPull` and `rightPull` grips. Chests expose
-   * three drawers and three carried pulls. Filing cabinets expose four drawers.
-   * Drawer IDs start at `drawer1` from the bottom and travel along model `+Z`.
-   * Locker `door` gives a resting hinge at the `-X` edge with no authored
-   * travel. Each bookcase has `shelf1` to `shelf5` from the bottom. Locker
-   * `shelf1` is its hat shelf. Shelf contacts are `stack-top` surfaces.
+   * edge and their carried `leftPull` and `rightPull` grips. Chests and filing
+   * cabinets expose a drawer, its slide and its pull per bay. Drawer IDs start
+   * at `drawer1` from the bottom and travel along model `+Z`. Locker `door`
+   * hinges at the `-X` edge and carries `doorPull`. A bookcase has `shelf1`
+   * onward from the bottom. Locker `shelf1` is its hat shelf. Shelf contacts are
+   * `stack-top` surfaces.
    */
   export type Affordance =
     | "push"
@@ -155,31 +158,67 @@ export namespace AutoMovieArchetypeStorage {
     | "leftPull"
     | "rightPull"
     | "door"
+    | "doorPull"
     | `drawer${number}`
+    | `slide${number}`
     | `pull${number}`
     | `shelf${number}`;
 
   /**
    * Dimension names reported by the selected storage kind.
    *
-   * `width`, `height` and `depth` span model X, Y and Z in metres. The locker
-   * body's `height` excludes `legs`. `pullHeight` is the wardrobe grip height
-   * above the floor. `travel` is drawer displacement in metres. `swing` is the
-   * wardrobe hinge travel in degrees. `mass` is the empty unit's mass in
-   * kilograms.
+   * - `width`, `height`, `depth`: model X, Y and Z in metres. A locker's
+   *   `height` is its body's, without its legs.
+   * - `panel`: the thickness of the case's boards and shelves.
+   * - `leaf`: the thickness of a door or a drawer's front.
+   * - `plinth`: a bookcase's base board under its lowest shelf.
+   * - `legs`, `legWidth`: a locker's legs.
+   * - `shelfHeight`: a locker's hat shelf over its bottom.
+   * - `pullHeight`, `pullInset`: a door's pull over the floor and from the door's
+   *   free edge.
+   * - `pullLength`, `pullDiameter`, `pullClearance`: every pull's bar and its room
+   *   before the face.
+   * - `swing`: how far a door opens, degrees.
+   * - `travel`: how far a drawer comes out.
+   * - `slideLength`: each slide member, as long as the travel where the case has
+   *   room for it and the author states no other.
+   * - `slideSpace`, `slideHeight`, `slideMember`: the room beside a drawer for its
+   *   slide, the slide's height and each member's thickness.
+   * - `wall`: the thickness of a drawer's bottom and walls.
+   * - `reveal`: a front's distance from the edge of its bay.
+   * - `boxRoom`: a drawer's distance from the top and the bottom of its bay.
+   * - `rearGap`: a shut drawer's distance from the back.
+   * - `mass`: the empty unit, kilograms.
    */
   export type Dimension =
     | "width"
     | "height"
     | "depth"
+    | "panel"
+    | "leaf"
+    | "plinth"
+    | "legs"
+    | "legWidth"
+    | "shelfHeight"
     | "pullHeight"
+    | "pullInset"
+    | "pullLength"
+    | "pullDiameter"
+    | "pullClearance"
     | "swing"
     | "travel"
-    | "legs"
+    | "slideLength"
+    | "slideSpace"
+    | "slideHeight"
+    | "slideMember"
+    | "wall"
+    | "reveal"
+    | "boxRoom"
+    | "rearGap"
     | "mass";
 
   /**
-   * Gives the unit for each dimension in the bands, catalogue figures and
+   * Gives the unit for each dimension in the references, catalogue figures and
    * provenance.
    */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -190,37 +229,45 @@ export namespace AutoMovieArchetypeStorage {
    *
    * Wardrobes select a Blum CLIP top hinge angle. Chests select an Accuride
    * 3832E drawer slide length. Lockers select a Lyon body width and depth in
-   * inches. Filing cabinets and bookcases use their bands.
+   * inches. A `specimen` of these three states the same figures itself. Filing
+   * cabinets and bookcases have no catalogue.
    */
   export type Model = IKindModels[Kind];
 
   /**
-   * The catalogue names each kind selects from, `never` for a kind that uses
-   * only its bands.
+   * The catalogue names each kind selects from, `never` for a kind without a
+   * catalogue.
    */
   export interface IKindModels {
     /** The wardrobe catalogue models. */
-    wardrobe: "CLIP top 95" | "CLIP top 110";
+    wardrobe: "CLIP top 95" | "CLIP top 110" | "specimen";
 
     /** The chest catalogue models, which set its 3832E drawer slide length. */
-    chest: "3832-E12" | "3832-E14" | "3832-E16";
+    chest: "3832-E12" | "3832-E14" | "3832-E16" | "specimen";
 
-    /** None: a filing cabinet uses only its bands. */
+    /** None: a filing cabinet states its own travel. */
     filingCabinet: never;
 
     /** The Lyon locker body width by depth, in inches. */
-    locker: "12x12" | "12x15" | "12x18" | "15x18" | "18x18" | "18x21";
+    locker:
+      | "12x12"
+      | "12x15"
+      | "12x18"
+      | "15x18"
+      | "18x18"
+      | "18x21"
+      | "specimen";
 
-    /** None: a bookcase uses only its bands. */
+    /** None: a bookcase states its own sizes. */
     bookcase: never;
   }
 
   /**
-   * Saved storage recipe with the kind and optional fixed dimensions.
+   * Saved storage recipe with the kind and what its author states.
    *
-   * Use a dimension listed in the selected kind's `BANDS` row. Supply the model
-   * name for catalogue-owned figures such as drawer travel on a chest or locker
-   * width and depth.
+   * A size another kind has is refused. Supply the model name for
+   * catalogue-owned figures such as drawer travel on a chest or locker width and
+   * depth.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -228,7 +275,7 @@ export namespace AutoMovieArchetypeStorage {
 
   /** One kind's recipe, offering only the catalogue names that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
-    Record<Exclude<Dimension, "swing">, number>
+    Record<Dimension, number>
   > {
     readonly location: IAutoMovieCompilerLocation;
     /** Chooses the saved construction, catalogue and applicable dimensions. */
@@ -236,20 +283,34 @@ export namespace AutoMovieArchetypeStorage {
 
     /**
      * Selects a wardrobe hinge, a chest slide or a locker width by depth. When
-     * omitted, the seed selects one of that kind's models. A seedless draw uses
-     * `CLIP top 95`, `3832-E12` or `12x12`, respectively.
+     * omitted, the seed selects one of that kind's models. Without a seed it
+     * is required.
      */
     model?: IKindModels[K];
+
+    /**
+     * Equal drawers of a chest or a filing cabinet, three and four where the
+     * author states none.
+     */
+    drawers?: K extends "chest" | "filingCabinet" ? number : never;
+
+    /**
+     * Shelves of a bookcase, the one on the base board counted.
+     *
+     * @default 5
+     */
+    shelves?: K extends "bookcase" ? number : never;
 
     /** Scene object ID for the generated model. Defaults to `storage`. */
     id?: string;
   }
 
   /**
-   * Lists the applicable fixed or drawn dimensions by kind. Catalogue-owned
-   * figures come from the selected model.
+   * The sizes each kind has until its author states others. Catalogue-owned
+   * figures come from the selected model, and every mass, a wardrobe's and a
+   * chest's height are the author's.
    */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = STORAGE_BANDS;
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = STORAGE_REFERENCE;
 }

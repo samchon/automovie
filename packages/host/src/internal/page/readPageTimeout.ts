@@ -1,11 +1,12 @@
+import { PAGE_TIMEOUT_DEFAULT } from "./PAGE_TIMEOUT_DEFAULT";
+
 /**
- * Read the per-call budget for draw-function readiness, subject
- * description/creation and drawing, in milliseconds: a number as given, or
- * command text decoded as a whole number from 1 to Node's setTimeout limit,
- * over which a delay becomes 1 ms instead of the requested wait
- * (https://nodejs.org/download/release/v22.23.0/docs/api/timers.html). It is
- * not a total build or render deadline. Absence keeps the existing two-minute
- * default.
+ * Read the longest silence of a page in one call, in milliseconds: a number as
+ * given, or command text decoded as a whole number from 1 to Node's setTimeout
+ * limit, over which a delay becomes 1 ms instead of the requested wait
+ * (https://nodejs.org/download/release/v22.23.0/docs/api/timers.html). A call is
+ * the readiness of the draw function, the description or creation of a subject,
+ * or one drawing. It is no deadline of a whole build or render.
  *
  * @param value The budget as a number or command text, or absent.
  * @param host The command a refusal names.
@@ -14,9 +15,9 @@
  */
 export function readPageTimeout(
   value: string | number | undefined,
-  host: "Capture" | "Render",
+  host: "Capture" | "Render" | "Review",
 ): number {
-  if (value === undefined) return 120_000;
+  if (value === undefined) return PAGE_TIMEOUT_DEFAULT;
   if (typeof value === "number") return value;
   if (!/^[1-9]\d*$/u.test(value) || Number(value) > TIMER_LIMIT)
     throw new Error(

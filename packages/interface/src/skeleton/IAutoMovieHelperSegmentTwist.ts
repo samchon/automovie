@@ -14,6 +14,10 @@ import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
  *
  * Reference: NVIDIA SOMA-X (01ab5b5), `soma/procedural_transforms.py`,
  * `SOMAProceduralParameterTransform._aligned_twist_channels_from_world`.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieHelperSegmentTwist {
   /**

@@ -21,6 +21,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * `upperBody`. Hold preserves existing articulation and emote supplies facial
  * expression; a stretch or tail flick that changes body joints needs authored
  * enact motion or a host synthesizer.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export type AutoMovieGestureKind =
   // humanoid

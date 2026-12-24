@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
+import { bindFormationCycle } from "../formation-instancing/bindFormationCycle";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";
@@ -181,7 +182,7 @@ describe("occludeFilmIndirectStage", (): void => {
       }));
       try {
         for (const [index, card] of cards.entries())
-          card.userData.automovieFormationCycle = cycles[index];
+          bindFormationCycle(card, cycles[index]!);
         draw(0, 1);
         draw(1, 0);
         assert.equal(seen.size, 4);
@@ -198,7 +199,7 @@ describe("occludeFilmIndirectStage", (): void => {
           },
         });
         for (const cycle of cycles) {
-          cards[0]!.userData.automovieFormationCycle = cycle;
+          bindFormationCycle(cards[0]!, cycle);
           assert.throws((): void => draw(0, 1), (error: unknown): boolean => error === failure);
           assert.equal(stage.normalVariants.size, 0);
         }
@@ -209,7 +210,7 @@ describe("occludeFilmIndirectStage", (): void => {
         draw();
         assert.equal(disposed, 6);
         // Even unmasked geometry needs a separate program binding per cycle.
-        cards[0]!.userData.automovieFormationCycle = cycles[0];
+        bindFormationCycle(cards[0]!, cycles[0]!);
         for (const source of sources) source.alphaTest = 0;
         for (let frame: number = 0; frame < 3; ++frame)
           for (const index of [0, 1])
@@ -482,7 +483,7 @@ describe("occludeFilmIndirectStage", (): void => {
         joints: ["hips"],
         boneIndices: new Uint16Array(3 * 8),
         weights: Float32Array.from({ length: 3 * 8 }, (_: unknown, i: number): number =>
-          i % 8 === 0 ? 1 : 0,
+          i % 8 < 5 ? 0.2 : 0,
         ),
       },
     };
@@ -525,7 +526,7 @@ describe("occludeFilmIndirectStage", (): void => {
       assert.strictEqual(seenPlainOverride, stage.normal);
       assert.equal(stage.normalVariants.size, 0);
 
-      // Mixed scene with plain multi-material mesh + sparse-morphed 8-slot DQ skin.
+      // Mixed scene with plain multi-material mesh + sparse-morphed DQ skin of five influences.
       const mixedScene: THREE.Scene = new THREE.Scene();
       mixedScene.add(plainMesh);
       mixedScene.add(instance.model.object);
@@ -563,7 +564,6 @@ describe("occludeFilmIndirectStage", (): void => {
         observedBodyMaterials[0] as THREE.MeshNormalMaterial;
       assert.ok(variant instanceof THREE.MeshNormalMaterial);
       assert.equal(variant.side, THREE.DoubleSide);
-      assert.equal(variant.defines?.AUTOMOVIE_SKINNING_8, 1);
       assert.ok(readSparseMorphUniforms(variant) !== undefined);
       const patchKeys: string[] = readMaterialShaderPatches(variant).map(
         (patch: IAutoMovieRenderMaterialShaderPatch): string => patch.key,
@@ -572,7 +572,7 @@ describe("occludeFilmIndirectStage", (): void => {
       const compiled = compileMaterialShaderSource(variant);
       assert.ok(compiled.vertexShader.includes("automovieMorphPosOffsets"));
       assert.ok(compiled.vertexShader.includes("automovieMorphNormEntries"));
-      assert.ok(compiled.vertexShader.includes("automovieBlendDualQuaternion8("));
+      assert.ok(compiled.vertexShader.includes("#define AUTOMOVIE_SKIN_REST"));
 
       // Original materials (including multi-material array) are restored after prepass.
       assert.strictEqual(body.material, originalBodyMaterial);

@@ -12,8 +12,8 @@ import type { IAutoMovieRenderShapeMorphDelta } from "../skeletal/IAutoMovieRend
  * {@link IAutoMovieRenderModelInstance}, as a parametric human editor applies
  * while a slider drags (#5154).
  *
- * Vertex connectivity, skin indices and weights, UVs and morph target sparsity
- * structure stay fixed; rest positions, rest normals, bone rest frames,
+ * Vertex connectivity, skin indices and weights, UVs and the list of morph
+ * targets stay fixed; rest positions, rest normals, bone rest frames,
  * clinical rest frames and optional tangent-frame transported morph deltas
  * update in place. The first update detaches each rewritten piece from the
  * shared template geometry (and its mutable CSR morph delta textures when
@@ -77,7 +77,9 @@ export interface IAutoMovieRenderShapeUpdate {
    * first use each morphed piece detaches an instance-owned CSR sparse morph
    * layout sharing immutable offset tables with the template and owning only
    * mutable delta entry textures; repeated updates overwrite those entry
-   * buffers in place with zero GPU allocations.
+   * buffers in place with zero GPU allocations. A target may begin to move any
+   * vertex of its part: the layouts of the pieces that hold it are then built
+   * again and the earlier ones released.
    */
   readonly morphDeltas?: ReadonlyMap<
     string,

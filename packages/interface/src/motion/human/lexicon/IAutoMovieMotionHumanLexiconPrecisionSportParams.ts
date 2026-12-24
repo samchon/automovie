@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanForehand } from "../templates/interaction/IAu
  * bind an already held implement and a separate ball; bare-hand strokes strike
  * the ball with the hand. The action planner admits the strike and publishes
  * its launch only after measuring the fitted contact.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconPrecisionSportParams {
   /** Baseball hit on the scheduled pitch path. */

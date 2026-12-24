@@ -5,6 +5,9 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 
 /** The IWF's bars: the men's 2.2 m and 20 kg, the women's 2.01 m and 15 kg. */
@@ -51,6 +54,31 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     }
   });
 
+  test("turns each sleeve with its discs and its seat, and leaves the hands' shaft alone", (): void => {
+    const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBarbell.create({
+      ...GYM_INPUTS.barbell, location, kind: "mens", load: 20, disc: 0.45, stack: 0.05,
+    }, 3)));
+    const sites = ["gripLeft", "gripRight", "sleeveLeft", "sleeveRight"];
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["pose"], sites }));
+    const frames = (state: Record<string, readonly number[]>) => {
+      const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
+      return sites.map((id) => pose.affordances.find((site) => site.id === id)!.frame);
+    };
+    const rest = frames({});
+    const turned = frames({ spinLeft: [90] });
+    // The quarter turn leaves every place and turns the left seat alone.
+    sites.forEach((id, index) => {
+      const { translation, rotation } = turned[index]!;
+      const before = rest[index]!;
+      assert.ok(Math.abs(translation.x - before.translation.x) <= 1e-12, `${id} place`);
+      const half = Math.abs(
+        rotation.x * before.rotation.x + rotation.y * before.rotation.y
+        + rotation.z * before.rotation.z + rotation.w * before.rotation.w,
+      );
+      assert.ok(Math.abs(half - (id === "sleeveLeft" ? Math.SQRT1_2 : 1)) <= 1e-9, `${id} turn`);
+    });
+  });
+
   test("names a grip outside the collars and refuses overlong stacks without clipping", (): void => {
     const params = { ...GYM_INPUTS.barbell, location, kind: "womens" } as const;
     const invalid = compiler.model.compile(AutoMovieArchetypeBarbell.create({
@@ -67,5 +95,24 @@ describe("AutoMovieArchetypeBarbell", (): void => {
       assert.ok(!result.success);
     }
     assert.ok(Math.abs(bar("womens", 0).model.properties!.mass - 15) <= 1e-12);
+  });
+
+  test("builds a bar of another make at every size its author states", (): void => {
+    // A long powerlifting bar: thicker, with narrower collars and wider sleeves.
+    const own = {
+      ...GYM_INPUTS.barbell, location, kind: "mens", length: 2.4, diameter: 0.029, mass: 25,
+      between: 1.32, shoulder: 0.02, sleeve: 0.052, load: 60, disc: 0.4, stack: 0.12,
+    } as const;
+    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeBarbell.create(own));
+    assertNear(archetypeExtent(reader, "x").size, 2.4, "length");
+    assertNear(model.properties!.mass, 25 + 2 * 60, "mass");
+    assertNear(affordance("gripLeft").aperture!, 0.029, "shaft");
+    assertNear(archetypeExtent(reader, "x", ["sleeve-left"]).low, 0.66, "sleeve from the collar");
+    assertNear(archetypeExtent(reader, "y", ["sleeve-left"]).size, 0.052, "sleeve");
+    assertNear(archetypeExtent(reader, "x", ["discs-left"]).low, 0.68, "discs against the collar");
+    assertNear(site("sleeveRight").x, -0.8, "the next plate's seat");
+    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, stack: 0.55 }), /sleeveLeft reaches .* out of sleeve-left/);
+    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, grip: 1.28 }), /shaft-grip-left enters .* into sleeve-left/);
+    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, disc: 0.05 }), /spanning the sleeve/);
   });
 });

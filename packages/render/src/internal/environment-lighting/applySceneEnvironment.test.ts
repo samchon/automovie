@@ -33,13 +33,75 @@ describe("applySceneEnvironment", (): void => {
     assert.equal(hdr.colorSpace, THREE.LinearSRGBColorSpace);
   });
 
-  test("falls back to the solid background, or transparent black, when no image is resolved", (): void => {
+  test("reads an image as the scene states it, then as its loader did, then by its storage", (): void => {
+    const rows: readonly (readonly [
+      IAutoMovieSceneEnvironment["imageColorSpace"],
+      THREE.ColorSpace,
+      THREE.ColorSpace,
+    ])[] = [
+      [undefined, THREE.NoColorSpace, THREE.SRGBColorSpace],
+      [undefined, THREE.LinearSRGBColorSpace, THREE.LinearSRGBColorSpace],
+      ["linear", THREE.SRGBColorSpace, THREE.LinearSRGBColorSpace],
+      ["srgb", THREE.LinearSRGBColorSpace, THREE.SRGBColorSpace],
+      [null, THREE.SRGBColorSpace, THREE.SRGBColorSpace],
+    ];
+    for (const [imageColorSpace, loaded, drawn] of rows) {
+      const texture: THREE.Texture = new THREE.Texture();
+      texture.colorSpace = loaded;
+      applySceneEnvironment(new THREE.Scene(), { ...environment, imageColorSpace }, texture);
+      assert.equal(texture.colorSpace, drawn, `${imageColorSpace} over ${loaded}`);
+    }
+  });
+
+  test("decodes a deep sRGB image once to the light of its 8-bit copy", (): void => {
+    const encoded: number[] = [0.5, 0.02, 1, 0.5];
+    const deep: THREE.DataTexture = new THREE.DataTexture(
+      Uint16Array.from(encoded, (value: number): number => THREE.DataUtils.toHalfFloat(value)),
+      1, 1, THREE.RGBAFormat, THREE.HalfFloatType,
+    );
+    const copy: THREE.Texture = deep.clone();
+    const stated: IAutoMovieSceneEnvironment = { ...environment, imageColorSpace: "srgb" };
+    applySceneEnvironment(new THREE.Scene(), stated, deep);
+    applySceneEnvironment(new THREE.Scene(), stated, deep);
+    applySceneEnvironment(new THREE.Scene(), stated, copy);
+    assert.equal(copy.source, deep.source);
+    assert.equal(deep.colorSpace, THREE.LinearSRGBColorSpace);
+    const light: THREE.Color = new THREE.Color().setRGB(0.5, 0.02, 1, THREE.SRGBColorSpace);
+    const texels: number[] = [...(deep.image.data as Uint16Array)].map(THREE.DataUtils.fromHalfFloat);
+    [light.r, light.g, light.b, 0.5].forEach((value: number, i: number): void => {
+      assert.ok(Math.abs(texels[i]! - value) <= 0.001 * value, `${texels[i]} for ${value}`);
+    });
+  });
+
+  test("tilts the image after its turn about the vertical", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
-    applySceneEnvironment(scene, environment);
+    const half: number = Math.SQRT1_2;
+    applySceneEnvironment(
+      scene,
+      { ...environment, rotation: { x: half, y: 0, z: 0, w: half } },
+      new THREE.Texture(),
+    );
+    // The zenith goes to +Z; what the turn put on +X stays there.
+    for (const [from, to] of [[[0, 1, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0]]] as const) {
+      const turned: THREE.Vector3 = new THREE.Vector3(...from).applyEuler(scene.environmentRotation);
+      assert.ok(turned.distanceTo(new THREE.Vector3(...to)) < 1e-6, turned.toArray().join());
+    }
+    assert.ok(scene.backgroundRotation.equals(scene.environmentRotation));
+  });
+
+  test("refuses a named image that was not loaded", (): void => {
+    assert.throws((): void => applySceneEnvironment(new THREE.Scene(), environment), {
+      message: 'The scene\'s environment image "studio" was not loaded.',
+    });
+  });
+
+  test("shows the solid background, or transparent black, of an environment without an image", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    applySceneEnvironment(scene, { ...environment, image: null });
     assert.equal(scene.environment, null);
     assert.ok(scene.background instanceof THREE.Color);
     assert.deepEqual(scene.background.toArray(), [0.1, 0.2, 0.3]);
-    // A declared image without a texture supplies no image lighting.
+    // A texture no environment names lights nothing.
     applySceneEnvironment(scene, { ...environment, image: null, background: null }, new THREE.Texture());
     assert.equal(scene.environment, null);
     assert.equal(scene.background, null);

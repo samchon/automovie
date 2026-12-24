@@ -5,19 +5,20 @@ import type {
 
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
-import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+
+type Dimension = AutoMovieArchetypeClub.Dimension;
 
 /** One straight round shaft on its butt, held near the butt by one hand. */
 export function declarePracticeBaton(
   params: Pick<AutoMovieArchetypePracticeBaton.IParams, "id" | "location">,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeClub.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePracticeBaton.Affordance,
-  AutoMovieArchetypeClub.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
+  const diameter = quantity<Dimension>("diameter");
   return {
     type: "model",
     location: params.location,
@@ -30,8 +31,8 @@ export function declarePracticeBaton(
         color: "#2c2f33",
         shape: {
           type: "cylinder",
-          radius: { operator: "*", left: 0.5, right: diameter },
-          height: length,
+          radius: scaled(0.5, diameter),
+          height: quantity<Dimension>("length"),
         },
       },
     ],
@@ -46,7 +47,7 @@ export function declarePracticeBaton(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: 0.08 },
+          offset: { y: quantity<Dimension>("hold") },
           facing: {
             out: { x: 0, y: 0, z: -1 },
             along: { x: 0, y: 1, z: 0 },
@@ -54,7 +55,7 @@ export function declarePracticeBaton(
         },
         grip: "power",
         aperture: diameter,
-        length: 0.12,
+        length: quantity<Dimension>("gripLength"),
       },
       {
         id: "strike",
@@ -63,11 +64,11 @@ export function declarePracticeBaton(
         at: {
           part: "shaft",
           align: { y: "max", z: "max" },
-          offset: { y: -CLUB_BUILD_SWEET },
+          offset: { y: scaled(-1, quantity<Dimension>("sweet")) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
     ],
-    physics: { mass, material: "plastic" },
+    physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

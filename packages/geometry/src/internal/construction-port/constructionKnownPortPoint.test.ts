@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector2Tuple,
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionKnownPortSide,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 import { constructionKnownPortPoint } from "./constructionKnownPortPoint";
+import type {
+  IAutoMovieConstructionKnownPortSide,
+} from "../../geometry/construction/IAutoMovieConstructionKnownPortSide";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("constructionKnownPortPoint", () => {
   // The map doubles the clock into the field's station and keeps the transverse share as its phase.

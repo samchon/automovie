@@ -6,9 +6,9 @@ export namespace IAutoMovieApplyInteriorAcousticResponse {
    * Apply an available declared room-path response to interleaved PCM. A
    * refused response returns the dry PCM and its original findings.
    *
-   * The same-room path may extend the output by delayed taps (20 ms spacing, at
-   * most 32 taps and a 2-second tail). It does not limit peaks, so the delayed
-   * sums can overflow Float32.
+   * The same-room path adds the late reverberation and extends the output until
+   * that reverberation is 60 dB down. It does not limit peaks, so the sums can
+   * overflow Float32.
    */
   export interface IProps {
     /**
@@ -25,8 +25,8 @@ export namespace IAutoMovieApplyInteriorAcousticResponse {
      */
     channels: number;
     /**
-     * Positive sample frames per second, used to round the 20 ms tap spacing;
-     * it is independent of the film frame rate.
+     * Positive sample frames per second, the clock of the reverberation; it is
+     * independent of the film frame rate.
      *
      * @exclusiveMinimum 0
      */

@@ -1,109 +1,81 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { MotionUsage } from "../motions/MotionUsage";
-import { SCENE_FPS, SCENES } from "@automovie/gallery";
+import type { MotionUsage } from "../motions/MotionUsage";
+import { SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
-import { TakeCompute } from "@automovie/gallery/compute";
 import { BakeJobs } from "./BakeJobs";
 import type { IBakeJob } from "./IBakeJob";
 
-/** The standalone job the bake makes of a motion's trial. */
-function job(name: string): IBakeJob {
-  const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);
-  assert.ok(trial?.alone, `${name} is tried alone`);
+/** An invented trial of an act after as many actions as `lead` names. */
+function tried(name: string, lead: readonly string[], unstaged: boolean): MotionUsage.ITrial {
   return {
-    kind: "motion",
-    id: name,
-    composition: trial.composition,
-    view: "three-quarter",
-    from: MotionUsage.OPENING,
+    label: "Try it alone",
+    alone: true,
+    scene: null,
+    composition: {
+      version: 3,
+      seed: "try",
+      performers: [{
+        subject: "a", body: "m1", x: 0, z: 0, yaw: 0, proficiency: "trained",
+        actions: [...lead, name].map((action: string) => ({ name: action, params: {} })),
+      }],
+      mutuals: [],
+    },
+    act: { subject: "a", index: lead.length },
+    unstaged,
   };
 }
 
-void test("a seated act's trial from the opening stand plays in its scene", () => {
-  const shift: IBakeJob = job("shift");
-  // The public trial seats the performer first, so it plays alone.
-  const seated: ReturnType<typeof TakeCompute.take> = TakeCompute.take(shift.composition, SCENE_FPS);
-  assert.ok("track" in seated, "the seated shift trial plays alone");
-  // Without its seat entry and chair, the shift starts standing and refuses.
-  const { objects: _chair, ...rest } = shift.composition;
-  const standing: IBakeJob = {
-    ...shift,
-    composition: {
-      ...rest,
-      performers: rest.performers.map((performer) => ({
-        ...performer,
-        actions: performer.actions.filter(({ name }): boolean => name !== "seatedTransitionsSit"),
-      })),
-    },
-  };
-  const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-    standing.composition,
-    SCENE_FPS,
+const TRIALS: Readonly<Record<string, MotionUsage.ITrial | null>> = {
+  copied: tried("copied", ["wait"], true),
+  staged: tried("staged", ["wait", "kneelDown"], false),
+  opener: tried("opener", [], false),
+  paired: { ...tried("paired", [], false), alone: false, scene: "a-shared-scene", act: null },
+  planned: null,
+};
+
+void test("a motion tried alone bakes once, and one tried in a scene or nowhere does not", () => {
+  const jobs: IBakeJob[] = BakeJobs.motions(
+    [...Object.keys(TRIALS), "copied"],
+    (name: string): MotionUsage.ITrial | null => TRIALS[name]!,
   );
-  assert.ok(!("track" in made) && made.kind === "base", "shift refuses a standing entry");
-  assert.equal(made.act, "shift");
-  assert.ok(made.fix.length > 0, "the refusal tells the author how to stage the seat");
-  assert.equal(BakeJobs.needsScene(standing, made.kind), false);
-  assert.equal(BakeJobs.needsScene({ ...standing, id: "copiedSeatedAct" }, made.kind), true);
-  const waitingRoom: IBakeJob | undefined = BakeJobs.list().find(
-    ({ kind, id }): boolean => kind === "scene" && id === "waiting-room",
-  );
-  assert.ok(waitingRoom, "the shift's staged scene has a bake job");
   assert.deepEqual(
-    waitingRoom.composition.performers[0]?.actions.slice(0, 3).map(({ name }) => name),
-    ["everydaySit", "checkWatch", "shift"],
+    jobs.map(({ kind, id, act }: IBakeJob) => ({ kind, id, act })),
+    [
+      { kind: "motion", id: "copied", act: { subject: "a", index: 1 } },
+      { kind: "motion", id: "staged", act: { subject: "a", index: 2 } },
+      { kind: "motion", id: "opener", act: { subject: "a", index: 0 } },
+    ],
   );
-
-  // A standing act's copied trial bakes from the same opening stand.
-  const checkWatch: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-    job("checkWatch").composition,
-    SCENE_FPS,
-  );
-  assert.ok("track" in checkWatch, "checkWatch plays alone");
+  for (const job of jobs) assert.equal(job.composition, TRIALS[job.id]!.composition);
 });
 
-void test("an authored trial's, a scene's or another kind of refusal stays a refusal", () => {
-  const shift: IBakeJob = job("shift");
-  assert.equal(BakeJobs.needsScene({ ...shift, id: "getUp" }, "base"), false);
-  assert.equal(BakeJobs.needsScene({ ...shift, kind: "scene" }, "base"), false);
-  assert.equal(BakeJobs.needsScene(shift, "range"), false);
+void test("only an act without a staged entry leaves a refused base to its scene", () => {
+  const [copied, staged]: IBakeJob[] = BakeJobs.motions(
+    ["copied", "staged"],
+    (name: string): MotionUsage.ITrial | null => TRIALS[name]!,
+  );
+  assert.ok(copied && staged);
+  assert.equal(BakeJobs.needsScene(copied, "base"), true);
+  assert.equal(BakeJobs.needsScene(copied, "range"), false);
+  assert.equal(BakeJobs.needsScene(staged, "base"), false);
 });
 
-void test("the bake holds out every scene set aside and bakes every other shown scene", () => {
-  const baked: Set<string> = new Set(
-    BakeJobs.list()
-      .filter((job: IBakeJob): boolean => job.kind === "scene")
-      .map((job: IBakeJob): string => job.id),
+void test("the bake takes every shown scene that plays, whole, and no other", () => {
+  const baked: IBakeJob[] = BakeJobs.list().filter((job: IBakeJob): boolean => job.kind === "scene");
+  const shown: IScene[] = SCENES.filter(
+    (scene: IScene): boolean => scene.composition !== null && scene.hidden !== true,
   );
-  assert.ok(baked.has("waiting-room"), "the waiting-room scene must bake");
-  assert.ok(baked.has("meeting"), "the playable meeting must bake");
-  const meeting: IScene | undefined = SCENES.find(
-    (scene: IScene): boolean => scene.id === "meeting",
-  );
-  assert.ok(meeting);
+  assert.ok(shown.length > 0, "the catalog shows a composed scene");
+  assert.deepEqual(baked.map(({ id }: IBakeJob): string => id), shown.map(({ id }) => id));
+  assert.ok(baked.every((job: IBakeJob): boolean => job.act === null && !BakeJobs.needsScene(job, "base")));
   assert.deepEqual(
     BakeJobs.scenes([
-      { ...meeting, refusedUntil: 4912 },
-      { ...meeting, hidden: true },
-      { ...meeting, composition: null },
+      { ...shown[0]!, hidden: true },
+      { ...shown[0]!, composition: null },
     ]),
     [],
-    "a marked, hidden or planned meeting must stay out of the bake",
-  );
-  const wrong: string[] = [];
-  for (const scene of SCENES) {
-    if (scene.composition === null || scene.hidden === true) continue;
-    const aside: boolean = scene.refusedUntil !== undefined;
-    if (baked.has(scene.id) === aside)
-      wrong.push(`${scene.id}: refusedUntil ${String(scene.refusedUntil)}, baked ${baked.has(scene.id)}`);
-  }
-  assert.deepEqual(wrong, []);
-  assert.ok(
-    [...baked].every((id: string): boolean =>
-      SCENES.some((scene: IScene): boolean => scene.id === id && scene.refusedUntil === undefined),
-    ),
-    "every baked scene is an unmarked record",
+    "a hidden or planned scene stays out of the bake",
   );
 });

@@ -1,6 +1,12 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 
-/** A named helper opens the leaf by its handle before the chair passes. */
+/**
+ * A named helper opens the leaf by its handle before the chair passes.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export interface IAutoMovieMotionHumanSceneHeldDoorway {
   /** Discriminator. */
   type: "held";

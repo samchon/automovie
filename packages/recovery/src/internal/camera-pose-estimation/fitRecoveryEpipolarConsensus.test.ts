@@ -57,8 +57,20 @@ describe("fitRecoveryEpipolarConsensus", (): void => {
     assert.deepEqual(result.score.indices, fixture.points.slice(5).map((_: unknown, at: number): number => at + 5));
   });
 
-  test("refuses fewer than eight pairs and unpaired points", (): void => {
-    assert.throws(() => fit(fixture.pixels[0].slice(0, 7), fixture.pixels[1].slice(0, 7)), /at least eight tentative pairs/u);
-    assert.throws(() => fit(fixture.pixels[0], fixture.pixels[1].slice(1)), /at least eight tentative pairs/u);
+  test("finds the exact pairs when every third one is wrong", (): void => {
+    const moved: [number, number][] = fixture.pixels[1].map(
+      (pixel: [number, number], at: number): [number, number] => (at % 3 > 0 ? pixel : [(at * at * 97) % 640, (at * at * at * 61) % 480]),
+    );
+    const result: IAutoMovieRecoveryEpipolarConsensusFitting.IResult = fit(fixture.pixels[0], moved);
+    const exact: number[] = fixture.points.map((_: unknown, at: number): number => at).filter((at: number): boolean => at % 3 > 0);
+    assert.ok(exact.every((at: number): boolean => result.score.indices.includes(at)), result.score.indices.join());
+    // A wrong pair can fall on its epipolar line by chance.
+    assert.ok(result.score.indices.length <= exact.length + 2, result.score.indices.join());
+    assert.equal(result.conditionalTrialTargetMet, true);
+  });
+
+  test("refuses fewer than five pairs and unpaired points", (): void => {
+    assert.throws(() => fit(fixture.pixels[0].slice(0, 4), fixture.pixels[1].slice(0, 4)), { termination: "missingEvidence" });
+    assert.throws(() => fit(fixture.pixels[0], fixture.pixels[1].slice(1)), /paired points required/u);
   });
 });

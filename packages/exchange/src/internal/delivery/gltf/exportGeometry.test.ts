@@ -174,8 +174,8 @@ describe("rest geometry delivery", (): void => {
       placement.scale.x = 2 ** -80;
       part.scale.x = 2 ** -80;
     } else {
-      // A non-unit quaternion that maps both X and Y onto the same line.
-      (scope === "placement" ? placement : part).rotation = { x: 0.5, y: 0.5, z: 0, w: 0 };
+      // A quaternion of length zero has no direction. Any other length is divided out.
+      (scope === "placement" ? placement : part).rotation = { x: 0, y: 0, z: 0, w: 0 };
     }
     const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input).prepare();
     assert.ok(!result.success);
@@ -310,6 +310,45 @@ describe("rest geometry delivery", (): void => {
       }
     }
     input.scenes[0]!.nodes[1]!.transform.scale.x = 2;
+    assert.ok(!(await admit(input).prepare()).success);
+  });
+
+  test("reads shade and relief of a wall from its further coordinate sets", async (): Promise<void> => {
+    const input: IAutoMovieExportSource.IGeneration = generation();
+    const model: IAutoMovieModel = input.models[0]!;
+    // Unequal scale would turn the frame of the relief and need its own permission.
+    input.scenes[0]!.nodes[1]!.transform.scale.x = 1;
+    model.images = [{
+      id: "map", mimeType: "image/png",
+      data: AutoMovieGeometryPicture.encodeAutoMoviePng({
+        width: 1, height: 1, channels: 3, pixels: Uint8Array.of(128, 192, 240),
+      }),
+    }];
+    model.materials[0]!.occlusionTexture = { asset: "map", texCoord: 1, colorSpace: "linear" };
+    model.materials[0]!.normalTexture = { asset: "map", texCoord: 2, colorSpace: "linear" };
+    const part: IAutoMovieModelPart = model.parts[0]!;
+    part.material = model.materials[0]!.id;
+    const own: number[] = [0, 0, 1, 0, 1, 1, 0, 1];
+    const shade: number[] = [0, 0, 0.5, 0, 0.5, 0.5, 0, 0.5];
+    // Turned by a quarter, so U of the relief runs along +Y of the wall.
+    const relief: number[] = [0, 1, 0, 0, 1, 0, 1, 1];
+    part.geometry = { type: "mesh", mesh: {
+      positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], indices: [0, 1, 2, 0, 2, 3],
+      normals: null, skin: null, uvs: own, moreUvs: [shade, relief],
+    } };
+    const result: IAutoMovieExportDelivery = await deliver(input);
+    const document: Document = await new WebIO().readBinary(result.files[0]!.bytes);
+    const primitive: Primitive = document.getRoot().listMeshes()[0]!.listPrimitives()[0]!;
+    const set = (number: number): number[] => Array.from(primitive.getAttribute(`TEXCOORD_${number}`)!.getArray()!);
+    const material: Material = primitive.getMaterial()!;
+    assert.deepEqual(set(material.getOcclusionTextureInfo()!.getTexCoord()), shade);
+    assert.deepEqual(set(material.getNormalTextureInfo()!.getTexCoord()), relief);
+    // No texture reads the wall's own set, and it is still in the file.
+    assert.deepEqual(set(2), own);
+    const tangents: TypedArray = primitive.getAttribute("TANGENT")!.getArray()!;
+    for (let i: number = 0; i < 4; ++i)
+      assert.ok(nclose(tangents[4 * i + 1]!, 1, 1e-6));
+    part.geometry.mesh.moreUvs = [shade];
     assert.ok(!(await admit(input).prepare()).success);
   });
 

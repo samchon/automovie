@@ -3,6 +3,7 @@ import type {
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
 
+import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
@@ -26,16 +27,19 @@ import { createDeliveryAudioScan } from "./createDeliveryAudioScan";
  *   decoded sample is presented.
  * @param meter Creates the render's loudness meter, when the presented PCM's
  *   loudness and true peak are measured.
+ * @param memoryBytes The most PCM kept while the frame log, which arrives on
+ *   another pipe, has not yet named the sample format.
  * @returns Audio evidence or a reason decoded content is uncovered.
  */
 export async function decodeDeliveryAudio(
   binary: string,
   args: string[],
   streamIndex: number,
-  thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
+  thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
   presented: IDeliveryAudioTiming | undefined,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
+  memoryBytes: number = MEMORY_BUDGET_BYTES,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const audioLog: IDeliveryAudioLog =
     createDeliveryAudioLog();
@@ -66,9 +70,9 @@ export async function decodeDeliveryAudio(
           return;
         }
         pendingBytes += chunk.length;
-        if (pendingBytes > MAXIMUM_PENDING_PCM)
+        if (pendingBytes > memoryBytes)
           throw new Error(
-            "The decoded audio sample format was not established",
+            `FFmpeg wrote ${pendingBytes} bytes of sound without naming its sample format; at most ${memoryBytes} bytes are kept in memory`,
           );
         pending.push(chunk);
       },
@@ -95,11 +99,6 @@ export async function decodeDeliveryAudio(
     };
   return audioLog.finish(streamIndex, state.scan.finish(), presented);
 }
-
-/**
- * Caps PCM received before the first matching frame log reaches the other pipe.
- */
-const MAXIMUM_PENDING_PCM: number = 1024 * 1024;
 
 interface IDecodeDeliveryAudioState {
   scan?: IDeliveryAudioScan;

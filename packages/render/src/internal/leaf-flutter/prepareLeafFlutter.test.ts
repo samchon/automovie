@@ -10,15 +10,16 @@ import { readMaterialShaderPatches } from "../material-textures/readMaterialShad
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { ILeafFlutter } from "./ILeafFlutter";
 import { LEAF_FLUTTER_POSITION } from "./LEAF_FLUTTER_POSITION";
-import { readBoundLeafFlutter } from "./readBoundLeafFlutter";
 import { turnLeafPoint } from "./turnLeafPoint";
 
 describe("AutoMovieRenderLeaves.prepare", () => {
   it("turns each leaf by its stem's tip turn and keeps its stem in place", () => {
     const { mesh, leaves } = prepare(GUSTY);
-    const flutter: ILeafFlutter = readBoundLeafFlutter(mesh)!;
+    const flutter: ILeafFlutter = flutterOf(mesh);
     const field = AutoMoviePhysicsWind.prepare(GUSTY);
     assert.ok(field.success);
     for (const t of [0, 1, 1.1, 7.25]) {
@@ -45,7 +46,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
 
   it("gives neighbours their own turn and a second the same turn however reached", () => {
     const { mesh, leaves } = prepare(GUSTY);
-    const flutter: ILeafFlutter = readBoundLeafFlutter(mesh)!;
+    const flutter: ILeafFlutter = flutterOf(mesh);
     const angle = (blade: number): number => {
       const { base, tip } = ends(mesh, blade);
       return turnLeafPoint(flutter, mesh.matrixWorld, base, tip, tip).angle;
@@ -63,7 +64,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
 
   it("turns colour, depth and distance with one patch reading the same cells", () => {
     const { mesh, leaves } = prepare(GUSTY);
-    const flutter: ILeafFlutter = readBoundLeafFlutter(mesh)!;
+    const flutter: ILeafFlutter = flutterOf(mesh);
     for (const [material, base] of [
       [mesh.material as THREE.Material, THREE.ShaderLib.physical],
       [mesh.customDepthMaterial!, THREE.ShaderLib.depth],
@@ -84,7 +85,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
   it("turns the leaves in the passes that swap their materials", () => {
     const { mesh, leaves } = prepare(GUSTY);
     const other = prepare(GUSTY).mesh;
-    const flutter: ILeafFlutter = readBoundLeafFlutter(mesh)!;
+    const flutter: ILeafFlutter = flutterOf(mesh);
     const scene = new THREE.Scene().add(mesh);
     const own = mesh.material;
     const handle = overrideRenderModeMaterials(
@@ -125,7 +126,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     assert.equal(original.onBeforeCompile, THREE.Material.prototype.onBeforeCompile);
     assert.equal(mesh.customDepthMaterial, undefined);
     assert.equal(mesh.geometry.getAttribute("automovieLeafBase"), undefined);
-    assert.equal(readBoundLeafFlutter(mesh), null);
+    assert.equal(readVertexDeformations(mesh).length, 0);
   });
 
   it("bounds every turned vertex over a minute of the strongest gusts", () => {
@@ -135,7 +136,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
       shear: { height: 1, exponent: 0.3 },
     };
     const { mesh, leaves } = prepare(wind);
-    const flutter: ILeafFlutter = readBoundLeafFlutter(mesh)!;
+    const flutter: ILeafFlutter = flutterOf(mesh);
     const box: THREE.Box3 = mesh.geometry.boundingBox!.clone();
     const sphere: THREE.Sphere = mesh.geometry.boundingSphere!.clone();
     const position = mesh.geometry.getAttribute("position");
@@ -183,9 +184,15 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     assert.equal(mesh.material, original);
     assert.equal(mesh.customDepthMaterial, undefined);
     assert.equal(mesh.geometry.getAttribute("automovieLeafTip"), undefined);
-    assert.equal(readBoundLeafFlutter(mesh), null);
+    assert.equal(readVertexDeformations(mesh).length, 0);
   });
 });
+
+/** The live cells of the one deformation bound to the leaves. */
+function flutterOf(mesh: THREE.Mesh): ILeafFlutter {
+  const [deformation] = readVertexDeformations(mesh) as (IVertexDeformation & ILeafFlutter)[];
+  return deformation!;
+}
 
 /** A leaf: 4 cm of stem bearing 30 cm² of blade. */
 const BEAM: AutoMoviePhysicsWind.IBeam = {

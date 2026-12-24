@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "./create";
 import { radiusValue } from "./radiusValue";
 import { read } from "./read";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 describe("radiusValue", () => {
   test("matches read(curve, phi)?.radial[0] bitwise across all quarters, G2 ends, wraps, and failed curves", (): void => {

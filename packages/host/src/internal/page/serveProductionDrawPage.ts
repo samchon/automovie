@@ -5,16 +5,23 @@ import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IFrameBufferSlot } from "./IFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
-import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
-import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
+import type { IPageArchivePlugin } from "./IPageArchivePlugin";
+import type { IPageArchiveMemory } from "./IPageArchiveMemory";
+import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
+import type { IViteConfigLoader } from "./IViteConfigLoader";
 import { createFrameTransport } from "./createFrameTransport";
-import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
-import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
+import { createPageArchivePlugin } from "./createPageArchivePlugin";
+import { createPageArchiveMemory } from "./createPageArchiveMemory";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
+import { createSkinKeyStorePlugin } from "./createSkinKeyStorePlugin";
+import { createSkinWorkerPlugin } from "./createSkinWorkerPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
+import { findProductionViteConfig } from "./findProductionViteConfig";
+import { isProductionLinked } from "./isProductionLinked";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
+import { writeLinkedDrawProgram } from "./writeLinkedDrawProgram";
 import { writeProductionModulePage } from "./writeProductionModulePage";
 
 /**
@@ -30,12 +37,22 @@ import { writeProductionModulePage } from "./writeProductionModulePage";
  * page. Since the page cannot reload, the address is returned only after the
  * server has transformed the page's static graph and committed its
  * dependency bundles (`settleProductionPageDependencies`).
+ *
+ * A production that links a package to its sources gets its whole page as one
+ * bundle built for this run (`writeLinkedDrawProgram`).
  */
 export async function serveProductionDrawPage(
   props: AutoMovieHostPage.IServeDrawPageInput,
   slot?: IFrameBufferSlot,
 ): Promise<AutoMovieHostPage.IServeDrawPageHandle> {
   const vite: IVite = props.vite as IVite;
+  const configFile: string | false = await findProductionViteConfig(
+    vite,
+    props.root,
+  );
+  const linked: ILinkedDrawProgram | undefined = isProductionLinked(props.root)
+    ? writeLinkedDrawProgram(props.root, props.module, writeDrawProgram)
+    : undefined;
   const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,
@@ -44,15 +61,17 @@ export async function serveProductionDrawPage(
       title: "draw",
       body: "",
       script: (specifier: string): string =>
-        `import { AutoMovieRenderDraw } from "@automovie/render";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieRenderDraw.installAutoMovieDraw(subjects);\n`,
-    });
+        linked === undefined
+          ? writeDrawProgram(specifier)
+          : `import ${JSON.stringify(linked.name)};\n`,
+    }, configFile);
   // Host-owned prepared-skin and bundle reuse: created with the server,
   // released by the returned handle's close or startup failure, never shared
   // beyond this invocation.
-  const skinArchives: IHumanSkinMemoryStore | undefined =
-    props.reuseSkinArchives === true ? createHumanSkinMemoryStore() : undefined;
+  const archives: IPageArchiveMemory | undefined =
+    props.reuseSkinArchives === true ? createPageArchiveMemory() : undefined;
   const bundleCache: Map<string, string> = new Map();
-  let skin: IHumanSkinCachePlugin | undefined;
+  let skin: IPageArchivePlugin | undefined;
   let server: IViteDevServer | undefined;
   let transport: IFrameTransport | undefined;
   let closing: Promise<void> | undefined;
@@ -64,12 +83,13 @@ export async function serveProductionDrawPage(
         await skin?.close();
       }
     } finally {
-      skinArchives?.clear();
+      archives?.clear();
       bundleCache.clear();
       try {
         await server?.close();
       } finally {
         page.remove();
+        linked?.remove();
       }
     }
   }
@@ -82,17 +102,27 @@ export async function serveProductionDrawPage(
     const port: number = await findAvailableLoopbackPort();
     const frames: IFrameTransport = createFrameTransport(port, slot);
     transport = frames;
-    skin = createHumanSkinCachePlugin(props.root, port, {
+    skin = createPageArchivePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
       bundleCache,
       ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
-      ...(skinArchives === undefined ? {} : { skinArchives }),
+      ...(archives === undefined ? {} : { archives }),
     });
+    const config: AutoMovieHostProductionPage.IViteConfig =
+      planProductionPageViteConfig(page);
     server = await vite.createServer({
-      ...planProductionPageViteConfig(page),
+      ...config,
+      ...(linked === undefined
+        ? {}
+        : {
+            cacheDir: linked.cacheDir,
+            optimizeDeps: { ...config.optimizeDeps, include: [linked.name] },
+          }),
       plugins: [
         skin,
         createMotionTrackPlugin(props.root, port),
+        createSkinWorkerPlugin(props.root, port),
+        createSkinKeyStorePlugin(props.root, port),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {
@@ -139,8 +169,13 @@ export async function serveProductionDrawPage(
   }
 }
 
+/** Write the program that offers a module's subjects to the capture host. */
+function writeDrawProgram(specifier: string): string {
+  return `import { AutoMovieRenderDraw } from "@automovie/render";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieRenderDraw.installAutoMovieDraw(subjects);\n`;
+}
+
 /** Structural Vite contract for loading the production's copy at runtime. */
-interface IVite {
+interface IVite extends IViteConfigLoader {
   createServer(config: object): Promise<IViteDevServer>;
 }
 

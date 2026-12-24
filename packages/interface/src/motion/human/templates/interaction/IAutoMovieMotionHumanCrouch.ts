@@ -38,6 +38,9 @@ import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotio
  * the square root of the hip height (dynamic similarity, Alexander 1984) and by
  * the manner's tempo (provisional), the hold `hold` seconds and the rise as
  * long as the descent. Events: `descend` at the start, `lowest`, `ascend`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCrouch {
   /** Parameters. */

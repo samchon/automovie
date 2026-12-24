@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { assembleRecoveryChartLeaf } from "./assembleRecoveryChartLeaf";
 
 /**
@@ -92,12 +93,14 @@ export function assembleRecoveryChart(
         { name: chart.name, boundaries: chart.boundaries.length, controls: chart.controlsMm.length },
         "A fitted tensor chart and four complete boundary authorities are required",
       );
-    for (let side: number = 0; side < 4; side++) {
+    for (const side of RecoveryTensorSide.ALL) {
       const boundaryPath: string = `${chartPath}.boundaries[${side}]`;
       const binding: (typeof chart.boundaries)[number] =
           chart.boundaries[side]!,
         knots: readonly number[] =
-          side === 0 || side === 2 ? chart.partition.u : chart.partition.v,
+          RecoveryTensorSide.axis(side) === 0
+            ? chart.partition.u
+            : chart.partition.v,
         bindingKnots: readonly number[] = binding.knots,
         canonicalKnots: readonly number[] = binding.canonicalKnots;
       const ownKnotIndex: Map<number, number> = new Map();
@@ -211,14 +214,12 @@ export function assembleRecoveryChart(
         for (let k: number = 0; k < 4; k++) {
           const canonical: number = binding.reversed ? 3 - k : k,
             point: Readonly<AutoMovieVector3Tuple> = span.net[canonical]!,
-            at: number =
-              side === 0
-                ? 3 * interval + k
-                : side === 2
-                  ? 3 * nv * stride + 3 * interval + k
-                  : side === 1
-                    ? (3 * interval + k) * stride + 3 * nu
-                    : (3 * interval + k) * stride;
+            at: number = RecoveryTensorSide.control(
+              side,
+              stride,
+              3 * nv + 1,
+              3 * interval + k,
+            );
           const parameter: number = canonical === 0 ? a : b;
           const corner: string | undefined =
             k === 0 && interval === 0

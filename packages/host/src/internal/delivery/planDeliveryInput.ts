@@ -1,6 +1,8 @@
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
+
 /**
- * The read-only input arguments every delivery decode starts with: no banner,
- * no stdin, no progress, fail on the first decoding error, keep the input's own
+ * The read-only input arguments every delivery decode starts with: the host's
+ * log options, no stdin, no progress, fail on the first decoding error, keep the input's own
  * timestamps, then the input itself.
  *
  * @param path The file or image-sequence pattern to decode.
@@ -13,7 +15,7 @@ export function planDeliveryInput(
   inputOptions: readonly string[] = [],
 ): string[] {
   return [
-    "-hide_banner",
+    ...FFMPEG_LOG_OPTIONS,
     "-nostdin",
     "-nostats",
     "-xerror",

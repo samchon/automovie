@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IParsedContainer } from "../../gltf/container/IParsedContainer";
+import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { numericTuple } from "../../gltf/properties/numericTuple";
 import { object } from "../../gltf/properties/object";
 import { optionalObject } from "../../gltf/properties/optionalObject";
@@ -15,7 +16,6 @@ import { admitVrmHumanoid } from "../../gltf/rig/admitVrmHumanoid";
 import { readVrmHumanBones } from "../../gltf/rig/readVrmHumanBones";
 import { VRM_EXPRESSION_PRESETS } from "./VRM_EXPRESSION_PRESETS";
 import { readGltfMotion } from "./readGltfMotion";
-import { readGltfMotionContainer } from "./readGltfMotionContainer";
 
 const PATH: string = "extensions.VRMC_vrm_animation";
 
@@ -35,7 +35,7 @@ export function readVrmaMotion(
   bytes: Uint8Array,
   options: IAutoMovieMotionImport.IGltf,
 ): IAutoMovieMotionImport {
-  const container: IParsedContainer = readGltfMotionContainer(bytes);
+  const container: IParsedContainer = readGltfContainer(bytes);
   const source: IAutoMovieMotionImport = readGltfMotion(
     bytes,
     options,

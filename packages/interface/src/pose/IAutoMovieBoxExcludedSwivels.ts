@@ -7,20 +7,20 @@ import type { IAutoMovieRestFrame } from "./IAutoMovieRestFrame";
 /**
  * The swivels a joint's three-angle box provably refuses: for a joint whose
  * bone-local rotation is a fixed rotation turned about a fixed axis by the
- * swivel (the chain root of `hingedArmSwivel.pose`), a test of whether every
+ * swivel, as the root of a hinged arm is, a test of whether every
  * swivel from `low` to `high` degrees reads past the joint's box in both of the
- * charts `decomposeJointRotationOnBasis` chooses between, so that
- * `AutoMovieCoreKinematics.prepareJointRomOvershoot` scores each of them
+ * charts `AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotationOnBasis` chooses between, so that
+ * `AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot` scores each of them
  * above zero.
  */
 export namespace IAutoMovieBoxExcludedSwivels {
   /**
    * The swivels a joint's three-angle box provably refuses: for a joint whose
    * bone-local rotation is a fixed rotation turned about a fixed axis by the
-   * swivel (the chain root of `hingedArmSwivel.pose`), a test of whether every
+   * swivel, as the root of a hinged arm is, a test of whether every
    * swivel from `low` to `high` degrees reads past the joint's box in both of
-   * the charts `decomposeJointRotationOnBasis` chooses between, so that
-   * `AutoMovieCoreKinematics.prepareJointRomOvershoot` scores each of them
+   * the charts `AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotationOnBasis` chooses between, so that
+   * `AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot` scores each of them
    * above zero.
    *
    * A rotation turned about a fixed axis by `ψ` has a matrix whose every entry
@@ -41,7 +41,7 @@ export namespace IAutoMovieBoxExcludedSwivels {
    *
    * Every refusal is certain. A sinusoid above `MARGIN` puts its angle past the
    * bound by more than `MARGIN` radians, the joints' tolerance
-   * (`AutoMovieCoreRomTolerance`, about 1.7e-4), far beyond the rounding of the fit, of the
+   * (`AutoMovieGeometryRomTolerance`, about 1.7e-4), far beyond the rounding of the fit, of the
    * arc's ends and of the decomposition itself (near 1e-15); and an outer
    * angle's vector is then longer than `MARGIN`, past the gimbal band
    * (`sqrt(ε)`, 1.5e-8) inside which the decomposition pins that angle instead.
@@ -56,7 +56,7 @@ export namespace IAutoMovieBoxExcludedSwivels {
   export interface IProps {
     /**
      * The joint's clinical basis, admitted and normalized
-     * (`normalizeJointAxes`).
+     * (`AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes`).
      */
     basis: IAutoMovieJointAxes;
 
@@ -74,7 +74,7 @@ export namespace IAutoMovieBoxExcludedSwivels {
 
     /**
      * The frame a swing-twist gate is read in, as the overshoot reads it
-     * (`AutoMovieCoreKinematics.prepareScanJointRom`); omitted, a gated joint
+     * (`AutoMovieGeometryJointRomOperations.prepareScanJointRom`); omitted, a gated joint
      * refuses nothing.
      */
     joint?: IAutoMovieJointRotationFrame | undefined;

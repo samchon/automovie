@@ -38,6 +38,9 @@ import type { IAutoMovieMotionHumanFrame } from "../interaction/IAutoMovieMotion
  * Not yet: the two-beat patterns, rail grips, climbing down, the top-out, and
  * hanging, traversing, mantling and vaulting (not yet staged); the A8 `bar` and
  * `ledge` kinds the core owns.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanLadder {
   /** A ladder as the plan resolved it. */

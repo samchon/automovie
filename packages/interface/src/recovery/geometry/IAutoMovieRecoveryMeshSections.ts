@@ -1,6 +1,7 @@
 import type {
   IAutoMovieContourLoft64,
   IAutoMovieRecoveryInput,
+  IAutoMovieRecoveryLevel,
   IAutoMovieRecoverySectionCoverage,
   IAutoMovieRecoverySectionReport,
   IAutoMovieRecoverySectionSummary,
@@ -30,6 +31,12 @@ export interface IAutoMovieRecoveryMeshSections {
    * established.
    */
   topologyGaps: IAutoMovieRecoveryTopologyGap[];
+
+  /**
+   * Heights with two sections in one plane. A saved bundle without them has
+   * none.
+   */
+  levels?: IAutoMovieRecoveryLevel[];
 
   /** Observed critical events without an admitted reconstruction declaration. */
   unconsumedEvents: IAutoMovieRecoveryUnconsumedEvent[];

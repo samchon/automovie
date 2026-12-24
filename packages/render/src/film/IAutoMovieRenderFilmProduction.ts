@@ -1,6 +1,6 @@
 import type {
   IAutoMovieActingRhythmError,
-  IAutoMovieActionEvent,
+
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFilm,
   IAutoMovieConstraintError,
@@ -11,10 +11,12 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieFilmSound,
   IAutoMovieFluidDomain,
+  IAutoMovieGarmentDetail,
+  IAutoMovieGarmentLayer,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMovieMotionError,
-  IAutoMoviePathLocomotion,
+
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalOwnershipEvent,
@@ -27,11 +29,14 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
+import type { IAutoMovieRenderMotionTrailSource } from "../draw/IAutoMovieRenderMotionTrailSource";
 import type { AutoMovieRenderInspection } from "../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { IAutoMovieRenderSelectPlacedChecksProps } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 
 /**
  * A mounted film's scene, camera and exact-time performance.
@@ -50,8 +55,28 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /** Camera the Viewer renders through; camera entities move it in `seek`. */
   camera: THREE.PerspectiveCamera;
 
+  /**
+   * Wait until the film can be placed at an output second as it will always be.
+   *
+   * The host waits before each `seek` and `seekShot`, with the output second,
+   * so a film can draw its first pictures while it still prepares later ones.
+   * Between two pictures the host places earlier seconds without waiting.
+   */
+  ready?(seconds: number): Promise<void>;
+
   /** Supply soft prop surfaces after the placement, using its output second. */
   softPropsAt?: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[];
+
+  /**
+   * Supply worn garments at several levels, drawn beside `softPropsAt`.
+   *
+   * `detail` limits how far a level may depart from the full cloth on the
+   * delivered picture and how soon it may change. The level depends on the
+   * second alone, so playback, a seek, a part of a delivery and another frame
+   * rate show the same cloth. The delivery window that `create` leaves on the
+   * camera is part of the picture. Requires `playback`.
+   */
+  garments?: IAutoMovieRenderFilmProduction.IGarments;
 
   /**
    * Declare each shot's particle effects and water features by shot id.
@@ -70,6 +95,15 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   inspectPlaced?: IAutoMovieRenderDrawScene["inspectPlaced"];
 
   /**
+   * Run further observations and drawing work on each placed scene, in this
+   * order, after the film's own diagnostics and before `beforeDraw`.
+   */
+  placedSteps?: IAutoMovieRenderDrawScene["placedSteps"];
+
+  /** Passes of the film's own beside the built-in ones. */
+  passes?: readonly IAutoMovieRenderPass[];
+
+  /**
    * Supply source layers, allowances and motion cells for the placed shot.
    *
    * A `seekShot` sample supplies no `place` for interval subdivision.
@@ -81,13 +115,26 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /**
    * Supply support, grip, custody and continuity expectations for the output placement.
    *
-   * Return the array from `AutoMovieRenderInspection.selectPlacedChecks` to
-   * reuse its declared contact windows during collision subdivision. The
-   * subdivision reads the active part ownership without invoking these checks.
+   * `AutoMovieRenderInspection.selectPlacedChecks` selects them from authored
+   * windows. The host asks once for each output placement and never for the
+   * instants between two placements, which read `contactRoles`.
    */
   inspectionChecks?: (
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
   ) => readonly IAutoMovieRenderObservePlacedSceneCheck[];
+
+  /**
+   * State the support and grip windows on the film clock.
+   *
+   * Collision checks between two output placements permit the contact of the
+   * windows open at each instant. Give the windows that `inspectionChecks`
+   * selects from. Without them, those instants keep the contacts of the output
+   * placement.
+   */
+  contactRoles?: Pick<
+    IAutoMovieRenderSelectPlacedChecksProps,
+    "supports" | "grips"
+  >;
 
   /**
    * Supply delivery-camera requirements active for the placed shot.
@@ -121,13 +168,12 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   };
 
   /**
-   * Supply the performers' action events on the film's clock.
+   * Supply events on the film's clock beside those the playback's sequence
+   * declares, which the film lists by itself.
    *
-   * The inspector offers each on its time slider.
-   * `AutoMovieMotionHumanPerformance.actionEvents` reads them from a prepared
-   * performance.
+   * The inspector marks each on its time slider.
    */
-  actionEvents?: readonly IAutoMovieActionEvent[];
+  events?: readonly IAutoMovieRenderDrawScene.IEvent[];
 
   /**
    * Supply camera response after each placement for beauty and graphics.
@@ -173,8 +219,8 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /**
    * Accept rendered dialogue mouths once before capture or delivery.
    *
-   * Read jaw or visemes at the film second during each placement. Layer them
-   * over the authored expression. The interactive inspector supplies no track.
+   * Read jaw, or visemes with their voice effort, at the film second during
+   * each placement. Layer them over the authored expression. The interactive inspector supplies no track.
    */
   speak?: (mouths: IAutoMovieDialogueMouths) => void;
 
@@ -266,11 +312,10 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   marks?: (seconds: number) => readonly IAutoMovieMark[];
 
   /**
-   * Supply played path walks and the clocks of the nodes they move.
-   *
-   * Inspection trails can then compare authored routes and pace with placement.
+   * Register what the owners of the film's motions read of its objects along a
+   * trail, such as a phase, an angle or a distance from an authored route.
    */
-  pathWalks?: readonly IAutoMovieRenderFilmProduction.IPathWalk[];
+  motionTrails?: IAutoMovieRenderMotionTrailSource;
 
   /** Places every displayed object and the camera for an exact film second. */
   seek(seconds: number): void;
@@ -288,8 +333,52 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   dispose(): void;
 }
 
-/** The support, verdict, camera and path-walk records a film reports. */
+/** The support, verdict and camera records a film reports. */
 export namespace IAutoMovieRenderFilmProduction {
+  /** The film's worn garments and the rule that chooses their levels. */
+  export interface IGarments {
+    /** Limits of the choice. The levels come from the wearers. */
+    readonly detail: Omit<IAutoMovieGarmentDetail, "levels">;
+
+    /**
+     * Production seconds from one choice of the levels to the next, counted from
+     * the start of each play. A level holds between two choices, so an interval
+     * longer than `lookahead` is refused.
+     */
+    readonly interval: number;
+
+    /**
+     * The wearers of one play by its entry id, read when it is first shown.
+     * `AutoMovieRenderGarment.wearer` makes one from certified levels.
+     */
+    readonly wearers: (entryId: string) => readonly IAutoMovieRenderFilmProduction.IWearer[];
+  }
+
+  /** One wearer in one play. */
+  export interface IWearer extends Pick<IAutoMovieGarmentDetail.IActor, "actor" | "priority"> {
+    /** From the finest to the coarsest. The first one is the full cloth. */
+    readonly levels: readonly IAutoMovieRenderFilmProduction.IGarmentLevel[];
+
+    /**
+     * World xyz of the full cloth's particles, one packed list per garment, at a
+     * second of the play's performance clock. They bound the cloth for a choice
+     * without a surface being drawn.
+     */
+    readonly positions: (filmSecond: number) => readonly (readonly number[])[];
+  }
+
+  /**
+   * One level of everything that a wearer has on. Its `drift` is the largest
+   * certified drift among the garments.
+   */
+  export interface IGarmentLevel extends IAutoMovieGarmentDetail.ILevel {
+    /**
+     * Supply the garments solved at this level on the play's performance clock.
+     * Called once, when the level is first shown.
+     */
+    readonly layers: () => readonly IAutoMovieGarmentLayer[];
+  }
+
   /**
    * One shot's compiled effects and water features, with the field names of
    * `IAutoMovieCompiledShotSource`.
@@ -339,30 +428,10 @@ export namespace IAutoMovieRenderFilmProduction {
 
     /**
      * Authored limit on near surfaces that belong to no required subject: a
-     * `distance` in metres and a `maxCoverage` fraction of the frame. Absent,
-     * the frame is checked at 1 m and half the frame as a warning.
+     * `distance` in metres, or a `subjectDistanceRatio` of the subject's own
+     * distance, and a `maxCoverage` fraction of the frame. Absent, the frame is
+     * not checked for near surfaces.
      */
     readonly nearSurface?: AutoMovieRenderInspectionCamera.INearSurfaceLimit;
-  }
-
-  /** One baked path walk whose route and baseline inspection trails read. */
-  export interface IPathWalk {
-    /** Stable route identity within its played occurrence. */
-    readonly id: string;
-
-    /** Inspection path of the node the locomotion moves, such as an actor root. */
-    readonly path: string;
-
-    /** Shot id whose local clock the clip runs on; absent for the film clock. */
-    readonly shot?: string;
-
-    /** Second on that clock at which the clip's time zero plays. */
-    readonly startSeconds: number;
-
-    /** Pace requested from `followPathMotion`, metres per second. */
-    readonly requestedSpeed: number;
-
-    /** The baked walk `followPathMotion` returned. */
-    readonly locomotion: IAutoMoviePathLocomotion;
   }
 }

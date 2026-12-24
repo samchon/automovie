@@ -100,6 +100,7 @@ export function prepareShotSoundSource(
     occurrences.push({
         id: event.id,
         kind: event.kind,
+        sound: event.sound,
         time: sample.time,
         path,
         read: (): ReturnType<ISoundOccurrence["read"]> => {
@@ -118,7 +119,7 @@ export function prepareShotSoundSource(
             mass: mass.value,
             ...(event.kind === "contact"
               ? {
-                  contact: (): IAutoMovieProductionSoundEvent.IContact =>
+                  contact: (gaps): IAutoMovieProductionSoundEvent.IContact =>
                     deriveProductionSoundContact(
                       compiled,
                       event,
@@ -127,6 +128,7 @@ export function prepareShotSoundSource(
                       objects,
                       subjects,
                       current,
+                      gaps,
                     ),
                 }
               : {}),

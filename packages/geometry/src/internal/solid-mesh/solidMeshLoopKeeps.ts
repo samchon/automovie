@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
 
 import { solidCycleReadPolyline } from "../solid-cycle/solidCycleReadPolyline";
 import { solidMeshLoopMinimum } from "./solidMeshLoopMinimum";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidMeshLoopKeeps(
   loop: IAutoMovieSolidMesh.ILoop,

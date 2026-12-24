@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
 import { FOOD_NAMES } from "./FOOD_NAMES";
 import { FOOD_STALK } from "./FOOD_STALK";
-import { FOOD_TEAR } from "./FOOD_TEAR";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 
 type Site = IAutoMovieModelDeclaration.INode<
@@ -42,16 +42,6 @@ export function createFoodArchetype(
     apple: declareApple,
     drumstick: declareDrumstick,
   };
-  if (!Object.hasOwn(forms, kind))
-    return {
-      type: "model",
-      location: params.location,
-      id: params.id ?? String(kind),
-      name: String(kind),
-      draw,
-      parts: [],
-      physics: { mass: { dimension: "mass" }, material: "food" },
-    };
   return {
     type: "model",
     location: params.location,
@@ -63,7 +53,10 @@ export function createFoodArchetype(
   };
 }
 
-/** An apple is one of USDA's four portion sizes whole. */
+/**
+ * An apple is one of USDA's four portion sizes whole or, given a `diameter`
+ * without a model, the author's own.
+ */
 function drawFood(
   params: AutoMovieArchetypeFood.IParams,
   seed: number | undefined,
@@ -71,11 +64,26 @@ function drawFood(
   AutoMovieArchetypeFood.Dimension,
   { kind: AutoMovieArchetypeFood.Kind }
 > {
+  const own = params.model === undefined && params.diameter !== undefined;
   return {
     family: "food",
     units: FOOD_UNITS,
     seed,
-    fixed: params,
+    fixed: {
+      ...(params.kind === "apple"
+        ? {
+            stalkLength: FOOD_STALK.length,
+            stalkDiameter: 2 * FOOD_STALK.radius,
+          }
+        : {}),
+      ...(params.kind === "drumstick"
+        ? {
+            knuckleLength: FOOD_KNUCKLE.length,
+            knuckleDiameter: FOOD_KNUCKLE.diameter,
+          }
+        : {}),
+      ...params,
+    },
     choices: {
       kind: {
         value: params.kind,
@@ -83,38 +91,14 @@ function drawFood(
           bread: {
             bands: FOOD_BANDS.bread,
             limits: {
-              length: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured loaf length",
-              },
-              width: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured loaf width",
-              },
-              height: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured loaf height",
-              },
-              mass: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "kg",
-                source: "Measured loaf mass",
-              },
+              length: authoredLimit("m", "Measured loaf length"),
+              width: authoredLimit("m", "Measured loaf width"),
+              height: authoredLimit("m", "Measured loaf height"),
+              mass: authoredLimit("kg", "Measured loaf mass"),
+              tearTravel: authoredLimit(
+                "m",
+                "Staged distance between the torn halves",
+              ),
             },
             ...(params.model !== undefined
               ? { choices: { model: { value: params.model, options: {} } } }
@@ -122,10 +106,22 @@ function drawFood(
           },
           apple: {
             bands: FOOD_BANDS.apple,
-            choices: {
+            limits: {
+              stalkLength: authoredLimit("m", "Length of the apple's stalk"),
+              stalkDiameter: {
+                ...authoredLimit("m", "The stalk is thinner than the apple"),
+                maximum: "diameter",
+              },
+              ...(own
+                ? {
+                    diameter: authoredLimit("m", "Measured apple diameter"),
+                    mass: authoredLimit("kg", "Measured apple mass"),
+                  }
+                : {}),
+            },
+            choices: own ? undefined : {
               model: {
-                value:
-                  params.model ?? (seed === undefined ? "extraSmall" : undefined),
+                value: params.model,
                 options: Object.fromEntries(
                   Object.entries(FOOD_MODELS.apple!).map(([model, figures]) => [
                     model,
@@ -136,24 +132,25 @@ function drawFood(
             },
           },
           drumstick: {
-            bands: FOOD_BANDS.drumstick,
+            // The cited mass stands in until the author weighs the drumstick.
+            bands: params.mass === undefined ? FOOD_BANDS.drumstick : {},
             limits: {
+              ...(params.mass === undefined
+                ? {}
+                : { mass: authoredLimit("kg", "Measured drumstick mass") }),
+              knuckleLength: authoredLimit("m", "Length of the bare knuckle"),
+              knuckleDiameter: {
+                ...authoredLimit("m", "The bare knuckle is thinner than the meat"),
+                maximum: "diameter",
+              },
               length: {
-                required: true,
-                minimum: FOOD_KNUCKLE.length,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured drumstick length beyond its bare knuckle",
+                ...authoredLimit(
+                  "m",
+                  "Measured drumstick length beyond its bare knuckle",
+                ),
+                minimum: "knuckleLength",
               },
-              diameter: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured drumstick meat diameter",
-              },
+              diameter: authoredLimit("m", "Measured drumstick meat diameter"),
             },
             ...(params.model !== undefined
               ? { choices: { model: { value: params.model, options: {} } } }
@@ -165,7 +162,12 @@ function drawFood(
   };
 }
 
-/** Two halves meeting at the middle: one held, the other drawn away along X. */
+/**
+ * Two halves meeting at the middle: one held, the other drawn away along X.
+ *
+ * @todo Waits for the engine to tear a body open by a pull. Then the loaf is one
+ *   part whose crumb gives way at the hands, in place of two halves and a slider.
+ */
 function declareBread(): Form {
   const from = {
     out: { x: 0, y: 1, z: 0 },
@@ -215,7 +217,7 @@ function declareBread(): Form {
         },
         grip: "power",
         aperture: height,
-        travel: FOOD_TEAR,
+        travel: { dimension: "tearTravel" },
         carries: ["torn"],
         rides: null,
       },
@@ -257,8 +259,9 @@ function declareDrumstick(): Form {
   const shoulder = {
     operator: "-",
     left: { operator: "*", left: 0.5, right: { dimension: "length" } },
-    right: FOOD_KNUCKLE.length,
+    right: { dimension: "knuckleLength" },
   } as const;
+  const bone = { dimension: "knuckleDiameter" } as const;
   const end = { part: "meat", align: { y: "max" } } as const;
   return {
     parts: [
@@ -279,9 +282,9 @@ function declareDrumstick(): Form {
         id: "knuckle",
         shape: {
           type: "strut",
-          radius: 0.5 * FOOD_KNUCKLE.diameter,
+          radius: { operator: "*", left: 0.5, right: bone },
           from: end,
-          to: { ...end, offset: { y: FOOD_KNUCKLE.length } },
+          to: { ...end, offset: { y: { dimension: "knuckleLength" } } },
         },
         color: "#ece3d0",
       },
@@ -297,8 +300,8 @@ function declareDrumstick(): Form {
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "power",
-        aperture: FOOD_KNUCKLE.diameter,
-        length: FOOD_KNUCKLE.length,
+        aperture: bone,
+        length: { dimension: "knuckleLength" },
       },
       declareBite("meat", { y: "min" }),
     ],
@@ -323,11 +326,16 @@ function declareApple(): Form {
         id: "stalk",
         shape: {
           type: "strut",
-          radius: FOOD_STALK.radius,
+          radius: {
+            operator: "*",
+            left: 0.5,
+            right: { dimension: "stalkDiameter" },
+          },
           from: top,
-          to: { ...top, offset: { y: FOOD_STALK.length } },
+          to: { ...top, offset: { y: { dimension: "stalkLength" } } },
         },
         color: "#5a3d22",
+        // Authored, against the other parts: a dry stalk beside the flesh.
         density: 0.5,
       },
     ],

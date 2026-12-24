@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieConstructionPortCurve,
-  IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -14,6 +12,12 @@ import type { ICurveConstructionPortCurveDirectionResult } from "./ICurveConstru
 import { chartConstructionPortCurve } from "./chartConstructionPortCurve";
 import { constantConstructionPortField } from "./constantConstructionPortField";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
+import type {
+  IAutoMovieConstructionPortCurve,
+} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
 
 export function curveConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,

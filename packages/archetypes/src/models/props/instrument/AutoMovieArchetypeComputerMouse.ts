@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { MOUSE_BUILD } from "../../../internal/computer-mouse/MOUSE_BUILD";
 import { MOUSE_UNITS } from "../../../internal/computer-mouse/MOUSE_UNITS";
 import { createMouseArchetype } from "../../../internal/computer-mouse/createMouseArchetype";
 
@@ -64,7 +65,94 @@ export namespace AutoMovieArchetypeComputerMouse {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** What the mouse or the pad is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a mouse is made, in shares of its length, width and height. */
+  export interface IBuild {
+    /** Cross sections of the shell behind its buttons, from the heel on. */
+    heel: readonly ISection[];
+
+    /** The two button plates. */
+    plates: IPlates;
+
+    /** The shell's last section, before the plates. */
+    nose: ISection;
+
+    /** The wheel between the plates. */
+    wheel: IWheel;
+
+    /** Radius of a pad's corners, of its depth. */
+    corner: number;
+
+    /** Colour of the pad, as `#rrggbb`. */
+    padColor: string;
+
+    /** Colour of the mouse's body, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of its buttons, as `#rrggbb`. */
+    buttonColor: string;
+
+    /** Colour of its wheel, as `#rrggbb`. */
+    wheelColor: string;
+  }
+
+  /** One cross section of the shell. */
+  export interface ISection {
+    /** Its place along the mouse from the middle, of the length. */
+    z: number;
+
+    /** Half its breadth, of the width. */
+    side: number;
+
+    /** Half the breadth of its flat top, of the width. */
+    top: number;
+
+    /** Its height, of the mouse's. */
+    height: number;
+  }
+
+  /** The button plates, which lie on the shell between two sections. */
+  export interface IPlates {
+    /** The shell under their rear end. */
+    back: ISection;
+
+    /** The shell under their front end. */
+    front: ISection;
+
+    /** Their thickness, of the height. */
+    thickness: number;
+
+    /** Half the breadth of their upper face, of the width. */
+    shoulder: number;
+
+    /** Where a finger presses, of the width and the length. */
+    finger: IFinger;
+  }
+
+  /** A finger's place on the left button; the right one mirrors it. */
+  export interface IFinger {
+    across: number;
+    along: number;
+  }
+
+  /** The scroll wheel. */
+  export interface IWheel {
+    /** Its axle's place, of the length. */
+    along: number;
+
+    /** How far it stands over the plates, of its radius. */
+    proud: number;
+
+    /** The space between the plates, of its width. */
+    slot: number;
+  }
+
+  /** The build of a mouse whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = MOUSE_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -76,9 +164,7 @@ export namespace AutoMovieArchetypeComputerMouse {
   > = { mouse: {}, mousepad: {} };
 
   /** One authored layout of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     mouse: {
       width: 0.064,
       length: 0.11,
@@ -94,5 +180,7 @@ export namespace AutoMovieArchetypeComputerMouse {
       padThickness: 0.004,
       mass: 0.12,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

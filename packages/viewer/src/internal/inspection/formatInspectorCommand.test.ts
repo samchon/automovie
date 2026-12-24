@@ -31,4 +31,11 @@ describe("formatInspectorCommand", (): void => {
       "pnpm run capture --at=1",
     );
   });
+
+  test("refuses a request a shell cannot pass", (): void => {
+    assert.throws(
+      (): unknown => formatInspectorCommand(readInspectorAddress(`subject=${encodeURIComponent("a\nb")}`), { shell: "cmd" }),
+      /line break/,
+    );
+  });
 });

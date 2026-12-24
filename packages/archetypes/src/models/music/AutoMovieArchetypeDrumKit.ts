@@ -6,13 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
+import { DRUM_KIT_BUILD } from "../../internal/drum-kit/DRUM_KIT_BUILD";
 import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** Declares the seated drum kit of a band. */
 export namespace AutoMovieArchetypeDrumKit {
   /**
    * Declare a kit standing on height zero for a right-handed drummer who faces
-   * `+Z`.
+   * `+Z`, the bass drum's batter head at `Z` zero.
    *
    * @param params Source location, optional scene ID and every dimension.
    * @param seed Compiler seed; no dimension is sampled.
@@ -29,8 +33,15 @@ export namespace AutoMovieArchetypeDrumKit {
    * - `seat`: the throne's top.
    * - `snare`, `tomHigh`, `tomFloor`: the drum heads a stick strikes.
    * - `bassDrum`: the batter head the beater strikes, facing `-Z`.
-   * - `hiHat`, `rideCymbal`, `crashCymbal`: the cymbals' tops.
+   * - `hiHat`, `rideCymbal`, `crashCymbal`: the bow of each cymbal on the
+   *   drummer's side, between its bell and its edge.
    * - `kickPedal`, `hiHatPedal`: hinges at the heels, pressing the toes down.
+   * - `kickBeater`: the beater's swing onto the batter head; follows
+   *   `kickPedal`.
+   * - `hiHatRod`: the upper hi-hat's way down onto the lower one; follows
+   *   `hiHatPedal`.
+   * - `rideTilt`, `crashTilt`: a hung cymbal tipped on its felt, the edge toward
+   *   the drummer down, or up in reverse.
    */
   export type Affordance =
     | "seat"
@@ -42,32 +53,195 @@ export namespace AutoMovieArchetypeDrumKit {
     | "rideCymbal"
     | "crashCymbal"
     | "kickPedal"
-    | "hiHatPedal";
+    | "hiHatPedal"
+    | "kickBeater"
+    | "hiHatRod"
+    | "rideTilt"
+    | "crashTilt";
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres, `pedalTravel` in degrees and the mass in kilograms.
+   * Heights are of the seat's top, the struck heads of the snare drum and
+   * the high tom, the upper hi-hat's lower face, both hung cymbals' lower faces and the middle of a
+   * level pedal. `hiHatGap` parts the open hi-hats. `standDiameter` is of every
+   * stand's column and `standSpread` how far a cymbal stand's feet reach.
+   *
+   * Each piece stands where its author puts its middle: `Side` to the drummer's
+   * side it belongs to, `Back` behind the batter head and `Front` before it. The
+   * snare, high tom, hi-hat and crash stand to the left, the floor tom and ride
+   * to the right. The kick pedal stands under its beater and the hi-hat's under
+   * its column. A kit whose pieces would meet is refused.
+   */
   export type Dimension =
     | "throneHeight"
     | "throneDiameter"
     | "bassDiameter"
     | "bassDepth"
     | "snareDiameter"
+    | "snareDepth"
     | "snareHeight"
     | "tomDiameter"
+    | "tomDepth"
+    | "tomHeight"
     | "floorTomDiameter"
+    | "floorTomDepth"
     | "hiHatDiameter"
     | "hiHatHeight"
+    | "hiHatGap"
     | "cymbalDiameter"
-    | "cymbalHeight"
+    | "rideHeight"
+    | "crashHeight"
     | "pedalLength"
     | "pedalHeight"
-    | "spacing"
+    | "pedalTravel"
+    | "standDiameter"
+    | "standSpread"
+    | "snareSide"
+    | "snareBack"
+    | "tomSide"
+    | "tomFront"
+    | "floorTomSide"
+    | "floorTomBack"
+    | "hiHatSide"
+    | "hiHatBack"
+    | "rideSide"
+    | "rideFront"
+    | "crashSide"
+    | "crashFront"
+    | "throneBack"
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** What the kit is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a kit is made. */
+  export interface IBuild {
+    /** The kick pedal's beater. */
+    beater: IBeater;
+
+    /** Every cymbal, in its diameters. */
+    cymbal: ICymbal;
+
+    /** Every drum. */
+    drum: IDrum;
+
+    /** Both pedals, in pedal lengths. */
+    pedal: IPedal;
+
+    /** How far the feet stand from a column, in seat or drum diameters. */
+    legs: ILegs;
+
+    /** The two spurs of the bass drum. */
+    spurs: ISpurs;
+  }
+
+  /** The beater and its axle. */
+  export interface IBeater {
+    /** Height of the axle, of the bass drum's diameter. */
+    axle: number;
+
+    /** Length of the rod, of the bass drum's diameter. */
+    rod: number;
+
+    /** Diameter of the head, of the pedal's length. */
+    head: number;
+
+    /** Degrees the beater swings for each degree of the pedal. */
+    gearing: number;
+  }
+
+  /** A cymbal, in its diameters. */
+  export interface ICymbal {
+    /** Thickness of the bow. */
+    bow: number;
+
+    /** Rows of the bell from the bow up. */
+    bell: readonly IBellRow[];
+
+    /** How far a hung cymbal tips either way, degrees. */
+    tilt: number;
+  }
+
+  /** One row of a bell. */
+  export interface IBellRow {
+    /** Its height over the bow. */
+    up: number;
+
+    /** Its diameter. */
+    wide: number;
+  }
+
+  /** A drum. */
+  export interface IDrum {
+    /** Thickness of the shell, of the diameter. */
+    shell: number;
+
+    /** Thickness of a skin, of the depth; an authored 0.03 when absent. */
+    skin?: number;
+
+    /** The hoops round both skins. */
+    hoop: IHoop;
+  }
+
+  /** A hoop. */
+  export interface IHoop {
+    /** Its diameter, of the drum's. */
+    wide: number;
+
+    /** Its height, of the drum's depth. */
+    height: number;
+
+    /** How far it stands over the skin, of the drum's depth. */
+    proud: number;
+  }
+
+  /** A pedal and its floor frame, in pedal lengths. */
+  export interface IPedal {
+    /** Width of the plate. */
+    plate: number;
+
+    /** Thickness of the plate. */
+    thickness: number;
+
+    /** Distance between the frame's two rails. */
+    frame: number;
+
+    /** Diameter of a rail. */
+    rail: number;
+
+    /** Length of the heel block. */
+    heel: number;
+  }
+
+  /** How far each piece's feet stand from its column. */
+  export interface ILegs {
+    /** Of the throne, in seat diameters. */
+    throne: number;
+
+    /** Of the snare drum's stand, in its diameters. */
+    snare: number;
+
+    /** Of the floor tom's legs, in its diameters. */
+    floorTom: number;
+  }
+
+  /** The bass drum's spurs. */
+  export interface ISpurs {
+    /** Their place behind the batter head, of the drum's depth. */
+    along: number;
+
+    /** How far each foot stands aside, of the drum's diameter. */
+    out: number;
+  }
+
+  /** The build of a kit whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = DRUM_KIT_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -78,23 +252,51 @@ export namespace AutoMovieArchetypeDrumKit {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored kit in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  /**
+   * One kit in metres, degrees and kilograms. The drums are Yamaha's shell pack
+   * SBP2F5 without its second tom: bass drum 22 x 17 in, floor tom 16 x 15 in,
+   * tom 12 x 8 in, snare drum 14 x 5.5 in. The cymbals, the throne, the pedals,
+   * every place and the mass are authored, not measured.
+   *
+   * @reference https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/drum_sets/stage_custom_birch/specs.html
+   */
+  export const REFERENCE = {
     throneHeight: 0.5,
     throneDiameter: 0.34,
-    bassDiameter: 0.56,
-    bassDepth: 0.45,
-    snareDiameter: 0.36,
+    bassDiameter: 22 * INCH,
+    bassDepth: 17 * INCH,
+    snareDiameter: 14 * INCH,
+    snareDepth: 5.5 * INCH,
     snareHeight: 0.65,
-    tomDiameter: 0.3,
-    floorTomDiameter: 0.41,
+    tomDiameter: 12 * INCH,
+    tomDepth: 8 * INCH,
+    tomHeight: 0.82,
+    floorTomDiameter: 16 * INCH,
+    floorTomDepth: 15 * INCH,
     hiHatDiameter: 0.36,
     hiHatHeight: 0.85,
+    hiHatGap: 0.05,
     cymbalDiameter: 0.5,
-    cymbalHeight: 1,
+    rideHeight: 1,
+    crashHeight: 1.15,
     pedalLength: 0.28,
     pedalHeight: 0.07,
-    spacing: 0.6,
+    pedalTravel: 12,
+    standDiameter: 0.024,
+    standSpread: 0.2,
+    snareSide: 0.27,
+    snareBack: 0.27,
+    tomSide: 0.19,
+    tomFront: 0.21,
+    floorTomSide: 0.45,
+    floorTomBack: 0.27,
+    hiHatSide: 0.6,
+    hiHatBack: 0.27,
+    rideSide: 0.6,
+    rideFront: 0.12,
+    crashSide: 0.48,
+    crashFront: 0.45,
+    throneBack: 0.6,
     mass: 30,
-  };
+  } as const satisfies Readonly<Record<Dimension, number>>;
 }

@@ -1,18 +1,17 @@
-import type {
-  IAutoMoviePlanSurfaceRigPatches,
-  IAutoMoviePlanSurfaceRigPatchesOutput,
-  IAutoMovieSurfaceCoordinate,
-  IAutoMovieSurfaceLayout,
-  IAutoMovieSurfaceNetwork,
-  IAutoMovieSurfaceRegistry,
-  IAutoMovieSurfaceSample,
-} from "@automovie/interface";
+import type { IAutoMovieSurfaceCoordinate, IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
 import { layoutSurfacePatches } from "./layoutSurfacePatches";
 import { layoutSurfaceTransition } from "./layoutSurfaceTransition";
 import { reachSurfaceCell } from "./reachSurfaceCell";
 import { rigSurfaceBridge } from "./rigSurfaceBridge";
 import { rigSurfaceCoons } from "./rigSurfaceCoons";
+import type {
+  IAutoMoviePlanSurfaceRigPatchesOutput,
+} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMoviePlanSurfaceRigPatches } from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatches";
+import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
+import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
 
 /** Lay out the sweep rig's sweep, transition, Coons and bridge blocks. */
 export function planSurfaceRigPatches(

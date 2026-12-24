@@ -4,23 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
-import { declareSwitch } from "./declareSwitch";
+import { declarePushButton } from "./declarePushButton";
+import { declareRockerSwitch } from "./declareRockerSwitch";
 
 type Dimension = AutoMovieArchetypeSwitch.Dimension;
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
 
 const BUTTON_MINIMUM: IAutoMovieModelLimit<Dimension> = {
   minimum: 0.019,
@@ -31,47 +23,83 @@ const BUTTON_MINIMUM: IAutoMovieModelLimit<Dimension> = {
     "2010 ADA Standards 407.2.1.2, call buttons at least 3/4 in (19 mm) across (https://www.access-board.gov/ada/chapter/ch04/)",
 };
 
+const BUILD = {
+  faceDepth: authoredLimit<Dimension>("m", "The face stands off its plate."),
+  plateDepth: authoredLimit<Dimension>("m", "The plate stands off the wall."),
+  margin: authoredLimit<Dimension>("m", "The plate frames the face."),
+  mass: authoredLimit<Dimension>("kg", "The control has a weight."),
+} as const;
+
 /** Declare a rocker light switch or a round call button. */
 export function createSwitchArchetype(
   params: AutoMovieArchetypeSwitch.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSwitch.Affordance, Dimension> {
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.height !== undefined) fixed.height = params.height;
-  if (params.size !== undefined) fixed.size = params.size;
-  if (params.width !== undefined) fixed.width = params.width;
-  if (params.travel !== undefined) fixed.travel = params.travel;
-  if (params.mass !== undefined) fixed.mass = params.mass;
-
-  return declareSwitch(params.kind, params.location, params.id, {
-    family: "switch",
-    units: SWITCH_UNITS,
-    seed,
-    fixed,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          rocker: {
-            bands: SWITCH_BANDS.rocker,
-            limits: {
-              size: positiveLimit("m", "Author-supplied rocker face height"),
-              width: positiveLimit("m", "Author-supplied rocker face width"),
-              travel: positiveLimit("m", "Author-supplied rocker press travel"),
-              mass: positiveLimit("kg", "Author-supplied rocker switch mass"),
-            },
+  const { kind, location, id, ...fixed } = params;
+  const choices = {
+    kind: {
+      value: kind,
+      options: {
+        rocker: {
+          bands: SWITCH_BANDS.rocker,
+          limits: {
+            ...BUILD,
+            size: authoredLimit<Dimension>("m", "The rocker's face has a height."),
+            width: authoredLimit<Dimension>("m", "The rocker's face has a width."),
+            tilt: authoredLimit<Dimension>("degrees", "The rocker tilts."),
           },
-          button: {
-            bands: SWITCH_BANDS.button,
-            limits: {
-              size: BUTTON_MINIMUM,
-              width: BUTTON_MINIMUM,
-              travel: positiveLimit("m", "Author-supplied call button travel"),
-              mass: positiveLimit("kg", "Author-supplied call button mass"),
-            },
+        },
+        button: {
+          bands: SWITCH_BANDS.button,
+          limits: {
+            ...BUILD,
+            size: BUTTON_MINIMUM,
+            width: BUTTON_MINIMUM,
+            travel: authoredLimit<Dimension>("m", "The button goes in."),
           },
         },
       },
     },
-  });
+  };
+  const draw = { family: "switch", units: SWITCH_UNITS, seed, fixed, choices };
+  return kind === "rocker"
+    ? declareRockerSwitch(location, id, {
+        ...draw,
+        laws: {
+          tiltLean: difference<Dimension>(90, quantity<Dimension>("tilt")),
+          tiltDip: {
+            type: "projection",
+            length: "size",
+            angle: "tiltLean",
+          },
+        },
+        constraints: [
+          {
+            terms: { plateDepth: 1, tiltDip: -0.5 },
+            minimum: 0,
+            reason: "A pressed end stays off the wall.",
+          },
+        ],
+      })
+    : declarePushButton(location, id, {
+        ...draw,
+        constraints: [
+          {
+            terms: { plateDepth: 1, travel: -1 },
+            minimum: 0,
+            reason: "A pressed button stays off the wall.",
+          },
+          {
+            terms: { faceDepth: 1, travel: -1 },
+            minimum: 0,
+            reason: "A pressed button stays proud of its plate.",
+          },
+          {
+            terms: { size: 1, width: -1 },
+            minimum: 0,
+            maximum: 0,
+            reason: "A round button is as wide as it is high.",
+          },
+        ],
+      });
 }

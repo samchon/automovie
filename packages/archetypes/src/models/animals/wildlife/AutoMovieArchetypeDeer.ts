@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { DEER_ANTLERS } from "../../../internal/quadruped-anatomy/DEER_ANTLERS";
+import { DEER_ANTLER_FORM } from "../../../internal/quadruped-anatomy/DEER_ANTLER_FORM";
 import { DEER_CONSTRUCTION } from "../../../internal/quadruped-anatomy/DEER_CONSTRUCTION";
 import type { DeerCohortsName } from "../../../internal/quadruped-anatomy/DeerCohortsName";
 import { createDeerArchetype } from "../../../internal/quadruped-anatomy/createDeerArchetype";
@@ -19,9 +20,9 @@ export namespace AutoMovieArchetypeDeer {
    * coarse beam-axis tip spacing; the finite tube ends do not reconstruct the
    * measured antler's outer tip surfaces.
    *
-   * @param params Optional fixed adult cohort, authored mass, antler presence
-   *   and lead.
-   * @param seed Resolves omitted choices and tempo.
+   * @param params Optional fixed adult cohort, authored mass, build, antler
+   *   presence and form, and lead.
+   * @param seed Chooses the cohort where none is named.
    * @returns The authored model and its measurement choices.
    */
   export function create(
@@ -51,10 +52,27 @@ export namespace AutoMovieArchetypeDeer {
     /** Optional complete kilograms; the bare cohort mean when absent. */
     mass?: number;
     /**
-     * Male antlers default on for males and off for females; true with an
-     * explicit female cohort is refused.
+     * Whether the deer bears antlers. Absent, it bears what its sex bears: a
+     * male has them and a female none. True with an explicit female cohort is
+     * refused.
      */
     antlers?: boolean;
+
+    /**
+     * The antlers' own form, each size the one of `ANTLER_FORM` where it is
+     * absent. It says nothing of whether the deer bears them, which `antlers`
+     * does.
+     */
+    antlerForm?: Readonly<Partial<IAntlerForm>>;
+  }
+
+  /** The stock antlers. Their stock sizes grow with the animal. */
+  export const ANTLER_FORM: Readonly<IAntlerForm> = DEER_ANTLER_FORM;
+
+  /** A pair of antlers: the beams, their tines and the colour of both. */
+  export interface IAntlerForm extends IAntlers, IConstruction {
+    /** The antlers' colour. */
+    color: string;
   }
 
   /**

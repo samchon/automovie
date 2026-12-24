@@ -24,6 +24,9 @@ import type { IAutoMovieEnvironmentOpeningFillModel } from "./IAutoMovieEnvironm
  * `stops/<stop>/landing`, `stops/<stop>/doors`, `stops/<stop>/doors/<joint>` and
  * `stops/<stop>/call`. The space of a stop is `stops/<stop>` and its doorway
  * `stops/<stop>/opening`.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
  */
 export interface IAutoMovieEnvironmentLift {
   /** Discriminator. */

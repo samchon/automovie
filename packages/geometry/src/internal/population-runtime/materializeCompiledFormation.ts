@@ -3,7 +3,7 @@ import { AutoMovieGeometryFormationChunkSize } from "../../populationRuntime/Aut
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRenderTarget } from "../../render/AutoMovieGeometryRenderTarget";
+import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
 import { AutoMovieGeometryTransform } from "../../math/algebra/AutoMovieGeometryTransform";
 import type {
   IAutoMovieCompiledFormation,
@@ -13,7 +13,6 @@ import type {
   IAutoMovieFormationDesign,
   IAutoMovieMaterializeCompiledFormation,
   IAutoMovieModel,
-  IAutoMovieModelLod,
   IAutoMoviePlacementSummary,
   IAutoMovieSummarizeCompiledSlotChunks,
 } from "@automovie/interface";
@@ -61,9 +60,7 @@ export function materializeCompiledFormation(
   const representation: IAutoMovieCompiledPopulationRepresentation.IResult =
     compiledPopulationRepresentation({
       model: formation.model,
-      tiers: (formation.lod ?? []).filter(
-        (item: IAutoMovieModelLod): boolean => item.tier !== "hero",
-      ),
+      tiers: formation.lod ?? [],
       models: props.models ?? new Map<string, IAutoMovieModel>(),
       projectionRadii: props.projectionRadii ?? new Map<string, number>(),
     });
@@ -127,7 +124,7 @@ export function materializeCompiledFormation(
   };
   return {
     ...core,
-    digest: AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+    digest: AutoMovieGeometryTextDigest.sha256(
       AutoMovieGeometryCanonicalJson.canonicalize(core),
     ),
   };

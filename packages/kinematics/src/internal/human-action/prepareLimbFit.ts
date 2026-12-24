@@ -1,20 +1,17 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryChainFitOperations as Fit,
-  AutoMovieGeometryChainPlant as Plant,
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryHumanoidRomOperations as Humanoid,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryRotationOperations as RotationOps,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone as Bone,
@@ -30,24 +27,29 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
-import { prepareNearestSwivel } from "../body-solve/prepareNearestSwivel";
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
-import { limbFindings } from "./limbFindings";
-import { prepareArmSwivel } from "./prepareArmSwivel";
+
+/** Degrees a composed rotation can leave on a locked elbow axis by rounding alone. */
+const ROUNDING = 1e-9;
+
+/** Degrees of swivel that clear a joint of the tolerance at the end of its arc. */
+const CLEARANCE = 1;
 
 interface IFit {
   readonly pose: IAutoMoviePose;
   readonly bones: Bones;
   readonly observation: Reader.ILimb;
+  /** The fit at the goal's bend as a key of `swivels`, or null where the chord vanishes. */
+  readonly key: Fit.IArmSwivelKey | null;
 }
 
 function decoder(item: IAutoMovieBone, human: boolean) {
   const { bone, rest } = item;
   const axes = item.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
-  const basis = Humanoid.HUMANOID_REST_FRAMES[bone];
-  const constraint = item.constraint ?? (human ? Humanoid.DEFAULT_HUMANOID_ROM[bone] : undefined) ?? null;
+  const basis = AutoMovieHumanoidRestFrame[bone];
+  const constraint = item.constraint ?? (human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined) ?? null;
   const angles = Joint.prepareDecomposeJointRotation(axes, basis, { bone, constraint });
   const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
   const undo = Q.inverse(rest.rotation);
@@ -58,7 +60,6 @@ function decoder(item: IAutoMovieBone, human: boolean) {
   }
   return {
     axes, constraint, undo, admit,
-    joint: { bone, axes, frame: basis, constraint, rest: rest.rotation },
     axis: V.scale(axes.flexion, basis?.flexion?.sign ?? 1),
     hinge: !!constraint?.flexion && !constraint.abduction,
     decode(parent: Rotation, world: Rotation, limits: Reader.ILimit[]): IAutoMovieJointPose {
@@ -68,14 +69,8 @@ function decoder(item: IAutoMovieBone, human: boolean) {
   };
 }
 
-/**
- * Fit the two links, convert to the rig's clinical convention and measure the displayed FK.
- *
- * A reference states where the goal itself puts the limb. An arm takes the bend
- * within its ranges that is nearest the authored one. Nothing outside a range is
- * refused, because the whole body answers for what the limb alone cannot do.
- */
-export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: boolean = false) {
+/** Fit the two links, convert to the rig's clinical convention and measure the displayed FK. */
+export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
   const resolve = rig.resolve;
   const side = limb === "rightArm" || limb === "rightLeg" ? "right" : "left";
   const arm = limb.endsWith("Arm");
@@ -102,31 +97,22 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
     c.axes.twistPlacement !== "distal" && c.axes.rotationOrder !== "flexion-abduction-twist" &&
     V.length(V.cross(tip.rest.translation, axis)) <= coaxial * V.length(tip.rest.translation) &&
     V.length(V.cross(wrist, axis)) <= coaxial;
-  const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, Humanoid.HUMANOID_REST_FRAMES[end]) : null;
+  const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, AutoMovieHumanoidRestFrame[end]) : null;
   const sense = V.dot(wrist, axis) < 0 ? -1 : 1;
-  const nearest = reference && arm && b.hinge ? prepareNearestSwivel({ carry: transfer ? sense : null,
-    upper: a.joint, lower: b.joint, hand: c.joint }) : null;
-  function prepareChain() {
-    const skeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((item) =>
-      item.bone === upper ? { ...item, constraint: a.constraint } :
-      item.bone === lower ? { ...item, constraint: b.constraint } :
-      item.bone === end ? { ...item, constraint: c.constraint } : item) };
-    const source = { skeleton, topology: K.indexSkeletonTopology(skeleton), chain: { upper, lower, effector: end },
-      jointAxes: AutoMovieGeometryHumanoidJointAxes, restFrames: Humanoid.HUMANOID_REST_FRAMES };
-    const constants = Plant.prepareChainConstants(source);
-    const anchor = constants?.parent;
-    const place = constants && anchor ? Plant.preparePlaceChainPlant(constants) : null;
-    return { source, anchor, place, search: prepareArmSwivel() };
-  }
-  let chainRig: ReturnType<typeof prepareChain> | undefined;
-  return function fit(
-    root: Frame, pose: IAutoMoviePose, bones: Bones,
+  const joint = (item: IAutoMovieBone, reader: ReturnType<typeof decoder>) => ({
+    bone: item.bone, axes: reader.axes, frame: AutoMovieHumanoidRestFrame[item.bone],
+    constraint: reader.constraint, rest: item.rest.rotation });
+  const chain = { upper: joint(first, a), lower: joint(second, b), hand: joint(tip, c) };
+  const plain = Fit.prepareArmSwivelArcs({ ...chain, carry: null });
+  const swivels = transfer ? Fit.prepareArmSwivelArcs({ ...chain, carry: sense }) : plain;
+  return Object.assign(function fit(
+    root: Frame, pose0: IAutoMoviePose, bones: Bones,
     goal: Pick<Goal, "point" | "bend" | "rotation" | "contact" | "limits" | "reach">,
     action: string,
     regular: boolean = false,
   ): IAutoMovieResult<IFit, IAutoMovieCompilerFinding, IFit | null> {
     const start = bones[Index[upper]], middle = bones[Index[lower]], finish = bones[Index[end]];
-    const parent = first.parent === null ? pose.root?.rotation ?? Q.identity() : bones[Index[first.parent]]?.worldRotation;
+    const parent = first.parent === null ? pose0.root?.rotation ?? Q.identity() : bones[Index[first.parent]]?.worldRotation;
     if (!start || !middle || !finish || !parent) return motionFailure("motion.fit", "reference", limb,
       "a complete posed chain", "The limb has an absent joint or parent.");
     const origin = start.worldPosition;
@@ -156,10 +142,11 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
           V.equals(V.normalize(firstLink), V.normalize(secondLink))));
     const errors: IAutoMovieCompilerFinding[] = [];
     let limits: Reader.ILimit[] = [];
-    let joints = new Map(pose.joints.map((joint) => [joint.bone, joint]));
-    let swivel: number = 0, branch: number = hinge?.branch ?? 0;
-    let updated = pose, posed = bones;
-    let admit: (() => void) | undefined;
+    const joints = new Map(pose0.joints.map((joint) => [joint.bone, joint]));
+    let swivel: number = 0;
+    let key: Fit.IArmSwivelKey | null = null;
+    const target = goal.rotation && Q.multiply(inverse, goal.rotation);
+    let updated = pose0, posed = bones;
     const distance: number = regular ? V.length(point) : 0;
     let limited: boolean = !solver.success || !(solver.minimum < distance && distance < solver.maximum);
     if (current && (!regular || limited)) {
@@ -168,105 +155,55 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
         decoder.admit({ bone, flexion: joint?.flexion ?? 0, abduction: joint?.abduction ?? 0,
           twist: joint?.twist ?? 0 }, limits);
       }
+      const chord = V.subtract(finish.worldPosition, origin);
+      if (V.length(chord) > 0) key = { parent, upper: start.worldRotation, lower: middle.worldRotation,
+        axis: V.normalize(chord), hand: target ?? null };
     } else {
       const pole = local(goal.bend);
       const solution = solver.success ? solver.solve({ point, pole,
         twistRadians: 0, weight: 1 }) : solver;
       if (!solution.success) return motionFailure("motion.fit", "parameter", solution.type,
         "a finite, nondegenerate limb and pole", "The goal has no resolved bend plane.", [limb, "bend"]);
-      let proximal = Q.multiply(solution.upper, start.worldRotation);
-      let distal = Q.multiply(Q.multiply(solution.upper, solution.lower), middle.worldRotation);
-      const target = goal.rotation && Q.multiply(inverse, goal.rotation);
-      if (nearest) {
-        const ray = V.normalize(solution.end);
-        swivel = nearest({ parent, upper: proximal, lower: distal, axis: ray, hand: target ?? null });
-        const turn = Q.prepareAxisAngle(ray)(swivel);
-        proximal = Q.multiply(turn, proximal);
-        distal = Q.multiply(turn, distal);
-      }
-      joints.set(upper, a.decode(parent, proximal, limits));
       const prior = joints.get(lower);
-      if (target && split && solution.hingeDegrees !== undefined && (prior?.abduction ?? 0) === 0) {
-        const hand = split(Q.multiply(c.undo, Q.multiply(Q.inverse(distal), target)));
-        // The elbow bend is already signed about its clinical axis. Preserve
-        // the two locked coordinates exactly, even at 90 degrees of flexion.
-        joints.set(lower, b.admit({ bone: lower,
-          flexion: MathOps.shortestDegrees((prior?.flexion ?? 0) + solution.hingeDegrees),
-          abduction: 0, twist: MathOps.shortestDegrees((prior?.twist ?? 0) + sense * hand.twist),
-        }, limits));
-        joints.set(end, c.admit({ bone: end, ...hand, twist: 0 }, limits));
-      } else {
-        joints.set(lower, b.decode(proximal, distal, limits));
-        if (target) joints.set(end, c.decode(distal, target, limits));
-      }
-      let accepted = false;
-      // An oblique hinge at extension can put the knee beside the ideal
-      // bend plane. Swivel about the achieved ray to keep the foot's lateral
-      // axis perpendicular to the shin's forward axis (zero ankle twist).
-      // IK-Geo a3a1675e1f01, matlab/+subproblem/sp_4.m and its setup test.
-      if (!arm && rig.human && hinge && target && c.constraint?.twist === null &&
-          limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
-        const ray = V.normalize(solution.end);
-        const lateral = Q.rotateVector(target, { x: 1, y: 0, z: 0 });
-        const forward = Q.rotateVector(Q.multiply(distal, tip.rest.rotation), { x: 0, y: 0, z: 1 });
-        const choices = RotationOps.solveCirclePlane(lateral, forward, ray, 0)
-          .sort((x, y) => Math.abs(x) - Math.abs(y));
-        for (const radians of choices) {
-          const turn = Q.prepareAxisAngle(ray)(radians * RotationOps.RAD2DEG);
-          const scan: Reader.ILimit[] = [];
-          const thigh = Q.multiply(turn, proximal), shin = Q.multiply(turn, distal);
-          const hip = a.decode(parent, thigh, scan);
-          const knee = b.decode(thigh, shin, scan);
-          const ankle = c.decode(shin, target, scan);
-          if (scan.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) continue;
-          joints.set(upper, hip).set(lower, knee).set(end, ankle);
-          limits = scan;
-          swivel = radians * RotationOps.RAD2DEG;
-          break;
+      // The elbow bend is already signed about its clinical axis. Preserve
+      // the two locked coordinates exactly, even at 90 degrees of flexion.
+      const flexion = solution.hingeDegrees !== undefined && Math.abs(prior?.abduction ?? 0) <= ROUNDING
+        ? MathOps.shortestDegrees((prior?.flexion ?? 0) + solution.hingeDegrees) : undefined;
+      function pose(proximal: Rotation, distal: Rotation): void {
+        limits = [];
+        joints.set(upper, a.decode(parent!, proximal, limits));
+        if (target && split && flexion !== undefined) {
+          const hand = split(Q.multiply(c.undo, Q.multiply(Q.inverse(distal), target)));
+          joints.set(lower, b.admit({ bone: lower, flexion, abduction: 0,
+            twist: MathOps.shortestDegrees((prior?.twist ?? 0) + sense * hand.twist) }, limits));
+          joints.set(end, c.admit({ bone: end, ...hand, twist: 0 }, limits));
+        } else {
+          joints.set(lower, b.decode(proximal, distal, limits));
+          if (target) joints.set(end, c.decode(distal, target, limits));
         }
       }
-      // The pole chooses one point on the hinge circle. If it violates ROM,
-      // use Geometry's hinged chain solver (Core 2765abcd37, prepareSolveChainFit)
-      // to intersect the proximal, hinge and distal ranges analytically. Keep
-      // the original refusal unless the displayed FK also achieves the frame.
-      if (!reference && hinge && target && solution.reachError <= 0.001 &&
-          limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
-        const { source, anchor, place, search } = chainRig ??= prepareChain();
-        const aim = V.add(origin, point);
-        const bend = V.add(origin, pole);
-        const candidate = search(pose, aim, bend, target, () => {
-          const workspace = Fit.prepareChainFitWorkspace({
-            ...source, pose, bend, effectorRotation: target,
-          }, () => bones, undefined, place && anchor ? () => place(bones[Index[anchor]]!) : undefined);
-          return Fit.prepareSolveChainFit(workspace)(aim);
-        });
-        const placed = resolve(candidate.pose);
-        const hand = placed[Index[end]]!;
-        if (V.distance(hand.worldPosition, aim) <= 0.001 &&
-            Q.angle(hand.worldRotation, target) <= Rom.ROM_TOLERANCE * Q.DEG2RAD) {
-          const scan: Reader.ILimit[] = [];
-          const angles = new Map(candidate.pose.joints.map((joint) => [joint.bone, joint]));
-          for (const [bone, reader] of [[upper, a], [lower, b], [end, c]] as const)
-            reader.admit(angles.get(bone) ?? { bone, flexion: 0, abduction: 0, twist: 0 }, scan);
-          if (!scan.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
-            admit = candidate.admit;
-            updated = candidate.pose;
-            accepted = true;
-            posed = placed;
-            joints = angles;
-            limits = scan;
-            swivel = candidate.seed?.swivel ?? 0;
-            branch = candidate.seed?.branch ?? 0;
-          }
+      const proximal = Q.multiply(solution.upper, start.worldRotation);
+      const distal = Q.multiply(Q.multiply(solution.upper, solution.lower), middle.worldRotation);
+      pose(proximal, distal);
+      // The pole chooses one point on the circle of the elbow or knee. Where a
+      // joint leaves its range there, take the nearest swivel that keeps every
+      // joint within its range. Where none does, the refusal measures the bend
+      // that the goal asked for.
+      const ray = V.normalize(solution.end);
+      key = { parent, upper: proximal, lower: distal, axis: ray, hand: target ?? null };
+      if (limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
+        const nearest = nearestSwivel((flexion === undefined ? plain : swivels)(key));
+        if (nearest !== 0) {
+          const turn = Q.prepareAxisAngle(ray)(nearest);
+          pose(Q.multiply(turn, proximal), Q.multiply(turn, distal));
+          swivel = nearest;
         }
       }
-      if (!accepted) {
-        updated = { ...pose, joints: [...joints.values()] };
-        posed = resolve(updated);
-      }
+      updated = { ...pose0, joints: [...joints.values()] };
+      posed = resolve(updated);
       limited ||= solution.limited || solution.reachError !== 0;
     }
-    if (!reference && regular && (limited || limits.length))
+    if (regular && (limited || limits.length))
       errors.push(...motionFailure("motion.fit", "reach", distance, "a regular interior limb solution",
         "The incoming release derivative requires a wrist clear of reach and joint limits.", [limb, "point"]).errors);
     const tipPose = posed[Index[end]]!;
@@ -298,21 +235,43 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
     for (const { point, bound } of points) contact(point, bound);
     const error = V.distance(actual.position, requested.position);
     const observation: Reader.ILimb = {
-      limb, action, reach: goal.reach ?? "toward", branch, swivel,
+      limb, action, reach: goal.reach ?? "toward", branch: hinge?.branch ?? 0, swivel,
       twist: goal.rotation ? joints.get(lower)?.twist ?? 0 : null, requested, actual, positionErrorMetres: error,
       orientationErrorDegrees: goal.rotation ? Q.angle(actual.rotation, goal.rotation) / Q.DEG2RAD : null,
       contacts, limits,
     };
-    const value = { pose: updated, bones: posed, observation };
-    if (reference) return { success: true, value };
-    errors.push(...limbFindings(observation));
+    const value: IFit = { pose: updated, bones: posed, observation, key };
+    if (goal.reach === "exact" && error > 0.001) errors.push(...motionFailure("motion.fit", "reach",
+      error * 1000, "at most one millimetre of endpoint error", "The fitted limb misses its target.", [limb, "point"]).errors);
+    for (const [i, point] of contacts.entries())
+      if (point.boundMetres !== null && point.errorMetres > point.boundMetres)
+        errors.push(...motionFailure("motion.fit", "reach", point.errorMetres,
+          "a point within its physical bound", "The fitted contact misses its target.", [limb, "contacts", i]).errors);
+    for (const limit of limits) if (limit.excessDegrees > Rom.ROM_TOLERANCE)
+      errors.push(...motionFailure("motion.fit", "range", limit.excessDegrees, "an admitted joint angle",
+        "The fitted joint exceeds its range.", [limb, limit.joint, limit.axis]).errors);
     if (errors.length) return { success: false, value, errors };
-    admit?.();
     return { success: true, value };
-  };
+  }, {
+    /** The swivels that keep every joint within its range, measured from the key's bend. */
+    swivels,
+  });
 }
 
 function sameTurn(a: Rotation, b: Rotation): boolean {
   return (a.w === b.w && V.equals(a, b)) ||
     (a.w === -b.w && a.x === -b.x && a.y === -b.y && a.z === -b.z);
+}
+
+/** The least swivel that keeps every joint in range, or none where no swivel does. */
+function nearestSwivel(arcs: Fit.ArmSwivelArcs): number {
+  const common = Fit.intersectArmSwivelArcs([arcs]);
+  if (common.type !== "feasible" && common.type !== "undecided") return 0;
+  // An end is where the excess equals its tolerance, so step inside it to where
+  // the joint is within its own range.
+  return common.arcs.map(({ from, to, middle, nearest }): number => {
+    const inside: number = Math.min(CLEARANCE, (to - from) / 2);
+    const low: number = MathOps.shortestDegrees(from + inside), high: number = MathOps.shortestDegrees(to - inside);
+    return nearest === 0 ? 0 : inside === (to - from) / 2 ? MathOps.shortestDegrees(middle) : Math.abs(low) <= Math.abs(high) ? low : high;
+  }).reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x);
 }

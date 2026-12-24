@@ -11,4 +11,5 @@ export const BALANCE_POLE_UNITS: Readonly<
   grip: "m",
   hand: "m",
   mass: "kg",
+  drop: "m",
 };

@@ -172,7 +172,7 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
       fresh.bodyMesh,
     )!;
     assert.ok(buffers.positions instanceof Float32Array);
-    const boxed: number[] = fresh.bodyMesh.positions;
+    const boxed: number[] | Float32Array = fresh.bodyMesh.positions;
     assert.equal(Array.isArray(boxed), true);
     assert.equal(buffers.positions, undefined);
     assert.equal(

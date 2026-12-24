@@ -7,7 +7,7 @@ import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMes
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 
 export function weldedDegenerateTriangles(mesh: IAutoMovieMesh): number[] {
-  const indices: number[] = triangleIndicesOf(mesh, "mesh topology");
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "mesh topology");
   const { vertices }: IAutoMovieWeldMeshVertices.IResult =
     weldMeshVertices(mesh.positions);
   const degenerate: number[] = [];

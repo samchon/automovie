@@ -1,0 +1,221 @@
+/**
+ * Hold a region's push back where it would turn a face over.
+ *
+ * Smith, Bijective Parameterization with Free Boundaries (2015), §3.4.
+ * Project each moving triangle onto its original posed plane. With edges
+ * u, v, edge displacements p, q and n = u × v, the signed area is
+ * proportional to n · ((u + t p) × (v + t q)) = c + b t + a t². Hold the
+ * triangle at 80% of the first singularity, the step of libigl v2.5.0
+ * flip_avoiding_line_search. Own: an area that would grow back, a > 0, does
+ * not count. The singularity would vanish at once where the area only just
+ * misses zero, and the hold with it.
+ *
+ * Own: one scale for a whole region would let a single face hold back every
+ * contact of that region, and all of them would jump as that face comes and
+ * goes. So two rules hold the push where it fails, in this order.
+ *
+ * Neighbours that are pushed apart by nearly the distance between them meet a
+ * partner that pushes them opposite ways. Both are scaled down, and the hold
+ * fades with the distance at rest, slowly enough that two neighbours' pushes
+ * differ by at most `FADE` of the distance between them.
+ *
+ * A thin face turns over although its corners move almost alike. What they
+ * share turns nothing, so only their difference is taken back.
+ *
+ * Holding one face can turn another, so both rules repeat. A face that still
+ * turns is scaled down with its surroundings like the neighbours above, and a
+ * common step ends the rare case that is left.
+ *
+ * @param rest Rest positions, whose distances a pose does not change.
+ * @param positions Posed positions before the push.
+ * @param triangles The region's triangles.
+ * @param offsets Where each vertex's displacement starts in `shifts`, zero for
+ * one that stays.
+ * @param shifts The displacements, changed in place. The first triple is zero.
+ */
+export function holdImplicitOrientation(
+  rest: ArrayLike<number>,
+  positions: ArrayLike<number>,
+  triangles: Int32Array,
+  offsets: Int32Array,
+  shifts: number[],
+): void {
+  let longest: number = 0;
+  for (let o: number = 3; o < shifts.length; o += 3)
+    longest = Math.max(longest, Math.sqrt(squareAt(o)));
+  /** Five numbers per hold: its scale, its middle and its reach. */
+  const holds: number[] = [];
+
+  for (let round: number = 0; round < STRAIN_ROUNDS; ++round) {
+    holdNeighbours(round === 0 ? 1 : SLACK);
+    if (holds.length === 0) break;
+    fade();
+  }
+  for (let round: number = 0; round < FACE_ROUNDS; ++round)
+    if (!straighten(round === 0 ? FIRST : LATER)) return;
+  for (let round: number = 0; round < LAST_ROUNDS; ++round) {
+    const step: number = holdFaces();
+    if (holds.length === 0) return;
+    if (round < LAST_ROUNDS - 1) fade();
+    else for (let o: number = 3; o < shifts.length; ++o) shifts[o] = step * shifts[o]!;
+  }
+
+  /** Collect the neighbours that are pushed apart by too much of their distance. */
+  function holdNeighbours(slack: number): void {
+    holds.length = 0;
+    for (let t: number = 0; t < triangles.length; t += 3)
+      for (let e: number = 0; e < 3; ++e) {
+        const i: number = triangles[t + e]!;
+        const j: number = triangles[t + ((e + 1) % 3)]!;
+        const r: number = offsets[i]!;
+        const s: number = offsets[j]!;
+        if ((r | s) === 0) continue;
+        const x: number = (rest[3 * i]! + rest[3 * j]!) / 2;
+        const y: number = (rest[3 * i + 1]! + rest[3 * j + 1]!) / 2;
+        const z: number = (rest[3 * i + 2]! + rest[3 * j + 2]!) / 2;
+        const reach: number = away(i, x, y, z);
+        const most: number = 2 * slack * STRAIN * reach;
+        const apart: number = Math.hypot(
+          shifts[r]! - shifts[s]!,
+          shifts[r + 1]! - shifts[s + 1]!,
+          shifts[r + 2]! - shifts[s + 2]!,
+        );
+        if (apart > most && most > 0) holds.push(most / apart, x, y, z, reach);
+      }
+  }
+
+  /**
+   * Take back what the corners of each turning face move apart, and tell
+   * whether there was one. They close on a mean that leans to the least pushed
+   * corner, up to one that stays, so that no corner takes the lead at once.
+   */
+  function straighten(margin: number): boolean {
+    let turned: boolean = false;
+    for (let t: number = 0; t < triangles.length; t += 3) {
+      const held: number = margin * turnOf(t);
+      if (held >= 1) continue;
+      turned = true;
+      const r: number = offsets[triangles[t]!]!;
+      const s: number = offsets[triangles[t + 1]!]!;
+      const w: number = offsets[triangles[t + 2]!]!;
+      const a: number = squareAt(r);
+      const b: number = squareAt(s);
+      const c: number = squareAt(w);
+      const least: number = Math.min(a, b, c);
+      const wa: number = a === least ? 1 : least / a;
+      const wb: number = b === least ? 1 : least / b;
+      const wc: number = c === least ? 1 : least / c;
+      for (let k: number = 0; k < 3; ++k) {
+        const mean: number =
+          (wa * shifts[r + k]! + wb * shifts[s + k]! + wc * shifts[w + k]!) / (wa + wb + wc);
+        if (r !== 0) shifts[r + k] = mean + held * (shifts[r + k]! - mean);
+        if (s !== 0) shifts[s + k] = mean + held * (shifts[s + k]! - mean);
+        if (w !== 0) shifts[w + k] = mean + held * (shifts[w + k]! - mean);
+      }
+    }
+    return turned;
+  }
+
+  /** Collect the faces that still turn over, and return the smallest scale. */
+  function holdFaces(): number {
+    let step: number = 1;
+    holds.length = 0;
+    for (let t: number = 0; t < triangles.length; t += 3) {
+      const held: number = LATER * turnOf(t);
+      if (held >= 1) continue;
+      step = Math.min(step, held);
+      const i: number = triangles[t]!;
+      const j: number = triangles[t + 1]!;
+      const k: number = triangles[t + 2]!;
+      const x: number = (rest[3 * i]! + rest[3 * j]! + rest[3 * k]!) / 3;
+      const y: number = (rest[3 * i + 1]! + rest[3 * j + 1]! + rest[3 * k + 1]!) / 3;
+      const z: number = (rest[3 * i + 2]! + rest[3 * j + 2]! + rest[3 * k + 2]!) / 3;
+      holds.push(held, x, y, z, Math.max(away(i, x, y, z), away(j, x, y, z), away(k, x, y, z)));
+    }
+    return step;
+  }
+
+  /** The share of its displacement at which the face loses its area, if it does. */
+  function turnOf(t: number): number {
+    const i: number = triangles[t]!;
+    const j: number = triangles[t + 1]!;
+    const k: number = triangles[t + 2]!;
+    const r: number = offsets[i]!;
+    const s: number = offsets[j]!;
+    const w: number = offsets[k]!;
+    if ((r | s | w) === 0) return Infinity;
+    const ux: number = positions[3 * j]! - positions[3 * i]!;
+    const uy: number = positions[3 * j + 1]! - positions[3 * i + 1]!;
+    const uz: number = positions[3 * j + 2]! - positions[3 * i + 2]!;
+    const vx: number = positions[3 * k]! - positions[3 * i]!;
+    const vy: number = positions[3 * k + 1]! - positions[3 * i + 1]!;
+    const vz: number = positions[3 * k + 2]! - positions[3 * i + 2]!;
+    const nx: number = uy * vz - uz * vy;
+    const ny: number = uz * vx - ux * vz;
+    const nz: number = ux * vy - uy * vx;
+    const c: number = nx * nx + ny * ny + nz * nz;
+    if (c === 0) return Infinity; // No initial orientation to preserve.
+    const px: number = shifts[s]! - shifts[r]!;
+    const py: number = shifts[s + 1]! - shifts[r + 1]!;
+    const pz: number = shifts[s + 2]! - shifts[r + 2]!;
+    const qx: number = shifts[w]! - shifts[r]!;
+    const qy: number = shifts[w + 1]! - shifts[r + 1]!;
+    const qz: number = shifts[w + 2]! - shifts[r + 2]!;
+    const b: number =
+      nx * (py * vz - pz * vy + uy * qz - uz * qy) +
+      ny * (pz * vx - px * vz + uz * qx - ux * qz) +
+      nz * (px * vy - py * vx + ux * qy - uy * qx);
+    const a: number = Math.min(
+      0,
+      nx * (py * qz - pz * qy) +
+        ny * (pz * qx - px * qz) +
+        nz * (px * qy - py * qx),
+    );
+    if (b >= 0 && a === 0) return Infinity;
+    // c > 0 and a <= 0 leave one positive root. Rationalize for b < 0 to avoid
+    // cancellation and include linear area loss.
+    const root: number = Math.sqrt(b * b - 4 * a * c);
+    return b < 0 ? (2 * c) / (root - b) : -(b + root) / (2 * a);
+  }
+
+  /** Scale every push by the holds about it. */
+  function fade(): void {
+    for (let v: number = 0; v < offsets.length; ++v) {
+      const o: number = offsets[v]!;
+      if (o === 0) continue;
+      let scale: number = 1;
+      for (let h: number = 0; h < holds.length; h += 5) {
+        const held: number = holds[h]!;
+        if (held >= scale) continue;
+        const distance: number = away(v, holds[h + 1]!, holds[h + 2]!, holds[h + 3]!) - holds[h + 4]!;
+        scale = Math.min(scale, distance > 0 ? held + (FADE / longest) * distance : held);
+      }
+      for (let k: number = 0; k < 3; ++k) shifts[o + k] = scale * shifts[o + k]!;
+    }
+  }
+
+  function away(v: number, x: number, y: number, z: number): number {
+    return Math.hypot(rest[3 * v]! - x, rest[3 * v + 1]! - y, rest[3 * v + 2]! - z);
+  }
+
+  function squareAt(o: number): number {
+    return shifts[o]! ** 2 + shifts[o + 1]! ** 2 + shifts[o + 2]! ** 2;
+  }
+}
+
+/** Share of the way to the first singularity that a face may go. */
+const FIRST: number = 0.8;
+/** The same share for the faces that another hold disturbs. */
+const LATER: number = 1 / 1.1;
+/**
+ * Own: share of their distance by which neighbours may be pushed apart. At 1
+ * they could pass each other. On one person any share from 0.8 to 1.2 moves the
+ * skin about as evenly, and at 0.7 ordinary contacts are held as well.
+ */
+const STRAIN: number = 0.9;
+/** What later rounds grant beyond it, since a fading hold falls just short. */
+const SLACK: number = 1.05;
+const FADE: number = 0.5;
+const STRAIN_ROUNDS: number = 4;
+const FACE_ROUNDS: number = 12;
+const LAST_ROUNDS: number = 8;

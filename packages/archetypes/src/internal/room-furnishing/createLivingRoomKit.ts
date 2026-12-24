@@ -1,87 +1,83 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentFurnishing,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentPiece,
-  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
 import { declareFurnishing } from "./declareFurnishing";
 
 /**
- * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
- * it, two armchairs facing the sofa across the table and a bookcase centred on
- * the `-x` wall.
+ * A sofa centred on the `-z` wall, a coffee table facing it, two armchairs
+ * facing the sofa across the table and a bookcase centred on the `-x` wall.
  *
- * The roles are `sofa`, `coffee`, `armchair-left` (on the sofa's local -X side),
- * `armchair-right` and `bookcase`. The coffee table stands `tableGap` metres of
- * clear floor out from the sofa's front face, centred on it. Each armchair faces
- * the sofa with its front face `tableGap` beyond the table's far face, and the two
- * stand `tableGap` apart, centred on the sofa. They keep to the sofa also when an
- * override moves the table. No clearance is cited: no published standard read for
- * this kit gives a distance between a sofa and a coffee table.
- *
- * @param params The room layout and the sofa-to-table gap.
- * @param seed Seeds the models.
- * @returns What stands in the room.
+ * The armchairs keep to the sofa also when an override moves the table.
  */
 export function createLivingRoomKit(
   location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const gap: number = params.tableGap ?? LIVING_ROOM_TABLE_GAP;
-  const sofa: IAutoMovieModelDeclaration = createSeat({ location, kind: "sofa", ...params.sofa }, seed);
-  const coffee: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "coffee", height: params.coffeeHeight, mass: params.coffeeMass }, seed);
-  const armchair: IAutoMovieModelDeclaration = createSeat({ location, kind: "armchair", ...params.armchair }, seed);
-  const bookcase: IAutoMovieModelDeclaration = createBookcaseArchetype({ location, mass: params.bookcaseMass }, seed);
-  /**
-   * An armchair past the coffee table from the sofa, `gap` apart from the other
-   * about the sofa's middle.
-   */
+  const { sofa, coffee, armchair, bookcase, tableGap: gap } = params;
+  const couch: IAutoMovieEnvironmentModelSource =
+    sofa.source === undefined
+      ? createSeat({ ...sofa, location, kind: "sofa" }, seed)
+      : sofa.source;
+  const low: IAutoMovieEnvironmentModelSource =
+    coffee.source === undefined
+      ? createTableArchetype({ ...coffee, location, kind: "coffee" }, seed)
+      : coffee.source;
+  const single: IAutoMovieEnvironmentModelSource =
+    armchair.source === undefined
+      ? createSeat({ ...armchair, location, kind: "armchair" }, seed)
+      : armchair.source;
+  const shelves: IAutoMovieEnvironmentModelSource =
+    bookcase.source === undefined
+      ? createBookcaseArchetype({ ...bookcase, location }, seed)
+      : bookcase.source;
+  /** An armchair past the coffee table from the sofa, on its side of the middle. */
   const seat = (id: string, own: "start" | "end"): IAutoMovieEnvironmentPiece => ({
     id,
-    model: armchair,
+    model: single,
     relation: {
       type: "beside",
       piece: "sofa",
       side: "front",
       gap,
       across: "coffee",
-      along: { align: "center", own, apart: gap },
+      along: { align: "center", own, apart: params.armchairGap ?? gap },
       faces: "toward",
     },
   });
-  return declareFurnishing(params,
-    [
-      {
-        id: "sofa",
-        model: sofa,
-        relation: { type: "wall", wall: "-z" },
+  return declareFurnishing(params, [
+    {
+      id: "sofa",
+      model: couch,
+      relation: { type: "wall", wall: "-z", along: { align: "center" }, gap: 0 },
+    },
+    {
+      id: "coffee",
+      model: low,
+      relation: {
+        type: "beside",
+        piece: "sofa",
+        side: "front",
+        gap,
+        minimumGap: 0,
+        along: { align: "center" },
+        faces: "toward",
       },
-      {
-        id: "coffee",
-        model: coffee,
-        relation: {
-          type: "beside",
-          piece: "sofa",
-          side: "front",
-          gap,
-          minimumGap: 0,
-          faces: "toward",
-        },
-      },
-      seat("armchair-left", "end"),
-      seat("armchair-right", "start"),
-      {
-        id: "bookcase",
-        model: bookcase,
-        relation: { type: "wall", wall: "-x" },
-      },
-    ],
-  );
+    },
+    seat("armchair-left", "end"),
+    seat("armchair-right", "start"),
+    {
+      id: "bookcase",
+      model: shelves,
+      relation: { type: "wall", wall: "-x", along: { align: "center" }, gap: 0 },
+    },
+  ]);
 }

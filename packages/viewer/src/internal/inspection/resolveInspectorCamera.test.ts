@@ -5,8 +5,8 @@ import type {
   IAutoMovieInspectionView,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspectionRequest,
-  type AutoMovieRenderInspectionCamera,
   type IAutoMovieRenderDrawView,
   type IAutoMovieRenderViewerSubjectBounds,
 } from "@automovie/render";
@@ -25,24 +25,30 @@ describe("resolveInspectorCamera", (): void => {
     camera: THREE.Camera;
     resolved: THREE.PerspectiveCamera;
     asked: AutoMovieRenderInspectionCamera.IResolveViewProps[];
+    /** The camera that stood in for the delivery camera. */
+    copy: THREE.Camera;
     focuses: (IAutoMovieInspectionFocus | null | undefined)[];
     delivery: THREE.PerspectiveCamera;
   }
 
   /**
    * Resolve `text` for a 640 by 320 subject whose delivery camera has aspect
-   * `aspect`, with the subject's own `views` when given.
+   * `aspect`, with the subject's own `views` when given, to a camera of this
+   * scale.
    */
   function resolve(
     text: string,
     aspect: number,
     views?: Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>,
+    scale: number = 1,
   ): IResolved {
     const delivery: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, aspect);
     const resolved: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    resolved.scale.setScalar(scale);
+    resolved.updateMatrixWorld();
     const asked: AutoMovieRenderInspectionCamera.IResolveViewProps[] = [];
     const focuses: (IAutoMovieInspectionFocus | null | undefined)[] = [];
-    const camera: THREE.Camera = resolveInspectorCamera({
+    const { camera }: { camera: THREE.Camera } = resolveInspectorCamera({
       resolveView: (
         props: AutoMovieRenderInspectionCamera.IResolveViewProps,
       ): AutoMovieRenderInspectionCamera.IResolveViewResult => {
@@ -62,6 +68,7 @@ describe("resolveInspectorCamera", (): void => {
           },
         };
       },
+      copyCamera: AutoMovieRenderInspectionCamera.createCopy(),
       instance: {
         camera: delivery,
         width: 640,
@@ -79,20 +86,29 @@ describe("resolveInspectorCamera", (): void => {
       },
       seconds: 1.5,
     });
-    return { camera, resolved, asked, focuses, delivery };
+    return { camera, resolved, asked, copy: asked[0]!.camera, focuses, delivery };
   }
 
-  test("gives the delivery camera the raster's aspect and its projection", (): void => {
+  test("gives a stand-in of the delivery camera the raster's aspect, and the delivery camera nothing", (): void => {
     // The 640 by 320 raster has aspect 2.
     const expected: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 2);
     for (const aspect of [1, 2]) {
-      const { delivery } = resolve("front", aspect);
-      assert.equal(delivery.aspect, 2);
+      const { copy, delivery } = resolve("front", aspect);
+      assert.notEqual(copy, delivery);
       assert.deepEqual(
-        delivery.projectionMatrix.elements,
+        copy.projectionMatrix.elements,
         expected.projectionMatrix.elements,
       );
+      assert.equal(delivery.aspect, aspect);
+      assert.deepEqual(
+        delivery.projectionMatrix.elements,
+        new THREE.PerspectiveCamera(50, aspect).projectionMatrix.elements,
+      );
     }
+  });
+
+  test("refuses a view whose camera can draw nothing", (): void => {
+    assert.throws((): unknown => resolve("front", 2, undefined, 0), /cannot draw/u);
   });
 
   test("frames a named view on the inspection's bounds of its focus", (): void => {
@@ -107,7 +123,7 @@ describe("resolveInspectorCamera", (): void => {
         view,
         text: "front",
         bounds: BOUNDS,
-        camera: named.delivery,
+        camera: named.copy,
         seconds: 1.5,
         width: 640,
         height: 320,

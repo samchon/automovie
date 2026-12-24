@@ -8,12 +8,14 @@ import type {
 import { BARREL_BANDS } from "../../internal/furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../../internal/furniture-geometry/BARREL_UNITS";
+import { BARREL_WALLS } from "../../internal/furniture-geometry/BARREL_WALLS";
 import { createBarrelArchetype } from "../../internal/furniture-geometry/createBarrelArchetype";
 
-/** Constructs an upright empty steel drum or beer keg with two rim grips. */
+/** Constructs an upright steel drum or beer keg, empty or filled, with two rim grips. */
 export namespace AutoMovieArchetypeBarrel {
   /**
-   * Build an upright empty barrel with its axis along model `+Y`.
+   * Build an upright closed barrel with its axis along model `+Y`, a thin wall
+   * under two heads.
    *
    * The steel drum is 22.5 inches across and its chosen drawing supplies height
    * and mass together. The keg uses measured tare and drawing tolerances.
@@ -50,10 +52,13 @@ export namespace AutoMovieArchetypeBarrel {
    */
   export type Affordance = "left" | "right" | "top";
 
-  /** Outside diameter and height in metres, and empty mass in kilograms. */
-  export type Dimension = "diameter" | "height" | "mass";
+  /**
+   * Outside diameter and height in metres, the empty `mass` and the contents'
+   * `load` in kilograms.
+   */
+  export type Dimension = "diameter" | "height" | "mass" | "load";
 
-  /** Metres for diameter and height, kilograms for empty mass. */
+  /** Metres for diameter and height, kilograms for both masses. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BARREL_UNITS;
 
@@ -81,10 +86,34 @@ export namespace AutoMovieArchetypeBarrel {
     id?: string;
     diameter?: number;
     height?: number;
+
+    /**
+     * `published`, the read drawings, when absent; a `specimen` is a barrel whose
+     * `diameter`, `height` and empty `mass` the author states.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Thickness of the wall and heads, metres; that of `WALLS` when absent. */
+    wall?: number;
+
+    /** What the barrel holds; empty when absent. */
+    contents?: IContents;
   } & (
     | { kind: "steelDrum"; model?: Drum; mass?: number }
     | { kind: "keg"; model?: never; mass: number }
   );
+
+  /** What stands in a barrel. */
+  export interface IContents {
+    /** Its mass, kilograms. */
+    mass: number;
+
+    /** How high it stands over the lower head, metres; the whole inside when absent. */
+    depth?: number;
+  }
+
+  /** Wall thickness by kind where the author states none, metres. */
+  export const WALLS: Readonly<Record<Kind, number>> = BARREL_WALLS;
 
   /**
    * The steel drum's fixed diameter and the keg's diameter and height

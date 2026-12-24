@@ -8,6 +8,9 @@ import type { AutoMovieHumanoidSocket } from "../skeleton/AutoMovieHumanoidSocke
  * placed by AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces. Frames are mutable records;
  * callers preserve unit directions and matching bone identity when reusing
  * them.
+ *
+ * @todo Waits for the engine to read named frames that a rig declares. Then
+ *   those frames replace the fixed places of a body here.
  */
 export namespace IAutoMovieHumanoidSurfaces {
   /** A bone-local surface frame. */

@@ -34,6 +34,16 @@ describe("createMeshWindingQuery", () => {
     assert.deepEqual([result.surface, result.inside], [true, false]);
   });
 
+  test("tells a face from the space beside it at any size", () => {
+    for (const size of [1e-6, 1, 1e6]) {
+      const query = createMeshWindingQuery(mesh(CUBE.map((value) => value * size), CUBE_INDICES));
+      const at = (z: number) => query([0.3 * size, 0.2 * size, z * size]);
+      assert.deepEqual([at(0).surface, at(0).inside], [true, false], `${size}`);
+      assert.deepEqual([at(1e-12).surface, at(1e-12).inside], [false, true], `${size} within`);
+      assert.deepEqual([at(-1e-12).surface, at(-1e-12).inside], [false, false], `${size} without`);
+    }
+  });
+
   test("drops zero-area triangles without changing the winding", () => {
     const query = createMeshWindingQuery(mesh(CUBE, [...CUBE_INDICES, 0, 1, 1]));
     near(query([0.5, 0.5, 0.5]).winding, 1);

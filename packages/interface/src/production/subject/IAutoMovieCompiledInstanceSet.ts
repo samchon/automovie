@@ -60,9 +60,8 @@ export interface IAutoMovieCompiledInstanceSet {
   centroid: IAutoMovieVector3;
 
   /**
-   * Maximum compiled prototype radius estimate in metres for viewer culling;
-   * each prototype follows tier/base/0.5m fallback and 0.01m floor policy, with
-   * producer-owned root-centering and geometry-coverage premises.
+   * Largest compiled prototype radius in metres for viewer culling, each stated
+   * by the caller or measured on its model's rest pose.
    */
   projectionRadius: number;
 

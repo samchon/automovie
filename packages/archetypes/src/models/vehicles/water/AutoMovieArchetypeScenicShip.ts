@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeScenicShip {
 
   /**
    * Hull length, maximum beam, draft below still water and deck freeboard in
-   * metres, and provisional total mass in kilograms.
+   * metres, and total mass in kilograms.
    */
   export type Dimension = "length" | "beam" | "draft" | "freeboard" | "mass";
 

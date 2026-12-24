@@ -13,5 +13,6 @@ export function createTennisNetArchetype(
   AutoMovieArchetypeTennisNet.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  return declareTennisNet(drawGoal("tennisNet", params, seed), params);
+  const { sizes, build: _build, netDensity: _density, ...fixed } = params;
+  return declareTennisNet(drawGoal("tennisNet", fixed, seed, sizes), params);
 }

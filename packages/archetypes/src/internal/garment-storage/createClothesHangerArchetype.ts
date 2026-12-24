@@ -18,16 +18,17 @@ type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;
 
 /**
  * Sections of a shaped arm from the joint to its tip: the share of the half
- * width, the share of the fall and the arm's height over the stock. Authored.
+ * width, the share of the fall and the arm's height as shares of its height at
+ * the joint and of the stock at its tip. The curve of a shoulder, authored.
  */
 const ARM = [
-  { out: 0, fall: 0, tall: 1.7 },
-  { out: 0.2, fall: 0.08, tall: 1.6 },
-  { out: 0.4, fall: 0.24, tall: 1.5 },
-  { out: 0.6, fall: 0.46, tall: 1.35 },
-  { out: 0.8, fall: 0.72, tall: 1.2 },
-  { out: 0.95, fall: 0.94, tall: 1 },
-  { out: 1, fall: 1, tall: 0.6 },
+  { out: 0, fall: 0, joint: 1, tip: 0 },
+  { out: 0.2, fall: 0.08, joint: 0.86, tip: 0.14 },
+  { out: 0.4, fall: 0.24, joint: 0.71, tip: 0.29 },
+  { out: 0.6, fall: 0.46, joint: 0.5, tip: 0.5 },
+  { out: 0.8, fall: 0.72, joint: 0.29, tip: 0.71 },
+  { out: 0.95, fall: 0.94, joint: 0, tip: 1 },
+  { out: 1, fall: 1, joint: 0, tip: 0.6 },
 ] as const;
 
 /** Corners of an arm's rounded section, as shares of its half sizes. */
@@ -72,12 +73,15 @@ export function createClothesHangerArchetype(
     id,
     shape: {
       type: "loft",
-      outer: ARM.map(({ out, fall, tall }): readonly Point[] =>
+      outer: ARM.map(({ out, fall, joint, tip }): readonly Point[] =>
         ROUND.map(({ y, z }) => ({
           x: mul(side * out, halfWidth),
           y: add(
             sub(jointY, mul(fall, sub(jointY, barY))),
-            mul(0.5 * tall * y, stock),
+            mul(
+              0.5 * y,
+              add(mul(joint, { dimension: "shoulderStock" }), mul(tip, stock)),
+            ),
           ),
           z: mul(0.5 * z, thickness),
         })),

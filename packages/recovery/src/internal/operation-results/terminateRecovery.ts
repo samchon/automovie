@@ -1,5 +1,4 @@
 import type {
-  AutoMovieRecoveryOperator,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
@@ -8,7 +7,7 @@ import { recoveryFinding } from "./recoveryFinding";
 
 /** Report why recovery stopped before producing usable output. */
 export function terminateRecovery(
-  operator: AutoMovieRecoveryOperator,
+  operator: string,
   type: Exclude<IAutoMovieRecoveryResult.Termination, "undecided">,
   diagnostics: readonly string[],
 ): IAutoMovieRecoveryResult<never> {

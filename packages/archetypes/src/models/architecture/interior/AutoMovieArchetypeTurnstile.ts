@@ -51,8 +51,8 @@ export namespace AutoMovieArchetypeTurnstile {
    *   cabinets of a tripod, between the posts of an open flap gate.
    * - `barrierArm`: the tripod hub's hinge, `+Y` out and down along the hub;
    *   turns the arms one way, up to 360 degrees, one passage each 120.
-   * - `armBar`: the free run of the arm that lies level at rest, `+X` toward its
-   *   end, `+Y` up.
+   * - `armBar`: the arm that lies level at rest, from the hub's round head to its
+   *   end, `+X` toward the end, `+Y` up.
    * - `leftPaddleLeaf`, `rightPaddleLeaf`: the flap gate's leaf hinges, 90
    *   degrees forward.
    */
@@ -64,12 +64,23 @@ export namespace AutoMovieArchetypeTurnstile {
     | "leftPaddleLeaf"
     | "rightPaddleLeaf";
 
-  /** Dimensions both kinds share, metres but for `mass` in kilograms. */
+  /**
+   * Dimensions both kinds share, metres but for `mass` in kilograms.
+   * `cabinetHeight` runs from the floor over plinth, body and lid,
+   * `cabinetRecess` is how far plinth and lid stand back from the body's faces,
+   * `endRadius` rounds the body's upper ends and `readerInset` is the reader's
+   * place in from the lid's entrance end.
+   */
   export type Shared =
     | "passageWidth"
     | "cabinetWidth"
     | "cabinetHeight"
     | "cabinetLength"
+    | "plinthHeight"
+    | "lidThickness"
+    | "cabinetRecess"
+    | "endRadius"
+    | "readerInset"
     | "readerWidth"
     | "readerLength"
     | "readerHeight"
@@ -89,15 +100,16 @@ export namespace AutoMovieArchetypeTurnstile {
 
   /**
    * The flap gate's: `leafHeight`, `leafThickness`, `leafClearance` off the
-   * floor, `leafGap` between the closed leaves and `postDiameter` of the post
-   * each leaf turns on.
+   * floor, `leafGap` between the closed leaves, `postDiameter` of the post each
+   * leaf turns on and `bearingHeight` of the bearing at either end of a post.
    */
   export type Flap =
     | "leafHeight"
     | "leafThickness"
     | "leafClearance"
     | "leafGap"
-    | "postDiameter";
+    | "postDiameter"
+    | "bearingHeight";
 
   /** Every dimension of either kind. */
   export type Dimension = Shared | Tripod | Flap;

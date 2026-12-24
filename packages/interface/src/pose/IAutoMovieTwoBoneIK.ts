@@ -1,12 +1,16 @@
 /**
- * The law-of-cosines solution `AutoMovieCoreKinematics.prepareSolveTwoBoneIK`
+ * The law-of-cosines solution `AutoMovieGeometryTwoBoneReachOperations.prepareSolveTwoBoneIK`
  * returns for a two-segment chain reaching a point at a given distance from its
  * root.
  *
  * Both angles are in degrees and say nothing about the bend plane, which the
  * caller chooses;
- * `AutoMovieCoreKinematicsChains.prepareTwoBoneChainArticulation` reads only
+ * `AutoMovieGeometryKinematicsChains.prepareTwoBoneChainArticulation` reads only
  * `lift`.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replaces
+ *   this type.
  */
 export interface IAutoMovieTwoBoneIK {
   /**

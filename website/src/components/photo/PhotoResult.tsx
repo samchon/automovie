@@ -1,16 +1,16 @@
 import { SITE_BASE } from "../../SITE_BASE";
 import type {
   IAutoMovieHumanScalpHair,
-  IAutoMovieRecoveryHumanPhotoFieldEstimate,
   IAutoMovieRecoveryHumanPhotoMeasurement,
+  IAutoMovieRecoveryPhotoEstimate,
 } from "@automovie/interface";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
 import { LABELS } from "./photoMarks";
 import type { IPhotoSheet } from "./photoMarks";
 import { fitPhotoFace } from "@automovie/recovery/photo";
-import type { IFaceModel } from "@automovie/recovery/photo";
+import type { IFaceModel, IPhotoPartOptions } from "@automovie/recovery/photo";
 import { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery";
 import { loadFaceFit } from "@automovie/recovery/photo";
 import { photoFaceScale } from "@automovie/recovery/photo";
@@ -27,14 +27,21 @@ interface IProps {
   measurement?: IAutoMovieRecoveryHumanPhotoMeasurement;
 }
 
-function Reading({ item }: { item: IAutoMovieRecoveryHumanPhotoFieldEstimate }): ReactElement {
+const MISSING: Record<IAutoMovieRecoveryPhotoEstimate.IUnresolved["reason"], string> = {
+  unobserved: "Mark a visible site",
+  unscaled: "Add a scale",
+  undetermined: "Add a photo from another angle",
+  contradicting: "Check the marks and angles. They contradict each other",
+};
+
+function Reading({ item }: { item: IAutoMovieRecoveryPhotoEstimate }): ReactElement {
   const name: string = item.field === "stature" ? "Height" : LABELS[item.field];
   if (item.type === "relative") return <tr>
     <th scope="row">{name}</th><td>Relative</td>
     <td>{item.ratios.map((r) => <div key={r.view}>Photo {r.view + 1} · {(100 * r.ratio).toFixed(2)}% of height</div>)}</td>
   </tr>;
   if (item.type === "unresolved") return <tr><th scope="row">{name}</th><td>Unresolved</td>
-    <td>{item.reason === "unobserved" ? "Mark a visible site" : "Add a scale"}</td></tr>;
+    <td>{MISSING[item.reason]}</td></tr>;
   return <tr><th scope="row">{name}</th>
     <td>{item.value.toFixed(1)} mm · {item.type}</td>
     <td>{item.readings.map((r) => <div key={r.view}>
@@ -86,9 +93,20 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const [modelError, setModelError] = useState(false);
   const [hair, setHair] = useState<IAutoMovieHumanScalpHair>();
   const scale = photo && photoFaceScale(photo.marks, measurement?.anatomy.stature);
+  const [limits, setLimits] = useState<IPhotoPartOptions["limits"]>();
+  const portrayed: boolean = !!photo?.face;
+  useEffect(() => {
+    if (!portrayed) return;
+    let current = true;
+    // Without the limits every value is offered, and generating the parameters checks it.
+    void import("@automovie/human").then(({ AutoMovieHumanParameters }) => {
+      if (current) setLimits(AutoMovieHumanParameters.limits("head"));
+    }, () => undefined);
+    return () => { current = false; };
+  }, [portrayed]);
   const fit = useMemo(() => photo?.face && useFace
-    ? fitPhotoFace(head.head, photo.face, scale, model)
-    : undefined, [head.head, photo?.face, useFace, scale, model]);
+    ? fitPhotoFace(head.head, photo.face, scale, model, { limits })
+    : undefined, [head.head, photo?.face, useFace, scale, model, limits]);
 
   async function toggleModel(): Promise<void> {
     edit("");

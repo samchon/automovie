@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryRenderTarget } from "../render/AutoMovieGeometryRenderTarget";
+import { AutoMovieGeometryTextDigest } from "./AutoMovieGeometryTextDigest";
 import { AutoMovieGeometryCanonicalJson } from "./AutoMovieGeometryCanonicalJson";
 import { AutoMovieGeometryCanonicalJsonError } from "./AutoMovieGeometryCanonicalJsonError";
 
@@ -42,9 +42,9 @@ describe("AutoMovieGeometryCanonicalJson", (): void => {
     }
 
     assert.deepEqual([
-        AutoMovieGeometryRenderTarget.autoMovieRenderDigest(""),
-        AutoMovieGeometryRenderTarget.autoMovieRenderDigest("abc"),
-        AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+        AutoMovieGeometryTextDigest.sha256(""),
+        AutoMovieGeometryTextDigest.sha256("abc"),
+        AutoMovieGeometryTextDigest.sha256(
           "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
         ),
       ], [
@@ -91,7 +91,7 @@ describe("AutoMovieGeometryCanonicalJson", (): void => {
         AutoMovieGeometryCanonicalJson.canonicalize(item.value),
       ), cases.map((item: (typeof cases)[number]): string => item.text), "the engine text is the hand-written canonical text");
     assert.deepEqual(cases.map((item: (typeof cases)[number]): string =>
-        AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+        AutoMovieGeometryTextDigest.sha256(
           AutoMovieGeometryCanonicalJson.canonicalize(item.value),
         ),
       ), cases.map((item: (typeof cases)[number]): string => nodeDigest(item.text)), "the pure engine digest equals node:crypto over the hand-written bytes");
@@ -104,11 +104,11 @@ describe("AutoMovieGeometryCanonicalJson", (): void => {
           Z: 3,
         }),
         omitted:
-          AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+          AutoMovieGeometryTextDigest.sha256(
             AutoMovieGeometryCanonicalJson.canonicalize({ skip: undefined, a: 1 }),
           ) === nodeDigest('{"a":1}'),
         changed:
-          AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+          AutoMovieGeometryTextDigest.sha256(
             AutoMovieGeometryCanonicalJson.canonicalize({ a: 2 }),
           ) === nodeDigest('{"a":1}'),
       }, { text: '{"B":1,"Z":3,"a":2,"ä":4}', omitted: true, changed: false }, "members follow code units and absent members leave the identity unchanged");

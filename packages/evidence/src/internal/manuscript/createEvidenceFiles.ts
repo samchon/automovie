@@ -1,15 +1,15 @@
+import { prefixFiles } from "../selection/prefixFiles";
+import { PACKAGE_DOCS_ROOT } from "./PACKAGE_DOCS_ROOT";
+
 /**
  * Mirrors selected manuscript files under detached construction evidence.
  */
 export function createEvidenceFiles(
   symbol: "file" | "h2",
-  files: string[],
+  files: readonly string[],
 ): string[] {
-  const carrier: "files" | "units" = symbol === "file" ? "files" : "units";
-  return files.map((file: string): string => {
-    const excluded: boolean = file.startsWith("!");
-    const relative: string = excluded ? file.slice(1) : file;
-    const selected: string = `docs/evidence/construction/${carrier}/${relative}`;
-    return excluded ? `!${selected}` : selected;
-  });
+  return prefixFiles(
+    `${PACKAGE_DOCS_ROOT}/evidence/construction/${symbol === "file" ? "files" : "units"}`,
+    files,
+  );
 }

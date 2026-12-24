@@ -13,6 +13,9 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
  *     type: "oneFooted",
  *     match: { type: "footPlant", props: plant },
  *   };
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartOneFooted<
   Instant extends string = string,

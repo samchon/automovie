@@ -1,11 +1,20 @@
 ---
 name: claims
-description: Designs Evidence claim populations, their stage activation and the reading of existing production layouts.
+description: Describes story layers and source kinds as data, and designs their Evidence claims, stage activation and the reading of existing production layouts.
 ---
 
 # Claims
 
 A claim binds a population of hosts to the reference items they must answer.
+
+## Describe the story as data
+
+A layer, its folder, its checklists and the layers it cites are data. No claim builder names a layer, a folder or a route.
+
+- Express a new layer or relation with [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts). When a layer needs something that type cannot say, add a property any layer can use.
+- Express a new kind of source with [IAutoMovieEvidenceSource](../../../src/development/IAutoMovieEvidenceSource.ts).
+- Keep the `long` and `short` routes rows of [STORY_ROUTES](../../../src/internal/manuscript/STORY_ROUTES.ts).
+- Select folders with `**`, so that depth, subject folders and the width of a number stay the production's choice.
 
 ## Choose the population
 
@@ -25,13 +34,13 @@ A built-in claim that already owns an evidence carrier file, such as `work/disco
 
 Permit an exclusion only when a truthful negative exists, such as a search that found nothing, a unit that exposed no upstream defect or a parent outside the selected scope.
 
-When one claim's file holds answers to both file and H2 references, give the file references their own address root, as [referenceLocation](../../../src/internal/contracts/referenceLocation.ts) does. Under a shared root, the checker also offers a file answer to the H2 reference and refuses it.
+When one claim's file holds answers to both file and H2 references, give the file references their own address root, as [createLayerReference](../../../src/internal/contracts/references/createLayerReference.ts) does. Under a shared root, the checker also offers a file answer to the H2 reference and refuses it.
 
 ## Place the answers
 
-Keep answers out of the authored Markdown.
+The `layers` narrative reads answers from the authored files and names each target from the production's folder. The `long` and `short` routes keep answers out of the authored Markdown:
 
-- Answer for `docs/body` in mirrored files under `docs/evidence/construction/`: `files/` for file hosts and `units/` for H2 hosts. On the long and short routes, assembly selects them for each claim rooted at `docs/body` that names no `evidenceFiles`, including the caller's `narrative.claims`.
+- Answer for `docs/body` in mirrored files under `docs/evidence/construction/`: `files/` for file hosts and `units/` for H2 hosts. Assembly selects them for each claim rooted at `docs/body` that names no `evidenceFiles`, including the caller's `narrative.claims`.
 - Answer for research studies in `docs/evidence/construction/files/research/`.
 - Answer for TypeScript declarations in their doc comments, and for reviews in the review files.
 - Answer a discovery duty in the work contract that states the adopted rule. Record every exclusion in `work/discovery/results.md`.
@@ -52,9 +61,9 @@ Only the `evidence` stage activates a claim. These claims depart from their own 
 - An omitted `catalog` activates with `composition` when the catalog film or a case source exists.
 - An omitted `research` activates on the short route when a study exists beyond the index.
 
-Leave an inactive layer's review files unread. Canon folders are read at every stage to build the references of the layer that inherits them, so an invalid canon layout fails even while that layer is inactive.
+- A relation that permits exclusion is disabled while its cited layer holds no file, because the checker refuses a reference that selects none.
 
-Mark a work contract `inapplicable` only while a first-part pilot scope defers a complete-work obligation.
+Leave an inactive layer's review files unread.
 
 ## Read existing productions
 
@@ -69,8 +78,8 @@ Productions supply their own data, and the configuration must keep reading it.
 
 ## Follow the checker
 
-[prepareReviewSelection](../../../src/internal/claims/narrative/prepareReviewSelection.ts) reproduces the checker's glob matching for the selectors this package generates. When a selector takes a new form, compare it with `EvidenceFileGlob`. An unrecognized token matches only its literal text.
+[createFileSelection](../../../src/internal/selection/createFileSelection.ts) decides every pattern as the checker's `EvidenceFileGlob` does, without loading its parsers. Its test compares the two. Read files through [selectFiles](../../../src/internal/selection/selectFiles.ts) and add no second matcher.
 
 ## Verify
 
-Build each production layout inside [ProductionWorkflowFixture.withRoot](../../../src/internal/test/evidence/ProductionWorkflowFixture.ts). Assert the assembled claims exactly: names, roots, host files, host kind, references and the disabled flag. Cover the inactive stages and each departure from them, the legacy reading, a host outside the population and every thrown layout error.
+Build each production layout inside [ProductionWorkflowFixture.withRoot](../../../src/internal/test/evidence/ProductionWorkflowFixture.ts). Assert the assembled claims exactly: names, roots, host files, host kind, references and the disabled flag. Cover a layer and a folder no code names, the inactive stages and each departure from them, the legacy reading, a host outside the population and every thrown layout error.

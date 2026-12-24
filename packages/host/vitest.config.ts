@@ -26,7 +26,7 @@ export default mergeConfig(base, {
     env: { NODE_PATH },
     server: {
       deps: {
-        external: [/^#production-check-entry$/, /importProductionCheckEntry\.mts$/],
+        external: [/importProductionCheckEntry\.mts$/],
       },
     },
   },

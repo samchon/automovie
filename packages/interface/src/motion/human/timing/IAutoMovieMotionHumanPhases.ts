@@ -48,6 +48,9 @@ import type { IAutoMovieMotionHumanPhasesUntil } from "./IAutoMovieMotionHumanPh
  * occurrence's tempo but keeps the resulting seconds under manner.
  *
  * @template Instant The instants the phases name.
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPhases<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,

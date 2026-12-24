@@ -21,7 +21,12 @@ import type { IAutoMovieSemanticMaskError } from "./IAutoMovieSemanticMaskError"
 import type { IAutoMovieTrajectoryIntegrationError } from "./IAutoMovieTrajectoryIntegrationError";
 import type { IAutoMovieVideoEncodingError } from "./IAutoMovieVideoEncodingError";
 
-/** SDK findings, discriminated by the producer's domain. */
+/**
+ * SDK findings, discriminated by the producer's domain.
+ *
+ * @todo Waits for the engine to report a failed constraint with its frames,
+ *   interval, value and bound. Then that finding replaces the human law here.
+ */
 export type IAutoMovieError =
   | IAutoMovieActingRhythmError
   | IAutoMovieArchetypeError

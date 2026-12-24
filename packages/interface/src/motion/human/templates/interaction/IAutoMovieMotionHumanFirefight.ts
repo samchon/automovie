@@ -11,6 +11,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * and sweep side to side. A hose team of a nozzle operator and a backup member
  * grip one hose line and advance; the operator opens the bail and sweeps. A
  * second person beats flames on a lying body with a held cloth.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanFirefight {
   /** A hose team member's role. */

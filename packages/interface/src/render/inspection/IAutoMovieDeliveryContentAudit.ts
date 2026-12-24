@@ -23,8 +23,12 @@ export namespace IAutoMovieDeliveryContentAudit {
   /** The selected primary stream under inspection. */
   export type Media = "video" | "audio";
 
-  /** Video luminance, repeated image content, or quiet decoded audio. */
-  export type Detector = "black" | "frozen" | "silence";
+  /**
+   * Name of a condition a decoder searches for, which is its key in
+   * {@link IThresholds}: `black` for dark pictures, `frozen` for repeated ones,
+   * `silence` for quiet sound, or a further one of the host.
+   */
+  export type Detector = string;
 
   /**
    * A measured detector interval. A null end extends to the verified decoded
@@ -44,7 +48,8 @@ export namespace IAutoMovieDeliveryContentAudit {
 
   /**
    * An explicitly authored half-open film interval that allows a detector
-   * condition.
+   * condition of the film's own content. It does not cover the same condition
+   * where the encoding added it.
    */
   export interface IAllowance {
     /** The condition the author allows. */
@@ -56,10 +61,17 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /**
-   * Effective settings used to measure content. Pixel values, mean differences
-   * and amplitude are ratios in [0, 1].
+   * Effective settings used to measure content, by the detector's name. Pixel
+   * values, mean differences and amplitude are ratios in [0, 1].
    */
   export interface IThresholds {
+    /** Settings of any further detector. */
+    [detector: string]:
+      | IThresholdsDetector
+      | IThresholdsBlack
+      | IThresholdsFrozen
+      | IThresholdsSilence;
+
     /**
      * Shortest reported black interval, the share of the picture that must be
      * dark and the darkness level.
@@ -77,11 +89,26 @@ export namespace IAutoMovieDeliveryContentAudit {
     silence: IThresholdsSilence;
   }
 
-  /** The silence object of {@link IThresholds}. */
-  export interface IThresholdsSilence {
-    /** The shortest silence reported. */
+  /** What each detector of {@link IThresholds} states. */
+  export interface IThresholdsDetector {
+    /** The shortest interval reported. */
     minimumDuration: ITimestamp;
 
+    /**
+     * The stream the detector judges. Absent, `silence` judges sound, `black`
+     * and `frozen` judge the picture, and any other may be reported on either.
+     */
+    media?: Media;
+
+    /**
+     * Further levels of the detector by name, each a ratio in [0, 1]. Those of
+     * `black`, `frozen` and `silence` stand beside this field instead.
+     */
+    levels?: Readonly<Record<string, number>>;
+  }
+
+  /** The silence object of {@link IThresholds}. */
+  export interface IThresholdsSilence extends IThresholdsDetector {
     /**
      * The loudest amplitude, in [0, 1], still counted as quiet on every
      * channel.
@@ -93,10 +120,7 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The frozen object of {@link IThresholds}. */
-  export interface IThresholdsFrozen {
-    /** The shortest freeze reported. */
-    minimumDuration: ITimestamp;
-
+  export interface IThresholdsFrozen extends IThresholdsDetector {
     /**
      * The largest mean picture change, in [0, 1], still counted as unchanged.
      *
@@ -107,10 +131,7 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The black object of {@link IThresholds}. */
-  export interface IThresholdsBlack {
-    /** The shortest black interval reported. */
-    minimumDuration: ITimestamp;
-
+  export interface IThresholdsBlack extends IThresholdsDetector {
     /**
      * The share of the picture, in [0, 1], that must be dark.
      *
@@ -264,8 +285,9 @@ export namespace IAutoMovieDeliveryContentAudit {
     /**
      * The encoder's own inputs measured by the same detectors and thresholds:
      * the drawn frame sequence and the padded soundtrack. An interval they also
-     * show was drawn rather than introduced by encoding. A medium without
-     * complete reference evidence leaves its unallowed intervals unclassified.
+     * show was drawn rather than introduced by encoding. A medium whose
+     * reference is incomplete leaves all its intervals unclassified, allowed or
+     * not. A medium without a reference leaves its unallowed ones unclassified.
      */
     reference?: Readonly<Partial<Record<Media, IStream>>>;
   }
@@ -303,9 +325,9 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /**
-   * How a measured interval relates to authorship: inside an authored
-   * allowance, also present in the drawn source, introduced by encoding, or
-   * without reference evidence to tell.
+   * How a measured interval relates to authorship: drawn and inside an
+   * authored allowance, drawn without one, introduced by encoding, or without
+   * reference evidence to tell.
    */
   export type Outcome = "intentional" | "drawn" | "unexpected" | "unclassified";
 

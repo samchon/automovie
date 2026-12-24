@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { rigidCaptureProp } from "./rigidCaptureProp";
 import { toolCaseContact } from "./toolCaseContact";
 
@@ -69,11 +70,7 @@ export const SCREWDRIVER_CASE_SPEC: IToolCaseSpec = {
 };
 
 const DEFAULT_BODY: IAutoMovieBody = { mass: 0.5, centerOfMass: null, restitution: 0.2 };
-const DEFAULT_LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/internal/toolCaseHeld.ts",
-  line: 67,
-  column: 3,
-};
+const DEFAULT_LOCATION = here();
 
 /*
  * A one-hand tool shaped as `createTool` shapes it, lying level on a bench with

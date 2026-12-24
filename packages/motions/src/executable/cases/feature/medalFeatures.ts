@@ -2,6 +2,7 @@ import { AutoMovieArchetypeNecklace } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration, IAutoMovieMotionHumanGesture, IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -20,7 +21,7 @@ export function medalFeatures(stage?: {
   return [
     {
       name: "medal-over-head",
-      location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 21, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.55 }, yaw: 180 },
@@ -30,7 +31,7 @@ export function medalFeatures(stage?: {
           {
             ...AutoMovieMotionHumanObject.prop({
               id: "medal",
-              location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 31, column: 15 },
+              location: here(),
               subject: stage?.ribbon ?? defaultRibbon(),
               frame: { position: { x: 0, y: 1, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
             }),
@@ -42,12 +43,12 @@ export function medalFeatures(stage?: {
         return [
           AutoMovieMotionHumanChain.subject("b").play({
             id: "bow",
-            location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 43, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanEveryday.gesture(stage?.bow ?? DEFAULT_BOW),
           }),
           AutoMovieMotionHumanChain.subject("a").play({
             id: "award",
-            location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 48, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanWardrobe.placeOverHead({
               prop: "medal",
               partner: "b",
@@ -83,7 +84,7 @@ export function medalFeatures(stage?: {
 function defaultRibbon(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypeNecklace.create(
     {
-      location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 87, column: 5 },
+      location: here(),
       kind: "ribbon",
       id: "medal",
     },

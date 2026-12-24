@@ -4,17 +4,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
 type Dimension = AutoMovieArchetypeJewelrySmall.Dimension;
 
-/** The two prongs, each a quarter of the ornament's width off the middle. */
+/** The two prongs, each half their spacing off the middle. */
 const PRONGS = [
-  { id: "leftProng", side: 0.25 },
-  { id: "rightProng", side: -0.25 },
+  { id: "leftProng", side: 0.5 },
+  { id: "rightProng", side: -0.5 },
 ] as const;
 
 /**
@@ -30,6 +32,7 @@ export function createDecorativeHairpin(
 > {
   const length = quantity("length");
   const ornamentDiameter = quantity("ornamentDiameter");
+  const prongSpacing = quantity("prongSpacing");
   const tube = scaled(0.5, quantity("wire"));
   const ornament = scaled(0.5, ornamentDiameter);
   return {
@@ -45,11 +48,18 @@ export function createDecorativeHairpin(
       choices: {
         kind: { value: "decorativeHairpin", options: JEWELRY_LIMITS },
       },
+      laws: openLaws<Dimension>(params, {
+        prongSpacing: scaled(0.5, ornamentDiameter),
+      }),
+      limits: statedLimits<Dimension>(params, JEWELRY_UNITS, {
+        prongSpacing: "The two prongs have a middle between them.",
+      }),
+      // The rows order the widths and the lengths of one pin.
       constraints: [
         {
-          terms: { ornamentDiameter: 0.5, wire: -2 },
+          terms: { ornamentDiameter: 1, prongSpacing: -1, wire: -1 },
           minimum: 0,
-          reason: "The two prongs lie apart behind the ornament.",
+          reason: "Both prongs start inside the ornament.",
         },
         {
           terms: { length: 1, ornamentDiameter: -1 },
@@ -58,6 +68,9 @@ export function createDecorativeHairpin(
         },
       ],
     },
+    relations: [
+      { type: "apart", things: ["leftProng"], from: ["rightProng"] },
+    ],
     parts: [
       ...PRONGS.map(
         ({
@@ -74,12 +87,12 @@ export function createDecorativeHairpin(
             round: true,
             from: {
               part: null,
-              offset: { x: scaled(side, ornamentDiameter), y: ornament },
+              offset: { x: scaled(side, prongSpacing), y: ornament },
             },
             to: {
               part: null,
               offset: {
-                x: scaled(side, ornamentDiameter),
+                x: scaled(side, prongSpacing),
                 y: tube,
                 z: length,
               },

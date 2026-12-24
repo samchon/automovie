@@ -5,19 +5,16 @@ import { AutoMovieGeometryConicHermiteField } from "./AutoMovieGeometryConicHerm
 import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieResult,
-  IAutoMovieConicArc,
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-  IAutoMovieConicHermiteField,
-  IAutoMoviePolarSector,
-  IAutoMovieGeometryError,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/interface";
 
 import {
   ConstructionConicOracle,
 } from "../../internal/test/engine/construction/ConstructionConicOracle";
+import type { IAutoMovieConicHermiteField } from "./IAutoMovieConicHermiteField";
+import type { IAutoMovieConicArc } from "./IAutoMovieConicArc";
+import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "./IAutoMovieConicHermite";
+import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
 
 describe("AutoMovieGeometryConicHermiteField.projective", (): void => {
   /**

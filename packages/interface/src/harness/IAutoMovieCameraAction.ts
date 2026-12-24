@@ -15,6 +15,10 @@ import type { IAutoMovieCameraActionFocusPull } from "./IAutoMovieCameraActionFo
  * `on` target and any `focus` must resolve to a point (node, live bone, point,
  * or group), with formation groups allowed for lens targets.
  * `compileCameraMove` owns the path each `move` takes.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieCameraAction extends IAutoMovieActionBase {
   /** Selects camera framing as the action family. */

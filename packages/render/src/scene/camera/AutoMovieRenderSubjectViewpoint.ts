@@ -34,7 +34,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
     return captureSnapshotInternal(renderer, scene, camera, options);
   }
 
-  /** Update a matched parallel comparison from a standalone perspective view. */
+  /** Set a parallel camera to the frame a perspective one has at its target. */
   export function updateComparisonCamera(
     input: IAutoMovieRenderUpdateComparisonCameraProps,
   ): void {
@@ -42,9 +42,9 @@ export namespace AutoMovieRenderSubjectViewpoint {
   }
 
   /**
-   * Format a caller-supplied subject as kind:id or kind:id@revision without
-   * escaping. Round-trip requires a nonempty id, a nonempty revision without @
-   * when present, and an id without @ when revision is null.
+   * Format a subject as `kind:id` or `kind:id@revision`. A character that would
+   * end a part early is written as its percent code, so
+   * `parseAutoMovieViewerSubjectKey` reads every key back to the same subject.
    */
   export function autoMovieViewerSubjectKey(
     subject: IAutoMovieRenderViewerSubject,
@@ -53,10 +53,10 @@ export namespace AutoMovieRenderSubjectViewpoint {
   }
 
   /**
-   * Parse the first colon as category boundary and last @ as revision boundary.
-   * Unknown category, missing id and empty explicit revision refuse; this
-   * grammar does not resolve source existence or unambiguously represent a
-   * revision containing @.
+   * Parse a key at its first colon, which ends the kind, and its last `@`,
+   * which starts the revision. A percent code is the character it stands for. A
+   * key without a kind, an id or a stated revision is refused. Whether the
+   * subject exists is not read here.
    */
   export function parseAutoMovieViewerSubjectKey(
     key: string,
@@ -83,9 +83,8 @@ export namespace AutoMovieRenderSubjectViewpoint {
    * | `three-quarter`      | Between +Z and +X, raised 20 degrees           | Front and side together          |
    * | `three-quarter-back` | Between -Z and -X, raised 20 degrees           | Back and the other side together |
    *
-   * `distanceFactor` multiplies the distance at which the subject fills the
-   * frame, 1.25 when omitted as in the turntable plan. It throws when the
-   * factor is not positive.
+   * `distanceFactor` is the margin around the subject, 1.25 when omitted as in
+   * the turntable plan. It throws when the margin is not positive.
    */
   export function autoMovieViewerNamedViewpoints(
     distanceFactor?: number,

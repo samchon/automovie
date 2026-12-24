@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { clipInterval } from "../built-space-slice/clipInterval";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 
 // Intersect the usable section against the complete region, then coalesce
 // adjacent triangle intervals. A hole may split one threshold into two.
@@ -15,6 +15,7 @@ export function walkableSection(
     const b = (p.x - q.x) / span;
     return { a, b, e: a * p.x + b * p.z, x0: p.x, z0: p.z, dx: -b, dz: a };
   }));
+  const eps = placeWeldDistance(pieces.flat());
   return (from, to) => {
     const length = Math.hypot(to.x - from.x, to.z - from.z);
     const dx = length ? (to.x - from.x) / length : 0;
@@ -27,7 +28,7 @@ export function walkableSection(
     const joined: { lo: number; hi: number }[] = [];
     for (const { lo, hi } of ranges) {
       const tail = joined.at(-1);
-      if (tail && lo <= tail.hi + SURFACE_EDGE_TOLERANCE) tail.hi = Math.max(tail.hi, hi);
+      if (tail && lo <= tail.hi + eps) tail.hi = Math.max(tail.hi, hi);
       else joined.push({ lo, hi });
     }
     const point = (s: number) => {

@@ -1,6 +1,6 @@
-import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspectionShade";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
+import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
 import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
@@ -12,10 +12,13 @@ import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
  * One decoded pass of a sampled subject frame. AutoMovieRenderDrawSession.frame emits
  * records in requested pass order, using the same second, raster and film
  * camera for each; picture storage belongs to the caller.
+ *
+ * @todo Waits for the engine to tie any declared channel to a sound. Then that
+ *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawnPass {
-  /** Inspection shade or guide pass requested for this picture. */
-  pass: AutoMovieInspectionShade;
+  /** Id of the pass requested for this picture. */
+  pass: string;
   /** Owned decoded raster of this pass at the sampled second. */
   picture: IAutoMovieRasterImage;
 
@@ -42,6 +45,12 @@ export interface IAutoMovieDrawnPass {
    * null when it painted the positional ramp; absent for every other pass.
    */
   semanticMask?: IAutoMovieSemanticMask | null;
+
+  /** The subject's landmark set that a pose picture shows; absent without one. */
+  landmarkSet?: IAutoMovieLandmarkSet;
+
+  /** Paths of the drawn bodies the pass has no picture of, when there are any. */
+  undrawn?: readonly string[];
 
   /**
    * The dialogue mouths the subject read for this picture's second, one per

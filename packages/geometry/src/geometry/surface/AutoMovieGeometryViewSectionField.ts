@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineViewSectionField";
+import type { IAutoMovieViewConic } from "../loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../loft/IAutoMovieViewSectionField";
 
 /**
  * One original section field's regular station and polar partials.

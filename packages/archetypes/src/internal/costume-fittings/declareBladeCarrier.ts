@@ -7,10 +7,13 @@ import type {
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
 import { FACING_WEARER } from "./FACING_WEARER";
+import { UPRIGHT } from "./UPRIGHT";
+import { declareSleeve } from "./declareSleeve";
 
 /**
- * A scabbard or a sheath standing on its tip at the origin, its body under the
- * lipped metal throat that holds the mouth and the hanger.
+ * A scabbard or a sheath standing on its closed tip at the origin: a hollow body
+ * under the lipped metal throat that holds the mouth and the hanger, one slot
+ * for the blade running down through both.
  */
 export function declareBladeCarrier(
   kind: AutoMovieArchetypeStageBladeCarrier.Kind,
@@ -23,6 +26,7 @@ export function declareBladeCarrier(
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
+  const wall = { dimension: "wall" } as const;
   const throat = { dimension: "throat" } as const;
   const throatLip = { dimension: "throatLip" } as const;
   const mass = { dimension: "mass" } as const;
@@ -33,6 +37,12 @@ export function declareBladeCarrier(
     right: throatLip,
   } as const;
   const lippedDepth = { operator: "+", left: width, right: throatLip } as const;
+  const walls = { operator: "*", left: 2, right: wall } as const;
+  const slot = {
+    across: { operator: "-", left: thickness, right: walls },
+    along: { operator: "-", left: width, right: walls },
+  } as const;
+  const leather: string = "#4a3426";
   return {
     type: "model",
     location: params.location,
@@ -40,44 +50,63 @@ export function declareBladeCarrier(
     name: kind,
     draw,
     parts: [
+      declareSleeve(
+        "body",
+        leather,
+        { across: thickness, along: width, height: body },
+        wall,
+      ),
       {
-        id: "body",
-        color: "#4a3426",
+        id: "tip",
+        color: leather,
         shape: {
           type: "box",
-          width: thickness,
-          height: body,
-          depth: width,
+          width: slot.across,
+          height: wall,
+          depth: slot.along,
         },
       },
-      {
-        id: "throat",
-        color: "#8a8d91",
-        shape: {
-          type: "box",
-          width: lippedWidth,
-          height: throat,
-          depth: lippedDepth,
+      declareSleeve(
+        "throat",
+        "#8a8d91",
+        { across: lippedWidth, along: lippedDepth, height: throat },
+        // The blade's slot runs on through the lipped metal.
+        {
+          operator: "+",
+          left: wall,
+          right: { operator: "*", left: 0.5, right: throatLip },
         },
-      },
+      ),
     ],
     connections: [
-      { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
       {
-        parent: { part: "body", align: { y: "max" } },
-        child: { part: "throat", align: { y: "min" } },
+        parent: { part: null },
+        child: { part: "body", align: { z: "min" }, turn: UPRIGHT },
+      },
+      {
+        parent: { part: "body", align: { z: "min" }, turn: UPRIGHT },
+        child: { part: "tip", align: { y: "min" } },
+      },
+      {
+        parent: { part: "body", align: { z: "max" }, turn: UPRIGHT },
+        child: { part: "throat", align: { z: "min" }, turn: UPRIGHT },
       },
     ],
     sites: [
       {
         id: "mouth",
         kind: "socket",
-        at: { part: "throat", align: { y: "max" } },
+        at: { part: "throat", align: { z: "max" }, turn: UPRIGHT },
       },
       {
         id: "belt",
         kind: "hook",
-        at: { part: "throat", align: { x: "min" }, facing: FACING_WEARER },
+        at: {
+          part: "throat",
+          align: { x: "min" },
+          axes: "model",
+          facing: FACING_WEARER,
+        },
       },
     ],
     physics: params.mass === undefined ? null : { mass, material: "composite", acoustic: "soft" },

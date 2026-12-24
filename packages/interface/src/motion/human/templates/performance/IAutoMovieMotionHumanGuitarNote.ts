@@ -1,6 +1,9 @@
 /**
  * One right-handed stopped note on a stationary staged guitar. The law resolves
  * the named rigid fret and string bars and checks the authored clock.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanGuitarNote {
   /** Subject id of the guitar, supported in its staged pose for the entire note. */

@@ -1,9 +1,8 @@
 import type { IAutoMovieError } from "@automovie/interface";
 
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundRefusal } from "../structures/IPlaygroundRefusal";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
+import { describePlaygroundFinding } from "./describePlaygroundFinding";
 
 /**
  * Keep the SDK's original film order. A consumer can wait at an earlier
@@ -31,9 +30,7 @@ export function playgroundRefusal(
   const repeated = new Map<string, { line: string; count: number }>();
   const lines: { line: string; count: number }[] = [];
   for (const finding of [...primary, ...dependent]) {
-    const line = finding.domain === "motion" ? PlaygroundMotionRefusal.describe(finding)
-      : finding.domain === "archetype" ? ArchetypeRegistry.describeError(finding)
-        : `${finding.path}: ${finding.reason}. ${finding.fix}`;
+    const line = describePlaygroundFinding(finding);
     const item = { line, count: 1 };
     if (finding.domain === "motion" && finding.causedBy !== undefined &&
         finding.performer === "" && finding.act === "" && finding.instance === 0 &&
@@ -57,7 +54,7 @@ export function playgroundRefusal(
     performer: (error.domain === "motion" && error.performer !== "" ? error.performer : error.location?.subject) ?? "",
     act: error.domain === "motion" ? error.act : error.location?.act ?? "",
     instance: error.domain === "motion" ? error.instance : error.location?.instance ?? 0,
-    axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : error.path,
+    axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : describePlaygroundFinding.place(error),
     value: error.value,
     feasible: feasible === null || feasible === undefined ? null : error.expected,
     alternatives: feasible?.kind === "alternatives" ? [...feasible.values] : [],

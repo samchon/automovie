@@ -8,6 +8,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeNecklace } from "./AutoMovieArchetypeNecklace";
 
@@ -102,7 +103,7 @@ describe("AutoMovieArchetypeNecklace", (): void => {
       ({ id }) => id === "front",
     )!;
     near(wear.frame.translation, { x: 0, y: 0, z: 0 }, "the back");
-    const angle: number = AutoMovieArchetypeNecklace.CLASP;
+    const angle: number = (AutoMovieArchetypeNecklace.CLASP * Math.PI) / 180;
     near(
       holdLeft.frame.translation,
       { x: b * Math.sin(angle), y: 0, z: a * (1 - Math.cos(angle)) },
@@ -119,6 +120,30 @@ describe("AutoMovieArchetypeNecklace", (): void => {
     );
   });
 
+  test("closes a chain with a clasp at its back whose gate swings up, and a ribbon with none", (): void => {
+    const publication = compileNecklace({ kind: "chain", thread: 0.001, hold: 50 }, 2);
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const clasp = publication.model.affordances.find(({ id }) => id === "clasp");
+    assert.ok(clasp !== undefined && clasp.travel !== undefined);
+    assert.deepEqual(clasp.parts, ["claspGate"]);
+    const body = archetypeExtent(reader, "x", ["claspBody"]);
+    assert.ok(Math.abs(body.low + body.high) <= 1e-12, "centred on the back");
+    assert.ok(
+      archetypeExtent(reader, "y", ["claspGate"], { clasp: [clasp.travel] }).high >
+        archetypeExtent(reader, "y", ["claspGate"]).high + 0.001,
+      "the gate swings up",
+    );
+    const holdLeft = publication.model.affordances.find(({ id }) => id === "holdLeft");
+    assert.equal(holdLeft?.aperture, 0.002);
+    assert.ok(
+      compileNecklace({ kind: "ribbon" }, 1).model.affordances.every(
+        ({ id }) => id !== "clasp",
+      ),
+    );
+  });
+
   test("restores a saved chain shorter than its breadth's circle as a shallow, wide loop", (): void => {
     const saved: Omit<AutoMovieArchetypeNecklace.IParams, "location"> =
       JSON.parse(
@@ -132,15 +157,15 @@ describe("AutoMovieArchetypeNecklace", (): void => {
     assert.ok((opening.width ?? 0) > (opening.height ?? 0), "wider than deep");
   });
 
-  test("facets the loop into straight pieces that shorten its perimeter by under 0.4 percent, a fineness no source states", (): void => {
+  test("facets the loop into straight pieces that shorten its perimeter by under 0.4 percent", (): void => {
     const necklaces: IAutoMovieModelPublication[] = [
-      compileNecklace({}, 1),
-      compileNecklace({}, 31),
+      compileNecklace({ kind: "chain" }, 1),
+      compileNecklace({ kind: "chain" }, 31),
       compileNecklace({ kind: "ribbon" }, 1),
     ];
     for (const length of [0.6604, 0.762])
       for (const breadth of [0.2, 0.22])
-        necklaces.push(compileNecklace({ length, breadth }, 1));
+        necklaces.push(compileNecklace({ kind: "chain", length, breadth }, 1));
     for (const necklace of necklaces) {
       const pieces = necklace.model.parts.filter(({ name }): boolean =>
         name === "loop",

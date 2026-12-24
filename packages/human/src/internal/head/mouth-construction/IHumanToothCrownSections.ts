@@ -1,22 +1,34 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
-/** A crown's frame and its held sections from the neck to its law's last share. */
+/** A placed crown's frame and its sketches in millimetres. */
 export interface IHumanToothCrownSections {
   /** The crown's axis from the neck toward the edge, unit. */
   axis: AutoMovieVector3Tuple;
 
-  /** The chart's mesiodistal axis, `axis x labial`, unit. */
+  /** The sketches' mesiodistal axis, `axis x labial`, unit. */
   u: AutoMovieVector3Tuple;
 
-  /** The chart's labial axis, square to the crown's axis, unit. */
+  /** The sketches' labial axis, square to the crown's axis, unit. */
   v: AutoMovieVector3Tuple;
 
-  /** The crown law's quarter shoulder share. */
-  shoulder: number;
+  /** The sketches from the neck to the last one before the tip. */
+  rows: {
+    /** Height above the neck. */
+    above: number;
 
-  /**
-   * Held sections `(height above the neck, half width, labial reach, lingual
-   * reach)`, mm, the neck's first.
-   */
-  held: [number, number, number, number][];
+    /**
+     * Places along `u` and `v` round the sketch (`readHumanCrownSketch`), the
+     * labial middle at a quarter and the lingual middle at three quarters.
+     */
+    outline: AutoMovieVector2Tuple[];
+  }[];
+
+  /** Point that closes the crown, `height` above the neck on the axis. */
+  tip: AutoMovieVector3Tuple;
+
+  /** A sketch's reading in the frame of the tooth's placement. */
+  at(above: number, reading: AutoMovieVector2Tuple): AutoMovieVector3Tuple;
 }

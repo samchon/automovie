@@ -66,6 +66,11 @@ export namespace AutoMovieMotionSnake {
    *
    * The head stays where the placement rests it. World travel and ground
    * contact are staged separately.
+   *
+   * State the wave by `wavelengthRatio` to take the lengths of the links from the model.
+   *
+   * @todo Waits for a finding when the lengths of `links` differ from those of the
+   *   model's own chain. Today nothing compares the two.
    */
   export function serpentinePose<Link extends string>(
     props: ISerpentinePose<Link>,

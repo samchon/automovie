@@ -24,6 +24,9 @@ import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGym
  * The ready and address positions take the contact frames and their timings
  * from `address`. The positions of the hands and feet depend on the performer,
  * sport and implement rather than a universal grip or floor mark.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRacket {
   /** Parameters. */

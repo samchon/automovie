@@ -32,7 +32,8 @@ export namespace AutoMovieMotionHumanMovingSupport {
     transfer: number;
 
     /**
-     * Positive seconds on the destination before the action ends.
+     * Positive seconds on the destination before the action ends. A ride that cuts in
+     * after the landing lets the motion left in the body die away over as many.
      *
      * @exclusiveMinimum 0
      */
@@ -58,8 +59,9 @@ export namespace AutoMovieMotionHumanMovingSupport {
         },
         operands: { cross: Step.board({ ...support, start: "lift", time: "lead", end: "boarded" }) },
         interrupts: {
+          // A ride that takes over sooner lets the body come to rest in the same seconds.
           rideMovingSupport: [{
-            window: { start: "boarded", end: 1 }, kind: "redirect", entry: 0, keep: ["stanceFoot"],
+            window: { start: "boarded", end: 1 }, kind: "inertialize", entry: 0, blend: settle, keep: ["stanceFoot"],
           }],
         },
       },

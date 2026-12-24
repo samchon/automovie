@@ -1,18 +1,17 @@
 import { AutoMovieGeometryPhysics, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import type * as THREE from "three";
 
 import type { ICollisionMotionPose } from "./ICollisionMotionPose";
-import type { IFeaturesResult } from "./IFeaturesResult";
 import { features } from "./features";
 
 /**
- * Read the feature points, world box and thickness of one collision part at one
+ * Read the feature points and world box of one collision part at one
  * placed instant, for comparing its motion between instants.
  *
  * A shape's features are its defining points: a sphere's centre, a capsule's
  * axis ends, a box's corners or a hull's points, placed by the collider pose
  * and the shape transform. An envelope's features are its eight corners.
- * Thickness is the part's smallest full extent.
  *
  * @param part A collected part.
  * @returns Its pose, or null when the part has no geometry.
@@ -27,7 +26,6 @@ export function readCollisionMotion(
     return {
       points: AutoMovieGeometryVector3.boxCorners(min, max),
       box: geometry.bounds,
-      thickness: Math.min(max.x - min.x, max.y - min.y, max.z - min.z),
     };
   }
   const { pose, shape } = geometry.collider;
@@ -100,8 +98,7 @@ export function readCollisionMotion(
   const ty: number = a10 * p2x + a11 * p2y + a12 * p2z + pose.position.y;
   const tz: number = a20 * p2x + a21 * p2y + a22 * p2z + pose.position.z;
 
-  const local: IFeaturesResult = features(shape);
-  const srcPoints = local.points;
+  const srcPoints: THREE.Vector3[] = features(shape);
   const points: { x: number; y: number; z: number }[] = new Array<{
     x: number;
     y: number;
@@ -121,6 +118,5 @@ export function readCollisionMotion(
   return {
     points,
     box: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(pose),
-    thickness: local.thickness,
   };
 }

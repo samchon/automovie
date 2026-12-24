@@ -27,7 +27,7 @@ import { requireVideoValue } from "../test/requireVideoValue";
  *    difference of 1 changed pixel and writes `diff-c1.png`.
  * 2. A cell the earlier round failed, a cell only this round has and a cell only
  *    the earlier round has are unmatched, each with its cause.
- * 3. The pictures are laid on `comparison-001.png`, claimed before it is written;
+ * 3. The pictures are laid on `comparison-1.png`, claimed before it is written;
  *    without an earlier round a comparison is refused.
  * 4. A native frame and a continuous pose with the same rounded display time
  *    remain separate witnesses. Time matching accepts the same exact second
@@ -270,9 +270,9 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
     [1, "diff-c1.png"],
   );
   assert.ok(folder.files.has("diff-c1.png") &&
-      folder.files.has("comparison-001.png") &&
-      result.sheets[0] === "comparison-001.png" &&
-      folder.claimed.includes("comparison-001.png"),
+      folder.files.has("comparison-1.png") &&
+      result.sheets[0] === "comparison-1.png" &&
+      folder.claimed.includes("comparison-1.png"),
   );
   await assert.rejects(async (): Promise<void> => {
     await AutoMovieRenderCapture.compareRounds({

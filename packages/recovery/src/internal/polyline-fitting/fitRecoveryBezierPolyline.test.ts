@@ -152,6 +152,42 @@ describe("fitRecoveryBezierPolyline", (): void => {
     assert.equal(fit.curve.spans.length, spans.length);
   });
 
+  test("fits an unevenly observed quarter circle in one span", (): void => {
+    // The best cubic of a quarter circle strays about 0.02 % of the radius, so 0.0028 mm holds
+    // for a radius of 10 mm. Points that crowd at one end must not cost a second span.
+    for (const power of [1, 1.7, 3]) {
+      const points: AutoMovieVector3Tuple[] = Array.from({ length: 513 }, (_, i: number): AutoMovieVector3Tuple => {
+        const angle: number = (Math.PI / 2) * (i / 512) ** power;
+        return [10 * Math.cos(angle), 10 * Math.sin(angle), 0];
+      });
+      const parameters: number[][] = [];
+      const fit: IAutoMoviePolylineFit = requireRecoveryValue(fitRecoveryBezierPolyline(
+        path(points, { toleranceMm: 0.0028 }),
+        (_span: number, _first: number, _last: number, u: readonly number[]): void => {
+          parameters.push([...u]);
+        },
+      ));
+      assert.equal(fit.curve.spans.length, 1);
+      assert.ok(fit.toleranceMet);
+      assert.ok(parameters[0]!.every((u: number, i: number): boolean => i === 0 || u > parameters[0]![i - 1]!));
+    }
+  });
+
+  test("divides the spans of a zigzag that no cubic fits", (): void => {
+    // Teeth of 2 mm never fit within 0.5 mm, so the path is divided down to single chords. A
+    // fit that polishes each hopeless span to the last bit runs past the time limit here.
+    const points: AutoMovieVector3Tuple[] = Array.from({ length: 65 }, (_, i: number): AutoMovieVector3Tuple => [
+      3 * i, i % 2 === 0 ? 0 : 2 + 0.3 * Math.sin(i), 0,
+    ]);
+    const { fit, spans } = observed(path(points, { toleranceMm: 0.5, maxSpans: 64 }));
+    assert.equal(spans.length, points.length - 1);
+    // A span of one chord keeps the tangents of the path and may stray from the chord.
+    assert.equal(fit.toleranceMet, false);
+    assert.equal(spans[0]![1], 0);
+    assert.equal(spans.at(-1)![2], points.length - 1);
+    for (let i: number = 1; i < spans.length; i++) assert.equal(spans[i]![1], spans[i - 1]![2]);
+  });
+
   test("reports undecided when a curved path needs more spans than the budget", (): void => {
     const result = fitRecoveryBezierPolyline(path(quarterCircle(9), { toleranceMm: 0.001, maxSpans: 1 }));
     assert.ok(!result.success);

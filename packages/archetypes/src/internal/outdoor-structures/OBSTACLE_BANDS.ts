@@ -26,16 +26,6 @@ export const OBSTACLE_BANDS: Readonly<
       AutoMovieArchetypeUnits.FOOT,
       OBSTACLE_SANDBAG,
     ),
-    height: AutoMovieArchetypeBand.metres(
-      AutoMovieArchetypeUnits.FOOT / 3,
-      AutoMovieArchetypeUnits.FOOT / 3,
-      `${OBSTACLE_SANDBAG}: a third of a foot`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      (2.5 * AutoMovieArchetypeUnits.FOOT) / 3,
-      (2.5 * AutoMovieArchetypeUnits.FOOT) / 3,
-      `${OBSTACLE_SANDBAG}: a third of 2-1/2 ft`,
-    ),
   },
   jerseyBarrier: {
     length: AutoMovieArchetypeBand.metres(

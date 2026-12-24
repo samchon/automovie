@@ -1,4 +1,5 @@
 import type { IAutoMovieSequenceDisplay } from "../cinematics";
+import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
@@ -10,6 +11,7 @@ import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
 import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
 import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
+import type { IAutoMovieFilmStack } from "./IAutoMovieFilmStack";
 import type { IAutoMovieFilmView } from "./IAutoMovieFilmView";
 
 /**
@@ -27,7 +29,7 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   readonly sequenceId: string;
   /** Retained occurrence order and active spans. Entry indices include gaps. */
   readonly layout: IAutoMovieSequenceDisplay;
-  /** Retained position including gaps, or undefined for an unknown entry. */
+  /** Retained position including gaps, with clips of layers after all entries, or undefined for an unknown id. */
   entryIndex(entryId: string): number | undefined;
   /**
    * Identify a play without copying the edit. A gap, absent index or
@@ -36,6 +38,12 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   playId(index: number, shotId?: string): string | undefined;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
+  /**
+   * Every continuity requirement of the edit, with what was compared for it.
+   *
+   * An edit with a requirement that fails or cannot be measured has no reader.
+   */
+  readonly continuity: readonly IAutoMovieProductionReader.IContinuity[];
   /**
    * Select the retained performance of a particular play before trimming.
    *
@@ -71,6 +79,25 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
     productionSecond: number,
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
+   * Map a shutter time of layer to the play's own clocks.
+   *
+   * The edit alone gives them, so a picture that layer refuses still has a clock.
+   */
+  layerClock(
+    entryId: string,
+    productionSecond: number,
+  ): IAutoMovieResult<IAutoMovieProductionReader.ILayerClock, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * Place the camera of layer without its picture.
+   *
+   * The performance is read only when the camera frames a performer. A refusal
+   * of the focus or of an unread pose is left to layer.
+   */
+  layerCamera(
+    entryId: string,
+    productionSecond: number,
+  ): IAutoMovieResult<Pick<IAutoMovieFilmView, "camera" | "projection">, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
    * Sample the selected play for a shutter exposure, independently of the live cut.
    *
    * Hold the opening right limit before the active span and the closing left
@@ -94,6 +121,23 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
 }
 
 export namespace IAutoMovieProductionReader {
+  /** One channel compared across the hard cut into a play. */
+  export interface IContinuity {
+    /** The play after the cut. */
+    readonly entryId: string;
+    readonly node: string;
+    readonly component: IAutoMovieNodeChannel["path"];
+    /**
+     * What the comparison covers. `root` is the place of the body as a whole:
+     * its joints were not compared, so the pose may differ across the cut.
+     */
+    readonly compared: "root";
+    /** Measured change, in metres for translation and radians for rotation. */
+    readonly change: number;
+    /** The declared inclusive maximum, in the unit of `change`. */
+    readonly tolerance: number;
+  }
+
   /** Visible portion of a single play in production seconds. */
   export interface IProjection {
     /** Included opening second. */
@@ -114,12 +158,24 @@ export namespace IAutoMovieProductionReader {
   /** Retained source identity and shot-local time of a checked layer. */
   export type IClock = Pick<IAutoMovieFilmView, "shotId" | "shotSecond">;
 
+  /** One shutter time on the clocks of its play. */
+  export interface ILayerClock {
+    /** Seconds on the shot's own clock. */
+    readonly shotSecond: number;
+    /** Seconds on the clock of the play's performance. */
+    readonly filmSecond: number;
+  }
+
   export interface IFrame<View = IAutoMovieFilmView> {
     readonly productionSecond: number;
     /** Entry owning this instant on the central edit, null in a gap. */
     readonly live: string | null;
-    /** Entry with the greatest picture weight, live on ties and null in a gap. */
+    /** Entry or clip with the greatest weight among the plays, live on ties and null without a play. */
     readonly shown: string | null;
-    readonly picture: IAutoMovieFilmLayer<View> | IAutoMovieFilmBlend<View> | IAutoMovieFilmFiller;
+    readonly picture:
+      | IAutoMovieFilmLayer<View>
+      | IAutoMovieFilmBlend<View>
+      | IAutoMovieFilmStack<View>
+      | IAutoMovieFilmFiller;
   }
 }

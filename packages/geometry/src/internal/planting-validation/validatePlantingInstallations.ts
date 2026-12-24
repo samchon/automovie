@@ -145,16 +145,6 @@ export function validatePlantingInstallations(
           `support boundary "${support.boundary}" does not resolve in built environment "${environment.id}"`,
           support.boundary,
         );
-      // A green wall is trained against something upright. A floor patch is a
-      // support for a pot, never for a wall of planting, and accepting one would
-      // let a facade garden be authored lying on the ground.
-      if (installation.kind === "green-wall" && support.kind === "surface")
-        out.push(
-          "type",
-          `${path}.support`,
-          "a green wall must be trained against a boundary or an element, not carried by a floor patch",
-          support.kind,
-        );
 
       const irrigation: IAutoMoviePlantingIrrigation | null =
         installation.irrigation;
@@ -174,23 +164,8 @@ export function validatePlantingInstallations(
             irrigation.demandLitresPerDay,
           );
       }
-      const aquatic: boolean = installation.kind === "aquatic";
       const submerged: string | null =
         irrigation === null ? null : irrigation.fluidDomain;
-      if (aquatic && submerged === null)
-        out.push(
-          "type",
-          `${path}.irrigation`,
-          "aquatic planting must cite the fluid domain its roots stand in",
-          irrigation,
-        );
-      if (aquatic === false && submerged !== null)
-        out.push(
-          "type",
-          `${path}.irrigation.fluidDomain`,
-          "only aquatic planting may cite a fluid domain",
-          submerged,
-        );
       const water: IAutoMovieFluidDomain | undefined =
         submerged === null ? undefined : fluids.get(submerged);
       if (submerged !== null && water === undefined)
@@ -287,7 +262,7 @@ export function validatePlantingInstallations(
           out.push(
             "range",
             `${path}.irrigation.fluidDomain`,
-            `aquatic member "${placement.id}" is rooted above the free surface of "${water.id}" at ${level}`,
+            `member "${placement.id}" is rooted above the free surface of "${water.id}" at ${level}`,
             placement.translation.y,
             placement.translation.y - level,
           );

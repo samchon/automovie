@@ -7,14 +7,7 @@ import { AutoMovieGeometryViewSectionField } from "./AutoMovieGeometryViewSectio
 import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieViewConic,
-  IAutoMovieViewOutline,
-  IAutoMovieViewSectionField,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import {
   ConstructionConicFieldBoundary,
@@ -22,6 +15,10 @@ import {
 import {
   ConstructionConicFieldOracle,
 } from "../../internal/test/engine/construction/ConstructionConicFieldOracle";
+import type { IAutoMovieConicFieldJet } from "../curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewConic } from "../loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../loft/IAutoMovieViewSectionField";
+import type { IAutoMovieViewOutline } from "../loft/IAutoMovieViewOutline";
 
 type Scalar = IAutoMovieViewSectionField.IStationJet;
 

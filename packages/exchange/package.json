@@ -46,7 +46,9 @@
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@gltf-transform/core": "catalog:gltf",
-    "saxes": "catalog:media",
+    "saxes": "catalog:media"
+  },
+  "peerDependencies": {
     "three": "catalog:three"
   },
   "devDependencies": {
@@ -58,6 +60,7 @@
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
     "@types/three": "catalog:three",
+    "three": "catalog:three",
     "@types/node": "catalog:utils",
     "rolldown": "catalog:rolldown",
     "vitest": "catalog:vite"

@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import type {
-  AutoMovieGuidePass,
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
   IAutoMovieDialogueMouthTrack,
@@ -10,6 +9,7 @@ import type {
   IAutoMovieDrawnVideoResult,
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPass,
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
@@ -23,13 +23,17 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
-import { frameName } from "../capture-guides/frameName";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
+import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
 import { bindTrackSeeds } from "../delivery-verification/bindTrackSeeds";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
 import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
+import { readControlDepth } from "../delivery-verification/readControlDepth";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
 import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
@@ -40,15 +44,23 @@ import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
 import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
-import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
+import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
+import type { IDrawAhead } from "../draw-session/IDrawAhead";
+import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
+import { DEPTH_PASS } from "../render-passes/DEPTH_PASS";
+import { POSE_PASS } from "../render-passes/POSE_PASS";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
+import { readPassSettings } from "../render-passes/readPassSettings";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
 import { findFrozenFrames } from "./findFrozenFrames";
+import { measureControlDepth } from "./measureControlDepth";
 import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
@@ -63,8 +75,8 @@ import { videoBackendFailure } from "./videoBackendFailure";
  * frame zero and pipes each drawn frame directly (raw RGBA for opaque films,
  * straight-alpha PNG over `image2pipe` for transparent layers) without writing
  * scratch frame files to disk. Otherwise writes each frame PNG through `write`
- * before calling `encode`. Frames are asked for up to `DRAWN_AHEAD` ahead of
- * the one written, so drawing, readback and encoding overlap; writes, receipts
+ * before calling `encode`. Frames are asked for ahead of the one
+ * written, as many as `aheadBytes` holds and time gains from, so drawing, readback and encoding overlap; writes, receipts
  * and diagnostics still follow the clock. The host can observe completed
  * writes and a partial scene audit after interrupted drawing. A partial audit
  * counts only observations on the output grid it actually visited. File
@@ -75,6 +87,13 @@ export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
 ): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieVideoEncodingError, IAutoMovieDrawnVideoResult | null>> {
   const { subject } = props.session;
+  if (props.encode === undefined && props.streamEncode === undefined)
+    return refuseVideoEncoding(
+      "encode", "$input.streamEncode", null,
+      "An encoder for the drawn frames.",
+      `Subject "${subject.name}" has no encoder to take its frames.`,
+      "Supply streamEncode, or encode for frames written to files.",
+    );
   const spec: IAutoMovieRenderSpec = {
     ...props.spec,
     frameFormat: {
@@ -99,14 +118,7 @@ export async function renderDrawnVideo(
     );
   // A transparent layer carries no sound; the film it is composited into does.
   const transparent: boolean = props.background === "transparent";
-  if (transparent && (props.controls?.passes.length ?? 0) !== 0)
-    return refuseVideoEncoding(
-      "controls", "$input.controls.passes", props.controls?.passes,
-      "Control passes drawn over their own black background.",
-      `Subject "${subject.name}" cannot draw control passes over a transparent background; guide passes keep their own black background`,
-      "Render the transparent layer without control passes.",
-    );
-  const soundtrack: string | null = transparent
+  const soundtrack: string | null = transparent || props.silent === true
     ? null
     : filmSound === undefined
       ? props.audio
@@ -162,12 +174,41 @@ export async function renderDrawnVideo(
   if (!planned.success) return planned;
   const plan: IAutoMovieVideoEncodingPlan = planned.value;
   const admittedPasses: ReturnType<typeof admitDrawControlPasses> =
-    admitDrawControlPasses(props.controls?.passes ?? []);
+    admitDrawControlPasses(props.controls?.passes ?? [], subject.passes);
   if (!admittedPasses.success) return admittedPasses;
-  const passes: Exclude<AutoMovieGuidePass, "beauty">[] = admittedPasses.value;
+  const passes: string[] = admittedPasses.value.map(
+    ({ id }: IAutoMovieInspectionPass): string => id,
+  );
+  // Settings are read once before any frame, so a wrong one costs no drawing.
+  const settings: Readonly<Record<string, string>> = {
+    ...props.controls?.settings,
+    ...(props.controls?.pose === undefined
+      ? {}
+      : { [POSE_PASS.id]: props.controls.pose }),
+  };
+  for (const [id, text] of Object.entries(props.controls?.settings ?? {})) {
+    const pass: IAutoMovieInspectionPass | undefined =
+      admittedPasses.value.find(
+        (entry: IAutoMovieInspectionPass): boolean => entry.id === id,
+      );
+    try {
+      if (id === DEPTH_PASS.id)
+        throw new Error("The depth pass of a film takes its range from `depth`");
+      if (pass === undefined)
+        throw new Error(`The pass "${id}" is not drawn beside the film`);
+      readPassSettings(pass, text);
+    } catch (cause: unknown) {
+      return refuseVideoEncoding(
+        "controls", `$input.controls.settings.${id}`, text,
+        "Settings of a pass drawn beside the film, in the text of a request.",
+        cause instanceof Error ? cause.message : String(cause),
+        "Request the pass and give each setting a value it takes.",
+      );
+    }
+  }
 
   // The sound list is mixed before any frame is drawn, so a refused receipt
-  // or a missing file costs no drawing. A transparent layer writes no
+  // or a missing file costs no drawing. A silent delivery writes no
   // soundtrack, but its figures still speak, so its lines are admitted alone.
   const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = plan.frameRate;
   const warnings: IAutoMovieVideoEncodingError[] = [
@@ -193,6 +234,8 @@ export async function renderDrawnVideo(
           frameRate,
           totalFrames: plan.frameCount,
           read: props.read,
+          // A stated format rounds the sound itself, to the depth it keeps.
+          ...(spec.delivery === undefined ? {} : { samples: "float32" }),
           ...(subject.delivery?.loudness === undefined
             ? {}
             : { loudness: subject.delivery.loudness }),
@@ -254,20 +297,38 @@ export async function renderDrawnVideo(
     : schedule.frames.map((frame) => frame.productionSecond);
   const cut: IAutoMovieDrawnVideoResult["cut"] = schedule?.deliveredCut;
 
+  // A depth channel's ranges are known before its first frame, because one
+  // range holds for a whole shot.
+  let depth: "relative" | IControlDepth | undefined;
+  if (passes.includes(DEPTH_PASS.id))
+    try {
+      depth = await measureControlDepth(
+        props.session,
+        props.controls?.depth,
+        times,
+      );
+    } catch (cause: unknown) {
+      return {
+        success: false,
+        value: null,
+        errors: [videoBackendFailure("draw", "$input.controls.depth", cause)],
+      };
+    }
+
   // Control channels are admitted before any frame is drawn.
   const channels: IControlChannelWriter | undefined =
     props.controls === undefined || passes.length === 0
       ? undefined
       : createControlChannelWriter({
-          passes,
-          frameDir: props.controls.frameDir,
+          passes: admittedPasses.value,
+          files: describeFrames({
+            folder: props.controls.frameDir,
+            count: times.length,
+          }),
           write: props.write,
-          ...(props.controls.depth === undefined
-            ? {}
-            : { depth: props.controls.depth }),
-          ...(props.controls.pose === undefined
-            ? {}
-            : { pose: props.controls.pose }),
+          ...(transparent ? { transparent } : {}),
+          ...(depth === undefined ? {} : { depth }),
+          settings,
           ...(props.controls.landmarks === undefined
             ? {}
             : { landmarks: props.controls.landmarks }),
@@ -290,13 +351,27 @@ export async function renderDrawnVideo(
       `Subject "${subject.name}" asks for forward flow without a control pass to record it beside`,
       "Request the control pass the flow conditions.",
     );
+  // The subject may have added landmark sets of its own to the pose pass.
+  let binds: boolean;
+  try {
+    const pose: IAutoMovieInspectionPass = (
+      subject.passes ?? describeRenderPasses()
+    ).find(({ id }: IAutoMovieInspectionPass): boolean => id === POSE_PASS.id)!;
+    binds =
+      POSE_PASS.binds!(readPassSettings(pose, props.controls?.pose)) &&
+      passes.includes(POSE_PASS.id);
+  } catch (cause: unknown) {
+    return refuseVideoEncoding(
+      "controls", "$input.controls.pose", props.controls?.pose,
+      "Settings the pose pass takes.",
+      cause instanceof Error ? cause.message : String(cause),
+      "Name a keypoint set of the pose pass, or leave it out.",
+    );
+  }
   // Landmarks are drawn only by the whole-body pose pass, and admitted whole.
   const landmarks: readonly IAutoMovieWholeBodyLandmark[] =
     props.controls?.landmarks ?? [];
-  if (
-    landmarks.length !== 0 &&
-    (!passes.includes("pose") || props.controls?.pose !== "coco-wholebody")
-  )
+  if (landmarks.length !== 0 && !binds)
     return refuseVideoEncoding(
       "controls", "$input.controls.landmarks", landmarks.length,
       "Landmarks drawn by a pose pass with the coco-wholebody preset.",
@@ -313,10 +388,10 @@ export async function renderDrawnVideo(
       "Bind the feet (17 to 22) and the inner face (40 to 90), each once per skin.",
     );
   }
-  const poseSlot: number = 1 + passes.indexOf("pose");
+  const poseSlot: number = 1 + passes.indexOf(POSE_PASS.id);
   const flows: IFlowChannelWriter | undefined =
     props.controls?.flow === true && channels !== undefined
-      ? { frameDir: channels.frameDir, write: props.write, frames: [] }
+      ? { files: channels.files, write: props.write, frames: [] }
       : undefined;
   const bound: Awaited<ReturnType<typeof bindTrackSeeds>> =
     await bindTrackSeeds(props.session, seeds, times);
@@ -324,6 +399,10 @@ export async function renderDrawnVideo(
   const surfaces: IAutoMovieDrawnSurfacePoint[] = bound.value;
 
   let args: string[] = plan.args;
+  const files: IAutoMovieRenderFrameSequence = describeFrames({
+    folder: props.frameDir,
+    count: times.length,
+  });
   if (transparent) {
     if (streaming)
       args = planVideoAlphaPipeWrap({
@@ -381,25 +460,25 @@ export async function renderDrawnVideo(
    */
   function draw(index: number): Promise<IDrawnFrame> {
     const seconds: number = times[index]!;
+    const range: string | null =
+      depth === undefined ? null : readControlDepth(depth, index);
     const drawn: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
       props.observe,
       { frame: index, seconds, frameCount: times.length, stage: "draw-frame" },
       (): Promise<IAutoMovieDrawnPass[]> =>
         props.session.frame(
           seconds,
-          ["beauty", ...passes],
+          [BEAUTY_PASS.id, ...passes],
           "delivery",
           transparent ? "transparent" : undefined,
-          "beauty",
+          BEAUTY_PASS.id,
           props.controls === undefined
             ? undefined
             : {
-                ...(props.controls.depth === undefined
-                  ? {}
-                  : { depth: props.controls.depth }),
-                ...(props.controls.pose === undefined
-                  ? {}
-                  : { pose: props.controls.pose }),
+                settings: {
+                  ...settings,
+                  ...(range === null ? {} : { [DEPTH_PASS.id]: range }),
+                },
                 ...(surfaces.length === 0 ? {} : { track: surfaces }),
                 ...(landmarks.length === 0 ? {} : { landmarks }),
               },
@@ -434,10 +513,20 @@ export async function renderDrawnVideo(
   }
   // The frames after the one being written are already asked for: the page
   // places the next while it reads this one back, and the host writes a frame
-  // while the page draws the next two.
-  const drawing: Promise<IDrawnFrame>[] = times
-    .slice(0, DRAWN_AHEAD)
-    .map((_: number, index: number): Promise<IDrawnFrame> => draw(index));
+  // while the page draws the next ones.
+  const texels: number = subject.width * subject.height;
+  const ahead: IDrawAhead = createDrawAhead(
+    texels * (4 * (1 + passes.length) + (flows === undefined ? 0 : 8)),
+    props.aheadBytes ?? DRAW_AHEAD_BYTES,
+    (): number => performance.now(),
+  );
+  const drawing: Promise<IDrawnFrame>[] = [];
+  let asked: number = 0;
+  function fill(): void {
+    while (!refused && asked < times.length && drawing.length < ahead.depth)
+      drawing.push(draw(asked++));
+  }
+  fill();
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
   let projection: AutoMovieCompiler | undefined;
@@ -452,8 +541,7 @@ export async function renderDrawnVideo(
       };
       const { pictures, flow }: IDrawnFrame = await drawing.shift()!;
       // The refused frame is already queued, so the loop reaches it first.
-      if (!refused && index + DRAWN_AHEAD < times.length)
-        drawing.push(draw(index + DRAWN_AHEAD));
+      fill();
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
       mouths.push(pictures[0]!.mouths);
       if (channels !== undefined)
@@ -496,7 +584,7 @@ export async function renderDrawnVideo(
           time: { ...time, outputFrame: index },
         });
       }
-      const file: string = `${props.frameDir}/${frameName(index)}`;
+      const file: string = framePath(files, index);
       path =
         stream === undefined ? "$input.write" : "$input.streamEncode.writeFrame";
       await observeDrawActivity(
@@ -549,6 +637,7 @@ export async function renderDrawnVideo(
       frames.push(receipt);
       path = "$input.frameWritten";
       props.frameWritten?.(receipt);
+      ahead.finished();
     }
   } catch (cause: unknown) {
     // The frames still in flight settle first, so nothing draws after the
@@ -664,7 +753,8 @@ export async function renderDrawnVideo(
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
   try {
     if (stream !== undefined) await stream.end(drawn);
-    else await props.encode(args, drawn);
+    // Without a stream the first check has found this one.
+    else await props.encode!(args, drawn);
   } catch (cause: unknown) {
     const errors: IAutoMovieVideoEncodingError[] = [
       videoBackendFailure(

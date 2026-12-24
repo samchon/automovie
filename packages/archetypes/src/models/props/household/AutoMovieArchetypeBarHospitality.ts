@@ -5,16 +5,19 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BAR_HOSPITALITY_BUILD } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_REFERENCE } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_REFERENCE";
 import { BAR_HOSPITALITY_UNITS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_UNITS";
 import { createCocktailShaker } from "../../../internal/bar-hospitality/createCocktailShaker";
 import { createEspressoMachine } from "../../../internal/bar-hospitality/createEspressoMachine";
+import { createShakerCap } from "../../../internal/bar-hospitality/createShakerCap";
+import { createTamper } from "../../../internal/bar-hospitality/createTamper";
 
-/** Declares a cocktail shaker and an espresso machine. */
+/** Declares a cocktail shaker, its cap, an espresso machine and a tamper. */
 export namespace AutoMovieArchetypeBarHospitality {
   /**
-   * Declare a shaker or a machine standing on the counter at Y zero, the
-   * machine's front toward `+Z`.
+   * Declare a shaker, its cap, a machine or a tamper standing on the counter at Y
+   * zero, the machine's front toward `+Z`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -28,39 +31,56 @@ export namespace AutoMovieArchetypeBarHospitality {
     AutoMovieArchetypeBarHospitality.Affordance,
     AutoMovieArchetypeBarHospitality.Dimension
   > {
-    return params.kind === "cocktailShaker"
-      ? createCocktailShaker(params, seed)
-      : createEspressoMachine(params, seed);
+    switch (params.kind) {
+      case "cocktailShaker":
+        return createCocktailShaker(params, seed);
+      case "shakerCap":
+        return createShakerCap(params, seed);
+      case "espressoMachine":
+        return createEspressoMachine(params, seed);
+      case "tamper":
+        return createTamper(params, seed);
+    }
   }
 
   /**
-   * The two kinds:
+   * The four kinds:
    *
-   * - `cocktailShaker`: a three-piece shaker.
-   * - `espressoMachine`: a counter espresso machine with its tamper.
+   * - `cocktailShaker`: a shaker with its strainer, open at the neck.
+   * - `shakerCap`: the cap that closes the shaker.
+   * - `espressoMachine`: a counter espresso machine, with a tamper on top where
+   *   its sizes are given.
+   * - `tamper`: a loose tamper, which presses the coffee in a basket.
    */
-  export type Kind = "cocktailShaker" | "espressoMachine";
+  export type Kind =
+    | "cocktailShaker"
+    | "shakerCap"
+    | "espressoMachine"
+    | "tamper";
 
   /**
    * Places and joints:
    *
    * - `tinGrip`, `strainerTop`, `pourMouth`: the shaker's grip, the perforated
    *   plate in its neck and its mouth.
-   * - `cap`, `capGrip`: the cap, which slides up until it clears the neck, and
-   *   the hold on it.
+   * - `capSeat`: the shoulder round the shaker's neck, where the cap goes on.
+   * - `grip`, `seat`: the cap's hold and its open rim. The cap is on when its
+   *   `seat` coincides with the shaker's `capSeat`.
    * - `portafilter`, `portafilterGrip`, `groupHead`: the basket's handle, which
-   *   is locked into the group while it points to the front and turns 45 degrees
-   *   toward `-X` until it is free.
+   *   is locked into the group while it points to the front and turns its build's
+   *   `portafilterTurn` toward `-X` until it is free.
    * - `steamWand`: the wand, hanging at rest, swinging up to the front.
    * - `cupTray`, `brewButton`: the cup rest and the button on the front.
-   * - `tamper`, `tamperLift`: the tamper's hold and its way up off the machine.
+   * - `tamper`, `tamperLift`: the tamper's hold and its way up off the machine. A
+   *   loose tamper has the hold, and its `seat` is the face that presses.
    */
   export type Affordance =
     | "tinGrip"
     | "strainerTop"
     | "pourMouth"
-    | "cap"
-    | "capGrip"
+    | "capSeat"
+    | "grip"
+    | "seat"
     | "portafilter"
     | "portafilterGrip"
     | "groupHead"
@@ -78,6 +98,16 @@ export namespace AutoMovieArchetypeBarHospitality {
     | "wallThickness"
     | "neckDiameter"
     | "shoulderHeight"
+    | "neckHeight"
+    | "mass";
+
+  /**
+   * The cap's measurements, metres except `mass` in kilograms. `neckDiameter` and
+   * `neckHeight` are those of the shaker it fits.
+   */
+  export type ShakerCapDimension =
+    | "wallThickness"
+    | "neckDiameter"
     | "neckHeight"
     | "capHeight"
     | "mass";
@@ -105,8 +135,11 @@ export namespace AutoMovieArchetypeBarHospitality {
     | "tamperHeight"
     | "mass";
 
+  /** A loose tamper's measurements, metres except `mass` in kilograms. */
+  export type TamperDimension = "tamperDiameter" | "tamperHeight" | "mass";
+
   /**
-   * Every measurement of either kind:
+   * Every measurement of any kind:
    *
    * - `baseDiameter`, `tinDiameter`, `tinHeight`, `wallThickness`: the tin.
    * - `neckDiameter`, `shoulderHeight`, `neckHeight`, `capHeight`: the strainer,
@@ -122,7 +155,11 @@ export namespace AutoMovieArchetypeBarHospitality {
    * - `tamperDiameter`, `tamperHeight`: the tamper.
    * - `mass`: the whole object.
    */
-  export type Dimension = ShakerDimension | EspressoDimension;
+  export type Dimension =
+    | ShakerDimension
+    | ShakerCapDimension
+    | EspressoDimension
+    | TamperDimension;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -131,15 +168,21 @@ export namespace AutoMovieArchetypeBarHospitality {
   /** No kind has a measured range; every value is authored. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = { cocktailShaker: {}, espressoMachine: {} };
+  > = { cocktailShaker: {}, shakerCap: {}, espressoMachine: {}, tamper: {} };
 
   /** One authored layout of each kind. */
   export interface IReference {
     /** One authored shaker. */
     readonly cocktailShaker: Readonly<Record<ShakerDimension, number>>;
 
+    /** The cap of that shaker. */
+    readonly shakerCap: Readonly<Record<ShakerCapDimension, number>>;
+
     /** One authored machine. */
     readonly espressoMachine: Readonly<Record<EspressoDimension, number>>;
+
+    /** One authored tamper. */
+    readonly tamper: Readonly<Record<TamperDimension, number>>;
   }
 
   /**
@@ -148,7 +191,145 @@ export namespace AutoMovieArchetypeBarHospitality {
    */
   export const REFERENCE: IReference = BAR_HOSPITALITY_REFERENCE;
 
-  /** Source position and optional scene ID of either kind. */
+  /** What a shaker is made to, beside its measurements. */
+  export interface IShakerBuild {
+    /**
+     * How far the strainer has narrowed half way up its shoulder, a share of the
+     * way from the tin's radius to the neck's.
+     */
+    shoulderTurn: number;
+
+    /** The rows and the columns of the plate's holes, shares of its radius. */
+    holeRows: readonly number[];
+
+    /** A hole's radius, a share of the plate's. */
+    hole: number;
+
+    /** Colour of the shaker, as `#rrggbb`. */
+    color: string;
+  }
+
+  /** What a cap is made to, beside its measurements. */
+  export interface IShakerCapBuild {
+    /** The height of its straight wall, a share of the cap's. */
+    straight: number;
+
+    /** The radius of its top, a share of the wall's. */
+    crown: number;
+
+    /** Colour of the cap, as `#rrggbb`. */
+    color: string;
+  }
+
+  /** What a tamper is made to, beside its measurements. */
+  export interface ITamperBuild {
+    /** The height of its face, a share of the tamper's. */
+    tamperFace: number;
+
+    /**
+     * Its knob from the face up: heights as shares of the knob's and radii as
+     * shares of the face's.
+     */
+    tamperKnob: readonly (readonly [height: number, radius: number])[];
+
+    /** Colour of the tamper's face, as `#rrggbb`. */
+    tamperFaceColor: string;
+
+    /** Colour of its knob, as `#rrggbb`. */
+    tamperKnobColor: string;
+  }
+
+  /** What a machine is made to, beside its measurements. */
+  export interface IEspressoBuild extends ITamperBuild {
+    /** Degrees from the locked portafilter to the free one. */
+    portafilterTurn: number;
+
+    /** Degrees the wand swings up to the front. */
+    wandSwing: number;
+
+    /** The least room under the portafilter for a cup, metres. */
+    cupRoom: number;
+
+    /** The least hold on the portafilter's handle, a hand's breadth, metres. */
+    gripRoom: number;
+
+    /** The handle's near end from the group's axis, a share of its radius. */
+    gripStart: number;
+
+    /** The basket's outer radius, a share of the group's. */
+    cupOuter: number;
+
+    /** The basket's hollow, a share of the group's radius. */
+    cupInner: number;
+
+    /** The basket without its spouts, a share of `basketHeight`. */
+    cupHeight: number;
+
+    /** Each spout's distance from the middle, a share of the group's radius. */
+    spoutPlace: number;
+
+    /** Each spout's length, a share of `basketHeight`. */
+    spoutLength: number;
+
+    /** Each spout's radius, a share of `basketHeight`. */
+    spoutRadius: number;
+
+    /** The tray's width, a share of the machine's. */
+    trayWidth: number;
+
+    /** The grid's thickness, a share of the tray's height. */
+    gridHeight: number;
+
+    /** The grid's slots by their place across it, shares of its width. */
+    slots: readonly number[];
+
+    /** A slot's width, a share of the grid's. */
+    slotWidth: number;
+
+    /** A slot's length, a share of the grid's depth. */
+    slotLength: number;
+
+    /** The wand's distance from the middle, a share of the machine's width. */
+    wandPlace: number;
+
+    /** How far the wand's tip stands to the front, a share of its length. */
+    wandBend: number;
+
+    /** Colour of the housing, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the tray and the handles, as `#rrggbb`. */
+    darkColor: string;
+
+    /** Colour of the bright metal, as `#rrggbb`. */
+    brightColor: string;
+
+    /** Colour of the portafilter and its spouts, as `#rrggbb`. */
+    filterColor: string;
+
+    /** Colour of the brew button, as `#rrggbb`. */
+    buttonColor: string;
+  }
+
+  /** The build of every kind. */
+  export interface IBuild {
+    /** The shaker's. */
+    readonly cocktailShaker: Readonly<IShakerBuild>;
+
+    /** The cap's. */
+    readonly shakerCap: Readonly<IShakerCapBuild>;
+
+    /** The machine's. */
+    readonly espressoMachine: Readonly<IEspressoBuild>;
+
+    /** The tamper's. */
+    readonly tamper: Readonly<ITamperBuild>;
+  }
+
+  /** The authored build that {@link create} takes where its author states none. */
+  export const BUILD: IBuild = BAR_HOSPITALITY_BUILD;
+
+  /** Source position and optional scene ID of any kind. */
   export interface IShared {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -163,16 +344,57 @@ export namespace AutoMovieArchetypeBarHospitality {
       Record<ShakerDimension, number> {
     /** Selects the shaker. */
     kind: "cocktailShaker";
+
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IShakerBuild>;
+  }
+
+  /** The cap's parameters. */
+  export interface IShakerCapParams
+    extends IShared,
+      Record<ShakerCapDimension, number> {
+    /** Selects the cap. */
+    kind: "shakerCap";
+
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IShakerCapBuild>;
   }
 
   /** The machine's parameters. */
   export interface IEspressoParams
     extends IShared,
-      Record<EspressoDimension, number> {
+      Record<
+        Exclude<EspressoDimension, "tamperDiameter" | "tamperHeight">,
+        number
+      > {
     /** Selects the machine. */
     kind: "espressoMachine";
+
+    /** Its tamper's diameter, metres; no tamper when both sizes are absent. */
+    tamperDiameter?: number;
+
+    /** Its tamper's height, metres; no tamper when both sizes are absent. */
+    tamperHeight?: number;
+
+    /** What differs from {@link BUILD}. */
+    build?: Partial<IEspressoBuild>;
   }
 
-  /** Either kind's parameters. */
-  export type IParams = IShakerParams | IEspressoParams;
+  /** The loose tamper's parameters. */
+  export interface ITamperParams
+    extends IShared,
+      Record<TamperDimension, number> {
+    /** Selects the tamper. */
+    kind: "tamper";
+
+    /** What differs from {@link BUILD}. */
+    build?: Partial<ITamperBuild>;
+  }
+
+  /** Any kind's parameters. */
+  export type IParams =
+    | IShakerParams
+    | IShakerCapParams
+    | IEspressoParams
+    | ITamperParams;
 }

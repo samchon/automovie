@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanClimbLadder } from "../templates/locomotion/IAutoMovieMotionHumanClimbLadder";
 
-/** A ladder climbed rung by rung, with the access onto or off a landing. */
+/**
+ * A ladder climbed rung by rung, with the access onto or off a landing.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
+ */
 export interface IAutoMovieMotionHumanBaseClimbLadder {
   /** The variant's tag. */
   type: "ladder";

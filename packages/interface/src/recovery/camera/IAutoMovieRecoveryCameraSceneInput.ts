@@ -2,9 +2,9 @@ import type { IAutoMovieRecoveryCameraMapInput } from "./IAutoMovieRecoveryCamer
 import type { IAutoMovieRecoveryCameraSceneBudget } from "./IAutoMovieRecoveryCameraSceneBudget";
 
 /**
- * Fixed RGB8 views for building one incremental sparse component under supplied
- * corrected pinhole calibration. Views zero and one define the seed. Keep the
- * borrowed rasters unchanged until estimation returns.
+ * Fixed RGB8 views for building sparse components one view at a time under
+ * supplied corrected pinhole calibration. Keep the borrowed rasters unchanged
+ * until estimation returns.
  */
 export interface IAutoMovieRecoveryCameraSceneInput extends Omit<
   IAutoMovieRecoveryCameraMapInput,
@@ -14,14 +14,11 @@ export interface IAutoMovieRecoveryCameraSceneInput extends Omit<
   schema: "automovie-recovery-camera-scene-input-v1";
 
   /**
-   * At least three fixed calibrated views with unique IDs, up to the scene's
-   * view cap. The first two form the ordered seed.
+   * At least two fixed calibrated views with unique IDs, up to the scene's view
+   * cap.
    */
   views: IAutoMovieRecoveryCameraMapInput["views"];
 
-  /**
-   * Limits for admitted images and per-fit work, plus cumulative registration
-   * work and simultaneous linear scalar slots.
-   */
+  /** Limits for admitted images, matches, each fit and the whole run. */
   budget: IAutoMovieRecoveryCameraSceneBudget;
 }

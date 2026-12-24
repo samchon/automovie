@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 
-/** Fit ordered support durations independent of the publication clock. */
+/**
+ * Fit ordered support durations independent of the publication clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartStanceSupport {
   /** Native operation selected by the declaration. */
   readonly type: "stanceSupport";

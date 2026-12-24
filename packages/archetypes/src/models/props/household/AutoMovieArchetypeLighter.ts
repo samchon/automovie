@@ -12,7 +12,7 @@ export namespace AutoMovieArchetypeLighter {
   /**
    * Digital pocket lighter with a grip, wheel, button and effect locator.
    *
-   * @param params Source location, optional scene ID and BIC model.
+   * @param params Source location, optional scene ID and BIC model or own sizes.
    * @param seed The seed that draws the BIC model when omitted.
    * @returns The lighter declaration.
    */
@@ -36,27 +36,42 @@ export namespace AutoMovieArchetypeLighter {
    *   sits at the body's centre with `+X` up and `+Y` toward `-Z`; the grasp
    *   exists at one turn only.
    * - `wheel`: the spark wheel across the top, a knob the thumb rolls a quarter
-   *   turn (90 degrees, an estimate) about its `+Y` axis along `X`.
-   * - `valve`: the gas lever on top of the body toward `-Z`, behind the wheel, an
-   *   unrotated button the thumb presses 3 mm (an estimate).
-   * - `flame`: the point 15 mm above the top, toward `+Z`, where the flame
+   *   turn about its `+Y` axis along `X`.
+   * - `valve`: the gas button on top of the body toward `-Z`, behind the wheel,
+   *   unrotated, which the thumb presses `buttonTravel` down. `valvePad` is its
+   *   upper face, which goes down with it.
+   * - `flame`: the point `flameHeight` above the top, toward `+Z`, where the flame
    *   stands, an unrotated socket whose `+Y` runs up out of the lighter.
    */
-  export type Affordance = "flame" | "grip" | "valve" | "wheel";
+  export type Affordance = "flame" | "grip" | "valve" | "valvePad" | "wheel";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "length" | "mass" | "width";
+  export type Dimension =
+    | "buttonDepth"
+    | "buttonHeight"
+    | "buttonTravel"
+    | "diameter"
+    | "flameHeight"
+    | "length"
+    | "mass"
+    | "wheelDiameter"
+    | "wheelWidth"
+    | "width";
 
-  /** Parameters accepted by the BIC lighter producer. */
-  export interface IParams {
+  /**
+   * Parameters accepted by the lighter producer. An author's own lighter leaves
+   * `model` out and states `length`, `width`, `diameter` and `mass`; the other
+   * sizes may be stated on any lighter.
+   */
+  export interface IParams extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `smoking` when absent. */
     id?: string;
-    /** BIC lighter model; drawn from the seed when omitted. */
+    /** BIC lighter model; drawn from the seed when it and `length` are omitted. */
     model?: SmokingPropDrawModel;
   }
 }

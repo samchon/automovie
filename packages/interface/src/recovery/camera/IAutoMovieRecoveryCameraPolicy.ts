@@ -5,18 +5,23 @@
  */
 export interface IAutoMovieRecoveryCameraPolicy {
   /**
-   * Select multiscale Harris detection, oriented gradient matching and
-   * calibrated eight-point consensus.
-   */
-  family: "harris-gradient-calibrated-eight-point";
-
-  /**
-   * Positive harmonic Harris response threshold, in squared grayscale-byte
-   * units.
+   * Least contrast of a feature: the change of grey, from 0 for black to 1 for
+   * white, between two neighbouring blurs of the picture. The published value is
+   * `0.04 / 3`; a flat or dark picture needs less, and a noisy one more.
    *
+   * @default 0.013333333333333334
    * @exclusiveMinimum 0
    */
-  minimumCornerResponse: number;
+  minimumFeatureContrast?: number;
+
+  /**
+   * Largest ratio of the curvatures of grey across and along a feature. A larger
+   * one admits features on edges, whose place along the edge is uncertain.
+   *
+   * @default 10
+   * @minimum 1
+   */
+  maximumFeatureEdgeRatio?: number;
 
   /**
    * Adaptive spatial suppression's stronger-neighbour factor in (0, 1).
@@ -54,9 +59,10 @@ export interface IAutoMovieRecoveryCameraPolicy {
   samplingSeed: number;
 
   /**
-   * Safe integer minimum accepted epipolar support, at least eight.
+   * Safe integer minimum accepted epipolar support. Five pairs fix a motion
+   * without a check, so six is the least that can confirm one.
    *
-   * @minimum 8
+   * @minimum 6
    * @type int64
    * @maximum 9007199254740991
    */
@@ -101,8 +107,10 @@ export interface IAutoMovieRecoveryCameraPolicy {
   minimumParallaxRadians: number;
 
   /**
-   * Fraction of final epipolar inliers at or above which planar overlap refuses
-   * the nonplanar route, in (0, 1].
+   * Fraction of final epipolar inliers, in (0, 1], at or above which one plane or
+   * one rotation counts as explaining the pair. A plane leaves two camera
+   * motions, which are then both followed. A rotation leaves no baseline to
+   * measure, and the pair is refused.
    *
    * @exclusiveMinimum 0
    * @maximum 1

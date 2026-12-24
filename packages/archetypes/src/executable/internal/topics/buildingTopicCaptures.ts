@@ -9,6 +9,7 @@ import { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieAr
 import { AutoMovieArchetypeTransitBus } from "../../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeWheelchair } from "../../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeRailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { seatbeltTongueCases } from "../../cases/seatbeltTongueCases";
 import { CAR_INPUTS } from "../../cases/internal/CAR_INPUTS";
 import { FURNITURE_INPUTS } from "../../cases/internal/FURNITURE_INPUTS";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
@@ -30,13 +31,13 @@ export const buildingTopicCaptures: Readonly<
 > = {
   "door-hardware": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      shut: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 33, column: 13 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+      shut: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 33, column: 13 }, kind: "hinged", hinge: "right", hardware: "lever", deadbolt: DEADBOLT }, 31),
       open: {
-        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 35, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 35, column: 22 }, kind: "hinged", hinge: "right", hardware: "lever", deadbolt: DEADBOLT }, 31),
         state: { hinge: [70] },
       },
       turned: {
-        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 39, column: 22 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+        declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 39, column: 22 }, kind: "hinged", hinge: "right", hardware: "lever", deadbolt: DEADBOLT }, 31),
         state: { deadboltThumbturn: [DEADBOLT.turn] },
       },
     }),
@@ -77,17 +78,21 @@ export const buildingTopicCaptures: Readonly<
     }),
   "car-cockpit": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 79, column: 13 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual" } }, 7),
+      rest: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 79, column: 13 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" } }, 7),
       moved: {
-        declaration: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 81, column: 22 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual" } }, 7),
+        declaration: AutoMovieArchetypeCar.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 81, column: 22 }, ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla", cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" } }, 7),
         state: { driverDoor: [60], gearSelector: [15], parkingBrake: [30], turnSignalStalk: [10] },
       },
     }),
+  "seatbelt-tongue": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      rest: seatbeltTongueCases["seatbelt-tongue"]!.create(),
+    }),
   "wheelchair-transfer": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 87, column: 13 }, model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
+      rest: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 87, column: 13 }, kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
       transfer: {
-        declaration: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 89, column: 22 }, model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
+        declaration: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 89, column: 22 }, kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
         state: (contacts) => Object.fromEntries(
           ["leftWheelLock", "rightWheelLock", "footplateHingeLeft", "footplateHingeRight", "leftArmRelease", "rightArmRelease"].map(
             (joint) => [joint, [contacts.find(({ id }) => id === joint)!.travel!]],
@@ -97,17 +102,17 @@ export const buildingTopicCaptures: Readonly<
     }),
   "transit-bus-fittings": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 100, column: 13 }, standingFittings: { straps: 6 }, fareReader: true }),
+      rest: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 100, column: 13 }, aisleWidth: 0.59, standingFittings: { straps: 6 }, fareReader: true }),
       swung: {
-        declaration: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 102, column: 22 }, standingFittings: { straps: 6 }, fareReader: true }),
+        declaration: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 102, column: 22 }, aisleWidth: 0.59, standingFittings: { straps: 6 }, fareReader: true }),
         state: { strapPendulum1: [30], stopButton: [0.004] },
       },
     }),
   "rail-carriage-fittings": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 108, column: 13 }, standingFittings: { straps: 8 } }),
+      rest: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 108, column: 13 }, seatHeight: 0.45, standingFittings: { straps: 8 } }),
       swung: {
-        declaration: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 110, column: 22 }, standingFittings: { straps: 8 } }),
+        declaration: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 110, column: 22 }, seatHeight: 0.45, standingFittings: { straps: 8 } }),
         state: { strapPendulum1: [30] },
       },
     }),

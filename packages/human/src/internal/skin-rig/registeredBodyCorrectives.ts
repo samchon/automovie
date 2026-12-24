@@ -5,12 +5,12 @@ import type {
 
 import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
 import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
+import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 
 export function registeredBodyCorrectives(
-  positions: ArrayLike<number>,
+  skin: IHumanBodyWeightBinding,
   restBones: readonly IAutoMovieResolvedBone[],
   registration: IHumanBodyTemplateRegistration,
-  confidence?: Parameters<typeof bindHumanBodyCorrectives>[3],
 ): IAutoMovieMeshSkinCorrectives {
   const chest: IAutoMovieResolvedBone | undefined = restBones.find(
     (entry: IAutoMovieResolvedBone): boolean => entry.bone === "chest",
@@ -20,11 +20,13 @@ export function registeredBodyCorrectives(
   // thoracic channel at its retained parent's turn, including in the
   // rest factors, and keep the trained input order for every child.
   const result: IAutoMovieMeshSkinCorrectives = bindHumanBodyCorrectives(
-    positions, [...restBones, { ...chest, bone: "upperChest" }], registration, confidence,
+    skin, [...restBones, { ...chest, bone: "upperChest" }], registration,
   );
   for (const input of result.joints) {
     if (input.bone === "upperChest") input.bone = "chest";
     if (input.parent === "upperChest") input.parent = "chest";
   }
+  result.carriers = result.carriers.map((carrier) =>
+    carrier === "upperChest" ? "chest" : carrier);
   return result;
 }

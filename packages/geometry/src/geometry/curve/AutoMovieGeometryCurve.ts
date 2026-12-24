@@ -1,15 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieAdmitContourEvents64,
   IAutoMovieBernsteinCurvePiece64,
   IAutoMovieBicubicAtlas64,
-  IAutoMovieBicubicAtlasPlan64,
-  IAutoMovieBicubicAtlasRegistry64,
   IAutoMovieBicubicAtlasTessellation64,
-  IAutoMovieBicubicAtlasVertex64,
   IAutoMovieCanonicalBoundaryPhase64,
   IAutoMovieContourLoft64,
-  IAutoMovieContourLoftCurves64,
   IAutoMovieContourLoftEmission64,
   IAutoMovieContourLoftSink64,
   IAutoMovieCubicBezierCurve64,
@@ -24,29 +19,37 @@ import type {
   IAutoMovieGenerateSupportCurve64,
   IAutoMovieGeometryError,
   IAutoMovieLocalHermiteStream64,
-  IAutoMovieMeasureContourFace64,
   IAutoMovieMeasureCurveLength64,
-  IAutoMovieObservation,
-  IAutoMoviePlanContourSlabs64Props,
-  IAutoMoviePlanContourSlabs64Slab,
-  IAutoMoviePlanContourWalks64Plans,
-  IAutoMoviePlanContourWalks64Ring,
+  IAutoMovieNearestContourIntervals64,
   IAutoMoviePlanLocalHermite64,
   IAutoMoviePrepareBicubicAtlasBoundary64,
-  IAutoMoviePrepareContourBoundaries64,
-  IAutoMoviePrepareContourBoundaries64Group,
-  IAutoMoviePrepareContourBoundaries64Ring,
-  IAutoMoviePrepareContourDocument64Document,
-  IAutoMovieRefineContourInteractions64,
-  IAutoMovieRefineContourInteractions64Ring,
   IAutoMovieResult,
-  IAutoMovieSampleContourRing64,
-  IAutoMovieSplitContourLeaf64,
   IAutoMovieTessellateContourPath64,
   IAutoMovieTessellateParametricAtlas64,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineCurve";
+import type {
+  IAutoMoviePrepareContourDocument64Document,
+} from "./IAutoMoviePrepareContourDocument64Document";
+import type { IAutoMovieAdmitContourEvents64 } from "./IAutoMovieAdmitContourEvents64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../surface/IAutoMovieBicubicAtlasPlan64";
+import type { IAutoMovieBicubicAtlasRegistry64 } from "../surface/IAutoMovieBicubicAtlasRegistry64";
+import type { IAutoMovieBicubicAtlasVertex64 } from "../surface/IAutoMovieBicubicAtlasVertex64";
+import type { IAutoMovieMeasureContourFace64 } from "./IAutoMovieMeasureContourFace64";
+import type { IAutoMovieObservation } from "./IAutoMovieObservation";
+import type { IAutoMoviePlanContourSlabs64Props } from "./IAutoMoviePlanContourSlabs64Props";
+import type { IAutoMoviePlanContourSlabs64Slab } from "./IAutoMoviePlanContourSlabs64Slab";
+import type { IAutoMoviePlanContourWalks64Plans } from "./IAutoMoviePlanContourWalks64Plans";
+import type { IAutoMoviePlanContourWalks64Ring } from "./IAutoMoviePlanContourWalks64Ring";
+import type { IAutoMoviePrepareContourBoundaries64 } from "./IAutoMoviePrepareContourBoundaries64";
+import type { IAutoMoviePrepareContourBoundaries64Group } from "./IAutoMoviePrepareContourBoundaries64Group";
+import type { IAutoMoviePrepareContourBoundaries64Ring } from "./IAutoMoviePrepareContourBoundaries64Ring";
+import type { IAutoMovieRefineContourInteractions64 } from "./IAutoMovieRefineContourInteractions64";
+import type { IAutoMovieRefineContourInteractions64Ring } from "./IAutoMovieRefineContourInteractions64Ring";
+import type { IAutoMovieSplitContourLeaf64 } from "./IAutoMovieSplitContourLeaf64";
+import type { IAutoMovieContourLoftCurves64 } from "./IAutoMovieContourLoftCurves64";
+import type { IAutoMovieSampleContourRing64 } from "./IAutoMovieSampleContourRing64";
 
 /** Public operations for Auto Movie Engine Curve. */
 export namespace AutoMovieGeometryCurve {
@@ -70,7 +73,7 @@ export namespace AutoMovieGeometryCurve {
    */
   export function admitContourIntervals64(
     props: IAutoMoviePlanContourSlabs64Props,
-  ): Map<number, IAutoMovieContourLoft64.IInterval> | undefined {
+  ): Map<number, IAutoMovieContourLoft64.IInterval> {
     return implementation.admitContourIntervals64(props);
   }
 
@@ -221,7 +224,7 @@ export namespace AutoMovieGeometryCurve {
    * The normalized parameter is finite and includes both endpoints. Position is
    * in millimetres and the derivative is per unit local t. Polynomial and
    * rational fields retain their declared degrees. A hybrid piece uses its
-   * separate polynomial degree on Y.
+   * separate polynomial degree along its axis.
    *
    * @param piece Complete generating coefficients with finite controls and
    *   positive finite weights for rational pieces.
@@ -276,18 +279,17 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Continue an implicit level along one declared constant physical direction.
-   * Seed and target first derivatives use the caller's same parameter domain.
-   * Optional second derivatives are propagated analytically for curve
-   * consumers. Four level homotopy steps start at the seed's own level. Newton
-   * backtracking accepts only decreasing level residuals inside the caller's
-   * physical search distance. A singular direction, unsupported query or failed
-   * solve throws; the seed is never returned as replacement geometry after a
-   * failed solve. This local continuation does not certify a unique root or an
-   * embedded chart. Failed solves retain their physical query and bounded ray
-   * samples in the error message. Those samples diagnose the selected ray; they
-   * do not prove existence or absence of roots between samples or on another
-   * ray.
+   * Move a point along one declared constant physical direction onto the nearest
+   * crossing of an implicit level, ahead or behind.
+   *
+   * Seed and target first derivatives use the caller's same parameter domain;
+   * optional second derivatives are propagated analytically for curve consumers.
+   * With `maxCurvature` the search is proven: a thin wall between two reads is not
+   * passed, and a refusal means that no crossing exists within the search
+   * distance. Without it the bound is estimated from the field's own second
+   * derivatives and the result says so. A level that is missing or only touched
+   * throws with sixteen intervals of ray samples; the seed is never returned as
+   * replacement geometry.
    */
   export function evaluateImplicitProjection64(
     props: IAutoMovieEvaluateImplicitProjection64.IProps,
@@ -316,19 +318,20 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Approximate a convex Fourier support function as a closed X/Z Bézier curve.
+   * Approximate a convex Fourier support function as a closed planar Bézier
+   * curve, in an authored plane frame or the local X/Z plane.
    *
-   * Supply one through seventeen finite harmonic pairs in millimetres. The
-   * zeroth has positive cosine and zero sine. The common angular partition is a
-   * power of two from 4 through 4096, with phase in turns. The curve position
-   * is h times the outward normal plus h' times the tangent. Its sampled radius
-   * estimate must resolve positive h + h''.
+   * Supply finite harmonic pairs in millimetres. The zeroth has positive cosine
+   * and zero sine. State the number of equal angular spans, or the distance the
+   * polynomial may lie from the analytic curve. Phase is in turns. The curve
+   * position is h times the outward normal plus h' times the tangent, and
+   * h + h'' must stay positive.
    *
    * The analytic perimeter integrates the support function in millimetres. The
    * radius and Hermite remainder are finite numerical estimates of analytic
    * bounds. They qualify the chosen polynomial representation.
    *
-   * @throws Error for invalid harmonics or partition size, unresolved positive
+   * @throws Error for invalid harmonics or partition, unresolved positive
    *   curvature radius or qualifications and controls that overflow.
    */
   export function generateSupportCurve64(
@@ -398,9 +401,19 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Plan contour slabs from explicit incidence or the existing nearest legacy
-   * policy. Explicit mode uses exact event brackets and local loop ordinals.
-   * Missing or conflicting local partitions remain diagnosed gaps; independent
+   * Guess the continuation of section loops from their distance, as the
+   * intervals a contour loft takes. The caller owns the guess and may correct
+   * it before the loft reads it.
+   */
+  export function nearestContourIntervals64(
+    input: IAutoMovieNearestContourIntervals64,
+  ): IAutoMovieContourLoft64.IInterval[] {
+    return implementation.nearestContourIntervals64(input);
+  }
+
+  /**
+   * Plan contour slabs from the declared incidence, using exact event brackets
+   * and local loop ordinals. Missing or conflicting local partitions remain diagnosed gaps; independent
    * valid groups survive without rematching them. It supports ordinary
    * one-to-one strips and isolated regular simple events; sector order,
    * handles, critical clusters and injectivity are not inferred.
@@ -419,7 +432,6 @@ export namespace AutoMovieGeometryCurve {
    * source-authoritative endpoint. Subsequent cuts of the same sheet edge
    * enrich that walk without recomputing a nearest point or welding separate
    * sheets by their coordinates.
-   * Record each returned walk in `walks` before preparing the next one.
    */
   export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
     owner: (point: AutoMovieVector3Tuple) => R | undefined,
@@ -430,14 +442,8 @@ export namespace AutoMovieGeometryCurve {
       b: AutoMovieVector3Tuple,
       t: number,
     ) => void,
-    walks: ReadonlyMap<string, AutoMovieVector3Tuple[]>,
   ): IAutoMoviePlanContourWalks64Plans<R> {
-    return implementation.planContourWalks64<R>(
-      owner,
-      identity,
-      inserted,
-      walks,
-    );
+    return implementation.planContourWalks64<R>(owner, identity, inserted);
   }
 
   /**
@@ -463,8 +469,8 @@ export namespace AutoMovieGeometryCurve {
   /**
    * Prepare declared canonical curves, coefficient identities and complete edge
    * uses. Matching four-ID tuples transport one explicit oriented interval to
-   * unbound incident sides. Their legacy render-normal owner remains separate
-   * from explicit normal fans. Every constructed coefficient is shared by its
+   * unbound incident sides. Their render-normal owner remains separate from
+   * explicit normal fans. Every constructed coefficient is shared by its
    * declared ID before tessellation; independently evaluated conflicting
    * assignments omit only incident patches. Exact positions validate existing
    * relations and never create identities. Equal restricted nets with different
@@ -762,7 +768,7 @@ export namespace AutoMovieGeometryCurve {
    * existing leaf once with its actual error estimate and
    * approximationQualified=false. A split parent is never retained with its
    * children. All retained leaves enter the same edge-request union, so coarse
-   * budget retention does not bypass boundary conformity. Legacy four-ID edges
+   * budget retention does not bypass boundary conformity. Four-ID edges
    * share the first retained incident patch's normal. Explicit canonical
    * bindings instead construct the edge coefficients before bounds, union exact
    * dyadic phase requests and alias hanging corners by declared endpoints.
@@ -781,7 +787,7 @@ export namespace AutoMovieGeometryCurve {
    * aliases. Conflicting classes omit only their incident patches with explicit
    * diagnostics. Consistent bindings construct the shared corner in every
    * incident chart before derivative bounds, including charts that retain an
-   * unbound side at that corner. Complete legacy edge tuples consume that same
+   * unbound side at that corner. Complete edge tuples consume that same
    * constructed edge, including reversal. Equivalent nets under different
    * authoritative intervals retain finite geometry with an explicit
    * inter-authority polygon-conformity limitation. Exact zero or nonfinite

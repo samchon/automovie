@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeCrib {
    *
    * @param params Optional ID and fixed crib dimensions within their bands. The
    *   ID defaults to `bed`.
-   * @param seed Numeric seed for omitted settings. Without it the interior is
-   *   28 by 52.375 inches and the mattress top is 0.381 metres high.
+   * @param seed Numeric seed for omitted settings. Without it an omitted
+   *   setting is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -36,17 +36,30 @@ export namespace AutoMovieArchetypeCrib {
     | "width";
 
   /**
-   * The mattress `surface` and the `leftRail` and `rightRail` bar centrelines
-   * on opposite sides.
+   * The mattress `surface`, the `leftRail` and `rightRail` bar centrelines on
+   * opposite sides, and `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
+   * `rearRightLift`: hook grips under the flat lower rails of the two sides
+   * near the corners, `+Y` down and `+X` along `+Z`, left `+X`, front `+Z`,
+   * where two people carry the crib. The floor below them is open.
    */
-  export type Affordance = "leftRail" | "rightRail" | "surface";
+  export type Affordance =
+    | "frontLeftLift"
+    | "frontRightLift"
+    | "leftRail"
+    | "rearLeftLift"
+    | "rearRightLift"
+    | "rightRail"
+    | "surface";
 
   /**
-   * Optional scene ID and fixed crib values in the admitted interior, frame,
-   * thickness and mass bands.
+   * Optional scene ID, build and crib values in the admitted interior, frame,
+   * thickness and mass bands or a specimen's.
    */
-  export type IParams = Pick<
+  export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
-    "location" | "id" | "width" | "length" | "height" | "rail" | "thickness" | "mass"
-  >;
+    "location" | "id" | "width" | "length" | "height" | "rail" | "thickness" | "mass" | "sizes"
+  > {
+    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.crib`. */
+    build?: Partial<AutoMovieArchetypeBed.ICribBuild>;
+  }
 }

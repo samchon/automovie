@@ -1,1 +1,12 @@
 export * from "./AutoMovieGeometrySweep";
+export type * from "./IAutoMovieCompileSweepFeature";
+export type * from "./IAutoMovieCompileSweepFeatureOutput";
+export type * from "./IAutoMovieCompileSweepGuideOutput";
+export type * from "./IAutoMovieOrientSweep";
+export type * from "./IAutoMoviePreserveSweepVolume";
+export type * from "./IAutoMovieSampleParameterSweep";
+export type * from "./IAutoMovieSolveSubdivisionLimit";
+export type * from "./IAutoMovieSweepOrientation";
+export type * from "./IAutoMovieSweepTransport";
+export type * from "./IAutoMovieRigSurfaceCurve";
+export type * from "./IAutoMovieSweepRig";

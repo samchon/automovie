@@ -1,0 +1,392 @@
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelRelation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
+import { boxPart } from "../device-parts/boxPart";
+import { extrudedPart } from "../device-parts/extrudedPart";
+import { rodPart } from "../device-parts/rodPart";
+import { roundPart } from "../device-parts/roundPart";
+import { roundedOutline } from "../device-parts/roundedOutline";
+import { bowedOutline } from "./bowedOutline";
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;
+
+const VARNISH = "#8a3d12";
+const RIB = "#74310d";
+const EBONY = "#17110d";
+const STRING = "#d8dbe0";
+
+/** Each string by its place across, in spacings from the middle toward the highest. */
+const STRINGS = [
+  { id: "string1", across: 1.5, side: 1 },
+  { id: "string2", across: 0.5, side: 1 },
+  { id: "string3", across: -0.5, side: -1 },
+  { id: "string4", across: -1.5, side: -1 },
+] as const;
+
+/**
+ * The wooden body, neck, bridge, tailpiece, strings and pegs that a violin and
+ * a cello share, in the instrument's own axes: `+Y` from the body's lower end
+ * to the scroll, `+Z` out of the belly from the middle of the ribs, and `+X`
+ * across.
+ *
+ * The strings run from the tailpiece over the bridge and the nut to the pegs.
+ * The fingerboard and the neck behind it lean back on one straight line, which
+ * runs from the nut to the fingerboard's projection on the bridge.
+ *
+ * @param input The sizes, the build and how the instrument's axes lie in the
+ *   model.
+ * @returns The parts, what places them, the pegs' joints, and the heights the
+ *   caller's contacts need.
+ */
+export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
+  const {
+    bodyLength, waist, depth, stop, neckLength, neckWidth, neckDepth,
+    boardThickness, boardLength, bridgeHeight, projection, spacing, nutSpacing,
+    pegboxLength, soundHole, bridge, tailpiece, lay, facing,
+  } = input;
+  const share = (value: number): Bind<D> => scaled(value, bodyLength);
+  const alongNeck = (value: number): Bind<D> =>
+    sum(bodyLength, scaled(value, neckLength));
+  const front: Bind<D> = scaled(0.5, depth);
+  /** A height off the belly, in bridge heights. */
+  const off = (value: number): Bind<D> => sum(front, scaled(value, bridgeHeight));
+  const plate: Bind<D> = scaled(input.plate, depth);
+  const bridgeY: Bind<D> = difference(bodyLength, stop);
+  const stringRadius: Bind<D> = scaled(input.string / 2, spacing);
+  /** The board's face where it meets the nut. */
+  const nutFoot = off(0.1);
+  /** How far the board's line rises off the belly for each metre from the nut. */
+  const lean: Bind<D> = {
+    operator: "/",
+    left: difference(sum(front, projection), nutFoot),
+    right: sum(stop, neckLength),
+  };
+  /** The board's face this far below the nut. */
+  const face = (below: Bind<D>): Bind<D> =>
+    sum(nutFoot, { operator: "*", left: lean, right: below });
+  const onNeck = (value: number): Bind<D> => scaled(value, neckLength);
+  const neckHalf: Bind<D> = scaled(0.5, neckDepth);
+  /** Middle of the neck behind the board, this far below the nut. */
+  const neckZ = (below: Bind<D>): Bind<D> =>
+    difference(face(below), sum(boardThickness, neckHalf));
+  const nutTop = off(0.15);
+  const nutEnd: Bind<D> = sum(alongNeck(1), scaled(0.15, neckWidth));
+  /** Middle of the pegbox this far beyond the nut, from which it leans back. */
+  const pegboxZ = (beyond: Bind<D>): Bind<D> =>
+    difference(neckZ(onNeck(0)), scaled(input.pegboxLean, beyond));
+  const pegboxEnd: Bind<D> = sum(alongNeck(1), pegboxLength);
+  const scroll = {
+    y: sum(pegboxEnd, scaled(0.35, neckWidth)),
+    z: pegboxZ(pegboxLength),
+  };
+  const level = (y: Bind<D>, halfWidth: Bind<D>, halfDepth: Bind<D>, z: Bind<D>) =>
+    chamferedSection<D>("xz", y, halfWidth, halfDepth, scaled(0.4, halfDepth), {
+      x: 0,
+      other: z,
+    });
+  const boardZ = (below: Bind<D>): Bind<D> =>
+    difference(face(below), scaled(0.5, boardThickness));
+  const upright = (z: Bind<D>, wide: number, thick: number) =>
+    chamferedSection<D>(
+      "xy",
+      z,
+      scaled(wide / 2, spacing),
+      scaled(thick / 2, bridgeHeight),
+      scaled(0.15 * thick, bridgeHeight),
+      { x: 0, other: bridgeY },
+    );
+  // The strings lie in the bridge's upper edge.
+  const saddle = bridge[bridge.length - 1]!;
+  const bridgeTop: Bind<D> = difference(off(1), stringRadius);
+  const { lower, upper } = tailpiece;
+  const opening = (side: 1 | -1) =>
+    roundedOutline<D>(
+      scaled(soundHole.width, waist),
+      share(soundHole.length),
+      scaled(0.45 * soundHole.width, waist),
+      { x: scaled(soundHole.across * side, waist), y: bridgeY },
+    );
+  const strings = STRINGS.map((string, index) => ({
+    id: string.id,
+    across: string.across * input.high,
+    side: string.side * input.high,
+    beyond: input.pegs[index]!,
+  }));
+  const pegAt = (beyond: Bind<D>, x: Bind<D>) =>
+    lay(x, sum(alongNeck(1), beyond), pegboxZ(beyond));
+  const put = (
+    part: string,
+    at: { x?: Bind<D>; y?: Bind<D>; z?: Bind<D> },
+    child: Omit<IAutoMovieModelAnchor, "part"> = {},
+  ): Node<IAutoMovieModelConnection, D> => ({
+    parent: { part: null, offset: lay(at.x ?? 0, at.y ?? 0, at.z ?? 0), facing },
+    child: { ...child, part },
+  });
+  /** Turns a round part's own `+Y` across the instrument. */
+  const across = { align: { y: "center" }, turn: { z: -90 } } as const;
+  const loft = (
+    id: string,
+    outer: readonly (readonly IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, D>[])[],
+    color: string,
+  ): Node<IAutoMovieModelElement, D> => ({ id, shape: { type: "loft", outer }, color });
+  return {
+    parts: [
+      extrudedPart<D>(
+        "body",
+        bowedOutline(input, input.outline, 0.97),
+        scaled(1 - 2 * input.plate, depth),
+        RIB,
+        [bowedOutline(input, input.outline, 0.94)],
+      ),
+      extrudedPart<D>("back", bowedOutline(input, input.outline, 1), plate, VARNISH),
+      extrudedPart<D>("belly", bowedOutline(input, input.outline, 1), plate, "#a34e1a", [
+        opening(1),
+        opening(-1),
+      ]),
+      loft("neckHeel", [
+        level(share(0.98), scaled(0.5, neckWidth), scaled(0.6, depth), scaled(0.1, depth)),
+        level(alongNeck(0.06), scaled(0.5, neckWidth), scaled(0.4, depth), scaled(0.25, depth)),
+        level(alongNeck(0.22), scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(0.78))),
+      ], VARNISH),
+      loft("neck", [
+        level(bodyLength, scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(1))),
+        level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(onNeck(0))),
+      ], VARNISH),
+      loft("fingerboard", [
+        level(
+          difference(alongNeck(1), boardLength),
+          scaled(input.flare / 2, neckWidth),
+          scaled(0.5, boardThickness),
+          boardZ(boardLength),
+        ),
+        level(
+          alongNeck(1),
+          scaled(0.5, neckWidth),
+          scaled(0.5, boardThickness),
+          boardZ(onNeck(0)),
+        ),
+      ], EBONY),
+      boxPart<D>(
+        "nut",
+        neckWidth,
+        scaled(0.15, neckWidth),
+        sum(boardThickness, scaled(0.05, bridgeHeight)),
+        EBONY,
+      ),
+      loft("pegbox", [
+        level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(onNeck(0))),
+        level(pegboxEnd, scaled(0.32, neckWidth), scaled(0.25, neckWidth), scroll.z),
+      ], VARNISH),
+      roundPart<D>("scroll", scaled(0.5, neckWidth), scaled(0.7, neckWidth), RIB),
+      roundPart<D>("scrollEyes", scaled(0.22, neckWidth), neckWidth, VARNISH),
+      loft("bridge", [
+        ...bridge.slice(0, -1).map(({ up, wide, thick }) => upright(off(up), wide, thick)),
+        upright(bridgeTop, saddle.wide, saddle.thick),
+      ], "#d8b98a"),
+      loft(
+        "tailpiece",
+        [lower, upper].map((end) =>
+          level(share(end.up), scaled(end.wide / 2, spacing), plate, off(end.off))),
+        EBONY,
+      ),
+      rodPart<D>(
+        "tailGut",
+        scaled(1.5, stringRadius),
+        lay(0, share(lower.up + 0.01), off(lower.off)),
+        lay(0, share(-0.005), scaled(1.05, front)),
+        EBONY,
+        true,
+      ),
+      rodPart<D>(
+        "tailGutEnd",
+        scaled(1.5, stringRadius),
+        lay(0, share(-0.005), scaled(1.05, front)),
+        lay(0, share(-0.012), 0),
+        EBONY,
+        true,
+      ),
+      ...strings.flatMap(({ id, across: place, beyond, side }) => {
+        const wide = scaled(place, spacing);
+        const close = scaled(place, nutSpacing);
+        const nutAt = lay(close, nutEnd, nutTop);
+        const bridgeAt = lay(wide, bridgeY, off(1));
+        return [
+          rodPart<D>(id, stringRadius, bridgeAt, nutAt, STRING, false),
+          rodPart<D>(
+            `${id}Tail`,
+            stringRadius,
+            lay(wide, share(upper.up - 0.01), sum(off(upper.off), plate)),
+            bridgeAt,
+            STRING,
+            false,
+          ),
+          rodPart<D>(
+            `${id}End`,
+            stringRadius,
+            nutAt,
+            lay(
+              scaled(0.5, close),
+              sum(alongNeck(1), beyond),
+              sum(pegboxZ(beyond), scaled(0.26, neckWidth)),
+            ),
+            STRING,
+            false,
+          ),
+          rodPart<D>(
+            `${id}Peg`,
+            scaled(0.08, neckWidth),
+            pegAt(beyond, scaled(-0.6 * side, neckWidth)),
+            pegAt(beyond, scaled(1.2 * side, neckWidth)),
+            EBONY,
+            false,
+          ),
+          bevelledBlock<D>(
+            `${id}PegHead`,
+            {
+              x: scaled(0.5, neckWidth),
+              y: scaled(0.45, neckWidth),
+              z: scaled(0.16, neckWidth),
+            },
+            scaled(0.035, neckWidth),
+            EBONY,
+          ),
+        ];
+      }),
+    ],
+    connections: [
+      put("body", {}),
+      put("back", { z: scaled((input.plate - 1) / 2, depth) }),
+      put("belly", { z: scaled((1 - input.plate) / 2, depth) }),
+      ...["neckHeel", "neck", "fingerboard", "pegbox", "bridge", "tailpiece"].map((id) => put(id, {})),
+      put("nut", { y: alongNeck(1), z: nutTop }, { align: { y: "min", z: "max" } }),
+      put("scroll", scroll, across),
+      put("scrollEyes", scroll, across),
+      ...strings.map(({ id, beyond, side }) => ({
+        parent: {
+          part: null,
+          offset: pegAt(beyond, scaled(1.4 * side, neckWidth)),
+          facing,
+        },
+        child: { part: `${id}PegHead` },
+      })),
+    ],
+    joints: strings.map(({ id }) => ({
+      // @todo No engine function winds a cord onto a part. Once one can, a turned
+      // peg draws its string and tunes it.
+      id: `${id}Peg` as const,
+      kind: "knob" as const,
+      at: {
+        part: `${id}Peg`,
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      travel: input.turn,
+      reverse: input.turn,
+      carries: [`${id}Peg`, `${id}PegHead`],
+      rides: null,
+    })),
+    relations: [
+      { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fingerboard"] },
+    ],
+    nutTop,
+    nutY: alongNeck(1),
+    bridgeY,
+    bridgeTop,
+    stringZ: off(1),
+    stringRadius,
+    face,
+  };
+}
+
+interface IBowed<D extends string>
+  extends Pick<AutoMovieArchetypeCello.IBuild, "outline" | "plate" | "soundHole" | "bridge" | "tailpiece"> {
+  bodyLength: Bind<D>;
+  lowerBout: Bind<D>;
+  waist: Bind<D>;
+  upperBout: Bind<D>;
+
+  /** From the back's outside to the belly's. */
+  depth: Bind<D>;
+
+  /** From the body's upper end down to the bridge. */
+  stop: Bind<D>;
+
+  /** From the body's upper end to the nut. */
+  neckLength: Bind<D>;
+  neckWidth: Bind<D>;
+
+  /** Of the neck behind the board. */
+  neckDepth: Bind<D>;
+  boardThickness: Bind<D>;
+  boardLength: Bind<D>;
+
+  /** Width of the board's lower end, in neck widths. */
+  flare: number;
+  bridgeHeight: Bind<D>;
+
+  /** Height over the belly at which the board's line meets the bridge. */
+  projection: Bind<D>;
+
+  /** Between neighbouring strings at the bridge and at the nut. */
+  spacing: Bind<D>;
+  nutSpacing: Bind<D>;
+
+  /** Diameter of a string, in spacings at the bridge. */
+  string: number;
+
+  /** From the nut to the scroll, and how far back it leans over each metre. */
+  pegboxLength: Bind<D>;
+  pegboxLean: number;
+
+  /** Each peg's distance beyond the nut, from the highest string's on. */
+  pegs: readonly Bind<D>[];
+
+  /** How far a peg turns either way, degrees. */
+  turn: number;
+
+  /** The side of `+X` the highest string lies on. */
+  high: 1 | -1;
+
+  /** A point of the instrument's axes as an offset in the model's. */
+  lay: (
+    x: Bind<D>,
+    y: Bind<D>,
+    z: Bind<D>,
+  ) => IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, D>;
+
+  /** The instrument's axes in the model's: its `+Y` and `+X`. The same when absent. */
+  facing?: IAutoMovieModelAnchor.IFacing;
+}
+
+interface IBowedBody<D extends string> {
+  parts: readonly Node<IAutoMovieModelElement, D>[];
+  connections: readonly Node<IAutoMovieModelConnection, D>[];
+  joints: readonly Node<IAutoMovieModelJoint<`string${1 | 2 | 3 | 4}Peg`>, D>[];
+  relations: readonly Node<IAutoMovieModelRelation<never>, D>[];
+
+  /** The nut's upper edge off the ribs' middle and its place along the instrument. */
+  nutTop: Bind<D>;
+  nutY: Bind<D>;
+
+  /** Where the bridge stands, and its edge and the strings' middles on it. */
+  bridgeY: Bind<D>;
+  bridgeTop: Bind<D>;
+  stringZ: Bind<D>;
+  stringRadius: Bind<D>;
+
+  /** The board's face this far below the nut. */
+  face: (below: Bind<D>) => Bind<D>;
+}

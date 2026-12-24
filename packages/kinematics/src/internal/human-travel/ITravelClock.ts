@@ -15,17 +15,24 @@ export interface ITravelClock {
   readonly duty?: number;
   /** Direction in the chest frame for a leading step and closing step. */
   readonly together?: { x: number; z: number };
+  /** The body keeps moving while both feet bear, and shifts its weight before the first step and after the last contact. */
+  readonly continuous?: boolean;
   readonly armSwing?: number;
   readonly elbows?: number;
   /** Mean pelvis drop in metres for a crouched walk (positive lowers root). */
   readonly pelvisDrop?: number;
   /** Heel elevation in degrees about the ball of the foot for tiptoe gaits. */
   readonly heels?: number;
-  /** Authored arm carriage for styled gaits (shoulder swing, elbow flexion and elbow swing, deg). */
+  /**
+   * Authored arm carriage for styled gaits in degrees: shoulder swing, elbow flexion and
+   * elbow swing. The shoulders swing about `flexion` and are held out by `abduction`.
+   */
   readonly arms?: {
     readonly shoulder: number;
     readonly elbow: number;
     readonly swing: number;
+    readonly flexion?: number;
+    readonly abduction?: number;
   };
   readonly entry: IAutoMovieRigidTransform;
   readonly exit: IAutoMovieRigidTransform;

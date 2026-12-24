@@ -3,15 +3,17 @@ import type { IAutoMovieBodyContact } from "../IAutoMovieBodyContact";
 import type { IAutoMovieBodyDrag } from "../IAutoMovieBodyDrag";
 import type { AutoMovieModelMaterial } from "./AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelMassRate } from "./IAutoMovieModelMassRate";
 
 /** A model's total mass, material and measured contact data. */
 export interface IAutoMovieModelPhysics {
   /**
    * Total mass of the declared parts and lines, kilograms, without nested
    * assemblies. At most one of `mass`, `massPer`, `density` and the `mass` of
-   * repeats is stated. Without any, every solid part states its own mass, alone
-   * or in a group of `shares`, and the total is their sum, reported as the `mass`
-   * dimension.
+   * repeats is stated. Without any, the density of `material` weighs every solid
+   * part that states no mass, alone or in a group of `shares`. When the material
+   * states no density, every solid part states its own. The total is their sum,
+   * reported as the `mass` dimension.
    *
    * @minimum 0
    */
@@ -62,8 +64,8 @@ export interface IAutoMovieModelPhysics {
   material: AutoMovieModelMaterial;
 
   /**
-   * The class it sounds as when struck, for a `composite`. Absent, its material
-   * gives the class.
+   * What it sounds as when struck, such as for a `composite`. Absent, its
+   * material gives the sound.
    */
   acoustic?: AutoMovieAcousticMaterial;
 
@@ -128,39 +130,16 @@ export namespace IAutoMovieModelPhysics {
     readonly diameter: number;
   }
 
-  /** A mass measured along a bar, kilograms per metre. */
-  export interface IMassPerMetre {
-    /**
-     * Kilograms per metre.
-     *
-     * @minimum 0
-     */
-    metre: number;
-
+  /** The whole model's mass from the length of one part. */
+  export interface IMassPerMetre extends IAutoMovieModelMassRate.IMetre {
     /** The part whose length counts. */
     part: string;
-
-    /** Its own axis the length lies along. */
-    along: "x" | "y" | "z";
   }
 
-  /** A mass measured over a sheet, kilograms per square metre. */
-  export interface IMassPerSquareMetre {
-    /**
-     * Kilograms per square metre.
-     *
-     * @minimum 0
-     */
-    squareMetre: number;
-
-    /**
-     * The part whose area counts, a solid of one thickness. The area is its
-     * volume over that thickness, so holes do not count.
-     */
+  /** The whole model's mass from the area of one part. */
+  export interface IMassPerSquareMetre extends IAutoMovieModelMassRate.ISquareMetre {
+    /** The part whose area counts. */
     part: string;
-
-    /** Its own axis the thickness lies along. */
-    across: "x" | "y" | "z";
   }
 
   /**

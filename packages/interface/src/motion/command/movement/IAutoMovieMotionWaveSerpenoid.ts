@@ -1,4 +1,10 @@
-/** Hirose's serpenoid curve, as a snake undulates over ground. */
+/**
+ * Hirose's serpenoid curve, as a snake undulates over ground.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionWaveSerpenoid {
   /** A serpenoid curve. */
   readonly type: "serpenoid";

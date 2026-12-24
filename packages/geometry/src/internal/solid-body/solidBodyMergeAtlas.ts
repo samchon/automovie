@@ -1,14 +1,11 @@
 import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import type {
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
 
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ISolidBodyMergeAtlasBest } from "./ISolidBodyMergeAtlasBest";
 import { solidBodyMergeKept } from "./solidBodyMergeKept";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 type ISolidCyclePrepared = AutoMovieGeometrySolidCycleOperations.ISolidCyclePrepared;
 const prepareSolidCycleChart = AutoMovieGeometrySolidCycleOperations.prepareSolidCycleChart;
@@ -81,14 +78,10 @@ export function solidBodyMergeAtlas(
         const { surface, inverted }: IAutoMovieSolidBody.IFace =
           body.faces[k]!;
         if (inverted !== true) return surface;
-        const flipped: IAutoMovieSolidSurface = {
+        return {
           ...surface,
           orientation: surface.orientation === 1 ? -1 : 1,
         };
-        const jet1Reader: ReturnType<typeof solidSurfaceJet1.get> =
-          solidSurfaceJet1.get(surface);
-        if (jet1Reader !== undefined) solidSurfaceJet1.set(flipped, jet1Reader);
-        return flipped;
       }),
       kept: (
         i: number,

@@ -21,6 +21,13 @@ export const BEVERAGE_SINGLE_USE_REFERENCE: AutoMovieArchetypeBeverageSingleUse.
       sipDiameter: 0.012,
       mass: 0.02,
     },
+    takeawayLid: {
+      rimDiameter: 0.09,
+      wallThickness: 0.0012,
+      lidHeight: 0.012,
+      sipDiameter: 0.012,
+      mass: 0.003,
+    },
     beverageCan: {
       diameter: 0.066,
       neckDiameter: 0.054,

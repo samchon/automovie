@@ -12,6 +12,7 @@ import type {
   IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -273,6 +274,40 @@ test("stationary arm assistance binds a functional elbow once and leaves both fe
     }
     assert.equal(reads, 1);
   }
+});
+
+test("the idle arm hangs plumb while the trunk leans for the other hand, and keeps its place when the action works with it", () => {
+  const body = { ...skeleton, bones: [...skeleton.bones, ...(["left", "right"] as const).flatMap((side) => [
+    bone(`${side}UpperArm`, "chest", 0.2, side === "left" ? 0.15 : -0.15),
+    bone(`${side}LowerArm`, `${side}UpperArm`, 0, side === "left" ? 0.3 : -0.3),
+    bone(`${side}Hand`, `${side}LowerArm`, 0, side === "left" ? 0.3 : -0.3),
+  ])] };
+  const solve = K.prepareResolvePose(body, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const person: IRig = { ...rig, human: true, skeleton: body, resolve: (pose) => K.indexResolvedBones(solve(pose)),
+    sites: new Map([["gripRight", { bone: "rightHand", frame: actor.root }]]) };
+  const pose: IAutoMoviePose = { skeleton: body.id, root: null, joints: (["leftUpperArm", "rightUpperArm"] as const)
+    .map((arm) => ({ bone: arm, flexion: 0, abduction: 8, twist: 0 })) };
+  const standing = { ...actor, motion: { pose, expression: null }, bones: person.resolve!(pose) };
+  const reach = action({ type: "reachArm", props: {
+    side: "right", start: "start", back: "end", recourse: ["lean"],
+    stages: [{ type: "goal", start: "peak", end: "release", goal: {
+      target: { type: "site", entity: "tool", site: "handle" }, align: "frame",
+      effector: { type: "hand", side: "right", surface: "grip" },
+    } }],
+  } });
+  /** The turn of the shoulder-to-hand line about the medio-lateral axis, against where it entered. */
+  const tilt = (busy: boolean): number => {
+    const plan = prepareHumanTracks(standing, person, [busy ? { ...reach, parts: [...reach.parts, { type: "handClose", props: {
+      side: "left", start: "start", end: "end", shape: "fist",
+    } } as never] } : reach], new Set(), () => ({ position: { x: -0.15, y: 1.2, z: 0.6 }, rotation: actor.root.rotation }));
+    assert.ok(plan.success, JSON.stringify(plan));
+    const sample = plan.value.at(1.5, true);
+    const world = Rigid.preparePoint(sample.route?.root ?? sample.pose?.frame ?? actor.root);
+    const shoulder = world(sample.bones![Index.leftUpperArm]!.worldPosition), hand = world(sample.bones![Index.leftHand]!.worldPosition);
+    return Math.atan2(shoulder.z - hand.z, shoulder.y - hand.y) * 180 / Math.PI;
+  };
+  assert.ok(Math.abs(tilt(false)) < 0.5, `${tilt(false)}`);
+  assert.ok(tilt(true) > 5, `${tilt(true)}`);
 });
 
 test("a hand contact freezes the lean direction once and holds both feet through recovery", () => {

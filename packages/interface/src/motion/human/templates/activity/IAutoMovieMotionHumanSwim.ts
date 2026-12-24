@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanPartSwim } from "../../../command/IAutoMovieMotionHumanPartSwim";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanSwimStroke } from "./IAutoMovieMotionHumanSwimStroke";
 
@@ -5,6 +6,9 @@ import type { IAutoMovieMotionHumanSwimStroke } from "./IAutoMovieMotionHumanSwi
  * Parameters for surface swimming, treading, floating and an authored falter on
  * one horizontal water plane. Append the action with the motions chain's
  * `swim`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSwim {
   /** One surface action and its optional water level, timing and heading. */
@@ -42,6 +46,14 @@ export namespace IAutoMovieMotionHumanSwim {
      * @maximum 90
      */
     turn?: number;
+
+    /**
+     * One cycle of a swimmer who stays upright in place: its period and the
+     * joints that move. Omit it for `treadWater` to use a measured eggbeater
+     * kick with sculling hands. Omit it for every other action, whose stroke
+     * has its own cycle.
+     */
+    rhythm?: IAutoMovieMotionHumanPartSwim.IRhythm;
   }
 
   /**

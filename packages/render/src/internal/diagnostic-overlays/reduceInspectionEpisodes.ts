@@ -3,6 +3,7 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { isUnresolvedRequiredCoverage } from "../delivery-verification/isUnresolvedRequiredCoverage";
 import { sameInspectionShotClock } from "../inspection-identity/sameInspectionShotClock";
+import { samePlainValue } from "../scene-assembly/samePlainValue";
 import type { IMutableCoverage } from "./IMutableCoverage";
 import type { IMutableEpisode } from "./IMutableEpisode";
 import type { IOpenScope } from "./IOpenScope";
@@ -12,7 +13,7 @@ import { appendEpisodes } from "./appendEpisodes";
 /**
  * Group ordered scene observations into episodes and coalesce their coverage.
  *
- * A repeat of the same scoped sample must carry the same serialized packet.
+ * A repeat of the same scoped sample must carry an equal packet.
  * It counts once, even when several capture cells draw it. Only consecutive
  * output indices within one continuity occurrence can extend a range.
  *
@@ -76,10 +77,7 @@ export function reduceInspectionEpisodes(
     const previousTime: IAutoMovieInspectionDiagnostics.ITime | undefined =
       previous?.packet.time;
     if (previousTime?.filmTime === time.filmTime) {
-      if (
-        previous!.packet !== packet &&
-        JSON.stringify(previous!.packet) !== JSON.stringify(packet)
-      )
+      if (!samePlainValue(previous!.packet, packet))
         throw new Error("Repeated inspection sample has conflicting evidence.");
       continue;
     }

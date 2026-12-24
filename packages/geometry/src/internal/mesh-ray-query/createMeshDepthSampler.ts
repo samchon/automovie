@@ -1,3 +1,4 @@
+import { orient2d } from "../binary64/orient2d";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type {
@@ -7,6 +8,14 @@ import type {
 
 import type { IProjectedTriangle } from "./IProjectedTriangle";
 
+/**
+ * Prepare the least and greatest depth of a mesh along one axis at any place of
+ * the plane across it.
+ *
+ * Exact side tests decide which triangles cover a place, so none falls between
+ * two that share an edge. The plane is divided into as many cells as leave about
+ * two triangles to each.
+ */
 export function createMeshDepthSampler(
   mesh: IAutoMovieMesh,
   axis: "x" | "y" | "z",
@@ -18,7 +27,7 @@ export function createMeshDepthSampler(
   }[
     axis
   ];
-  const indices: number[] = triangleIndicesOf(mesh, "Depth sampling");
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "Depth sampling");
   const triangles: IProjectedTriangle[] = [];
   let minU: number = Infinity;
   let minV: number = Infinity;
@@ -67,7 +76,7 @@ export function createMeshDepthSampler(
   const spanV: number = maxV - minV;
   if (triangles.length !== 0 && (spanU === Infinity || spanV === Infinity))
     throw new Error("Projected mesh extent must remain finite.");
-  const resolution: number = 32;
+  const resolution: number = Math.max(1, Math.ceil(Math.sqrt(triangles.length / 2)));
   function cellU(u: number): number {
     return Math.min(
       resolution - 1,
@@ -126,8 +135,13 @@ export function createMeshDepthSampler(
         overflowsBinary64(gamma)
       )
         throw new Error("Projected depth interpolation must remain finite.");
-      const sum: number = beta + gamma;
-      if (beta < -1e-10 || gamma < -1e-10 || sum > 1 + 1e-10) continue;
+      const turn: number = area > 0 ? 1 : -1;
+      if (
+        turn * orient2d(a[0]!, a[1]!, b[0]!, b[1]!, u, v) < 0 ||
+        turn * orient2d(b[0]!, b[1]!, c[0]!, c[1]!, u, v) < 0 ||
+        turn * orient2d(c[0]!, c[1]!, a[0]!, a[1]!, u, v) < 0
+      )
+        continue;
       const terms: readonly number[] = [
         a[2]! * (1 - beta - gamma),
         b[2]! * beta,

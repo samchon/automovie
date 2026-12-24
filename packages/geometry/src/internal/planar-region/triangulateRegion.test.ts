@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMoviePlanarRegion,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
 } from "@automovie/interface";
 
@@ -96,11 +96,11 @@ describe("triangulateRegion", () => {
   });
 });
 
-function p(x: number, y: number): IAutoMovieProfilePoint {
+function p(x: number, y: number): IAutoMovieVector2 {
   return { x, y };
 }
 
-function square(low: number, high: number): IAutoMovieProfilePoint[] {
+function square(low: number, high: number): IAutoMovieVector2[] {
   return [p(low, low), p(high, low), p(high, high), p(low, high)];
 }
 

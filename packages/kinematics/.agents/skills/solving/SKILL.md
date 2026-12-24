@@ -9,6 +9,7 @@ description: Solves poses, fits paths, prepares playback and retargets clips ins
 | --- | --- |
 | Solve a pose, reach, contact or meeting at an event, or report a failure | [Solve decisive poses](poses.md) |
 | Fit a curve between poses or certify clearance and contact over an interval | [Fit and verify a path](paths.md) |
+| Choose when a target, a joint limit or balance is met | [Pose tolerances](tolerances.md) |
 
 ## Prepare playback
 
@@ -18,4 +19,4 @@ Request a simulated response from the physics [simulation service](../../../../p
 
 ## Retarget a clip
 
-Refit a clip to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding foot can stay at ground height.
+Refit a clip to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding contact can stay at the height of its support.

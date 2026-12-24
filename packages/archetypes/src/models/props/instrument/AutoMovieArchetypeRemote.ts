@@ -1,15 +1,15 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
-/** Constructs an upright remote with two grasp frames and a front thumb contact. */
+/** Constructs an upright remote with two grasp frames and front keys that press. */
 export namespace AutoMovieArchetypeRemote {
   /**
    * Build the remote upright on its bottom edge, facing model `+Z`.
    *
-   * The button lies at 75 percent of the case height and has no stated travel.
-   *
-   * @param params Source, optional scene id and catalogue selection.
+   * @param params Source, optional scene id, a catalogue selection or the
+   *   author's own sizes, and the build.
    * @param seed Draw a complete row when the selection is open.
    * @returns An upright device declaration.
    */
@@ -30,15 +30,75 @@ export namespace AutoMovieArchetypeRemote {
    */
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
-  /** Rear `grip`, lower lateral `pinch` and the front `button` frame. */
-  export type Affordance = "button" | "grip" | "pinch";
+  /**
+   * - `grip`: the power grip on the back over the lower part.
+   * - `pinch`: the lateral pinch across the case near the bottom.
+   * - `button`: the large front button, pressed in along `-Z`.
+   * - `key0`, `key1` and on: the smaller keys under it, row by row from the top,
+   *   each from `-X` to `+X`, pressed like `button`.
+   */
+  export type Affordance = "button" | "grip" | "pinch" | `key${number}`;
+
+  /** A maker's remote or one of the author's own sizes. */
+  export type IParams = IPublishedParams | ISpecimenParams;
 
   /** Select a measured row and optionally constrain its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IPublishedParams
+    extends ICommonParams,
+      Partial<Record<Dimension, number>> {
+    sizes?: "published";
+    model?: "siri";
+  }
+
+  /** A remote of the author's own sizes. */
+  export interface ISpecimenParams
+    extends ICommonParams,
+      Record<Dimension, number> {
+    sizes: "specimen";
+  }
+
+  /** What every remote takes. */
+  export interface ICommonParams {
     location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
-    model?: "siri";
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a remote is made. Heights are measured up from its bottom edge. */
+  export interface IBuild {
+    /** The front plate the keys stand in, of the thickness. */
+    face: number;
+
+    /** Radius of the case's corners, of the width. */
+    corner: number;
+
+    /** The stroke of every key, of the thickness. */
+    travel: number;
+
+    /** The large button: its middle's height, and its diameter of the width. */
+    button: { y: number; diameter: number };
+
+    /**
+     * The smaller keys: how many, the height of the top row, the steps between
+     * two columns of the width and two rows of the height, and their diameter of
+     * the width. A key that runs into its neighbour is refused.
+     */
+    keys: {
+      columns: number;
+      rows: number;
+      y: number;
+      across: number;
+      down: number;
+      diameter: number;
+    };
+
+    /** How a hand holds it. */
+    hold: AutoMovieArchetypeDevice.IHold;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = REMOTE_BUILD;
 }

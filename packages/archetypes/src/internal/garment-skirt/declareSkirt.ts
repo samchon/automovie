@@ -6,19 +6,27 @@ import type {
 
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import type { ISkirtDraft } from "./ISkirtDraft";
+import { skirtPockets } from "./skirtPockets";
 import { skirtPoints } from "./skirtPoints";
+import { skirtSites } from "./skirtSites";
 import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
 import { skirtTop } from "./skirtTop";
+import { skirtZip } from "./skirtZip";
 
 type Face = "front" | "back";
 type Side = "left" | "right";
 
 const FACES: readonly Face[] = ["front", "back"];
 
-/** Straight pieces each curve is drawn with. */
+/**
+ * Straight pieces each curve is drawn with.
+ *
+ * @todo Waits for the engine to divide a curve by the gap it may leave.
+ */
 const SEGMENTS: number = 8;
 
 const SIDES: readonly Side[] = ["left", "right"];
@@ -30,9 +38,6 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
   backLeft: "back.left",
   backRight: "back.right",
 };
-
-/** The sources' `shape.mjs` raise of the side's waist corner: 0.0615 * 0.97. */
-const PENELOPE_RAISE: number = 0.0615 * 0.97;
 
 /**
  * A skirt of a front and a back, the centre of the waist at the origin and the
@@ -61,7 +66,7 @@ export function declareSkirt(
   ): IAutoMovieGarmentDeclaration.Coordinate =>
     typeof value === "number" ? value : { at: 0, plus: { [figure]: 1 } };
   const { length, hipDrop, density, spacing } = draft;
-  const { seam, hem, waist } = draft.allowances ?? { seam: 0, hem: 0, waist: 0 };
+  const { seam, hem, waist } = draft.allowances;
   const quarters = {
     front: { left: draft.frontLeft, right: draft.frontRight },
     back: { left: draft.backLeft, right: draft.backRight },
@@ -130,6 +135,9 @@ export function declareSkirt(
         face === "front" ? ["left", "right"] : ["right", "left"];
       const curve = { segments: SEGMENTS, allowance: seam };
       const band = { allowance: waist, opening: "waist" };
+      // The outline runs up its first side and down its second.
+      const zip = (side: Side) =>
+        skirtZip(side, side === plus, curve, side === "left" ? draft.zip : undefined);
       return {
         id: face,
         grain: { x: 0, y: -1 },
@@ -148,6 +156,10 @@ export function declareSkirt(
           },
           ...skirtPoints(length, face, plus, 1),
           ...skirtPoints(length, face, minus, -1),
+          ...(draft.pockets?.[face] === undefined
+            ? []
+            : SIDES.flatMap((side) => skirtPockets(face, side))),
+          ...zip("left").points,
         ],
         runs: [
           // The waist, 162, which a dart splits as `designs/charlie/src/back.mjs`
@@ -213,12 +225,7 @@ export function declareSkirt(
             ...band,
           },
           // The sides, 146-159 and 165-184.
-          {
-            id: `${minus}.hip`,
-            from: `${minus}.waist`,
-            bend: `${minus}.above`,
-            ...curve,
-          },
+          ...zip(minus).runs,
           {
             id: minus,
             from: `${minus}.seat`,
@@ -235,12 +242,7 @@ export function declareSkirt(
             notches: [{ id: `${plus}-hip`, at: 1 }],
             ...curve,
           },
-          {
-            id: `${plus}.hip`,
-            from: `${plus}.seat`,
-            bend: `${plus}.above`,
-            ...curve,
-          },
+          ...zip(plus).runs,
         ],
         // The dart takes the whole straight run across its mouth, 280-289. The
         // stated intake is measured along the waist curve and the fold closes the
@@ -304,7 +306,7 @@ export function declareSkirt(
     // The notch at the hip keeps the ease above it.
     seams: [
       {
-        ...sewRuns("left", "front", "back", ["left", "left.hip"]),
+        ...sewRuns("left", "front", "back", draft.zip ? ["left"] : ["left", "left.hip"]),
         ease: "spread",
       },
       {
@@ -312,9 +314,44 @@ export function declareSkirt(
         ease: "spread",
       },
     ],
+    ...(draft.zip && {
+      // Each lip is turned once behind its teeth.
+      finishes: [{ opening: "zip", plies: 2 }],
+      closures: [...draft.zip.map((_, i) => `zip.${i}`), "zip.waist"].map((id) => {
+        const point: string = id === "zip.waist" ? "left.waist" : id;
+        return { id, left: { panel: "front", point }, right: { panel: "back", point } };
+      }),
+    }),
     holds: [{ opening: "waist" }],
+    sites: [
+      ...skirtSites(draft.pockets),
+      ...(draft.zip
+        ? [{ type: "ledge", id: "zipPull", at: { type: "run", piece: "front", run: "left.hip" } } as const]
+        : []),
+    ],
     limits: [
       ...limits,
+      ...(draft.zip ?? []).map((share, i): IAutoMovieGarmentLimit => ({
+        path: `zip[${i}]`,
+        value: share,
+        above: draft.zip?.[i - 1] ?? 0,
+        below: 1,
+        reason: "each tooth lies above the last, between the hip and the waist",
+      })),
+      ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
+        const pocket: number | undefined = draft.pockets?.[face];
+        return pocket === undefined
+          ? []
+          : [
+              {
+                path: `pockets.${face}`,
+                value: pocket,
+                above: 0,
+                below: length,
+                reason: "a pocket goes in, and ends above the hem",
+              },
+            ];
+      }),
       ...garmentLimits("", draft, ["length", "flare", "density", "spacing"], {
         above: 0,
         reason: "a measure is positive",

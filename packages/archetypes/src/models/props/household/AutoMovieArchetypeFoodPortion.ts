@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeFoodPortion {
    * `pick` is the centre of its upper face, where a fork's tines or chopstick
    * tips take it.
    *
-   * @param params Source location, kind and optional scene id.
+   * @param params Source location, kind, own sizes and optional scene id.
    * @returns The portion declaration and its contacts in metres.
    */
   export function create(
@@ -53,8 +54,8 @@ export namespace AutoMovieArchetypeFoodPortion {
    */
   export type Affordance = "top" | "base" | "pick";
 
-  /** The width, the height and the mass. */
-  export type Dimension = "width" | "height" | "mass";
+  /** The width, the height, the depth and the mass. */
+  export type Dimension = keyof ISize;
 
   /** Source location, kind and scene id. */
   export interface IParams {
@@ -63,6 +64,12 @@ export namespace AutoMovieArchetypeFoodPortion {
 
     /** Which portion. */
     kind: Kind;
+
+    /** Sizes that differ from the kind's authored ones. */
+    fixed?: Readonly<Partial<ISize>>;
+
+    /** How deep the food gives under measured loads; absent, it is firm. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;

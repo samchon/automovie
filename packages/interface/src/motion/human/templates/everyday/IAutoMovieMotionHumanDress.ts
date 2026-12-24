@@ -35,6 +35,9 @@ import type { IAutoMovieMotionHumanSheath } from "../interaction/IAutoMovieMotio
  * Not yet: the jacket through rigid sleeve sockets, shoes and socks while
  * seated, zips and buttons (garment sockets as props), and a watch on the other
  * wrist.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanDress {
   /**

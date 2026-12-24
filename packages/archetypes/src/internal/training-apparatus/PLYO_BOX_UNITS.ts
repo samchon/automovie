@@ -10,4 +10,5 @@ export const PLYO_BOX_UNITS: Readonly<
   width: "m",
   depth: "m",
   mass: "kg",
+  board: "m",
 };

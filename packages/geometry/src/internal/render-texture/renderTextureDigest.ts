@@ -101,6 +101,7 @@ export function renderTextureDigest(
       sampler === undefined
         ? null
         : [sampler.wrapS, sampler.wrapT, sampler.minFilter, sampler.magFilter],
+      ...(source.storageBytes === undefined ? [] : [source.storageBytes]),
     ]);
     const position: string = JSON.stringify([owner, role, source.asset]);
     const previous: IRenderTextureDigestPrevious | undefined =
@@ -223,8 +224,8 @@ export function renderTextureDigest(
             String(residency.pmremRetained.height),
           ],
       (residency?.displayCompositors ?? [])
-        .map((row: { owner: string; width: number; height: number }): string =>
-          JSON.stringify([row.owner, String(row.width), String(row.height)]),
+        .map((row): string =>
+          JSON.stringify([row.owner, String(row.width), String(row.height), row.copies]),
         )
         .sort(compareCodeUnits),
       (residency?.renderTargets ?? [])
@@ -256,6 +257,7 @@ export function renderTextureDigest(
             target.shadow === undefined
               ? null
               : [target.shadow.scope, target.shadow.light, target.shadow.role],
+            ...(target.storageBytes === undefined ? [] : [target.storageBytes]),
           ]),
         )
         .sort(compareCodeUnits),

@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { solidCycleRemoved } from "./solidCycleRemoved";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 export function solidCyclePiece(
   cycle: Pick<

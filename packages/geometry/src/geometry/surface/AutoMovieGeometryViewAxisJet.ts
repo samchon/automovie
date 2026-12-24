@@ -1,11 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionOutlineParameter,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieViewAxisJet,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineViewAxisJet";
+import type { IAutoMovieLoftSectionFrame } from "../loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxisJet } from "../loft/IAutoMovieViewAxisJet";
 
 /**
  * Analytic derivatives of an axis's own frame in station or a selected

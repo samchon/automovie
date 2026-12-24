@@ -5,8 +5,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { collectionKey, type IForest, type IMember, type IRoot, type ISelection, rootKey } from "../inputs";
+import type { IMember } from "../records/inputs/IMember";
+import type { ISelection } from "../records/inputs/ISelection";
+import { collectionKey } from "../records/inputs/collectionKey";
+import { rootKey } from "../records/inputs/rootKey";
 import type { ICursor } from "./ICursor";
+import type { IDeclared } from "./IDeclared";
 import { advance } from "./advance";
 import { orderFindings } from "./orderFindings";
 import { renderPath } from "./renderPath";
@@ -14,7 +18,7 @@ import { renderPath } from "./renderPath";
 // MLIR 7d9aa87dfaff mlir/include/mlir/IR/BuiltinLocationAttributes.td:31–48,
 // 162–180. Apply each call chain at publication, including nested causes.
 export function report<Value, Kind extends string, Fallback>(
-  forest: IForest,
+  forest: IDeclared,
   site: IAutoMovieCompilerRequest.ISite,
   result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
 ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind>, Fallback> {
@@ -24,7 +28,7 @@ export function report<Value, Kind extends string, Fallback>(
     ?? (site.local && { target: site.local.type, id: site.local.id });
   const member: IMember | undefined = address && forest.collections
     .get(collectionKey(address.target, address.scope))?.members.get(address.id);
-  const root: IRoot | undefined = member && forest.roots.get(rootKey(member.scope[0] ?? member));
+  const root: ICursor["root"] = member && forest.roots.get(rootKey(member.scope[0] ?? member));
   const origin: ICursor = {
     root, data: member?.data, scope: member ? [...member.scope, { type: member.type, id: member.id }] : [],
     sources: [...(site.sources ?? []), ...(member?.sources ?? [])],

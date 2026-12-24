@@ -4,7 +4,10 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { travelEndPromise } from "./internal/travelEndPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const headphones = (
   kind: AutoMovieArchetypeHeadphones.Kind,
@@ -13,7 +16,7 @@ const headphones = (
   AutoMovieArchetypeHeadphones.create({
     location: {
       file: "src/executable/cases/headphonesCases.ts",
-      line: 13,
+      line: 14,
       column: 3,
     },
     kind,
@@ -21,6 +24,19 @@ const headphones = (
     ...changes,
   });
 
+/** A child's small pair of an author's own, its pads and turn stated. */
+const OWN: Readonly<Record<AutoMovieArchetypeHeadphones.Dimension, number>> = {
+  width: 0.13,
+  cupDiameter: 0.055,
+  cupDepth: 0.02,
+  bandHeight: 0.1,
+  bandThickness: 0.003,
+  stretch: 0.01,
+  swivel: 45,
+  padThickness: 0.02,
+  crownPad: 0.006,
+  mass: 0.12,
+};
 /** The two ear seats stand the stated width apart and face each other. */
 const WORN: readonly IArchetypePromise[] = [
   RESTING_PROMISE,
@@ -47,6 +63,19 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: WORN,
   },
   "headphones-onEar": { create: () => headphones("onEar"), promises: WORN },
+  "headphones-own-sizes": {
+    create: () => headphones("onEar", OWN),
+    promises: [...WORN, spanPromise("x", "padThickness", ["cushionLeft"])],
+  },
+  "headphones-own-sizes-turned": {
+    create: () => headphones("onEar", OWN),
+    state: travelEndState("cupSwivel"),
+    promises: [
+      travelPromise("cupSwivel"),
+      facingPromise("leftEarSeat", "x", 135),
+      facingPromise("rightEarSeat", "x", 45),
+    ],
+  },
   "headphones-stretched": {
     create: () => headphones("overEar"),
     state: ({ affordances }) => ({
@@ -54,11 +83,26 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
         .travel!,
     }),
     promises: [
-      travelEndPromise("headbandStretch"),
+      travelPromise("headbandStretch"),
       {
-        name: "the band stays on its arm",
-        read: { type: "gap", from: ["sleeveLeft"], to: ["armLeft"] },
-        most: 0,
+        name: "the band's sleeve still reaches below the top of its arm",
+        read: {
+          type: "distance",
+          from: { parts: ["sleeveLeft"], align: { y: "min" } },
+          to: { parts: ["armLeft"], align: { y: "max" } },
+          along: "y",
+        },
+        least: 0,
+      },
+      {
+        name: "the arm stays in the middle of its sleeve",
+        read: {
+          type: "distance",
+          from: { parts: ["sleeveLeft"] },
+          to: { parts: ["armLeft"] },
+          along: "x",
+        },
+        equals: 0,
       },
     ],
   },
@@ -66,7 +110,7 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => headphones("overEar"),
     state: { cupSwivel: 90 },
     promises: [
-      travelEndPromise("cupSwivel"),
+      travelPromise("cupSwivel"),
       facingPromise("leftEarSeat", "z", 180),
       facingPromise("rightEarSeat", "z", 180),
       {
@@ -79,10 +123,13 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
   "headphones-swivel-past-its-stop": {
     create: () => headphones("overEar"),
     state: { cupSwivel: 100 },
-    refused: true,
+    refused: "Coordinate outside travel on cupSwivel",
   },
-  "headphones-flat-cups-that-meet": {
-    create: () => headphones("overEar", { width: 0.01 }),
-    refused: true,
-  },
+  ...refusalCases((change: Partial<Record<AutoMovieArchetypeHeadphones.Dimension, number>>) => headphones("overEar", change), {
+    "headphones-flat-cups-that-meet": [{ width: 0.01 }, "cupLeft enters"],
+    "headphones-pad-wider-than-its-cup": [{ padThickness: 0.05 }, "A pad lies round within its cup's edge."],
+    "headphones-band-thicker-than-a-cup": [{ bandThickness: 0.02 }, "The band is no thicker than a cup is deep."],
+    "headphones-arch-into-its-arms": [{ bandHeight: 0.04 }, "The arch rises above the arms by more than its padding."],
+    "headphones-swivel-past-flat": [{ swivel: 100 }, "A quarter turn lays a cup flat."],
+  }),
 };

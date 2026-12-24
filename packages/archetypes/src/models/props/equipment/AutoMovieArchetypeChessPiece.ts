@@ -8,9 +8,12 @@ export namespace AutoMovieArchetypeChessPiece {
   /**
    * Build a wooden chess piece standing on its base at Y zero.
    *
-   * Each kind uses the fixed profile at its recorded height. Side selects a
-   * pale or dark finish for the same sized piece. Set `base` on a board square
-   * and grasp `grip` near the head.
+   * Each kind has its own head on a foot and a stem: a crown with a cross, a
+   * coronet round a ball, a mitre, a horse's head, a tower with merlons, or a
+   * ball. Its height is the tournament set's unless `fixed` states another, and
+   * every other size takes its share of height or base unless stated. Side
+   * selects a pale or dark finish; a knight looks toward the other side, `+Z`
+   * for white. Set `base` on a board square and grasp `grip` on the stem.
    *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
@@ -36,27 +39,53 @@ export namespace AutoMovieArchetypeChessPiece {
   /** Selects the light `white` or dark `black` render finish. */
   export type Side = "white" | "black";
 
-  /** The two accepted side labels, with `white` as the default. */
+  /** The two accepted side labels. */
   export const SIDES: readonly Side[] = CHESS_PIECE_SIDES;
 
   /** Upper precision `grip` and upright `base` at the bottom centre. */
   export type Affordance = "grip" | "base";
 
-  /** Piece height and base diameter in metres, and measured mass in kilograms. */
-  export type Dimension = "height" | "base" | "mass";
+  /**
+   * Metres, and the measured `mass` in kilograms:
+   *
+   * - `height`: the whole piece.
+   * - `base`: the foot's diameter; `foot`: its height.
+   * - `stem`: the diameter the fingers hold; `collar`: that under the head.
+   * - `head`: the head's greatest size across, a pawn's ball's diameter or a
+   *   horse's head from nose to mane; `headHeight`: the head's height above the
+   *   collar, all but a pawn's.
+   * - `headThickness`: a horse's head from side to side.
+   * - `finial`: the height of a king's cross, or of the ball on a queen or a
+   *   bishop.
+   * - `merlon`: the height of a rook's merlons, part of its head's; `wall`:
+   *   their thickness.
+   */
+  export type Dimension =
+    | "height"
+    | "base"
+    | "foot"
+    | "stem"
+    | "collar"
+    | "head"
+    | "headHeight"
+    | "headThickness"
+    | "finial"
+    | "merlon"
+    | "wall"
+    | "mass";
 
-  /** Required piece kind and optional render side and scene ID. */
+  /** Piece kind, render side, mass, optional scene ID and sizes. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
     mass: number;
-    /** Selects one of six fixed piece heights. */
+    /** Selects the head and the tournament height. */
     kind: Kind;
 
-    /**
-     * Tints the same piece geometry for `white` or `black`. Defaults to
-     * `white`.
-     */
-    side?: Side;
+    /** Sizes this kind has, in place of the tournament set's. */
+    fixed?: Readonly<Partial<Record<Exclude<Dimension, "mass">, number>>>;
+
+    /** Tints the same piece geometry for `white` or `black`. */
+    side: Side;
 
     /** Scene object ID, defaulting to `chessPiece`. */
     id?: string;

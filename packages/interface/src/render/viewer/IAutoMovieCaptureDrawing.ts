@@ -20,6 +20,12 @@ export interface IAutoMovieCaptureDrawing {
   picture: IAutoMovieRasterImage;
 
   /**
+   * The PNG file `picture` was read from, when it holds more than the picture
+   * can. Absent when the picture is all there is.
+   */
+  source?: IAutoMovieCaptureDrawing.ISource;
+
+  /**
    * Labels to stamp, each with the pixel of the picture where its box's
    * top-left corner goes, such as the anchor of a mark.
    */
@@ -30,6 +36,10 @@ export interface IAutoMovieCaptureDrawing {
    * the request labels nothing or every label was painted.
    */
   readonly droppedLabels?: readonly IAutoMovieInspectionDroppedLabel[];
+
+  /** Paths of the drawn bodies the pass has no picture of, when there are any. */
+  readonly undrawn?: readonly string[];
+
   /**
    * Identity of the renderer that drew the still, such as `swiftshader` or a
    * GPU name; absent when the host does not state it.
@@ -76,4 +86,21 @@ export interface IAutoMovieCaptureDrawing {
    * it.
    */
   readonly picks?: readonly IAutoMovieInspectionPick[];
+}
+
+/** Named shapes of `IAutoMovieCaptureDrawing`. */
+export namespace IAutoMovieCaptureDrawing {
+  /** A deeper file of the drawn picture. */
+  export interface ISource {
+    /** The PNG file's bytes, as its writer made them. */
+    bytes: Uint8Array;
+
+    /**
+     * Name of the curve that made `picture` from the file for a normal screen,
+     * or null when `picture` holds the file's own values in 8 bits. With a
+     * curve the still is the view and the file is kept beside it; without one,
+     * and without a label to stamp, the still is the file itself.
+     */
+    curve: string | null;
+  }
 }

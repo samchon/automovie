@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieComputeModelRestExtent,
   IAutoMovieConstraintError,
   IAutoMovieLowerFilmSoundEvents,
   IAutoMovieMixFilmSound,
@@ -14,7 +13,6 @@ import type {
   IAutoMovieSoundPropagationProfile,
 } from "@automovie/interface";
 
-import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
@@ -25,6 +23,7 @@ import type { ISoundOccurrence } from "./ISoundOccurrence";
 import type { ISoundOccurrenceSample } from "./ISoundOccurrenceSample";
 import { clonePropagationProfile } from "./clonePropagationProfile";
 import { entryFrameSpan } from "./entryFrameSpan";
+import { largestModelEdge } from "./largestModelEdge";
 import { prepareShotSoundSource } from "./prepareShotSoundSource";
 import { sampleSoundOccurrence } from "./sampleSoundOccurrence";
 
@@ -42,12 +41,14 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
  * omitted. Events are ordered by frame, then by id in code units.
  *
  * A malformed clock prevents lowering. An unresolvable shot, occurrence or
- * arrival contributes a finding and leaves independently admitted events.
+ * arrival contributes a finding and leaves independently admitted events. A
+ * contact without a body, a size or a speed is heard with a reference and warned of.
  */
 export function lowerFilmSoundEvents(
   props: IAutoMovieLowerFilmSoundEvents.IProps,
 ): IAutoMovieResult<IAutoMovieMixFilmSound.IEvents, IAutoMovieConstraintError, IAutoMovieMixFilmSound.IEvents | null> {
   const errors: IAutoMovieConstraintError[] = [];
+  const warnings: IAutoMovieConstraintError[] = [];
   if (props.fps <= 0)
     errors.push(productionSoundFinding("range", "$input.fps", props.fps, "A positive frame rate",
       `Film "${props.film}" sound lowering needs a positive fps, but was ${props.fps}.`,
@@ -65,16 +66,7 @@ export function lowerFilmSoundEvents(
   function modelSize(model: IAutoMovieModel): number | null {
     const known: number | null | undefined = modelSizes.get(model);
     if (known !== undefined) return known;
-    const extent: IAutoMovieComputeModelRestExtent.IResult =
-      modelRestExtent(model);
-    const size: number | null =
-      extent === null
-        ? null
-        : Math.max(
-            extent.max.x - extent.min.x,
-            extent.max.y - extent.min.y,
-            extent.max.z - extent.min.z,
-          );
+    const size: number | null = largestModelEdge(model);
     modelSizes.set(model, size);
     return size;
   }
@@ -95,15 +87,18 @@ export function lowerFilmSoundEvents(
       shot,
       event: occurrence.id,
       kind: occurrence.kind,
+      ...(sample.sound === undefined ? {} : { sound: structuredClone(sample.sound) }),
       frame,
       timeSeconds: frame / props.fps,
       emitter: { ...sample.emitter },
       listener: { ...sample.listener },
+      listenerRotation: { ...sample.listenerRotation },
       distanceMeters: sample.distanceMeters,
       memberCount: sample.memberCount,
       spreadRadiusMeters: sample.spreadRadiusMeters,
       densityGain: sample.densityGain,
       pan: sample.pan,
+      direction: { ...sample.direction },
       attenuation: sample.attenuation,
       ...(propagation === undefined ? {} : { propagation }),
       ...(contact === undefined
@@ -182,13 +177,15 @@ export function lowerFilmSoundEvents(
         if (sample === undefined) {
           const measured: ReturnType<typeof sampleSoundOccurrence> =
             sampleSoundOccurrence(occurrence, source.listenerAt);
-          if (!measured.success) {
-            errors.push(...measured.errors.map((
-              finding,
-            ): IAutoMovieConstraintError => ({
+          function locate(finding: IAutoMovieConstraintError): IAutoMovieConstraintError {
+            return {
               ...finding, path: `${shotPath}${finding.path.slice("$input".length)}`,
               location: { ...finding.location, filmTime: frame / props.fps },
-            })));
+            };
+          }
+          warnings.push(...(measured.warnings ?? []).map(locate));
+          if (!measured.success) {
+            errors.push(...measured.errors.map(locate));
             break;
           }
           sample = measured.value;
@@ -207,6 +204,7 @@ export function lowerFilmSoundEvents(
           const planned: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(
             {
               distanceMeters: sample.rmsDistanceMeters,
+              referenceMeters: sample.sound?.referenceMeters,
               emissionFrame: frame,
               segmentEndFrame: span.end,
               fps: props.fps,
@@ -242,7 +240,8 @@ export function lowerFilmSoundEvents(
       ? {}
       : { propagationProfile: clonePropagationProfile(profile) }),
   };
+  const advice = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
-    ? { success: true, value }
-    : { success: false, value: events.length === 0 ? null : value, errors };
+    ? { success: true, value, ...advice }
+    : { success: false, value: events.length === 0 ? null : value, errors, ...advice };
 }

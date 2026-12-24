@@ -7,10 +7,14 @@ export const WINDOW_COVERING_BANDS: Readonly<{
   curtain: Readonly<
     Partial<Record<AutoMovieArchetypeWindowCovering.CurtainDimension, IAutoMovieModelBand>>
   >;
+  curtainPanel: Readonly<
+    Partial<Record<AutoMovieArchetypeWindowCovering.CurtainPanelDimension, IAutoMovieModelBand>>
+  >;
   blinds: Readonly<
     Partial<Record<AutoMovieArchetypeWindowCovering.BlindsDimension, IAutoMovieModelBand>>
   >;
 }> = {
   curtain: {},
+  curtainPanel: {},
   blinds: {},
 };

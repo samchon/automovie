@@ -5,11 +5,13 @@ import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 /**
  * Compute deterministic GPU bytes owned exclusively by one live instance's
  * detached geometries (mutable attributes not shared with the template) and
- * detached CSR morph entry textures (#5149, #5154).
+ * detached CSR morph textures, with the offset tables that a grown layout no
+ * longer shares (#5149, #5154).
  */
 export function measureDetachedGpuBytes(
   parts: ReadonlyMap<string, IPreparedShapePart>,
@@ -17,6 +19,7 @@ export function measureDetachedGpuBytes(
 ): IAutoMovieRenderDetachedGpuBytes {
   let geometryBytes: number = 0;
   let detachedGeometryCount: number = 0;
+  let morphEntryBytes: number = 0;
   for (const part of parts.values()) {
     for (let i: number = 0; i < part.pieces.length; ++i) {
       const piece: IPreparedShapePiece = part.pieces[i]!;
@@ -24,6 +27,15 @@ export function measureDetachedGpuBytes(
       const template: THREE.BufferGeometry = piece.geometry;
       if (live === template) continue;
       detachedGeometryCount += 1;
+      const drawn: ISparseMorphLayout | undefined = readSparseMorphLayout(live);
+      if (
+        drawn !== undefined &&
+        drawn.posOffsetTexture !==
+          readSparseMorphLayout(template)?.posOffsetTexture
+      )
+        morphEntryBytes +=
+          drawn.posOffsetTexture.image.data!.byteLength +
+          (drawn.normOffsetTexture?.image.data!.byteLength ?? 0);
       for (const name of Object.keys(live.attributes)) {
         const attr:
           | THREE.BufferAttribute
@@ -36,7 +48,6 @@ export function measureDetachedGpuBytes(
     }
   }
 
-  let morphEntryBytes: number = 0;
   for (let i: number = 0; i < ownedMorphLayouts.length; ++i) {
     const layout: ISparseMorphLayout = ownedMorphLayouts[i]!;
     morphEntryBytes += layout.posEntries.byteLength;

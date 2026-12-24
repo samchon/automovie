@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -15,7 +16,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { playgroundActionIds } from "../playground/package/playgroundActionIds";
@@ -36,8 +36,8 @@ const RIDE_SHARES: readonly number[] = [0.2, 0.43, 0.67, 0.88];
 /** The push's sampled fractions of the left hand's grip window. */
 const PUSH_FRACTIONS: readonly number[] = [0.1, 0.45, 0.8, 0.95];
 
-/** The grip and rod-axis allowance in metres, the touch law's site bound. */
-const GRIP: number = 0.01;
+/** The grip and rod-axis allowance in metres, the film's bound of a contact site. */
+const GRIP: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
 /** How far a vehicle must travel in its take, metres. */
 const TRAVEL: number = 0.3;
@@ -121,16 +121,22 @@ export namespace checkVehicleScenes {
     impossible.objects![0]!.trajectory!.at = 0.1;
     const refused = PlaygroundPerformance.prepare(impossible);
     assert(!refused.success);
-    assert(refused.errors.some(({ reason }) => reason.includes("move during the stopped transfer")));
+    assert(refused.errors.some(({ reason }) => reason.includes("A moving carrier cannot support the stopped transfer")));
   }
 }
 
-/** The carrier advances through the cue and the padded prop stays held. */
-function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
-  const trumpet = readPerformance.instant(performance, "charge", "charge");
+/**
+ * The carrier advances through the cue and the padded prop stays held. The cue
+ * falls where the leading horse reaches the speed of its last leg.
+ */
+function readMountedDisplay({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const { speeds, acceleration } = composition.objects?.find(({ subject }) => subject === "h0")?.trajectory ?? {};
+  assert(speeds && acceleration, "the leading horse declares its speeds");
+  const [canter, gallop] = speeds.slice(-2);
+  const trumpet = readPerformance.instant(performance, "h0:gaits", "gait:canter-gallop") + (gallop! - canter!) / acceleration;
   for (const index of [0, 1, 2, 3, 4, 5]) {
     const accent = readPerformance.instant(performance, `display-${index}`, "accent");
-    assert.equal(accent, trumpet);
+    assert(Math.abs(accent - trumpet) <= 1e-9, `trooper ${index} displays at ${accent} s, the gallop is reached at ${trumpet} s`);
     assert.equal(
       performance.interactions.filter((event) => event.kind === "release" && event.object === `s${index}`).length,
       0,
@@ -145,7 +151,7 @@ function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
 }
 
 /** Read the open joints and the support heights of both placed loads. */
-function readLoading({ composition, performance }: checkSceneTakes.IPlayed): void {
+function readLoading({ composition, performance, compiler }: checkSceneTakes.IPlayed): void {
   const end = performance.interval.end;
   const van = readPerformance.state(performance, "van")(end);
   const pickup = readPerformance.state(performance, "pickup")(end);
@@ -200,7 +206,7 @@ function readLoading({ composition, performance }: checkSceneTakes.IPlayed): voi
     ["ben", "pickup", ["tailgateGrip"]],
   ] as const) {
     const body = readPerformance.bodyOf(composition, loader);
-    const handDistance = prepareBoneDistance(body, loader);
+    const handDistance = prepareBoneDistance(compiler, body, loader);
     const bonesAt = readPerformance.bones(performance, loader);
     const vehicleAt = sceneAffordanceFrame.prepare(performance, vehicle === "van" ? carrier : truck, vehicle);
     const strokes = readPerformance.actions(performance, loader, false).filter(
@@ -243,9 +249,9 @@ function read(played: checkSceneTakes.IPlayed): void {
     const push = motion.find(({ program }) => program === "pushCart");
     assert(ride !== undefined || push !== undefined, id);
     if (ride !== undefined)
-      checkRide(performance, model, object.subject, actor, ride, played.composition.performers, id);
+      checkRide(played.compiler, performance, model, object.subject, actor, ride, played.composition.performers, id);
     if (push !== undefined)
-      checkPush(performance, model, object.subject, actor, push);
+      checkPush(played.compiler, performance, model, object.subject, actor, push);
   }
   checkTravel(performance, object.subject, id);
   checkJoints(performance, object, id);
@@ -253,6 +259,7 @@ function read(played: checkSceneTakes.IPlayed): void {
 
 /** Observe both arm-to-leg directions as the rider takes and leaves the grips. */
 function checkBicycleClearance(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   actor: IPlaygroundComposition.IPerformer,
   ride: IAutoMoviePerformanceReader.IAction,
@@ -273,7 +280,7 @@ function checkBicycleClearance(
     keypoints: [actor.subject],
     shapes: [actor.subject],
     mass: [actor.subject],
-  });
+  }, compiler);
   assert.ok(shaped.success, shaped.success ? undefined : JSON.stringify(shaped.errors));
   const armBones: readonly AutoMovieHumanoidBone[] = [
     "leftUpperArm", "leftLowerArm", "leftHand",
@@ -283,7 +290,7 @@ function checkBicycleClearance(
     "leftUpperLeg", "leftLowerLeg", "leftFoot",
     "rightUpperLeg", "rightLowerLeg", "rightFoot",
   ];
-  const segments = readPerformance.colliderSegments(actor.body, actor.subject);
+  const segments = readPerformance.colliderSegments(compiler, actor.body, actor.subject);
   const armSegments = segments.filter(({ bone }) => armBones.includes(bone));
   const legSegments = segments.filter(({ bone }) => legBones.includes(bone));
   const pairs = armSegments.flatMap((arm) =>
@@ -328,6 +335,7 @@ function checkBicycleClearance(
 
 /** Seat, foot rests and grips of one rider on the displayed vehicle. */
 function checkRide(
+  compiler: AutoMovieCompiler,
   performance: IAutoMoviePerformanceReader,
   model: SceneArchetype.Model,
   subject: string,
@@ -342,7 +350,7 @@ function checkRide(
   assert(authored, `${label}: authored rideSeated params`);
   const params: IAutoMovieMotionHumanRide.IParams =
     authored.params as unknown as IAutoMovieMotionHumanRide.IParams;
-  const handDistance = prepareBoneDistance(actor.body, actor.subject);
+  const handDistance = prepareBoneDistance(compiler, actor.body, actor.subject);
   const sides = (["left", "right"] as const).map((side) => {
     const rest = params.feet?.[side];
     return {
@@ -353,6 +361,7 @@ function checkRide(
           : {
               rest,
               sockets: readPerformance.prepareBoneFootSockets(
+                compiler,
                 actor.body,
                 side,
                 actor.subject,
@@ -362,9 +371,9 @@ function checkRide(
   });
   const bonesAt = readPerformance.bones(performance, actor.subject);
   const vehicleAt = sceneAffordanceFrame.prepare(performance, model, subject);
-  const seatSite = readPerformance.prepareBoneSite(actor.body, "seat", actor.subject);
-  const rest: IAutoMovieResolvedBones = readPerformance.restBones(actor.body, actor.subject);
-  const measure = readPerformance.measure(actor.body, actor.subject);
+  const seatSite = readPerformance.prepareBoneSite(compiler, actor.body, "seat", actor.subject);
+  const rest: IAutoMovieResolvedBones = readPerformance.restBones(compiler, actor.body, actor.subject);
+  const measure = readPerformance.measure(compiler, actor.body, actor.subject);
   // The seat bears on whichever hangs lower, the ischia or the thighs' backs.
   const lift: number = Math.max(
     0,
@@ -383,7 +392,7 @@ function checkRide(
       AutoMovieGeometryVector3.subtract(seatPoint, support.pose.translation),
     );
     assert(
-      Math.abs(onSeat.y - lift) <= AutoMovieMotionHumanFoot.BEARING,
+      Math.abs(onSeat.y - lift) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
       label + " seat height",
     );
     assert(
@@ -398,7 +407,7 @@ function checkRide(
         )!.point;
         const anchor: IAutoMovieVector3 = siteAt(foot.rest).pose.translation;
         assert(
-          AutoMovieGeometryVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
+          AutoMovieGeometryVector3.distance(ball, anchor) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
           label + " " + foot.rest,
         );
       }
@@ -419,6 +428,7 @@ function checkRide(
 
 /** Both wrists stay on the trolley's two handle rods through the push. */
 function checkPush(
+  compiler: AutoMovieCompiler,
   performance: IAutoMoviePerformanceReader,
   model: SceneArchetype.Model,
   subject: string,
@@ -433,7 +443,7 @@ function checkPush(
   const cartAt = sceneAffordanceFrame.prepare(performance, model, subject);
   const handles = PUSH_HANDLES.map(({ id, socket: key }) => ({
     id,
-    site: readPerformance.prepareBoneSite(actor.body, key, actor.subject),
+    site: readPerformance.prepareBoneSite(compiler, actor.body, key, actor.subject),
   }));
   for (const fraction of PUSH_FRACTIONS) {
     const at: number = window.start + (window.end - window.start) * fraction;
@@ -521,17 +531,18 @@ function readBicycle(played: checkSceneTakes.IPlayed): void {
     assert.equal(motion.at(-1)?.program, "bikeTransfer", `${label} stopped dismount`);
     const ride = motion.find(({ program }) => program === "rideSeated");
     assert(ride !== undefined, `${label} ride`);
-    checkBicycleClearance(played.composition, actor, ride, motion.at(-1)!);
+    checkBicycleClearance(played.compiler, played.composition, actor, ride, motion.at(-1)!);
   }
 }
 
 /** Bind compiler-owned bone collider shapes for point-distance checks on one bone. */
 function prepareBoneDistance(
+  compiler: AutoMovieCompiler,
   body: string,
   subject: string,
 ): (bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone, point: IAutoMovieVector3) => number {
   const probes = new Map(
-    readPerformance.colliderSegments(body, subject).map(({ bone, shapes }) => [
+    readPerformance.colliderSegments(compiler, body, subject).map(({ bone, shapes }) => [
       bone,
       shapes.map((shape) => AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)),
     ]),

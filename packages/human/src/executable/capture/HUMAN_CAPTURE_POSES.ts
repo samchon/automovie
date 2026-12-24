@@ -1,4 +1,7 @@
-/** Every matrix a person's realistic skin can be drawn in. */
+/**
+ * Every matrix a person's realistic skin can be drawn in. `outfit-cartoon` is
+ * `outfit` drawn like a comic.
+ */
 export const HUMAN_CAPTURE_POSES = [
   "dressed",
   "hair-matrix",
@@ -20,6 +23,10 @@ export const HUMAN_CAPTURE_POSES = [
   "contact-matrix-before",
   "contact-matrix",
   "underwear",
+  "outfit",
+  "outfit-coat",
+  "outfit-hoodie",
+  "outfit-cartoon",
   "report",
   "report-dressed",
 ] as const;

@@ -31,16 +31,16 @@ export interface ISparseMorphLayout {
   readonly posEntryCount: number;
 
   /** `R32UI` texture backing `posOffsets`. */
-  readonly posOffsetTexture: THREE.DataTexture;
+  readonly posOffsetTexture: THREE.DataArrayTexture;
 
-  /** Dimensions `(width, height)` of `posOffsetTexture`. */
-  readonly posOffsetSize: THREE.Vector2;
+  /** Dimensions `(width, height, layers)` of `posOffsetTexture`. */
+  readonly posOffsetSize: THREE.Vector3;
 
   /** `RGBA32F` texture backing `posEntries`. */
-  readonly posEntryTexture: THREE.DataTexture;
+  readonly posEntryTexture: THREE.DataArrayTexture;
 
-  /** Dimensions `(width, height)` of `posEntryTexture`. */
-  readonly posEntrySize: THREE.Vector2;
+  /** Dimensions `(width, height, layers)` of `posEntryTexture`. */
+  readonly posEntrySize: THREE.Vector3;
 
   /** True when at least one target in this geometry carries nonzero normal deltas. */
   readonly hasNormals: boolean;
@@ -55,16 +55,16 @@ export interface ISparseMorphLayout {
   readonly normEntryCount: number;
 
   /** `R32UI` texture backing `normOffsets`, or null when `!hasNormals`. */
-  readonly normOffsetTexture: THREE.DataTexture | null;
+  readonly normOffsetTexture: THREE.DataArrayTexture | null;
 
-  /** Dimensions `(width, height)` of `normOffsetTexture`, or null when `!hasNormals`. */
-  readonly normOffsetSize: THREE.Vector2 | null;
+  /** Dimensions `(width, height, layers)` of `normOffsetTexture`, or null when `!hasNormals`. */
+  readonly normOffsetSize: THREE.Vector3 | null;
 
   /** `RGBA16F` texture backing `normEntries`, or null when `!hasNormals`. */
-  readonly normEntryTexture: THREE.DataTexture | null;
+  readonly normEntryTexture: THREE.DataArrayTexture | null;
 
-  /** Dimensions `(width, height)` of `normEntryTexture`, or null when `!hasNormals`. */
-  readonly normEntrySize: THREE.Vector2 | null;
+  /** Dimensions `(width, height, layers)` of `normEntryTexture`, or null when `!hasNormals`. */
+  readonly normEntrySize: THREE.Vector3 | null;
 
   /** Number of GPU textures owned by this layout (2 without normals, 4 with normals). */
   readonly textureCount: number;

@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -12,7 +13,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanFoot,
+  type AutoMovieMotionHumanGrappling,
   AutoMovieMotionHumanHandFrame,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -106,44 +107,85 @@ export namespace checkEverydayScenes {
       );
       assert(
         !("track" in refused) &&
-          refused.act === "balanceRecovery" &&
-          refused.axis === "impulse",
+          refused.errors?.some((error): boolean =>
+            error.domain === "compiler" &&
+            error.location?.subject === "dee" &&
+            error.location.act === "balanceRecovery" &&
+            error.segments?.at(-1) === "impulse",
+          ),
         choice.label + " refuses the push beyond capture",
       );
     }
   }
 }
 
-/** The rehearsed reactions share a clock and keep the actors on separate marks. */
-function checkGrappling({ performance }: checkSceneTakes.IPlayed): void {
-  const first = readPerformance.actions(performance, "ari", false).filter(({ program }) => program === "grapple");
-  const second = readPerformance.actions(performance, "bez", false).filter(({ program }) => program === "grapple");
-  assert.equal(first.length, 2);
-  assert.equal(second.length, first.length);
-  const actors = ["ari", "bez"].map((subject) => readPerformance.bones(performance, subject));
-  const hips = AutoMovieGeometryBoneIndex.hips;
-  for (const [index, action] of first.entries()) {
-    const other = second[index]!;
-    for (const event of ["accent", "settled"]) {
-      const time = cue(action, event);
-      assert(Math.abs(time - cue(other, event)) <= 1e-9);
-      const [a, b] = actors.map((read) => read(time)[hips]!.worldPosition);
-      assert(AutoMovieGeometryVector3.distance(a!, b!) > 1, "the reactions stay on each actor's own mark");
+/**
+ * The rehearsed reactions share a clock, and each actor shows the reaction the
+ * rehearsal declares for them: a turn of the trunk by its degrees, a dip by its
+ * depth, or none.
+ *
+ * @todo The scene waits for a grapple whose partners bear on one another.
+ *   Once the compiler prepares a link that carries both bodies through a
+ *   throw, judge the holds of that act here in place of the marks.
+ */
+function checkGrappling({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const rounds = composition.mutuals.filter(({ name }) => name === "grappling");
+  assert(rounds.length > 0, "the rehearsal declares its rounds");
+  for (const [role, key] of [["initiator", "initiator"], ["receiver", "responder"]] as const)
+    for (const [index, round] of rounds.entries()) {
+      const subject: string | undefined = round.cast[role];
+      const partner: string | undefined = round.cast[role === "initiator" ? "receiver" : "initiator"];
+      assert(subject !== undefined && partner !== undefined, `round ${index + 1} casts both roles`);
+      const action = grapples(performance, subject)[index];
+      const other = grapples(performance, partner)[index];
+      assert(action && other, `both actors play round ${index + 1}`);
+      for (const event of ["accent", "settled"])
+        assert(Math.abs(cue(action, event) - cue(other, event)) <= 1e-9, `round ${index + 1} shares its ${event}`);
+      const { blocking } = (round.params as {
+        blocking: Record<"initiator" | "responder", Pick<AutoMovieMotionHumanGrappling.ICue, "blocking">>;
+      }).blocking[key];
+      checkReaction(performance, action, blocking);
     }
-    const contacts = performance.contacts.filter(
-      (contact) =>
-        (contact.performer === "ari" && contact.action === action.action) ||
-        (contact.performer === "bez" && contact.action === other.action),
-    );
-    assert(
-      contacts.every(({ support }) => support.kind !== "person"),
-      "both actors perform the scripted response independently",
-    );
-  }
+}
+
+/** The rehearsed rounds one actor plays, in film order. */
+function grapples(performance: checkSceneTakes.IPlayed["performance"], subject: string) {
+  return readPerformance.actions(performance, subject, false).filter(({ program }) => program === "grapple");
+}
+
+/** Compare one actor's trunk and hips at the accent with the declared reaction. */
+function checkReaction(
+  performance: checkSceneTakes.IPlayed["performance"],
+  action: ReturnType<typeof grapples>[number],
+  blocking: AutoMovieMotionHumanGrappling.Blocking,
+): void {
+  const read = readPerformance.bones(performance, action.performer);
+  const entry: IAutoMovieResolvedBones = read(action.entry);
+  const accent: IAutoMovieResolvedBones = read(cue(action, "accent"));
+  const label: string = `${action.performer}'s ${blocking.type} reaction`;
+  const chest: number = AutoMovieGeometryBoneIndex.chest;
+  const hips: number = AutoMovieGeometryBoneIndex.hips;
+  const heading = (bones: IAutoMovieResolvedBones): number => {
+    const forward = AutoMovieGeometryQuaternion.rotateVector(bones[chest]!.worldRotation, { x: 0, y: 0, z: 1 });
+    return Math.atan2(forward.x, forward.z) / AutoMovieGeometryQuaternion.DEG2RAD;
+  };
+  const turned: number = Math.abs(((heading(accent) - heading(entry) + 540) % 360) - 180);
+  const sunk: number = entry[hips]!.worldPosition.y - accent[hips]!.worldPosition.y;
+  const degrees: number = blocking.type === "turn" ? Math.abs(blocking.degrees) : 0;
+  const depth: number = blocking.type === "dip" ? blocking.depth : 0;
+  assert(
+    Math.abs(turned - degrees) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+    `${label} turns the trunk by ${turned.toFixed(1)} degrees, not by ${degrees}`,
+  );
+  // An actor who only turns or stands may sway as a standing person does, but does not sink.
+  assert(
+    Math.abs(sunk - depth) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    `${label} lowers the hips by ${sunk.toFixed(3)} m, not by ${depth}`,
+  );
 }
 
 /** Both elbows bear while the displayed clasp travels with the theatrical pin. */
-function checkArmWrestle({ composition, performance }: checkSceneTakes.IPlayed): void {
+function checkArmWrestle({ composition, performance, compiler }: checkSceneTakes.IPlayed): void {
   const challenger = named(readPerformance.actions(performance, "tad", false), "armWrestleRole");
   const champion = named(readPerformance.actions(performance, "uri", false), "armWrestleRole");
   const go = cue(challenger, "go");
@@ -170,7 +212,7 @@ function checkArmWrestle({ composition, performance }: checkSceneTakes.IPlayed):
   const bones = subjects.map((subject) => readPerformance.bones(performance, subject));
   const palms = subjects.map((subject, index) => {
     const body = readPerformance.bodyOf(composition, subject);
-    const site = readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site("right", "palm"), subject);
+    const site = readPerformance.prepareBoneSite(compiler, body, AutoMovieMotionHumanHandFrame.site("right", "palm"), subject);
     return (time: number) => site.at(bones[index]!(time));
   });
   const set = cue(challenger, "set");
@@ -192,7 +234,7 @@ function checkArmWrestle({ composition, performance }: checkSceneTakes.IPlayed):
 }
 
 /** Read the displayed paper, pen, piano key and held screen at contact. */
-function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): void {
+function checkFingers({ composition, performance, compiler }: checkSceneTakes.IPlayed): void {
   const write = readPerformance.instant(performance, "written-mark", "strokeStart");
   const paper: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "paper", "face")(write));
   const nib: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "pen", "face")(write));
@@ -219,7 +261,7 @@ function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): vo
   const guitar = named(readPerformance.actions(performance, "gui", false), "play");
   const phrase = cue(guitar, "press1");
   const guiBody = readPerformance.bodyOf(composition, "gui");
-  const thigh = readPerformance.prepareBoneSite(guiBody, "thighFrontLeft", "gui");
+  const thigh = readPerformance.prepareBoneSite(compiler, guiBody, "thighFrontLeft", "gui");
   const lap: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "guitar", "lap")(phrase));
   assert(
     AutoMovieGeometryVector3.distance(lap.position, thigh.at(readPerformance.bones(performance, "gui")(phrase)).point) <=
@@ -228,7 +270,7 @@ function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): vo
   );
   const wriBody = readPerformance.bodyOf(composition, "wri");
   const wriBones = readPerformance.bones(performance, "wri");
-  const thumb = readPerformance.prepareBoneSite(wriBody, AutoMovieMotionHumanHandFrame.site("right", "thumbPad"), "wri");
+  const thumb = readPerformance.prepareBoneSite(compiler, wriBody, AutoMovieMotionHumanHandFrame.site("right", "thumbPad"), "wri");
   const screen = readPerformance.site(performance, "phone", "screen");
   for (const event of ["tap1", "tap2", "tap3"]) {
     const time = readPerformance.instant(performance, "text-reply", event);
@@ -237,20 +279,20 @@ function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): vo
 }
 
 /** Check the posed foot at every numbered forefoot landing. */
-function checkTiptoe({ composition, performance }: checkSceneTakes.IPlayed): void {
+function checkTiptoe({ composition, performance, compiler }: checkSceneTakes.IPlayed): void {
   const tiptoe = named(readPerformance.actions(performance, "ike", false), "tiptoe");
   const arrived = cue(tiptoe, "arrive");
   const body = readPerformance.bodyOf(composition, "ike");
   const bones = readPerformance.bones(performance, "ike");
   for (const side of ["left", "right"] as const) {
-    const read = readPerformance.prepareBoneFootSockets(body, side, "ike");
+    const read = readPerformance.prepareBoneFootSockets(compiler, body, side, "ike");
     const strikes = tiptoe.events.filter(({ name }) => name.startsWith(`${side}ForefootStrike`));
     assert(strikes.length > 0, `${side} foot has a forefoot landing`);
     for (const { filmSecond: second } of strikes) {
       assert(second <= arrived, `${side} foot lands before arrival`);
       const [heel, ball, toe] = read(bones(second));
-      assert(heel!.point.y > AutoMovieMotionHumanFoot.BEARING, `${side} heel stays above the floor`);
-      assert(Math.min(Math.abs(ball!.point.y), Math.abs(toe!.point.y)) <= AutoMovieMotionHumanFoot.BEARING);
+      assert(heel!.point.y > AutoMovieGeometryFilmToleranceOperations.FILM_BEARING, `${side} heel stays above the floor`);
+      assert(Math.min(Math.abs(ball!.point.y), Math.abs(toe!.point.y)) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING);
     }
   }
 }
@@ -312,8 +354,8 @@ function checkDinner({ performance }: checkSceneTakes.IPlayed): void {
 
 /** Dee's recovery and Eve's hip hold on one Fall and Rise take. */
 function checkFall(played: checkSceneTakes.IPlayed): void {
-  checkRecovery(played.composition, played.performance, played.take.label);
-  checkHipHold(played.composition, played.performance, played.take.label);
+  checkRecovery(played.compiler, played.composition, played.performance, played.take.label);
+  checkHipHold(played.compiler, played.composition, played.performance, played.take.label);
 }
 
 /**
@@ -321,7 +363,7 @@ function checkFall(played: checkSceneTakes.IPlayed): void {
  * track.
  */
 function checkOffice(played: checkSceneTakes.IPlayed): void {
-  checkThinkingHold(played.composition, played.performance);
+  checkThinkingHold(played.compiler, played.composition, played.performance);
   const office: IScene = played.scene;
   const composition: IPlaygroundComposition = played.composition;
   const take: ITake = played.baked;
@@ -392,6 +434,7 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
 
 /** Dee keeps both sites in contact throughout the standing thinking hold. */
 function checkThinkingHold(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   performance: IAutoMoviePerformanceReader,
 ): void {
@@ -406,13 +449,13 @@ function checkThinkingHold(
   const pairs = [
     {
       name: "fist on chin",
-      hand: readPerformance.prepareBoneSite(body, "fistRight", "dee"),
-      support: readPerformance.prepareBoneSite(body, "chin", "dee"),
+      hand: readPerformance.prepareBoneSite(compiler, body, "fistRight", "dee"),
+      support: readPerformance.prepareBoneSite(compiler, body, "chin", "dee"),
     },
     {
       name: "palm under elbow",
-      hand: readPerformance.prepareBoneSite(body, "palmLeft", "dee"),
-      support: readPerformance.prepareBoneSite(body, "elbowRight", "dee"),
+      hand: readPerformance.prepareBoneSite(compiler, body, "palmLeft", "dee"),
+      support: readPerformance.prepareBoneSite(compiler, body, "elbowRight", "dee"),
     },
   ];
   const bonesAt = readPerformance.bones(performance, "dee");
@@ -439,6 +482,7 @@ function checkThinkingHold(
 
 /** Dee is caught by her recovery steps and stands again on both soles. */
 function checkRecovery(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   performance: IAutoMoviePerformanceReader,
   label: string,
@@ -449,7 +493,7 @@ function checkRecovery(
   const body = readPerformance.bodyOf(composition, "dee");
   const feet = (["left", "right"] as const).map((side) => ({
     side,
-    read: readPerformance.prepareBoneFootSockets(body, side, "dee"),
+    read: readPerformance.prepareBoneFootSockets(compiler, body, side, "dee"),
   }));
   const bonesAt = readPerformance.bones(performance, "dee");
   for (const [seconds, beat] of [
@@ -461,7 +505,7 @@ function checkRecovery(
       assert(
         read(bones).some(
           (socket: Pick<IAutoMovieMotionHumanFoot.ISocket, "point">): boolean =>
-            Math.abs(socket.point.y) <= AutoMovieMotionHumanFoot.BEARING,
+            Math.abs(socket.point.y) <= AutoMovieGeometryFilmToleranceOperations.FILM_BEARING,
         ),
         `${label}: Dee's ${side} sole bears on the floor when ${beat}`,
       );
@@ -470,6 +514,7 @@ function checkRecovery(
 
 /** Eve's right palm stays on her own hip from the touch's ready to its relax. */
 function checkHipHold(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   performance: IAutoMoviePerformanceReader,
   label: string,
@@ -481,8 +526,8 @@ function checkHipHold(
   assert(named(eve, "kneel").interval.end <= ready, label + " touches after the kneel");
   assert(named(eve, "wipe").entry > relax, label + " wipes after the touch");
   const body = readPerformance.bodyOf(composition, "eve");
-  const hip = readPerformance.prepareBoneSite(body, "hipRight", "eve");
-  const handShapes = readPerformance.colliderSegments(body, "eve")
+  const hip = readPerformance.prepareBoneSite(compiler, body, "hipRight", "eve");
+  const handShapes = readPerformance.colliderSegments(compiler, body, "eve")
     .find(({ bone }) => bone === "rightHand")?.shapes ?? [];
   assert(handShapes.length > 0, `${label}: rightHand has physical shapes`);
   const handProbes = handShapes.map((shape) =>

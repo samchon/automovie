@@ -1,9 +1,6 @@
 import type { ICreateDoorMeasuresPull } from "./ICreateDoorMeasuresPull";
 
-/**
- * A pull bar's grip length and its clearance from the leaf's face, metres:
- * estimates, not read at a source.
- */
+/** Authored grip length of a pull bar and its gap to the leaf's face, metres. */
 export const CREATE_DOOR_MEASURES_PULL: Readonly<ICreateDoorMeasuresPull> = {
   length: 0.2,
   clearance: 0.038,

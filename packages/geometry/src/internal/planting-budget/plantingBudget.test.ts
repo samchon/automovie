@@ -74,7 +74,6 @@ test("multiplies by a cluster's members", () => {
     extent: { x: 1, z: 1 },
     seed: 2,
     minSpacing: 0,
-    attempts: 1,
     scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } },
     yawJitter: 0,
   };

@@ -1,15 +1,35 @@
-/** Polyline guides of one draped cut. */
+import type { IHumanHairLocks } from "./IHumanHairLocks";
+
+/** Every hair of one cut as a polyline from its root to its tip. */
 export interface IHumanHairStrands {
-  /** Points of every guide from root to tip, three numbers each, figure metres. */
-  readonly points: Float64Array;
+  /**
+   * Number of hairs.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  readonly count: number;
 
   /**
-   * First point of each guide, then the total count.
+   * Points of each hair.
    *
-   * @minItems 2
+   * @type uint32
+   * @minimum 2
    */
-  readonly starts: Uint32Array;
+  readonly points: number;
 
-  /** Outward unit skin normal at each guide's root, three numbers each. */
-  readonly normals: Float64Array;
+  /** Points hair by hair, three numbers each, figure metres. */
+  readonly positions: Float64Array;
+
+  /** Half width at each point, metres. */
+  readonly radii: Float32Array;
+
+  /** Brightness of each hair over the cut's own colour. */
+  readonly tones: Float32Array;
+
+  /** Stream states, one per hair. */
+  readonly keys: Uint32Array;
+
+  /** Locks of hair that hangs, absent on hair that lies or stands by itself. */
+  readonly locks?: IHumanHairLocks;
 }

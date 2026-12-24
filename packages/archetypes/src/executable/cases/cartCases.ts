@@ -2,6 +2,7 @@ import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArch
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { CART_INPUTS } from "./internal/CART_INPUTS";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 
@@ -21,8 +22,45 @@ function stands(
   };
 }
 
+/** A trolley whose author states no size. */
+function trolley() {
+  return AutoMovieArchetypeCart.create({
+    location: { file: "src/executable/cases/cartCases.ts", line: 27, column: 10 },
+    kind: "trolley",
+    castor: "mm125",
+  });
+}
+
+/** Brewster's brougham with an author's inside. */
+function carriage(
+  change: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {},
+) {
+  return AutoMovieArchetypeCart.create({
+    location: { file: "src/executable/cases/cartCases.ts", line: 38, column: 10 },
+    kind: "carriage",
+    model: "brewster",
+    ...CART_INPUTS.carriage,
+    ...change,
+  });
+}
+
+/** The Edo-Tokyo Museum's rickshaw 89210382 with an author's hood. */
+function rickshaw(
+  change: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {},
+) {
+  return AutoMovieArchetypeCart.create({
+    location: { file: "src/executable/cases/cartCases.ts", line: 51, column: 10 },
+    kind: "rickshaw",
+    model: "edo89210382",
+    ...CART_INPUTS.rickshaw,
+    hood: { radius: 0.8, height: 0.3, cover: 120 },
+    ...change,
+  });
+}
+
 /**
- * A wheelbarrow of the Matador M-130-L4 and the six-mule Army wagon of 1882,
+ * A wheelbarrow of the Matador M-130-L4, one of an author's own sizes, a trolley
+ * of the EL 150's with its castors at rest and turned about, and the six-mule Army wagon of 1882,
  * whose grips, tray, bed and tongue stand where their makers measured them.
  */
 export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -49,10 +87,109 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.038,
       },
       {
-        name: "the tray is as wide as the barrow",
-        read: { type: "size", site: "load", of: "width" },
+        name: "the tray's brim is as wide as the barrow",
+        read: { type: "extent", along: "x", parts: ["trayWalls"] },
         equals: 0.59,
         within: 1e-9,
+      },
+      {
+        name: "a load lies between the walls at the tray's narrower floor",
+        read: { type: "size", site: "load", of: "width" },
+        equals: 0.35 - 2 * 0.0012,
+        within: 1e-9,
+      },
+      {
+        name: "the tray is 88 cm long at its brim",
+        read: { type: "extent", along: "z", parts: ["trayWalls"] },
+        equals: 0.88,
+        within: 1e-9,
+      },
+      {
+        name: "the tray is 30 cm deep outside",
+        read: { type: "extent", along: "y", parts: ["tray", "trayWalls"] },
+        equals: 0.3,
+        within: 1e-9,
+      },
+      stands("the wheel turns about its axle, a radius up", "wheelSpin", "y", 0.2),
+      {
+        name: "the wheel stands on the ground",
+        read: { type: "extent", along: "y", parts: ["wheel"], end: "min" },
+        equals: 0,
+        within: 1e-3,
+      },
+      {
+        name: "the tray slopes over the wheel without meeting it",
+        read: { type: "gap", from: ["wheel"], to: ["trayWalls", "tray"] },
+        least: 0.03,
+      },
+    ],
+  },
+  "cart-wheelbarrow-of-any-size": {
+    create: () =>
+      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 90, column: 7 },
+        kind: "wheelbarrow",
+        length: 1.6,
+        width: 0.68,
+        wheelDiameter: 0.36,
+        trayLength: 0.95,
+        trayFloorLength: 0.5,
+        trayFloorWidth: 0.4,
+        mass: 15,
+      }),
+    promises: [
+      {
+        name: "it is as long as its author states, from the grips to the tyre",
+        read: { type: "extent", along: "z", parts: ["grip-left", "wheel"] },
+        equals: 1.6,
+        within: 1e-3,
+      },
+      {
+        name: "its tray is as wide as its author states",
+        read: { type: "extent", along: "x", parts: ["trayWalls"] },
+        equals: 0.68,
+        within: 1e-9,
+      },
+    ],
+  },
+  "cart-trolley-el-150": {
+    create: () => trolley(),
+    promises: [
+      {
+        name: "it is as long as the catalogue gives it",
+        read: { type: "extent", along: "z", parts: ["handle", "basket"] },
+        equals: 1.029,
+        within: 1e-9,
+      },
+      stands("the push bar is held 97 cm up", "handle", "y", 0.971),
+      {
+        name: "a castor's wheel trails its pin",
+        read: { type: "distance", from: { site: "frontLeftSwivel" }, to: { site: "frontLeftSpin" }, along: "z" },
+        equals: -0.039,
+        within: 1e-9,
+      },
+      {
+        name: "each castor's wheel stands on the floor",
+        each: "castor-",
+        read: { type: "extent", along: "y", parts: ["$"], end: "min" },
+        equals: 0,
+        within: 1e-3,
+      },
+    ],
+  },
+  "cart-trolley-pulled-back": {
+    create: () => trolley(),
+    state: { frontLeftSwivel: 180, frontRightSwivel: 180, rearLeftSwivel: 180, rearRightSwivel: 180 },
+    promises: [
+      {
+        name: "a castor's wheel comes round to the other side of its pin",
+        read: { type: "distance", from: { site: "frontLeftSwivel" }, to: { site: "frontLeftSpin" }, along: "z" },
+        equals: 0.039,
+        within: 1e-9,
+      },
+      {
+        name: "a front castor turned forward stays under the trolley",
+        read: { type: "gap", from: ["castor-front-left"], to: ["castor-rear-left"] },
+        least: 0.3,
       },
     ],
   },
@@ -104,6 +241,151 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 128 * IN,
         within: 1e-6,
       },
+      {
+        name: "the front axle turns until a wheel comes beside the body",
+        read: { type: "size", site: "frontAxle", of: "travel" },
+        equals: 14.4,
+        within: 0.5,
+      },
+      {
+        name: "the bed lies on its hind bolster",
+        read: { type: "gap", from: ["bed-floor"], to: ["bolster-hind"] },
+        most: 1e-6,
+      },
+      {
+        name: "the front bolster lies on the front axle",
+        read: { type: "gap", from: ["bolster-front"], to: ["front-axle"] },
+        most: 1e-3,
+      },
     ],
+  },
+  "cart-wagon-turned": {
+    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 232, column: 19 }, kind: "wagon" }),
+    state: { frontAxle: 14 },
+    promises: [
+      {
+        name: "the turned front wheels stay beside the body",
+        read: {
+          type: "gap",
+          from: ["front-wheel-left", "front-wheel-right"],
+          to: ["bed-floor", "bed-left", "bed-right", "bed-front"],
+        },
+        least: 0.005,
+      },
+    ],
+  },
+  "cart-wagon-turned-into-its-body": {
+    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 248, column: 19 }, kind: "wagon" }),
+    state: { frontAxle: 30 },
+    refused: true,
+  },
+  "cart-carriage": {
+    create: () => carriage(),
+    promises: [
+      {
+        name: "it is as long as the museum measured it",
+        read: { type: "extent", along: "z", parts: ["rear-wheel-left", "footboard"] },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-3,
+      },
+      {
+        name: "it is as wide as the museum measured it, over its hubs",
+        read: { type: "extent", along: "x", parts: ["rear-hub-left", "rear-hub-right"] },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-3,
+      },
+      {
+        name: "the hind axle passes behind the body, not through it",
+        read: { type: "gap", from: ["rear-axle"], to: ["body-floor", "body-back", "seat"] },
+        least: 0.005,
+      },
+      {
+        name: "a passenger sees out through the door's window",
+        read: {
+          type: "crossings",
+          from: { parts: ["door-left-pane"] },
+          to: { parts: ["door-right-pane"] },
+          parts: ["door-left", "door-right", "body-left-front", "body-left-back", "seat"],
+        },
+        equals: 0,
+      },
+    ],
+  },
+  "cart-carriage-turned-with-its-door-open": {
+    create: () => carriage(),
+    state: { frontAxle: 40, leftDoor: 90 },
+    promises: [
+      {
+        name: "the turned front wheels pass ahead of the body and under the driver",
+        read: {
+          type: "gap",
+          from: ["front-wheel-left", "front-wheel-right"],
+          to: ["body-floor", "body-front", "body-left-front", "body-right-front", "boot", "footboard", "king-post"],
+        },
+        least: 0.02,
+      },
+      {
+        name: "the open door stands clear of the wheels before and behind it",
+        read: { type: "gap", from: ["door-left"], to: ["front-wheel-left", "rear-wheel-left"] },
+        least: 0.02,
+      },
+    ],
+  },
+  "cart-carriage-without-room-for-its-door": {
+    create: () => carriage({ doorWidth: 1 }),
+    refused: "The bench and the door fit between the hind axle and the turning front wheels.",
+  },
+  "cart-limber-chest-open": {
+    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 310, column: 19 }, kind: "limber" }),
+    state: { chest: 90 },
+    promises: [
+      {
+        name: "nothing closes the open chest from its floor up",
+        read: { type: "crossings", from: { site: "load", offset: { y: 0.01 } }, to: { site: "load", offset: { y: 1 } } },
+        equals: 0,
+      },
+      {
+        name: "the chest is 40 in long inside",
+        read: { type: "gap", from: ["chest-left"], to: ["chest-right"] },
+        equals: 40 * IN,
+        within: 1e-6,
+      },
+    ],
+  },
+  "cart-limber-chest-wider-than-its-track": {
+    create: () =>
+      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 329, column: 7 }, kind: "limber", chestLength: 1.3 }),
+    refused: "The chest lies between the wheels' hubs.",
+  },
+  "cart-rickshaw-hood-open": {
+    create: () => rickshaw(),
+    promises: [
+      {
+        name: "the hood passes over the seat at its reach above the line it turns about",
+        read: { type: "extent", along: "y", parts: ["hoodFoot", "hoodMiddle", "hoodLip"], end: "max" },
+        equals: 0.9 + 0.3 + 0.8 - 0.016,
+        within: 0.005,
+      },
+      {
+        name: "the hood stands between the wheels",
+        read: { type: "gap", from: ["hoodFoot", "hoodMiddle", "hoodLip"], to: ["wheel-left", "wheel-right"] },
+        least: 0.02,
+      },
+    ],
+  },
+  "cart-rickshaw-hood-folded": {
+    create: () => rickshaw(),
+    state: { hood: 80 },
+    promises: [
+      {
+        name: "the folded hood lies behind the passenger's head",
+        read: { type: "extent", along: "z", parts: ["hoodMiddle", "hoodLip"], end: "max" },
+        most: 0,
+      },
+    ],
+  },
+  "cart-wheels-without-spokes": {
+    create: () => rickshaw({ hubDiameter: 0.98, hubLength: 0.1 }),
+    refused: "A wheel's spokes reach from its hub to its rim.",
   },
 };

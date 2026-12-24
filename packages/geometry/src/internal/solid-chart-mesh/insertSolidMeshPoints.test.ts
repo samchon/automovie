@@ -5,14 +5,10 @@ import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshPlan,
-  IAutoMovieGeometryError,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { insertSolidMeshPoints } from "./insertSolidMeshPoints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;

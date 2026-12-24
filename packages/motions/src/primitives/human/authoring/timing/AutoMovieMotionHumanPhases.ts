@@ -1,5 +1,5 @@
 import type {
-  AutoMovieMotionHumanTimingPause,
+  IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeat,
   IAutoMovieMotionHumanSequenceTiming,
@@ -98,6 +98,8 @@ export namespace AutoMovieMotionHumanPhases {
    *
    * @param props The bookends, the legs and their count.
    * @returns The timing to declare and the keys on it.
+   * @todo Waits for a declaration repeated n times or on each cue as data. Then the
+   *   legs are stated once and numbered by the compiler.
    */
   export function repeat<Value>(
     props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
@@ -139,11 +141,36 @@ export namespace AutoMovieMotionHumanPhases {
     };
   }
 
-  /** A pause from the production's own timing vocabulary, in seconds. */
-  export function pause(
-    name: AutoMovieMotionHumanTimingPause,
-    seconds: Readonly<Record<AutoMovieMotionHumanTimingPause, number>>,
-  ): number {
+  /**
+   * Declare a phase as long as an operation takes, or a span between two of its
+   * events.
+   *
+   * It takes every operation whose seconds the compiler finds, so an operation of
+   * the production's own needs no measuring function. The named ones, such as
+   * `AutoMovieMotionHumanBase.measureRise`, call it.
+   *
+   * @param operation The operation; compose the same object.
+   * @param span The events the phase runs between; the whole operation when absent.
+   * @returns The phase's length.
+   */
+  export function lengthOf(
+    operation: IAutoMovieMotionHumanOperationLength["operation"],
+    span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
+  ): IAutoMovieMotionHumanOperationLength {
+    return { type: "operation", operation, ...span };
+  }
+
+  /**
+   * A pause from the production's own timing vocabulary, in seconds.
+   *
+   * @param name One of the words of the table.
+   * @param seconds The production's words, any number of them, with their seconds.
+   * @returns The seconds of the word.
+   */
+  export function pause<Words extends Readonly<Record<string, number>>>(
+    name: keyof Words & string,
+    seconds: Words,
+  ): Words[keyof Words & string] {
     return seconds[name];
   }
 
@@ -156,6 +183,8 @@ export namespace AutoMovieMotionHumanPhases {
    *
    * @param props The beat source, the count and the share of each lead-in.
    * @returns The timing to declare and its beat windows.
+   * @todo Waits for a declaration repeated n times or on each cue as data. Then one
+   *   lead-in and one beat are stated for the whole track.
    */
   export function beatSequence(
     props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,

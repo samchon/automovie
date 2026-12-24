@@ -7,53 +7,53 @@ import type {
 
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { HUMAN_JAW_METAHUMAN } from "./HUMAN_JAW_METAHUMAN";
-import type { IHumanJawMetaHuman } from "./IHumanJawMetaHuman";
+import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
+import { HUMAN_CONDYLE_LAW } from "./HUMAN_CONDYLE_LAW";
+import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
+import type { IHumanJawLaw } from "./IHumanJawLaw";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import { guideHumanJaw } from "./guideHumanJaw";
 import { humanJawAngles } from "./humanJawAngles";
 
 /**
- * Approximate an unregistered jaw from a reference rig. A registered skin
- * instead uses deriveRegisteredHumanJaw and its own incisal observations.
+ * Approximate an unregistered jaw from a jaw law. A registered skin instead
+ * uses deriveRegisteredHumanJaw and its own incisal observations.
  *
- * MetaHuman's head reaches this one by the similarity in the midsagittal
- * plane that carries its eyes' midpoint and lower incisors' edge onto this
- * head's, landmarks both heads have; it carries `FACIAL_C_Jaw`, turns each
- * channel's axis and scales each slide.
+ * The law's head reaches this one by the similarity in the midsagittal plane
+ * that carries its eyes' midpoint and lower incisors' edge onto this head's,
+ * landmarks both heads have. It places the pivot, turns each channel's axis and
+ * scales each slide.
  *
- * MetaHuman turns `FACIAL_C_Jaw` under `jawOpen` and slides it. The joint is
- * the fixed point of that motion in the midsagittal plane, `f + (I - R)^-1 s`
- * for the joint `f`, the turn `R` and the slide `s`, so one turn about it
- * carries the jaw as the rig's turn and slide do: the centre of rotation of
- * an opening, which Mehl et al. 2025 find below the condyle. A channel turns
- * the joint as MetaHuman turns `FACIAL_C_Jaw`, split into the jaw's clinical
- * angles in the engine's order (twist, then abduction, then flexion, nearest
- * the bone), and leaves as `residual` the slide that turn about the joint
- * misses of MetaHuman's motion; `jawOpen` leaves none.
+ * One hinge under the head carries the mandible. An opening turns about one
+ * centre below the condyle, where Mehl et al. 2025 place it: 32 mm below and
+ * level with the condyle at full opening. A side shift turns about the near
+ * condyle while the far one glides along its path (`guideHumanJaw`). Side shifts,
+ * protrusion and opening add up: the jaw is shifted as from its closed place and
+ * the opened jaw rides on it. Each channel's turn is split into the
+ * jaw's clinical angles in the engine's order (twist, then abduction, then
+ * flexion, nearest the bone). `residual` is the slide a turn about the joint
+ * leaves of the channel's motion, so `jawOpen` leaves none unless a pivot was
+ * observed elsewhere.
  *
- * The legacy limit uses a 52.9 mm lower-edge chord. This estimate gives
- * no clinical measurement of the distance between the two dental arches.
- *
- * The logic is MPFB2's: one `jaw` bone hinged under `head` carries the
- * mandible, and `faceunits01`'s `jawOpen` turns HM08's lower teeth about one
- * centre below the condyle, where Mehl et al. 2025 place the centre of
- * rotation of an opening. MetaHuman supplies only the values, the place of
- * the centre and each channel's turn and slide (`HUMAN_JAW_METAHUMAN`).
+ * ESTIMATE: the flexion limit opens the lower incisors' edge by the mean mouth
+ * opening of both sexes along its chord. This is not a measured distance
+ * between the two dental arches.
  *
  * References: MakeHuman community, MPFB2 d9648f3,
  * `src/mpfb/data/rigs/standard/rig.default.json` (CC0), the `jaw` bone;
- * MakeHuman `faceunits01` targets (CC0), `jawOpen`; A. C. Mehl et al.,
- * Clin. Oral Investig. 29:530, 2025, doi:10.1007/s00784-025-06619-4.
+ * A. C. Mehl et al., Clin. Oral Investig. 29:530, 2025,
+ * doi:10.1007/s00784-025-06619-4.
  *
  * @param eye The eye midpoint in sagittal projection, millimetres.
  * @param mouth The mouth, millimetres.
- * @param law MetaHuman's jaw.
+ * @param law The jaw's landmarks and channels.
+ * @param observedPivot This person's own hinge, metres.
  * @returns The jaw's joint and channels, metres and degrees.
  */
 export function deriveHumanJawRig(
   eye: readonly number[],
   mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth">,
-  law: IHumanJawMetaHuman = HUMAN_JAW_METAHUMAN,
+  law: IHumanJawLaw = HUMAN_JAW_LAW,
   observedPivot?: AutoMovieVector3Tuple,
 ): IHumanJawRig {
   const centrals: IAutoMovieHumanToothPlacement[] = mouth.teeth
@@ -78,7 +78,7 @@ export function deriveHumanJawRig(
   ];
 
   // The similarity k = u / U of complex numbers, where U and u run from the
-  // eyes' midpoint to the incisors' edge in MetaHuman's head and this one.
+  // eyes' midpoint to the incisors' edge in the law's head and this one.
   const ux: number = incisor[0] - eye[0]!;
   const uy: number = incisor[1] - eye[1]!;
   const [Ux, Uy] = law.incisor;
@@ -102,30 +102,12 @@ export function deriveHumanJawRig(
       axis[2]! / n,
     ];
   }
-  const facial: AutoMovieVector3Tuple = carry(law.joint);
-  facial[0] += eye[0]!;
-  facial[1] += eye[1]!;
-
-  // The fixed point of jawOpen's turn about -Z and slide: (I - R) d = s in
-  // the plane, where R turns (x, y) to (x cos + y sin, -x sin + y cos).
-  type Row = IHumanJawMetaHuman["channels"][number];
-  const open: Row | undefined = law.channels.find(
-    (row: Row): boolean => row.channel === "jawOpen",
-  );
-  if (open === undefined || open.axis[0] !== 0 || open.axis[1] !== 0)
-    throw new Error("MetaHuman's jawOpen must turn about the frame's Z.");
-  const theta: number = (-open.axis[2] * open.degrees) / DEGREES;
-  const s: AutoMovieVector3Tuple = carry(open.slide);
-  const gap: number = 1 - Math.cos(theta);
-  const sn: number = Math.sin(theta);
-  const det: number = 2 * gap;
+  const centre: AutoMovieVector3Tuple = carry(law.pivot);
+  centre[0] += eye[0]!;
+  centre[1] += eye[1]!;
   const pivot: AutoMovieVector3Tuple = observedPivot ? [
     observedPivot[0] * 1000, observedPivot[1] * 1000, observedPivot[2] * 1000,
-  ] : [
-    facial[0] + (gap * s[0] + sn * s[1]) / det,
-    facial[1] + (-sn * s[0] + gap * s[1]) / det,
-    0,
-  ];
+  ] : centre;
   const lever: AutoMovieVector3Tuple = [
     incisor[0] - pivot[0],
     incisor[1] - pivot[1],
@@ -136,21 +118,22 @@ export function deriveHumanJawRig(
     throw new Error("A jaw's incisors stand too near its joint to open.");
 
   const offset: AutoMovieVector3Tuple = [
-    pivot[0] - facial[0],
-    pivot[1] - facial[1],
-    pivot[2] - facial[2],
+    pivot[0] - centre[0],
+    pivot[1] - centre[1],
+    pivot[2] - centre[2],
   ];
-  const channels: IHumanJawRig.IChannel[] = law.channels.map(
-    (row: Row): IHumanJawRig.IChannel => {
+  const guided: IHumanJawLaw = guideHumanJaw(law, HUMAN_CONDYLE_LAW);
+  const channels: IHumanJawRig.IChannel[] = guided.channels.map(
+    (row: IHumanJawLaw["channels"][number]): IHumanJawRig.IChannel => {
       const rotation: AutoMovieQuaternionTuple =
         humanSkeletonMathFromAxisAngle(turn(row.axis), row.degrees);
-      // r = (R - I)(pivot - facial) + slide: what turning about the joint
-      // misses of turning about FACIAL_C_Jaw and sliding.
+      // r = (R - I)(pivot - centre) + slide: what turning about the joint
+      // misses of turning about the law's centre and sliding.
       const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(
         rotation,
         offset,
       );
-      const slide: AutoMovieVector3Tuple = row === open ? s : carry(row.slide);
+      const slide: AutoMovieVector3Tuple = carry(row.slide);
       const residual: AutoMovieVector3Tuple = [
         turned[0] - offset[0] + slide[0],
         turned[1] - offset[1] + slide[1],
@@ -181,7 +164,6 @@ export function deriveHumanJawRig(
   return {
     pivot: observedPivot ?? [pivot[0] / 1000, pivot[1] / 1000, 0],
     incisor: [incisor[0] / 1000, incisor[1] / 1000, 0],
-    facialJaw: [facial[0] / 1000, facial[1] / 1000, facial[2] / 1000],
     headTurn: Math.atan2(kb, ka) * DEGREES,
     reach: reach / 1000,
     flexionLimit: 2 * Math.asin(OPENING / (2 * reach)) * DEGREES,
@@ -189,7 +171,9 @@ export function deriveHumanJawRig(
   };
 }
 
-/** Legacy chord prior in mm, the midpoint of the two age-18 opening estimates. */
-const OPENING: number = 52.9;
+/** Chord of a full opening, mm, the mean of both sexes. */
+const OPENING: number =
+  (HUMAN_HEAD_ANATOMY_FACE.mouthOpening[0] +
+    HUMAN_HEAD_ANATOMY_FACE.mouthOpening[1]) / 2;
 
 const DEGREES: number = 180 / Math.PI;

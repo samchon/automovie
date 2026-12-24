@@ -11,6 +11,7 @@ import type {
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
+import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { refineRecoveryCameraMap } from "./refineRecoveryCameraMap";
 
 describe("refineRecoveryCameraMap", (): void => {
@@ -33,9 +34,8 @@ describe("refineRecoveryCameraMap", (): void => {
     return actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]) <= tolerance);
   }
 
-  test("stops on the gradient at the exact state after charging one sweep", (): void => {
-    let charged: number = 0,
-      checkpoints: number = 0;
+  test("stops on the gradient at the exact state after one poll", (): void => {
+    let checkpoints: number = 0;
     const fit: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(
       fixture.poses,
       landmarks(),
@@ -45,9 +45,6 @@ describe("refineRecoveryCameraMap", (): void => {
       (): undefined => {
         checkpoints++;
       },
-      (work: number): undefined => {
-        charged += work;
-      },
     );
     assert.ok(fit.success);
     const result: IAutoMovieRecoveryMapJointResult = fit.value;
@@ -55,9 +52,7 @@ describe("refineRecoveryCameraMap", (): void => {
       [result.report.termination, result.report.converged, result.report.iterations, result.report.acceptedSteps, result.report.observationCount],
       ["gradient", true, 0, 0, 18],
     );
-    // The evaluation charge 2 * 18 * (11 + 4) + 512 = 1052 and one sweep:
-    // 4 * 42 * 121 + 4 * 64 * 1331 + 54 * 64 * 24 = 444008.
-    assert.deepEqual([charged, checkpoints], [1052 + 444008, 1]);
+    assert.equal(checkpoints, 1);
   });
 
   test("returns perturbed landmarks to their generating points", (): void => {
@@ -84,12 +79,126 @@ describe("refineRecoveryCameraMap", (): void => {
     );
   });
 
+  test("solves ten cameras over five points", (): void => {
+    const matrix: number[] = intrinsics[0]!;
+    const poses: IAutoMovieRecoveryMapPose[] = Array.from({ length: 10 }, (_: unknown, view: number): IAutoMovieRecoveryMapPose => {
+      const c: number = Math.cos(0.03 * view),
+        s: number = Math.sin(0.03 * view);
+      return {
+        rotation: [c, 0, s, 0, 1, 0, -s, 0, c],
+        translation: view === 0 ? [0, 0, 0] : view === 1 ? [-1, 0, 0] : [-0.9 * view, 0.1 * view, 0.05 * view],
+      };
+    });
+    const seen: IAutoMovieRecoveryMapLandmark[] = fixture.points.slice(0, 5).map((point, id): IAutoMovieRecoveryMapLandmark => ({
+      id,
+      point: [point[0] + 0.02, point[1] - 0.02, point[2] + 0.02],
+      observations: poses.map((pose, viewIndex): IAutoMovieRecoveryMapObservation => {
+        const [x, y, z]: number[] = [0, 1, 2].map((row: number): number =>
+          pose.rotation[3 * row]! * point[0] + pose.rotation[3 * row + 1]! * point[1] + pose.rotation[3 * row + 2]! * point[2] + pose.translation[row]!);
+        return { viewIndex, featureIndex: id, pixel: [(matrix[0]! * x! + matrix[1]! * y!) / z! + matrix[2]!, (matrix[4]! * y!) / z! + matrix[5]!] };
+      }),
+    }));
+    const fit = refineRecoveryCameraMap(poses, seen, poses.map((): number[] => matrix), policy, { ...budget, maxObservations: 50 }, (): undefined => undefined);
+    assert.ok(fit.success && fit.value.report.converged);
+    fit.value.landmarks.forEach((landmark): void => assert.ok(near(landmark.point, fixture.points[landmark.id]!, 1e-4), `point ${landmark.id}`));
+  });
+
+  test("moves one landmark between two known cameras of any frame", (): void => {
+    const known: IAutoMovieRecoveryMapPose[] = fixture.poses.slice(1, 3);
+    const seen: IAutoMovieRecoveryMapLandmark[] = [
+      {
+        id: 0,
+        point: [fixture.points[0]![0] + 0.2, fixture.points[0]![1] - 0.2, fixture.points[0]![2] + 0.2],
+        observations: [0, 1].map((viewIndex: number): IAutoMovieRecoveryMapObservation => ({ viewIndex, featureIndex: 0, pixel: [...fixture.pixels[viewIndex + 1]![0]!] })),
+      },
+    ];
+    const fit = refineRecoveryCameraMap(known, seen, intrinsics.slice(1, 3), policy, budget, (): undefined => undefined, undefined, ["fixed", "fixed"]);
+    assert.ok(fit.success && fit.value.report.converged);
+    assert.ok(near(fit.value.landmarks[0]!.point, fixture.points[0]!, 1e-6), `${fit.value.landmarks[0]!.point}`);
+    assert.deepEqual(fit.value.poses, known, "known cameras stay");
+  });
+
+  test("refuses a fit above a memory limit before its first poll", (): void => {
+    // Six landmarks and 18 observations of three cameras with 11 unknowns:
+    // 36 * 15 + 18 * 15 + 47 * 12 + 11 * (18 + 18 + 11) = 1891 numbers.
+    let polls: number = 0;
+    function run(limits: Partial<typeof budget>, within: boolean): ReturnType<typeof refineRecoveryCameraMap> {
+      return refineRecoveryCameraMap(
+        fixture.poses, landmarks(), intrinsics, policy, { ...budget, ...limits },
+        (): undefined => { polls++; },
+        within,
+      );
+    }
+    assert.ok(run({ maxResidentLinearEntries: 1891, maxLinearEntries: 834 }, false).success);
+    polls = 0;
+    for (const [limits, within] of [
+      [{ maxResidentLinearEntries: 1890 }, false],
+      [{ maxLinearEntries: 833 }, false],
+      [{ maxResidentLinearEntries: 1890 }, true],
+    ] as const) {
+      const fit: ReturnType<typeof refineRecoveryCameraMap> = run(limits, within);
+      assert.ok(!fit.success);
+      assert.deepEqual(fit.errors.map(({ kind, path }): string => `${kind} ${path}`), [`camera-budget $budget.${Object.keys(limits)[0]!}`]);
+    }
+    assert.equal(polls, 0);
+  });
+
+  test("keeps every observation within the pixel limit, also from a start outside it", (): void => {
+    // One mark lies 3 px off. The soft loss leaves most of that error on it.
+    const seen: IAutoMovieRecoveryMapLandmark[] = landmarks(0.02, 40).map((landmark) => ({
+      ...landmark,
+      observations: landmark.observations.map((observation, view): IAutoMovieRecoveryMapObservation => ({
+        ...observation,
+        pixel: [observation.pixel[0] + (landmark.id === 7 && view === 1 ? 3 : 0), observation.pixel[1]],
+      })),
+    }));
+    function errors(map: Pick<IAutoMovieRecoveryMapJointResult, "poses" | "landmarks">): number[] {
+      return map.landmarks.flatMap(({ point, observations }): number[] => observations.map(({ viewIndex, pixel }): number => {
+        const [x, y] = projectRecoveryMapPoint(map.poses[viewIndex]!, point, intrinsics[viewIndex]!)!.pixel;
+        return Math.hypot(x - pixel[0], y - pixel[1]);
+      }));
+    }
+    const limit: number = 1.7;
+    const tight: typeof policy = { ...policy, lossScalePx: 0.1, maximumReprojectionErrorPx: limit };
+    const soft = refineRecoveryCameraMap(fixture.poses, seen, intrinsics, tight, budget, (): undefined => undefined);
+    const hard = refineRecoveryCameraMap(fixture.poses, seen, intrinsics, tight, { ...budget, maxRefinementIterations: 400 }, (): undefined => undefined, true);
+    assert.ok(soft.success && hard.success);
+    assert.equal(soft.value.report.pixelLimit, undefined);
+    assert.ok(Math.max(...errors({ poses: fixture.poses, landmarks: seen })) > limit);
+    assert.ok(Math.max(...errors(soft.value)) > limit, String(Math.max(...errors(soft.value))));
+    const worst: number = Math.max(...errors(hard.value));
+    assert.ok(worst < limit, String(worst));
+    const { report } = hard.value;
+    assert.ok(report.converged, report.termination);
+    assert.ok(Math.abs(report.pixelLimit!.minimumSlackPx - (limit - worst)) < 1e-12);
+    // The limit holds the fit back, so its cost lies above the soft one, by a proven gap from the least.
+    assert.ok(report.pixelLimit!.minimumSlackPx < 1e-3, String(report.pixelLimit!.minimumSlackPx));
+    assert.ok(report.finalCost > soft.value.report.finalCost);
+    assert.ok(report.pixelLimit!.gapPx2 <= 1e-6);
+  });
+
+  test("gives the soft map where the limit is far, and none where no map keeps it", (): void => {
+    const exact = refineRecoveryCameraMap(fixture.poses, landmarks(0.005, 40), intrinsics, policy, budget, (): undefined => undefined, true);
+    assert.ok(exact.success && exact.value.report.converged);
+    exact.value.landmarks.forEach((landmark): void => assert.ok(near(landmark.point, fixture.points[landmark.id]!, 2e-4), String(landmark.point)));
+    // Views 1 and 2 see point 0 forty pixels apart from each other across their epipolar lines.
+    const torn: IAutoMovieRecoveryMapLandmark[] = landmarks(0, 40).map((landmark) => landmark.id > 0 ? landmark : {
+      ...landmark,
+      observations: landmark.observations.map((observation, view): IAutoMovieRecoveryMapObservation => ({ ...observation, pixel: [observation.pixel[0], observation.pixel[1] + 20 * view] })),
+    });
+    assert.throws(
+      () => refineRecoveryCameraMap(fixture.poses, torn, intrinsics, { ...policy, maximumReprojectionErrorPx: 0.5 }, { ...budget, maxRefinementIterations: 1000 }, (): undefined => undefined, true),
+      { termination: "missingEvidence" },
+    );
+  });
+
   test("refuses a broken gauge, sparse population and a budget overrun", (): void => {
     const moved: IAutoMovieRecoveryMapPose[] = [{ ...fixture.poses[0], translation: [0, 0, 1] }, ...fixture.poses.slice(1)];
     assert.throws(() => refineRecoveryCameraMap(moved, landmarks(), intrinsics, policy, budget, (): undefined => undefined), /identity first-camera gauge required/u);
     assert.throws(
-      () => refineRecoveryCameraMap(fixture.poses, landmarks(0, 5), intrinsics, policy, budget, (): undefined => undefined),
-      /at least two cameras and bounded landmarks required/u,
+      // Three points give 18 pixel coordinates for 11 + 9 unknowns.
+      () => refineRecoveryCameraMap(fixture.poses, landmarks(0, 3), intrinsics, policy, budget, (): undefined => undefined),
+      { termination: "missingEvidence" },
     );
     const single: IAutoMovieRecoveryMapLandmark[] = landmarks().map((landmark, at) => (at === 0 ? { ...landmark, observations: landmark.observations.slice(0, 1) } : landmark));
     assert.throws(
@@ -98,7 +207,7 @@ describe("refineRecoveryCameraMap", (): void => {
     );
     assert.throws(
       () => refineRecoveryCameraMap(fixture.poses, landmarks(), intrinsics, policy, { ...budget, maxObservations: 17 }, (): undefined => undefined),
-      /joint observation budget exceeded/u,
+      { termination: "exhausted" },
     );
   });
 });

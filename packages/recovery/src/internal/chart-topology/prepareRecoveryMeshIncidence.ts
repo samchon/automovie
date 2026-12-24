@@ -4,6 +4,8 @@ import type {
   IAutoMovieRecoveryMeshIncidencePreparation,
 } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+
 /**
  * Prepare source vertex aliases and face incidence for an indexed observed
  * mesh.
@@ -35,13 +37,10 @@ export function prepareRecoveryMeshIncidence(
     triangles: input.triangles,
     canon,
   };
-  const faceEdges: Map<string, Set<number>> = new Map();
+  const faceEdges: Map<number, Set<number>> = new Map();
   const vertexFaces: Map<number, Set<number>> = new Map();
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a},${b}` : `${b},${a}`;
-  }
   function addEdge(a: number, b: number, ti: number): void {
-    const key: string = a < b ? `${a},${b}` : `${b},${a}`;
+    const key: number = keyRecoveryMeshEdge(a, b);
     let set: Set<number> | undefined = faceEdges.get(key);
     if (set === undefined) {
       set = new Set();
@@ -65,7 +64,7 @@ export function prepareRecoveryMeshIncidence(
     addEdge(b, c, ti);
     addEdge(c, a, ti);
   }
-  return { aliases, canon, mesh, faceEdges, vertexFaces, edgeKey };
+  return { aliases, canon, mesh, faceEdges, vertexFaces, edgeKey: keyRecoveryMeshEdge };
 }
 
 interface IPrepareRecoveryMeshIncidenceMesh {

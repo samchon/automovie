@@ -1,6 +1,6 @@
 import type { IAutoMovieSceneDisplay, IAutoMovieSceneNode } from "@automovie/interface";
 
-import { renderFixtureIdentity } from "./renderFixtureIdentity";
+import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 import { renderFixtureNode } from "./renderFixtureNode";
 
 /**
@@ -31,7 +31,7 @@ export function sceneFixture(props?: {
       {
         id: "sun",
         type: "directional",
-        transform: renderFixtureIdentity,
+        transform: IDENTITY_TRANSFORM,
         color: { r: 1, g: 1, b: 1, a: 1, hex: null },
         intensity: 3,
         castShadow: true,
@@ -40,7 +40,7 @@ export function sceneFixture(props?: {
       {
         id: "fill",
         type: "point",
-        transform: renderFixtureIdentity,
+        transform: IDENTITY_TRANSFORM,
         color: { r: 1, g: 1, b: 1, a: 1, hex: null },
         intensity: 1,
         range: 0,

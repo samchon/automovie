@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { MAGAZINE_BANDS } from "../../internal/stage-prop-geometry/MAGAZINE_BANDS";
+import { MAGAZINE_REFERENCE } from "../../internal/stage-prop-geometry/MAGAZINE_REFERENCE";
+import { MAGAZINE_ROUND } from "../../internal/stage-prop-geometry/MAGAZINE_ROUND";
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
 import { createMagazineArchetype } from "../../internal/stage-prop-geometry/createMagazineArchetype";
@@ -23,11 +25,14 @@ export namespace AutoMovieArchetypeMagazine {
    * gun's `magazine` socket, the well's mouth facing down out of the grip
    * (`AutoMovieArchetypeHandgun`), so the body stands up inside the well.
    * `grip` is the body a hand closes round, taken from the `-X` side. A rifle's
-   * magazine is drawn straight; its curve is not modelled.
+   * magazine bends forward to its base. Each is an inert prop: a hollow box with
+   * a base plate, lips and a follower, and one dummy round on top where it is
+   * full. It has no spring, and nothing in it moves.
    *
    * @param params The kind, whether it is loaded and any dimension the author
    *   fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Draws each dimension left free inside its band. Without a seed
+   *   a free dimension is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -72,11 +77,47 @@ export namespace AutoMovieArchetypeMagazine {
    * The free dimensions, metres unless stated:
    *
    * - `length`: base plate to feed lips, along `Y`.
-   * - `width`: across, along `X`.
-   * - `depth`: front to back, along `Z`.
+   * - `width`: across the base plate, along `X`.
+   * - `depth`: front to back with the bend, along `Z`.
    * - `mass`: empty, kilograms.
+   * - `wall`: the shell's and the lips' thickness.
+   * - `basePlate`, `flange`: the base plate's height, and how far it stands out
+   *   on either side.
+   * - `curve`: how far forward of the top the base lies.
+   * - `lip`, `lipLength`: how far each lip reaches in from the wall, and along it.
+   * - `follower`, `followerDrop`: the follower's thickness, and what lies free
+   *   between the lips and the follower or the round on it.
+   * - `roundDiameter`, `roundLength`, `noseLength`: of a full magazine, its
+   *   topmost round and the part of it that narrows.
+   * - `rounds`: of a full magazine, the mass of all its rounds, kilograms.
    */
-  export type Dimension = "length" | "width" | "depth" | "mass";
+  export type Dimension =
+    | "length"
+    | "width"
+    | "depth"
+    | "mass"
+    | "wall"
+    | "basePlate"
+    | "flange"
+    | "curve"
+    | "lip"
+    | "lipLength"
+    | "follower"
+    | "followerDrop"
+    | "roundDiameter"
+    | "roundLength"
+    | "noseLength"
+    | "rounds";
+
+  /** What a size no maker publishes is where the author states none, by kind. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = MAGAZINE_REFERENCE;
+
+  /** The same for what a full magazine has more. */
+  export const ROUND: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = MAGAZINE_ROUND;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -95,8 +136,14 @@ export namespace AutoMovieArchetypeMagazine {
     kind: Kind;
 
     /**
-     * Whether it is full, which adds its rounds' published mass; empty when
-     * absent.
+     * Whether the outer sizes and the empty mass are the maker's, as when
+     * absent, or a `specimen`'s, each of which the author states.
+     */
+    model?: "published" | "specimen";
+
+    /**
+     * Whether it is full, which shows its topmost round and adds the rounds'
+     * mass; empty when absent.
      */
     loaded?: boolean;
 
@@ -104,8 +151,8 @@ export namespace AutoMovieArchetypeMagazine {
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
+  /** The band of each dimension a maker publishes, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MAGAZINE_BANDS;
 }

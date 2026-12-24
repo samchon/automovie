@@ -12,6 +12,9 @@ import type { AutoMovieHumanoidSocket } from "../../skeleton/AutoMovieHumanoidSo
  * The limb is solved only when the clip itself misses `budget`, and then at
  * every output frame, not only at the clip's keys. After the contact the limb
  * returns to the clip.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieRetargetSiteContact {
   /** The point that touches. `contacts.sockets` places it on the target. */

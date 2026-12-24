@@ -1,14 +1,44 @@
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
-/** The men's 110 m sprint hurdle: 1.067 m high, 1.2 m wide. */
+/** A low hurdle for training, every size its author's. */
+const TRAINING: AutoMovieArchetypeHurdle.IParams = {
+  location: { file: "src/executable/cases/hurdleCases.ts", line: 14, column: 7 },
+  kind: "specimen",
+  height: 0.5,
+  width: 0.8,
+  mass: 3,
+  barDensity: 0.3,
+  footLength: 0.4,
+  postThickness: 0.025,
+  barHeight: 0.04,
+  barDepth: 0.016,
+  barEdge: 0.005,
+  railHeight: 0.2,
+  weight: 0.6,
+  weightLength: 0.08,
+  weightHeight: 0.05,
+  weightSetback: 0.25,
+};
+
+/**
+ * The men's 110 m sprint hurdle: 1.067 m high, 1.2 m wide, its counterweights
+ * set for that height.
+ */
 const SPRINT: AutoMovieArchetypeHurdle.IParams = {
   ...SPORT_INPUTS.hurdle,
   location: { file: "src/executable/cases/hurdleCases.ts", line: 8, column: 3 },
   kind: "men110",
   height: 1.067,
   width: 1.2,
+  weightSetback: 0.5,
 };
 
 /** The track hurdles, which stand across a lane. */
@@ -106,15 +136,15 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the feet run back from the bar, away from the runner, no more than World Athletics' 0.70 m (Technical Rule 22.3)",
+        name: "the feet reach from the bar toward the runner, no more than World Athletics' 0.70 m (Technical Rules 22.1 and 22.3)",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["leftFoot", "rightFoot"], align: { z: "max" } },
+          to: { parts: ["leftFoot", "rightFoot"], align: { z: "min" } },
           along: "z",
         },
-        least: 0.3,
-        most: 0.7,
+        least: -0.7,
+        most: -0.3,
         within: 1e-9,
       },
       {
@@ -135,14 +165,70 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: SPRINT.barDepth,
         within: 1e-9,
       },
+      MASS_PROMISE,
+      {
+        // The hurdle turns about the far end of its feet, so the force at the
+        // bar's top times 1.067 m is the hurdle's weight of 10 kg times this.
+        name: "it takes the weight of 3.6 to 4 kg at the top bar to tilt the hurdle (Technical Rule 22.2)",
+        read: {
+          type: "distance",
+          from: { parts: ["leftFoot"], align: { z: "max" } },
+          to: { centreOfMass: true },
+          along: "z",
+        },
+        least: (-4 * 1.067) / 10,
+        most: (-3.6 * 1.067) / 10,
+      },
     ],
   },
+  "hurdle-training": {
+    create: () => AutoMovieArchetypeHurdle.create(TRAINING),
+    promises: [
+      MASS_PROMISE,
+      spanPromise("x", "width", ["bar"]),
+      spanPromise("y", "barHeight", ["bar"]),
+      spanPromise("z", "barDepth", ["bar"]),
+      spanPromise("z", "footLength", ["leftFoot"]),
+      spanPromise("z", "weightLength", ["leftWeight"]),
+      spanPromise("y", "weightHeight", ["leftWeight"]),
+      spanPromise("x", "postThickness", ["rightUpright"]),
+      partReaches("bar", "y", "max", 0.5),
+      partReaches("crossRail", "y", "center", 0.2),
+      partReaches("leftFoot", "z", "max", 0.0125),
+      partReaches("leftWeight", "y", "min", 0.025),
+      partReaches("leftWeight", "z", "center", -0.25),
+      partReaches("leftWeight", "x", "center", -0.3875),
+    ],
+  },
+  "hurdle-weights-apart": {
+    create: () => AutoMovieArchetypeHurdle.create(TRAINING),
+    state: travelEndState({ leftWeight: "travel", rightWeight: "reverse" }),
+    promises: [
+      travelPromise("leftWeight"),
+      travelPromise("rightWeight", "reverse"),
+      partReaches("leftWeight", "z", "min", 0.0125 - 0.4),
+      partReaches("rightWeight", "z", "max", -0.0125),
+    ],
+  },
+  ...refusalCases(
+    (changes: Partial<AutoMovieArchetypeHurdle.IParams>) =>
+      AutoMovieArchetypeHurdle.create({ ...SPRINT, ...changes }),
+    {
+      "hurdle-base-beyond-the-rule": [{ footLength: 0.8 }, "a base 0.70 m long at most"],
+      "hurdle-bar-beyond-the-rule": [{ barHeight: 0.09 }, "the top bar 70 mm high, within 5 mm"],
+      "hurdle-cross-bar-in-the-top-bar": [{ railHeight: 1 }, "The cross bar lies under the top bar."],
+      "hurdle-specimen-without-a-height": [
+        { ...TRAINING, height: undefined },
+        "The specimen has a height.",
+      ],
+    },
+  ),
   "hurdle-underweight": {
     create: () => AutoMovieArchetypeHurdle.create({ ...SPRINT, mass: 9 }, 5),
-    refused: true,
+    refused: "Value outside World Athletics TR22 hurdle minimum mass",
   },
   "hurdle-height-off-the-race": {
     create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 145, column: 77 }, kind: "men110", height: 1.0 }),
-    refused: true,
+    refused: "1.067 m, with a 3 mm tolerance above and below",
   },
 };

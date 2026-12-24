@@ -45,7 +45,7 @@ describe("prepareRecoveryDiskChart", (): void => {
             [0, 4, 0],
           ],
         }),
-      /Unsupported disk chart: a private triangle is degenerate/u,
+      /Unsupported disk chart: a triangle area is collapsed/u,
     );
     assert.throws(
       () =>
@@ -56,7 +56,7 @@ describe("prepareRecoveryDiskChart", (): void => {
             [0, 2, 3],
           ],
         }),
-      /Unsupported disk chart: private triangle addresses are invalid/u,
+      /Unsupported disk chart: triangle addresses are invalid/u,
     );
   });
 });

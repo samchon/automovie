@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+
 
 /** Copy a surface jet's vectors. */
 export function copySolidSurfaceJet(

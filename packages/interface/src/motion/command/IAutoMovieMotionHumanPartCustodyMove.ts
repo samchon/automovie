@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
-/** Move a held object on a named trajectory. */
+/**
+ * Move a held object on a named trajectory.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartCustodyMove<
   Instant extends string = string,
 > {

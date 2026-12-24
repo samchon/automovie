@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";
 
 import type { IGroundFace } from "./IGroundFace";
 
 import type { IGroundWeld } from "./IGroundWeld";
 import { createGroundWeld } from "./createGroundWeld";
+import { groundClipDistance } from "./groundClipDistance";
 import type { IGroundTriangles } from "./IGroundTriangles";
 import type { IGroundDivision } from "./IGroundDivision";
 import { subtractBed } from "./subtractBed";
@@ -59,7 +59,8 @@ export function tessellateGround(
       ),
   );
 
-  const weld: IGroundWeld = createGroundWeld();
+  const clip: number = groundClipDistance(ground.extent);
+  const weld: IGroundWeld = createGroundWeld(clip);
   const lattice: Map<number, number> = new Map();
   const stride: number = powBinary64(2, 26);
   function latticeIndex(i: number, j: number): number {
@@ -90,7 +91,7 @@ export function tessellateGround(
     if (points.length === 0) continue;
     for (const [from, to] of edgesOf(corners))
       for (const point of points)
-        if (between(weld.points, point, from, to) !== null) {
+        if (between(weld.points, point, from, to, clip) !== null) {
           const key: number = keyEdge(from, to);
           const known: Set<number> | undefined = onEdges.get(key);
           if (known === undefined) onEdges.set(key, new Set([point]));
@@ -131,14 +132,18 @@ export function tessellateGround(
     let cut: boolean = false;
     if (!contains(parcel.box, box)) {
       cut = true;
-      const { inside }: IGroundDivision = subtractBed(triangle, parcel.ring);
+      const { inside }: IGroundDivision = subtractBed(
+        triangle,
+        parcel.ring,
+        clip,
+      );
       parts = inside === null ? [] : [{ ring: inside, face: rest, bed: null }];
     }
     for (const bed of beds)
       if (meet(bed.box, box)) {
         cut = true;
         parts = parts.flatMap((part: IDraft): readonly IDraft[] =>
-          part.bed !== null ? [part] : divideDraft(part, bed, { bed: bed.of }),
+          part.bed !== null ? [part] : divideDraft(part, bed, { bed: bed.of }, clip),
         );
       }
     for (const border of borders)
@@ -147,7 +152,7 @@ export function tessellateGround(
         parts = parts.flatMap((part: IDraft): readonly IDraft[] =>
           part.face !== rest
             ? [part]
-            : divideDraft(part, border, { face: border.of }),
+            : divideDraft(part, border, { face: border.of }, clip),
         );
       }
     if (!cut) return [{ ring: corners, face: rest, bed: null }];
@@ -184,7 +189,13 @@ export function tessellateGround(
             const to: number = part.ring[(i + 1) % part.ring.length]!;
             const found: (readonly [at: number, point: number])[] = [];
             for (const point of points) {
-              const at: number | null = between(weld.points, point, from, to);
+              const at: number | null = between(
+                weld.points,
+                point,
+                from,
+                to,
+                clip,
+              );
               if (at !== null) found.push([at, point]);
             }
             return [
@@ -204,7 +215,7 @@ export function tessellateGround(
       (index: number): Corner => weld.points[index]!,
     );
     const start: number = corners.findIndex((_: Corner, at: number): boolean =>
-      fansOut(corners, at),
+      fansOut(corners, at, clip),
     );
     const vertices: readonly number[] = ring.map((index: number): number =>
       vertexOf(mesh, part.bed, index),
@@ -338,10 +349,12 @@ function divideDraft(
   part: IDraft,
   border: IBorder,
   inner: Partial<IDraft>,
+  clip: number,
 ): readonly IDraft[] {
   const { inside, outside }: IGroundDivision = subtractBed(
     part.ring,
     border.ring,
+    clip,
   );
   return [
     ...(inside === null ? [] : [{ ...part, ...inner, ring: inside }]),
@@ -370,6 +383,7 @@ function between(
   point: number,
   from: number,
   to: number,
+  clip: number,
 ): number | null {
   if (point === from || point === to) return null;
   const a: Corner = points[from]!;
@@ -380,13 +394,17 @@ function between(
   const tz: number = (b.z - a.z) / length;
   const along: number = (p.x - a.x) * tx + (p.z - a.z) * tz;
   const aside: number = (p.x - a.x) * tz - (p.z - a.z) * tx;
-  return Math.abs(aside) <= CLIP_EPSILON && along > 0 && along < length
+  return Math.abs(aside) <= clip && along > 0 && along < length
     ? along
     : null;
 }
 
 /** Whether a convex ring divides into triangles from one corner. */
-function fansOut(ring: readonly Corner[], at: number): boolean {
+function fansOut(
+  ring: readonly Corner[],
+  at: number,
+  clip: number,
+): boolean {
   const a: Corner = ring[at]!;
   for (let i: number = 1; i + 1 < ring.length; ++i) {
     const b: Corner = ring[(at + i) % ring.length]!;
@@ -394,7 +412,7 @@ function fansOut(ring: readonly Corner[], at: number): boolean {
     const length: number = Math.hypot(c.x - b.x, c.z - b.z);
     const height: number =
       Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) / length;
-    if (height <= 2 * CLIP_EPSILON) return false;
+    if (height <= 2 * clip) return false;
   }
   return true;
 }

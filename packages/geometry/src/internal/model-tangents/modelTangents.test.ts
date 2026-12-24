@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { modelTangents } from "./modelTangents";
 
-function chart(): IAutoMovieMesh {
+function chart(): IAutoMovieMesh & Record<"positions" | "normals" | "uvs" | "indices", number[]> {
   return {
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
     normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
@@ -47,29 +47,74 @@ describe("portable tangent frames", (): void => {
     assert.equal(tangent[3], 1);
   });
 
-  test("rejects singular, stretched and skewed UV charts and a smoothed normal", (): void => {
+  test("follows the first texture coordinate on stretched and skewed charts", (): void => {
     const mesh: IAutoMovieMesh = chart();
-    for (const uv of [[1, 0, 2, 0], [1, 0, 0, 2], [3, 4, 4, 3]]) {
-      mesh.uvs = [0, 0, ...uv];
-      assert.equal(derive(mesh), null);
+    // p = (x, y) with u = a x + b y, v = c x + d y: u grows along (d, -c).
+    for (const [a, c, b, d] of [[1, 0, 0, 2], [3, 4, 4, 3], [2, 1, -1, 1]] as const) {
+      mesh.uvs = [0, 0, a, c, b, d];
+      const tangent: Float32Array | null = derive(mesh);
+      assert.ok(tangent);
+      const turn: number = Math.sign(a * d - b * c);
+      const size: number = turn * Math.hypot(c, d);
+      assert.ok(Math.abs(tangent[0]! - d / size) < 2 ** -23);
+      assert.ok(Math.abs(tangent[1]! + c / size) < 2 ** -23);
+      assert.equal(tangent[3], turn);
     }
-    mesh.uvs = chart().uvs;
+  });
+
+  test("lies in the plane of a smoothed normal", (): void => {
+    const mesh: IAutoMovieMesh = chart();
     mesh.normals![0] = 0.6;
     mesh.normals![2] = 0.8;
-    assert.equal(derive(mesh), null);
+    const tangent: Float32Array | null = derive(mesh);
+    assert.ok(tangent);
+    assert.ok(Math.abs(tangent[0]! - 0.8) < 2 ** -23);
+    assert.ok(Math.abs(tangent[2]! + 0.6) < 2 ** -23);
+  });
+
+  test("weighs the triangles about a point by their angle", (): void => {
+    // Two triangles of 90 and 45 degrees share an edge; in the second the
+    // texture is turned by a shear, so its direction differs.
+    const mesh: IAutoMovieMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 1, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: [0, 0, 1, 0, 0, 1, -1, 0], indices: [0, 1, 2, 0, 2, 3], skin: null,
+    };
+    const tangent: Float32Array | null = derive(mesh);
+    assert.ok(tangent);
+    // The second triangle has u = x, v = x + y, whose u grows along (1, -1).
+    const x: number = Math.PI / 2 + Math.PI / 4 / Math.SQRT2;
+    const y: number = -Math.PI / 4 / Math.SQRT2;
+    assert.ok(Math.abs(tangent[0]! - x / Math.hypot(x, y)) < 2 ** -23);
+    assert.ok(Math.abs(tangent[1]! - y / Math.hypot(x, y)) < 2 ** -23);
+    assert.equal(tangent[3], 1);
+  });
+
+  test("a triangle without texture area takes its neighbour's frame", (): void => {
+    const mesh: ReturnType<typeof chart> = chart();
+    mesh.positions.push(-1, 0, 0);
+    mesh.normals.push(0, 0, 1);
+    mesh.uvs.push(0, 0.5);
+    mesh.indices.push(0, 2, 3);
+    const tangent: Float32Array | null = derive(mesh);
+    assert.ok(tangent);
+    assert.deepEqual([...tangent.subarray(0, 4)], [1, 0, 0, 1]);
+    assert.deepEqual([...tangent.subarray(8, 12)], [1, 0, 0, 1]);
+    // Alone at its far corner it has no direction, only a unit frame.
+    assert.equal(Math.hypot(...tangent.subarray(12, 15)), 1);
   });
 
   test("requires a split when two incident charts disagree at a shared vertex", (): void => {
-    const mesh: IAutoMovieMesh = chart();
+    const mesh: ReturnType<typeof chart> = chart();
     mesh.positions.push(-1, 0, 0, 0, -1, 0);
-    mesh.normals!.push(0, 0, 1, 0, 0, 1);
-    mesh.uvs!.push(1, 0, 0, 1);
-    mesh.indices!.push(0, 3, 4);
+    mesh.normals.push(0, 0, 1, 0, 0, 1);
+    mesh.uvs.push(1, 0, 0, 1);
+    mesh.indices.push(0, 3, 4);
     assert.equal(derive(mesh), null);
     mesh.positions.push(0, 0, 0);
-    mesh.normals!.push(0, 0, 1);
-    mesh.uvs!.push(0, 0);
-    mesh.indices![3] = 5;
+    mesh.normals.push(0, 0, 1);
+    mesh.uvs.push(0, 0);
+    mesh.indices[3] = 5;
     const tangent: Float32Array | null = derive(mesh);
     assert.ok(tangent);
     assert.equal(tangent[0], 1);

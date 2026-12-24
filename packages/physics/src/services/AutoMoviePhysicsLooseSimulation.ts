@@ -1,0 +1,375 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigMaterial,
+  IAutoMovieRigSolid,
+  IAutoMovieStagedLoose,
+  IAutoMovieStagingResult,
+  IAutoMovieTolerance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { simulateLoose } from "../internal/loose-simulation/simulateLoose";
+import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
+import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
+import type { AutoMoviePhysicsInfluenceMeasuring } from "./AutoMoviePhysicsInfluenceMeasuring";
+import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
+
+/** Move what has its own mechanics: cords, sheets, soft bodies, falling things. */
+export namespace AutoMoviePhysicsLooseSimulation {
+  /** What is asked. */
+  export interface IProps {
+    /** Bodies with loose parts or with a root that goes free. */
+    readonly bodies: readonly IBody[];
+
+    /** Solids whose movement is finished. They lead and never answer. */
+    readonly led: readonly ILed[];
+
+    /** What is held to what for a time. */
+    readonly holds: readonly IHold[];
+
+    /** What pairs do. A pair in no entry follows its materials. */
+    readonly contacts: readonly IContact[];
+
+    /** Cuts and new rest shapes. */
+    readonly changes: readonly IChange[];
+
+    /** Forces beside weight on free bodies, in the order of `bodies`. */
+    readonly outside: readonly (AutoMoviePhysicsInfluencePreparing.IReader | null)[];
+
+    /** Fluids and fields that act on the points of loose parts. */
+    readonly laws: readonly AutoMoviePhysicsInfluencePreparing.ILaw[];
+
+    /** Acceleration of free fall, metres per second squared. */
+    readonly gravity: IAutoMovieVector3;
+
+    /** Errors that count as met. */
+    readonly tolerance: IAutoMovieTolerance;
+
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * The state at the begin. `settled` lets everything come to rest first under
+     * what holds at the first second.
+     */
+    readonly start: "settled" | readonly IState[];
+
+    /**
+     * Counted operations after which the work ends without an answer. A clock is
+     * never asked, so every machine ends at the same place.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly most: number;
+  }
+
+  /** One body. */
+  export interface IBody {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Its rig. */
+    readonly rig: IAutoMovieResolvedRig;
+
+    /** Numbers of its loose parts that are moved here. */
+    readonly loose: readonly number[];
+
+    /** The movement that places its root and its joints, or `null` when it is free. */
+    readonly pieces: IAutoMovieResolvedPieces | null;
+
+    /** Its mass over time when it is free. Empty when it is led. */
+    readonly shape: readonly AutoMoviePhysicsFlight.IShape[];
+  }
+
+  /** A solid that is led. */
+  export interface ILed {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the link. */
+    readonly link: number;
+
+    /** The solid in the frame of the link. */
+    readonly solid: IAutoMovieRigSolid;
+
+    /** Its material, or `null` when it is unknown. */
+    readonly material: IAutoMovieRigMaterial | null;
+
+    /** Movement of the link in the world. */
+    readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
+  }
+
+  /** Two ends that are held to each other. */
+  export interface IHold {
+    /** Number of the relation. */
+    readonly statement: number;
+
+    /** Seconds. */
+    readonly during: IAutoMovieMotionInterval;
+
+    /** One end. */
+    readonly a: IEnd;
+
+    /** The other end, in whose axes `directions` are stated. */
+    readonly b: IEnd;
+
+    /** Held directions as unit vectors, one to three. */
+    readonly directions: Float64Array;
+
+    /** Whether they keep their turn against each other too. */
+    readonly turns: boolean;
+
+    /** Pull at which it lets go, newtons, or `null`. */
+    readonly breaks: number | null;
+  }
+
+  /** An end of a hold. */
+  export type IEnd = IEndPoints | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
+
+  /** A weighted place on some points of a loose part. */
+  export interface IEndPoints {
+    /** The variant. */
+    readonly type: "points";
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the loose part. */
+    readonly part: number;
+
+    /** Numbers of the points. */
+    readonly points: Uint32Array;
+
+    /** Their weights, which sum to 1. */
+    readonly weights: Float64Array;
+  }
+
+  /** What two groups do where they meet. */
+  export interface IContact {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** One group. */
+    readonly a: readonly IPart[];
+
+    /** The other group. */
+    readonly b: readonly IPart[];
+
+    /** Seconds. */
+    readonly during: IAutoMovieMotionInterval;
+
+    /**
+     * What happens: they pass, they stay together where they first touch, or they
+     * answer with the given numbers.
+     */
+    readonly response: "passes" | "sticks" | AutoMoviePhysicsImpact.IResponse;
+
+    /**
+     * Force against the motion through the other while both overlap, newtons, or
+     * `null` for none. It counts only for a pair that passes.
+     *
+     * @minimum 0
+     */
+    readonly resists: number | null;
+
+    /**
+     * Pull at which a pair that sticks lets go, newtons, or `null` for never.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly breaks: number | null;
+  }
+
+  /** A link or a loose part of a body. */
+  export interface IPart {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the link, or `null`. */
+    readonly link: number | null;
+
+    /** Number of the loose part, or `null`. Both `null` mean the whole body. */
+    readonly loose: number | null;
+  }
+
+  /** Something that changes a loose part itself. */
+  export type IChange = ICut | IEdge | IShaped;
+
+  /** A straight edge that cuts the part wherever it passes through it. */
+  export interface IEdge {
+    /** The variant. */
+    readonly type: "edge";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** The part. */
+    readonly part: IPart;
+
+    /** One end of the edge in the frame that `move` moves, metres. */
+    readonly from: IAutoMovieVector3;
+
+    /** The other end. */
+    readonly to: IAutoMovieVector3;
+
+    /** Movement of the edge in the world. */
+    readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
+
+    /** Seconds in which it cuts. */
+    readonly during: IAutoMovieMotionInterval;
+  }
+
+  /** A cut that runs through a part on a known line. */
+  export interface ICut {
+    /** The variant. */
+    readonly type: "cut";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** The part. */
+    readonly part: IPart;
+
+    /** Places of the cut in the rest shape, x, y, z in turn, metres. */
+    readonly path: Float64Array;
+
+    /** Second at which it passes each place, rising. */
+    readonly seconds: Float64Array;
+  }
+
+  /** Another rest shape that is reached over a time. */
+  export interface IShaped {
+    /** The variant. */
+    readonly type: "shape";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** The part. */
+    readonly part: IPart;
+
+    /** The new rest places of all points, metres. */
+    readonly rest: Float64Array;
+
+    /** Seconds. */
+    readonly during: IAutoMovieMotionInterval;
+  }
+
+  /** Everything that a later second needs of one part. */
+  export interface IState {
+    /** The part. */
+    readonly part: IPart;
+
+    /** Place of each point, or place and attitude of a free root. */
+    readonly places: Float64Array;
+
+    /** Speed of each point, or speed and turning speed of a free root. */
+    readonly speeds: Float64Array;
+
+    /** The changed rest shape, or `null` when it is that of the rig. */
+    readonly rest: Float64Array | null;
+
+    /**
+     * What else the next step needs, such as the places at which surfaces hold to each
+     * other. It is handed on as it is and means nothing outside. Empty at a begin that
+     * goes on from no other request.
+     */
+    readonly memory: Float64Array;
+  }
+
+  /** The movement that was found. */
+  export interface ISimulated {
+    /** Stored states of the loose parts, in the order of `bodies`. */
+    readonly loose: readonly (readonly IAutoMovieStagedLoose[])[];
+
+    /** Movement of free roots and of loose joints, by body. */
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+    /** What the led bodies receive. */
+    readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
+
+    /** Impacts and holds that let go, in order of time. */
+    readonly events: readonly IEvent[];
+
+    /** State at the end, from which a later request goes on. */
+    readonly end: readonly IState[];
+
+    /** Greatest depth at which two things still overlap at a step, metres. */
+    readonly depth: number;
+
+    /** Seconds of one step. */
+    readonly step: number;
+
+    /** Pairs that met without a statement about them, with the numbers of their materials. */
+    readonly assumed: readonly IAssumed[];
+  }
+
+  /** What happened at one second. */
+  export interface IEvent {
+    /** Second. */
+    readonly second: number;
+
+    /** Number of the statement, or -1. */
+    readonly statement: number;
+
+    /** What happened. */
+    readonly kind: "impact" | "parted";
+
+    /** One side. */
+    readonly a: IPart;
+
+    /** The other side. */
+    readonly b: IPart;
+
+    /** Where, metres in the world. */
+    readonly point: IAutoMovieVector3;
+
+    /** Push on `b`, newton seconds. */
+    readonly impulse: IAutoMovieVector3;
+  }
+
+  /** A pair about which nobody stated anything. An unknown material is refused. */
+  export interface IAssumed {
+    /** One side. */
+    readonly a: IPart;
+
+    /** The other side. */
+    readonly b: IPart;
+
+    /** Friction that was taken. */
+    readonly friction: number;
+
+    /** Restitution that was taken. */
+    readonly restitution: number;
+  }
+
+  /**
+   * Step everything that has its own mechanics through time.
+   *
+   * It is the one place of the engine that computes from one step to the next,
+   * because such parts have no future that could be known beforehand. It is done
+   * once at the compilation, and playback reads the stored states. What is led is
+   * followed and never pushed back. What it receives stands in the answer, and a
+   * caller may solve the led bodies again with it.
+   *
+   * What the author states about a pair counts before the materials. Things that
+   * have come to rest are not computed on. The steps are counted from the begin, so
+   * the same request gives the same bytes, and a request that goes on from the end
+   * of another one gives what one long request would have given.
+   *
+   * Cords, free bodies and loose joints are moved so far. A sheet, a volume, a cut, and
+   * cords that meet each other or part are refused as `unsupported`. A cord does not
+   * rebound, so the restitution of its pairs is taken as 0. A free body needs its state at
+   * the begin, also when everything else settles first.
+   *
+   * It refuses parts that overlap at the begin without an order, a missing mass or
+   * material that it needs, and as `undecided` work that is not done after `most`
+   * operations. The cost grows with the points and touches of what moves, and with
+   * the seconds.
+   */
+  export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated> {
+    return simulateLoose(props);
+  }
+}

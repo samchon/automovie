@@ -9,6 +9,8 @@ import { collectSpatialQueryCandidates } from "../mesh-query-hierarchy/collectSp
 import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
 import { indexMeshCrossingTriangles } from "./indexMeshCrossingTriangles";
+import { placedCoordinateRounding } from "./placedCoordinateRounding";
+import { spanMeshCrossingPlane } from "./spanMeshCrossingPlane";
 import { trianglesPierce } from "./trianglesPierce";
 
 /**
@@ -34,9 +36,19 @@ export function measureMeshCrossings(
   const acceptTransverse: IAutoMovieMeshCrossingOptions["acceptTransversePoint"] =
     options?.acceptTransversePoint;
   const crossings: IAutoMovieMeshCrossing[] = [];
+  let reach: number = reachOf(hierarchy);
+  for (const triangle of ours) reach = Math.max(reach, reachOf(triangle));
+  const rounding: number = placedCoordinateRounding(reach);
   for (const triangle of ours) {
     const candidates: IMeshCrossingTriangle[] =
-      collectSpatialQueryCandidates(hierarchy, triangle, cell, "overlap");
+      collectSpatialQueryCandidates(
+        hierarchy,
+        triangle,
+        cell,
+        "overlap",
+        spanMeshCrossingPlane(triangle, rounding),
+        2 * rounding,
+      );
     let pierced: IMeshCrossingTriangle | undefined;
     let flat: IMeshCrossingTriangle | undefined;
     for (const candidate of candidates) {
@@ -71,7 +83,13 @@ export function measureMeshCrossings(
         break;
       }
       if (allPairs || stopAtFirst) {
-        if (coplanarTrianglesOverlap(triangle.corners, candidate.corners)) {
+        if (
+          coplanarTrianglesOverlap(
+            triangle.corners,
+            candidate.corners,
+            rounding,
+          )
+        ) {
           if (stopAtFirst)
             return [
               {
@@ -88,7 +106,7 @@ export function measureMeshCrossings(
         }
       } else if (
         flat === undefined &&
-        coplanarTrianglesOverlap(triangle.corners, candidate.corners)
+        coplanarTrianglesOverlap(triangle.corners, candidate.corners, rounding)
       )
         flat = candidate;
     }
@@ -102,4 +120,15 @@ export function measureMeshCrossings(
       });
   }
   return crossings;
+}
+
+/** Largest absolute coordinate of a box. */
+function reachOf(box: {
+  readonly low: readonly number[];
+  readonly high: readonly number[];
+}): number {
+  let reach: number = 0;
+  for (const corner of [box.low, box.high])
+    for (const value of corner) reach = Math.max(reach, Math.abs(value));
+  return reach;
 }

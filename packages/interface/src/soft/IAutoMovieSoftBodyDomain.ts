@@ -34,6 +34,9 @@ import type { IAutoMovieSoftWind } from "./IAutoMovieSoftWind";
  * from those coordinates with no forces, changed anchor targets or collider
  * projections gives zero distance residual in representable arithmetic; a
  * collider can displace an otherwise unforced rest shape.
+ *
+ * @todo Waits for the engine to simulate one deformable body of dimension one,
+ *   two or three on any mesh. Then that one body replaces this type.
  */
 export interface IAutoMovieSoftBodyDomain {
   /** Schema version. */

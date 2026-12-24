@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { chooseAngleBranches } from "./chooseAngleBranches";
+
+describe("The choice among the solutions of a joint", (): void => {
+  let state: number = 41;
+  const draw = (from: number, to: number): number => {
+    state = (state * 16807) % 2147483647;
+    return from + ((to - from) * state) / 2147483647;
+  };
+  const RANGES = [{ least: -60, most: 90 }, { least: -40, most: 40 }, { least: -120, most: 20 }] as const;
+  const START: readonly number[] = [5, 0, -10];
+
+  /** The three sums of a sequence: steps above 90 degrees, degrees outside the ranges, the whole change. */
+  const cost = (sequence: readonly (readonly number[])[]): readonly [number, number, number] => {
+    let [jumps, outside, change] = [0, 0, 0];
+    sequence.forEach((angles, second) => angles.forEach((angle, axis) => {
+      const moved: number = Math.abs(angle - (sequence[second - 1] ?? START)[axis]!);
+      if (second > 0 && moved > 90) ++jumps;
+      outside += Math.max(0, angle - RANGES[axis]!.most, RANGES[axis]!.least - angle);
+      change += moved;
+    }));
+    return [jumps, outside, change];
+  };
+  const less = (one: ReturnType<typeof cost>, other: ReturnType<typeof cost>): boolean => {
+    for (const index of [0, 1, 2] as const) if (Math.abs(one[index] - other[index]) > 1e-9) return one[index] < other[index];
+    return false;
+  };
+
+  test("it is the best of all 4,096 sequences of twelve seconds", (): void => {
+    for (let run: number = 0; run < 6; ++run) {
+      const first: number[][] = [[0, 0, 0]];
+      while (first.length < 13) first.push(first.at(-1)!.map((angle) => angle + draw(-45, 45)));
+      const rows: readonly (readonly [readonly number[], readonly number[]])[] = first.slice(1).map((angles) =>
+        [angles, angles.map((angle, axis) => (axis === 1 ? draw(20, 60) - angle : angle + (angle > 0 ? -1 : 1) * draw(60, 180)))]);
+      const chosen = chooseAngleBranches({
+        count: 12, start: START, ranges: RANGES, winds: [false, false, false],
+        solve: (second) => rows[second]!.map((angles) => ({ angles, open: [false, false, false] })),
+      });
+      const own: ReturnType<typeof cost> = cost(chosen);
+      for (let code: number = 0; code < 4096; ++code)
+        assert.ok(!less(cost(rows.map((row, second) => row[(code >> second) & 1]!)), own));
+    }
+  });
+
+  test("an angle goes on over half a turn where its joint winds, and an open one stays", (): void => {
+    const chosen = chooseAngleBranches({
+      count: 40, start: [0, 7], ranges: [{ least: -Infinity, most: Infinity }, { least: -90, most: 90 }], winds: [true, true],
+      solve: (second, before) => [{ angles: [((10 * second + 180) % 360) - 180, before[1]!], open: [false, true] }],
+    });
+    chosen.forEach(([wound, open], second) => {
+      assert.ok(Math.abs(wound! - 10 * second) < 1e-9);
+      assert.equal(open, 7);
+    });
+  });
+
+  test("a way inside the ranges is no reason to jump", (): void => {
+    // The one solution leaves its range by 5 degrees, the other one is inside and half a turn away.
+    const rows: readonly (readonly number[])[] = [60, 80, 95, 80].map((angle) => [angle]);
+    const chosen = chooseAngleBranches({
+      count: 4, start: [50], ranges: [{ least: -170, most: 90 }], winds: [false],
+      solve: (second) => [...(second === 2 ? [[-85]] : []), rows[second]!].map((angles) => ({ angles, open: [false] })),
+    });
+    assert.deepEqual(chosen, rows);
+  });
+});

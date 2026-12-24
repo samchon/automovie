@@ -189,12 +189,20 @@ export interface IAutoMovieMaterial {
   specularIntensity?: number;
 
   /**
-   * Nonnegative finite RGB radius parameters in metres for the viewer's
-   * direct-diffuse subsurface approximation. Screen-space normal curvature and
-   * a shared Gaussian-response lookup modify diffuse lighting; this does not
-   * transport light through a measured medium or establish an observed
-   * appearance. Omission keeps the ordinary physical material response; glTF
-   * has no counterpart.
+   * Linear texture whose alpha channel, `[0, 1]`, multiplies
+   * {@link specularIntensity} per texel, so parts of one surface can reflect
+   * more than others. It never raises the strength above `specularIntensity`.
+   */
+  specularIntensityTexture?: AutoMovieTextureBinding | null;
+
+  /**
+   * How far light spreads under the surface before it leaves again, for each
+   * colour: the standard deviation along one axis of where it leaves around
+   * where it entered, in metres. A beauty picture spreads the diffuse light by
+   * a diffusion profile of that deviation across the surface seen, so shadows
+   * and creases soften by the same width at every distance and picture size.
+   * Light that passes through a thin part to its far side is not drawn.
+   * Omission keeps the ordinary physical response; glTF has no counterpart.
    */
   subsurfaceRadius?: IAutoMovieMaterial.ISubsurfaceRadius;
 
@@ -301,24 +309,24 @@ export namespace IAutoMovieMaterial {
     roughness: number;
   }
 
-  /** Per-channel subsurface scattering radius parameters in metres. */
+  /** Deviations of the light spread under a surface, metres. */
   export interface ISubsurfaceRadius {
     /**
-     * Red-channel scattering radius parameter, nonnegative metres.
+     * Deviation of red light, nonnegative metres.
      *
      * @minimum 0
      */
     r: number;
 
     /**
-     * Green-channel scattering radius parameter, nonnegative metres.
+     * Deviation of green light, nonnegative metres.
      *
      * @minimum 0
      */
     g: number;
 
     /**
-     * Blue-channel scattering radius parameter, nonnegative metres.
+     * Deviation of blue light, nonnegative metres.
      *
      * @minimum 0
      */

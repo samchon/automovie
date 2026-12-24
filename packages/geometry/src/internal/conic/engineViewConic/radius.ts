@@ -1,12 +1,10 @@
-import type {
-  IAutoMoviePolarSector,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
 
 import { guide } from "../engineConicArc/guide";
 import { half } from "../engineConicArc/half";
 import { read } from "./read";
 import { unread } from "./unread";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /**
  * Read the conic or G2-end source at a periodic angle.

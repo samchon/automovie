@@ -34,9 +34,9 @@ describe("geometry blocks in different documents", (): void => {
       const plan: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(output, source, 4, "triangle", cache);
       assert.ok("attributes" in plan && plan.morphs);
       assert.equal(plan.meshes.size, 0);
-      assert.equal(plan.tangent, undefined);
+      assert.equal(plan.tangents.size, 0);
       plan.meshes.set(1, 7);
-      plan.tangent = 27;
+      plan.tangents.set("null", { accessor: 27, values: new Float32Array() });
       const accessor: number = output === empty ? 0 : 1;
       const view: number = output === empty ? 0 : 2;
       const offset: number = output === empty ? 0 : 4;
@@ -56,5 +56,25 @@ describe("geometry blocks in different documents", (): void => {
     const small: IGltfBuffer = { ...buffer(), limit: 139 };
     const refused: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(small, source, 4, "limited", cache);
     assert.ok("domain" in refused && refused.kind === "capacity" && refused.path === "limited");
+  });
+
+  test("relocates every coordinate set of a labelled triangle", (): void => {
+    const cache: Map<IAutoMovieGeometry, IGltfGeometryBlock> = new Map();
+    const source: IAutoMovieGeometry = {
+      type: "mesh", mesh: {
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: null, skin: null,
+        uvs: null, moreUvs: [[0, 0, 1, 0, 0, 1], [1, 1, 0, 1, 1, 0]],
+      },
+    };
+    const prefixed: IGltfBuffer = buffer();
+    prefixed.accessors.push({ bufferView: 0, count: 1, componentType: 5121, type: "SCALAR" });
+    for (const [output, first] of [[buffer(), 0], [prefixed, 1]] as const) {
+      const plan: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(output, source, 4, "triangle", cache);
+      assert.ok("uvs" in plan);
+      // The positions and the indices come before the sets.
+      assert.deepEqual([...plan.uvs].map(([set, { accessor }]): number[] => [set, accessor]), [[1, first + 2], [2, first + 3]]);
+      assert.deepEqual(Array.from(plan.uvs.get(2)!.packed), [1, 1, 0, 1, 1, 0]);
+      assert.equal(plan.attributes.NORMAL, first + 4);
+    }
   });
 });

@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieBodyMeasure,
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
@@ -27,11 +29,26 @@ export interface IMotionFeatureCase
   /** The declaration that owns the performance. */
   location: IAutoMovieCompilerLocation;
 
-  /** One track per participant, in any order. */
-  composition: AutoMovieMotionHumanChainCore | readonly AutoMovieMotionHumanChainCore[];
+  /** One track per participant, in any order; absent only where `fitted` gives it. */
+  composition?: AutoMovieMotionHumanChainCore | readonly AutoMovieMotionHumanChainCore[];
+
+  /**
+   * What is placed by the first performer's own body, such as a ball that hangs
+   * at the brow or a mark before the chest. It takes the place of the same
+   * fields above, so one case fits every body.
+   */
+  fitted?(body: IAutoMovieBodyMeasure): Partial<Pick<IMotionFeatureCase, "composition" | "props" | "solids">>;
 
   /** Local shapes drawn for the corresponding prop ids. */
   solids?: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
+
+  /**
+   * Seconds between the drawn frames; a quarter when absent. A film of many
+   * repeats draws fewer.
+   *
+   * @exclusiveMinimum 0
+   */
+  drawn?: number;
 
   /** Unique, in kebab case, starting with the action's family. */
   name: string;
@@ -68,6 +85,14 @@ export namespace IMotionFeatureCase {
     extends Partial<NonNullable<IAutoMovieMotionPerformance.IPerformer["profile"]>> {
     /** Entry floor mark in metres. */
     at?: IAutoMovieVector3;
+
+    /**
+     * What is added to `at` in body measures, so that people stand as far apart
+     * for every body as the act asks: an arm's length, or half a chest. The
+     * shares are of the first performer unless a length names its `person`.
+     */
+    spaced?: Partial<Record<"x" | "y" | "z", Pick<IAutoMovieMotionFrameTargetProportional.ILength, "person" | "shares" | "metres">>>;
+
     /** Entry heading in degrees. */
     yaw?: number;
     /** Their subject. */
@@ -76,16 +101,19 @@ export namespace IMotionFeatureCase {
     /** What moves over their actions, such as breath; nothing when absent. */
     layers?: IAutoMovieMotionPerformance.IPerformer["layers"];
 
+    /** How their face carries several tiers at once. Absent on a face where no two of them meet. */
+    face?: IAutoMovieMotionPerformance.IPerformer["face"];
+
     /** A survey case name or one person's complete, independently sourced declaration. */
     body: string | IAutoMovieHumanInput;
   }
 
   /**
    * An instant of the played film: an event of the first performer by name, an
-   * event of a named performer, a bound of the film, or a share of the way
-   * between two of them.
+   * event of a named performer, a bound of the film, a share of the way between
+   * two of them, or some seconds after one.
    */
-  export type Instant = string | IEvent | IFilm | IShare;
+  export type Instant = string | IEvent | IFilm | IShare | IAfter;
 
   /** An event an action publishes. */
   export interface IEvent {
@@ -132,6 +160,22 @@ export namespace IMotionFeatureCase {
      * @maximum 1
      */
     share: number;
+  }
+
+  /** A second some time after an instant, such as a thrown ball's stated arrival. */
+  export interface IAfter {
+    /** A stated time later. */
+    type: "after";
+
+    /** The instant it counts from. */
+    of: Instant;
+
+    /**
+     * Seconds after it.
+     *
+     * @minimum 0
+     */
+    seconds: number;
   }
 
   /** When a promise is judged. */

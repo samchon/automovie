@@ -6,27 +6,37 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
-import { SQUASH_COURT_BACK } from "./SQUASH_COURT_BACK";
-import { SQUASH_COURT_FRONT } from "./SQUASH_COURT_FRONT";
-import { SQUASH_COURT_LENGTH } from "./SQUASH_COURT_LENGTH";
-import { SQUASH_COURT_SHORT } from "./SQUASH_COURT_SHORT";
-import { SQUASH_COURT_TIN } from "./SQUASH_COURT_TIN";
-import { SQUASH_COURT_WIDTH } from "./SQUASH_COURT_WIDTH";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeSquashCourt.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /**
  * Four walls round the floor, the front one at +Z to its out line and the sides
  * falling from it to the back wall's, with the tin across the front.
  */
 export function declareSquashCourt(
-  draw: IAutoMovieModelDraw<never>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeSquashCourt.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeSquashCourt.Affordance, never> {
-  const thickness: number = 0.1;
-  const front: number = SQUASH_COURT_LENGTH / 2;
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeSquashCourt.Affordance,
+  Dimension
+> {
+  const width = quantity<Dimension>("width");
+  const thickness = quantity<Dimension>("thickness");
+  const front = scaled(0.5, quantity<Dimension>("length"));
+  const rear = scaled(-1, front);
+  const frontLine = quantity<Dimension>("front");
+  const backLine = quantity<Dimension>("back");
+  const outer = sum(width, scaled(2, thickness));
   const plaster: string = "#f4f4f0";
+  // The left is a player's who faces the front wall.
   const sides = [
-    { name: "leftWall", x: -(SQUASH_COURT_WIDTH + thickness) / 2 },
-    { name: "rightWall", x: (SQUASH_COURT_WIDTH + thickness) / 2 },
+    { name: "leftWall", side: 1 },
+    { name: "rightWall", side: -1 },
   ] as const;
   return {
     type: "model",
@@ -38,35 +48,25 @@ export function declareSquashCourt(
       {
         id: "frontWall",
         color: plaster,
-        shape: {
-          type: "box",
-          width: SQUASH_COURT_WIDTH + 2 * thickness,
-          height: SQUASH_COURT_FRONT,
-          depth: thickness,
-        },
+        shape: { type: "box", width: outer, height: frontLine, depth: thickness },
       },
       {
         id: "backWall",
         color: plaster,
-        shape: {
-          type: "box",
-          width: SQUASH_COURT_WIDTH + 2 * thickness,
-          height: SQUASH_COURT_BACK,
-          depth: thickness,
-        },
+        shape: { type: "box", width: outer, height: backLine, depth: thickness },
       },
       ...sides.map(
         // Its outline runs from the back of the court (-X) to the front.
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never> => ({
+        ({ name }): Node<IAutoMovieModelElement> => ({
           id: name,
           color: plaster,
           shape: {
             type: "extrusion",
             outer: [
-              { x: -front, y: 0 },
+              { x: rear, y: 0 },
               { x: front, y: 0 },
-              { x: front, y: SQUASH_COURT_FRONT },
-              { x: -front, y: SQUASH_COURT_BACK },
+              { x: front, y: frontLine },
+              { x: rear, y: backLine },
             ],
             depth: thickness,
           },
@@ -77,9 +77,9 @@ export function declareSquashCourt(
         color: "#c0392b",
         shape: {
           type: "box",
-          width: SQUASH_COURT_WIDTH,
-          height: SQUASH_COURT_TIN,
-          depth: 0.02,
+          width,
+          height: quantity<Dimension>("tin"),
+          depth: quantity<Dimension>("tinDepth"),
         },
       },
     ],
@@ -89,12 +89,16 @@ export function declareSquashCourt(
         child: { part: "frontWall", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: null, offset: { z: -front } },
+        parent: { part: null, offset: { z: rear } },
         child: { part: "backWall", align: { y: "min", z: "max" } },
       },
       ...sides.map(
-        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never> => ({
-          parent: { part: null, offset: { x }, turn: { y: -90 } },
+        ({ name, side }): Node<IAutoMovieModelConnection> => ({
+          parent: {
+            part: null,
+            offset: { x: scaled(0.5 * side, sum(width, thickness)) },
+            turn: { y: -90 },
+          },
           child: { part: name },
         }),
       ),
@@ -115,16 +119,20 @@ export function declareSquashCourt(
         at: { part: "backWall", align: { z: "max" } },
       },
       {
+        // The top's edge toward the players.
         id: "tin",
         kind: "socket",
-        at: { part: "tin", align: { y: "max", z: "max" } },
+        at: { part: "tin", align: { y: "max", z: "min" } },
       },
       {
         id: "t",
         kind: "socket",
-        at: { part: null, offset: { z: front - SQUASH_COURT_SHORT } },
+        at: {
+          part: null,
+          offset: { z: difference(front, quantity<Dimension>("short")) },
+        },
       },
     ],
-    physics: { mass: params.mass, material: "concrete" },
+    physics: { mass: quantity<Dimension>("mass"), material: "concrete" },
   };
 }

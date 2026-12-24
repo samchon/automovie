@@ -1,10 +1,9 @@
 /**
- * Sufficient statistics of a ridge fit to synthetic MPFB shapes.
+ * Sufficient statistics of a ridge fit from silhouette widths to body controls.
  *
- * The 14 front widths precede the 14 side depths in the same level order.
- * Each is a fraction of standing height. Output axes follow MPFB's gender,
- * age, muscle, weight, proportions and height controls. They describe the
- * generated mesh and cannot establish a person's age or sex.
+ * The widths of the first view precede those of the next in the same level
+ * order. Each is a fraction of standing height. The controls describe the
+ * generated bodies and cannot establish a person's age or sex.
  */
 export interface IPhotoModel {
   /** Column means in the training population. */
@@ -15,6 +14,6 @@ export interface IPhotoModel {
   gram: number[][];
   /** Centered controls times standardized features, summed over samples. */
   cross: number[][];
-  /** Mean of each synthetic control. */
+  /** Mean of each control. */
   intercept: number[];
 }

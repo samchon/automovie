@@ -10,6 +10,11 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * soft-layer allowance; separation requires zero. Simultaneous fitting retains
  * residual error when geometry or actuator limits prevent satisfying the
  * request.
+ *
+ * @todo Waits for the engine's solvers to grow with the problem, to end at the
+ *   accuracy and the time that the caller states, and to take any contact
+ *   normal with a circular friction cone. Then those two values replace the
+ *   fixed counts, and a normal per contact replaces the vertical one.
  */
 export interface IAutoMoviePhysicalContactBinding {
   /** Stable authoring relationship identity within this target. */

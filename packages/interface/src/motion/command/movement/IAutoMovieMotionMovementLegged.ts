@@ -13,7 +13,13 @@ import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovi
 import type { IAutoMovieMotionTrajectoryBeside } from "./IAutoMovieMotionTrajectoryBeside";
 import type { IAutoMovieMotionTrajectoryHitched } from "./IAutoMovieMotionTrajectoryHitched";
 
-/** Movement on a rig or independent footfall timing. */
+/**
+ * Movement on a rig or independent footfall timing.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export type IAutoMovieMotionMovementLegged =
   | IAutoMovieMotionMovementGait
   | IAutoMovieMotionMovementFootfalls;

@@ -1,14 +1,7 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import type { INodeZlib } from "./INodeZlib";
-import { SIGNATURE } from "./SIGNATURE";
-import { crcPngChunk } from "./crcPngChunk";
-import { readNodeZlib } from "./readNodeZlib";
-
-const IEND_CHUNK: readonly number[] = [
-  0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
-];
+import { writePngFile } from "./writePngFile";
 
 /**
  * Encode a picture as RGB PNG, or straight-alpha RGBA when requested.
@@ -16,11 +9,9 @@ const IEND_CHUNK: readonly number[] = [
  * The default 8-bit RGB PNG drops alpha. With `alpha` the raster's straight
  * alpha becomes the fourth channel of colour type 6, whose colour is not
  * premultiplied (PNG specification, section 3.3), so a transparent render's
- * frame files carry its coverage. Rows use filter type 0 in one RFC 1950 zlib
- * stream: `zlib.deflateSync` at level 1 through
- * `process.getBuiltinModule("node:zlib")` on Node, and
- * `CompressionStream("deflate")` in a page, so the module imports no Node
- * built-in and the encoding is asynchronous.
+ * frame files carry its coverage. Rows use filter type 0, and the file names no
+ * colour space. {@link encodeSamplePng} writes other channels, 16 bits and a
+ * colour meaning.
  *
  * @param raster The picture, top-down 8-bit RGBA.
  * @param options Whether to keep alpha.
@@ -39,7 +30,6 @@ export async function encodeRasterPng(
     throw new Error("Raster pixels do not match its size");
 
   // Each row is a filter byte 0 and its RGB triples, or RGBA quadruples.
-  const zlib: INodeZlib | undefined = readNodeZlib();
   const alpha: boolean = options?.alpha === true;
   const channels: number = alpha ? 4 : 3;
   const stride: number = width * channels + 1;
@@ -90,49 +80,9 @@ export async function encodeRasterPng(
     }
   }
 
-  const compressed: Uint8Array =
-    zlib !== undefined
-      ? zlib.deflateSync(rows, { level: 1 })
-      : new Uint8Array(
-          await new Response(
-            new Blob([rows])
-              .stream()
-              .pipeThrough(new CompressionStream("deflate")),
-          ).arrayBuffer(),
-        );
-
-  // Assemble signature, IHDR (25 bytes), IDAT (12 + data) and IEND (12 bytes) in one buffer.
-  const idatLength: number = compressed.length;
-  const idatCrcOffset: number = 41 + idatLength;
-  const file: Uint8Array = new Uint8Array(57 + idatLength);
-  const view: DataView = new DataView(file.buffer);
-  file.set(SIGNATURE, 0);
-
-  // IHDR: size, bit depth 8, colour type 2 (RGB) or 6 (RGBA), deflate, filter method 0, no interlace.
-  view.setUint32(8, 13);
-  file[12] = 0x49;
-  file[13] = 0x48;
-  file[14] = 0x44;
-  file[15] = 0x52;
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-  file[24] = 8;
-  file[25] = alpha ? 6 : 2;
-  file[26] = 0;
-  file[27] = 0;
-  file[28] = 0;
-  view.setUint32(29, crcPngChunk(file.subarray(12, 29)));
-
-  // IDAT: single zlib stream written directly into the output buffer.
-  view.setUint32(33, idatLength);
-  file[37] = 0x49;
-  file[38] = 0x44;
-  file[39] = 0x41;
-  file[40] = 0x54;
-  file.set(compressed, 41);
-  view.setUint32(idatCrcOffset, crcPngChunk(file.subarray(37, idatCrcOffset)));
-
-  // IEND.
-  file.set(IEND_CHUNK, idatCrcOffset + 4);
-  return file;
+  return writePngFile(
+    { width, height, depth: 8, colour: alpha ? 6 : 2 },
+    [],
+    rows,
+  );
 }

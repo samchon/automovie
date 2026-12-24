@@ -1,11 +1,9 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Read the strip columns per mesh column for a curved seam, at most 16.

@@ -4,23 +4,25 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
-import { boxPart } from "../device-parts/boxPart";
-import { mul } from "../hobby-geometry/hobbyGeometry";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { cardPart } from "../device-parts/cardPart";
+import { placeAt } from "../device-parts/placeAt";
 
 type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
 
 /** A rigid card lying flat, its long side along `+X`. */
 export function declareKeycard(
   params: AutoMovieArchetypeAccessHardware.IParams,
+  build: AutoMovieArchetypeAccessHardware.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
   Dimension
 > {
-  const cardWidth = { dimension: "cardWidth" } as const;
-  const cardHeight = { dimension: "cardHeight" } as const;
-  const cardThickness = { dimension: "cardThickness" } as const;
-  const mass = { dimension: "mass" } as const;
+  const cardWidth = quantity<Dimension>("cardWidth");
+  const cardHeight = quantity<Dimension>("cardHeight");
+  const cardThickness = quantity<Dimension>("cardThickness");
   return {
     type: "model",
     location: params.location,
@@ -28,7 +30,10 @@ export function declareKeycard(
     name: "keycard",
     draw,
     stands: true,
-    parts: [boxPart("card", cardWidth, cardThickness, cardHeight, "#e8e8e8")],
+    parts: [cardPart("card", cardWidth, cardHeight, cardThickness, build.cardColor)],
+    connections: [
+      placeAt("card", { y: scaled(0.5, cardThickness) }, undefined, { x: 90 }),
+    ],
     sites: [
       {
         id: "pinch",
@@ -37,11 +42,12 @@ export function declareKeycard(
         at: {
           part: "card",
           align: { x: "min" },
+          axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
         aperture: cardThickness,
-        length: cardHeight,
+        length: scaled(0.8, cardHeight),
       },
       {
         id: "tapFace",
@@ -49,14 +55,15 @@ export function declareKeycard(
         direction: "normal",
         at: {
           part: "card",
-          align: { y: "max" },
-          offset: { x: mul(0.2, cardWidth) },
+          align: { z: "min" },
+          axes: "model",
+          offset: { x: scaled(0.2, cardWidth) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: mul(0.5, cardWidth),
+        width: scaled(0.5, cardWidth),
         depth: cardHeight,
       },
     ],
-    physics: { mass, material: "plastic" },
+    physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

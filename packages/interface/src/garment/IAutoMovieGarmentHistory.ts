@@ -10,6 +10,12 @@ export interface IAutoMovieGarmentHistory {
   readonly start: number;
   readonly end: number;
   /**
+   * Recorded seconds in increasing order, inside the interval from `start` to `end`. A
+   * reader draws the garment in motion from them. Absent when the producer does not
+   * state them.
+   */
+  readonly times?: readonly number[];
+  /**
    * Seconds on the displayed pose clock. Outside the accepted prefix returns null.
    * Borrow the returned draw arrays until the next sample. Copy them to
    * retain a snapshot independently of the history.

@@ -2,8 +2,8 @@ import type { IAutoMovieSubdivisionCage } from "./IAutoMovieSubdivisionCage";
 import type { IAutoMovieSubdivisionLevel } from "./IAutoMovieSubdivisionLevel";
 
 /**
- * A two-refinement subdivision fitting domain with independent control and
- * limit constraints.
+ * A refined subdivision fitting domain with independent control and limit
+ * constraints.
  *
  * All positions are local metre triples; anchors constrain original controls
  * while limit targets constrain the refined surface. Supply finite controls and
@@ -16,7 +16,7 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * Coarse control anchors and limit targets for an explicitly refined fitting
    * domain.
    *
-   * Two uniform Catmull-Clark steps introduce fitting freedom, as in the
+   * Uniform Catmull-Clark steps introduce fitting freedom, as in the
    * refinement principle of Halstead, Kass and DeRose (1993), section 5. The
    * objective is instead the frozen discrete cotangent bending norm documented
    * by subdivisionBendingRows, not that paper's analytic plate integral.
@@ -50,6 +50,16 @@ export namespace IAutoMovieFitSubdivisionDomain {
      */
     cage: IAutoMovieSubdivisionCage;
 
+    /**
+     * Whole number of uniform steps, at least 1. The controls each step adds
+     * are free in the fit, so more steps follow targets more closely at four
+     * times the unknowns each.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    refinements: number;
+
     /** Finite existing controls in packed metre XYZ, aligned to cage.positions. */
     controlPositions: readonly number[];
 
@@ -67,14 +77,14 @@ export namespace IAutoMovieFitSubdivisionDomain {
   }
 
   /**
-   * A completed two-step generating domain and its solved coarse controls.
+   * A completed generating domain and its solved coarse controls.
    * Output arrays are newly owned; solver telemetry describes equality and
    * lifting-row residuals, not physical measurement, embedding or pose
    * quality.
    */
   export interface IResult {
     /**
-     * New two-step refined generating domain in cage-local metres;
+     * New refined generating domain in cage-local metres;
      * evaluateSubdivisionLevel can evaluate it without another render
      * refinement.
      */

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { polygonInside } from "./polygonInside";
 
-const SQUARE: IAutoMoviePlanarPoint[] = [
+const SQUARE: IAutoMovieVector2[] = [
   { x: 0, y: 0 },
   { x: 2, y: 0 },
   { x: 2, y: 2 },
@@ -17,11 +17,11 @@ void test("accepts a polygon inside or sharing the boundary of another", (): voi
 });
 
 void test("refuses an edge that leaves through a notch although every vertex is inside", (): void => {
-  const u: IAutoMoviePlanarPoint[] = [
+  const u: IAutoMovieVector2[] = [
     { x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 2, y: 3 },
     { x: 2, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 3 }, { x: 0, y: 3 },
   ];
-  const bridge: IAutoMoviePlanarPoint[] = [
+  const bridge: IAutoMovieVector2[] = [
     { x: 0.5, y: 2 }, { x: 2.5, y: 2 }, { x: 2.5, y: 2.5 }, { x: 0.5, y: 2.5 },
   ];
   assert.equal(polygonInside(bridge, u), false);

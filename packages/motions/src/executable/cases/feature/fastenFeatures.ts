@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDressing } from "../../../templates/everyday/dressing/AutoMovieMotionHumanDressing";
 import { slidingProp } from "../internal/slidingProp";
@@ -40,12 +41,12 @@ function separatingZip(parts: { pin: IAutoMovieBody; pull: IAutoMovieBody }): IM
     ({ type: "site", entity: "jacket", site: id }) as const;
   return {
     name: "dress-separating-zip-close",
-    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 43, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     props: [jacket(parts)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "zip",
-      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 48, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanDressing.separatingZip({
         side: "right",
         pull: { pull: [face("pullFront"), face("pullBack")], articulation: "pull" },
@@ -167,12 +168,12 @@ function zip(
     ({ type: "site", entity: "placket", site: id }) as const;
   return {
     name: `dress-zip-${direction}`,
-    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 170, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     props: [pull(from, body)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "zip",
-      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 175, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "zip",
@@ -214,12 +215,12 @@ function button(
 ): IMotionFeatureCase {
   return {
     name: `dress-button-${direction}`,
-    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 215, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     props: [placket(from, body)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "button",
-      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 220, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "button",
@@ -335,7 +336,7 @@ function fixture(id: string) {
   const rest = AutoMovieGeometryTransform.identity();
   return {
     id, fixed: true, points: {},
-    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 334, column: 5 },
+    location: here(),
     frame: { position: rest.translation, rotation: rest.rotation },
   };
 }

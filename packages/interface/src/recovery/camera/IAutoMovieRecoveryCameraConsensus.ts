@@ -9,13 +9,12 @@ import type {
  */
 export interface IAutoMovieRecoveryCameraConsensus {
   /**
-   * Eight-point proposals evaluated, including those with a refused numerical
-   * design.
+   * Five-point proposals evaluated, including draws that allow no motion.
    */
   trials: number;
 
   /**
-   * Ideal unique-eight-sample trial target recomputed at the final support, or
+   * Ideal unique-five-sample trial target recomputed at the final support, or
    * null when a finite target is unavailable.
    */
   requiredTrialsAtFinalSupport: number | null;
@@ -26,12 +25,11 @@ export interface IAutoMovieRecoveryCameraConsensus {
    */
   conditionalTrialTargetMet: boolean;
 
-  /** Raw proposal fits refused by the design, calibration or scoring owner. */
+  /** Draws that no camera motion explains. */
   numericalRefusals: number;
 
   /**
-   * Eligible raw proposals entering local optimization within its draw-order
-   * budget.
+   * Proposals refined because they beat the best so far, within the budget.
    */
   localRefinements: number;
 
@@ -60,8 +58,8 @@ export interface IAutoMovieRecoveryCameraConsensus {
   optimizerFits: IAutoMovieRecoveryCameraOptimizerFit[];
 
   /**
-   * Eighth-to-largest singular value ratio on the entire final inlier design,
-   * or null when that design is unresolved.
+   * Smallest-to-largest singular value ratio met by the last refit over the
+   * three turns and the direction of the baseline, or null without a refit.
    */
   finalDesignSingularRatio: number | null;
 

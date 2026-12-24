@@ -1,5 +1,6 @@
 import type { IAutoMovieRecoveryEventCurveArc } from "@automovie/interface";
 
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 import { readRecoveryEventCurveControls } from "./readRecoveryEventCurveControls";
 import { sameRecoveryCurvePoint } from "./sameRecoveryCurvePoint";
@@ -15,7 +16,8 @@ export function rotateRecoveryEventCurveAtKnot(
     index >= arc.pieces.length ||
     !sameRecoveryCurvePoint(readRecoveryEventCurveControls(arc.pieces[0]!)[0], readRecoveryEventCurveControls(arc.pieces.at(-1)!)[3])
   )
-    throw new Error(
+    throw new RecoveryRefusal(
+      "invalid-input",
       "A periodic rotation must address an existing knot of a closed path",
     );
   const out: IAutoMovieRecoveryEventCurveArc = {

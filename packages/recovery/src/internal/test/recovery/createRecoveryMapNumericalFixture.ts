@@ -10,9 +10,10 @@ import { createRecoveryMapPoses } from "./createRecoveryMapPoses";
 /**
  * Independently prescribed nonplanar coordinates, scalar pinhole projections
  * and artificial uniquely separated feature identities for numerical seams, not
- * detector or photographic truth.
+ * detector or photographic truth. A `depth` puts the points on a surface
+ * instead.
  */
-export function createRecoveryMapNumericalFixture(): {
+export function createRecoveryMapNumericalFixture(depth?: (x: number, y: number) => number): {
   input: IAutoMovieRecoveryCameraMapInput;
   points: [number, number, number][];
   poses: IAutoMovieRecoveryMapPose[];
@@ -23,11 +24,11 @@ export function createRecoveryMapNumericalFixture(): {
   const poses: IAutoMovieRecoveryMapPose[] = createRecoveryMapPoses();
   const points: [number, number, number][] = Array.from(
     { length: 40 },
-    (_: unknown, at: number): [number, number, number] => [
-      (((at * 7) % 23) - 11) / 10,
-      (((at * 11) % 29) - 14) / 13,
-      8.5 + ((at * 13) % 31) / 9,
-    ],
+    (_: unknown, at: number): [number, number, number] => {
+      const x: number = (((at * 7) % 23) - 11) / 10,
+        y: number = (((at * 11) % 29) - 14) / 13;
+      return [x, y, depth?.(x, y) ?? 8.5 + ((at * 13) % 31) / 9];
+    },
   );
   const pixels: [number, number][][] = input.views.map(
     (view: (typeof input.views)[number], index: number): [number, number][] =>
@@ -60,11 +61,11 @@ export function createRecoveryMapNumericalFixture(): {
       (
         image: [number, number][],
       ): IAutoMovieRecoveryImageFeaturesExtraction.IResult => ({
-        rawCorners: 40,
+        extractor: "analytic-identities",
+        rawResponses: 40,
         validCandidates: 40,
         selectedBeforeDescriptor: 40,
         zeroDescriptors: 0,
-        invalidSupportDescriptors: 0,
         points: image.map(
           (
             point: [number, number],

@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionAudioProbe } from "@automovie/interface";
+import type {
+  IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionVideoProbe,
+} from "@automovie/interface";
 
 import type { IAutoMovieHostDeliveryProbe } from "../../delivery/IAutoMovieHostDeliveryProbe";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
@@ -11,13 +14,14 @@ import { readMp4File } from "./mp4/readMp4File";
  * is published.
  *
  * The file's boxes are read with `readMp4DeliveryProbe`. The video track is
- * asserted against `AutoMovieRenderDelivery.resolveVideoProfile` of the
+ * compared with `AutoMovieRenderDelivery.resolveVideoProfile` of the
  * subject's raster and the planned exact frame rate. With a soundtrack, the
- * audio track is asserted against the AAC profile; without one, the file must
- * hold no audio track, as the encoder's `-an` intends. Each asserter stops at
- * its first difference, so the result holds at most one finding per track; a
- * file whose boxes cannot be read gives one `probe` finding. The asserters and
- * the sRGB code points come from the production's own `render`, so the check
+ * audio track is compared with the AAC profile; without one, the file must
+ * hold no audio track, as the encoder's `-an` intends. The encoder writes one
+ * track of each kind, so another number of them is a finding that lists their
+ * codecs and languages. Every differing field is a finding; a file whose boxes
+ * cannot be read gives one `probe` finding. The comparisons and the sRGB code
+ * points come from the production's own `render`, so the check
  * is the one the production's package defines.
  *
  * @param props.render The production's render package.
@@ -50,58 +54,70 @@ export async function auditDeliveryProfile(
   }
 
   const findings: IDeliveryProfileFinding[] = [];
-  function check(media: "video" | "audio", task: () => void): void {
-    try {
-      task();
-    } catch (error) {
-      const message: string =
-        error instanceof Error ? error.message : String(error);
-      const parts: RegExpExecArray | null = REFUSAL.exec(message);
-      findings.push(
-        parts === null
-          ? { media, field: "probe", expected: "a check", observed: message }
-          : {
-              media,
-              field: parts[2]!,
-              expected: parts[3]!,
-              observed: parts[4]!,
-            },
-      );
-    }
+  const pictures: IAutoMovieHostDeliveryProbe.ITrack[] = byHandler("vide");
+  const sounds: IAutoMovieHostDeliveryProbe.ITrack[] = byHandler("soun");
+  function byHandler(handler: string): IAutoMovieHostDeliveryProbe.ITrack[] {
+    return probe.tracks.filter(
+      (track: IAutoMovieHostDeliveryProbe.ITrack): boolean =>
+        track.handler === handler,
+    );
   }
-  check("video", (): void =>
-    props.render.AutoMovieRenderDelivery.assertVideoProfile({
-      expected: props.render.AutoMovieRenderDelivery.resolveVideoProfile({
-        width: props.width,
-        height: props.height,
-        frameRate: {
-          numerator: props.frameRate[0],
-          denominator: props.frameRate[1],
-        },
+  const video: IAutoMovieProductionVideoProbe | null = probe.video;
+  if (pictures.length !== 1 || video === null)
+    findings.push({
+      media: "video",
+      field: "track",
+      expected: "one video track",
+      observed: listTracks(pictures),
+    });
+  else
+    findings.push(
+      ...props.render.AutoMovieRenderDelivery.compareVideoProfile({
+        expected: props.render.AutoMovieRenderDelivery.resolveVideoProfile({
+          width: props.width,
+          height: props.height,
+          frameRate: {
+            numerator: props.frameRate[0],
+            denominator: props.frameRate[1],
+          },
+        }),
+        actual: video,
       }),
-      actual: probe.video,
-    }),
-  );
+    );
   const audio: IAutoMovieProductionAudioProbe | null = probe.audio;
-  if (props.audio && audio === null)
+  if (props.audio && sounds.length !== 1)
     findings.push({
       media: "audio",
       field: "track",
       expected: "one audio track",
-      observed: "none",
+      observed: listTracks(sounds),
     });
   else if (!props.audio && audio !== null)
     findings.push({
       media: "audio",
       field: "track",
       expected: "no audio track",
-      observed: audio.codec,
+      observed: sounds.length === 1 ? audio.codec : listTracks(sounds),
     });
   else if (audio !== null)
-    check("audio", (): void =>
-      props.render.AutoMovieRenderDelivery.assertAacProfile(audio),
+    findings.push(
+      ...props.render.AutoMovieRenderDelivery.compareAacProfile(audio),
     );
   return findings;
+}
+
+/** Name tracks by codec and language, such as `mp4a (eng), mp4a (kor)`. */
+function listTracks(
+  tracks: readonly IAutoMovieHostDeliveryProbe.ITrack[],
+): string {
+  return tracks.length === 0
+    ? "none"
+    : tracks
+        .map(
+          ({ codec, language }: IAutoMovieHostDeliveryProbe.ITrack): string =>
+            `${codec} (${language})`,
+        )
+        .join(", ");
 }
 
 interface IAuditDeliveryProfileInput {
@@ -112,9 +128,3 @@ interface IAuditDeliveryProfileInput {
   frameRate: readonly [number, number];
   audio: boolean;
 }
-
-/**
- * The documented refusal form of both profile asserters.
- */
-const REFUSAL: RegExp =
-  /^unsupported-(video|audio)-profile\.([^:]+): expected ([\s\S]*), observed ([\s\S]*)\.$/u;

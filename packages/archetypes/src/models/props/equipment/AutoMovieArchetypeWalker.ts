@@ -1,4 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { ROLLATOR_BUILD as ROLLATOR_MADE } from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
+import { WALKER_FRAME_BUILD } from "../../../internal/mobility-aid-geometry/WALKER_FRAME_BUILD";
 import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry/createRollatorArchetype";
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
@@ -6,8 +8,9 @@ import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobility
 /** Public operations for Auto Movie Archetype Walker. */
 export namespace AutoMovieArchetypeWalker {
   /**
-   * A walking frame on two front wheels and two rear feet with a paired hand-grip and a central floor
-   * reference; or, with `variant: "rollator"`, a four-wheeled rollator with
+   * A walking frame on two front wheels and two rear feet with a paired
+   * hand-grip, a central floor reference and sides that fold in; or, with
+   * `variant: "rollator"`, a four-wheeled rollator with front wheels that swivel,
    * squeeze brake levers and a folding seat.
    *
    * @param params Source, model selection and measurements in metres and kilograms.
@@ -61,8 +64,19 @@ export namespace AutoMovieArchetypeWalker {
    *   up and `+X` along `+Z`; any turn about it is the same grasp.
    * - `tip`: the floor reference at the model's origin, between the legs, a
    *   surface whose `+Y` points down onto the floor.
+   * - `leftFold`, `rightFold`: each side frame turning in about its front leg
+   *   until both lie behind the front bar.
+   * - `leftWheelSpin`, `rightWheelSpin`: the front wheels' cranks.
    */
-  export type Affordance = "leftGrip" | "rightGrip" | "tip";
+  export type Affordance =
+    | GripAffordance
+    | "leftFold"
+    | "rightFold"
+    | "leftWheelSpin"
+    | "rightWheelSpin";
+
+  /** What the frame and the rollator are held by and stand on. */
+  export type GripAffordance = "leftGrip" | "rightGrip" | "tip";
 
   /**
    * The rollator's affordance ids:
@@ -72,9 +86,13 @@ export namespace AutoMovieArchetypeWalker {
    * - `leftBrakeLever`, `rightBrakeLever`: hinges that squeeze each lever up.
    * - `seatFold`: the hinge lifting the seat about its rear edge.
    * - `frontLeftWheelSpin` and the three like it: the wheels' cranks.
+   * - `frontLeftSwivel`, `frontRightSwivel`: the front forks, which turn half
+   *   round each way about their upright pins and steer it.
    */
   export type RollatorAffordance =
-    | Affordance
+    | GripAffordance
+    | "frontLeftSwivel"
+    | "frontRightSwivel"
     | "seat"
     | "leftBrakeLever"
     | "rightBrakeLever"
@@ -84,7 +102,12 @@ export namespace AutoMovieArchetypeWalker {
     | "frontRightWheelSpin"
     | "rearRightWheelSpin";
 
-  /** The rollator's sizes in metres and its mass in kilograms. */
+  /**
+   * The rollator's sizes in metres, its mass in kilograms and its travels in
+   * degrees. `height` is the grips' top, `width` the outer faces of the wheels
+   * and `depth` the wheelbase over the tyres; the handles run back past it.
+   * `brakeTravel` is a lever's squeeze and `seatFoldTravel` the seat's lift.
+   */
   export type RollatorDimension =
     | "height"
     | "width"
@@ -95,29 +118,105 @@ export namespace AutoMovieArchetypeWalker {
     | "seatHeight"
     | "seatDepth"
     | "gripLength"
+    | "brakeTravel"
+    | "seatFoldTravel"
     | "mass";
 
-  /** The admitted settings and optional model ID. */
-  export interface IParams {
+  /** One maker's frame, or an author's own by `sizes`. */
+  export type IParams = IPublishedParams | ISpecimenParams;
+
+  /** What both frames take from the author. */
+  export interface IFrameParams {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    variant?: "standard";
-    height?: number;
+    variant: "standard";
     depth: number;
+
+    /** The tubes' diameter. */
     diameter: number;
     wheelWidth: number;
+
+    /** How it is made; what is absent is as in {@link FRAME_BUILD}. */
+    build?: Partial<IFrameBuild>;
+  }
+
+  /** A published model at one handle height. */
+  export interface IPublishedParams extends IFrameParams {
+    sizes?: "published";
+    height?: number;
     model?: AutoMovieArchetypeMobilityAid.Model;
   }
+
+  /** A frame of the author's sizes. */
+  export interface ISpecimenParams extends IFrameParams {
+    sizes: "specimen";
+    height: number;
+    width: number;
+    wheelDiameter: number;
+    mass: number;
+    model?: never;
+  }
+
+  /** How the frame is made. */
+  export interface IFrameBuild {
+    /**
+     * How far each side turns in, degrees. The two differ, so that one side comes
+     * to lie behind the other.
+     */
+    fold: IFold;
+  }
+
+  /** The turn of the left and of the right side. */
+  export interface IFold {
+    left: number;
+    right: number;
+  }
+
+  /** The frame's authored build. */
+  export const FRAME_BUILD: Readonly<IFrameBuild> = WALKER_FRAME_BUILD;
 
   /** The rollator's settings; every dimension is authored. */
   export interface IRollatorParams extends Record<RollatorDimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
     variant: "rollator";
+
+    /** How it is made; what is absent is as in {@link ROLLATOR_BUILD}. */
+    build?: Partial<IRollatorBuild>;
   }
 
+  /** How a rollator is made. */
+  export interface IRollatorBuild {
+    /** Diameter of a hand grip, of the tubes'. */
+    grip: number;
+
+    /** Diameter of the thin rods, of the tubes': levers, axles and forks. */
+    rod: number;
+
+    /** The brake levers. */
+    lever: ILever;
+
+    /** Diameter of a wheel's rim, of the wheel's; its tyre stands round it. */
+    rim: number;
+
+    /** How far a front axle trails behind its fork's pin, of the wheel's diameter. */
+    trail: number;
+  }
+
+  /** A brake lever hung under a grip. */
+  export interface ILever {
+    /** How deep it hangs under the grip's middle, in tube diameters. */
+    drop: number;
+
+    /** How far it runs under the grip, of the grip's length. */
+    reach: number;
+  }
+
+  /** The rollator's authored build. */
+  export const ROLLATOR_BUILD: Readonly<IRollatorBuild> = ROLLATOR_MADE;
+
   /** One authored rollator, in metres and kilograms; not measured. */
-  export const ROLLATOR_REFERENCE: Readonly<Record<RollatorDimension, number>> = {
+  export const ROLLATOR_REFERENCE = {
     height: 0.9,
     width: 0.6,
     depth: 0.68,
@@ -127,6 +226,8 @@ export namespace AutoMovieArchetypeWalker {
     seatHeight: 0.56,
     seatDepth: 0.22,
     gripLength: 0.13,
+    brakeTravel: 10,
+    seatFoldTravel: 80,
     mass: 7,
-  };
+  } as const satisfies Readonly<Record<RollatorDimension, number>>;
 }

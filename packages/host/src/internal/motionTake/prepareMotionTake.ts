@@ -22,7 +22,7 @@ import { readMotionTakeSource } from "./readMotionTakeSource";
 import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
 
 /**
- * Admit the take an open, save or branch would replay, before any Human
+ * Admit the take an open, save or branch would replay, before any
  * runtime is built: read the saved artifact and the branch's original,
  * rebuild and measure each trusted source, check the lineage and the cut
  * placement, and admit the current artifact against the saved one.
@@ -59,7 +59,7 @@ async function prepare(
     ? await readMotionTakeArtifact(root, props.artifact, current.film)
     : undefined;
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
-  const { recipe, provenance }: IMotionTakeSourceRecord =
+  const { source, recipe, provenance }: IMotionTakeSourceRecord =
     await readMotionTakeSource(root, props.source, saved);
   const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [];
   if (
@@ -104,7 +104,7 @@ async function prepare(
       production: parentCut.production,
       productionId: parent.production,
       take: parent.take,
-      source: { module: recipe.branch.source, export: "createMotionTakeSource" },
+      source: originalInputs.source,
       provenance: originalInputs.provenance,
       artifact: original.bytes,
       file: { path: recipe.branch.artifact, sha256: original.sha256 },
@@ -145,7 +145,7 @@ async function prepare(
     production: cut.production,
     productionId: recipe.production,
     take: recipe.take,
-    source: { module: props.source, export: "createMotionTakeSource" },
+    source,
     provenance,
   };
   const admitted: ReturnType<IAutoMovieCompilerFilm["save"]> =
@@ -167,10 +167,10 @@ async function prepare(
   if (!admitted.success) return { ...admitted, value: { cut }, warnings };
   let continuation: IAutoMovieCompilerMotion.IBranch | undefined;
   if (recipe.branch?.edit && parentCut && previous) {
-    const source = parentCut.production.performance(parentCut.occurrence.entryId);
-    warnings.push(...(source.warnings ?? []));
-    if (!source.success) return { ...source, value: { cut: parentCut }, warnings };
-    const joined = previous.motion.author.branch(source.value, {
+    const performed = parentCut.production.performance(parentCut.occurrence.entryId);
+    warnings.push(...(performed.warnings ?? []));
+    if (!performed.success) return { ...performed, value: { cut: parentCut }, warnings };
+    const joined = previous.motion.author.branch(performed.value, {
       ...recipe.branch.edit,
       savedSecond: parentCut.occurrence.filmSecond,
     });

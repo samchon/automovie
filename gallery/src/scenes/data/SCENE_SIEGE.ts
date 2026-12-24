@@ -116,11 +116,11 @@ export const SCENE_SIEGE: IScene = scene(
     object("stone", "createStageStoneProp", undefined, 1.4, 13.5, 0),
     // Crossbow and bolt for stirrup spanning and bolt loading.
     {
-      ...object("cb-stirrup", "createStageStockBowProp", undefined, -1.52, -0.52, 0, 0.48, { triggerTravel: 0.004 }),
+      ...object("cb-stirrup", "createStageStockBowProp", undefined, -1.52, -0.52, 0, 0.48, { triggerTravel: 0.004, spanning: "cranequin" }),
       fixed: true,
     },
     {
-      ...object("cb-load", "createStageStockBowProp", undefined, -1.76, -0.48, 0, 0.90, { triggerTravel: 0.004 }),
+      ...object("cb-load", "createStageStockBowProp", undefined, -1.76, -0.48, 0, 0.90, { triggerTravel: 0.004, spanning: "cranequin" }),
       fixed: true,
     },
     {
@@ -131,11 +131,11 @@ export const SCENE_SIEGE: IScene = scene(
     },
     // Crossbow for cranequin winding.
     {
-      ...object("cb-cranequin", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9, { triggerTravel: 0.004 }),
+      ...object("cb-cranequin", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9, { triggerTravel: 0.004, spanning: "cranequin" }),
       fixed: true,
     },
     // Crossbow and bolt for parapet aiming and shooting.
-    object("cb-shoot", "createStageStockBowProp", undefined, 1.42, 0.72, 180, 0.95, { triggerTravel: 0.004 }),
+    object("cb-shoot", "createStageStockBowProp", undefined, 1.42, 0.72, 180, 0.95, { triggerTravel: 0.004, spanning: "cranequin" }),
     object("bolt-hal", "createStageShaftToken", "bolt", 1.4, 0.5, 0, 1.4, {
       model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
     }),

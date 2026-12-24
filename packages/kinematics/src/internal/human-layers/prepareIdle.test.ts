@@ -144,6 +144,20 @@ describe("eyes", () => {
     assert.deepEqual([...new Set(watched)], ["a b"]);
   });
 
+  test("a face so near that the eyes cannot reach its features is scanned within ten and twelve degrees", () => {
+    for (let seed = 0; seed < 40; ++seed) {
+      const built = prepareHumanLayers({ performer: "a", seed, interval, led: [{ start: 0, end: 300, watched: "b" }],
+        layers: [span({ type: "eyes", fixationScan: "faceTriangle" })], seen: () => [[0, -25], [0, 25], [30, 5]] });
+      if (!built.success) assert.fail(JSON.stringify(built.errors));
+      const [layer] = built.value;
+      const looks: readonly IHumanLayer.IJoint[] = layer!.keys.map((at) => angle(layer!, at, "leftEye"));
+      assert.ok(looks.every(({ twist, flexion }) => Math.abs(twist) <= 10 && Math.abs(flexion) <= 12));
+      assert.ok(looks.some(({ twist }) => twist > 8) && looks.some(({ flexion }) => flexion > 10));
+      // The way to the mouth keeps its direction.
+      assert.ok(looks.some(({ twist, flexion }) => flexion > 10 && Math.abs(twist / flexion - 1 / 6) < 0.12));
+    }
+  });
+
   test("eyes that only blink move nothing, and a gaze without a seed or a fade is refused", () => {
     assert.deepEqual(build([span({ type: "eyes", blinkRate: 12 })], 9), []);
     assert.equal(refused(span({ type: "eyes", fixationScan: "still" })), "reference");
@@ -167,6 +181,10 @@ describe("carriage", () => {
     assert.equal(angle(layer!, 15, "head").flexion, 5);
     assert.equal(angle(layer!, 9, "head").flexion, 0);
     assert.ok(nclose(angle(layer!, 19.5, "head").flexion, 2.5, 1e-9));
+  });
+
+  test("a carriage that leans nowhere adds no layer to the body", () => {
+    assert.deepEqual(build([], undefined, { stanceWidth: 1.1, cadence: 0.9, facialTension: 0.5 }), []);
   });
 
   test("refuses a carriage that would step on or off", () => {

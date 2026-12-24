@@ -1,9 +1,13 @@
-import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint";
 
 /**
  * A drawn net of crossing strings in the plane of local X and Y: a tennis net, a
  * racket's string bed. It has no mass and no collider.
+ *
+ * Every string is one straight thread from edge to edge, square at its ends. A net
+ * whose meshes have another form, such as hexagons, is a `pattern` that repeats one
+ * mesh in rows.
  */
 export type IAutoMovieModelShapeNet =
   | IAutoMovieModelShapeNet.IMesh
@@ -45,7 +49,7 @@ export namespace IAutoMovieModelShapeNet {
      * @minItems 4
      * @maxItems 4
      */
-    corners: readonly IAutoMovieProfilePoint[];
+    corners: readonly IAutoMovieVector2[];
 
     /**
      * Greatest distance between neighbouring strings along the net's edges,

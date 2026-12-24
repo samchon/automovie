@@ -101,4 +101,20 @@ describe("sampleDialogueMouth", (): void => {
       "sampling is repeatable",
     );
   });
+
+  test("a line's voice effort reaches its visemes but not a mouth its recorded level already opens", (): void => {
+    const track: IAutoMovieDialogueMouthTrack = {
+      fps: 24,
+      lines: [
+        { line: "a", actor: "ann", startFrame: 0, endFrame: 4, jaw: [6, 6, 6, 6], ranges: [{ startFrame: 0, endFrame: 4, viseme: "aa" }], voiceEffort: 1.25 },
+        { line: "b", actor: "ann", startFrame: 4, endFrame: 8, jaw: [6, 6, 6, 6], ranges: [{ startFrame: 4, endFrame: 8, viseme: "aa" }] },
+        { line: "c", actor: "ann", startFrame: 8, endFrame: 12, jaw: [6, 6, 6, 6], ranges: null, voiceEffort: 1.25 },
+      ],
+    };
+    assert.deepEqual(
+      [2, 6, 10, 14].map((frame: number): number =>
+        sampleDialogueMouth({ track, actor: "ann", seconds: frame / 24 }).voiceEffort),
+      [1.25, 1, 1, 1],
+    );
+  });
 });

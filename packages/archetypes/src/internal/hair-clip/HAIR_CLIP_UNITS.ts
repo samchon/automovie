@@ -12,5 +12,9 @@ export const HAIR_CLIP_UNITS: Readonly<
   length: "m",
   thickness: "m",
   jawAngle: "degrees",
+  ring: "m",
+  wingWidth: "m",
+  wingSpread: "m",
+  crimp: "m",
   mass: "kg",
 };

@@ -1,6 +1,6 @@
 # Inspecting a form
 
-Inspect a form under [visual debugging](../visual-debugging/SKILL.md) with the checks below.
+Capture a form under [capture](../visual-debugging/capture.md) and inspect it with the checks below.
 
 ## Measures
 
@@ -26,6 +26,8 @@ Bound how far each collider protrudes beyond or falls inside the surface it repr
 Check fit throughout approach, engagement, travel and release. Compare relative travel with the clearance remaining after both colliders' errors. Subdivide undecided intervals.
 
 For static support under gravity on a level plane, project the assembly's centre of mass onto that plane. Measure its signed margin inside the convex hull of the actual contact patches. A projection on the boundary leaves no margin against tipping.
+
+This test decides nothing on a slope, against a wall or under a sideways load. There, the contacts must together balance gravity and every applied load, each pushing only outward and within its friction. Report support there as unverified until a check of those forces covers it.
 
 Test coverage, layer order and retention separately. A lid can clear the rim yet leave the opening exposed. Remove temporary supports before claiming that an item stays in place.
 

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
@@ -13,18 +14,18 @@ export namespace AutoMovieArchetypeHeavyBag {
    * A hanging heavy bag: a cylinder of the drawn height and diameter hanging
    * from its hook.
    *
-   * It hangs from its `hook` at the origin, the middle of its top, the bag
-   * below it along `-Y`; the chain is the placement's, since no listing read
-   * gives its length; the side struck faces `+Z`. `target` is the bag's face at
-   * its middle height, a surface along `+Z` a punch or a kick lands on, `+X`
-   * across the bag and its depth the bag's height; `hook` is the hanging point,
-   * `+Y` up. Where the hook hangs, a ceiling's or a stand's, is the
-   * placement's.
+   * It hangs from its `hook` at the origin along `-Y`, with the hook at the
+   * middle of its top, or on a chain when one is given. The side struck faces
+   * `+Z`. `target` is the bag's face at its middle height, a surface along `+Z`
+   * a punch or a kick lands on, `+X` across the bag and its depth the bag's
+   * height; `hook` is the hanging point, `+Y` up. Where the hook hangs, a
+   * ceiling's or a stand's, is the placement's.
    *
-   * A bag swinging after a hit is a force law's work, not this archetype's.
+   * The bag swings about its hook to and fro (`swing`), sideways (`sway`) and
+   * round itself (`twist`).
    *
-   * @param params Measurements and source for one apparatus.
-   * @param seed Selects any unspecified catalogue or regulation dimensions.
+   * @param params The bag's measurements, its chain and how far it gives.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -42,17 +43,25 @@ export namespace AutoMovieArchetypeHeavyBag {
    *
    * - `target`: the struck face at mid-height, `+Y` along `+Z`.
    * - `hook`: the hanging point at the origin.
+   * - `swing`: the hinge to and fro, positive away from the striker, degrees.
+   * - `sway`: the hinge sideways, positive toward `+X`, degrees.
+   * - `twist`: the turn of the bag round itself, degrees.
    */
-  export type Affordance = "target" | "hook";
+  export type Affordance = "target" | "hook" | "swing" | "sway" | "twist";
 
   /**
    * The free dimensions, metres unless stated:
    *
    * - `height`: the bag's.
    * - `diameter`: the bag's.
-   * - `mass`: kilograms.
+   * - `mass`: the whole with its chain, kilograms.
+   * - `chain`: from the hook down to the bag's top.
+   * - `chainDiameter`: one strand's.
+   * - `chainMass`: all strands together, kilograms.
    */
-  export type Dimension = "height" | "diameter" | "mass";
+  export type Dimension =
+    | "height" | "diameter" | "mass"
+    | "chain" | "chainDiameter" | "chainMass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -60,10 +69,37 @@ export namespace AutoMovieArchetypeHeavyBag {
   > = HEAVY_BAG_UNITS;
 
   /** Measurements of the installed apparatus. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<"height" | "diameter" | "mass", number> {
     location: IAutoMovieCompilerLocation;
+
+    /** The chain it hangs on; hung straight from its top when absent. */
+    chain?: IChain;
+
+    /** How deep the bag gives under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** The model's id, unique in a scene; `heavyBag` when absent. */
     id?: string;
+  }
+
+  /** Taut strands from the hook to the rim of the bag's top. */
+  export interface IChain {
+    /** From the hook down to the bag's top, metres. */
+    length: number;
+
+    /** Thickness of one strand, metres. */
+    diameter: number;
+
+    /** All strands together, kilograms, part of the whole's `mass`. */
+    mass: number;
+
+    /**
+     * Strands round the rim; four when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    strands?: number;
   }
 
   /** The band of each free dimension. */

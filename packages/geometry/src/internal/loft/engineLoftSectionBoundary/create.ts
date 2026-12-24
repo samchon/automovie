@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionBoundary,
-  IAutoMovieLoftSectionBoundaryControls,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { CHAIN } from "./CHAIN";
@@ -12,6 +7,10 @@ import { control } from "./control";
 import { copy } from "./copy";
 import { transform } from "./transform";
 import { valid } from "./valid";
+import type {
+  IAutoMovieLoftSectionBoundaryControls,
+} from "../../../geometry/loft/IAutoMovieLoftSectionBoundaryControls";
+import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
 
 /**
  * Bridge two section endpoints by a scalar Hermite law.

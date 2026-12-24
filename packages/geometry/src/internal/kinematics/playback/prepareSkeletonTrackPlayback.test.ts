@@ -88,6 +88,61 @@ describe("prepareSkeletonTrackPlayback", () => {
     }
   });
 
+  test("a plant on a moving entry stays in its frame, whichever way the joints are stored", () => {
+    // The deck slides 0.2 m along X and turns 60 degrees about Y. The foot stands
+    // 1 m along the deck's X; the root above it swings by a quarter turn.
+    const deck = (t: number) => ({ position: { x: 0.2 * t, y: 0, z: 0 }, rotation: { x: 0, y: Math.sin(t * Math.PI / 6), z: 0, w: Math.cos(t * Math.PI / 6) } });
+    const foot = (t: number): IAutoMovieVector3 => ({ x: 0.2 * t + Math.cos(t * Math.PI / 3), y: 0, z: -Math.sin(t * Math.PI / 3) });
+    for (const reflected of [false, true]) {
+      const show = (p: IAutoMovieVector3): IAutoMovieVector3 => reflected ? { x: p.z, y: p.y, z: p.x } : p;
+      const frames = [0, 1].map((t) => {
+        const lean = t === 0 ? Q.identity() : { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+        const hip = V.add(foot(t), Q.rotateVector(lean, { x: 0, y: 1, z: 0 }));
+        return [
+          { position: show(hip), rotation: reflected ? worldToDisplay(lean) : lean },
+          { position: show(foot(t)), rotation: Q.identity() },
+          deck(t),
+        ];
+      });
+      const bind = (plants?: K.IPlaybackJointSpec["plants"]) => K.prepareSkeletonTrackPlayback(
+        [{ parent: -1, reflected }, { parent: 0, reflected, plants }], packFrames(frames), 21, 0, 2, 7, POS_SCALE, undefined, { fps: 1, frames: 2 });
+      const held = bind([{ start: 0, end: 1, carrier: 2 }]);
+      const loose = bind();
+      const padding = new Float64Array(2);
+      held.intervalBounds(0, padding, new Float64Array(2));
+      for (const t of [0.25, 0.5, 0.75]) {
+        held.pose(0, t);
+        loose.pose(0, t);
+        // Half a millimetre is stored at each end.
+        assert.ok(V.distance(readPos(held, 1), show(foot(t))) < 1.5e-3, `${reflected} ${t}`);
+        assert.ok(V.distance(readPos(loose, 1), show(foot(t))) > 0.05, `${reflected} ${t}`);
+        const chord = V.add(V.scale(foot(0), 1 - t), V.scale(foot(1), t));
+        assert.ok(V.distance(readPos(held, 1), show(chord)) <= padding[1]! + 1e-3, `${reflected} ${t}`);
+      }
+    }
+  });
+
+  test("a rider follows a plant on a carrier that is itself held, and two that carry each other keep their record", () => {
+    // The mount's back swings about its planted hoof; the rider sits 0.5 m along it.
+    const turn = (t: number): IAutoMovieQuaternion => ({ x: 0, y: 0, z: Math.sin(t * Math.PI / 6), w: Math.cos(t * Math.PI / 6) });
+    const along = (t: number, metres: number): IAutoMovieVector3 => Q.rotateVector(turn(t), { x: metres, y: 0, z: 0 });
+    const frames = [0, 1].map((t) => [
+      { position: along(t, 0.5), rotation: turn(t) },
+      { position: along(t, 1), rotation: turn(t) },
+      { position: { x: 0, y: 0, z: 0 }, rotation: turn(t) },
+    ]);
+    const bind = (hoof: K.IPlaybackJointSpec["plants"], mount?: K.IPlaybackJointSpec["plants"]) => K.prepareSkeletonTrackPlayback([
+      { parent: -1, plants: [{ start: 0, end: 1, carrier: 1 }] }, { parent: -1, plants: mount }, { parent: 1, plants: hoof },
+    ], packFrames(frames), 21, 0, 2, 7, POS_SCALE, undefined, { fps: 1, frames: 2 });
+    const held = bind([{ start: 0, end: 1 }]);
+    held.pose(0, 0.5);
+    assert.ok(V.distance(readPos(held, 0), along(0.5, 0.5)) < 1.5e-3);
+    const circular = bind(undefined, [{ start: 0, end: 1, carrier: 0 }]);
+    circular.pose(0, 0.5);
+    for (const [index, metres] of [[0, 0.5], [1, 1]] as const)
+      assert.ok(V.distance(readPos(circular, index), V.scale(V.add(along(0, metres), along(1, metres)), 0.5)) < 1e-3, `${index}`);
+  });
+
   test("preserves small local turns and their sweep bound through an auxiliary link", () => {
     const position = { x: 0, y: 0, z: 0 };
     const frame = (z: number) => [

@@ -1,20 +1,39 @@
+import type { IViewerTransportHold } from "./IViewerTransportHold";
 import type { IViewerTransportState } from "./IViewerTransportState";
-import type { IViewerTransportView } from "./IViewerTransportView";
-import { pauseViewerTransport } from "./pauseViewerTransport";
+import { assertViewerTransport } from "./assertViewerTransport";
 import { playViewerTransport } from "./playViewerTransport";
+import { publishViewerTransport } from "./publishViewerTransport";
+import { stopViewerTransport } from "./stopViewerTransport";
 
-/** Return a once-only release for the previous playback state. */
+/**
+ * Hold the clock until the returned release is called. Freezes nest: the clock
+ * stands from the first freeze to the last release, and the held time is never
+ * played.
+ *
+ * @param state The transport.
+ * @returns A once-only release. The clock resumes when it played before, or
+ *   was started meanwhile, and every release passed true.
+ */
 export function freezeViewerTransport(
   state: IViewerTransportState,
-  transport: IViewerTransportView,
 ): (resume: boolean) => void {
-  const playing: boolean = transport.playing;
-  pauseViewerTransport(state, transport);
+  assertViewerTransport(state);
+  const held: IViewerTransportHold = (state.held ??= {
+    count: 0,
+    playing: state.clock.transport.playing || state.starting,
+    resume: true,
+  });
+  ++held.count;
+  stopViewerTransport(state);
+  publishViewerTransport(state);
   let released: boolean = false;
   return (resume: boolean): void => {
     if (released) return;
     released = true;
-    if (resume && playing)
-      void playViewerTransport(state, transport).catch((): void => {});
+    held.resume &&= resume;
+    if (--held.count > 0 || state.disposed) return;
+    state.held = null;
+    if (held.resume && held.playing)
+      void playViewerTransport(state).catch((): void => {});
   };
 }

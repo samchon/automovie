@@ -4,7 +4,7 @@ import type {
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
-import type { IHumanScalpTrace } from "../hair-surface/IHumanScalpTrace";
+import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { HUMAN_HAIRLINE } from "./HUMAN_HAIRLINE";
 import type { IHumanHairline } from "./IHumanHairline";
@@ -26,27 +26,27 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  * in the band that `generate_procedural_groom` in the same project's
  * procedural_corpus.py gives a widow's peak.
  *
- * The source also roots hair on the upper neck. This hair rides the head alone,
- * so a meridian ends where the traced head does.
- *
  * @param skin Rest skin, +X forward and +Y up.
  * @param shape Hairline with a sourced boundary.
  * @param eyes Height of the scalp's equator, in metres. The canonical head
  *   places it midway between chin and vertex.
- * @returns Polar angle of the hairline from +Y at each azimuth, radians, given
- *   the head the meridian runs over.
+ * @param raised Height by which the forehead's line has moved up, metres.
+ * @returns Height of a point of the head over the hairline, metres, negative
+ *   outside it.
  */
 export function prepareHumanHairline(
   skin: IHumanHairlineSkin,
   shape: "bellShaped" | "mShaped" | "round",
   eyes?: number,
-): (azimuth: number, trace: IHumanScalpTrace) => number {
+  raised: number = 0,
+): (point: AutoMovieVector3Tuple) => number {
   const line: IHumanHairline = HUMAN_HAIRLINE[shape === "mShaped" ? "mShaped" : "round"];
   const { centre, half, ear }: IFrame = frameHead(skin);
   const bell: number = shape === "bellShaped" ? BELL / half[1] : 0;
   // Register the frontal rise to the same eye plane as the scalp meridians.
   // The source's temple blend returns to the measured ear frame at the corner.
   const offset: number = ((eyes ?? centre[1]) - centre[1]) / half[1];
+  const retreat: number = raised / half[1];
 
   /** Height over the hairline's floor, in half heights of the head. */
   function rise(point: AutoMovieVector3Tuple): number {
@@ -55,7 +55,7 @@ export function prepareHumanHairline(
     const zn: number = (point[1] - centre[1]) / half[1];
     const recession: number = line.recession * band((axn - 0.56) / 0.18) * clip((-0.12 - yn) / 0.3);
     const corner: number = clip(pow(axn / 0.78, 1.75));
-    const front: number = line.front + offset * (1 - corner) - line.corner * corner + recession +
+    const front: number = line.front + offset * (1 - corner) - line.corner * corner + recession + retreat +
       bell * band(axn / 0.16);
     const anterior: number = front -
       line.peakDepth * band((yn - ear.front - line.peak) / 0.22) * clip((axn - 0.52) / 0.18);
@@ -77,29 +77,7 @@ export function prepareHumanHairline(
     return zn - floor * (1 - sideburn) - Math.min(floor, bottom) * sideburn;
   }
 
-  const found: Map<number, number> = new Map();
-  return (azimuth: number, trace: IHumanScalpTrace): number => {
-    const known: number | undefined = found.get(azimuth);
-    if (known !== undefined) return known;
-    function haired(polar: number): boolean {
-      const point: AutoMovieVector3Tuple | null = trace(azimuth, polar);
-      return point !== null && rise(point) >= EDGE;
-    }
-    let inner: number = 0;
-    let outer: number = STRIDE;
-    while (outer < Math.PI && haired(outer)) {
-      inner = outer;
-      outer += STRIDE;
-    }
-    if (inner === 0) throw new Error("The head has no scalp at its crown.");
-    while (outer - inner > 1e-6) {
-      const middle: number = (inner + outer) / 2;
-      if (haired(middle)) inner = middle;
-      else outer = middle;
-    }
-    found.set(azimuth, inner);
-    return inner;
-  };
+  return (point: AutoMovieVector3Tuple): number => half[1] * (rise(point) - EDGE);
 }
 
 /** The head's box and its ears in that box. */
@@ -175,7 +153,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
 
   const isEar: Uint8Array = Uint8Array.from(
     skin.owners,
-    (owner: string): number => (EARS.has(owner) ? 1 : 0),
+    (owner: string): number => (HUMAN_EAR_OWNERS.has(owner) ? 1 : 0),
   );
   const coordinates: ArrayLike<number> = skin.coordinates;
   const backs: number[] = [];
@@ -234,11 +212,5 @@ const BELL: number = 0.02;
  */
 const EDGE: number = 0.065 * Math.log(0.35 / 0.65);
 
-/** Search step along a meridian, a degree: 1.5 mm of skin, under every zone. */
-const STRIDE: number = Math.PI / 180;
-
 /** The head joint and the joints it carries. */
 const HEAD: RegExp = /^(head|jaw|tongue\w*|(left|right)(Eye|UpperLid|LowerLid))$/u;
-
-/** Ear surfaces of the generated and the native head. */
-const EARS: ReadonlySet<string> = new Set(["auricle.left", "auricle.right", "ear", "ear.mirror"]);

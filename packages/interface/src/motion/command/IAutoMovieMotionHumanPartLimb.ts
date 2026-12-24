@@ -3,7 +3,13 @@ import type { AutoMovieHumanLimb } from "../human/body/AutoMovieHumanLimb";
 import type { IAutoMovieHumanLimbGoal } from "../human/body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanPosture } from "../human/posture/IAutoMovieMotionHumanPosture";
 
-/** A wrist or ankle placement with explicit contact and bend constraints. */
+/**
+ * A wrist or ankle placement with explicit contact and bend constraints.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartLimb<Instant extends string = string> {
   readonly type: "limb";
   readonly props: IAutoMovieMotionHumanPartLimb.IProps<Instant>;

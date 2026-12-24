@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import type { ITextureExtent } from "./ITextureExtent";
 import { readSceneTextureSource } from "./readSceneTextureSource";
 
 describe("readSceneTextureSource", (): void => {
@@ -23,6 +24,7 @@ describe("readSceneTextureSource", (): void => {
       [read.asset, read.width, read.height, read.format, read.colorSpace, read.allocationStateKnown],
       ["albedo", 4, 2, "rgba8", "srgb", true],
     );
+    assert.equal(read.storageBytes, 4 * 2 * 4);
     assert.deepEqual(read.sampler, { wrapS: "repeat", wrapT: "mirror", minFilter: "linearMipmapLinear", magFilter: "nearest" });
     // Environment conversion samples the trilinear source bilinearly.
     assert.deepEqual(read.environmentSampler, { ...read.sampler, minFilter: "linear" });
@@ -58,18 +60,40 @@ describe("readSceneTextureSource", (): void => {
     texture.generateMipmaps = false;
     const read = readSceneTextureSource("a", texture);
     assert.deepEqual(
-      [read.width, read.height, read.explicitMipmaps, read.mipmapped, read.allocationStateKnown],
-      [8, 4, true, true, false],
+      [read.width, read.height, read.explicitMipmaps, read.mipmapped, read.allocationStateKnown, read.storageBytes],
+      [8, 4, true, true, false, 8 * 4 * 4 + 4 * 2 * 4],
     );
   });
 
-  test("keeps layered, volume and render-target products outside two-dimensional format admission", (): void => {
+  test("counts layers, slices, faces, blocks and depth, and leaves a render target's texture to its owner", (): void => {
     const array: THREE.DataArrayTexture = new THREE.DataArrayTexture(new Uint8Array(4 * 2 * 4 * 2), 4, 2, 2);
     const volume: THREE.Data3DTexture = new THREE.Data3DTexture(new Uint8Array(4 * 2 * 4), 4, 2, 1);
     const target: THREE.Texture = new THREE.WebGLRenderTarget(4, 2).texture;
-    for (const [name, texture] of [["array", array], ["volume", volume], ["target", target]] as const) {
+    const blocks: THREE.CompressedTexture = new THREE.CompressedTexture(
+      [{ data: new Uint8Array(16), width: 4, height: 2 }],
+      4,
+      2,
+      THREE.RGBA_ASTC_4x4_Format,
+    );
+    const depth: THREE.DepthTexture = new THREE.DepthTexture(4, 2, THREE.UnsignedShortType);
+    const cube: THREE.CubeTexture<ITextureExtent> = new THREE.CubeTexture<ITextureExtent>(
+      Array.from({ length: 6 }, (): ITextureExtent => ({ width: 4, height: 2 })),
+    );
+    cube.generateMipmaps = false;
+    for (const [name, texture, format, bytes, known] of [
+      ["array", array, "rgba8", 4 * 2 * 4 * 2, true],
+      ["volume", volume, "rgba8", 4 * 2 * 4, true],
+      ["target", target, "rgba8", 4 * 2 * 4, false],
+      ["blocks", blocks, undefined, 16, true],
+      ["depth", depth, undefined, 4 * 2 * 2, true],
+      ["cube", cube, "rgba8", 6 * 4 * 2 * 4, true],
+    ] as const) {
       const read = readSceneTextureSource(name, texture);
-      assert.deepEqual([read.width, read.height, read.format, read.allocationStateKnown], [4, 2, undefined, false], name);
+      assert.deepEqual(
+        [read.width, read.height, read.format, read.storageBytes, read.allocationStateKnown],
+        [4, 2, format, bytes, known],
+        name,
+      );
     }
   });
 

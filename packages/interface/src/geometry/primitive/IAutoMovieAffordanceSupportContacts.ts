@@ -4,6 +4,9 @@ import type { IAutoMovieTransform } from "./IAutoMovieTransform";
 /**
  * Data and callback contracts shared by the AffordanceSupportContacts
  * operations.
+ *
+ * @todo Waits for the engine to find the contact points between any two placed
+ *   surfaces. Then those points replace this support.
  */
 export namespace IAutoMovieAffordanceSupportContacts {
   /**

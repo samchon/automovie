@@ -1,3 +1,4 @@
+export type * from "./AutoMovieRecoveryRefusalCode";
 export type * from "./IAutoMovieRecoveryAnnularChart";
 export type * from "./IAutoMovieRecoveryAnnularChartPreparation";
 export type * from "./IAutoMovieRecoveryAtlasCompilation";
@@ -50,3 +51,4 @@ export type * from "./IAutoMovieRecoveryNativeChartCompilation";
 export type * from "./IAutoMovieRecoveryObservationChart";
 export type * from "./IAutoMovieRecoveryObservationChartSeed";
 export type * from "./IAutoMovieRecoveryPendingChartObservation";
+export type * from "./IAutoMovieRecoveryRefusal";

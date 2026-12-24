@@ -6,6 +6,9 @@
  * `boundary`, and that boundary names the one space it encloses or the two it
  * separates. An opening schedule row carries the place of its first occurrence
  * only, so other members of the row may stand elsewhere.
+ *
+ * @todo Waits for the engine's one root of a scene. Then one place, a node
+ *   and the nodes above and beside it, replaces the three.
  */
 export interface IAutoMovieDrawingOpeningPlace {
   /** Discriminant naming the subject this place describes. */

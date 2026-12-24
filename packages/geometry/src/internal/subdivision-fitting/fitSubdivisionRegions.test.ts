@@ -10,7 +10,7 @@ const CAGE: IAutoMovieSubdivisionCage = {
   uvs: [0, 0, 1, 0, 1, 1, 0, 1],
   uvFaces: [[0, 1, 2, 3]],
 };
-const common: IAutoMovieFitSubdivisionRegions.IProps = { cage: CAGE, regions: [] };
+const common: IAutoMovieFitSubdivisionRegions.IProps = { cage: CAGE, fitLevels: 2, levels: 2, regions: [] };
 const region: IAutoMovieFitSubdivisionRegions.IRegion = {
   faces: new Set([0]),
   anchors: new Set([0, 1, 2, 3]),
@@ -23,7 +23,7 @@ describe("fitSubdivisionRegions", () => {
     const plain: IAutoMovieFitSubdivisionRegions.IResult = fitSubdivisionRegions(common);
     assert.equal(plain.level.parameterFaces.length / 4, 16);
     assert.equal(plain.maximumEqualityError, 0);
-    for (const levels of [3, 6]) assert.equal(fitSubdivisionRegions({ ...common, levels }).level.parameterFaces.length / 4, 4 ** levels);
+    for (const [fitLevels, levels] of [[1, 1], [1, 3], [2, 6], [3, 3]] as const) assert.equal(fitSubdivisionRegions({ ...common, fitLevels, levels }).level.parameterFaces.length / 4, 4 ** levels);
   });
 
   test("leaves a fully anchored region where plain refinement puts it, with finite UVs", () => {
@@ -37,7 +37,7 @@ describe("fitSubdivisionRegions", () => {
   });
 
   test("refuses invalid depth, faces, constraints and overflowing arithmetic", () => {
-    for (const levels of [1, 7]) assert.throws(() => fitSubdivisionRegions({ ...common, levels }), /integer from 2 to 6/);
+    for (const [fitLevels, levels] of [[0, 2], [2, 1]] as const) assert.throws(() => fitSubdivisionRegions({ ...common, fitLevels, levels }), /at least one fitted level/);
     assert.throws(() => fitSubdivisionRegions({ ...common, regions: [{ ...region, faces: new Set([1]) }] }), /disjoint valid source faces/);
     assert.throws(() => fitSubdivisionRegions({ ...common, regions: [region, region] }), /disjoint valid source faces/);
     assert.throws(() => fitSubdivisionRegions({ ...common, regions: [{ ...region, faces: new Set() }] }), /must contain a face/);

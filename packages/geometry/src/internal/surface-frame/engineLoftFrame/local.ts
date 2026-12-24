@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 /**
  * Project a world point to planar coordinates of a frame.

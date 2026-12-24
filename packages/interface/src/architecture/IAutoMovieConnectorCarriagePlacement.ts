@@ -10,6 +10,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * every moving member's displacement for that state applied down the hierarchy;
  * a member whose operation lacks the named state contributes none and stands at
  * its rest transform.
+ *
+ * @todo Waits for the engine's one joint family with couplings between
+ *   coordinates. Then those joints replace this type, and a named state is a
+ *   set of joint values.
  */
 export interface IAutoMovieConnectorCarriagePlacement {
   /** Carriage id inside its connector. */

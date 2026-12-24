@@ -5,46 +5,31 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPercussion } from "../../../templates/performance/percussion/AutoMovieMotionHumanPercussion";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-
-interface IPercussionStage {
-  drum?: Omit<AutoMovieArchetypeSideDrum.IParams, "location" | "id"> & { seed?: number };
-  stick?: Omit<AutoMovieArchetypeInstrument.ICreateDrumstickParams, "location" | "id">;
-  height?: AutoMovieMotionHumanPercussion.IStick["height"];
-}
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
- * A held stick meets the drum's batter head at its stroke and comes away from it
- * again, in the same grip from first to last.
+ * A held stick is raised, meets the drum's batter head or the cymbal's edge once and comes
+ * away from it again, in the same grip from first to last.
  */
-export function percussionFeatures(stage: IPercussionStage = {}): readonly IMotionFeatureCase[] {
-  const heldStick = (): IAutoMovieMotionPerformance.IProp => stick(
-    stage.stick ?? DEFAULT_STICK,
-  );
+export function percussionFeatures(): readonly IMotionFeatureCase[] {
+  const heldStick = (): IAutoMovieMotionPerformance.IProp => stick(STICK);
   return [
     {
       name: "percussion-side-drum",
-      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 36, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const { seed, ...drumParams } = stage.drum ?? { seed: 1 };
-        const model = AutoMovieArchetypeSideDrum.create(
-          {
-            ...drumParams,
-            id: "drum",
-            location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 42, column: 13 },
-          },
-          seed,
-        );
+        const model = AutoMovieArchetypeSideDrum.create({ id: "drum", location: here() }, 1);
         return {
           model,
           site: "head",
@@ -52,7 +37,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
             props: [
               AutoMovieMotionHumanObject.prop({
                 id: "drum",
-                location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 54, column: 15 },
+                location: here(),
                 subject: model,
                 frame: {
                   position: { x: -0.15, y: 0.9 - head.y, z: 0.45 },
@@ -68,12 +53,12 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "strike",
-          location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 70, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanPercussion.sideDrumStrike({
             drum: "drum",
             stick: "stick",
             hand: "right",
-            height: stage.height ?? 0.12,
+            height: 0.12,
             raise: 0.25,
             fall: 0.15,
             rebound: 0.15,
@@ -82,13 +67,14 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
         });
       },
       promises: [
-        { type: "order", instants: ["contact1", "recover"] },
+        { type: "order", instants: ["ready", "contact1", "recover"] },
         {
           type: "meet",
           a: { type: "site", prop: "stick", site: "face" },
           b: { type: "site", prop: "drum", site: "head" },
           during: { type: "at", instants: ["contact1"] },
         },
+        ...struckOnce("drum", "head"),
         {
           type: "apart",
           a: { type: "site", prop: "stick", site: "face" },
@@ -108,18 +94,18 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
     },
     {
       name: "percussion-cymbal",
-      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 105, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [cymbal(), heldStick()]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "strike",
-          location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 111, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanPercussion.cymbalStrike({
             cymbal: "cymbal",
             stick: "stick",
             hand: "right",
-            height: stage.height ?? 0.12,
+            height: 0.12,
             raise: 0.25,
             fall: 0.15,
             rebound: 0.15,
@@ -128,13 +114,14 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
         });
       },
       promises: [
-        { type: "order", instants: ["contact1", "recover"] },
+        { type: "order", instants: ["ready", "contact1", "recover"] },
         {
           type: "meet",
           a: { type: "site", prop: "stick", site: "face" },
           b: { type: "site", prop: "cymbal", site: "edge" },
           during: { type: "at", instants: ["contact1"] },
         },
+        ...struckOnce("cymbal", "edge"),
         {
           type: "apart",
           a: { type: "site", prop: "stick", site: "face" },
@@ -155,9 +142,22 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
   ];
 }
 
+/** The stick is raised over the surface, comes down on it once and is over it again. */
+function struckOnce(prop: string, site: string): readonly IMotionFeaturePromise[] {
+  const face = { type: "site", prop: "stick", site: "face" } as const;
+  const surface = { type: "site", prop, site } as const;
+  return [
+    {
+      type: "past", point: face, of: surface, along: { x: 0, y: 1, z: 0 }, minimum: 0.05,
+      during: { type: "at", instants: ["ready", "recover"] },
+    },
+    { type: "touches", a: face, b: surface, count: 1, during: { type: "between", from: "ready", to: "recover" } },
+  ];
+}
+
 /** A mounted cymbal's level near edge, 1 m up before the right hand. */
 function cymbal(): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 149, column: 3 };
+  const location = here();
   const contact: IAutoMovieAffordance = toolCaseContact(
     "edge",
     "surface",
@@ -198,7 +198,7 @@ function cymbal(): IAutoMovieMotionPerformance.IProp {
 function stick(
   params: Omit<AutoMovieArchetypeInstrument.ICreateDrumstickParams, "location" | "id">,
 ): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 192, column: 3 };
+  const location = here();
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "stick",
@@ -215,7 +215,7 @@ function stick(
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const DEFAULT_STICK: NonNullable<IPercussionStage["stick"]> = {
+const STICK = {
   bead: 0.009,
   grip: 0.105,
   shaftFraction: 0.8,

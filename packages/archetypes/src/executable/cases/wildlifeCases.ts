@@ -6,6 +6,7 @@ import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovi
 import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 
 /** The rainbow trout at the middle of its band, 254 to 381 mm (Missouri Department of Conservation). */
 const TROUT_LENGTH: number = (0.254 + 0.381) / 2;
@@ -62,6 +63,95 @@ function snakeHinges(): IArchetypePromise[] {
     ],
   );
 }
+
+/** A leg joint of the standing pigeon turned to one end, or past it. */
+function leg(
+  name: string,
+  joint: AutoMovieArchetypeBird.Leg,
+  turns: { flexion?: number; abduction?: number; twist?: number },
+  promises: readonly IArchetypePromise[] | null,
+): Readonly<Record<string, IArchetypeCase>> {
+  const { flexion = 0, abduction = 0, twist = 0 } = turns;
+  const create = () =>
+    AutoMovieArchetypeBird.create({
+      location: { file: "src/executable/cases/wildlifeCases.ts", line: 75, column: 5 },
+      length: 0.33,
+      span: 0.585,
+      mass: 0.3225,
+    });
+  const state = { [joint]: [flexion, abduction, twist] };
+  return {
+    [`bird-pigeon-${name}`]:
+      promises === null
+        ? { create, state, refused: true }
+        : { create, state, promises },
+  };
+}
+
+/** The leg joints at the ends of their travel and one degree past them. */
+const legs: Readonly<Record<string, IArchetypeCase>> = {
+  ...leg("hock-straight", "leftHock", { flexion: 52.5 }, [
+    {
+      name: "the straight leg measures tibiotarsus and tarsometatarsus, 58.1 and 31.7 mm",
+      read: {
+        type: "extent",
+        parts: ["left-tibiotarsus", "left-tarsometatarsus"],
+        along: "z",
+      },
+      // At 30 degrees off the vertical, with the round leg's own breadth.
+      equals: (0.0581 + 0.0317) / 2 + 2 * 0.012 * 0.33 * Math.cos(Math.PI / 6),
+      within: 2e-4,
+    },
+  ]),
+  "bird-specimen": {
+    create: () =>
+      AutoMovieArchetypeBird.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 100, column: 7 },
+        sizes: "specimen",
+        length: 0.2,
+        span: 0.36,
+        mass: 0.09,
+        build: { boneLength: 0.2, humerus: 0.03, ulna: 0.036, tibiotarsus: 0.04, tarsometatarsus: 0.025, middleToe: 0.02, tailRoot: 0.3, tibiaHidden: 0.4 },
+      }),
+    promises: [
+      {
+        name: "the bird is as long as stated from its bill to its tail, wherever the tail is rooted",
+        read: { type: "extent", parts: ["bill", "head", "trunk", "tail"], along: "z" },
+        equals: 0.2,
+        // The round head's facets.
+        within: 2e-4,
+      },
+      {
+        name: "the arm wing spans the author's humerus and ulna",
+        read: {
+          type: "distance",
+          from: { site: "leftShoulder" },
+          to: { site: "leftWrist" },
+          along: "x",
+        },
+        equals: 0.066,
+        within: 1e-9,
+      },
+      {
+        name: "the shank is as long as the author's",
+        read: {
+          type: "extent",
+          parts: ["left-tarsometatarsus"],
+          along: "y",
+        },
+        // At 22.5 degrees off the vertical, with the round leg's own breadth.
+        equals:
+          0.025 * Math.cos(Math.PI / 8) + 2 * 0.012 * 0.2 * Math.sin(Math.PI / 8),
+        within: 1e-4,
+      },
+    ],
+  },
+  ...leg("hock-past-straight", "leftHock", { flexion: 53.5 }, null),
+  ...leg("hock-sideways", "leftHock", { abduction: 1 }, null),
+  ...leg("toes-sideways", "leftFoot", { abduction: 1 }, null),
+  ...leg("toes-twisted", "rightFoot", { twist: 1 }, null),
+  ...leg("knee-twisted-too-far", "rightKnee", { twist: 40 }, null),
+};
 
 /** A bird's wing on one side. */
 function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> {
@@ -139,6 +229,7 @@ function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> 
 export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   ...wing("left"),
   ...wing("right"),
+  ...legs,
   "fish-rainbow-trout": {
     create: () => AutoMovieArchetypeFish.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 136, column: 19 },  ...CHAIN_INPUTS.fish }),
     promises: [
@@ -150,6 +241,164 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
     ],
+  },
+  "fish-specimen": {
+    create: () =>
+      AutoMovieArchetypeFish.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 240, column: 7 },
+        sizes: "specimen",
+        length: 0.8,
+        mass: 4,
+        peduncle: 0.7,
+        widths: [0.03, 0.08, 0.09, 0.04, 0.03],
+        depths: [0.05, 0.13, 0.15, 0.09, 0.05],
+        caudalSpread: 0.14,
+        dorsalHeight: 0.05,
+        pectoralLength: 0.05,
+        finThickness: 0.004,
+        build: { bend: 30, dorsal: 1 },
+      }),
+    promises: [
+      {
+        name: "the author's fish weighs what the author states",
+        read: { type: "mass" },
+        equals: 4,
+        within: 1e-9,
+      },
+      {
+        name: "five sections make four links to the peduncle",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "segment3" },
+          along: "z",
+        },
+        equals: (-3 * 0.7) / 4,
+        within: 1e-12,
+      },
+    ],
+  },
+  "fish-specimen-without-mass": {
+    create: () =>
+      AutoMovieArchetypeFish.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 275, column: 7 },
+        ...CHAIN_INPUTS.fish,
+        sizes: "specimen",
+      }),
+    refused: true,
+  },
+  "snake-specimen": {
+    create: () =>
+      AutoMovieArchetypeSnake.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 285, column: 7 },
+        sizes: "specimen",
+        length: 4,
+        mass: 20,
+        headRadius: 0.04,
+        radii: Array.from({ length: 25 }, (_, index) => (index < 20 ? 0.05 : 0.02)),
+        build: { bend: 50 },
+      }),
+    promises: [
+      {
+        name: "25 radii make 24 links of one length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "segment23" },
+          along: "z",
+        },
+        equals: (-23 * 4) / 24,
+        within: 1e-9,
+      },
+    ],
+  },
+  "insect-honey-bee-feet": {
+    create: () =>
+      AutoMovieArchetypeInsect.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 309, column: 7 },
+        length: 0.0125,
+        mass: 0.0001,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      ...(["left", "right"] as const).flatMap((side) =>
+        [1, 2, 3].map(
+          (leg): IArchetypePromise => ({
+            name: `${side} foot ${leg} is on the floor`,
+            read: {
+              type: "distance",
+              from: { at: {} },
+              to: { parts: [`${side}Leg${leg}Bone2`], align: { y: "min" } },
+              along: "y",
+            },
+            equals: 0,
+            within: 1e-12,
+          }),
+        ),
+      ),
+    ],
+  },
+  "insect-honey-bee-folded-clear": {
+    create: () =>
+      AutoMovieArchetypeInsect.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 334, column: 7 },
+        length: 0.0125,
+        mass: 0.0001,
+      }),
+    state: { leftWing: 90 },
+    promises: [
+      {
+        name: "the folded wing lies clear over the body",
+        read: {
+          type: "gap",
+          from: ["leftForewing", "leftHindwing"],
+          to: ["thorax", "abdomen", "head"],
+        },
+        least: 0,
+      },
+    ],
+  },
+  "insect-specimen-with-two-pairs-of-wings": {
+    create: () => {
+      const [wing] = AutoMovieArchetypeInsect.BUILD.wings;
+      const [fore, hind] = wing!.blades;
+      return AutoMovieArchetypeInsect.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 356, column: 14 },
+        sizes: "specimen",
+        length: 0.07,
+        mass: 0.001,
+        build: {
+          wings: [
+            { ...wing!, id: "ForeWing", blades: [fore!], back: 20 },
+            { ...wing!, id: "HindWing", root: [0.08, 0.44, 0.02], blades: [hind!], back: 20 },
+          ],
+        },
+      });
+    },
+    state: { leftHindWing: 20 },
+    promises: [
+      {
+        name: "each pair of wings has its own hinge",
+        read: {
+          type: "distance",
+          from: { site: "leftForeWing" },
+          to: { site: "leftHindWing" },
+          along: "z",
+        },
+        equals: -0.18 * 0.07,
+        within: 1e-9,
+      },
+    ],
+  },
+  "insect-knee-twisted": {
+    create: () =>
+      AutoMovieArchetypeInsect.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 386, column: 7 },
+        length: 0.0125,
+        mass: 0.0001,
+      }),
+    state: { leftLeg1Joint2: [0, 0, 1] },
+    refused: true,
   },
   "insect-honey-bee-wings": {
     create: () =>

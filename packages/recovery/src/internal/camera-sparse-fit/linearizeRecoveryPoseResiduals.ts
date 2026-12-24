@@ -3,6 +3,8 @@ import type {
   IAutoMovieRecoveryPoseResidualsLinearize,
 } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+
 /**
  * Evaluate signed pixel Sampson residuals and their five-coordinate Jacobian
  * for ordered paired image points.
@@ -50,7 +52,7 @@ export function linearizeRecoveryPoseResiduals(
       denominator === Infinity ||
       Math.abs(incidence) === Infinity
     )
-      throw new Error("camera-refinement: undefined epipolar normal");
+      throw new RecoverySolverRefusal("nonfinite", "camera-refinement: undefined epipolar normal");
     const residual: number = incidence / denominator;
     const u10: number = l10 / denominator;
     const u11: number = l11 / denominator;

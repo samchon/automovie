@@ -35,7 +35,7 @@ import { turnToPlane } from "./turnToPlane";
 export function modelAnchor(
   anchor: IAutoMovieModelAnchor,
   part: (id: string) => IModelPlacement,
-  contact: (id: string) => IAutoMovieTransform,
+  contact: (id: string, within?: IModelPlacement) => IAutoMovieTransform,
   all: () => Iterable<IModelPlacement>,
   copy?: ReturnType<typeof expandModel>["frame"],
   measure?: (length: number, aperture: number) => void,
@@ -50,7 +50,7 @@ export function modelAnchor(
     frame = compose(frame, forms[0]!.frame);
     forms = [{ ...forms[0]!, frame: identity() }];
   }
-  if (anchor.contact !== undefined) frame = contact(anchor.contact);
+  if (anchor.contact !== undefined) frame = contact(anchor.contact, placed);
   const base: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const bounds = (): IAutoMovieModelProducts.IExtent => placed
     ? placementExtent([{ ...placed, frame: identity(), forms }]) : placementExtent(all());

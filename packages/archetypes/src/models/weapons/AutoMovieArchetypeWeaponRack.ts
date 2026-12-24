@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
+import { WEAPON_RACK_BUILD } from "../../internal/costume-fittings/WEAPON_RACK_BUILD";
 import { WEAPON_RACK_MODELS } from "../../internal/costume-fittings/WEAPON_RACK_MODELS";
 import { WEAPON_RACK_SLOTS } from "../../internal/costume-fittings/WEAPON_RACK_SLOTS";
 import { WEAPON_RACK_UNITS } from "../../internal/costume-fittings/WEAPON_RACK_UNITS";
@@ -20,9 +21,10 @@ export namespace AutoMovieArchetypeWeaponRack {
    * The base lies on the floor centred over the origin, its row of slots along
    * `X` and its front toward `+Z`; two end posts carry the top rail at the
    * drawn height. `slot1` to `slot6`, counted from `-X`, are each slot's floor
-   * on the base's top, facing up, where a weapon's lower end (a sword's point,
-   * a bat's barrel, a club's tip) rests; `rail1` to `rail6` the notch above it
-   * in the top rail's front, facing `+Z`, against which the weapon leans. A
+   * sunk into the base, facing up, where a weapon's lower end (a sword's point,
+   * a bat's barrel, a club's tip) rests; `rail1` to `rail6` the bottom of the
+   * notch above it in the top rail's front, facing `+Z`, against which the weapon
+   * leans between two teeth. A
    * weapon set in a slot keeps its own `grip` for a hand to reach.
    *
    * @param params Source location, optional catalogue stand and authored
@@ -46,8 +48,7 @@ export namespace AutoMovieArchetypeWeaponRack {
   /**
    * The affordance ids:
    *
-   * - `slot1` to `slot6`: each slot's floor on the base's top, facing up, from
-   *   `-X`.
+   * - `slot1` to `slot6`: each slot's floor in the base, facing up, from `-X`.
    * - `rail1` to `rail6`: the notch over each in the rail's front, facing `+Z`.
    */
   export type Affordance =
@@ -93,7 +94,7 @@ export namespace AutoMovieArchetypeWeaponRack {
   export type Model = "medievalExtreme" | "gladney";
 
   /**
-   * The stands whole, the default first: Medieval Extreme's 66 x 23 cm base
+   * The stands whole: Medieval Extreme's 66 x 23 cm base
    * (3 cm high) and 84 cm tall
    * (https://medievalextreme.com/medieval-furniture/wooden-sword-display-stand-for-6-swords-6-slot-sword-holder/),
    * Gladney's 69.5 x 22 x 66 cm (base thickness not published)
@@ -103,6 +104,18 @@ export namespace AutoMovieArchetypeWeaponRack {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = WEAPON_RACK_MODELS;
 
+  /** The recesses that hold the weapons, metres. */
+  export interface IBuild {
+    /** A slot in the base: its size along `X` and `Z` and how deep it is. */
+    seat: Readonly<Record<"width" | "depth" | "recess", number>>;
+
+    /** A notch in the rail: its size along `X` and how deep it is. */
+    notch: Readonly<Record<"width" | "depth", number>>;
+  }
+
+  /** What `build` changes; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = WEAPON_RACK_BUILD;
+
   /** Source location, model selection and authored rack dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
@@ -111,11 +124,22 @@ export namespace AutoMovieArchetypeWeaponRack {
     /** Which read stand; picked from the seed when absent. */
     model?: Model;
 
+    /**
+     * `published` is one of the read stands. A `specimen` states its own width,
+     * depth, height and base.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
+    /** What the rack is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /** The model's id, unique in a scene; `weaponRack` when absent. */
     id?: string;
   }
 
-  /** Cited non-provisional bands for weapon racks. */
+  /** Published ranges; the author states a dimension without one. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = WEAPON_RACK_BANDS;

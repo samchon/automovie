@@ -14,7 +14,6 @@ import { CAR_RECIPE_DOOR_SPAN } from "../../../internal/road-vehicle-geometry/CA
 import { CAR_RECIPE_FLOOR } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FLOOR";
 import { CAR_RECIPE_FOOT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FOOT";
 import { CAR_RECIPE_HANDLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HANDLE";
-import { CAR_RECIPE_HIP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HIP";
 import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
 import { CAR_RECIPE_OCCUPANT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_OCCUPANT";
 import { CAR_RECIPE_PILLAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_PILLAR_SGRP";
@@ -48,8 +47,8 @@ export namespace AutoMovieArchetypeCar {
    * @param params The class, its read model and tyre, the driving side and any
    *   dimension the author fixes.
    * @param seed The seed that picks the model and its tyre and draws every
-   *   dimension left free inside its band; absent, the first model and tyre,
-   *   and each dimension the middle of its band.
+   *   dimension left free inside its band. Without a seed, a model, tyre or
+   *   dimension left free is refused.
    * @returns A declaration including the steering and wheel references.
    */
   export function create(
@@ -72,18 +71,12 @@ export namespace AutoMovieArchetypeCar {
   export const KINDS: readonly Kind[] = CAR_RECIPE_KINDS;
 
   /**
-   * The cabin floor (the heel's rest) above the ground of a sedan, a hatchback
-   * and a pickup, metres, a provisional value: 0.30 m, a typical floor, not
-   * read at a source. It fixes only the interior's height above the ground: the
-   * seat height (SAE J1100's H30), SAE J1516, L6 and H17 fix everything above
-   * it, and the doors' openings start at it. What is read bounds it: it lies
-   * above the rocker's lower edge (`ROCKER`, 176 mm) and so above the 128 to
-   * 146 mm ground clearance of the two Honda hatchbacks (Honda Jazz Hybrid and
-   * Civic Hybrid specifications), and below the belt line (`ROCKER` plus
-   * `BELT`, 921 mm). The source to read is J1100's H5 of a named sedan less its
-   * H30 (SAE 2021-36-0030; the Ergonomics 2012 vehicle ingress and egress
-   * study, https://doi.org/10.1080/00140139.2012.722694; UMTRI's ingress,
-   * egress and seating studies). A van's floor is its measured side step.
+   * The authored cabin floor of a sedan, hatchback and pickup, metres above the
+   * ground.
+   *
+   * It carries the heel's rest, the interior above it and the foot of the door
+   * openings, between the rocker's lower edge and the belt line. A van's floor
+   * is its `sideStep` instead.
    */
   export const FLOOR: number = CAR_RECIPE_FLOOR;
 
@@ -114,8 +107,8 @@ export namespace AutoMovieArchetypeCar {
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
    * mm. The 2023 Honda Accord LX's front axle lies 3992.1 mm ahead of its rear
-   * bumper: its 2835 mm wheelbase plus the rear overhang that `OVERHANG` leaves
-   * of its 4966 mm length. Its doors' lower leading edges average 3413.5 mm
+   * bumper: its 2835 mm wheelbase plus its rear overhang.
+   * Its doors' lower leading edges average 3413.5 mm
    * ahead of the same bumper (NHTSA NCAP report NCAP-MGA-23-030, data sheets 1
    * and 12, pp. 6 and 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15000/v15005R001.pdf).
@@ -125,8 +118,8 @@ export namespace AutoMovieArchetypeCar {
   /**
    * The front door's lower leading edge aft of the firewall, metres: 390.5 mm,
    * the 2023 report's firewall (3804) less the mean of its doors' lower leading
-   * edges (3409 and 3418) (data sheet 12). The van advances the firewall
-   * with the seating reference to preserve pedal clearance.
+   * edges (3409 and 3418) (data sheet 12). With `DOOR_SPAN` and `PILLAR_SGRP` it gives the `footwell`
+   * from the seating reference to the firewall, which every class keeps.
    */
   export const DOOR_LEAD: number = CAR_RECIPE_DOOR_LEAD;
 
@@ -165,25 +158,14 @@ export namespace AutoMovieArchetypeCar {
   export const REAR_SGRP: number = CAR_RECIPE_REAR_SGRP;
 
   /**
-   * The seating reference point above the cushion's surface, metres, a
-   * provisional value: 97.5 mm, recalled as the height of the H-point machine's
-   * (HPM-II's) H-point above its seat pan and not read at a source. The public
-   * sample of ISO 20176:2020 ends before its Annex A (the machine's
-   * description) and Annex B (its specification and tolerances), which are the
-   * source to read, as is SAE J4002. The rear seat's cushion lies at the front
-   * seats' height, also a provisional value: the source to read is SAE J1100's
-   * H5 or H30 of a named sedan's second row.
-   */
-  export const HIP: number = CAR_RECIPE_HIP;
-
-  /**
-   * The outside door handles' place, metres, a provisional value read by the
-   * act that opens a door: each handle's middle `drop` below the belt line and
-   * `aft` ahead of the door's rear edge, `length` long. The source to read is a
-   * side NCAP report that locates the handle against the striker, or a maker's
-   * body dimensions.
+   * The outside door handles' authored place and length, metres.
+   *
+   * Each handle's middle lies `drop` below the belt line and `aft` ahead of the
+   * door's rear edge. The edge grips of the bonnet, lids and gates share the
+   * `length`.
    */
   export const HANDLE: Readonly<IHandle> = CAR_RECIPE_HANDLE;
+
   /**
    * The driver's occupant centreline outboard of the car's centreline, metres:
    * 381 mm (SAE J826, 1995, 5.3.4), mirrored for the front passenger.
@@ -301,21 +283,26 @@ export namespace AutoMovieArchetypeCar {
    * - `turnSignalStalk`: the stalk to the left of the column, turning about it;
    *   a positive travel moves its tip down, a negative one up. `turnSignalGrip`
    *   is its tip between the fingers.
-   * - `ignition`: the knob on the column's right side, a positive travel turning
-   *   it counterclockwise as the driver sees it.
+   * - `ignition`: the key's knob on the column's right side, a positive travel
+   *   turning it counterclockwise as the driver sees it; with `start: "button"`
+   *   the `startButton` pressed in its place.
    * - `gearSelector`: the gear lever's hinge on the console, a positive travel
    *   moving it forward; `gearKnob` is its knob under the palm.
    * - `parkingBrake`: the lever's hinge on the console, a positive travel
-   *   raising it; `parkingBrakeGrip` is its sleeve, `+X` forward along it.
+   *   raising it; `parkingBrakeGrip` is its sleeve, `+X` forward along it. With
+   *   `parkingBrake: "button"` the `parkingBrakeButton` stands there instead.
    * - `rearviewMirror`, `driverSideMirror`, `passengerSideMirror`: the glasses,
    *   `+Y` out of each toward the rear.
    * - `driverInteriorDoorLatch` and the rest, one per side door: the lever
    *   inside the door, pulled into the cabin by the fingers behind it, riding
    *   the door.
    * - Per seat `...SeatbeltAnchor`, the guide on the body beside it,
-   *   `...SeatbeltTongue`, the tongue that hangs on the stowed webbing below,
-   *   and `...SeatbeltBuckle`, the buckle's mouth at the seat's other edge; the
-   *   rear bench has a left and a right belt, and a van only the front pair.
+   *   `...SeatbeltLowerAnchor`, the webbing's fixed end by the floor,
+   *   `...SeatbeltTongue`, the place below the guide where the `slot` of an
+   *   `AutoMovieArchetypeSeatbeltTongue` rests, `...SeatbeltBuckle`, the mouth
+   *   at the seat's other edge that takes its `tip`, and `...SeatbeltRelease`,
+   *   the button beside the mouth; the rear bench has a left and a right belt,
+   *   and a van only the front pair. The webbing is no part of the car.
    */
   export type Affordance = CarAffordance;
 
@@ -324,9 +311,36 @@ export namespace AutoMovieArchetypeCar {
    * it does not have:
    *
    * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes.
-   * - `wheelDiameter`: a road wheel with its tyre.
+   * - `wheelDiameter`: a road wheel with its tyre; `tyreWidth`: the tyre's
+   *   section width; `wheelInset`: the hub cap inside the body's side.
+   * - `frontWheelhouse`, `rearWheelhouse`: a wheelhouse's depth from the body's
+   *   side; `wheelClearance`: the tread to the wheel arch at full bump.
+   * - `floorHeight`: the cabin floor's height, except a van's; `beltHeight`: the
+   *   side windows' lower edge, except a pickup's; `windowHeight`: their
+   *   opening.
+   * - `bonnetDrop`: the bonnet's leading edge below the belt line; `bumperTop`:
+   *   the front bumper's upper edge.
+   * - `doorAxle`: the front axle to the front door's hinge edge; `frontDoor`:
+   *   that door's length, except a van's; `rearDoorAxle`: the rear door's
+   *   trailing edge to the rear axle, in a sedan and a hatchback; `rearDoorCut`:
+   *   the rear door's edge over the wheel from upright, degrees;
+   *   `rearWindowTravel`: how far a rear window goes down.
+   * - `pillarSeat`: the front seating reference point ahead of the middle
+   *   pillar, and `rearSeatPillar`: the rear one ahead of the rear doors'
+   *   trailing edge, in a sedan and a hatchback; `rowPitch`: from the one to the
+   *   other in a pickup; `footwell`: from the front one to the firewall.
+   * - `occupantOffset`: the driver's centre line from the car's; `footOffset`:
+   *   the right foot's from the driver's; `footLength`: heel to ball of the
+   *   foot.
+   * - `steeringAft`, `steeringHeight`: the steering wheel's centre behind the
+   *   ball of the foot and above the heel.
+   * - `latchPull`, `hornPress`, `buttonPress`, `gearSwing`, `parkingSwing`: the
+   *   travels of a cockpit's door latches, horn, start and parking brake
+   *   buttons, gear selector to either side and parking brake lever, the last
+   *   two in degrees.
    * - `seatHeight`: the seating reference point above the heel's rest, SAE
-   *   J1100's H30.
+   *   J1100's H30; `hipAboveSeat`: the same point above the cushion, which
+   *   places the cushion of every row.
    * - `steeringDiameter`: the steering wheel's rim.
    * - `steeringAngle`: the steering wheel's plane from upright, degrees.
    * - `steeringRatio`: steering wheel turn over road wheel turn, a ratio.
@@ -346,10 +360,13 @@ export namespace AutoMovieArchetypeCar {
    * - `bedLength`, `bedWidth`, `bedDepth`, `bedFloor`: a pickup bed's floor
    *   length, inside width and depth, and its floor's height; its rail, at the
    *   floor's height plus its depth, is the pickup's belt line.
-   * - `frontOverhang`: the front of the car to the front wheels' centre, where a
-   *   model's source gives it; otherwise the layout takes the measured sedan's
-   *   share (`OVERHANG`).
+   * - `frontOverhang`: the front of the car to the front wheels' centre, which
+   *   the author states where no model's source gives it.
    * - `mass`: kerb mass, kilograms.
+   *
+   * The sizes of the body and cabin from `wheelInset` to `parkingSwing` take a
+   * reference where the author states none: the measures of one sedan that
+   * `BELT`, `DOOR_SPAN` and the constants beside them name, and authored ones.
    */
   export type Dimension = CarDimension;
 
@@ -466,14 +483,32 @@ export namespace AutoMovieArchetypeCar {
     length: number;
   }
 
+  /** The equipment no car specification gives, which every car must state. */
+  export type Installed =
+    | "steeringDiameter"
+    | "steeringAngle"
+    | "pedalPlane"
+    | "seatAft"
+    | "hipAboveSeat"
+    | "pedalTravel"
+    | "bonnetSwing"
+    | "recline"
+    | "bumpTravel"
+    | "droopTravel";
+
   /**
    * The parameters every car class shares: its class, model, tyre, driving side
-   * and id, and an override for any of its dimensions, in that dimension's
-   * unit. An override out of its band is refused, and each dimension left out
-   * comes from the chosen model or is drawn from the seed.
+   * and id, its installed equipment, and a figure for any other dimension, in
+   * that dimension's unit.
+   *
+   * A figure out of its band is refused. A dimension left out comes from the
+   * chosen model or is drawn from the seed, and is refused where neither has
+   * it, unless `measurements` gives it.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
-    /** Author measurements specific to one offered model. */
+  interface ISharedParams
+    extends Record<Installed, number>,
+      Partial<Record<Exclude<Dimension, Installed>, number>> {
+    /** Author measurements specific to one offered model; none when absent. */
     readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;
     readonly location: IAutoMovieCompilerLocation;
     /** Which class. */
@@ -488,8 +523,8 @@ export namespace AutoMovieArchetypeCar {
      */
     tyre?: Tyre;
 
-    /** Which side the driver sits on; left (`+X`) when absent. */
-    drive?: "left" | "right";
+    /** Which side the driver sits on; left is `+X`. */
+    drive: "left" | "right";
 
     /** The model's id, unique in a scene; `car` when absent. */
     id?: string;

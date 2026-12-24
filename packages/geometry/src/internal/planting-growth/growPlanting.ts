@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryRandom } from "../../random/AutoMovieGeometryRandom";
 import type {
+  IAutoMovieMesh,
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingChild,
   IAutoMoviePlantingDomain,
@@ -10,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { plantingCanopyBounds } from "../planting-bounds/plantingCanopyBounds";
+import { plantingLeaf } from "../planting-mesh/plantingLeaf";
 import { preparePlantingContainsPoint } from "../planting-pruning/preparePlantingContainsPoint";
 import { preparePlantingPruningDistance } from "../planting-pruning/preparePlantingPruningDistance";
 import { SALT_LENGTH } from "../planting-salts/SALT_LENGTH";
@@ -169,11 +171,13 @@ export function growPlanting(
     waiting.push(...children.reverse());
   }
 
+  const leaf: IAutoMovieMesh | undefined = domain.foliage?.leaf;
   return {
     domain: domain.id,
     stage: domain.growth.stage,
     branches,
     leaves,
-    bounds: plantingCanopyBounds(branches, leaves),
+    ...(leaf === undefined ? {} : { leaf }),
+    bounds: plantingCanopyBounds(branches, leaves, plantingLeaf({ leaf })),
   };
 }

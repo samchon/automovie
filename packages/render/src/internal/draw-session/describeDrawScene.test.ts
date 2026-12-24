@@ -24,6 +24,7 @@ import { InspectionScene } from "../test/render/InspectionScene";
 import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
 import { singleMaterial } from "../test/render/singleMaterial";
+import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { describeDrawScene } from "./describeDrawScene";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { captureRefusalReason } from "../test/captureRefusalReason";
@@ -118,8 +119,9 @@ test("admits kinds declared before they appear without seeking or inventing mark
   let sourceReads: number = 0;
   const authored = describeDrawScene("authored", {
     ...initial,
-    inspectMotionTrail: {
-      read: () => {
+    markKinds: ["trail/route"],
+    motionTrails: {
+      continuity: () => {
         ++sourceReads;
         return undefined;
       },
@@ -261,10 +263,10 @@ describe("stable identities", (): void => {
         cuts: [],
       });
     }
-    const blue: number = AutoMovieRenderInspectionPalette.stage[0]!.color;
+    const first: number = AutoMovieRenderInspectionPalette.stage(0).color;
     const foundation: IAutoMovieCaptureCell = requireVideoValue(plan(subject)).cells[0]!;
     assert.deepEqual([foundation.stage?.id, foundation.request.hide, foundation.request.color],
-      ["foundation", ["shed/roof"], [{ pattern: "shed/slab", color: blue }]],
+      ["foundation", ["shed/roof"], [{ pattern: "shed/slab", color: first }]],
     );
     assert.match(
       captureRefusalReason(
@@ -293,7 +295,7 @@ describe("stable identities", (): void => {
           ? material.color.getHex()
           : null,
       ],
-      [0, true, blue],
+      [0, true, first],
     );
     staged.restore();
 
@@ -317,6 +319,35 @@ describe("stable identities", (): void => {
         request: InspectionScene.ask({ hide: ["shed/door"] }),
       });
     });
+  });
+
+  /**
+   * A declared kind may need an object that only a placement adds to the scene,
+   * so the description takes the declared kinds without asking for their marks,
+   * and still finds a kind that nobody declared.
+   */
+  test("describes the marks of an object before the object is placed", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const others: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = prepareMarkFilmProduction({
+      marks: () => [{
+        path: "curve", kind: "curve", label: "curve", color: 0x00ff00,
+        shape: { type: "points", points: [0, 0, 0] }, flagged: false, anchor: null,
+      }],
+    });
+    const prepareMarks: typeof others = (asks, report) => {
+      if (asks("coat")) throw new Error("The coat is not placed");
+      return others(asks, report);
+    };
+    const subject: IAutoMovieRenderDrawScene = {
+      scene, camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 1, fps: 24, width: 16, height: 9,
+      markKinds: ["coat"],
+      marks: (seconds) => prepareMarks((): boolean => true)(seconds),
+      prepareMarks,
+      seek: async () => assert.fail("A description seeks no second"),
+      dispose: () => {},
+    };
+    assert.deepEqual(describeDrawScene("film", subject).marks.slice(0, 2), ["coat", "curve"]);
   });
 
   test("describes the sound events its subject lowers, lowering them once", (): void => {

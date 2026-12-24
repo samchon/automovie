@@ -2,7 +2,10 @@ import {
   AutoMovieArchetypeStillRings,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
+import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
@@ -12,29 +15,23 @@ import { barFeatures } from "./barFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IStage {
-  gym?: barFeatures.GymBar;
-  entry?: barFeatures.HangingEntry;
-  rings?: AutoMovieArchetypeStillRings.IParams & { seed?: number };
-}
-
 /**
  * Gymnastics on a fixed bar. A hold takes the bar with both hands at the
  * supported instant and keeps them there to its end, hanging. A swing from the
  * hang keeps both grips, crosses the bottom in turn, and the wider the
  * amplitude the farther the body goes from the bar's plumb line.
  */
-export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCase[] {
+export function apparatusFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "apparatus-hold-bar",
-      location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 31, column: 7 },
+      location: here(),
       performers: [PERFORMER],
-      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar()]; },
       get composition() {
-        return hung(stage).play({
+        return hung().play({
           id: "hold",
-          location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 37, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanApparatus.hold({
             apparatus: "bar",
             left: BAR,
@@ -48,18 +45,19 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
         { type: "order", instants: ["supported", "held"] },
         { type: "last", from: "supported", to: "held", minimum: 2 },
         ...grips("supported", "held"),
+        ...hanging("supported", "held"),
         { type: "end", base: "hanging" },
       ],
     },
     {
       name: "apparatus-ring-hang",
-      location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 56, column: 7 },
+      location: here(),
       performers: [PERFORMER],
-      get placement() { return rings(stage.rings); },
+      get placement() { return rings(); },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hangRings",
-          location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 62, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWorkout.hangRings({
             left: { type: "site", entity: "rings", site: "leftGrip" },
             right: { type: "site", entity: "rings", site: "rightGrip" },
@@ -76,28 +74,23 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
           to: "held",
           minimum: 2 - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
         },
-        ...(["leftHand", "rightHand"] as const).map(
-          (part): IMotionFeaturePromise => ({
-            type: "contact",
-            part,
-            kind: "grip",
-            with: "rings",
-            open: true,
-            during: { type: "between", from: "supported", to: "held" },
-          }),
-        ),
+        ...SIDES.map((side): IMotionFeaturePromise => ({
+          type: "meet", a: { type: "socket", socket: sided("grip", side) },
+          b: { type: "site", prop: "rings", site: `${side}Grip` }, during: { type: "between", from: "supported", to: "held" },
+        })),
+        ...hanging("supported", "held"),
         { type: "end", base: "hanging" },
       ],
     },
     {
       name: "apparatus-dead-hang",
-      location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 94, column: 7 },
+      location: here(),
       performers: [PERFORMER],
-      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar()]; },
       get composition() {
-        return hung(stage).play({
+        return hung().play({
           id: "deadHang",
-          location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 100, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWorkout.deadHang({ left: BAR, right: BAR, approach: 0.8, hold: 2 }),
         });
       },
@@ -110,19 +103,20 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
           minimum: 2,
         },
         ...grips(deadHang("supported"), deadHang("held")),
+        ...hanging(deadHang("supported"), deadHang("held")),
         { type: "end", base: "hanging" },
       ],
     },
     ...([20, 60] as const).map(
       (amplitude): IMotionFeatureCase => ({
         name: `apparatus-swing-${amplitude}`,
-        location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 119, column: 9 },
+        location: here(),
         performers: [PERFORMER],
-        get props() { return [barFeatures.pullUpBar(stage.gym)]; },
+        get props() { return [barFeatures.pullUpBar()]; },
         get composition() {
-          return hung(stage).play({
+          return hung().play({
             id: "swing",
-            location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 125, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanApparatus.swing({
               grips: [
                 { side: "left", target: BAR },
@@ -156,15 +150,15 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
 }
 
 /** Still rings staged with their grips 2.1 m up, within overhead reach. */
-function rings(input: IStage["rings"]): NonNullable<IMotionFeatureCase["placement"]> {
-  const { seed, ...params } = input ?? DEFAULT_RINGS;
+function rings(): NonNullable<IMotionFeatureCase["placement"]> {
+  const { seed, ...params } = RINGS;
   const model = AutoMovieArchetypeStillRings.create(params, seed);
   return {
     model, site: "leftGrip",
     place: ({ y }) => ({
       props: [AutoMovieMotionHumanObject.prop({
         id: "rings",
-        location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 167, column: 9 },
+        location: here(),
         subject: model,
         frame: { position: { x: 0, y: 2.1 - y, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
         fixed: true,
@@ -177,6 +171,28 @@ function rings(input: IStage["rings"]): NonNullable<IMotionFeatureCase["placemen
 function deadHang(event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", action: "deadHang", event };
 }
+
+/** The whole body hangs plumb from straight arms, both feet off the floor. */
+function hanging(from: IMotionFeatureCase.Instant, to: IMotionFeatureCase.Instant): readonly IMotionFeaturePromise[] {
+  const during: IMotionFeatureCase.Span = { type: "between", from, to };
+  return [
+    { type: "height", bones: ["leftFoot", "rightFoot"], during, minimum: 0 },
+    {
+      type: "past", as: "share", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" },
+      along: UP, during, minimum: 0.95,
+    },
+    ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
+      {
+        type: "past", point: { type: "region", region: sided("palm", side) }, of: { type: "region", region: "crown" },
+        along: UP, during, minimum: 0.1,
+      },
+      { type: "bend", bone: `${side}LowerArm`, axis: "flexion", during, minimum: -5, maximum: 20 },
+    ]),
+  ];
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** Both hands grip the bar from one instant to another. */
 function grips(
@@ -196,11 +212,11 @@ function grips(
 }
 
 /** The performer takes the bar and stays hanging from it. */
-function hung(stage: IStage) {
+function hung() {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "takeBar",
-    location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 202, column: 5 },
-    ...AutoMovieMotionHumanBar.pullUp({ ...(stage.entry ?? DEFAULT_ENTRY), bar: BAR, count: 1 }),
+    location: here(),
+    ...AutoMovieMotionHumanBar.pullUp({ ...ENTRY, bar: BAR, count: 1 }),
   });
 }
 
@@ -214,8 +230,8 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
   body: "m-average",
 };
 
-const DEFAULT_RINGS: NonNullable<IStage["rings"]> = {
-  location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 215, column: 3 },
+const RINGS: AutoMovieArchetypeStillRings.IParams & { seed?: number } = {
+  location: here(),
   mass: 147,
   ringMass: 0.3,
   strapMass: 0.15,
@@ -223,13 +239,11 @@ const DEFAULT_RINGS: NonNullable<IStage["rings"]> = {
   seed: 1,
 };
 
-const DEFAULT_ENTRY: barFeatures.HangingEntry = {
+const ENTRY: barFeatures.HangingEntry = {
   grip: "overhand",
   width: 0.6,
-  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
+  mount: { reach: 0.4, lift: 0.3, shrug: 0.8 },
   out: 0.8,
   back: 0.7,
-  shoulder: 135,
-  elbow: 110,
-  spread: 45,
+  ...AutoMovieMotionHumanBar.PULLS.overhand,
 };

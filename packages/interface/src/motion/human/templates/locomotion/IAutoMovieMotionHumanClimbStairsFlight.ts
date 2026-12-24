@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanFrame } from "../interaction/IAutoMovieMotion
  * the flight resolved in the performer's starting floor frame, and the surface
  * height under a point. Read by the climb's plan (`climbStairs`) and by the
  * capture that checks soles against the treads.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanClimbStairsFlight {
   /** The stairs as an author describes them. */

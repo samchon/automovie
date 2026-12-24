@@ -1,18 +1,25 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { ILongGunLockSizesBreech } from "../stage-mechanisms/ILongGunLockSizesBreech";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+import { declareBreechBlock } from "./declareBreechBlock";
 
 /**
  * A carbine's stock, which slides back along its tube to lengthen the pull, or
- * a pump shotgun's fore-end, which slides back.
+ * a pump shotgun's fore-end, which slides back and draws the breech block.
  */
 export function declareSlidingAction(
   kind: "carbine" | "shotgun",
+  breech: ILongGunLockSizesBreech,
 ): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
+  const block = declareBreechBlock(
+    breech,
+    kind === "shotgun" ? "pump" : undefined,
+  );
   return {
-    parts: [],
+    parts: block.parts,
     connections: [],
     joints: [
       kind === "carbine"
@@ -36,6 +43,7 @@ export function declareSlidingAction(
             kind: "slider",
             at: {
               part: "fore-end",
+              align: { x: "center", y: "center", z: "center" },
               axes: "model",
               facing: {
                 out: { x: 0, y: -1, z: 0 },
@@ -46,6 +54,7 @@ export function declareSlidingAction(
             carries: ["fore-end"],
             rides: null,
           },
+      ...block.joints,
     ],
     sites: [],
   };

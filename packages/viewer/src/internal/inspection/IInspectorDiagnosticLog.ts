@@ -1,11 +1,10 @@
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorDiagnosticEpisode } from "./IInspectorDiagnosticEpisode";
 import type { IInspectorDiagnosticSample } from "./IInspectorDiagnosticSample";
-import type { IInspectorDiagnosticSeen } from "./IInspectorDiagnosticSeen";
 
 /**
  * A mount's diagnostic log: where it reports, the open runs of confirmed
- * findings, the bounded recent history and the previous painted sample.
+ * findings, where each finding was seen and the previous painted sample.
  */
 export interface IInspectorDiagnosticLog {
   /**
@@ -22,12 +21,27 @@ export interface IInspectorDiagnosticLog {
   active: Map<string, IInspectorDiagnosticEpisode>;
 
   /**
-   * The recently seen samples, oldest first.
+   * Where each finding was seen, by finding identity.
    */
-  readonly recent: IInspectorDiagnosticSeen[];
+  readonly seen: Map<string, IInspectorDiagnosticLog.ISeen>;
 
   /**
    * The previous painted sample, before the first none.
    */
   previous: IInspectorDiagnosticSample | undefined;
+}
+
+/** What a diagnostic log keeps. */
+export namespace IInspectorDiagnosticLog {
+  /**
+   * The separate stretches one finding was seen in, each list ascending: one
+   * entry per incident, not per sample.
+   */
+  export interface ISeen {
+    /** Whole output frames, of samples that have one. */
+    readonly frames: [first: number, last: number][];
+
+    /** Film seconds, of samples without an output frame. */
+    readonly seconds: [first: number, last: number][];
+  }
 }

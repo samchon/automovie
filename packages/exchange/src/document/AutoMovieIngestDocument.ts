@@ -6,8 +6,10 @@ import type { Document } from "@gltf-transform/core";
 
 import { ingestGltfDocument } from "../internal/gltf-document/ingestGltfDocument";
 import { readGltfHumanoidSkeleton } from "../internal/gltf-document/readGltfHumanoidSkeleton";
+import { readGltfSkeletons } from "../internal/gltf-document/readGltfSkeletons";
+import type { IAutoMovieDocumentSkeleton } from "./IAutoMovieDocumentSkeleton";
 
-/** Maps parsed glTF documents to AutoMovie nodes, clips and humanoid bones. */
+/** Maps parsed glTF documents to AutoMovie nodes, clips and skeletons. */
 export namespace AutoMovieIngestDocument {
   /**
    * Maps a parsed glTF document to new node and animation records.
@@ -24,7 +26,23 @@ export namespace AutoMovieIngestDocument {
   }
 
   /**
+   * Reads the skeleton of every skin, whatever body it moves.
+   *
+   * No joint is renamed, folded or dropped. `AutoMovieIngestJoints` maps the names
+   * to a rig.
+   *
+   * @param doc Parsed document, borrowed for the read.
+   * @returns One owned skeleton for each skin, in file order.
+   * @throws On a loop of nodes, a repeated joint or too few bind matrices.
+   */
+  export function skeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
+    return readGltfSkeletons(doc);
+  }
+
+  /**
    * Maps skin joints to humanoid slots, taking the first claimant of each slot.
+   *
+   * `skeletons` reads any other body, and every joint of this one.
    *
    * Supply finite transforms with unit quaternions. Rest transforms compose
    * helpers up to the nearest mapped ancestor and drop shear. Roots keep local

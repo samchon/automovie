@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 
-/** The held prop takes another prop onto one of its sockets. */
+/**
+ * The held prop takes another prop onto one of its sockets.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanHeldWorkTaken
   extends IAutoMovieMotionHumanHeldWork.IBase {
   /** Discriminator: a take. */

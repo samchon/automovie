@@ -1,16 +1,12 @@
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieResult,
-  IAutoMovieViewChain,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
 
 import type { Direction } from "./Direction";
 import { towards } from "./towards";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -18,13 +14,12 @@ const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 export function chainPoint(
   chain: IAutoMovieViewChain.ISection,
 ): IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple> {
+  const read: ReturnType<typeof AutoMovieGeometryViewChain.read> =
+    AutoMovieGeometryViewChain.read(chain);
   return (
     phi: number,
   ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
-    const at: IAutoMovieViewChain.IRead | null = AutoMovieGeometryViewChain.read(
-      chain,
-      phi,
-    );
+    const at: IAutoMovieViewChain.IRead | null = read(phi);
     if (at === null)
       return refuseGeometry(
         "surface",

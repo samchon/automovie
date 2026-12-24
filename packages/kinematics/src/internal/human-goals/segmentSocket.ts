@@ -41,17 +41,16 @@ export function segmentSocket(
   const origin: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
   const point: Vector = V.scale(axis, 1 - inset / length);
   let top: number = -Infinity;
-  const fields = shapes.map((shape) => {
+  const casts: Ray.Cast[] = shapes.map((shape) => {
     top = Math.max(top, Physics.preparePhysicalShapeSpan(shape)(origin, front)[1]);
-    return Physics.preparePhysicalShapeSegmentDistance(shape)(origin);
+    return Ray.prepare(shape)(origin);
   });
   const depth = top - V.dot(point, front);
-  const hit = depth > 0 && Number.isFinite(depth)
-    ? Ray.cast((p) => {
-      let distance: number = Infinity;
-      for (const field of fields) distance = Math.min(distance, field(p, p));
-      return { distance };
-    }, V.addScaled(point, front, depth), V.scale(front, -1), depth) : undefined;
+  let hit: Ray.IContact | undefined;
+  if (depth > 0 && depth < Infinity) for (const cast of casts) {
+    const met: Ray.IContact | undefined = cast(V.addScaled(point, front, depth), V.scale(front, -1), depth);
+    if (met && (!hit || met.distance < hit.distance)) hit = met;
+  }
   if (!hit || !(V.length(V.cross(hit.normal, axis)) > 0))
     return motionFailure("motion.bear", "base", link, "a transverse segment surface",
       "No skin frame was found at the requested station.", [action, link]);

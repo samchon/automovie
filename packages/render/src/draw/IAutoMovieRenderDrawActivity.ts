@@ -1,4 +1,3 @@
-import type { AutoMovieInspectionShade } from "@automovie/interface";
 
 /**
  * A host's request for a render operation or its observed completion.
@@ -44,6 +43,7 @@ export namespace IAutoMovieRenderDrawActivity {
       | "draw-frame"
       | "draw-pass"
       | "draw-flow"
+      | "measure-depth"
       | "write-frame"
       | "encode"
       | "audit"
@@ -58,8 +58,8 @@ export namespace IAutoMovieRenderDrawActivity {
     /** The requested film time in seconds for a frame or pass. */
     seconds?: number;
 
-    /** The requested pass for an individual draw call. */
-    pass?: AutoMovieInspectionShade;
+    /** Id of the requested pass for an individual draw call. */
+    pass?: string;
 
     /** The applied per-operation deadline in milliseconds, when known. */
     budgetMilliseconds?: number;

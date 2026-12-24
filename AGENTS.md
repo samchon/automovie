@@ -12,7 +12,7 @@ Work from evidence and fix by cause.
 - Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/SKILL.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
-Follow [compiler ownership](.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value. Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md).
+Follow [compiler ownership](.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value. Keep the [engine general](.agents/skills/project/SKILL.md#general-engine): a new motion or body changes no engine code. Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md).
 
 Keep deliverables and the checkout clean.
 
@@ -40,7 +40,7 @@ Stay honest.
 - Name the commit and check run behind each completion claim.
 - Report an unverified result as unverified.
 - Never deviate from a user order or skill on your own judgment. Change a [prescribed method](.agents/skills/development/workflow.md#prescribed-methods) only after a completed round disproves it, and report the contrary result.
-- Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check. Record any tolerance change with justification in the commit body.
+- Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check, such as by widening a test's span or tolerance. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
 Directors, writers and reviewers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
@@ -54,6 +54,7 @@ Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-s
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs or assets |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
+| [engine-contracts](.agents/skills/engine-contracts/SKILL.md) | Write or change a service of the engine or the compiler, or its evidence statement |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [optimization](.agents/skills/optimization/SKILL.md) | Design or change a calculation, or reduce its cost |
@@ -74,15 +75,15 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
 | [compiler](packages/compiler/AGENTS.md) | Change the executable SDK root, sessions, the database, dependency tracking or stores |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |
-| [evidence](packages/evidence/AGENTS.md) | Change the optional integration for existing review data |
+| [evidence](packages/evidence/AGENTS.md) | Change the citation checks across a production's story, screenplay and code |
 | [exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
 | [film](packages/film/AGENTS.md) | Compile film, place cameras or admit takes |
 | [gallery](gallery/AGENTS.md) | Change the scene catalog, playground compositions, takes or scene checks |
 | [geometry](packages/geometry/AGENTS.md) | Change shared math, shapes or model and environment queries |
 | [host](packages/host/AGENTS.md) | Change production commands, processes or file publication |
 | [human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |
-| [interface](packages/interface/AGENTS.md) | Design or change the authoring AST, shared data contracts or shared query registration and read types |
-| [kinematics](packages/kinematics/AGENTS.md) | Compile and audit motion, implement action laws or time paths |
+| [interface](packages/interface/AGENTS.md) | Decide whether a type may exist, or change the authoring AST, shared data contracts or shared query registration and read types |
+| [kinematics](packages/kinematics/AGENTS.md) | Compile declared motion for any rig, solve poses, schedule clocks, fit paths or audit the compiled motion |
 | [motions](packages/motions/AGENTS.md) | Author or verify motion primitives, templates and declaration builders |
 | [physics](packages/physics/AGENTS.md) | Change collision, continuous clearance, contact or simulation over compiled shapes |
 | [recovery](packages/recovery/AGENTS.md) | Reconstruct meshes or derive Human parameters from photos |

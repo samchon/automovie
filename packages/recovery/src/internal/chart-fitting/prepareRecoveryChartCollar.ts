@@ -5,10 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Partition the unit UV square into a rectangular boundary collar and local
- * leaves.
+ * leaves. The lines of the collar are knots of the facing sides, so its width
+ * follows the boundary data and not a share of the chart.
  */
 export function prepareRecoveryChartCollar(
   input: IAutoMovieRecoveryChartCollar.IInput,
@@ -44,30 +46,23 @@ export function prepareRecoveryChartCollar(
       if (i > 0 && knots[i]! <= knots[i - 1]!)
         return refuse(`$input.knots[${side}][${i}]`, knots[i], "Collar side knots must be strictly increasing");
   }
-  // Selecting existing knots or exact quarter phases avoids half-gap rounding.
-  const uL: number = Math.min(0.25, input.knots[0][1]!, input.knots[2][1]!);
-  const uR: number = Math.max(
-    0.75,
-    input.knots[0].at(-2)!,
-    input.knots[2].at(-2)!,
-  );
-  const vD: number = Math.min(0.25, input.knots[1][1]!, input.knots[3][1]!);
-  const vU: number = Math.max(
-    0.75,
-    input.knots[1].at(-2)!,
-    input.knots[3].at(-2)!,
-  );
-  if (uL <= 0 || uL >= uR || uR >= 1 || vD <= 0 || vD >= vU || vU >= 1)
-    return refuse("$input.knots", { uL, uR, vD, vU }, "The boundary collar has no representable positive frame");
+  function lines(first: readonly number[], second: readonly number[]): [number, number] {
+    const inner: number[] = [...first.slice(1, -1), ...second.slice(1, -1)];
+    return inner.length === 0 ? [1 / 2, 1 / 2] : [Math.min(...inner), Math.max(...inner)];
+  }
+  const [uL, uR]: [number, number] = lines(input.knots[0], input.knots[2]);
+  const [vD, vU]: [number, number] = lines(input.knots[1], input.knots[3]);
+  const frame: [number, number, number, number] = [uL, uR, vD, vU];
   const cuts: number[][] = [];
-  let initialLeaves: number = 5;
-  for (let side: number = 0; side < 4; side++) {
-    const lower: number = side % 2 === 0 ? uL : vD,
-      upper: number = side % 2 === 0 ? uR : vU;
+  let initialLeaves: number = uL < uR && vD < vU ? 5 : 4;
+  for (const side of RecoveryTensorSide.ALL) {
+    const axis: 0 | 1 = RecoveryTensorSide.axis(side),
+      lower: number = frame[2 * axis]!,
+      upper: number = frame[2 * axis + 1]!;
     const values: number[] = [lower];
     for (const value of input.knots[side]!)
       if (value > lower && value < upper) values.push(value);
-    values.push(upper);
+    if (upper > lower) values.push(upper);
     cuts.push(values);
     initialLeaves += values.length - 1;
     if (initialLeaves > input.maxLeaves)
@@ -86,20 +81,18 @@ export function prepareRecoveryChartCollar(
     { id: "corner.bottom-right", bounds: [uR, 1, 0, vD] },
     { id: "corner.top-left", bounds: [0, uL, vU, 1] },
     { id: "corner.top-right", bounds: [uR, 1, vU, 1] },
-    { id: "center", bounds: [uL, uR, vD, vU] },
   ];
-  for (let side: number = 0; side < 4; side++)
+  if (uL < uR && vD < vU) roots.push({ id: "center", bounds: [uL, uR, vD, vU] });
+  for (const side of RecoveryTensorSide.ALL)
     for (let i: number = 0; i + 1 < cuts[side]!.length; i++) {
-      const a: number = cuts[side]![i]!,
-        b: number = cuts[side]![i + 1]!;
+      // The band reaches from the side to the frame line that faces it.
+      const facing: number = frame[RecoveryTensorSide.bound(side)],
+        along: 0 | 1 = RecoveryTensorSide.axis(side);
+      const across: [number, number] =
+        RecoveryTensorSide.line(side) === 0 ? [0, facing] : [facing, 1];
+      const interval: [number, number] = [cuts[side]![i]!, cuts[side]![i + 1]!];
       const bounds: [number, number, number, number] =
-        side === 0
-          ? [a, b, 0, vD]
-          : side === 1
-            ? [uR, 1, a, b]
-            : side === 2
-              ? [a, b, vU, 1]
-              : [0, uL, a, b];
+        along === 0 ? [...interval, ...across] : [...across, ...interval];
       roots.push({
         id: `${["bottom", "right", "top", "left"][side]}.${i}`,
         bounds,

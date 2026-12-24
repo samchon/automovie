@@ -1,51 +1,52 @@
-import type {
-  IAutoMovieModelConnection,
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
-  IAutoMovieModelSite,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
-import { BED_CORNERS } from "./BED_CORNERS";
-import { declareBedSites } from "./declareBedSites";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { BED_BUILD } from "./BED_BUILD";
+import { declareCareRails } from "./declareCareRails";
+import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
 
-/** Caster radius, metres: half the GoBed II sheet's 6 in (15.2 cm) casters. */
-const CASTER: number = 0.152 / 2;
+type Dimension = AutoMovieArchetypeBed.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/**
- * Where the casters stand across the bed from the centre, as a share of the
- * patient surface's width: an estimate. The GoBed II sheet gives its overall
- * width only with the siderails up, which is not the base's.
- */
-const SPREAD: number = 1 / 3;
-
-/** Each siderail, its side and the edges of the base and the rail that meet. */
-const RAILS = [
-  ["left", 1, "max", "min"],
-  ["right", -1, "min", "max"],
-] as const;
-
-/** A hospital bed with four casters, a litter, a mattress and fixed rails. */
+/** A hospital bed whose litter lifts, whose backrest turns and whose rails drop. */
 export function createHospitalBedArchetype(
   params: AutoMovieArchetypeHospitalBed.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHospitalBed.Affordance,
-  AutoMovieArchetypeBed.Dimension
+  Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const length = { dimension: "length" } as const;
-  const litter = { dimension: "litter" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const overallWidth = { dimension: "overallWidth" } as const;
-  const overallLength = { dimension: "overallLength" } as const;
-  const rail = { dimension: "rail" } as const;
-  const mass = { dimension: "mass" } as const;
-  const deck = { operator: "-", left: litter, right: 2 * CASTER } as const;
-  const railWidth = { operator: "/", left: { operator: "-", left: overallWidth, right: width }, right: 2 } as const;
-  const railHeight = { operator: "+", left: thickness, right: rail } as const;
+  const build: AutoMovieArchetypeBed.IHospitalBuild = {
+    ...BED_BUILD.hospital,
+    ...params.build,
+  };
+  const width = quantity<Dimension>("width");
+  const length = quantity<Dimension>("length");
+  const litter = quantity<Dimension>("litter");
+  const thickness = quantity<Dimension>("thickness");
+  const back: Value = scaled(build.backrest, length);
+  const seat: Value = scaled(1 - build.backrest, length);
+  const top: Value = sum(litter, thickness);
+  const under = declareCareUndercarriage({
+    build,
+    track: scaled(build.casterSpread, width),
+    under: build.panel + build.deck,
+    carries: ["frame", "base", "mattress"],
+  });
+  const rails = declareCareRails({
+    color: build.frameColor,
+    rise: quantity<Dimension>("rail"),
+    thickness: scaled(
+      0.5,
+      difference(quantity<Dimension>("overallWidth"), width),
+    ),
+  });
   return {
     type: "model",
     location: params.location,
@@ -53,93 +54,121 @@ export function createHospitalBedArchetype(
     name: "hospital bed",
     draw: drawBed("hospital", params, seed),
     parts: [
-      ...BED_CORNERS.map(
-        ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
-          id: `caster-${k}`,
-          shape: { type: "sphere", radius: CASTER },
-          color: "#3a3d42",
-        }),
-      ),
+      ...under.parts,
       {
-        id: "base",
+        id: "frame",
         shape: {
           type: "box",
           width,
-          height: deck,
-          depth: overallLength,
+          height: build.deck,
+          depth: quantity<Dimension>("overallLength"),
         },
-        color: "#c9cdd2",
+        color: build.frameColor,
+      },
+      {
+        id: "base",
+        shape: { type: "box", width, height: build.panel, depth: seat },
+        color: build.frameColor,
+      },
+      {
+        id: "backrest",
+        shape: { type: "box", width, height: build.panel, depth: back },
+        color: build.frameColor,
       },
       {
         id: "mattress",
-        shape: { type: "box", width, height: thickness, depth: length },
-        color: "#e7e3da",
-        density: 0.3,
+        shape: { type: "box", width, height: thickness, depth: seat },
+        color: build.mattressColor,
+        density: build.mattressDensity,
       },
-      ...RAILS.map(
-        ([side]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
-          id: `rail-${side}`,
-          shape: {
-            type: "box",
-            width: railWidth,
-            height: railHeight,
-            depth: length,
-          },
-          color: "#c9cdd2",
-        }),
-      ),
+      {
+        id: "mattressBack",
+        shape: { type: "box", width, height: thickness, depth: back },
+        color: build.mattressColor,
+        density: build.mattressDensity,
+      },
+      ...rails.parts,
     ],
     connections: [
+      ...under.connections,
       {
-        parent: { part: null, offset: { y: litter } },
-        child: { part: "base", align: { y: "max" } },
+        parent: { part: null, offset: { y: sum(litter, -build.panel) } },
+        child: { part: "frame", align: { y: "max" } },
+      },
+      {
+        parent: { part: null, offset: { y: litter, z: scaled(0.5, length) } },
+        child: { part: "base", align: { y: "max", z: "max" } },
+      },
+      {
+        parent: { part: null, offset: { y: litter, z: scaled(-0.5, length) } },
+        child: { part: "backrest", align: { y: "max", z: "min" } },
       },
       {
         parent: { part: "base", align: { y: "max" } },
         child: { part: "mattress", align: { y: "min" } },
       },
-      ...BED_CORNERS.map(
-        ([k, sx, , , z]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
-          parent: {
-            part: "base",
-            align: { y: "min", z },
-            offset: {
-              x: { operator: "*", left: sx * SPREAD, right: width },
-            },
+      {
+        parent: { part: "backrest", align: { y: "max" } },
+        child: { part: "mattressBack", align: { y: "min" } },
+      },
+      ...rails.connections,
+    ],
+    joints: [
+      ...under.joints,
+      {
+        // About the mattress's upper crease, so that the two sections part below
+        // it and never press into each other.
+        id: "backrestTurn",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: top, z: difference(back, scaled(0.5, length)) },
+          facing: {
+            out: { x: 1, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: -1 },
           },
-          child: { part: `caster-${k}`, align: { y: "max", z } },
-        }),
-      ),
-      ...RAILS.map(
-        ([side, , edge, inner]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
-          parent: { part: "base", align: { x: edge, y: "max" } },
-          child: { part: `rail-${side}`, align: { x: inner, y: "min" } },
-        }),
-      ),
+        },
+        travel: build.backrestTurn,
+        carries: ["backrest", "mattressBack"],
+        rides: "lift",
+      },
+      ...rails.joints,
     ],
     sites: [
-      ...declareBedSites("mattress", width, length),
-      ...RAILS.map(
-        ([
-          side,
-          sign,
-        ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeHospitalBed.Affordance>, AutoMovieArchetypeBed.Dimension> => ({
-          id: `${side}Rail`,
-          kind: "bar",
-          symmetry: "half",
-          at: {
-            part: `rail-${side}`,
-            align: { y: "max" },
-            facing: {
-              out: { x: sign, y: 0, z: 0 },
-              along: { x: 0, y: 0, z: 1 },
-            },
+      {
+        id: "surface",
+        kind: "surface",
+        at: { part: null, offset: { y: top } },
+        width,
+        depth: length,
+        rides: "lift",
+      },
+      ...(
+        [
+          ["leftSide", 1],
+          ["rightSide", -1],
+        ] as const
+      ).map(([id, sign]) => ({
+        id,
+        kind: "seat" as const,
+        at: {
+          part: null,
+          offset: { x: scaled(0.5 * sign, width), y: top },
+          facing: {
+            out: { x: 0, y: 1, z: 0 },
+            along: { x: 0, y: 0, z: -sign },
           },
-          grip: "power",
-          length,
-        }),
-      ),
+        },
+        width: length,
+        depth: scaled(0.5, width),
+        rides: "lift" as const,
+      })),
+      ...rails.sites,
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }

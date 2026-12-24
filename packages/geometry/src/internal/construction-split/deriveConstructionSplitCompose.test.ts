@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplit } from "@automovie/interface";
 
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { deriveConstructionSplitCompose } from "./deriveConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /*
  * Two cylinders of radius 9 mm cross the end plane z = -30 mm about x = +-7.5

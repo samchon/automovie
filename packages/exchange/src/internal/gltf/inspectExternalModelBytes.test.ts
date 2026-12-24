@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 
+import { createMotionFixture, type IMotionFixture } from "../test/ingest/createMotionFixture";
 import { encodeGlbFixture } from "../test/ingest/encodeGlbFixture";
+import { encodeMotionFixture } from "../test/ingest/encodeMotionFixture";
 import { inspectExternalModelBytes } from "./inspectExternalModelBytes";
 
 type Props = IAutoMovieExternalModelInspection.IProps;
@@ -105,40 +107,23 @@ describe("inspectExternalModelBytes", (): void => {
     assert.equal(inspection.format, "vrm");
   });
 
-  test("refuses an unsupported profile, container or asset version", (): void => {
+  test("refuses an unsupported profile or asset version", (): void => {
     assert.throws((): ReturnType<typeof inspect> => inspect(triangle(), { profile: "fbx" as Props["profile"] }), {
       message: 'Unsupported external-model ingest profile "fbx".',
-    });
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle(), { path: "chair.fbx" }), {
-      message: 'External model "chair.fbx" must end in .gltf, .glb, or .vrm.',
     });
     assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ asset: { version: "1.0" } })), {
       message: 'External models must declare glTF asset.version "2.0".',
     });
   });
 
-  test("refuses scene roots that repeat or have a parent", (): void => {
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ scenes: [{ nodes: [0, 0] }] })), {
-      message: "scenes[0].nodes[1] repeats root node 0.",
-    });
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ nodes: [{ children: [1] }, { mesh: 0 }], scenes: [{ nodes: [1] }] })), {
-      message: "scenes[0].nodes[0] references non-root node 1.",
-    });
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ scene: 1 })), {
-      message: "scene does not resolve inside its declared inventory.",
-    });
-    assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ scenes: [{ nodes: [3] }] })), {
-      message: "scenes[0].nodes[0] does not resolve inside its declared inventory.",
-    });
-    // Separate scenes may share a root.
-    assert.equal(inspect(triangle({ scenes: [{ nodes: [0] }, { nodes: [0] }], scene: 1 })).counts.nodes, 1);
-  });
-
-  test("refuses a child index outside the node inventory", (): void => {
-    for (const child of [1, -1, 0.5])
-      assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ nodes: [{ mesh: 0, children: [child] }] })), {
-        message: "nodes[0].children[0] does not resolve inside its declared inventory.",
-      });
+  test("tells the container by the bytes, whatever the path ends in", (): void => {
+    assert.equal(inspect(triangle(), { path: "chair.glb" }).format, "gltf");
+    const bytes: Uint8Array = encodeGlbFixture(
+      JSON.stringify(triangle({ buffers: [{ byteLength: POSITIONS.length }] })),
+      POSITIONS,
+    );
+    assert.equal(inspect({}, { path: "chair", bytes }).format, "glb");
+    assert.throws((): unknown => inspect({}, { bytes: Uint8Array.of(1, 2, 3) }), /JSON is invalid/u);
   });
 
   test("admits any declared node transform and an empty node forest under the static profile", (): void => {
@@ -152,32 +137,21 @@ describe("inspectExternalModelBytes", (): void => {
     assert.equal(inspect(triangle({ nodes: [], scenes: [{}] })).counts.nodes, 0);
   });
 
-  test("admits a root-less scene and an unselected scene library, but no selected scene without one", (): void => {
-    assert.equal(inspect(triangle({ scenes: [{}] })).counts.nodes, 1);
-    for (const scenes of [undefined, []]) {
-      assert.equal(inspect(triangle({ scene: undefined, scenes })).counts.nodes, 1);
-      assert.throws((): ReturnType<typeof inspect> => inspect(triangle({ scene: 0, scenes })), {
-        message: "scene does not resolve inside its declared inventory.",
-      });
-    }
-  });
-
-  test("refuses malformed buffers, meshes, skins, views and accessors by path", (): void => {
-    const accessor: Record<string, unknown> = { bufferView: 0, componentType: 5126, count: 3, type: "VEC3" };
-    for (const [changes, message] of [
-      [{ buffers: [{ byteLength: POSITIONS.length }] }, "buffers[0].uri is required by a JSON glTF container."],
-      [{ meshes: [{ primitives: [] }] }, "meshes[0] has no render primitive."],
-      [{ meshes: [{ primitives: [{ attributes: {} }] }] }, "meshes[0].primitives[0].attributes.POSITION does not resolve inside its declared inventory."],
-      [{ skins: [{ joints: [] }] }, "skins[0] has no joints."],
-      [
-        { bufferViews: [{ buffer: 0, byteLength: POSITIONS.length, byteStride: 6 }] },
-        "bufferViews[0].byteStride must be a 4-byte-aligned integer from 4 through 252.",
-      ],
-      [{ accessors: [{ ...accessor, componentType: 5124 }] }, "accessors[0] has an unsupported componentType or shape."],
-      [{ accessors: [{ ...accessor, type: "VEC5" }] }, "accessors[0] has an unsupported componentType or shape."],
-      [{ accessors: [{ ...accessor, count: 4 }] }, "accessors[0] requires 48 bytes inside a bufferView of 36 bytes."],
-    ] as const)
-      assert.throws((): ReturnType<typeof inspect> => inspect(triangle(changes)), { message });
+  test("returns the clips and nodes of a motion with the path and size they came from", (): void => {
+    const fixture: IMotionFixture = createMotionFixture();
+    const bytes: Uint8Array = encodeMotionFixture(fixture);
+    const { motion }: IAutoMovieExternalModelInspection = inspect({}, { path: "walk.glb", bytes, profile: "gltf-motion-v1" });
+    assert.ok(motion);
+    assert.deepEqual([motion.path, motion.byteLength], ["walk.glb", bytes.byteLength]);
+    assert.deepEqual(motion.nodeIds, fixture.nodes.map((_: unknown, index: number): string => `node_${index}`));
+    assert.deepEqual(motion.nodes.map(({ id }): string => id), motion.nodeIds);
+    assert.equal(motion.nodes.some((node: object): boolean => "matrix" in node), false);
+    assert.equal(motion.takes[0]!.tracks.length, fixture.tracks.length);
+    fixture.nodes[2]!.rotation = [0, 0, 0, 0.5];
+    assert.throws(
+      (): unknown => inspect({}, { bytes: encodeMotionFixture(fixture), profile: "gltf-motion-v1" }),
+      /^Error: nodes\[2\]\.rotation: The quaternion has the length 0\.5/u,
+    );
   });
 
   test("holds each profile to its own requirement", (): void => {

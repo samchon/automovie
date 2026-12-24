@@ -32,7 +32,7 @@ describe("readHingedArmSpan and prepareHingedArmSpan", (): void => {
     assert.ok(prepared.geometry !== null);
   });
 
-  test("rejects sub-micrometre segments, degenerate hinges, and collinear hinge/effector offsets", (): void => {
+  test("rejects segments without length, degenerate hinges, and collinear hinge/effector offsets", (): void => {
     assert.equal(
       readHingedArmSpan({
         midOffset: { x: 0, y: 0, z: 0.3 },
@@ -53,7 +53,7 @@ describe("readHingedArmSpan and prepareHingedArmSpan", (): void => {
       null,
     );
     const shortSeg = prepareHingedArmSpan({
-      midOffset: { x: 0, y: 0, z: 1e-7 },
+      midOffset: { x: 0, y: 0, z: 0 },
       midRest: IDENTITY,
       endOffset: { x: 0, y: 0, z: 0.4 },
       hinge: { x: 1, y: 0, z: 0 },

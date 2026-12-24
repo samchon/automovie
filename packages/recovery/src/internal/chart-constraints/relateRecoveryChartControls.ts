@@ -23,22 +23,13 @@ export function relateRecoveryChartControls(
     return refuseRecoveryAdmission(
       path,
       value,
-      "An acyclic and representable affine coefficient registry within its declared work bounds.",
+      "An acyclic and representable affine coefficient registry.",
       reason,
-      "Correct the named control ownership or supply a sufficient representable affine budget.",
+      "Correct the named control ownership or its affine terms.",
     );
   }
-  if (
-    input.controls < 0 ||
-    input.controls > 0xffffffff ||
-    input.maxTerms < 1 ||
-    input.maxDepth < 0
-  )
-    return refuse(
-      "$input",
-      { controls: input.controls, maxTerms: input.maxTerms, maxDepth: input.maxDepth },
-      "A representable control count and sparse/depth budgets are required",
-    );
+  if (input.controls < 0 || input.controls > 0xffffffff)
+    return refuse("$input.controls", input.controls, "A representable control count is required");
   const fixed: Map<number, readonly [number, number, number]> = new Map();
   const relations: Map<
     number,
@@ -83,8 +74,6 @@ export function relateRecoveryChartControls(
   let maximumDepth: number = 0;
   for (const id of relations.keys()) {
     if (states[id] === 2) continue;
-    if (input.maxDepth === 0)
-      return refuse("$input.maxDepth", { control: id, limit: input.maxDepth }, "An affine relation exceeds maxDepth");
     const stack: IRecoveryChartControlRelationsStackItem[] = [{ id, next: 0 }];
     states[id] = 1;
     while (stack.length) {
@@ -101,8 +90,6 @@ export function relateRecoveryChartControls(
             "Affine control relations contain a dependency cycle",
           );
         if (states[target] === 0) {
-          if (stack.length >= input.maxDepth)
-            return refuse("$input.maxDepth", { control: target, limit: input.maxDepth }, "Affine dependency traversal exceeds maxDepth");
           states[target] = 1;
           stack.push({ id: target, next: 0 });
         }
@@ -112,8 +99,6 @@ export function relateRecoveryChartControls(
       let depth: number = 1;
       for (const term of terms) {
         depth = Math.max(depth, depths[term.id]! + 1);
-        if (depth > input.maxDepth)
-          return refuse("$input.maxDepth", { control: frame.id, depth, limit: input.maxDepth }, "An affine expression exceeds maxDepth");
         for (const [source, weight] of flattened[term.id]!) {
           const product: number = term.weight * weight,
             combined: number = (result.get(source) ?? 0) + product;
@@ -126,8 +111,6 @@ export function relateRecoveryChartControls(
             return refuse(relationPath(frame.id), { source, product, combined }, "Affine coefficient composition overflowed");
           if (combined === 0) result.delete(source);
           else result.set(source, combined);
-          if (result.size > input.maxTerms)
-            return refuse("$input.maxTerms", { control: frame.id, terms: result.size, limit: input.maxTerms }, "Affine provenance composition exceeds maxTerms");
         }
       }
       flattened[frame.id] = result;
@@ -173,8 +156,6 @@ export function relateRecoveryChartControls(
         }
       else terms.push({ id: source, weight });
     }
-    if (terms.length > input.maxTerms)
-      return refuse("$input.maxTerms", { control: id, terms: terms.length, limit: input.maxTerms }, "An independent affine expression exceeds maxTerms");
     maximumWeightSumError = Math.max(
       maximumWeightSumError,
       Math.abs(weightSum - 1),

@@ -17,7 +17,7 @@ export interface IAutoMovieStage {
 
   /**
    * Human-readable geometric rationale retained beside the authored values;
-   * `stageScene` does not read it.
+   * staging does not read it.
    */
   plan: string;
 
@@ -55,7 +55,7 @@ export interface IAutoMovieStage {
 
   /**
    * Cameras available to the shot and its coverage takes. Staging accepts an
-   * empty list, but `performShot` refuses a shot whose staged scene has no
+   * empty list, but the shot's compilation refuses a shot whose staged scene has no
    * camera to frame it.
    */
   cameras: IAutoMovieStageCamera[];

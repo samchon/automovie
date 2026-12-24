@@ -1,14 +1,14 @@
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { planarSegmentsMeet } from "../planar-intersection/planarSegmentsMeet";
+import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 
 /**
  * Does one candidate bridge stay inside the region and meet nothing?
  */
 export function bridgeIsClear(
-  points: readonly IAutoMovieProfilePoint[],
-  shapes: ReadonlyArray<readonly IAutoMovieProfilePoint[]>,
+  points: readonly IAutoMovieVector2[],
+  shapes: ReadonlyArray<readonly IAutoMovieVector2[]>,
   ring: readonly number[],
   loops: ReadonlyArray<readonly number[]>,
   pending: ReadonlySet<number>,
@@ -16,14 +16,14 @@ export function bridgeIsClear(
   at: number,
   from: number,
 ): boolean {
-  const start: IAutoMovieProfilePoint = points[ring[at]!]!;
-  const end: IAutoMovieProfilePoint = points[loops[hole]![from]!]!;
+  const start: IAutoMovieVector2 = points[ring[at]!]!;
+  const end: IAutoMovieVector2 = points[loops[hole]![from]!]!;
   const size: number = ring.length;
   for (let edge: number = 0; edge < size; ++edge)
     if (
       edge !== at &&
       edge !== (at + size - 1) % size &&
-      planarSegmentsMeet(
+      segmentsTouch(
         start,
         end,
         points[ring[edge]!]!,
@@ -37,7 +37,7 @@ export function bridgeIsClear(
       if (
         (other !== hole ||
           (edge !== from && edge !== (from + loop.length - 1) % loop.length)) &&
-        planarSegmentsMeet(
+        segmentsTouch(
           start,
           end,
           points[loop[edge]!]!,
@@ -46,14 +46,14 @@ export function bridgeIsClear(
       )
         return false;
   }
-  const middle: IAutoMovieProfilePoint = {
+  const middle: IAutoMovieVector2 = {
     x: (start.x + end.x) / 2,
     y: (start.y + end.y) / 2,
   };
   return (
     pointInPlanarRing(middle, shapes[0]!) &&
     shapes.every(
-      (shape: readonly IAutoMovieProfilePoint[], index: number): boolean =>
+      (shape: readonly IAutoMovieVector2[], index: number): boolean =>
         index === 0 || pointInPlanarRing(middle, shape) === false,
     )
   );

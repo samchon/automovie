@@ -3,8 +3,11 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_MOUTH_FLOOR } from "./HUMAN_MOUTH_FLOOR";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
+import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Prepare where a point of the mouth's lining is bound.
@@ -18,8 +21,12 @@ import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
  * Gray's mouth grounds both: the vestibule's lining is reflected from
  * the lips and cheeks to the gum over each alveolar arch, the gums are "closely
  * connected to the periosteum of the alveolar processes", and the hard
- * palate's periosteum and mucous membrane "are intimately adherent". Bound
- * lining is all the jaw's below the plane and none of it above. The lining of
+ * palate's periosteum and mucous membrane "are intimately adherent". Lining
+ * bound above the plane has none of the jaw. The bed of the lower gum and the
+ * lining before the incisors' lingual faces are all the jaw's. The rest is the
+ * floor of the mouth and the soft tissue beside it, of which the jaw's share
+ * falls towards the throat (`HUMAN_MOUTH_FLOOR`), as in the skin beneath it.
+ * The share runs from the one to the other within `FADE` lengths of the arch. The lining of
  * the vestibule, between the lips and cheeks and the arches' outer faces, and
  * the cheeks' behind the last molars, is free: the skin's preparation fills it
  * harmonically from its bounds and the lips' rims (`fillHumanMouthLining`).
@@ -33,13 +40,13 @@ import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
  * section XI.2a "The Mouth" (public domain).
  *
  * @param mouth The mouth, millimetres.
- * @returns For a point in millimetres, the jaw's share of the bone on its
- *   side of the plane, and whether the point is bound to it.
+ * @returns For a point in millimetres, the jaw's share of the mucosa on its
+ *   side of the plane, and whether that mucosa is bound.
  */
 export function prepareHumanMouthLiningBinding(
   mouth: IAutoMovieHumanOralAnatomy,
 ): (point: readonly [number, number, number]) => {
-  share: 0 | 1;
+  share: number;
   bound: boolean;
 } {
   const teethInput: readonly IAutoMovieHumanToothPlacement[] = mouth.teeth;
@@ -63,30 +70,111 @@ export function prepareHumanMouthLiningBinding(
   const clearance: number = cover + HUMAN_MOUTH_PRIOR_MUCOSA;
   const upperTeeth: Float64Array = packTeeth(teethInput, "upper", clearance);
   const lowerTeeth: Float64Array = packTeeth(teethInput, "lower", clearance);
+  const arch: IArch | null = measureLowerArch(teethInput);
+  const floor: (x: number) => number = prepareFloor(arch);
+  // Without a lower arch there is no bed.
+  const fade: number = FADE * (arch?.length ?? 1);
+  const lingual: number = lower.length > 0 ? lower[0]! : -Infinity;
 
   return (point: readonly [number, number, number]): {
-    share: 0 | 1;
+    share: number;
     bound: boolean;
   } => {
     const px: number = point[0];
     const py: number = point[1];
     const z: number = Math.abs(point[2]);
     const rise: number = py - height(px, z);
-    return rise >= 0
-      ? {
-          share: 0,
-          bound:
-            rise >= fornixUp ||
-            inside(upper, px, z) ||
-            attached(upperTeeth, px, py, z, true),
-        }
-      : {
-          share: 1,
-          bound:
-            -rise >= fornixDown ||
-            inside(lower, px, z) ||
-            attached(lowerTeeth, px, py, z, false),
-        };
+    if (rise >= 0)
+      return {
+        share: 0,
+        bound:
+          rise >= fornixUp ||
+          inside(upper, px, z) ||
+          attached(upperTeeth, px, py, z, true),
+      };
+    const soft: number = px >= lingual ? 1 : floor(px);
+    const bed: number =
+      soft === 1 ? 1 : 1 - smoothstep5(bedDistance(lowerTeeth, px, py, z) / fade);
+    return {
+      share: soft + bed * (1 - soft),
+      bound:
+        -rise >= fornixDown ||
+        inside(lower, px, z) ||
+        attached(lowerTeeth, px, py, z, false),
+    };
+  };
+}
+
+/**
+ * Distance of a point from the bed of the lower gum, millimetres. The bed
+ * reaches a mucosa past the gum, which covers `HUMAN_MOUTH_PRIOR_GINGIVA`
+ * beyond each neck.
+ */
+function bedDistance(
+  packed: Float64Array,
+  x: number,
+  y: number,
+  z: number,
+): number {
+  let least: number = Infinity;
+  for (let i: number = 0; i < packed.length; i += 9) {
+    const dx: number = x - packed[i]!;
+    const dz: number = z - packed[i + 2]!;
+    const along: number =
+      Math.abs(dx * packed[i + 3]! + dz * packed[i + 4]!) - packed[i + 7]!;
+    const out: number =
+      Math.abs(dx * packed[i + 5]! + dz * packed[i + 6]!) - packed[i + 8]!;
+    const down: number =
+      packed[i + 1]! -
+      (HUMAN_MOUTH_PRIOR_GINGIVA + HUMAN_MOUTH_PRIOR_MUCOSA) -
+      y;
+    least = Math.min(
+      least,
+      Math.hypot(Math.max(0, along), Math.max(0, out), Math.max(0, down)),
+    );
+  }
+  return least;
+}
+
+/** The lower dental arch along the mouth's depth, millimetres. */
+interface IArch {
+  /** The incisors' edge. */
+  front: number;
+
+  /** From that edge to the back of the last molar. */
+  length: number;
+}
+
+function measureLowerArch(teeth: readonly IAutoMovieHumanToothPlacement[]): IArch | null {
+  const lower: readonly IAutoMovieHumanToothPlacement[] = teeth.filter(
+    (t: IAutoMovieHumanToothPlacement): boolean =>
+      t.jaw === "lower" && t.neck[2] > 0,
+  );
+  const first: IAutoMovieHumanToothPlacement | undefined = lower[0];
+  const last: IAutoMovieHumanToothPlacement | undefined =
+    lower[lower.length - 1];
+  if (first === undefined || last === undefined) return null;
+  const front: number = first.neck[0] + first.axis[0] * first.crown.height;
+  const back: number =
+    last.neck[0] - (Math.abs(last.along[0]) * last.crown.width) / 2;
+  return { front, length: front - back };
+}
+
+/** The jaw's share of the mouth's floor at a depth `x`, millimetres. */
+function prepareFloor(arch: IArch | null): (x: number) => number {
+  if (arch === null) return (): number => 1;
+  const { front, length }: IArch = arch;
+  return (x: number): number => {
+    const depth: number = (front - x) / length;
+    let [from, share]: readonly [number, number] = HUMAN_MOUTH_FLOOR[0]!;
+    if (depth <= from) return share;
+    for (const [to, next] of HUMAN_MOUTH_FLOOR) {
+      if (depth < to)
+        return share + ((next - share) * (depth - from)) / (to - from);
+      from = to;
+      share = next;
+    }
+    return share;
   };
 }
 
@@ -176,3 +264,17 @@ function inside(line: Float64Array, x: number, z: number): boolean {
   }
   return false;
 }
+
+/**
+ * Way from the lower gum's bed to the free floor, in lengths of the lower arch.
+ *
+ * Derived: the arch travels a way `m` against the soft floor as the jaw opens.
+ * Lining at a distance `d` from it stays ahead of it where its share of the jaw
+ * is at least `1 - d / m`. The smoothstep keeps that where the way is at least
+ * `m` times its greatest slope from the start, 1.2. A last molar 54 mm from the
+ * jaw's joint travels 34 mm over the joint's 37 degrees, 0.8 of an arch of 43 mm,
+ * which asks for 0.96.
+ *
+ * ESTIMATE: the rest, for the gum behind that molar, which travels farther.
+ */
+const FADE: number = 1.1;

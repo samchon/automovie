@@ -4,6 +4,9 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieM
 /**
  * A body that keeps the velocity it already has, as one that leaves a swing's
  * seat or a horse, or lets go of a rope.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFlightCarried {
   /** The variant's tag. */

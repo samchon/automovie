@@ -6,6 +6,7 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
+  IAutoMovieHelperFloor,
   IAutoMovieHumanTongueMotion,
   IAutoMovieHumanTonguePose,
   IAutoMovieHumanTongueRest,
@@ -17,39 +18,45 @@ import { readHumanTongueSection } from "../head/mouth-construction/readHumanTong
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { HUMAN_TONGUE_METAHUMAN } from "./HUMAN_TONGUE_METAHUMAN";
-import type { IHumanTongueMetaHuman } from "./IHumanTongueMetaHuman";
+import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
+import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
+import { deriveHumanTongueFloor } from "./deriveHumanTongueFloor";
 import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
 
 /**
- * Derive a Human's tongue helpers from MetaHuman's tongue joints: where they
- * sit, how each tongue pose field and ARKit's `tongueOut` move them, and how
- * they weigh the tongue.
+ * Derive a Human's tongue helpers from a tongue law: where they sit, how each
+ * tongue pose field and ARKit's `tongueOut` move them, and how they weigh the
+ * tongue.
  *
- * Each helper sits in the tongue's rest sections (`humanTongueSections`) at
+ * The base lies on the jaw's joint and slides with the jaw
+ * (`deriveHumanTongueSlides`). The rest of the tongue rides on it.
+ *
+ * Each further helper sits in the tongue's rest sections (`humanTongueSections`) at
  * its joint's tongue coordinates. The chain's sagittal offsets and slides
- * share the same length scale. The margin and dorsal helpers follow the
- * thickness of each section.
- * Each rest frame is the joint's turned by the head's
- * turn (`IHumanJawRig.headTurn`), so each helper's local axes are its joint's
- * and a joint row turns the helper as RigLogic turns the joint: the helper's
- * flexion, abduction and twist turn about the joint's local X, Y and Z, which
- * the engine composes nearest the bone first (`Rz Ry Rx`). A row's slide is in
- * the parent's frame, scaled by this tongue's length over MetaHuman's.
+ * share the same length scale. The margin helpers follow the thickness of each
+ * section.
+ * Each rest frame is the head's, turned by `IHumanJawRig.headTurn`. A helper
+ * turns by its flexion, then its abduction, then its twist about its own turned
+ * axes (`Rz Ry Rx`), as the law measures them. A row's slide is in the parent's
+ * frame, scaled by this tongue's length over the measured one's. The floor of
+ * this mouth stops the sum of the motions (`deriveHumanTongueFloor`).
  *
  * Each axis's range and slide box is the widest the fields reach together,
  * the sum over the fields of each field's farthest reach either way, so the
  * clamp keeps every field's full motion and only stops a sum past them all.
  *
- * The binding uses the station and phase means at each section, with
- * a common limit across the closing sections (`prepareHumanTongueWeights`).
+ * Each section follows one share of the chain, and the margins part from it
+ * towards the edges (`prepareHumanTongueWeights`).
  *
  * @param tongue The tongue at rest, millimetres.
- * @param headTurn The head's turn from MetaHuman's about +Z, degrees.
+ * @param headTurn The head's turn about +Z from the law's, degrees.
  * @param jaw The jaw bone's rest world place, metres, and turn.
- * @param law MetaHuman's tongue rig.
- * @returns The helpers under `jaw`, their motions and the tongue's weights.
+ * @param law The tongue's joints and motions.
+ * @param mouth The mouth round the tongue. Omitted, the floor is flat and no
+ *   palate stops the tongue.
+ * @returns The helpers under `jaw`, the base first and without a slide range, their
+ *   motions and the tongue's weights.
  */
 export function deriveHumanTongueRig(
   tongue: IAutoMovieHumanTongueRest,
@@ -58,7 +65,8 @@ export function deriveHumanTongueRig(
     position: readonly number[];
     rotation: AutoMovieQuaternionTuple;
   },
-  law: IHumanTongueMetaHuman = HUMAN_TONGUE_METAHUMAN,
+  law: IHumanTongueLaw = HUMAN_TONGUE_LAW,
+  mouth?: Parameters<typeof deriveHumanTongueFloor>[0]["mouth"],
 ): IHumanTongueRig {
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const length: number = tongue.tip - tongue.back;
@@ -74,18 +82,18 @@ export function deriveHumanTongueRig(
     helper.replace(/^left/, "right") as AutoMovieSkinHelperBone;
 
   // Each helper's rest world place (metres) and turn, the left mirrored.
+  const rotation: AutoMovieQuaternionTuple = humanSkeletonMathFromAxisAngle(z, headTurn);
   interface IPlaced {
-    joint: IHumanTongueMetaHuman.IJoint;
     helper: AutoMovieSkinHelperBone;
     parent: AutoMovieSkinJoint;
     position: AutoMovieVector3Tuple;
     rotation: AutoMovieQuaternionTuple;
+    /** Height over the underside, metres. */
+    clearance: number;
   }
   const placed: IPlaced[] = law.joints.flatMap(
-    (joint: IHumanTongueMetaHuman.IJoint): IPlaced[] => {
-      const share: number = 1 - (joint.basis === "tip"
-        ? joint.station
-        : (joint.station * law.axis) / law.length);
+    (joint: IHumanTongueLaw.IJoint): IPlaced[] => {
+      const share: number = 1 - joint.station;
       const section: IHumanTongueSection = readHumanTongueSection(
         sections,
         share,
@@ -98,16 +106,15 @@ export function deriveHumanTongueRig(
       const x: number = (tongue.back + share * length) / 1000;
       const y: number = height / 1000;
       const half: number = section.half / 1000;
-      const rotation: AutoMovieQuaternionTuple = humanSkeletonMathFromAxisAngle(z, headTurn + joint.pitch);
       function at(lateral: number): IPlaced {
         return {
-          joint,
           helper: lateral > 0 ? right(joint.helper) : joint.helper,
-          parent: lateral > 0 && joint.parent !== "jaw"
-            ? right(joint.parent as AutoMovieSkinHelperBone)
-            : joint.parent,
+          parent: joint.parent === "jaw"
+            ? "tongueBase"
+            : lateral > 0 ? right(joint.parent as AutoMovieSkinHelperBone) : joint.parent,
           position: [x, y, lateral * half],
           rotation,
+          clearance: (height - bottom) / 1000,
         };
       }
       return joint.lateral === 0
@@ -121,13 +128,12 @@ export function deriveHumanTongueRig(
   const frameOf = (
     joint: AutoMovieSkinJoint,
   ): { position: readonly number[]; rotation: AutoMovieQuaternionTuple } =>
-    joint === "jaw" ? jaw : byHelper.get(joint)!;
+    joint === "tongueBase" ? jaw : byHelper.get(joint)!;
 
-  // A slide row is in the parent's frame: a child's parent frame is its
-  // MetaHuman parent's, turned by the head; the root's MetaHuman parent,
-  // FACIAL_C_TeethLower, stands square in the head.
+  // A slide row is in the parent's frame. The root's row is in the head's
+  // frame, which the frame of the jaw bone and the base can differ from.
   const slideFrame = (p: IPlaced): AutoMovieQuaternionTuple =>
-    p.parent === "jaw"
+    p.parent === "tongueBase"
       ? humanSkeletonMathMultiply(
           inverse(jaw.rotation),
           humanSkeletonMathFromAxisAngle(z, headTurn),
@@ -234,10 +240,19 @@ export function deriveHumanTongueRig(
           flexion: { x: 0, y: 0, z: -1 },
           abduction: { x: 0, y: 1, z: 0 },
           twist: { x: 1, y: 0, z: 0 },
+          rotationOrder: "flexion-abduction-twist",
         },
       };
     },
   );
+
+  const weigh: IHumanTongueRig["weigh"] =
+    prepareHumanTongueWeights(tongue.back, length, sections, law.joints);
+  const floor: IAutoMovieHelperFloor = deriveHumanTongueFloor({
+    tongue, mouth, sections, weigh, jaw,
+    chain: placed.flatMap(({ helper, position, clearance }): IAutoMovieHelperFloor.IJoint[] =>
+      position[2] === 0 ? [{ bone: helper, clearance }] : []),
+  });
 
   // ARKit tongueOut: each control it sets at its weight.
   const expressionJoints: IAutoMovieExpressionJoint[] = [];
@@ -272,10 +287,21 @@ export function deriveHumanTongueRig(
     });
   }
 
+  const base: IAutoMovieHelperBone = {
+    bone: "tongueBase",
+    parent: "jaw",
+    rest: {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    constraint: { flexion: null, abduction: null, twist: null },
+  };
   return {
-    helpers,
+    helpers: [base, ...helpers],
     motions,
     expressionJoints,
-    weigh: prepareHumanTongueWeights(tongue.back, length, sections, law),
+    floor,
+    weigh,
   };
 }

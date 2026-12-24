@@ -6,7 +6,6 @@ export type * from "./IAutoMovieStageCamera";
 export type * from "./IAutoMovieStageLight";
 export type * from "./IAutoMovieStageLightArea";
 export type * from "./IAutoMovieStageLightDirectional";
-export type * from "./IAutoMovieStageLightLegacyDirectional";
 export type * from "./IAutoMovieStageLightPoint";
 export type * from "./IAutoMovieStageLightSpot";
 export type * from "./IAutoMovieStageSetPiece";

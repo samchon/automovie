@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
+import { MOLDED_CRATE_BUILD } from "./MOLDED_CRATE_BUILD";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
@@ -17,18 +18,13 @@ const SIDES = [
   { sign: 1, edge: "max" },
 ] as const;
 
-/** The ribs of a front or back wall, the outer two at its ends. */
-const RIBS: number = 6;
-
-/** The ribs of a side wall, whose corners the front and back walls hold. */
-const INNER_RIBS: number = 4;
-
-/** The middle of a grip in from a side rim's end, metres: authored. */
-const GRIP: number = 0.065;
+/** Half the breadth a hand takes of a side rim, metres: an authored hand. */
+const HALF_HAND: number = 0.05;
 
 /**
  * An open crate with a solid floor, ribbed walls and a rail round its rim.
- * Without hand holds its floor is its only site.
+ * Without hand holds its floor is its only site. With them each side wall opens
+ * between the rim and a sill, over the ribs that carry it.
  */
 export function createMoldedCrateArchetype(
   params: AutoMovieArchetypeMoldedCrate.IParams & { handHolds?: never },
@@ -55,11 +51,14 @@ export function createMoldedCrateArchetype(
   const depth = { dimension: "depth" } as const;
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
-  const floor = { operator: "*", left: 0.12, right: height } as const;
-  const rail = { operator: "*", left: 0.1, right: height } as const;
+  const build = { ...MOLDED_CRATE_BUILD, ...params.build };
+  const { hold } = build;
+  const held = params.handHolds === true;
+  const floor = { operator: "*", left: build.floor, right: height } as const;
+  const rail = { operator: "*", left: build.rail, right: height } as const;
   const wall = {
     operator: "*",
-    left: 0.06,
+    left: build.wall,
     right: { operator: "min", left: width, right: depth },
   } as const;
   const post = {
@@ -67,18 +66,51 @@ export function createMoldedCrateArchetype(
     left: { operator: "-", left: height, right: floor },
     right: rail,
   } as const;
-  const rib = (id: string): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension> => ({
+  /** A side wall's rib, which ends under the sill where a hand goes through. */
+  const low = held
+    ? ({
+        operator: "-",
+        left: post,
+        right: hold.height + hold.sill,
+      } as const)
+    : post;
+  const rib = (
+    id: string,
+    tall: typeof low | number,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension> => ({
     id,
-    shape: { type: "box", width: wall, height: post, depth: wall },
+    shape: { type: "box", width: wall, height: tall, depth: wall },
     color: COLOR,
   });
+  const belowRim = (down: number) => ({
+    operator: "-",
+    left: { operator: "-", left: height, right: rail },
+    right: down,
+  } as const);
   const short = (size: typeof width | typeof depth, walls: number) => ({ operator: "-", left: size, right: { operator: "*", left: walls, right: wall } } as const);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES.moldedCrate,
-    draw: drawScenicContainer("moldedCrate", params, seed),
+    draw: {
+      ...drawScenicContainer("moldedCrate", params, seed),
+      constraints: held
+        ? [
+            {
+              terms: { height: 1 - build.floor - build.rail },
+              minimum: hold.height + hold.sill,
+              reason: "The hand holds open the side walls above the floor.",
+            },
+            {
+              // Half the side rim, less the wall at its end and half the post.
+              terms: { depth: 0.5 - 1.5 * build.wall },
+              minimum: hold.fromEnd + HALF_HAND,
+              reason: "Two hands fit side by side under a side rim.",
+            },
+          ]
+        : [],
+    },
     parts: [
       {
         id: "floor",
@@ -101,8 +133,24 @@ export function createMoldedCrateArchetype(
           },
           color: COLOR,
         },
-        rib(`rib-x-${sign}`),
-        rib(`rib-z-${sign}`),
+        rib(`rib-x-${sign}`, post),
+        rib(`rib-z-${sign}`, low),
+        ...(held
+          ? [
+              {
+                id: `sill-z-${sign}`,
+                shape: {
+                  type: "box",
+                  width: wall,
+                  height: hold.sill,
+                  depth: short(depth, 2),
+                },
+                color: COLOR,
+              } as const,
+              // One middle post leaves a hand's room on either side of it.
+              rib(`post-z-${sign}`, hold.height),
+            ]
+          : []),
       ]),
     ],
     repeats: SIDES.flatMap(({ sign, edge }): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
@@ -115,7 +163,7 @@ export function createMoldedCrateArchetype(
           align: "center",
           length: short(width, 1),
         },
-        count: RIBS,
+        count: build.ribs,
       },
       {
         parts: [`rib-z-${sign}`],
@@ -127,8 +175,7 @@ export function createMoldedCrateArchetype(
           length: short(depth, 1),
           space: "evenly",
         },
-        // One middle rib leaves a hand's room on either side of it.
-        count: params.handHolds === true ? 1 : INNER_RIBS,
+        count: build.sideRibs,
         first: 1,
       },
     ]),
@@ -159,6 +206,21 @@ export function createMoldedCrateArchetype(
           parent: { part: null },
           child: { part: `rib-z-${sign}`, align: { x: edge, y: "min" } },
         },
+        ...(held
+          ? ([
+              [`post-z-${sign}`, 0],
+              [`sill-z-${sign}`, hold.height],
+            ] as const).map(
+              ([part, down]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeMoldedCrate.Dimension> => ({
+                parent: {
+                  part: "floor",
+                  align: { x: edge, y: "min" },
+                  offset: { y: belowRim(down) },
+                },
+                child: { part, align: { x: edge, y: "max" } },
+              }),
+            )
+          : []),
       ]),
     ],
     sites: [
@@ -170,12 +232,17 @@ export function createMoldedCrateArchetype(
           `rib-z-${sign}`,
         ]),
       ),
-      ...(params.handHolds === true
+      ...(held
         ? declareLiftSites<AutoMovieArchetypeMoldedCrate.Dimension>({
-            part: (side) => (side === "max" ? "rim-z-1" : "rim-z--1"),
+            parts: {
+              frontLeftLift: "rim-z-1",
+              frontRightLift: "rim-z--1",
+              rearLeftLift: "rim-z-1",
+              rearRightLift: "rim-z--1",
+            },
             along: "z",
             x: { operator: "*", left: 0.5, right: wall },
-            z: GRIP,
+            z: hold.fromEnd,
             aperture: wall,
           })
         : []),

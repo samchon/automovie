@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanPartNestle,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
+
 /**
  * Declares the force two performers exchange through their grips: the pull, the
  * pull that breaks a partner's base, the pulled body's answer, and a throw over
@@ -22,6 +24,8 @@ export namespace AutoMovieMotionHumanForce {
    * @param props The partner, the grip sites, the puller's hand, the direction,
    *   the force and the window.
    * @returns The pull, which acts on the partner over its window.
+   * @todo Waits for a pull through a grip that both bodies answer. Then this
+   *   declaration plays as it stands; today the compiler refuses it.
    */
   export function pull<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IExert<Instant> &
@@ -37,6 +41,9 @@ export namespace AutoMovieMotionHumanForce {
    * @param props The partner, the grip sites, the puller's hand, the direction
    *   and the window.
    * @returns The pull, which acts on the partner over its window.
+   * @todo Waits for a pull through a grip whose newtons the compiler finds from
+   *   the partner's base. Then this declaration plays as it stands; today the
+   *   compiler refuses it.
    */
   export function unbalance<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanForce.IExert<Instant>, "force">,
@@ -51,20 +58,15 @@ export namespace AutoMovieMotionHumanForce {
    *
    * @param props The partner, the two regions that meet and the window.
    * @returns The entry.
+   * @todo Waits for a region of one body that is led against a region of another
+   *   over planted feet. Then this declaration plays as it stands; today the
+   *   compiler refuses it.
    */
   export function enter<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
   ): IAutoMovieMotionHumanPartNestle<Instant> {
-    return {
-      type: "nestle",
-      props: {
-        partner: props.partner,
-        region: props.fulcrum,
-        partnerRegion: props.on,
-        start: props.start,
-        end: props.end,
-      },
-    };
+    const { partner, fulcrum, on, start, end } = props;
+    return AutoMovieMotionHumanBase.nestle({ partner, region: fulcrum, partnerRegion: on, start, end });
   }
 
   /**
@@ -73,6 +75,9 @@ export namespace AutoMovieMotionHumanForce {
    *
    * @param props The window and the outcome; the forces decide it when absent.
    * @returns The answer, which emits `braced` or `kuzushi`.
+   * @todo Waits, for the outcome `drawn`, for a body that goes along with a force
+   *   until its base breaks. Then this declaration plays as it stands; today the
+   *   compiler answers a push alone.
    */
   export function respond<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanForce.IRespond<Instant>, "over">,
@@ -88,6 +93,8 @@ export namespace AutoMovieMotionHumanForce {
    *
    * @param props The window, the thrower and the two regions that meet.
    * @returns The answer, which emits `kuzushi` and `release`.
+   * @todo Waits for a body that turns over a moving fulcrum of another one. Then
+   *   this declaration plays as it stands; today the compiler refuses it.
    */
   export function pivot<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,

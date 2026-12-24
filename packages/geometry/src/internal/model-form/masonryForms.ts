@@ -1,10 +1,15 @@
 import type { IAutoMovieModelShapeMasonry } from "@automovie/interface";
 
+import { latticeShift } from "../model-pattern/latticeShift";
 import { identity } from "../rigid-transforms/transform/identity";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { primitiveForm } from "./primitiveForm";
 
+/** Every second course begins half a block before the wall. */
+const HALF_BOND: readonly number[] = [0, -0.5];
+
+/** The lattice of a half bond, with the blocks that hold together joined into as few boxes as they fill. */
 export function masonryForms(shape: IAutoMovieModelShapeMasonry): IModelForm[] {
   const { width, height, depth, block, loose } = shape;
   const rows: number = Math.ceil(height / block.height);
@@ -21,10 +26,11 @@ export function masonryForms(shape: IAutoMovieModelShapeMasonry): IModelForm[] {
     const top: number = Math.min(height, (row + 1) * block.height);
     const y: number = (top + bottom) / 2;
     if (y < loose.bottom || y > loose.bottom + loose.height) continue;
+    const shift: number = latticeShift(HALF_BOND, row);
     let start: number = 0;
     for (let col: number = 0; col < columns; ++col) {
-      const left: number = Math.max(0, (col - (row % 2) / 2) * block.width);
-      const right: number = Math.min(width, (col + 1 - (row % 2) / 2) * block.width);
+      const left: number = Math.max(0, (col + shift) * block.width);
+      const right: number = Math.min(width, (col + 1 + shift) * block.width);
       if (left >= right || Math.abs((left + right - width) / 2 - loose.x) > loose.width / 2) continue;
       if (!start && bottom > fixed) box(0, width, fixed, bottom);
       if (start < left) box(start, left, bottom, top);

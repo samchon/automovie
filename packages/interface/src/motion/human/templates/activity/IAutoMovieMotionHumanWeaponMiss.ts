@@ -5,6 +5,9 @@
  * part emits `passed` at `at`, so a partner's reaction and its knap land on
  * that instant. A real exchange's miss is not authored: it comes from a
  * `stop` whose weapon meets nothing because the partner slipped.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanWeaponMiss {
   /** The variant's tag. */

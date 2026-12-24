@@ -11,6 +11,11 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
 /**
  * Build a right-handed orthonormal cutting frame from finite Cartesian
  * tuples.
+ *
+ * Only the directions of the normal and the reference count, not their lengths.
+ * The part of the unit reference in the plane is the sine of its angle to the
+ * normal, and its rounding error is a few units in the last place. The reference
+ * is refused where that error is as large as the sine itself.
  */
 export function createRecoveryPlaneFrame(
   origin: AutoMovieVector3Tuple,
@@ -22,17 +27,18 @@ export function createRecoveryPlaneFrame(
     return refuseRecoveryAdmission(normalPath, normal, "A nonzero plane normal.",
       "Cutting plane normal is zero", "Supply the registered sweep direction.");
   const n: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(normal);
+  const direction: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(reference);
   const projected: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
-    reference,
+    direction,
     AutoMovieGeometrySolidVector.scale(
       n,
-      AutoMovieGeometrySolidVector.dot(reference, n),
+      AutoMovieGeometrySolidVector.dot(direction, n),
     ),
   );
-  const projectedLength: number = AutoMovieGeometrySolidVector.norm(projected);
-  if (projectedLength < 1e-6)
-    return refuseRecoveryAdmission("$input.reference", { reference, projectedLength },
-      "An in-plane reference projection at least 0.000001 long.",
+  const sine: number = AutoMovieGeometrySolidVector.norm(projected);
+  if (sine <= 4 * Number.EPSILON)
+    return refuseRecoveryAdmission("$input.reference", { reference, sine },
+      "A reference direction that differs from the normal by more than rounding.",
       "Plane reference is parallel to its normal", "Choose a reference direction away from the normal.");
   const v: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
     projected,

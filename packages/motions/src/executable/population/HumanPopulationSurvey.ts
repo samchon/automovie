@@ -254,7 +254,7 @@ export namespace HumanPopulationSurvey {
 
   /*
    * The declared range of each body measure for adult people: a statement of
-   * what the generator supports, not a measurement. `HumanPopulation.audit`
+   * what the generator supports, not a measurement. `HumanPopulationAudit.audit`
    * holds every person's measures inside it and every tape inside the surveyed
    * extremes of its sex (ANSUR 1988); the public type declares no range.
    */

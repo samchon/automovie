@@ -6,6 +6,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
 import { weighHumanSkinTexel } from "../skin-charts/weighHumanSkinTexel";
+import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 
@@ -117,12 +118,25 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
   const unwrap: IHumanSkinUnwrap = layout(surface, 128, 0.0008);
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
   const pixels: Uint8Array = bakeHumanSkinMarks(unwrap, owners, {
-    sample(triangle: number, _a: number, _b: number, _c: number, out: [number, number, number]): void {
+    sample(triangle: number, _a: number, _b: number, _c: number, out: number[] | Float64Array): void {
       out[0] = triangle === 0 ? 1 : 0;
       out[1] = triangle === 1 ? 0.5 : 0;
       out[2] = triangle === 2 ? 1 : 0;
     },
-  });
+  }, [
+    { ratio: HUMAN_SKIN_MARK_COLOR.pigment, local: null },
+    // On the second triangle the skin is another, whose ratio is written there.
+    {
+      ratio: [1, 1, 1],
+      local: {
+        triangles: Uint8Array.from({ length: unwrap.indices.length / 3 }, (_: unknown, t: number): number => Number(t === 1)),
+        read(_triangle, _weights, out): void {
+          HUMAN_SKIN_MARK_COLOR.pigment.forEach((value: number, c: number): void => { out[c] = value; });
+        },
+      },
+    },
+    { ratio: HUMAN_SKIN_MARK_COLOR.inflamed, local: null },
+  ]);
   function bytes(triangle: number): number[] {
     const at: number = owners.indexOf(triangle);
     assert.ok(at >= 0);

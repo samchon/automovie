@@ -55,10 +55,7 @@ describe("observeRecoverySlabs", (): void => {
     assert.deepEqual([result.operator, result.type], ["source-slabs-v1", "complete"]);
     assert.deepEqual(phases, ["source-slab-cuts 0/1", "source-slab-cuts 1/1", "source-slabs 0/0"]);
     assert.deepEqual(result.value.frame, saved.frame);
-    assert.deepEqual(
-      [result.value.bindingAuthority, result.value.callerBindingRequired, result.value.curveCoefficientsRead, result.value.slabs],
-      ["raw-cut-addresses-and-closure-only", true, false, []],
-    );
+    assert.deepEqual(result.value.slabs, []);
     assert.deepEqual(result.value.sections[0]?.rawContours, [
       { contourIndex: 0, closed: true, observationCount: 3, savedClosureCompared: true },
     ]);

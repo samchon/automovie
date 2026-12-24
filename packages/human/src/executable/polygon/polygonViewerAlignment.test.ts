@@ -600,7 +600,7 @@ describe("Human polygon-man visual debugging against the shared skeleton", (): v
     assert.deepEqual(failures, []);
   });
 
-  test("humanSegments physical collider pairs have zero non-adjacent overlap at T-pose and relaxed standing with zero blanket exclusions and catch crossed thighs", (): void => {
+  test("humanSegments physical collider pairs have zero non-adjacent overlap at T-pose and relaxed standing even without the declared exclusions and catch crossed thighs", (): void => {
     for (const [id, parameters, massKg] of [
       ["m-average", M_AVERAGE_PARAMETERS, 78.36467405880832],
       ["f-average", F_AVERAGE_PARAMETERS, 61.95270373127933],
@@ -616,8 +616,10 @@ describe("Human polygon-man visual debugging against the shared skeleton", (): v
         assert.ok(segResult.success, segResult.success ? "" : JSON.stringify(segResult.errors));
         const body = segResult.value;
 
-        // Verify zero blanket exclusions are emitted (only parent-child joints are skipped).
-        assert.equal(body.collisionExclusions, undefined, "no blanket collisionExclusions");
+        // Only the two pairs of each side that overlap by anatomy are left out. The palm and the digits stay in.
+        assert.deepEqual(body.collisionExclusions?.map(({ a, b }) => `${a}/${b}`), [
+          "spine/leftUpperArm", "leftLowerArm/leftThumbMetacarpal", "spine/rightUpperArm", "rightLowerArm/rightThumbMetacarpal",
+        ]);
         const linked = (a: string, b: string): boolean =>
           body.joints.some(({ parent, child }) =>
             (parent === a && child === b) || (parent === b && child === a));

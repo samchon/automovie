@@ -8,6 +8,9 @@ import type { IAutoMovieRetargetSiteContact } from "../../retarget/IAutoMovieRet
  * Configure source-contact preservation during humanoid retargeting; omitted
  * fields enable the pass with source-rest-floor stance detection and no
  * declared hand contacts.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieRetargetContactProps {
   /**

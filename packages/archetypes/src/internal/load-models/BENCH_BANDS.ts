@@ -17,4 +17,5 @@ export const BENCH_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(0.29, 0.32, BENCH_IPF),
     height: AutoMovieArchetypeBand.metres(0.42, 0.45, BENCH_IPF),
   },
+  adjustable: {},
 };

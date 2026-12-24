@@ -1,7 +1,7 @@
-import type { IGrassProportions } from "./IGrassProportions";
+import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 
-/** The clump's parts that no drawn dimension states; every value is provisional. */
-export const GRASS_PROPORTIONS: Readonly<IGrassProportions> = {
+/** Authored proportions of the clump's parts that no drawn dimension states. */
+export const GRASS_PROPORTIONS: Readonly<AutoMovieArchetypeGrass.IForm> = {
   blades: 14,
   bladeLean: 180 / 7,
   bladeThickness: 0.0005,
@@ -10,4 +10,5 @@ export const GRASS_PROPORTIONS: Readonly<IGrassProportions> = {
   culmRadius: 0.0012,
   crown: 0.25,
   raceme: 0.15,
+  racemeRadius: 0.0018,
 };

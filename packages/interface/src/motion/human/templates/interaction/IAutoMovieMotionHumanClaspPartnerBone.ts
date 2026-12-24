@@ -1,6 +1,11 @@
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 
-/** A hand's hold on one bone of a partner. */
+/**
+ * A hand's hold on one bone of a partner.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanClaspPartnerBone {
   /** Discriminant of the partner bone hold. */
   type: "bone";

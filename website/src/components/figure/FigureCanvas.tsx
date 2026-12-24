@@ -11,7 +11,7 @@ import {
 } from "react";
 
 import { BakedClient } from "../../baked/BakedClient";
-import { FigurePoster } from "../../baked/FigurePoster";
+import { FIGURE_COLOURS } from "../../baked/FIGURE_COLOURS";
 import { FigureProjection } from "../../baked/FigureProjection";
 import type { IScene, ITake } from "@automovie/gallery";
 
@@ -259,12 +259,12 @@ function paint(
       height / 2 - (p.y - fit.cy) * scale,
     ];
   }
-  g.fillStyle = FigurePoster.COLOUR.ground;
+  g.fillStyle = FIGURE_COLOURS.ground;
   g.fillRect(0, 0, width, height);
 
   // The floor, a metre between lines, around the figures' hips.
   const now: FigureProjection.IFrame = sample(seconds);
-  g.strokeStyle = FigurePoster.COLOUR.grid;
+  g.strokeStyle = FIGURE_COLOURS.grid;
   g.lineWidth = ratio;
   g.beginPath();
   const xs: number[] = now.hips.map(
@@ -328,7 +328,7 @@ function paint(
         if (p === undefined) continue;
         const point: [number, number] = at(p);
         if (previous !== null) {
-          g.strokeStyle = FigurePoster.COLOUR.path;
+          g.strokeStyle = FIGURE_COLOURS.path;
           g.globalAlpha = 0.15 + 0.6 * (1 - (seconds - trail.seconds));
           g.beginPath();
           g.moveTo(...previous);
@@ -354,9 +354,7 @@ function figures(
   frame.figures.forEach(
     (figure: FigureProjection.IFigure, index: number): void => {
       const colour: string =
-        FigurePoster.COLOUR.figures[
-          index % FigurePoster.COLOUR.figures.length
-        ]!;
+        FIGURE_COLOURS.figures[index % FIGURE_COLOURS.figures.length]!;
       for (const capsule of FigureProjection.capsules(figure)) {
         g.globalAlpha =
           alpha *

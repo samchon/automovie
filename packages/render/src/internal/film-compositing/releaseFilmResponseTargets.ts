@@ -1,4 +1,5 @@
 import type { IFilmResponseStage } from "./IFilmResponseStage";
+import { releaseFilmGlareTargets } from "./releaseFilmGlareTargets";
 
 /** Release the response stage's targets, keeping its programs. */
 export function releaseFilmResponseTargets(
@@ -7,10 +8,6 @@ export function releaseFilmResponseTargets(
   if (stage.targets === null) return;
   stage.targets.linear.depthTexture?.dispose();
   stage.targets.linear.dispose();
-  for (const target of stage.targets.pyramid) target.dispose();
-  for (const kernel of stage.targets.kernels) {
-    kernel.across.dispose();
-    kernel.output.dispose();
-  }
+  releaseFilmGlareTargets(stage.targets);
   stage.targets = null;
 }

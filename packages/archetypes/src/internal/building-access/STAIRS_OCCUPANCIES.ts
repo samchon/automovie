@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeStairs } from "../../models/architecture/buildin
 /**
  * Flight widths in metres by occupancy class.
  *
- * `under50` is 0.914 m and is the seedless default. `over50` is 1.118 m.
+ * `under50` is 0.914 m and `over50` is 1.118 m.
  */
 export const STAIRS_OCCUPANCIES: Readonly<
   Record<

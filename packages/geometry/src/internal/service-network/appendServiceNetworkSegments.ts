@@ -7,9 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieGeometryServiceEpsilon,
-} from "../../service/AutoMovieGeometryServiceEpsilon";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import {
   appendServiceCrossings,
 } from "../service-crossings/appendServiceCrossings";
@@ -95,8 +94,7 @@ export function appendServiceNetworkSegments(
         if (
           port !== undefined &&
           port.section !== null &&
-          Math.abs(port.section - segment.section) >
-            AutoMovieGeometryServiceEpsilon
+          Math.abs(port.section - segment.section) > weldDistance(port.section)
         )
           out.push(
             "range",
@@ -120,7 +118,7 @@ export function appendServiceNetworkSegments(
         if ([point.x, point.y, point.z].some((value) => Math.abs(value) + segment.radius === Infinity) ||
             (length !== undefined && length === Infinity))
           out.push("range", `${path}.route[${at}]`, "the padded route point and span must be finite", point);
-        else if (length !== undefined && length <= AutoMovieGeometryServiceEpsilon)
+        else if (previous !== undefined && length !== undefined && length <= placeWeldDistance([previous, point]))
           out.push(
             "range",
             `${path}.route[${at}]`,
@@ -167,7 +165,7 @@ export function appendServiceNetworkSegments(
           (candidate: IAutoMovieServicePenetration): boolean =>
             candidate.id === id,
         )!;
-        if (segment.radius > sleeve.radius + AutoMovieGeometryServiceEpsilon)
+        if (segment.radius > sleeve.radius + weldDistance(sleeve.radius))
           out.push(
             "range",
             `${path}.radius`,

@@ -15,7 +15,13 @@ import type { IAutoMovieMotionSelectorInput } from "./IAutoMovieMotionSelectorIn
 import type { IAutoMovieMotionVehicleCourseBinding } from "./IAutoMovieMotionVehicleCourseBinding";
 import type { IAutoMovieMotionMovementBinding } from "./movement/IAutoMovieMotionMovementBinding";
 
-/** One named value or declaration reference for a program occurrence. */
+/**
+ * One named value or declaration reference for a program occurrence.
+ *
+ * @todo Waits for the engine's one evaluator with typed inputs, outputs and
+ *   declared dependencies. Then ordinary channels of that evaluator replace
+ *   this type.
+ */
 export type IAutoMovieMotionBinding = IAutoMovieMotionBinding.ISource & (
   | IAutoMovieMotionPlacementInput
   | IAutoMovieMotionAckermannVehicleBinding

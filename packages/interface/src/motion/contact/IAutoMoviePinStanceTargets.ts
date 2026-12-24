@@ -4,7 +4,13 @@ import type { IAutoMovieTimedGround } from "../trajectory/IAutoMovieTimedGround"
 import type { IAutoMovieFootLeg } from "./IAutoMovieFootLeg";
 import type { IAutoMovieFootPlant } from "./IAutoMovieFootPlant";
 
-/** Data and callback contracts shared by the PinStanceTargets operations. */
+/**
+ * Data and callback contracts shared by the PinStanceTargets operations.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
+ */
 export namespace IAutoMoviePinStanceTargets {
   /**
    * Group each leg's stance mask into maximal inclusive runs and assign one

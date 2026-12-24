@@ -48,7 +48,6 @@ export function createRecoveryChartFitReport(
     slots,
     reduced,
     unknowns,
-    maximumRowBudget,
     totalWeight,
     basis,
   }: IAutoMovieRecoveryChartFitPrepare.IResult = prepared;
@@ -61,10 +60,10 @@ export function createRecoveryChartFitReport(
     diagnostics,
     unseen,
     dataRowRank,
-    dataQrDiagonalRatio,
     rankTolerance,
     observationRank,
-    gramPivotRatio,
+    conditionRatio,
+    unresolvedControls,
   }: IAutoMovieRecoveryChartFitSystem.IResult = system;
   const {
     lo,
@@ -73,6 +72,7 @@ export function createRecoveryChartFitReport(
     x,
     iterations,
     projectedGradient,
+    gradientTolerance,
     controls,
     dependentEnclosureViolationMm,
   }: IAutoMovieRecoveryChartFitSolve.IResult = solution;
@@ -179,7 +179,7 @@ export function createRecoveryChartFitReport(
     }
   }
   for (const sample of input.validation ?? []) residual(sample);
-  if (projectedGradient > input.gradientTolerance)
+  if (projectedGradient > gradientTolerance)
     diagnostics.push("Projected-gradient work budget exhausted");
   if (maximumMm > input.toleranceMm)
     diagnostics.push(
@@ -240,34 +240,9 @@ export function createRecoveryChartFitReport(
     );
     const bounds: readonly [number, number, number, number] | null =
       patch.parameterBounds ?? null;
-    const patchRows: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
-      input.observations.filter(
-        (
-          row: IAutoMovieRecoveryChartFit.IInput["observations"][number],
-        ): boolean => row.patch === sample.patch,
-      );
-    const sampledRows: NonNullable<
-      IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
-    >["sampledRows"] = Array.from(
-      { length: Math.min(17, patchRows.length) },
-      (
-        _: unknown,
-        i: number,
-      ): NonNullable<
-        IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
-      >["sampledRows"][number] => {
-        const row: IAutoMovieRecoveryChartFit.IInput["observations"][number] =
-          patchRows[
-            Math.floor((i * patchRows.length) / Math.min(17, patchRows.length))
-          ]!;
-        return {
-          u: row.u,
-          v: row.v,
-          targetMm: [...row.pointMm],
-          physicalJet: row.physicalJet ?? null,
-        };
-      },
-    );
+    let patchRows: number = 0;
+    for (const { patch: owner } of input.observations)
+      if (owner === sample.patch) patchRows++;
     const coefficientExpressions: NonNullable<
       IAutoMovieRecoveryChartFit.IResult["maximumWitness"]
     >["coefficientExpressions"] = patch.controlIds.map(
@@ -304,7 +279,7 @@ export function createRecoveryChartFitReport(
       ),
       coefficients,
       coefficientExpressions,
-      sampledRows,
+      patchRows,
       constantMm,
       terms: row,
       lowerMm: [...lower],
@@ -316,7 +291,6 @@ export function createRecoveryChartFitReport(
         upperMm: upper,
         targetMm: sample.pointMm,
         toleranceMm: input.toleranceMm,
-        maxTerms: maximumRowBudget,
       }),
       originalSourceFace: null,
     };
@@ -357,10 +331,11 @@ export function createRecoveryChartFitReport(
       dependentEnclosureViolationMm === 0 &&
       observationRank === unknowns &&
       dataRowRank === unknowns &&
-      projectedGradient <= input.gradientTolerance &&
+      projectedGradient <= gradientTolerance &&
       maximumMm <= input.toleranceMm,
     iterations,
     projectedGradient,
+    gradientTolerance,
     rmsMm: Math.sqrt(squared),
     physicalJetRmsMm: Math.sqrt(jetSquared),
     objectiveRmsMm: Math.sqrt(squared + jetSquared),
@@ -378,9 +353,9 @@ export function createRecoveryChartFitReport(
     unknownControls: unknowns,
     observationRank,
     rankTolerance,
-    gramPivotRatio,
     dataRowRank,
-    dataQrDiagonalRatio,
+    conditionRatio,
+    unresolvedControls,
     patchMaximumMm,
     patchFreeSupportMaximumMm,
     patchMaximumLocations,

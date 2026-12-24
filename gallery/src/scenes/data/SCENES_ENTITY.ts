@@ -1,4 +1,5 @@
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
+import { slowestPace } from "../../playground/package/slowestPace";
 import type { ISailLawName } from "../../playground/package/playgroundSail";
 import type {
   IAutoMovieQuaternion,
@@ -55,8 +56,8 @@ const STEM = { length: 0.36, radius: 0.003, tip: 0.003, stiffness: 1e7, density:
 const ORBIT = { semiMajor: 20, eccentricity: 0, inclination: 0, node: 0, periapsis: 0, anomaly: 0 };
 const MU: number = 160;
 const DOG = { mass: 22 };
-/** Ox walking speed in m/s, Catavitello et al. (2018), Table 1. */
-const OX_WALK: number = 0.71;
+/** The one speed in m/s at which the walk of the oxen was measured. */
+const OX_WALK: number = slowestPace(GALLERY_GAITS.ox);
 const RAIL_LENGTH: number = 75 * 0.3048;
 const RAIL_PATH = { points: [{ x: 0, y: 0, z: -55 }, { x: 0, y: 0, z: -5 }, { x: 15, y: 0, z: 45 }] };
 const ROAD: IAutoMovieMotionTrajectory.ITrajectory = {
@@ -334,7 +335,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
           draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
-          lineGripHeight: 1.55, lineGripAhead: 0.35,
+          lineGripHeight: 1.55, lineGripAhead: 0.35, singleTreeAhead: 0.9,
         }),
       ],
       entityMotion: {
@@ -375,7 +376,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
           draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
-          lineGripHeight: 1.55, lineGripAhead: 0.35,
+          lineGripHeight: 1.55, lineGripAhead: 0.35, singleTreeAhead: 0.9,
         }),
       ],
       entityMotion: {
@@ -445,7 +446,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("bird-wing-binding", "Wings on a prepared course", "The prepared course carries the bird as both wings beat.", "createBird", {
     name: "AutoMovieMotionBird.bindWings", params: { course: BIRD_COURSE, wings: { ...WING, mode: "flap" } },
   }, 2),
-  study("bird-walk", "Pigeon walking", "The pigeon alternates its two contacts along a straight course.", "createBird", {
+  study("bird-walk", "Two-footed bird steps", "A bird alternates its two feet along a straight course with its head carried level.", "createBird", {
     name: "AutoMovieMotionBird.walk", params: {
       ground: { type: "plane", height: 0 },
       trajectory: {
@@ -456,6 +457,10 @@ export const SCENES_ENTITY: readonly IScene[] = [
       gait: {
         // A 0.4 s stride with the walk's 62.5% duty factor holds for 0.25 s.
         rows: [{ speed: 0.15, stride: 0.4, deviation: 0, stance: 0.25 }],
+        phases: { left: 0, right: 0.5 },
+        // @todo A walking pigeon keeps its head still in the world while the body passes under it, then
+        //   thrusts it ahead. `nod` pitches the head and moves it nowhere. Once the engine can hold a
+        //   link at a place in the world for a part of the stride, hold the head here.
         bob: 0, nod: { range: 0, timing: "bob" }, fold: { legs: 0 }, lift: { legs: 0.1 },
       },
     },
@@ -613,8 +618,11 @@ export const SCENES_ENTITY: readonly IScene[] = [
     name: "AutoMovieMotionQuadruped.stand", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
   }, 3.5, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-attend", "Dog turns toward a cue", "The dog holds its stance and turns its head when the cue arrives.", "createDog", {
-    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, cue: 0.5, focused: 1.5, turns: { neck: [0, 12, 0] } },
-  }, 2, { params: DOG, gait: GALLERY_GAITS.dog }),
+    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, end: 3, attention: {
+      links: ["neck", "head"], start: 0.5, end: 3, ease: 1,
+      target: { type: "world", transform: { position: { x: 1, y: 0.6, z: 1.5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    } },
+  }, 3, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-shake", "Dog shakes in place", "The dog shakes its head and returns to rest with its feet planted.", "createDog", {
     name: "AutoMovieMotionQuadruped.shake", params: {
       ground: { type: "plane", height: 0 },

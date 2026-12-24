@@ -29,7 +29,6 @@ import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { TAPES } from "./TAPES";
 import { humanStandingPositions } from "./humanStandingPositions";
-import { humanSurfaceFinding } from "./humanSurfaceFinding";
 import { bindDressingFit } from "./bindDressingFit";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
@@ -274,8 +273,8 @@ export function installHumanModel(
   const placement: IQuery<IPlacement, "layers"> = registry.register<IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, "content">({
     name: "human.layers", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPlacement>): IProjection<"layers"> => {
-      const { neutral, supports, cuts, centers, vertices }: IPlacement = key.input;
-      return placeDressingLayers(neutral, supports, cuts, centers, vertices, solver);
+      const { neutral, supports, cuts, centers, vertices, stance }: IPlacement = key.input;
+      return placeDressingLayers(neutral, supports, cuts, centers, vertices, solver, stance);
     },
   });
   const pose: IQuery<IPose, "kinematics"> = registry.register<IPose, IAutoMovieModelProducts["kinematics"], IAutoMovieModelReader.Finding, "content">({
@@ -310,39 +309,45 @@ export function installHumanModel(
           let neutralWearer: IProjection<"wearer"> | undefined;
           function resolveWearer(): IProjection<"wearer"> {
             const member = dressing();
+            const stance = member?.field("stance")?.value;
+            const input = surface();
+            if (input) {
+              if (stance?.length) return unavailable("wearer", "a registered Human for an articulated stance");
+              vertices = input.vertices;
+              return wearer(context, { type: "content", input });
+            }
+            const prepared = prepareWearer();
+            if (!prepared.success) return prepared;
+            const binding = registered.wearer(context, prepared.value, stance);
+            if (!binding.success) return binding;
+            vertices = binding.value.vertices;
+            return { success: true, value: binding.value.neutral };
+          }
+          /** The skin that a dressing without a surface of its own lies on. */
+          function prepareWearer(): IProjection<"skinPreparation"> {
+            const member = dressing();
             const target = member?.field("wearer")?.value;
             if (!member || !target) return unavailable("wearer", "a registered dressing");
-            const stance = member.field("stance")?.value;
-            if (target.type === "surface") {
-              if (stance?.length) return unavailable("wearer", "a registered Human for an articulated stance");
-              vertices = target.vertices;
-              return wearer(context, { type: "content", input: target });
-            }
+            if (target.type === "surface") return unavailable("wearerSkin", "a registered Human or skin");
             const local = [
               ...(typeof source !== "string" && "target" in source ? source.scope ?? [] : []),
               { type: "dressing" as const, id: member.id },
             ];
             const scope = target.type === "reference" ? target.scope : local;
             const type = target.type === "reference" ? target.target : target.type;
-            let prepared: IProjection<"skinPreparation">;
             if (type === "human") {
               const human = readHumanScope(local, scope, (owners) => context.member("human", target.id, owners));
               if (!human) return unavailable("wearer", "a registered Human");
-              prepared = prepareHumanSurface(context, human, {
+              return prepareHumanSurface(context, human, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
                 detail: "coordinates",
-              },calibration, skeleton);
-            } else if (type === "skin") {
-              const owners = readHumanScope(local, scope, (path) =>
-                context.member("skin", target.id, path) ? path : undefined);
-              if (!owners) return unavailable("wearer", "a registered skin");
-              prepared = prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton);
-            } else return unavailable("wearer", "an indexed neutral surface");
-            if (!prepared.success) return prepared;
-            const binding = registered.wearer(context, prepared.value, stance);
-            if (!binding.success) return binding;
-            vertices = binding.value.vertices;
-            return { success: true, value: binding.value.neutral };
+              }, calibration, skeleton);
+            }
+            if (type !== "skin") return unavailable("wearer", "an indexed neutral surface");
+            const owners = readHumanScope(local, scope, (path) =>
+              context.member("skin", target.id, path) ? path : undefined);
+            if (!owners) return unavailable("wearer", "a registered skin");
+            return prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton);
           }
           function readSection(
             name: string, target?: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]>,
@@ -423,9 +428,12 @@ export function installHumanModel(
             bodySections: () => {
               const member = find(context, source);
               if (!member) return unavailable("bodySections", "a registered Human");
-              const admitted = calibration.admit(context, member);
-              if (!admitted.success) return admitted;
-              return { success: false, value: null, errors: [humanSurfaceFinding("human.bodySections")] };
+              // The same demand as a dressed Human's, so both read one surface.
+              const prepared = prepareHumanSurface(context, member, {
+                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
+                detail: "coordinates",
+              }, calibration, skeleton);
+              return prepared.success ? registered.sections(context, prepared.value) : prepared;
             },
             skinPreparation: (): IProjection<"skinPreparation"> =>
               prepareModelSkin(context, source, calibration, skeleton),
@@ -455,6 +463,10 @@ export function installHumanModel(
               neutralWearer ??= resolveWearer();
               return neutralWearer;
             },
+            wearerSkin: (): IProjection<"wearerSkin"> => {
+              const prepared = prepareWearer();
+              return prepared.success ? registered.wearerSkin(context, prepared.value) : prepared;
+            },
             garmentMeasurements: (): IProjection<"garmentMeasurements"> => {
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
@@ -483,9 +495,10 @@ export function installHumanModel(
                 if ("type" in at && at.type === "section" && sections && Object.hasOwn(sections, at.name))
                   Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
               return placement(context, { type: "content", input: {
-                neutral: neutral.value, cuts: cuts.value, centers, vertices,
+                neutral: neutral.value, cuts: cuts.value, centers, vertices, stance: member.field("stance")?.value ?? [],
                 supports: layers.map((layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>): IPlacement["supports"][number] =>
-                  ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric, stretch: layer.stretch })),
+                  ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric, stretch: layer.stretch,
+                    ...(layer.fastened && { fastened: layer.fastened }) })),
               } });
             },
             fit: (): IProjection<"fit"> => {
@@ -740,6 +753,8 @@ export function installHumanModel(
                 geometry.value.map(({ carrier, shapes }) => [carrier.bone, shapes]),
               ) };
             },
+            // @todo Make the rig of the figure from its joint table, carriers and solids.
+            rig: (): IProjection<"rig"> => unavailable("rig", "a rig that the figure makes"),
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);
               if (!member) return unavailable("humanSegments", "a registered Human");
@@ -829,6 +844,7 @@ interface IPlacement {
   readonly supports: Parameters<typeof placeDressingLayers>[1];
   readonly cuts: Parameters<typeof placeDressingLayers>[2];
   readonly centers: Readonly<Record<string, IAutoMovieVector3>>;
+  readonly stance: IAutoMovieModelProducts.ILayer["stance"];
 }
 
 interface IModules extends IAutoMovieCompilerModel.IPolygonModules {

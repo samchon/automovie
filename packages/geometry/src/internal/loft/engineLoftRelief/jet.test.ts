@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import { jet } from "./jet";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 const relief: IAutoMovieLoftRelief = {
   name: "bump",

@@ -37,7 +37,13 @@ import type { IAutoMovieScheduleCue } from "./schedule/IAutoMovieScheduleCue";
 import type { IAutoMovieMotionSpeechCue } from "./speech/IAutoMovieMotionSpeechCue";
 import type { IAutoMovieMotionSpeechTrack } from "./speech/IAutoMovieMotionSpeechTrack";
 
-/** A performance depends only on the stage it explicitly requests. */
+/**
+ * A performance depends only on the stage it explicitly requests.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
+ */
 export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
   readonly type: "performance";
   /** Omit for independent motion. An unresolved support or fixture refuses. */
@@ -126,6 +132,12 @@ export namespace IAutoMovieMotionPerformance {
       | IAutoMovieMotionHumanSoftCord
       | IAutoMovieMotionLattice
       | IAutoMovieMotionIndexedCloth;
+    /**
+     * Let the parts of `subject` that declare how they yield give way. The rigid
+     * rest keeps every grip, seat and contact, and the yielding parts follow it
+     * without moving the body. Omit to keep every part rigid.
+     */
+    readonly yields?: true;
     /** The named output supplies travel in the articulation's own units. */
     readonly tracks?: readonly IAutoMovieMotionPerformance.ITrack[];
   }

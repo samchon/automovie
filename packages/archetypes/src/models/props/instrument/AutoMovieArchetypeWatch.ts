@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
+} from "@automovie/interface";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createWatchArchetype } from "../../../internal/wearable-geometry/createWatchArchetype";
 
@@ -9,7 +13,11 @@ export namespace AutoMovieArchetypeWatch {
    *
    * With `depth` the strap is a straight band along Z. With `wristDiameter` it
    * closes round a wrist whose axis runs along X. `crownDiameter` adds a winding
-   * crown on the case's side that turns about its axis.
+   * crown on the case's side that turns about its axis, and `minuteLength` two
+   * hands that show 12 o'clock until they are turned. Without `minuteLength` the
+   * dial is plain, as on a digital watch.
+   *
+   * A case size or mass left out takes the figure Casio publishes for the F-91W.
    *
    * @param params Source and measured dimensions for this item.
    * @param seed Stream for remaining catalogue measurements.
@@ -34,6 +42,8 @@ export namespace AutoMovieArchetypeWatch {
    * - `clasp`: the buckle, at the straight strap's end or under the closed one.
    * - `crown`, `crownPinch`: the winding crown's turn and the pinch round it, on
    *   a watch that states `crownDiameter`.
+   * - `minuteHand`, `hourHand`: the hands' clockwise turns, on a watch that states
+   *   `minuteLength`. The hour hand follows at a twelfth of the minute hand's turn.
    */
   export type Affordance =
     | "face"
@@ -42,7 +52,9 @@ export namespace AutoMovieArchetypeWatch {
     | "clasp"
     | "bezel"
     | "crownPinch"
-    | "crown";
+    | "crown"
+    | "minuteHand"
+    | "hourHand";
 
   /**
    * `width` is the case's width, `height` its thickness and `depth` the strap's
@@ -64,14 +76,86 @@ export namespace AutoMovieArchetypeWatch {
     /** Strap width in metres. */
     strapWidth: number;
 
-    /** Winding crown diameter in metres; no crown without it. */
-    crownDiameter?: number;
+    /** Case width in metres; the F-91W's when omitted. */
+    width?: number;
+
+    /** Case length along the strap in metres; the F-91W's when omitted. */
+    caseLength?: number;
+
+    /** Case thickness in metres; the F-91W's when omitted. */
+    height?: number;
+
+    /** Whole mass in kilograms; the F-91W's when omitted. */
+    mass?: number;
+
+    /** Length of the bezel toward 12 o'clock in metres; a tenth of the case. */
+    bezelDepth?: number;
+
+    /** Buckle width in metres; 1.2 strap widths when omitted. */
+    buckleWidth?: number;
+
+    /** Buckle length along the strap in metres; half the strap's width. */
+    buckleLength?: number;
+
+    /** Buckle thickness in metres; 1.5 strap thicknesses when omitted. */
+    buckleThickness?: number;
+  }
+
+  /** A dial with an hour and a minute hand. */
+  export interface IHanded {
+    /** Length of the minute hand from the dial's middle in metres. */
+    minuteLength: number;
+
+    /** Length of the hour hand in metres; 0.65 of the minute hand's. */
+    hourLength?: number;
+
+    /** Width of both hands in metres; 0.08 of the minute hand's length. */
+    handWidth?: number;
+
+    /** Thickness of each hand in metres; 0.03 of the minute hand's length. */
+    handHeight?: number;
+  }
+
+  /** A plain dial. */
+  export interface IUnhanded {
+    /** No hand stands on this dial. */
+    minuteLength?: undefined;
+
+    /** Hands that are absent have no length. */
+    hourLength?: undefined;
+
+    /** Hands that are absent have no width. */
+    handWidth?: undefined;
+
+    /** Hands that are absent have no thickness. */
+    handHeight?: undefined;
+  }
+
+  /** A case with a winding crown. */
+  export interface ICrowned {
+    /** Winding crown diameter in metres. */
+    crownDiameter: number;
 
     /**
-     * The case side the crown stands on: 3 o'clock (`right`, toward `+X`), the
-     * default, or 9 o'clock.
+     * The case side the crown stands on: 3 o'clock (`right`, toward `+X`) or 9
+     * o'clock (`left`).
      */
-    crownSide?: "right" | "left";
+    crownSide: "right" | "left";
+
+    /** How far the crown stands out in metres; 0.75 of its diameter. */
+    crownReach?: number;
+  }
+
+  /** A case without a winding crown. */
+  export interface IUncrowned {
+    /** No crown stands on this case. */
+    crownDiameter?: undefined;
+
+    /** A crown that is absent has no side. */
+    crownSide?: undefined;
+
+    /** A crown that is absent has no reach. */
+    crownReach?: undefined;
   }
 
   /** A watch lying with its strap straight. */
@@ -79,19 +163,36 @@ export namespace AutoMovieArchetypeWatch {
     /** Strap length in metres. */
     depth: number;
 
+    /**
+     * What was measured of the strap's bending; absent, the strap is stiff. A
+     * limp one is fast under the case and at its buckle.
+     */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** A flat strap circles no wrist. */
     wristDiameter?: undefined;
+
+    /** A flat strap circles no wrist. */
+    wristDepth?: undefined;
   }
 
   /** A watch with its strap closed round a wrist. */
   export interface IWorn extends IBase {
-    /** The wrist the strap circles, in metres. */
+    /** Width across the wrist the strap circles, in metres. */
     wristDiameter: number;
+
+    /** Depth of that wrist under the dial in metres; its width when omitted. */
+    wristDepth?: number;
 
     /** A closed strap's length follows from the wrist. */
     depth?: undefined;
+
+    /** A closed strap keeps the wrist's round and hangs nowhere. */
+    readonly sheet?: undefined;
   }
 
   /** Spans in metres and mass in kilograms, for a flat or closed strap. */
-  export type IParams = IFlat | IWorn;
+  export type IParams = (IFlat | IWorn) &
+    (ICrowned | IUncrowned) &
+    (IHanded | IUnhanded);
 }

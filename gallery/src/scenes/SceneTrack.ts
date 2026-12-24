@@ -28,7 +28,8 @@ import { preparePropAttachments } from "./preparePropAttachments";
  * Frames follow the sampling rate up to the final frame, whose timestamp is the
  * exact end and may shorten the last interval. Each figure's joints move in
  * their rotating parent frames. A carried prop follows its decoded bone.
- * Roots translate linearly unless a fixed plant anchors the figure.
+ * Roots translate linearly unless a plant holds the figure in the world or on
+ * the entry that carries it.
  * Freely moving prop entries translate linearly.
  * Rotations follow the shorter arc in the frame in which they were recorded.
  */
@@ -58,7 +59,14 @@ export namespace SceneTrack {
 
   /** A figure supplies parent links and optional joint specs by name, independently of packed order. */
   export interface IFigure {
-    readonly plants?: readonly { bone: string; start: number; end: number }[];
+    /** Parts that stay in one place between two film seconds. */
+    readonly plants?: readonly {
+      readonly bone: string;
+      readonly start: number;
+      readonly end: number;
+      /** The entry in whose frame it stays, by its group and name. Omit for the world. */
+      readonly carrier?: { readonly group: number; readonly bone: string };
+    }[];
     bones: readonly (Pick<IAutoMovieHumanBindBone, "bone" | "parent"> & {
       readonly axes?: IAutoMovieJointAxes;
       readonly constraint?: IAutoMovieJointConstraint | null;

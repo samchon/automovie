@@ -6,6 +6,9 @@ import type { IAutoMovieMotionHumanArmWrestle } from "../../body/IAutoMovieMotio
  * Things two people do together or to each other in company, as rows of shipped
  * actions and as mutual records over them (`AutoMovieMotionHumanChain.together`). Register the
  * rows a film uses.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSocial {
   /** The shared parameters of `bump`. */

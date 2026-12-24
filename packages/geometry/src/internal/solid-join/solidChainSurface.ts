@@ -3,15 +3,7 @@ import { AutoMovieGeometryLoftChainSamplingOperations } from "../../operations/A
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometryLoftPoint";
@@ -23,8 +15,10 @@ import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1"
 import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
 import { sampler1 as loftJetSampler1 } from "../surface-frame/engineLoftJet/sampler1";
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
-import { solidChainPointSources } from "./solidChainPointSources";
-import { solidSurfaceJet1 } from "./solidSurfaceJet1";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const readLoftChainCoefficients = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainCoefficients;
@@ -222,11 +216,7 @@ export function solidChainSurface(
         value: { p: q.p, u: q.s, v: q.t, uu: q.ss, uv: q.st, vv: q.tt },
       };
     },
-  };
-  solidChainPointSources.set(value, { chain, point: value.point! });
-  solidSurfaceJet1.set(
-    value,
-    (
+    jet1: (
       u: number,
       v: number,
     ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -247,6 +237,6 @@ export function solidChainSurface(
         value: { p: q.p, u: q.s, v: q.t },
       };
     },
-  );
+  };
   return { success: true, value };
 }

@@ -1,12 +1,15 @@
 import type {
   IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection, IAutoMovieModelElement, IAutoMovieModelJoint,
-  IAutoMovieModelPoint, IAutoMovieModelShape, IAutoMovieModelSite, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelOutlinePoint, IAutoMovieModelPoint, IAutoMovieModelShape, IAutoMovieModelSite, IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
+import { extrusionRings } from "../model-form/extrusionRings";
 import { torusPlan } from "../model-form/torusPlan";
+import { scatteredForm } from "../model-pattern/scatteredForm";
 import { foliageForm } from "../model-vegetation/foliageForm";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { strapForms } from "../model-wrapping/strapForms";
@@ -55,6 +58,11 @@ export function placeModel(
     }
     indices.set(element.id, index);
     elements.set(element.id, element);
+    if (!element.envelope) continue;
+    if (element.mass !== undefined || element.massPer || element.share !== undefined || element.density !== undefined ||
+      (element.shape.type === "strut" && typeof element.shape.radius === "object"))
+      issues.fail("model.assembly", "unsupported", ["parts", index], "An envelope is measured from and weighs nothing.",
+        element.id);
   }
   for (const [i, link] of input.connections.entries()) {
     const name: string = modelPartName(link.child.part)!;
@@ -94,7 +102,7 @@ export function placeModel(
   for (const name of elements.keys()) {
     try {
       const result: IModelPlacement = placed.get(name) ?? place(name);
-      if (result.forms.length) ordered.set(name, result);
+      if (result.forms.length && !result.element.envelope) ordered.set(name, result);
     } catch (error) {
       issues.collect(error, "model.assembly", ["parts", indices.get(name)!]);
     }
@@ -109,6 +117,11 @@ export function placeModel(
     }
   }
   if (issues.errors.length) throw issues;
+  // An envelope has placed the parts measured from it, and the compiled model has none.
+  const compiled: IModelInput = {
+    ...input, parts: input.parts.filter((part) => !part.envelope),
+    partIndices: input.parts.flatMap((part, i) => part.envelope ? [] : [input.partIndices?.[i] ?? i]),
+  };
   const mount = input.mount;
   if (input.origin || input.stands || mount) {
     const origin: IAutoMovieVector3 = input.origin ? anchor(input.origin).translation : { x: 0, y: 0, z: 0 };
@@ -120,16 +133,19 @@ export function placeModel(
     // Keep local frames available to dependent anchors. Move each final frame once.
     for (const [name, item] of ordered)
       ordered.set(name, { ...item, frame: compose(transform, item.frame) });
-    return { input, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)) };
+    return { input: compiled, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)) };
   }
-  return { input, placed: ordered, anchor };
+  return { input: compiled, placed: ordered, anchor };
 
   function anchor(a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void): IAutoMovieTransform {
-    return modelAnchor(a, place, contact, (): Iterable<IModelPlacement> => placed.values(), copy, measure);
+    return modelAnchor(a, place, contact,
+      (): Iterable<IModelPlacement> => [...placed.values()].filter(({ element }) => !element.envelope), copy, measure);
   }
 
-  function contact(name: string): IAutoMovieTransform {
+  function contact(name: string, within?: IModelPlacement): IAutoMovieTransform {
     const value = contacts.get(name);
+    const member = value ? undefined : within?.nested?.model.affordances.find((site) => site.id === name);
+    if (member) return compose(within!.frame, member.frame);
     if (!value || stack.has("contact:" + name)) throw new RangeError(`Missing or cyclic contact ${name}`);
     stack.add("contact:" + name);
     try {
@@ -170,16 +186,17 @@ export function placeModel(
     let shape: IAutoMovieModelShape = resolve(element.shape);
     if (shape.type === "strut" && typeof shape.radius === "object") {
       const mass = weigh(shape.radius);
-      if (element.mass !== undefined && element.mass !== mass)
+      if (element.massPer || (element.mass !== undefined && element.mass !== mass))
         throw new RangeError("The stated strut mass differs from its sizing mass");
       shape = { ...shape, radius: { ...shape.radius, mass } };
       element = { ...element, mass };
     }
-    if (shape.type === "foliage") {
-      if (link || (input.physics && !element.drawn) || element.mass !== undefined ||
+    const draw: (() => IModelForm) | undefined = scattered(name, shape, index);
+    if (draw) {
+      if (link || (input.physics && !element.drawn) || element.mass !== undefined || element.massPer ||
         element.density !== undefined || element.share !== undefined)
-        throw new RangeError("Foliage is a drawing placed by its own bearing, without independent mass");
-      const { frame, ...drawing } = foliageForm(name, shape, place, anchor);
+        throw new RangeError("Scattered copies are a drawing placed by its own bearing, without independent mass");
+      const { frame, ...drawing } = draw();
       const item: IModelPlacement = { element, forms: [{ ...drawing, frame: identity() }], frame };
       placed.set(name, item);
       return item;
@@ -194,14 +211,14 @@ export function placeModel(
     if (shape.type === "skin") {
       if (link || input.origin || input.stands || input.mount)
         throw new RangeError(`Skin ${name} requires model coordinates without a connection, mount, origin or stands`);
-      if (element.mass !== undefined || element.share !== undefined || element.density !== undefined)
+      if (element.mass !== undefined || element.massPer || element.share !== undefined || element.density !== undefined)
         throw new RangeError(`Skin ${name} cannot carry mass`);
       const item: IModelPlacement = { element, forms: [skinForm(shape, place, anchor)], frame: identity() };
       placed.set(name, item);
       return item;
     }
     const nested = shape.type === "assembly" ? input.assemblies?.[index] : undefined;
-    if (shape.type === "assembly" && (!nested || element.mass !== undefined ||
+    if (shape.type === "assembly" && (!nested || element.mass !== undefined || element.massPer ||
         element.share !== undefined || element.density !== undefined))
       throw new RangeError(`Assembly ${name} requires its own resolved mass source`);
     const clear = shape.type === "strut" ? shape.clear : link?.clear;
@@ -210,7 +227,7 @@ export function placeModel(
       const { clear: _clear, ...bar } = shape;
       shape = bar;
     }
-    const forms: readonly IModelForm[] = nested ? nestedForms(nested) : build(shape, !!input.physics && !element.drawn, index);
+    const forms: readonly IModelForm[] = nested ? nestedForms(nested, element.envelope) : build(shape, !!input.physics && !element.drawn, index);
     const bend = bends.get(name);
     const item: IModelPlacement = {
       ...(bend && { bend: bendModel(bend, forms[0]!) }),
@@ -259,10 +276,30 @@ export function placeModel(
     return item;
   }
 
+  /** What draws a shape whose copies another part or an axis bears. */
+  function scattered(name: string, shape: IAutoMovieModelShape, index: number): (() => IModelForm) | undefined {
+    if (shape.type === "foliage") return () => foliageForm(name, shape, place, anchor);
+    if (shape.type !== "pattern") return undefined;
+    const { element, rule } = shape;
+    return rule.type === "scatter"
+      ? () => scatteredForm(name, rule, build(element, false, index), place, anchor) : undefined;
+  }
+
   function resolve(shape: IAutoMovieModelShape): IAutoMovieModelShape {
     const point = (p: IAutoMovieModelPoint): IAutoMovieVector3 => "part" in p ? anchor(p).translation : p;
     const end = (p: IAutoMovieModelAnchor): IAutoMovieModelAnchor => ({ part: null, offset: anchor(p).translation });
+    const ring = (items: readonly IAutoMovieModelOutlinePoint[]): IAutoMovieModelOutlinePoint[] =>
+      items.map((p) => "part" in p ? point(p) : p);
     switch (shape.type) {
+      case "pattern": {
+        const element: IAutoMovieModelShape = resolve(shape.element);
+        if (shape.rule.type !== "lattice") return { ...shape, element };
+        const { fill, loose } = shape.rule;
+        return { ...shape, element, rule: { ...shape.rule,
+          fill: "outline" in fill
+            ? { ...fill, outline: ring(fill.outline), ...(fill.holes && { holes: fill.holes.map(ring) }) } : fill,
+          ...(loose && { loose: ring(loose) }) } };
+      }
       case "torus": {
         const winds = shape.winds;
         if (!winds?.after?.length) return shape;
@@ -284,14 +321,12 @@ export function placeModel(
       case "convex": return { ...shape, points: shape.points.map(point) };
       case "path": return { ...shape, points: shape.points.map((p) => "center" in p ? p : point(p)) };
       case "net": return "corners" in shape ? shape
-        : { ...shape, outline: shape.outline.map((p) => "part" in p ? point(p) : p) };
+        : { ...shape, outline: ring(shape.outline) };
       case "extrusion":
       case "sheet": {
-        const ring = (items: readonly import("@automovie/interface").IAutoMovieModelOutlinePoint[]) =>
-          items.map((p) => "part" in p ? point(p) : p);
         const holes = shape.holes ? { holes: shape.holes.map(ring) } : {};
         return shape.type === "sheet" ? { ...shape, outline: ring(shape.outline), ...holes }
-          : { ...shape, outer: ring(shape.outer), ...holes };
+          : extrusionRings({ ...shape, outer: ring(shape.outer), ...holes });
       }
       case "loft": {
         const section = (row: typeof shape.outer[number]) => "radius" in row ? row : row.map(point);

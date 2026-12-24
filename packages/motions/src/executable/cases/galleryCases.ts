@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanBonePlacement,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { captureBody } from "./captureBody";
 import { galleryCaseFist } from "./internal/galleryCaseFist";
@@ -19,11 +21,7 @@ import { requireValue } from "./requireValue";
  * three fixture bodies side by side at clinical neutral.
  */
 export function galleryCases(): IMotionCaptureCase[] {
-  const location = {
-    file: "packages/motions/src/executable/cases/galleryCases.ts",
-    line: 22,
-    column: 3,
-  };
+  const location = here();
   const compiler = new AutoMovieCompiler();
   try {
     const subject = captureBody("m-average", location);
@@ -66,8 +64,8 @@ export function galleryCases(): IMotionCaptureCase[] {
       const sample = requireValue(rig.read({ pose }));
       return { sample, placed: toPolygonPose(bones, humanoid.joints, sample.bones) };
     });
-    const hand = joint(resolved[1]!.sample.bones, "leftHand");
-    const knee = joint(resolved[5]!.sample.bones, "rightLowerLeg");
+    const arm = limb(resolved[1]!.sample.bones, "leftUpperArm", "leftHand");
+    const thigh = limb(resolved[5]!.sample.bones, "rightUpperLeg", "rightLowerLeg");
     const gallery: IMotionCaptureCase = {
       name: "gallery",
       times: poses.map(
@@ -85,14 +83,14 @@ export function galleryCases(): IMotionCaptureCase[] {
       ],
       verdicts: [
         {
-          name: "left forward flexion lifts the hand on the anatomical left, in front",
-          passed: hand.x > 0.1 && hand.z > 0.4 && Math.abs(hand.y - 1.44) < 0.1,
-          detail: `left hand at (${hand.x.toFixed(3)}, ${hand.y.toFixed(3)}, ${hand.z.toFixed(3)})`,
+          name: "left forward flexion lifts the arm on the anatomical left, level and in front",
+          passed: arm.root.x > 0 && arm.offAhead <= LEVEL,
+          detail: `${arm.offAhead.toFixed(1)} deg off straight ahead, the shoulder at x ${arm.root.x.toFixed(3)}`,
         },
         {
-          name: "right hip flexion carries the right knee forward on the right",
-          passed: knee.x < -0.05 && knee.z > 0.3,
-          detail: `right knee at (${knee.x.toFixed(3)}, ${knee.y.toFixed(3)}, ${knee.z.toFixed(3)})`,
+          name: "right hip flexion carries the right thigh forward on the right, level",
+          passed: thigh.root.x < 0 && thigh.offAhead <= LEVEL,
+          detail: `${thigh.offAhead.toFixed(1)} deg off straight ahead, the hip at x ${thigh.root.x.toFixed(3)}`,
         },
       ],
     };
@@ -135,10 +133,24 @@ interface IGalleryCasesPosesItem {
   joints: Partial<Record<AutoMovieHumanoidBone, [number, number, number]>>;
 }
 
-function joint(bones: readonly IAutoMovieResolvedBone[], bone: string): IAutoMovieVector3 {
-  const found = bones.find((entry) => entry.bone === bone);
-  if (found === undefined) throw new Error(`Missing resolved bone ${bone}.`);
-  return found.worldPosition;
+/**
+ * Degrees a limb turned by 90 may lie off straight ahead. An arm at clinical zero hangs
+ * with its elbow's carrying angle, about 11 degrees in men (abstract of Paraskevas et al.
+ * 2004, Surg Radiol Anat 26:19), of which the line from shoulder to wrist shows half.
+ */
+const LEVEL = 10;
+
+/** Where a limb begins, and the angle of the line to its other joint from the body's front, +Z. */
+function limb(
+  bones: readonly IAutoMovieResolvedBone[], from: AutoMovieHumanoidBone, to: AutoMovieHumanoidBone,
+): { root: IAutoMovieVector3; offAhead: number } {
+  const [root, tip] = [from, to].map((bone) => {
+    const found = bones.find((entry) => entry.bone === bone);
+    if (found === undefined) throw new Error(`Missing resolved bone ${bone}.`);
+    return found.worldPosition;
+  }) as [IAutoMovieVector3, IAutoMovieVector3];
+  const way = AutoMovieGeometryVector3.subtract(tip, root);
+  return { root, offAhead: (Math.atan2(Math.hypot(way.x, way.y), way.z) * 180) / Math.PI };
 }
 
 function toPolygonPose(

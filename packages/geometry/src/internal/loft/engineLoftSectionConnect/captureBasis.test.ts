@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { captureBasis } from "./captureBasis";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 // Constant controls 1 at y = 0 and 3 at y = 10, at rest: the cubic Hermite
 // join reads 2, slope 0.3 and curvature 0 at y = 5.

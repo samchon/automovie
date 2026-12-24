@@ -1,5 +1,10 @@
 /** Authoring parameters and vocabulary values for a polo stroke. */
-/** The authorable parameters and vocabulary values for polo. */
+/**
+ * The authorable parameters and vocabulary values for polo.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanPolo {
   /**
    * A polo stroke from the saddle: the rider, holding a mallet in the right

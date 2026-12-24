@@ -15,10 +15,15 @@ import type {
 
 import type { IEntityClock } from "./IEntityClock";
 import { bindOrbit } from "../orbit/bindOrbit";
+import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { bindBank } from "./bindBank";
+import { bindStates } from "./bindStates";
 import { channelValue } from "./channelValue";
 import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
+import { prepareHop } from "./prepareHop";
+import { readLever } from "./readLever";
+import { readPeriodicCycle } from "./readPeriodicCycle";
 import { prepareHull } from "./prepareHull";
 import { prepareSailReader } from "./prepareSailReader";
 import { prepareJet } from "./prepareJet";
@@ -47,9 +52,12 @@ export function bindEntity(
   const { start, end, channels, source, instants } = clock;
   const orbit = clock.orbit && bindOrbit(clock.orbit);
   const course = source.type === "entity" ? source.course : undefined;
-  const airborne = course?.type === "trajectory" ? inputs.trajectory ?? clock.banked : undefined;
-  const bank = airborne && bindBank(airborne);
-  const entity = model ? structuredClone(model) : undefined;
+  const planned = course?.type === "trajectory" && !inputs.trajectory && course.bank !== undefined &&
+    course.trajectory.kind === "timed" ? planTrajectory(course.trajectory) : undefined;
+  const airborne = course?.type === "trajectory" ? inputs.trajectory ?? planned?.value : undefined;
+  const bank = airborne ? bindBank(airborne) : undefined;
+  const states = bindStates(clock);
+  const entity = model ?? undefined;
   if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
     if (!entity || !clock.posture || source.ground.type !== "plane" || !Number.isFinite(source.ground.height))
       return null;
@@ -58,7 +66,8 @@ export function bindEntity(
       inputs.dimensions?.withersHeight, inputs.readPerformance);
   }
   const driven = new Set(channels.map((row) => row.link));
-  const { hop, tip } = clock;
+  const { tip } = clock;
+  const hop = course?.type === "hop" ? prepareHop(course) : null;
   if (tip !== undefined) {
     if (!entity || !hop || driven.has(tip)) return null;
     driven.add(tip);
@@ -192,7 +201,7 @@ export function bindEntity(
     if (orbit) return orbit.root(t);
     if (hop) return hop.sample(t).frame.transform;
     if (sail) return sail(t);
-    if (clock.states) return clock.states.at(t).transform;
+    if (states) return states(t).transform;
     if (clock.flight) return prepareFlight.frame(clock.flight.phases, t).transform;
     if (clock.jet) return prepareJet.frame(clock.jet, t).transform;
     if (stride) return stride.root(t);
@@ -271,12 +280,12 @@ export function bindEntity(
   const throwMove = lever?.moves.find((move) => move.shape.type === "lever");
   const launch = lever && throwMove?.shape.type === "lever" ? {
     [leverLaunch]: { link: lever.link, time: throwMove.end,
-      radians: throwMove.shape.at(throwMove.end - throwMove.start).rate * Q.DEG2RAD },
+      radians: readLever(throwMove.shape, throwMove.end - throwMove.start).rate * Q.DEG2RAD },
   } : {};
   return {
-    ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
+    ...launch, start, end, pose, root, entity,
     skin: source.type === "legged" ? prepareLeggedSkin(source, start, end, root, inputs.readPerformance, clock.stride) : undefined,
-    cycles: [...(clock.cycles ?? []), ...(wheels?.cycles ?? wings?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []))],
+    cycles: [...(clock.cycles ?? []).map(readPeriodicCycle),...(wheels?.cycles ?? wings?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []))],
     instants: instants.map((row) => ({ ...row })),
     frame(type, id, time) {
       const segment = type === "link" && clock.trail?.get(id);
@@ -286,7 +295,7 @@ export function bindEntity(
     rate(time) {
       if (hop && time >= start && time <= end) return hop.sample(time).frame;
       if (orbit && time >= clock.orbit!.epoch && time >= start && time <= end) return orbit.rate(time);
-      if (clock.states && time >= start && time <= end) return clock.states.at(time);
+      if (states && time >= start && time <= end) return states(time);
       if (bank && time >= start && time <= end) return bank.rate(time);
       if (clock.jet && time >= start && time <= end) return prepareJet.frame(clock.jet, time);
       if (course?.type === "path" || wheels || sail || clock.route || inputs.trajectory) return null;

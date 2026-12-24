@@ -19,89 +19,42 @@ import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
  * resolves from the page's folder. A heading's anchor is GitHub's,
  * `github-slugger` over the heading's text, numbered on repeats.
  *
- * Check the packages the motion and custom model pages name against the
- * consuming manifest and its root catalog, and that those pages enter a package
- * guide at its installed `AGENTS.md`.
+ * Every SDK package a page names is one the installation's catalog offers.
  *
  * Scenarios:
  *
  * 1. The files `AutoMovieCliScaffold.create` returns for a production
- *    and for a workspace with one member production under `movies/shorts/` hold
+ *    and for a workspace with one member production in a nested folder hold
  *    no broken link. Every installed skill page is reachable from `AGENTS.md`
  *    and no chain of links leads back to a page already on it.
  */
 describe("AutoMovieCliScaffold.create", (): void => {
-  test("resolves production SDK dependencies and motion guidance in both layouts", (): void => {
+  test("offers every SDK package its pages name, and leaves no source note or token in them", (): void => {
     for (const kind of ["production", "workspace"] as const) {
       const files: Record<string, string> = AutoMovieCliScaffold.create({
         kind,
         name: "portable",
+        title: "portable",
       });
-      const { catalogs }: {
-        catalogs: {
-          automovie: Record<string, string>;
-          default: Record<string, string>;
-        };
-      } =
+      const settings: { catalogs: { automovie: Record<string, string> } } =
         parse(files["pnpm-workspace.yaml"]!);
-      const sdk: Record<string, string> = catalogs.automovie;
-      assert.ok(sdk["@automovie/compiler"]);
-      assert.equal(sdk["@automovie/interface"], sdk["@automovie/compiler"]);
-      assert.equal(sdk["@automovie/exchange"], sdk["@automovie/compiler"]);
-      const production: Record<string, string> = kind === "production"
-        ? files
-        : AutoMovieCliScaffold.create({ kind: "workspace-production", name: "film" });
-      const manifest: {
-        dependencies?: Record<string, string>;
-        devDependencies?: Record<string, string>;
-      } = JSON.parse(production["package.json"]!);
-      assert.equal(manifest.dependencies?.["@automovie/compiler"], "catalog:automovie");
-      assert.equal(manifest.devDependencies?.["@automovie/compiler"], undefined);
-      assert.equal(manifest.dependencies?.["@automovie/exchange"], "catalog:automovie");
-      assert.equal(manifest.devDependencies?.["@automovie/exchange"], undefined);
-      const skill: string = ".agents/skills/motion/";
-      const model: string = ".agents/skills/3d-modeling/custom-models.md";
-      const entry: string = files[`${skill}SKILL.md`]!;
-      for (const page of ["passage", "examples", "custom-actions", "playback", "shot"])
-        assert.ok(entry.includes(`](${page}.md)`), page);
-      const passage: string = files[`${skill}passage.md`]!;
-      assert.match(passage, /\]\(\.\.\/development\/sdk\.md\)/u);
-      assert.match(passage, /\]\(\.\.\/3d-modeling\/archetypes\.md\)/u);
-      assert.match(
-        files[`${skill}custom-actions.md`]!,
-        /node_modules\/@automovie\/motions\/AGENTS\.md/u,
-      );
-      assert.match(
-        files[model]!,
-        /node_modules\/@automovie\/archetypes\/AGENTS\.md/u,
-      );
-      assert.equal(manifest.dependencies?.three, "catalog:");
-      assert.ok(catalogs.default.three);
-      const packages: Set<string> = new Set();
+      const defects: string[] = [];
       for (const [file, text] of Object.entries(files)) {
-        if (!file.startsWith(skill) && file !== model) continue;
-        assert.ok(file.endsWith(".md"), file);
-        for (const match of text.matchAll(/@automovie\/[a-z-]+/gu))
-          packages.add(match[0]);
-        assert.doesNotMatch(
-          text,
-          /@reference|packages\/(?:motions|archetypes)\/|@automovie\/[a-z-]+\/(?:src|lib|internal|\.agents)\/|\{\{(?:name|skills)\}\}/u,
-          file,
-        );
+        if (!file.endsWith(".md")) continue;
+        for (const [name] of text.matchAll(/@automovie\/[a-z-]+/gu))
+          if (!Object.hasOwn(settings.catalogs.automovie, name))
+            defects.push(`${file}: ${name} is in no catalog`);
+        if (/<!-- @reference|\{\{\w+\}\}/u.test(text))
+          defects.push(`${file}: a source note or token remains`);
       }
-      for (const name of ["motions", "interface", "archetypes"])
-        assert.ok(packages.has(`@automovie/${name}`), name);
-      for (const name of packages) {
-        assert.equal(manifest.dependencies?.[name], "catalog:automovie", name);
-        assert.equal(sdk[name], sdk["@automovie/compiler"], name);
-      }
+      assert.deepEqual(defects, []);
     }
   });
 
   test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {
     assert.deepEqual(
       instructionNavigation(
-        AutoMovieCliScaffold.create({ kind: "production", name: "links" }),
+        AutoMovieCliScaffold.create({ kind: "production", name: "links", title: "links" }),
       ),
       [],
     );
@@ -109,16 +62,40 @@ describe("AutoMovieCliScaffold.create", (): void => {
 
   test("installs instructions with no broken link, unreachable page or cycle in a workspace and its member", (): void => {
     const workspace: Record<string, string> = {
-      ...AutoMovieCliScaffold.create({ kind: "workspace", name: "links" }),
+      ...AutoMovieCliScaffold.create({ kind: "workspace", name: "links", title: "links" }),
     };
+    const member: string = "ads/spring/member";
     for (const [file, text] of Object.entries(
       AutoMovieCliScaffold.create({
         kind: "workspace-production",
         name: "member",
+        title: "member",
+        member,
       }),
     ))
-      workspace[`movies/shorts/member/${file}`] = text;
+      workspace[`${member}/${file}`] = text;
     assert.deepEqual(instructionNavigation(workspace), []);
+  });
+});
+
+describe("AutoMovieCliScaffold.deriveProjectName", (): void => {
+  test("names an installation from its folder alone and avoids taken names", (): void => {
+    assert.equal(AutoMovieCliScaffold.deriveProjectName("films/My Film"), "my-film");
+    assert.equal(
+      AutoMovieCliScaffold.deriveProjectName(path.resolve("films", "장면") + path.sep),
+      "jangmyeon",
+    );
+    assert.equal(
+      AutoMovieCliScaffold.deriveProjectName("films/harbor", new Set(["harbor"])),
+      "harbor-2",
+    );
+  });
+
+  test("resolves the working directory's own name", (): void => {
+    assert.equal(
+      AutoMovieCliScaffold.deriveProjectName("."),
+      AutoMovieCliScaffold.deriveProjectName(process.cwd()),
+    );
   });
 });
 

@@ -1,6 +1,8 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import type { IRasterSheet } from "./IRasterSheet";
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
+import { measureRasterLabel } from "./measureRasterLabel";
 import { readRasterSheetScale } from "./readRasterSheetScale";
 import { stampRasterLabel } from "./stampRasterLabel";
 import { wrapRasterSheetCaption } from "./wrapRasterSheetCaption";
@@ -127,10 +129,12 @@ export function addRasterSheetFrame(
   }
   const scale: number = readRasterSheetScale(cellHeight);
   const row: number = cellWidth * 4;
+  const { padding, glyphHeight, spacing } = RASTER_LABEL_FONT;
+  const bandHeight: number = measureRasterLabel(0).rows * scale;
   const band: IAutoMovieRasterImage = {
     width: cellWidth,
-    height: 9 * scale,
-    pixels: new Uint8ClampedArray(row * 9 * scale),
+    height: bandHeight,
+    pixels: new Uint8ClampedArray(row * bandHeight),
   };
   const wrapped: readonly string[] = wrapRasterSheetCaption(
     caption,
@@ -147,8 +151,11 @@ export function addRasterSheetFrame(
     }
     stampRasterLabel(band, wrapped[index]!, scale);
     strip.pixels.set(
-      band.pixels.subarray(2 * scale * row, 7 * scale * row),
-      (index * 6 + 2) * scale * row,
+      band.pixels.subarray(
+        padding * scale * row,
+        (padding + glyphHeight) * scale * row,
+      ),
+      (index * (glyphHeight + spacing) + padding) * scale * row,
     );
   }
   for (let y: number = 0; y < strip.height; ++y)

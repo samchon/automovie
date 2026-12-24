@@ -14,6 +14,12 @@ export interface IAutoMovieRenderViewerSubjectPose {
   /** World point the eye looks at, in metres. */
   target: IAutoMovieVector3;
 
+  /**
+   * Picture-up in the world. Absent takes `+Y`, or the world axis nearest the
+   * picture plane when the eye looks straight up or down.
+   */
+  up?: IAutoMovieVector3;
+
   /** Lens this pose was resolved for. */
   lens: IAutoMovieRenderViewerSubjectLens;
 

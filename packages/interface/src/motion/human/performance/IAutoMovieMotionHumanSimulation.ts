@@ -10,6 +10,10 @@ import type { IAutoMovieMotionHumanSimulationWindow } from "./IAutoMovieMotionHu
  * `cache.identity` is the digest of every sampled input, so two bakes of the
  * same window agree on it, and its frames are the solved states read for the
  * displayed poses inside the window.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanSimulation {
   /** The window as asked. */

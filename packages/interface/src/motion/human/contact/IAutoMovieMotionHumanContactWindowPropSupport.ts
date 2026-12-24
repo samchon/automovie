@@ -1,4 +1,9 @@
-/** A prop subject, or one of its named points, bearing the contact. */
+/**
+ * A prop subject, or one of its named points, bearing the contact.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanContactWindowPropSupport {
   /** Support discriminant: ground, prop or another person. */
   kind: "prop";

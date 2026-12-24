@@ -1,12 +1,5 @@
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionComposedEnd,
-  IAutoMovieConstructionSkinCut,
-  IAutoMovieConstructionSplitCompose,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
@@ -20,6 +13,15 @@ import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
 import { sectionConstructionComposedEnd } from "./sectionConstructionComposedEnd";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionComposedEnd,
+} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
 
 export function deriveConstructionSplitCompose(
   input: IAutoMovieConstructionSplitCompose.IDeriveInput,

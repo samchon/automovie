@@ -11,8 +11,10 @@ import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
  */
 export function briefsFigures(
   measures: Underwear.IMeasures,
+  cut: Underwear.IBriefsCut,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
-  const { scale, rise, gusset, split, back } = UMBRA_BLOCK;
+  const { split, back } = UMBRA_BLOCK;
+  const { width, height, rise, gusset } = cut;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   return [
     { id: "measures.waist", value: sectionGirth(measures.waist) },
@@ -20,11 +22,11 @@ export function briefsFigures(
     { id: "measures.seat", value: sectionGirth(measures.seat) },
     { id: "crossSeam", value: crossSeam },
     // 97-98.
-    { id: "middle", value: { type: "product", values: [scale.y, crossSeam, 0.5] } },
+    { id: "middle", value: { type: "product", values: [height, crossSeam, 0.5] } },
     // 79-92 and 127-136.
-    { id: "seat", value: { type: "product", values: ["measures.seat", 0.25, scale.x] } },
-    { id: "hips", value: { type: "product", values: ["measures.hips", 0.25, scale.x] } },
-    { id: "leg", value: { type: "product", values: [waistToSeat, scale.y] } },
+    { id: "seat", value: { type: "product", values: ["measures.seat", 0.25, width] } },
+    { id: "hips", value: { type: "product", values: ["measures.hips", 0.25, width] } },
+    { id: "leg", value: { type: "product", values: [waistToSeat, height] } },
     {
       id: "band",
       value: {
@@ -41,7 +43,7 @@ export function briefsFigures(
               },
             ],
           },
-          scale.y,
+          height,
         ],
       },
     },
@@ -55,10 +57,10 @@ export function briefsFigures(
       },
     },
     // 103-113.
-    { id: "narrow", value: { type: "product", values: [crossSeamFront, scale.y] } },
+    { id: "narrow", value: { type: "product", values: [crossSeamFront, height] } },
     {
       id: "gussetHalf",
-      value: { type: "product", values: [crossSeam, 0.5, gusset, scale.x] },
+      value: { type: "product", values: [crossSeam, 0.5, gusset, width] },
     },
     // 157-161.
     {

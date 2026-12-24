@@ -16,6 +16,9 @@ import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
  * offers the hand there, a pick up closes the hand on nothing. A law reads
  * `solid` to decide what only a real thing allows (a contact window, a grip,
  * the aimed movement time) and never branches on the target's kind.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTarget {
   /** A default place in the performer's proportions. */

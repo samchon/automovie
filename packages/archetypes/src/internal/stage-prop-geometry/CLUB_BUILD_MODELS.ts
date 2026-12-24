@@ -2,7 +2,8 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 
 /**
- * The retained measured profiles.
+ * The length and weight of the four measured bats and the lengths of the two
+ * batons, by the sources that `AutoMovieArchetypeClub.MODELS` names.
  */
 export const CLUB_BUILD_MODELS: typeof AutoMovieArchetypeClub.MODELS = {
   bat: {

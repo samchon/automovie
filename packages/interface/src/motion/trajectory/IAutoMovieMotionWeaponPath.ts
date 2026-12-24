@@ -5,6 +5,9 @@ import type { AutoMovieHumanLimb } from "../human/body/AutoMovieHumanLimb";
  * A weapon's world-space swept point or capsule path over a film-time interval
  * in seconds. Performance contact evaluation reads its radii and trajectories
  * to determine a strike.
+ *
+ * @todo Waits for the engine to find the contacts of any moving shapes. Then
+ *   the shape of the body itself replaces this path.
  */
 export interface IAutoMovieMotionWeaponPath {
   /** Id, unique within the plan. */

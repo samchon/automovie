@@ -1,4 +1,6 @@
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
+import { hashHumanIris } from "./hashHumanIris";
+import { noiseHumanIris } from "./noiseHumanIris";
 
 /**
  * Evaluate one point of an iris: its linear albedo, and how much of the point
@@ -10,8 +12,9 @@ import type { IHumanIrisPalette } from "./IHumanIrisPalette";
  * its transparent-outside-iris mode. Fibres, rings, crypts and limbal
  * darkening keep UMA's forms and default parameters. UMA measures the iris in
  * texture units; this port takes the point in iris radii, so the caller's
- * globe sets the physical size. UMA's sclera, veins, roughness and height are
- * left out: the prepared eye material owns them.
+ * globe sets the physical size. `sampleHumanSclera` ports the sclera and its
+ * veins. UMA's roughness and height are left out, because the cornea lies over
+ * the iris. `bakeHumanEyeGloss` gives the roughness of that surface.
  *
  * The fibres and edges are filtered by `pixel`, so a sampling too coarse for a
  * fibre returns its mean instead of aliasing.
@@ -40,7 +43,7 @@ export function sampleHumanIris(
   }
   const angle: number = Math.atan2(y, x);
   // Periodic circular coordinates avoid a seam at the branch cut.
-  const broad: number = noise(
+  const broad: number = noiseHumanIris(
     Math.cos(angle) * 7 + r * 2,
     Math.sin(angle) * 7 + r * 2 * 0.37,
     SEED + 31,
@@ -82,8 +85,8 @@ function sampleRadial(jitteredAngle: number, count: number, stream: number): num
   const t: number = phase - cell;
   const a: number = ((cell % n) + n) % n;
   return mix(
-    hash(a, stream, SEED),
-    hash((a + 1) % n, stream, SEED),
+    hashHumanIris(a, stream, SEED),
+    hashHumanIris((a + 1) % n, stream, SEED),
     t * t * (3 - 2 * t),
   );
 }
@@ -122,32 +125,9 @@ function smooth(a: number, b: number, value: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** UMA `EyeIrisMaterial.Hash`, wrapping 32-bit products as C# `unchecked`. */
-function hash(x: number, y: number, seed: number): number {
-  let h: number =
-    (Math.imul(x, 374761393) +
-      Math.imul(y, 668265263) +
-      Math.imul(seed, 1442695041)) >>>
-      0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
-
-/** UMA `EyeIrisMaterial.Noise`. */
-function noise(px: number, py: number, seed: number): number {
-  const x: number = Math.floor(px);
-  const y: number = Math.floor(py);
-  const a: number = (px - x) * (px - x) * (3 - 2 * (px - x));
-  const b: number = (py - y) * (py - y) * (3 - 2 * (py - y));
-  return mix(
-    mix(hash(x, y, seed), hash(x + 1, y, seed), a),
-    mix(hash(x, y + 1, seed), hash(x + 1, y + 1, seed), a),
-    b,
-  );
-}
-
 /*
- * The functions above are derived from UMA.
+ * The functions above, and those of `hashHumanIris.ts`, `noiseHumanIris.ts` and
+ * `sampleHumanSclera.ts`, are derived from UMA.
  *
  * MIT License
  *

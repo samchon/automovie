@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { placeDrawFilmLayer } from "./placeDrawFilmLayer";
 
 describe("placeDrawFilmLayer", (): void => {
@@ -98,7 +99,9 @@ function world(): IPlaceWorld {
         hold: (): void => {},
         composite: (): void => {},
       },
-      shade: "beauty",
+      pass: BEAUTY_PASS,
+      values: {},
+      surface: (): void => {},
       seconds: 1.5,
       width: 320,
       height: 180,

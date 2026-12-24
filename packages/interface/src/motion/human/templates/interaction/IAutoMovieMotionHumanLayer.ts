@@ -24,6 +24,9 @@ import type { IAutoMovieMotionHumanLayerWholeFilm } from "./IAutoMovieMotionHuma
  * A layer starts, cuts and ends no action. Planted feet and gripping hands
  * stay where they are. The compiler draws its variation from the performer's
  * seed. Give it in `IAutoMovieMotionHumanPerformance.IInput.layers`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export type IAutoMovieMotionHumanLayer =
   | IAutoMovieMotionHumanLayerAffect

@@ -30,7 +30,6 @@ describe("approximateRecoveryConicsGhosh", (): void => {
       const result: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh(ellipse, options);
       assert.ok(result.success && result.value.coverage === "complete", "ellipse complete");
       assert.equal(result.value.arcs.length, 1, "one bitangent conic");
-      assert.equal(result.value.certified, false, "sampled, not certified");
       const arc: IAutoMovieRegisteredConicArc = result.value.arcs[0]!;
       assert.ok(nclose(arc.weight, Math.SQRT1_2, 1e-6), "quarter-conic weight");
       for (let i: number = 0; i <= 97; ++i) {

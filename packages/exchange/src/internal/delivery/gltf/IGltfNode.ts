@@ -1,7 +1,7 @@
 /** A glTF local frame. Mesh indices may be shared across placements. */
 export interface IGltfNode {
-  /** Compact recipient-safe binding token. */
-  readonly name: string;
+  /** Name of the source, absent if the request keeps names out of the file. */
+  readonly name?: string;
   /** Mesh payload, absent for transform-only nodes. */
   readonly mesh?: number;
   /** Skin index for an identity mesh root. */

@@ -22,6 +22,10 @@
  *   up the nose bridge; `scratchHead` rubs it on the head's side.
  * - `nod`, `shakeHead`, `bow`, `chinLift`, `squareShoulders` and `slump` move
  *   the head, the shoulders and the trunk alone.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanGestureStroke {
   /** A gesture. */

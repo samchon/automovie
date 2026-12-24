@@ -30,7 +30,6 @@ describe("observeRecoveryAtlasFeatures", (): void => {
     id: 3,
     cells: [0],
     faces: [10, 11, 12, 13],
-    classification: "unclassified",
     topology: {
       vertices: 6,
       edges: 9,
@@ -82,8 +81,8 @@ describe("observeRecoveryAtlasFeatures", (): void => {
     assert.equal(fitting.pending.length, 2);
     for (const entry of fitting.pending) {
       assert.deepEqual(
-        [entry.component, entry.interval, entry.sourceChart, entry.externalBoundaryAuthorityQualified],
-        [3, 0, "feature-cut-four-arc-collar", false],
+        [entry.component, entry.interval, entry.sourceChart],
+        [3, 0, "feature-cut-four-arc-collar"],
       );
       const construction: object | null = entry.diskConstruction;
       assert.ok(construction !== null);
@@ -129,6 +128,10 @@ describe("observeRecoveryAtlasFeatures", (): void => {
     assert.deepEqual(
       limited.outcomes.map((outcome: object): unknown => ("reason" in outcome ? outcome.reason : null)),
       ["feature-preparation: feature-chart-work-prefix-exhausted"],
+    );
+    assert.deepEqual(
+      limited.outcomes.map((outcome: object): unknown => ("code" in outcome ? outcome.code : null)),
+      ["limit"],
     );
     assert.deepEqual([limited.unsupported(), [...limited.failedSelectedComponents]], [1, ["0:3"]]);
   });

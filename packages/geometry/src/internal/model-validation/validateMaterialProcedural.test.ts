@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieMaterial,
+  IAutoMovieProceduralPattern,
   IAutoMovieValidateMaterialProcedural,
 } from "@automovie/interface";
 
 import { validateMaterialProcedural } from "./validateMaterialProcedural";
 
 const surface = (over: object = {}): object => ({
-  kind: "stone",
+  pattern: { type: "constant", value: 0.5 },
   seed: 1,
   scale: 0.5,
   colors: [{ r: 0.5, g: 0.5, b: 0.5, a: null, hex: null }],
@@ -32,7 +33,8 @@ describe("validateMaterialProcedural", (): void => {
   test("a material without a procedural surface, or with a valid one, is admitted", (): void => {
     assert.deepEqual(paths({}), []);
     assert.deepEqual(paths({ procedural: surface() }), []);
-    assert.deepEqual(paths({ procedural: surface({ kind: "wood", axis: { x: 0, y: 1, z: 0 } }) }), []);
+    const across: IAutoMovieProceduralPattern = { type: "coordinate", direction: { x: 0, y: 1, z: 0 } };
+    assert.deepEqual(paths({ procedural: surface({ pattern: { type: "ramp", of: across, keys: [{ at: 0, value: 0 }, { at: 1, value: 1 }] } }) }), []);
   });
 
   test("a procedural surface excludes base-colour and roughness textures", (): void => {
@@ -55,11 +57,29 @@ describe("validateMaterialProcedural", (): void => {
     );
   });
 
-  test("only wood, fabric and brushed metal take an axis, and they need one", (): void => {
-    assert.deepEqual(paths({ procedural: surface({ kind: "fabric" }) }), ["$m.procedural.axis"]);
-    assert.deepEqual(paths({ procedural: surface({ axis: { x: 1, y: 0, z: 0 } }) }), ["$m.procedural.axis"]);
-    assert.deepEqual(paths({ procedural: surface({ kind: "brushedMetal", axis: { x: 0, y: 0, z: 0 } }) }), [
-      "$m.procedural.axis",
+  test("a pattern names each node it cannot compute", (): void => {
+    const still: IAutoMovieProceduralPattern = { type: "coordinate", direction: { x: 0, y: 0, z: 0 } };
+    const one: IAutoMovieProceduralPattern = { type: "constant", value: 1 };
+    const pattern: IAutoMovieProceduralPattern = {
+      type: "sum",
+      of: [
+        { type: "sine", of: still },
+        { type: "maximum", of: [] },
+        { type: "noise", layer: -1, octaves: 0, lacunarity: 0, gain: -1, at: { x: one, y: still, z: one } },
+        { type: "ramp", of: one, keys: [{ at: 1, value: 0 }, { at: 1, value: 1 }] },
+        { type: "ramp", of: one, keys: [] },
+      ],
+    };
+    assert.deepEqual(paths({ procedural: surface({ pattern }) }), [
+      "$m.procedural.pattern.of[0].of.direction",
+      "$m.procedural.pattern.of[1].of",
+      "$m.procedural.pattern.of[2].layer",
+      "$m.procedural.pattern.of[2].octaves",
+      "$m.procedural.pattern.of[2].lacunarity",
+      "$m.procedural.pattern.of[2].gain",
+      "$m.procedural.pattern.of[2].at.y.direction",
+      "$m.procedural.pattern.of[3].keys[1].at",
+      "$m.procedural.pattern.of[4].keys",
     ]);
   });
 });

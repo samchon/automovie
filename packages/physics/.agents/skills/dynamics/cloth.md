@@ -22,7 +22,7 @@ Check the full face, including when every edge passes: its area ratio, signed an
 
 ## Calibrate the response
 
-Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection. Check the fitted laws against independent loads and bias samples. Keep measured thickness separate from extra collision clearance.
+Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection. Check the fitted laws against independent loads and bias samples. Use one set of coefficients for every piece cut from the same fabric. Keep measured thickness separate from extra collision clearance.
 
 Keep a measured limit on material extension separate from a delivery threshold. A constraint that stops stretching carries load. Include its reaction in force balance. Check the delivered strain independently.
 
@@ -30,6 +30,6 @@ Keep a measured limit on material extension separate from a delivery threshold. 
 
 Repeat the load with finer triangles, changed edge directions and smaller solver steps. Compare extension, sag and reactions against measurement uncertainty and required accuracy.
 
-Compare symmetric and perturbed collision-free starts within one shared solve budget, including successful fits. Report distinct stable folds and any change in admission. Among admitted folds, keep the one from the start that represents the dressing. Lower energy alone does not identify it.
+Compare symmetric and perturbed collision-free starts within one shared solve budget, including when the first start succeeds. Report distinct stable folds and any change in admission. Among admitted folds, keep the one from the declared placement. Lower energy alone does not identify it.
 
 Judge settling over a physical interval by residual forces, speed and constraint errors. Iteration count alone gives no error bound.

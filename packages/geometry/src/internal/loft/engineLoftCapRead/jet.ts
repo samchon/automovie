@@ -1,19 +1,16 @@
 import { AutoMovieGeometryLoftCapSourceOperations } from "../../../operations/AutoMovieGeometryLoftCapSourceOperations";
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftCapRead,
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 
 import { finite } from "./finite";
+import type { ILoftCapRead } from "./ILoftCapRead";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const at = AutoMovieGeometryLoftCapSourceOperations.at;
@@ -27,7 +24,7 @@ const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 export function jet(
   chain: IAutoMovieLoftChain,
   station: number,
-): IAutoMovieLoftCapRead.IJetResult {
+): ILoftCapRead.IJetResult {
   const owner: IAutoMovieLoftCapSource.ISource | null =
     at(chain, station);
   if (owner === null) return { success: true, value: null };

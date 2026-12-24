@@ -6,10 +6,12 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeTube,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { ARMOUR_BANDS } from "../../internal/costume-fittings/ARMOUR_BANDS";
+import { ARMOUR_BUILD } from "../../internal/costume-fittings/ARMOUR_BUILD";
 import { ARMOUR_KINDS } from "../../internal/costume-fittings/ARMOUR_KINDS";
 import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { ARMOUR_UNITS } from "../../internal/costume-fittings/ARMOUR_UNITS";
@@ -42,13 +44,116 @@ export namespace AutoMovieArchetypeArmour {
     | "greave";
 
   /**
-   * The affordance id: `wear`, the centre of the body part the piece covers,
-   * `+Y` up the segment, where it rides its bone.
+   * The affordance ids.
+   *
+   * - `wear`: the centre of the body part the piece covers, `+Y` up the segment,
+   *   where it rides its bone.
+   * - `visor`: raises the visor of sallet 25388 or close-helmet 26508.
+   * - `open`: swings a cuirass's breast from its left side, or the back half of a
+   *   vambrace or greave from the limb's outer side.
+   * - `fingers`, `thumb`: bend a gauntlet's mitten at the knuckles and its thumb
+   *   at the root toward the palm.
    */
-  export type Affordance = "wear";
+  export type Affordance = "wear" | "visor" | "open" | "fingers" | "thumb";
+
+  /** What the museum records do not give of a piece's build. */
+  export interface IBuild {
+    /** Angle of a domed helmet's rim from straight down at its centre, degrees. */
+    rim: number;
+
+    /** Latitude where a domed helmet's `upper` course ends, degrees. */
+    brow: number;
+
+    /** The openings and visor of a domed helmet; those of its model when absent. */
+    cover?: ICover;
+
+    /** Radius of an unfitted brimmed helmet's crown, of the brim's breadth. */
+    crown: number;
+
+    /** Density of a fitted helmet's lining over its plate's. */
+    lining: number;
+
+    /** How a visor hangs. */
+    visor: IVisor;
+
+    /** The openings of a cuirass or a mail shirt. */
+    torso: ITorso;
+
+    /** The lengths and bends of a gauntlet. */
+    hand: IHand;
+
+    /** How far `open` swings a cuirass's breast and a limb piece's back, degrees. */
+    opening: Readonly<Record<"cuirass" | "limb", number>>;
+  }
+
+  /** What of the head a domed helmet covers below its bowl. */
+  export interface ICover {
+    /** Round the head at the eyes, from `+X` toward the front; `null` for all. */
+    upper: IAutoMovieModelShapeTube.IArc | null;
+
+    /** Round the head at the mouth, stated the same way. */
+    lower: IAutoMovieModelShapeTube.IArc | null;
+
+    /** Latitudes of the visor's plate, both below zero; no visor when absent. */
+    visor?: IAutoMovieModelShapeTube.IArc;
+  }
+
+  /** A visor on a pin at each temple. */
+  export interface IVisor {
+    /**
+     * Its size over the shell's, above 1. The temples of an unfitted helmet take
+     * the recorded width; on a fitted one the visor stands outside it.
+     */
+    proud: number;
+
+    /** Half the breadth of each temple plate, degrees, a divisor of 90. */
+    temple: number;
+
+    /** Radius of a pin, metres. */
+    pin: number;
+
+    /** How far it is raised, degrees. */
+    lift: number;
+  }
+
+  /** The openings of a trunk piece, as shares of its size. */
+  export interface ITorso {
+    /** Breadth of the neck opening. */
+    neck: number;
+
+    /** Height of the neck opening. */
+    shoulder: number;
+
+    /** Height of the arm openings. */
+    arm: number;
+
+    /** A mail shirt's trunk, of its recorded width with the sleeves. */
+    spread: number;
+  }
+
+  /** A gauntlet's lengths, as shares of its own, and its bends. */
+  export interface IHand {
+    /** The cuff, of the height. */
+    cuff: number;
+
+    /** The cuff and the back of the hand together, of the height. */
+    palm: number;
+
+    /** The back of the hand, of the depth; the thumb takes the rest. */
+    depth: number;
+
+    /** The thumb, of the height. */
+    thumb: number;
+
+    /** Bend of the fingers toward the palm, degrees. */
+    fingerBend: number;
+
+    /** Bend of the thumb toward the palm, degrees. */
+    thumbBend: number;
+  }
 
   /**
-   * The free dimensions, metres unless stated:
+   * The piece's dimensions, metres unless stated.
    *
    * - `height`, `width`, `depth`: the read piece's, as its record measures it; a
    *   mail shirt's height is its length.
@@ -56,6 +161,11 @@ export namespace AutoMovieArchetypeArmour {
    *   walls.
    * - `pad`: a helmet's padding inside its plate.
    * - `mass`: kilograms.
+   *
+   * The names of `measure` hold what was read of the wearer. The rest follow
+   * from these: a helmet's `shellRadius` and `crownRadius`, the angle and depth
+   * of its rim below its middle (`rimAngle` in degrees, `rimDrop`), and the
+   * width of a mail shirt laid flat (`sheetWidth`).
    */
   export type Dimension =
     | "height"
@@ -66,6 +176,9 @@ export namespace AutoMovieArchetypeArmour {
     | "mass"
     | "headRadius"
     | "shellRadius"
+    | "crownRadius"
+    | "rimAngle"
+    | "rimDrop"
     | "chestBreadth"
     | "chestDepth"
     | "shoulderHeight"
@@ -112,8 +225,21 @@ export namespace AutoMovieArchetypeArmour {
 
   /** Selects a piece, its optional fit, and fixed dimensions for its profile. */
   export type IParams = {
-    [K in Kind]: IKindParams<K>;
+    [K in Kind]: K extends LimbKind
+      ? IKindParams<K> & ILimbWear
+      : IKindParams<K>;
   }[Kind];
+
+  /** The kinds that cover one of two limbs. */
+  export type LimbKind = "gauntlet" | "vambrace" | "greave";
+
+  /** A limb piece lies unworn, or states the side of the limb it is worn on. */
+  export type ILimbWear =
+    | { wearer?: undefined; side?: "left" | "right" }
+    | {
+        wearer: IAutoMovieCompilerReference<"human">;
+        side: "left" | "right";
+      };
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
@@ -126,6 +252,7 @@ export namespace AutoMovieArchetypeArmour {
     /** Attach to a named wearer, with the shell centre expressed in bone space. */
     wearer?: IAutoMovieCompilerReference<"human">;
     frame?: IAutoMovieTransform;
+    /** The limb a gauntlet, vambrace or greave is worn on; required with `wearer`. */
     side?: "left" | "right";
 
     /** Measured glancing threshold for the stated plate and projectile, degrees. */
@@ -145,6 +272,9 @@ export namespace AutoMovieArchetypeArmour {
      */
     measure?: Partial<IAutoMovieBodyMeasure>;
 
+    /** What the piece is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /** Scene model ID. Defaults to `armour`. */
     id?: string;
   }
@@ -160,13 +290,14 @@ export namespace AutoMovieArchetypeArmour {
   export type SegmentBone = "MiddleProximal" | "ThumbProximal";
 
   /**
-   * Creates a catalogue or fitted armour piece with a single `wear` socket.
+   * Creates a catalogue or fitted armour piece on a `wear` socket.
    *
    * The face, neck, arm, hem and limb openings stay open. An unfitted piece has
    * the height, width, depth and mass of its museum record. A fitted one lies
    * outside the body's measures by its plate, and a helmet also by its
    * authored pad, and its drawn height, width and depth are those it was
-   * fitted to. Unfitted elliptical walls keep the plate's thickness as their
+   * fitted to, without a visor, which stands outside them. A fitted helmet's
+   * padding is drawn under its bowl. No strap is drawn. Unfitted elliptical walls keep the plate's thickness as their
    * least gauge, which claims no uniform historical plate. The share of each
    * opening tells the kinds apart and is calibrated to no artifact.
    *
@@ -176,7 +307,7 @@ export namespace AutoMovieArchetypeArmour {
    * - The back, mitten fingers and thumb of a gauntlet are coarse envelopes, not
    *   a measured hand. The fingers part from the back at ANSUR II's palm share
    *   of the hand's length, and the thumb is on the `+Z` side, as a hand lies
-   *   at rest.
+   *   at rest. A piece without a `side` is made for the left.
    * - Armet 23232 keeps its missing visor, and arm defense 35850 leaves out its
    *   separate elbow reinforce.
    *
@@ -271,6 +402,9 @@ export namespace AutoMovieArchetypeArmour {
     },
   } satisfies Readonly<Record<Kind, unknown>>;
 
+  /** What `build` changes. All of it is authored but the palm's share. */
+  export const BUILD: Readonly<IBuild> = ARMOUR_BUILD;
+
   /** Lists the kind IDs accepted by `create`, for runtime selection. */
   export const KINDS: readonly Kind[] = ARMOUR_KINDS;
 
@@ -286,7 +420,7 @@ export namespace AutoMovieArchetypeArmour {
     ARMOUR_UNITS;
 
   /**
-   * Each kind's read pieces whole, the default first, as the Metropolitan
+   * Each kind's read pieces whole, as the Metropolitan
    * Museum's records give them (H, W, D, Wt.;
    * https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}):
    *
@@ -321,13 +455,19 @@ export namespace AutoMovieArchetypeArmour {
   > = ARMOUR_BANDS;
 
   /**
-   * Chooses the covered bone by kind, using the left side for omitted limb
-   * sides.
+   * Names the bone a kind covers.
+   *
+   * A limb piece states its side, here as in `create`. The other kinds have none.
+   *
+   * @param kind The piece.
+   * @param side The limb a gauntlet, vambrace or greave is worn on.
+   * @returns The covered bone.
    */
   export function bone(
-    kind: Kind,
-    side: "left" | "right" | undefined = undefined,
+    ...piece:
+      | [kind: LimbKind, side: "left" | "right"]
+      | [kind: Exclude<Kind, LimbKind>]
   ): AutoMovieHumanoidBone {
-    return boneArmourArchetype(kind, side);
+    return boneArmourArchetype(...piece);
   }
 }

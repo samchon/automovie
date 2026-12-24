@@ -269,6 +269,17 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 id: "sound" + index, node: "performer", foot: "leftFoot" as const, time,
                 point: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -1, z: 0 },
               })),
+              performances: [
+                { node: "performer", motion: "private motion", startOffset: end },
+                { node: "still", motion: null, startOffset: 0 },
+              ],
+              cameraMotion: { id: "private move", name: null, duration: 1, loop: "none", tracks: [] },
+              objectMotions: [{
+                id: "private slide", name: null, duration: 1, loop: "none", tracks: [{
+                  channel: { kind: "node", node: "prop", path: "translation" },
+                  times: [0], values: [0, 0, 0], interpolation: "linear",
+                }],
+              }],
             },
           };
         },
@@ -284,7 +295,9 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
     [
     '["shot","1","flame","now"]',
     '["shot","1","footfall","sound0"]',
+    '["shot","1","objectMotion","0"]',
     '["shot","1","placement","performer","branch","leftHand"]',
+    '["shot","1","placement","performer","performance"]',
     '["shot","1","placement","prop","part","solid","material"]',
     '["shot","1","placement","prop","surface","filled","graphics"]',
     '["shot","1","placement","prop","surface","sign","graphics"]',
@@ -294,11 +307,11 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
   assert.deepEqual(events, ["acquire", "advance-0", "stage-1", "release"]);
 });
 
-test("collects independent invalid hard cuts and source clocks before pinning", (): void => {
+test("collects independent invalid openings and source clocks before pinning", (): void => {
   const events: string[] = [];
   const props: AutoMovieRenderExport.IProduction<number> = film(events);
   const timeline: IAutoMoviePlaybackTimeline = props.timeline;
-  timeline.entries[1]!.start = 0;
+  timeline.entries[1]!.start = timeline.entries[1]!.start / 2;
   timeline.entries[1]!.offset = -1;
   timeline.entries[1]!.playbackRate = 0;
   timeline.entries[2]!.played = 0.01;
@@ -307,9 +320,46 @@ test("collects independent invalid hard cuts and source clocks before pinning", 
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path), [
     "timeline.entries[1].start", "timeline.entries[1].offset", "timeline.entries[1].playbackRate",
-    "timeline.entries[2].start", "timeline.entries[2].played", "timeline.runtime",
+    "timeline.entries[2].played", "timeline.runtime",
   ]);
   assert.deepEqual(events, []);
+});
+
+test("gives each shot of a dissolve its whole interval and leaves a gap open", async (): Promise<void> => {
+  const events: string[] = [];
+  const base: AutoMovieRenderExport.IProduction<number> = film(events);
+  // Two seconds, a dissolve of twelve frames into two more, half a second of nothing, one second.
+  const props: AutoMovieRenderExport.IProduction<number> = {
+    ...base, frameRate: { numerator: 24, denominator: 1 },
+    timeline: { runtime: 5, entries: [
+      { entry: 0, shot: "a", start: 0, played: 2, offset: 0 },
+      { entry: 1, shot: "b", start: 1.5, played: 2, offset: 0 },
+      { entry: 2, shot: "c", start: 4, played: 1, offset: 0 },
+    ] },
+  };
+  const source: IAutoMovieExportSource = prepare(props);
+  function segments(start: number, end: number): (string | number)[][] {
+    const lease: IAutoMovieExportSource.IGeneration | null =
+      source.acquire({ ...request, evaluation: { type: "range", start, end } });
+    assert.ok(lease);
+    try {
+      assert.equal(lease.production!.frames, 120);
+      return lease.production!.segments.map((segment: IAutoMovieExportSource.ISegment): (string | number)[] =>
+        [segment.binding!.shot, segment.binding!.origin, segment.start, segment.end]);
+    } finally {
+      lease.release();
+    }
+  }
+  assert.deepEqual(segments(0, 120), [["a", 0, 0, 48], ["b", 36, 36, 84], ["c", 96, 96, 120]]);
+  assert.deepEqual(segments(40, 44), [["a", 0, 40, 44], ["b", 36, 40, 44]]);
+  assert.deepEqual(segments(84, 96), []);
+  events.length = 0;
+  assert.deepEqual(segments(50, 60), [["b", 36, 50, 60]]);
+  assert.deepEqual(events, ["acquire", "advance-0", "stage-1", "release"]);
+  // A range outside the transition is delivered as any other.
+  const delivery: IAutoMovieExportDelivery = await deliver(source, { type: "frame", frame: 60 });
+  assert.deepEqual(delivery.files.map((file: IAutoMovieExportFile): string => file.name),
+    ["shot-36/scene.glb", "timeline.json"]);
 });
 
 test("releases failed captures once and reports occurrence-specific losses", (): void => {

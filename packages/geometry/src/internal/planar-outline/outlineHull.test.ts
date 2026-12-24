@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { outlineHull } from "./outlineHull";
 
-const SQUARE: IAutoMoviePlanarPoint[] = [
+const SQUARE: IAutoMovieVector2[] = [
   { x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 },
 ];
 
@@ -16,7 +16,7 @@ void test("returns the outline itself when no edge bulges", (): void => {
 void test("pushes an outward bulge's chord out by its sagitta", (): void => {
   // The counter-clockwise square's bottom edge with bulge -1 is a half circle
   // below the edge: sagitta = chord / 2 = 1, to the right of +x, so y - 1.
-  const hull: IAutoMoviePlanarPoint[] = outlineHull({
+  const hull: IAutoMovieVector2[] = outlineHull({
     outline: SQUARE,
     bulges: [-1, 0, 0, 0],
   });

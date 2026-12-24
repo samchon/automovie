@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConicArc, IAutoMoviePolarSector } from "@automovie/interface";
 
 import { locate } from "./locate";
 import { radialJet } from "./radialJet";
+import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 
 describe("radialJet", () => {
   test("matches locate(a, b, r, phi).radial bitwise across quarter angles, shoulders, and out-of-range inputs", (): void => {

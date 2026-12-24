@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineConicPreparation";
+import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "./IAutoMovieConicHermite";
+import type { IAutoMovieViewConic } from "../loft/IAutoMovieViewConic";
 
 /** Internal conic assembly shared by the existing public preparation wrappers. */
 export namespace AutoMovieGeometryConicPreparation {

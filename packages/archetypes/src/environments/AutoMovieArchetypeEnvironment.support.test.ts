@@ -1,4 +1,5 @@
 import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
+import { ROOM_INPUTS } from "../executable/cases/internal/ROOM_INPUTS";
 import { MIRROR_INPUTS } from "../executable/cases/internal/MIRROR_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
@@ -23,10 +24,9 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
   const create = compileEnvironment;
   const level = (): IAutoMovieEnvironmentContent =>
 
-      AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 28, column: 7 },
-        { size: { width: 20, depth: 20 }, meshTolerance: 0.01 },
-
-      );
+      AutoMovieArchetypeEnvironment.terrain({
+        width: 20, depth: 20, tolerance: 0.01, relief: { type: "plane" }, finish: { color: "#85846a" },
+      });
   const status = (
     environment: IAutoMovieCompiledEnvironment,
     node: string,
@@ -46,34 +46,45 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 13 }, content:
-              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 15 },
-                {
-                  size: { width: 40, depth: 20 },
-                  meshTolerance: 0.01,
-                  pads: {
-                    plaza: {
-                      outline: [
-                        { x: 2, z: 2 },
-                        { x: 18, z: 2 },
-                        { x: 18, z: 18 },
-                        { x: 2, z: 18 },
-                      ],
-                      height: 0.5,
+              AutoMovieArchetypeEnvironment.terrain({
+                width: 40,
+                depth: 20,
+                tolerance: 0.01,
+                relief: { type: "plane" },
+                finish: { color: "#85846a" },
+                pads: [
+                  {
+                    id: "plaza",
+                    area: {
+                      type: "outline",
+                      outline: {
+                        type: "polygon",
+                        vertices: [
+                          { x: 2, z: 2 },
+                          { x: 18, z: 2 },
+                          { x: 18, z: 18 },
+                          { x: 2, z: 18 },
+                        ],
+                      },
+                    },
+                    height: { type: "local", height: 0.5 },
+                    grade: {
                       shoulder: 1,
-                      slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                      cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                      fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
                   },
-                  amenities: { cafe: { x: 10, z: 10 } },
-                },
-
-              ),
+                ],
+                amenities: [{ id: "cafe", at: { x: 10, z: 10 } }],
+              }),
           },
           {
             id: "cafe",
             place: { on: ["land", "amenities", "cafe"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
-                { counterMass: 62, tableMass: 34, chairMass: FURNITURE_INPUTS.seat.dining.mass,
-                  room: { width: 10, depth: 8 },
+                { ...ROOM_INPUTS.cafe,
+                  room: { type: "size", width: 10, depth: 8 },
+                  aisle: 0.915,
                   tables: 2,
                 },
                 5,
@@ -113,13 +124,14 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "room",
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 120, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
-                room: { width: 4, depth: 3.2 },
-                pieces: {
-                  mirror: {
+                room: { type: "size", width: 4, depth: 3.2 },
+                pieces: [
+                  {
+                    id: "mirror",
                     model: mirror,
-                    place: { kind: "wall", wall: "+x", offset: 1 },
+                    relation: { type: "wall", wall: "+x", along: { align: "start", offset: 1 } },
                   },
-                },
+                ],
               }),
           },
         ],
@@ -177,21 +189,24 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "room",
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 186, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
-                room: { width: 4, depth: 3.2 },
-                pieces: {
-                  sofa: {
+                room: { type: "size", width: 4, depth: 3.2 },
+                pieces: [
+                  {
+                    id: "sofa",
                     model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 184, column: 28 },  kind: "sofa", ...FURNITURE_INPUTS.seat.sofa }, 1022),
-                    place: { kind: "wall", wall: "-z", offset: 0.4 },
+                    relation: { type: "wall", wall: "-z", along: { align: "start", offset: 0.4 } },
                   },
-                  coffee: {
+                  {
+                    id: "coffee",
                     model: AutoMovieArchetypeTable.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 188, column: 28 },  kind: "coffee", mass: 12, height: 0.43 }, 1016),
-                    place: { kind: "facing", target: "sofa", distance: 0.45 },
+                    relation: { type: "beside", piece: "sofa", side: "front", gap: 0.45, faces: "toward" },
                   },
-                  mirror: {
+                  {
+                    id: "mirror",
                     model: mirror,
-                    place: { kind: "wall", wall: "+x", offset: 1 },
+                    relation: { type: "wall", wall: "+x", along: { align: "start", offset: 1 } },
                   },
-                },
+                ],
               }),
           },
         ],
@@ -206,36 +221,54 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "land",
             place: { offset: { x: -15, y: 0, z: -10 } },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 221, column: 13 }, content:
-              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 220, column: 15 },
-                {
-                  size: { width: 30, depth: 20 },
-                  meshTolerance: 0.01,
-                  paths: {
-                    trail: {
-                      points: [
-                        { x: 2, z: 10 },
-                        { x: 28, z: 10 },
-                      ],
-                      width: 2,
-                      slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+              AutoMovieArchetypeEnvironment.terrain({
+                width: 30,
+                depth: 20,
+                tolerance: 0.01,
+                relief: { type: "plane" },
+                finish: { color: "#85846a" },
+                paths: [
+                  {
+                    id: "trail",
+                    points: [
+                      { type: "local", x: 2, z: 10 },
+                      { type: "local", x: 28, z: 10 },
+                    ],
+                    width: 2,
+                    grade: {
+                      shoulder: 1,
+                      cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                      fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
                   },
-                  woods: {
-                    stand: {
-                      outline: [
+                ],
+                plantings: [
+                  {
+                    id: "stand",
+                    area: {
+                      type: "polygon",
+                      vertices: [
                         { x: 4, z: 3 },
                         { x: 26, z: 3 },
                         { x: 26, z: 17 },
                         { x: 4, z: 17 },
                       ],
-                      spacing: 5,
-                      species: { whiteOak: 1 },
                     },
+                    spacing: 5,
+                    species: [
+                      AutoMovieArchetypeEnvironment.tree({
+                        tree: {
+                          location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 252, column: 25 },
+                          kind: "whiteOak",
+                        },
+                        varied: true,
+                      }),
+                    ],
+                    variation: 1,
                   },
-                  amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },
-                },
-
-              ),
+                ],
+                amenities: [{ id: "rock", at: { x: 3, z: 12 } }, { id: "bench", at: { x: 27, z: 8 } }],
+              }),
           },
           {
             id: "rock",

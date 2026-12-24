@@ -4,23 +4,24 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMovieArchetypeOvalBall";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
-/** A round-ended ball resting on the floor, its long axis along X. */
+type Dimension = AutoMovieArchetypeOvalBall.Dimension | "rebound";
+
+/**
+ * An inflated ball swelling from two ends to its middle, resting on the floor
+ * along X.
+ */
 export function declareOvalBall(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeOvalBall.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeOvalBall.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeOvalBall.Affordance,
-  AutoMovieArchetypeOvalBall.Dimension
-> {
+  kind: AutoMovieArchetypeOvalBall.Kind,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeOvalBall.Affordance, Dimension> {
   const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const kind: AutoMovieArchetypeOvalBall.Kind = (params.kind ?? "rugby");
-  const radius = ({ operator: "*", left: { dimension: "diameter" }, right: 1 / 2 } as const);
-  // The round ends' centres stand one radius inside the drawn length's ends.
-  const end = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "diameter" }, right: side * -0.5 } } as const);
+  const radius = scaled(0.5, quantity<Dimension>("diameter"));
   return {
     type: "model",
     location: params.location,
@@ -30,18 +31,22 @@ export function declareOvalBall(
     parts: [
       {
         id: "ball",
-        color: BALL_BUILD_COLORS[kind],
+        color: params.color ?? BALL_BUILD_COLORS[kind],
         shape: {
-          type: "strut",
-          radius,
-          from: { part: null, offset: { x: end(-1) } },
-          to: { part: null, offset: { x: end(1) } },
-          round: true,
+          type: "ellipsoid",
+          radii: {
+            x: scaled(0.5, quantity<Dimension>("length")),
+            y: radius,
+            z: radius,
+          },
+          latitudes: 16,
+          longitudes: 32,
         },
+        hollow: quantity<Dimension>("wall"),
       },
     ],
     stands: true,
     sites: declareBallSites(params.grip, diameter),
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

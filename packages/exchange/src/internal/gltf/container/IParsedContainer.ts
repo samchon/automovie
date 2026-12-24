@@ -9,10 +9,9 @@ export interface IParsedContainer {
   json: unknown;
 
   /**
-   * Container family selected from the supported path suffix; metadata is
-   * checked separately.
+   * Container kind, told apart by the bytes.
    */
-  format: "gltf" | "glb" | "vrm";
+  format: "gltf" | "glb";
 
   /**
    * Read-only view of the optional validated GLB BIN chunk, or null for absent

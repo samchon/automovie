@@ -6,11 +6,13 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { here } from "../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { capturePerformance } from "./cases/capturePerformance";
 import { requireValue } from "./cases/requireValue";
-import { HumanPopulation } from "./population/HumanPopulation";
+import { HumanPopulationBuild } from "./population/HumanPopulationBuild";
+import { HumanPopulationEnds } from "./population/HumanPopulationEnds";
 
 /** Inspect a survey-average and a large hand on a regulation baseball through compiler powerGrip. */
 const RADIUS = 0.0368;
@@ -23,18 +25,14 @@ const STEP = 1;
 const RANGE_END = 0.01;
 const CONTACT = ((RANGE_END * Math.PI) / 180) * 0.1;
 
-const LOCATION = {
-  file: "packages/motions/src/executable/motionGrip.ts",
-  line: 36,
-  column: 5,
-} as const;
+const LOCATION = here();
 
 // This 6 mm increment is a test input, independent of the contact tolerance.
 export function inspectReferenceGrip(widened: number = 0.006): void {
   assert.ok(widened > 0);
   for (const name of ["f-average", "m-large"] as const) {
-    const { parameters, massKg } = HumanPopulation.subject(
-      HumanPopulation.ENDS.find((end) => end.name === name)!,
+    const { parameters, massKg } = HumanPopulationBuild.subject(
+      HumanPopulationEnds.ENDS.find((end) => end.name === name)!,
     );
     const subject = `${name}-ball`;
     const body: IAutoMovieHumanInput = {

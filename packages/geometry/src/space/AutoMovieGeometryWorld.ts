@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieGroundQueryPoint,
   IAutoMovieModel,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWorldBlock,
@@ -270,7 +270,7 @@ export namespace AutoMovieGeometryWorld {
 
   /**
    * Check block overlap, base support, route clearance, and landmark access.
-   * Box faces may touch. Routes are widened by half the formation width in XZ.
+   * Box faces may touch. Routes are widened by half their width in XZ.
    * Throws an error naming the first contradiction in the order above.
    */
   export function assertPlacements(
@@ -302,7 +302,7 @@ export namespace AutoMovieGeometryWorld {
               route.waypoints[index - 1]!,
               route.waypoints[index]!,
               block.bounds,
-              route.allowedFormationWidth / 2,
+              route.width / 2,
             )
           )
             throw new Error(
@@ -319,7 +319,7 @@ export namespace AutoMovieGeometryWorld {
         );
     const passages: readonly IPassage[] = input.routes.map(
       (route: IAutoMovieWorldRoute): IPassage => ({
-        halfWidth: route.allowedFormationWidth / 2,
+        halfWidth: route.width / 2,
         segments: route.waypoints
           .slice(1)
           .map(
@@ -561,8 +561,7 @@ function segmentIntersectsBounds(
 }
 
 /*
- * One route as the landmarks are checked against it: half its formation's
- * width, metres, and the nearest point of each of its segments to a position.
+ * One route as the landmarks are checked against it: half its width, metres, and the nearest point of each of its segments to a position.
  */
 interface IPassage {
   halfWidth: number;
@@ -576,6 +575,6 @@ interface IPassage {
  */
 function toPlanarPoint(
   point: IAutoMovieGroundQueryPoint,
-): IAutoMoviePlanarPoint {
+): IAutoMovieVector2 {
   return { x: point.x, y: point.z };
 }

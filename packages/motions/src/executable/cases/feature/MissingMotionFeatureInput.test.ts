@@ -8,11 +8,11 @@ import { archeryFeatures } from "./archeryFeatures";
 import { armWrestleFeatures } from "./armWrestleFeatures";
 import { barFeatures } from "./barFeatures";
 import { benchFeatures } from "./benchFeatures";
+import { bladeFeatures } from "./bladeFeatures";
 import { bringFeatures } from "./bringFeatures";
 import { carrierFeatures } from "./carrierFeatures";
 import { carrierTakeFeatures } from "./carrierTakeFeatures";
 import { carryingFeatures } from "./carryingFeatures";
-import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { climbFeatures } from "./climbFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
@@ -66,30 +66,12 @@ import { stageFightFeatures } from "./stageFightFeatures";
 import { stretchFeatures } from "./stretchFeatures";
 import { strikeFeatures } from "./strikeFeatures";
 import { surfaceFeatures } from "./surfaceFeatures";
-import { throwFeatures } from "./throwFeatures";
 import { toolFeatures } from "./toolFeatures";
 import { touchFeatures } from "./touchFeatures";
 import { utensilFeatures } from "./utensilFeatures";
 import { violinFeatures } from "./violinFeatures";
 import { weaponFeatures } from "./weaponFeatures";
 import { writingFeatures } from "./writingFeatures";
-
-test("absent chest-pass staging fails before any attempt to play the catch", () => {
-  const unstaged = [...catchFeatures({}), ...throwFeatures({})];
-  const compiler = new AutoMovieCompiler();
-  try {
-    for (const name of ["catch-one-hand", "catch-two-palms", "throw-catch-paired"]) {
-      const feature = unstaged.find((row) => row.name === name);
-      assert.ok(feature, name);
-      const capture = checkMotionFeatureCase(compiler, feature);
-      assert.equal(capture.verdicts?.[0]?.name, "missing authored input");
-      assert.equal(capture.verdicts?.[0]?.passed, false);
-      assert.match(capture.verdicts![0]!.detail, /palm marks/);
-    }
-  } finally {
-    compiler.close();
-  }
-});
 
 test("household discovery keeps every action when equipment and lifts are missing", () => {
   const rows = householdFeatures();
@@ -115,18 +97,14 @@ test("household discovery keeps every action when equipment and lifts are missin
   }
 });
 
-test("missing sports equipment and swing marks do not hide independent actions", () => {
+test("missing sports equipment does not hide independent actions", () => {
   const rows = [...sportFeatures(), ...sportStrikeFeatures(), ...sportFieldFeatures()];
   assert.ok(rows.some(({ name }) => name === "sport-keeper-dive-left"));
   assert.ok(rows.some(({ name }) => name === "sport-sliding-tackle"));
+  assert.ok(rows.find(({ name }) => name === "sport-racket-tennisServe")?.composition);
   const compiler = new AutoMovieCompiler();
   try {
     for (const [name, missing] of [
-      ["sport-header", /football/],
-      ["sport-forehand", /face speed/],
-      ["sport-kick-ball", /football/],
-      ["sport-racket-tennisServe", /swing marks/],
-      ["sport-hammer-turn", /heel/],
       ["sport-high-jump", /bar and mat/],
       ["sport-sprint-start", /leg length/],
     ] as const) {
@@ -206,12 +184,15 @@ test("headwear and hand presentation report their own missing inputs", () => {
 });
 
 test("strike, surface and social feature cases build admitted authored programs without missing inputs", () => {
-  const rows = [...surfaceFeatures(), ...socialFeatures(), ...strikeFeatures()];
-  assert.equal(rows.length, 65);
+  const families = [surfaceFeatures(), socialFeatures(), strikeFeatures()];
+  for (const family of families) assert.ok(family.length > 0);
+  const rows = families.flat();
+  assert.equal(new Set(rows.map(({ name }) => name)).size, rows.length);
   const compiler = new AutoMovieCompiler();
   try {
     for (const feature of rows) {
       const composition = feature.composition;
+      assert.ok(composition, feature.name);
       const tracks = Array.isArray(composition) ? composition : [composition];
       assert.ok(tracks.length > 0, feature.name);
       const actions = tracks.flatMap((track) => track.actions);
@@ -243,6 +224,7 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     ...musicFeatures(),
     ...faceRestFeatures(),
     ...weaponFeatures(),
+    ...bladeFeatures(),
     ...exchangeFeatures(),
     ...martialArtFeatures(),
     ...dartFeatures(),
@@ -306,6 +288,7 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
         }
       }
       const composition = feature.composition;
+      assert.ok(composition, feature.name);
       const tracks = Array.isArray(composition) ? composition : [composition];
       assert.ok(tracks.length > 0, feature.name);
       const actions = tracks.flatMap((track) => track.actions);

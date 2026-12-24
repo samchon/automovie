@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
+import { HAT_BUILD } from "./HAT_BUILD";
 import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 
@@ -22,6 +23,7 @@ export function createBeanie(
   params: AutoMovieArchetypeHat.IBeanie,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHat.Affordance, Dimension> {
+  const build = { ...HAT_BUILD.beanie, ...params.build };
   const height = quantity("height");
   const thickness = quantity("thickness");
   const cuff = quantity("cuffHeight");
@@ -29,7 +31,7 @@ export function createBeanie(
   const dome = difference(rim, thickness);
   const inside = difference(dome, thickness);
   const layers = scaled(2, thickness);
-  const lip = scaled(0.25, cuff);
+  const lip = scaled(build.lip, cuff);
   const look = { color: "#7a3b3b", surface: "fabric" } as const;
   return {
     type: "model",
@@ -40,7 +42,13 @@ export function createBeanie(
       family: "hat",
       units: WORN_PROP_DRAW_UNITS,
       seed,
-      fixed: params,
+      fixed: {
+        depth: params.depth,
+        height: params.height,
+        thickness: params.thickness,
+        cuffHeight: params.cuffHeight,
+        mass: params.mass,
+      },
       limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
         depth: "A cuff goes round a head.",
         height: "A beanie has a height.",
@@ -78,6 +86,11 @@ export function createBeanie(
         },
         ...look,
       },
+      /**
+       * @todo Waits for the engine to stretch a closed knitted tube over the body
+       *   that wears it. Then cuff and crown are that knit, with its measured
+       *   stretch, in place of two stiff shells of one size.
+       */
       {
         id: "crown",
         shape: {
@@ -97,23 +110,29 @@ export function createBeanie(
     sites: [
       hatPinch(
         "hold",
-        { x: scaled(-1, dome), y: lip },
-        DOWN,
-        { x: 0, y: 0, z: 1 },
+        {
+          part: null,
+          offset: { x: scaled(-1, dome), y: lip },
+          facing: { out: DOWN, along: { x: 0, y: 0, z: 1 } },
+        },
         layers,
       ),
       hatPinch(
         "leftBrim",
-        { x: dome, y: lip },
-        DOWN,
-        { x: 0, y: 0, z: 1 },
+        {
+          part: null,
+          offset: { x: dome, y: lip },
+          facing: { out: DOWN, along: { x: 0, y: 0, z: 1 } },
+        },
         layers,
       ),
       hatPinch(
         "frontBrim",
-        { y: lip, z: dome },
-        DOWN,
-        { x: 1, y: 0, z: 0 },
+        {
+          part: null,
+          offset: { y: lip, z: dome },
+          facing: { out: DOWN, along: { x: 1, y: 0, z: 0 } },
+        },
         layers,
       ),
       ...hatSeat(inside),

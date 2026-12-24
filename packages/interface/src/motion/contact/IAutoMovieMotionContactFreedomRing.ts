@@ -12,6 +12,10 @@ import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFr
  * Use it where the hand may change its place on the rim, as hand-over-hand
  * steering does. For a hand that keeps its place on the rim, use
  * {@link IAutoMovieMotionContactFreedomCylinder} about the rim's tangent.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieMotionContactFreedomRing {
   /** The variant's tag. */

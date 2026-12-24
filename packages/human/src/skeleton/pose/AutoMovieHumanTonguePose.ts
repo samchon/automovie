@@ -8,7 +8,7 @@ import { humanTonguePosePrepare } from "../../internal/head/tongue-pose/humanTon
 
 /**
  * The tongue's articulation on a prepared skin's tongue helpers, from the
- * MetaHuman tongue controls a tongue pose names.
+ * fields of a tongue pose.
  */
 export namespace AutoMovieHumanTonguePose {
   /**

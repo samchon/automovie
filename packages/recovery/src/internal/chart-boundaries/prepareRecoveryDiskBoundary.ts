@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryText } from "@automovie/geometry";
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBinary64Dyadic,
   IAutoMovieRecoveryDiskBoundaryPreparation,
@@ -12,7 +13,7 @@ import type {
  */
 export function prepareRecoveryDiskBoundary(
   input: IAutoMovieRecoveryDiskChart.IInput,
-  fail: (reason: string) => never,
+  fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
 ): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
   const turns: number[] = input.boundaryCycle.map(
     (id: number, i: number): number => {
@@ -34,7 +35,10 @@ export function prepareRecoveryDiskBoundary(
       const la: number = Math.hypot(...a),
         lb: number = Math.hypot(...b);
       if (la <= 0 || lb <= 0)
-        fail("a physical boundary edge is collapsed or unrepresentable");
+        fail(
+          "a physical boundary edge is collapsed or unrepresentable",
+          "collapsed",
+        );
       for (let k: number = 0; k < 3; k++) {
         a[k] = a[k]! / la;
         b[k] = b[k]! / lb;
@@ -113,6 +117,7 @@ export function prepareRecoveryDiskBoundary(
   )
     fail(
       "the physical boundary key-word cannot distinguish tied anchor occurrences",
+      "ambiguous",
     );
   const cycle: number[] = input.boundaryCycle.map(
     (_: number, i: number): number =>
@@ -157,7 +162,7 @@ export function prepareRecoveryDiskBoundary(
       perimeterParts.mantissa * 2 ** (exponent + perimeterParts.shift),
     quarterMm: number = perimeterMm / 4;
   if (perimeterMm <= 0 || quarterMm <= 0)
-    fail("physical boundary perimeter is unrepresentable");
+    fail("physical boundary perimeter is unrepresentable", "collapsed");
   return {
     turns,
     features,

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionBoundaryControls, IAutoMovieLoftViewRead } from "@automovie/interface";
 
 import { matches } from "./matches";
+import type {
+  IAutoMovieLoftSectionBoundaryControls,
+} from "../../../geometry/loft/IAutoMovieLoftSectionBoundaryControls";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 // Unit extents and half shoulders at rest: log 1 = 0, logit 1/2 = 0, every
 // slope and curvature 0.

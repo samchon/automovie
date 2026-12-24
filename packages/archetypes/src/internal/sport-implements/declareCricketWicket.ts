@@ -3,43 +3,81 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelFragment,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** The stumps' colour, and the bails'. */
+const ASH: string = "#ead5ad";
 
 /**
- * Three stumps across X about the origin, 9 in over their outer edges, with two
- * bails on their tops.
+ * One side of a stump's domed top beside the groove, as shares of the stump's
+ * radius: five points of the circle, at its foot and at the authored smaller
+ * outline it rounds to. Each keeps clear of the groove by 0.342 of the radius.
+ */
+const DOME_FOOT: readonly (readonly [x: number, z: number])[] = [
+  [0.94, 0.342],
+  [0.643, 0.766],
+  [0, 1],
+  [-0.643, 0.766],
+  [-0.94, 0.342],
+];
+const DOME_TOP: readonly (readonly [x: number, z: number])[] = [
+  [0.658, 0.342],
+  [0.45, 0.639],
+  [0, 0.803],
+  [-0.45, 0.639],
+  [-0.658, 0.342],
+];
+
+/**
+ * Three stumps across X about the origin, their domed tops grooved along X, and
+ * two bails that lie in the grooves and leave when they are knocked off.
  */
 export function declareCricketWicket(
-  draw: IAutoMovieModelDraw<"diameter">,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeCricketWicket.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCricketWicket.Affordance,
-  "diameter"
+  Dimension
 > {
-  const diameter = { dimension: "diameter" } as const;
-  const height: number = 0.7112;
+  const diameter = quantity<Dimension>("diameter");
+  const radius = scaled(0.5, diameter);
+  const groove = quantity<Dimension>("groove");
+  const barrel = scaled(0.5, quantity<Dimension>("barrelLength"));
+  const spigot = scaled(0.5, quantity<Dimension>("spigotDiameter"));
   // The outer stumps' places, to either side of the middle one.
-  const offset = (side: number) => ({ operator: "+", left: side * (0.2286 / 2), right: { operator: "*", left: diameter, right: side * -0.5 } } as const);
-  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
-  const barrel: number = 0.054 / 2;
+  const offset = (side: number): Measure =>
+    scaled(side * 0.5, difference(quantity<Dimension>("width"), diameter));
   const stumps = [
     { name: "leftStump", x: offset(-1) },
     { name: "middleStump", x: 0 },
     { name: "rightStump", x: offset(1) },
   ] as const;
-  // A bail rests on the tops of two neighbouring stumps, midway between them.
-  const bails = [
-    { name: "leftBail", sign: -1, from: "leftStump", to: "middleStump" },
-    { name: "rightBail", sign: 1, from: "middleStump", to: "rightStump" },
+  const cheeks = [
+    { name: "Front", sign: 1 },
+    { name: "Back", sign: -1 },
   ] as const;
-  const seat = (
-    from: string,
-    to: string,
-    x: IAutoMovieModelDeclaration.IBind<number, "diameter">,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, "diameter"> => ({
+  // A bail lies on two neighbouring stumps, midway between them, its longer
+  // spigot on the outer one.
+  const bails =
+    params.bails === false
+      ? []
+      : ([
+          { name: "leftBail", sign: -1, from: "leftStump", to: "middleStump" },
+          { name: "rightBail", sign: 1, from: "middleStump", to: "rightStump" },
+        ] as const);
+  const seat = (from: string, to: string, x: Measure): Node<IAutoMovieModelAnchor> => ({
     part: from,
     align: { y: "max" },
     spread: {
@@ -48,7 +86,7 @@ export function declareCricketWicket(
       to: { part: to, align: { y: "max" } },
       space: "around",
     },
-    offset: { x, y: 0.003 },
+    offset: { x, y: spigot },
   });
   return {
     type: "model",
@@ -57,63 +95,106 @@ export function declareCricketWicket(
     name: "cricket wicket",
     draw,
     parts: [
-      ...stumps.map(
-        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "diameter"> => ({
+      ...stumps.flatMap(({ name, x }): Node<IAutoMovieModelElement>[] => [
+        {
+          // Up to the bottom of the groove.
           id: name,
-          color: "#ead5ad",
+          color: ASH,
           shape: {
             type: "strut",
             radius,
-            from: { part: null, offset: { x } },
-            to: { part: null, offset: { x, y: height } },
-          },
-        }),
-      ),
-      ...bails.flatMap(
-        ({ name, sign, from, to }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "diameter">[] => [
-          {
-            id: name,
-            color: "#ead5ad",
-            shape: {
-              type: "strut",
-              radius: 0.009,
-              from: seat(from, to, -barrel),
-              to: seat(from, to, barrel),
+            from: {
+              part: null,
+              offset: {
+                x,
+                y: params.buried === undefined ? 0 : scaled(-1, quantity<Dimension>("buried")),
+              },
+            },
+            to: {
+              part: null,
+              offset: { x, y: difference(quantity<Dimension>("height"), groove) },
             },
           },
-          {
-            id: `${name}Spigot`,
-            color: "#ead5ad",
+        },
+        ...cheeks.map(
+          ({ name: side, sign }): Node<IAutoMovieModelElement> => ({
+            id: name + side,
+            color: ASH,
             shape: {
-              type: "strut",
-              radius: 0.004,
-              from: seat(from, to, -sign * (barrel + 0.0206)),
-              to: seat(from, to, sign * (barrel + 0.035)),
+              type: "loft",
+              outer: [DOME_FOOT, DOME_TOP].map((section, level) =>
+                section.map(([along, across]) => ({
+                  x: scaled(sign * along, radius),
+                  y: level === 0 ? 0 : groove,
+                  z: scaled(sign * across, radius),
+                })),
+              ),
             },
+          }),
+        ),
+      ]),
+      ...bails.flatMap(({ name, sign, from, to }): Node<IAutoMovieModelElement>[] => [
+        {
+          id: name,
+          color: ASH,
+          shape: {
+            type: "strut",
+            radius: scaled(0.5, quantity<Dimension>("barrelDiameter")),
+            from: seat(from, to, scaled(-1, barrel)),
+            to: seat(from, to, barrel),
           },
-        ],
-      ),
+        },
+        {
+          id: `${name}Spigot`,
+          color: ASH,
+          shape: {
+            type: "strut",
+            radius: spigot,
+            from: seat(from, to, scaled(-sign, sum(barrel, quantity<Dimension>("shortSpigot")))),
+            to: seat(from, to, scaled(sign, sum(barrel, quantity<Dimension>("longSpigot")))),
+          },
+        },
+      ]),
     ],
+    connections: stumps.flatMap(({ name }) =>
+      cheeks.map(({ name: side }) => ({
+        parent: { part: name, align: { y: "max" as const }, axes: "model" as const },
+        child: { part: name + side },
+      })),
+    ),
     sites: [
       ...stumps.map(
-        ({
-          name,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>, "diameter"> => ({
+        ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
           kind: "socket",
           at: { part: name },
         }),
       ),
       ...bails.map(
-        ({
-          name,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>, "diameter"> => ({
+        ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
           kind: "socket",
           at: { part: name },
         }),
       ),
     ],
-    physics: { mass: params.mass, material: "wood" },
+    ...(bails.length === 0
+      ? {}
+      : {
+          fragments: bails.map(
+            ({ name }): Node<IAutoMovieModelFragment> => ({
+              id: `${name}Off`,
+              parts: [name, `${name}Spigot`],
+              sites: [name],
+            }),
+          ),
+        }),
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "wood",
+      ...(params.dislodge === undefined || bails.length === 0
+        ? {}
+        : { outcome: { fracture: params.dislodge } }),
+    },
   };
 }

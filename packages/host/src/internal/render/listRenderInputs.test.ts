@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "vitest";
+
+import { hashText } from "../file/hashText";
+import { listRenderInputs } from "./listRenderInputs";
+
+describe("listRenderInputs", () => {
+  test("hashes code and assets, and no package or output", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      assert.deepEqual(
+        await listRenderInputs(root, [path.join(root, "media", "automovie")]),
+        [
+          ["media/sky.bin", hashText("sky")],
+          ["src/film.ts", hashText("film")],
+        ],
+      );
+    });
+  });
+
+  test("shows a changed asset, and keeps an output folder that holds the production", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const before = await listRenderInputs(root, [root]);
+      assert.equal(before.length, 3);
+      await fs.writeFile(path.join(root, "media", "sky.bin"), "skies");
+      const after = await listRenderInputs(root, [root]);
+      assert.deepEqual(
+        after.filter(([file]): boolean => file === "media/sky.bin"),
+        [["media/sky.bin", hashText("skies")]],
+      );
+      assert.deepEqual(
+        after.filter(([file]): boolean => file !== "media/sky.bin"),
+        before.filter(([file]): boolean => file !== "media/sky.bin"),
+      );
+    });
+  });
+});
+
+async function withProduction(
+  run: (root: string) => Promise<void>,
+): Promise<void> {
+  const root: string = await fs.mkdtemp(
+    path.join(os.tmpdir(), "automovie-render-inputs-"),
+  );
+  try {
+    for (const [file, text] of [
+      ["src/film.ts", "film"],
+      ["media/sky.bin", "sky"],
+      ["media/automovie/film.mp4", "written"],
+      ["node_modules/part/index.js", "package"],
+      [".git/HEAD", "ref"],
+    ] as const) {
+      await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
+      await fs.writeFile(path.join(root, file), text);
+    }
+    await run(root);
+  } finally {
+    await fs.rm(root, { recursive: true });
+  }
+}

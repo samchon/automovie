@@ -1,18 +1,17 @@
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionConnectSpanMixed,
-  IAutoMovieLoftSectionLegacy,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieLoftSectionPhase,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
-import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";
+import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 
 import { withSectionReading } from "../withSectionReading";
 import { extension } from "./extension";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const values = AutoMovieGeometryLoftViewReadOperations.values;
 
@@ -28,7 +27,7 @@ export function otherPhase(
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
   if (span.basis.kind === "view")
     return withSectionReading(values(span.basis, station), nativePhase);
-  const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(
+  const basis: ILoftSectionBasis.IPrepared = extension(
     span,
     station,
     0,
@@ -38,6 +37,6 @@ export function otherPhase(
     value: (
       phi: number,
     ): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> =>
-      ({ success: true, value: legacyPhase(basis, phi) }),
+      ({ success: true, value: basisPhase(basis, phi) }),
   };
 }

@@ -2,6 +2,9 @@
  * A resolved weapon contact naming the weapon and struck subject at a film
  * instant in seconds. Performance contact evaluation passes these events to
  * action-plan stop callbacks.
+ *
+ * @todo Waits for the engine to report the contacts of any two bodies with
+ *   their instants. Then that report replaces this type.
  */
 export interface IAutoMovieMotionWeaponContact {
   /** The weapon's id within its plan. */

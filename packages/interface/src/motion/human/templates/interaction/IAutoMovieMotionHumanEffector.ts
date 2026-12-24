@@ -28,6 +28,9 @@ import type { IAutoMovieMotionHumanEffectorWorn } from "./IAutoMovieMotionHumanE
  * command that places it moves the holding hand by the inverse of the hand's
  * hold on the prop, so the prop's point reaches the target while the hand
  * keeps its grip.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export type IAutoMovieMotionHumanEffector =
   | IAutoMovieMotionHumanEffectorHand

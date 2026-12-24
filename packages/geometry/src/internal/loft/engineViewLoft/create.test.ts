@@ -1,17 +1,15 @@
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieViewAxis,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
 
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 // r(y) = 3 + y + y^2 about the y axis over stations 0, 0.5 and 1, order 64, 40 samples.
 const part: IAutoMovieViewPart = Made.source("circle", 64, 40, 0);
@@ -154,11 +152,12 @@ describe("create", () => {
     assert.equal(loft.chains.length, stations.length);
     for (let sIdx: number = 0; sIdx < loft.chains.length; ++sIdx) {
       const st: IAutoMovieViewLoft.IChainStation = loft.chains[sIdx]!;
+      const radius: (phi: number) => number = AutoMovieGeometryViewChain.radius(st.chain);
       const expectedPts: [number, number][] = Array.from(
         { length: splitPart.order },
         (_: unknown, m: number): [number, number] => {
           const phi: number = (2 * Math.PI * m) / splitPart.order;
-          const r: number = AutoMovieGeometryViewChain.radius(st.chain, phi);
+          const r: number = radius(phi);
           return [r * Math.cos(phi), r * Math.sin(phi)];
         },
       );

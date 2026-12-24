@@ -43,7 +43,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
       law: {
         type: "human",
         timing: { type: "input" },
-        base: { type: "entered", props: { require: { base: "hanging" } } },
+        base: Base.entered({ require: { base: "hanging" } }),
         parts: [
           { type: "input", name: "fall", operation: "flightFall", over: ["base"], as: "air" },
           { type: "input", name: "land", operation: "flightLand", over: ["base", "air"] },

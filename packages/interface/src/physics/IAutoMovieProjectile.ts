@@ -15,6 +15,9 @@ import type { IAutoMovieProjectileFlight } from "./IAutoMovieProjectileFlight";
  * `dv/dt = gravity - (rho Cd A / 2m) |vRel| vRel`, where `vRel` is the
  * velocity relative to the air. A state carries rotation when `attitude` is
  * present.
+ *
+ * @todo Waits for the engine to move any free body under declared forces and
+ *   contacts. Then that motion of a free body replaces this type.
  */
 export interface IAutoMovieProjectile {
   /** Borrowed finite world launch position in metres. */

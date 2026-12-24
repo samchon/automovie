@@ -37,10 +37,10 @@ export namespace IAutoMovieConicApproximation {
     /** Admitted arc coefficients in source interval order. */
     readonly arcs: readonly IAutoMovieRegisteredConicArc[];
 
-    /** Maximum sampled error in millimetres, or null when no arc was admitted. */
+    /**
+     * Maximum error at the sampled parameters in millimetres, or null when no
+     * arc was admitted. The error between two samples can be larger.
+     */
     readonly maximumSampleErrorMm: number | null;
-
-    /** Whether the method proved a continuous error bound. */
-    readonly certified: boolean;
   }
 }

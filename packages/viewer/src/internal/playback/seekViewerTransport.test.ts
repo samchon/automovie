@@ -1,75 +1,45 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IViewerTransportState } from "./IViewerTransportState";
-import type { IViewerTransportView } from "./IViewerTransportView";
+import {
+  driveViewerTransport,
+  type IDrivenViewerTransport,
+} from "../test/playback/driveViewerTransport";
+import { playViewerTransport } from "./playViewerTransport";
 import { seekViewerTransport } from "./seekViewerTransport";
 
 describe("seekViewerTransport", (): void => {
-  /** A transport's timing state and public fields. */
-  interface IDriven {
-    state: IViewerTransportState;
-    transport: IViewerTransportView;
-  }
-
-  /** A playing transport over [1, 4] whose producer records or refuses. */
-  function drive(place: (seconds: number) => void): IDriven {
-    return {
-      state: {
-        options: { place, available: { start: 1, end: 4 }, frameRate: { numerator: 10, denominator: 1 } },
-        rate: 1,
-        wall: 0,
-        origin: 1,
-        generation: 0,
-      },
-      transport: {
-        seconds: 2,
-        playing: true,
-        sound: true,
-        error: "earlier refusal",
-        interval: { start: 1, end: 4 },
+  test("stops and places the nearest second of the available range", async (): Promise<void> => {
+    for (const [wanted, second] of [
+      [1, 1],
+      [2.51, 2.51],
+      [4, 4],
+      [99, 4],
+      [-3, 1],
+    ] as const) {
+      const driven: IDrivenViewerTransport = driveViewerTransport({
         available: { start: 1, end: 4 },
+      });
+      await playViewerTransport(driven.state);
+      seekViewerTransport(driven.state, wanted);
+      assert.deepEqual(driven.placed, [{ second, side: undefined }]);
+      assert.equal(driven.state.snapshot.seconds, second);
+      assert.equal(driven.state.snapshot.playing, false);
+      assert.equal(driven.state.snapshot.jump, second === 1 ? 0 : 1);
+    }
+  });
+
+  test("keeps the displayed second and the cursor on a refusal", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      place: (second: number): void => {
+        if (second === 3) throw new Error("unplaceable");
       },
-    };
-  }
-
-  test("pauses, places the second and commits it, inclusive of both range ends", (): void => {
-    for (const seconds of [1, 2.5, 4]) {
-      const placed: number[] = [];
-      const { state, transport } = drive((at: number): void => {
-        placed.push(at);
-      });
-      seekViewerTransport(state, transport, seconds);
-      assert.deepEqual(placed, [seconds]);
-      assert.equal(transport.seconds, seconds);
-      assert.equal(transport.playing, false);
-      assert.equal(transport.error, null);
-      assert.equal(state.generation, 1);
-    }
-  });
-
-  test("refuses a second outside the available range before pausing or placing", (): void => {
-    for (const seconds of [0.9, 4.1]) {
-      const placed: number[] = [];
-      const { state, transport } = drive((at: number): void => {
-        placed.push(at);
-      });
-      assert.throws(
-        (): void => seekViewerTransport(state, transport, seconds),
-        /Seek must remain inside \[1,4\]/u,
-      );
-      assert.deepEqual(placed, []);
-      assert.equal(transport.playing, true);
-      assert.equal(transport.seconds, 2);
-    }
-  });
-
-  test("keeps the displayed second and records a producer refusal", (): void => {
-    const { state, transport } = drive((): void => {
-      throw new Error("unplaceable");
     });
-    assert.throws((): void => seekViewerTransport(state, transport, 3), /unplaceable/u);
-    assert.equal(transport.seconds, 2);
-    assert.equal(transport.error, "unplaceable");
-    assert.equal(transport.playing, false);
+    seekViewerTransport(driven.state, 2);
+    assert.throws((): void => seekViewerTransport(driven.state, 3), /unplaceable/u);
+    assert.equal(driven.state.snapshot.seconds, 2);
+    assert.equal(driven.state.snapshot.error, "unplaceable");
+    await playViewerTransport(driven.state);
+    assert.equal(driven.state.clock.transport.second, 2);
+    assert.equal(driven.state.snapshot.error, null);
   });
 });

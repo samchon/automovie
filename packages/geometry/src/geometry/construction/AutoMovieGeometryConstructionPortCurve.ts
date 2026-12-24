@@ -1,8 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -10,6 +8,8 @@ import type {
 import { chartConstructionPortCurve } from "../../internal/construction-port/chartConstructionPortCurve";
 import { correspondenceConstructionPortCurve } from "../../internal/construction-port/correspondenceConstructionPortCurve";
 import { curveConstructionPortCurve } from "../../internal/construction-port/curveConstructionPortCurve";
+import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionPortCurve } from "./IAutoMovieConstructionPortCurve";
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace AutoMovieGeometryConstructionPortCurve {

@@ -1,21 +1,34 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { BOWLING_LANE_PINS } from "../../../internal/sport-implements/BOWLING_LANE_PINS";
+import { BOWLING_LANE_REFERENCE } from "../../../internal/sport-implements/BOWLING_LANE_REFERENCE";
+import { BOWLING_LANE_UNITS } from "../../../internal/sport-implements/BOWLING_LANE_UNITS";
 import { createBowlingLaneArchetype } from "../../../internal/sport-implements/createBowlingLaneArchetype";
 
-/** Constructs the ten-pin bowling lane from its recipe. */
+/** Constructs the bowling lane from its recipe. */
 export namespace AutoMovieArchetypeBowlingLane {
   /**
-   * A ten-pin lane with the foul line at Z=0, the approach along −Z and the
-   * first pin 60 ft along +Z.
+   * A lane with the foul line at Z=0, the approach along −Z and ten pin spots
+   * in a triangle along +Z.
    *
-   * @param params Optional lane id.
-   * @param seed Supply a seed for any unfixed choices or measurements.
+   * It is the ten-pin lane of the USBC unless the author states other sizes,
+   * such as a shorter lane for smaller pins.
+   *
+   * @param params The mass and any size the author states.
+   * @param seed Draws the lane's width inside the rule where none is stated.
    * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeBowlingLane.IParams,
     seed?: number,
-  ): IAutoMovieModelDeclaration<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeBowlingLane.Affordance,
+    AutoMovieArchetypeBowlingLane.Dimension
+  > {
     return createBowlingLaneArchetype(params, seed);
   }
 
@@ -31,8 +44,8 @@ export namespace AutoMovieArchetypeBowlingLane {
   export const PINS: readonly Pin[] = BOWLING_LANE_PINS;
 
   /**
-   * One pin spot's id, `pin1` the headpin 60 ft past the foul line through
-   * `pin10`, the last row's right end as the bowler sees it.
+   * One pin spot's id, `pin1` the headpin's through `pin10`, the last row's
+   * right end as the bowler sees it.
    */
   export type Pin =
     | "pin1"
@@ -49,20 +62,20 @@ export namespace AutoMovieArchetypeBowlingLane {
   /**
    * The affordance ids, each frame unrotated with `+Y` up unless stated:
    *
-   * - `approach`: the 15 ft approach floor behind the foul line, centred at its
+   * - `approach`: the approach's floor behind the foul line, centred at its
    *   middle on `-Z`; it spans the lane and both gutters along `X`.
    * - `lane`: the lane's top at floor level, centred at its middle on `+Z`; it
    *   spans the lane's `width` along `X` and its length from the foul line to
    *   the pit along `Z`.
    * - `leftGutter`, `rightGutter`: the gutters' floors on `+X` and `-X`, the
-   *   bowler's left and right, 0.11 m below the lane and 9.25 in wide, running
-   *   the lane's length.
+   *   bowler's left and right, `gutterDrop` below the lane and `gutter` wide,
+   *   running the lane's length.
    * - `foulLine`: the foul line's middle at the model's origin, a socket whose
    *   `+Y` points down the lane along `+Z` and whose `+X` runs along the line;
    *   a bowler's slide stops behind it.
-   * - `pin1` to `pin10`: the ten pin spots on the lane's top in the standard
-   *   triangle 12 in apart, a socket each a pin stands on, numbered by row from
-   *   the headpin and, in each row, from the bowler's left to right.
+   * - `pin1` to `pin10`: the ten pin spots on the lane's top in a triangle
+   *   `spacing` apart, a socket each a pin stands on, numbered by row from the
+   *   headpin and, in each row, from the bowler's left to right.
    */
   export type Affordance =
     | "approach"
@@ -72,9 +85,50 @@ export namespace AutoMovieArchetypeBowlingLane {
     | "foulLine"
     | Pin;
 
-  /** Parameters accepted by this producer. */
-  export interface IParams {
+  /**
+   * The sizes that are the reference's unless the author states them, metres:
+   *
+   * - `spacing`: from one pin spot to the next.
+   * - `headpin`: from the foul line to the first pin.
+   * - `pit`: from the first pin to the lane's end.
+   * - `approach`: the approach's length, the foul line in it.
+   * - `foulLine`: how broad the foul line is.
+   * - `gutter`, `gutterDrop`: a gutter's width and its floor below the lane.
+   * - `slab`: how thick the floor is.
+   * - `spot`, `inlay`: a pin spot's radius and its thickness on the lane.
+   */
+  export type Shape =
+    | "spacing"
+    | "headpin"
+    | "pit"
+    | "approach"
+    | "foulLine"
+    | "gutter"
+    | "gutterDrop"
+    | "slab"
+    | "spot"
+    | "inlay";
+
+  /**
+   * The dimensions: a {@link Shape}, `width`, the lane's between its gutters in
+   * metres, and `mass`, the whole lane's in kilograms.
+   */
+  export type Dimension = Shape | "width" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BOWLING_LANE_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> =
+    BOWLING_LANE_REFERENCE;
+
+  /** The whole lane's mass, and any size to state, in metres. */
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, "mass">, number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** The whole lane's mass, kilograms. */
     mass: number;
     /** Optional lane id; `bowlingLane` when absent. */
     id?: string;

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram";
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
@@ -7,7 +8,6 @@ import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieQuadraticRow,
-  IAutoMovieSolveQuadraticProgram,
   IAutoMovieSubdivisionLevel,
   IAutoMovieSubdivisionStencil,
 } from "@automovie/interface";
@@ -15,10 +15,13 @@ import type {
 import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
 
 import { subdivisionBendingRows } from "./subdivisionBendingRows";
+import type { IAutoMovieSolveQuadraticProgram } from "../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 export function fitSubdivisionDomain(
   props: IAutoMovieFitSubdivisionDomain.IProps,
 ): IAutoMovieFitSubdivisionDomain.IResult {
+  if (props.refinements < 1)
+    throw new Error("a fitting domain needs at least one refinement");
   let level: IAutoMovieSubdivisionLevel = admitSubdivisionCage(props.cage);
   const old: number = level.topology.vertexCount;
   if (props.controlPositions.length !== 3 * old)
@@ -50,7 +53,7 @@ export function fitSubdivisionDomain(
     { length: old },
     (_: unknown, i: number): Map<number, number> => new Map([[i, 1]]),
   );
-  for (let step: number = 0; step < 2; step++) {
+  for (let step: number = 0; step < props.refinements; step++) {
     refinement = refineSubdivisionStencils(level.topology, refinement);
     level = refineSubdivisionLevel(level);
   }
@@ -95,8 +98,10 @@ export function fitSubdivisionDomain(
       });
   }
   const outside: Set<number> = new Set();
+  // Every refinement divides each quad into four, listed together.
+  const finePerCoarse: number = powBinary64(4, props.refinements);
   fineFaces.forEach((face: number[], f: number): void => {
-    if (!props.regionFaces.has(Math.floor(f / 16)))
+    if (!props.regionFaces.has(Math.floor(f / finePerCoarse)))
       for (const vertex of face) outside.add(vertex);
   });
   refinement.forEach((row: Map<number, number>, i: number): void => {

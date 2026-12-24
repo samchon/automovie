@@ -16,10 +16,13 @@ import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
 import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
+import { listGarmentTies } from "../garment-newton/listGarmentTies";
 import { minimizeGarment } from "../garment-newton/minimizeGarment";
 import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
+import { GARMENT_TUBE_JOINTS } from "./GARMENT_TUBE_JOINTS";
 import type { IOpenGarment } from "./IOpenGarment";
 import { closeGarmentSeams } from "./closeGarmentSeams";
+import { findMisplacedOverlays } from "./findMisplacedOverlays";
 import { levelGarment } from "./levelGarment";
 import { measureGarmentEdges } from "./measureGarmentEdges";
 import { measureGarmentExtension } from "./measureGarmentExtension";
@@ -29,28 +32,28 @@ import { placeGarment } from "./placeGarment";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
 import { suspendGarment } from "./suspendGarment";
 import { wearerContainsAnyPoint } from "./wearerContainsAnyPoint";
+import { wrapGarment } from "./wrapGarment";
 
-/** The forty seconds of GarmentCode's `max_sim_steps` in the solver's steps. */
+/** The forty seconds of the source's `max_sim_steps` in the solver's steps. */
 const STEPS: number = 1000;
 
 /**
  * Sew a cut garment around its support and let it come to rest there.
  *
- * GarmentCode d449629979 (MIT), `pygarment/meshgen/boxmeshgen.py` and
- * `garment.py`: stand the flat pieces about the body and let the seams pull them
- * around it before the weight acts. Codim-IPC's solver replaces its integrator,
- * so the cloth cannot pass through the body or itself.
+ * A cloth whose pieces all name the part of the body they go around starts wrapped,
+ * with its seams joined. Any other stands flat about the body, stitches draw its
+ * seams together before the weight acts, and the vertices join once the cloth rests
+ * so. The solver starts and stays without contact, so the cloth cannot pass through
+ * the body or itself.
  *
- * That solver needs a start without contact. GarmentCode joins the stitched
- * vertices while the pieces are still flat, which can draw the cloth through a
- * limb. Codim-IPC 9c6cbe3a, `Projects/FEMShell/5_garments.py`, keeps the pieces
- * apart and closes the seams by stitches instead. The vertices join once the
- * cloth rests so, and the sewn cloth then settles again.
- *
- * @param under Garments that already lie at rest below this one. arXiv
- *   2610.15582, the layered drape of GarmentCode-XL: "Once a garment settles,
- *   it is frozen and registered as a thin-shell triangle-mesh collider for the
- *   layers above it."
+ * @param under Garments that already lie at rest below this one, each a fixed
+ *   surface to it.
+ * @reference GarmentCode d449629979 (MIT), `pygarment/meshgen/boxmeshgen.py` and
+ *   `garment.py`: flat pieces about the body, drawn together before the weight acts.
+ * @reference Codim-IPC 9c6cbe3a (Apache-2.0), `Projects/FEMShell/5_garments.py`: the
+ *   pieces stay apart and stitches close the seams.
+ * @reference GarmentCode-XL, arXiv 2610.15582: a settled garment is a fixed collider
+ *   for the layers above it.
  */
 export function wearGarment(
   cut: IAutoMovieGarmentCut,
@@ -59,7 +62,7 @@ export function wearGarment(
   under: readonly IGarmentObstacle[] = [],
 ): IAutoMovieResult<{positions: Float64Array; extension: number}, IAutoMovieArchetypeError, null> {
   const { topology, pattern } = cut;
-  const { wearer, fabric, clearance, stretch, at } = support;
+  const { wearer, fabric, clearance, stretch, at, fastened } = support;
   const errors: IAutoMovieArchetypeError[] = [];
   const reject = (axis: string, value: unknown, reason: string): void => {
     errors.push(createGarmentError(cut, axis, value, reason));
@@ -71,10 +74,19 @@ export function wearGarment(
   for (const { id } of pattern.panels)
     if (!cut.placements[id])
       reject(`pieces[${id}].placement`, null, "a worn piece states where it stands");
+  for (const [id, { around }] of Object.entries(cut.placements))
+    for (const joint of around ? GARMENT_TUBE_JOINTS[around] : [])
+      if (!wearer.joints[joint])
+        reject(`pieces[${id}].placement.around`, around, `the wearer has no joint ${joint}`);
   if (clearance < fabric.thickness / 2)
     reject("clearance", clearance, "the cloth's middle lies half its thickness off the skin");
   if (stretch < 0)
     reject("stretch", stretch, "a stretch limit is not negative");
+  if (cut.closures.length && !fastened)
+    reject("fastened", null, `the garment closes at ${cut.closures.map(({ id }) => id).join(", ")}, so its wearer states which are shut`);
+  for (const id of fastened ?? [])
+    if (!cut.closures.some((closure) => closure.id === id))
+      reject("fastened", id, "a shut closure is one of the cut's");
   if (!topology || errors.length) return { success: false, value: null, errors };
 
   const limit = { stretch, activation: GARMENT_ACTIVATION };
@@ -91,6 +103,11 @@ export function wearGarment(
   const pieces = prepareGarmentFabric(open.topology, pattern, fabric, limit);
   if (!pieces.success) return refuse(pieces.errors);
   const placed: Float64Array = placeGarment(topology, cut.placements, at, left);
+  for (const { id, side, above, below } of findMisplacedOverlays(topology, placed))
+    reject(`pieces[${topology.panels[above[0]!]!}].placement`, side,
+      `overlay ${id} lies on the ${side} face of ${topology.panels[below[0]!]!}, and the piece does not start on that side`);
+  if (errors.length) return { success: false, value: null, errors };
+  wrapGarment({ topology, cut, wearer, under, at, left, placed, thickness: fabric.thickness, clearance });
   // Float32 rounds each normal coordinate by at most 2^-24 of its
   // magnitude. Reserve both endpoints' displacement at the initial
   // scene scale in the potential only. The draw is still checked with
@@ -103,14 +120,26 @@ export function wearGarment(
     .map((one) => ({ ...one, clearance: one.clearance + margin }));
   // Contact keeps each particle on its side of the skin, so it starts outside.
   if (wearerContainsAnyPoint(wearer, placed)) {
-    reject("at", at, "a piece starts inside the body");
+    for (const { id } of pattern.panels) {
+      const inside: string[] = topology.flat.flatMap(({ x, y }, i) => {
+        const [px, py, pz] = placed.subarray(3 * i, 3 * i + 3);
+        return topology.panels[i] === id && wearerContainsAnyPoint(wearer, [px!, py!, pz!])
+          ? [`(${x.toFixed(3)}, ${y.toFixed(3)}) at (${px!.toFixed(3)}, ${py!.toFixed(3)}, ${pz!.toFixed(3)})`] : [];
+      });
+      if (inside.length)
+        reject(`pieces[${id}].placement`, cut.placements[id],
+          `the piece starts inside the body with ${inside.length} of its vertices, the first being ${inside[0]}`);
+    }
     return { success: false, value: null, errors };
   }
   /** How long the last rest took, as a refusal names it. */
   let rested: string = "";
   let final: ReturnType<typeof measureGarmentExtension> | undefined;
   let previous = Infinity;
-  const drawn = rest(
+  // Pieces that are all wrapped already meet at their seams, so they are sewn from
+  // the first step.
+  const wrapped: boolean = pattern.panels.every(({ id }) => cut.placements[id]!.around);
+  const drawn = wrapped ? { success: true as const, value: placed } : rest(
     open.topology,
     pieces.value.potential(),
     placed,
@@ -194,7 +223,9 @@ export function wearGarment(
       acceleration: 0,
       steps: STEPS,
       levels,
+      wrapped: wrapped && !stitches,
       stitches,
+      ties: listGarmentTies(cloth, fastened),
       refine: stitches ? undefined : (positions): boolean => {
         final = measureGarmentExtension(cloth, pattern, positions);
         if (final.extension > stretch && final.extension < previous) {

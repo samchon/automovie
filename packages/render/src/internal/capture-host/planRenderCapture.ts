@@ -7,6 +7,7 @@ import type {
   IAutoMovieCaptureSelection,
   IAutoMovieCaptureTime,
   IAutoMovieConstraintError,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionViewError,
   IAutoMoviePlaybackEvent,
   IAutoMovieResult,
@@ -14,15 +15,18 @@ import type {
 
 import { planCaptureFrames } from "../capture-layout/planCaptureFrames";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
+import { portableFileNames } from "../capture-layout/portableFileNames";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { ICaptureStage } from "./ICaptureStage";
-import { captureFileSlug } from "./captureFileSlug";
-import { passDrawsColors } from "./passDrawsColors";
+import { captureTimeDigits } from "./captureTimeDigits";
+import { nameCaptureTime } from "./nameCaptureTime";
 import { planCaptureCaption } from "./planCaptureCaption";
 import { planCaptureStage } from "./planCaptureStage";
 import { planCaptureSweep } from "./planCaptureSweep";
 import { refuseCaptureAdmission } from "./refuseCaptureAdmission";
+import { refuseCapturePass } from "./refuseCapturePass";
 import { resolveCaptureCue } from "./resolveCaptureCue";
 import { stageCaptureInspection } from "./stageCaptureInspection";
 
@@ -34,14 +38,15 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * Cells are ordered by stage when stages are drawn, then selection, then
  * time, then view, then pass, so the views and passes of one instant sit
  * together and every pass of a view shares its camera. A cell's name is its
- * second written to the millisecond (`t002.000`), its view and pass, and for
- * a swept selection its kind and unit, with every character other than
- * letters, digits, `_` and `-` written `_`; a cell's caption names the frame,
- * when the second lies on one, and the second to the millisecond, as the name
- * writes it, then the label of the subject's named instant written the same
- * to the millisecond, which the cell also carries as label, then whichever of
- * view, pass and selection vary in the plan, so a caption fits its cell
- * whatever the second's digits. Times come from `planCaptureFrames` and the
+ * frame (`f48`), or its second when that lies between frames (`t2_0104`), its
+ * view and pass, and for a swept selection its kind and unit, in any script,
+ * as `portableFileNames` writes them; a cell's caption names the frame,
+ * when the second lies on one, and the second, with the digits that tell it
+ * from every other second of the plan, then the label of the subject's named
+ * instant there, which the cell also carries as label, then whichever of
+ * view, pass and selection vary in the plan. A named instant belongs to the
+ * planned second nearest to it, when both read the same at the frame
+ * rate's own digits. Times come from `planCaptureFrames` and the
  * sheet layout from `planCaptureLayout`, with a row's group being the views
  * times the passes.
  *
@@ -56,23 +61,23 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * measured. Under `color` each present part that entered at a stage also
  * takes that stage's `AutoMovieRenderInspectionPalette.stage` colour, before
  * the request's own `color` entries so those still win; a part standing
- * before the first stage keeps its shade. Stage colours apply in the beauty
- * and clay passes only, where the caption then ends with the legend of every
- * stage so far, as label and colour name: `stage frame - foundation blue /
- * frame orange`. A part's pattern matches a drawable by its path or by one of
+ * before the first stage keeps its shade. Stage colours apply only in the
+ * passes that draw assigned colours, where the caption then ends with the legend of every
+ * stage so far, as number, label and colour: `stage frame - 1 foundation red
+ * ff0000 / 2 frame spring green ...`. A part's pattern matches a drawable by its path or by one of
  * its `identities`, so a model or part with a display name still matches the
  * id a lineage names it by.
  *
  * It reports, before anything is drawn and naming what it refuses: a subject
  * without a name or with a raster that is not a positive whole number of
- * pixels; a view the subject does not offer, listing those it does; a `marks`
+ * pixels; a view or a pass the subject does not offer, listing those it does;
+ * settings a pass does not take; a `marks`
  * pattern that matches none of the subject's mark kinds; a sweep that matches
  * no drawn object; times outside the subject; and two cells that would take
  * one name. Every view text is read by `readInspectionView`, which refuses
  * malformed text; `film` and a fixed camera need no name. With `stages` it
  * also reports a subject without a build-up or without stages,
- * build-up parts whose patterns match no drawable path, listing them, for
- * `color` with more stages than the palette has stage colours, and for the
+ * build-up parts whose patterns match no drawable path, listing them, and the
  * build-up refusals of `compiler.film.buildup`.
  */
 export function planRenderCapture(
@@ -115,6 +120,22 @@ export function planRenderCapture(
       );
   }
 
+  // Passes: offered by the subject, with settings they take.
+  const offered: readonly IAutoMovieInspectionPass[] =
+    subject.passes ?? describeRenderPasses();
+  const refused: ReturnType<typeof refuseCapturePass> = refuseCapturePass(
+    request,
+    subject,
+    offered,
+  );
+  if (refused !== null) return refused;
+  const passes: IAutoMovieInspectionPass[] = request.passes.map(
+    (id: string): IAutoMovieInspectionPass =>
+      offered.find(
+        (pass: IAutoMovieInspectionPass): boolean => pass.id === id,
+      )!,
+  );
+
   // Marks: every kind pattern matches a kind the subject supplies.
   for (const [index, pattern] of request.inspection.marks.entries())
     if (
@@ -145,7 +166,9 @@ export function planRenderCapture(
           request.stages,
           subject,
           request.inspection,
-          request.passes.some(passDrawsColors),
+          passes.some(
+            ({ colors }: IAutoMovieInspectionPass): boolean => colors,
+          ),
         );
   if (stagedPlan !== undefined && !stagedPlan.success) return stagedPlan;
   warnings.push(...(stagedPlan?.warnings ?? []));
@@ -186,56 +209,58 @@ export function planRenderCapture(
     );
   }
   const cells: IAutoMovieCaptureCell[] = [];
-  const names: Map<string, string> = new Map();
+  const planned: Set<string> = new Set();
 
-  // Named instants by their second to the millisecond, the resolution a cell is named at.
-  const labels: Map<string, string> = new Map(
-    (subject.instants ?? []).map(
-      (instant: IAutoMovieCaptureInstant): [string, string] => [
-        instant.seconds.toFixed(3),
-        instant.label,
-      ],
-    ),
-  );
+  const digits: number = captureTimeDigits(times, subject.fps);
+
+  // Each named instant labels the planned second nearest to it, when both read
+  // the same at the frame rate's own digits.
+  const labels: Map<number, string> = new Map();
+  const near: number = captureTimeDigits([], subject.fps);
+  for (const instant of subject.instants ?? []) {
+    const nearest: IAutoMovieCaptureTime | undefined = nearestTime(times, instant);
+    if (nearest?.seconds.toFixed(near) === instant.seconds.toFixed(near))
+      labels.set(nearest.seconds, instant.label);
+  }
   for (const staged of stages)
     for (const selection of selections)
       for (const time of times)
         for (const view of request.views)
-          for (const pass of request.passes) {
+          for (const pass of passes) {
             const atCue: boolean =
               playedCue !== undefined && playedCue.globalTime === time.seconds;
             const name: string = [
-              `t${time.seconds.toFixed(3).padStart(7, "0")}`,
+              nameCaptureTime(time),
               ...(atCue && time.frame === null ? ["pose"] : []),
-              captureFileSlug(view),
-              pass,
+              view,
+              pass.id,
               ...(selection.kind === "whole"
                 ? []
-                : [selection.kind, captureFileSlug(selection.unit)]),
+                : [selection.kind, selection.unit]),
               ...(staged === null
                 ? []
-                : ["stage", captureFileSlug(staged.state.stage.id)]),
-            ].join("-");
-            const key: string = name.toLowerCase();
-            const previous: string | undefined = names.get(key);
-            if (previous !== undefined)
+                : ["stage", staged.state.stage.id]),
+            ]
+              .join("-")
+              .normalize("NFC");
+            if (planned.has(name))
               return refuseCaptureAdmission(
-                "layout", "request", { previous, name },
-                "One portable file name per planned still.",
-                `Capture cells "${previous}" and "${name}" would write the same PNG on a case-insensitive file system. Choose times, views, swept units or stage ids that give distinct file names.`,
-                "Choose times, views, swept units or stages with distinct names.",
+                "layout", "request", name,
+                "One name per planned still.",
+                `Two capture cells are named "${name}" and would write the same PNG. Choose distinct times, views, swept units and stage ids.`,
+                "Choose distinct times, views, swept units and stages.",
               );
-            names.set(key, name);
+            planned.add(name);
             const label: string | null = atCue
               ? playedCue!.id
-              : (labels.get(time.seconds.toFixed(3)) ?? null);
+              : (labels.get(time.seconds) ?? null);
             cells.push({
               index: cells.length,
               name,
               selection,
               time,
               view,
-              pass,
+              pass: pass.id,
               ...(staged === null ? {} : { stage: staged.state.stage }),
               request: stageCaptureInspection(
                 request.inspection,
@@ -248,6 +273,7 @@ export function planRenderCapture(
                 request,
                 selections.length,
                 time,
+                digits,
                 label,
                 view,
                 pass,
@@ -257,13 +283,19 @@ export function planRenderCapture(
             });
           }
 
+  for (const [index, name] of portableFileNames(
+    cells.map((cell: IAutoMovieCaptureCell): string => cell.name),
+  ).entries())
+    cells[index]!.name = name;
+
   const layout: ReturnType<typeof planCaptureLayout> = planCaptureLayout({
       width: subject.width,
       height: subject.height,
       count: cells.length,
       group: request.views.length * request.passes.length,
       budget: request.budget,
-      // A cell the draw fails is captioned with " not drawn" after its caption.
+      // A cell the draw fails is captioned with " not drawn" after its caption, the
+      // longest addition.
       captions: cells.map(
         (cell: IAutoMovieCaptureCell): string => `${cell.caption} not drawn`,
       ),
@@ -284,4 +316,20 @@ export function planRenderCapture(
     value,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
+}
+
+/** The planned instant closest to a named one, the earlier of two as close. */
+function nearestTime(
+  times: readonly IAutoMovieCaptureTime[],
+  instant: IAutoMovieCaptureInstant,
+): IAutoMovieCaptureTime | undefined {
+  let nearest: IAutoMovieCaptureTime | undefined;
+  for (const time of times)
+    if (
+      nearest === undefined ||
+      Math.abs(time.seconds - instant.seconds) <
+        Math.abs(nearest.seconds - instant.seconds)
+    )
+      nearest = time;
+  return nearest;
 }

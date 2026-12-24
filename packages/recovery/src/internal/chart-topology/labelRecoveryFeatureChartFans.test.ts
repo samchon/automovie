@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryIndexedCrease, IAutoMovieRecoveryObservedMeshTopology } from "@automovie/interface";
 
+import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { labelRecoveryFeatureChartFans } from "./labelRecoveryFeatureChartFans";
 
 describe("labelRecoveryFeatureChartFans", (): void => {
@@ -12,12 +13,12 @@ describe("labelRecoveryFeatureChartFans", (): void => {
   const row = (a: number, b: number, face: number): { a: number; b: number; face: number } => ({ a, b, face });
   const topology: IAutoMovieRecoveryObservedMeshTopology = {
     edges: new Map([
-      ["0:1", [row(0, 1, 0)]],
-      ["0:2", [row(2, 0, 0), row(0, 2, 1)]],
-      ["0:3", [row(3, 0, 1), row(0, 3, 2)]],
-      ["0:4", [row(4, 0, 2)]],
+      [keyRecoveryMeshEdge(0, 1), [row(0, 1, 0)]],
+      [keyRecoveryMeshEdge(0, 2), [row(2, 0, 0), row(0, 2, 1)]],
+      [keyRecoveryMeshEdge(0, 3), [row(3, 0, 1), row(0, 3, 2)]],
+      [keyRecoveryMeshEdge(0, 4), [row(4, 0, 2)]],
     ]),
-    vertexEdges: [["0:1", "0:2", "0:3", "0:4"], [], [], [], []],
+    vertexEdges: [[1, 2, 3, 4].map((rim: number): number => keyRecoveryMeshEdge(0, rim)), [], [], [], []],
     incident: [[0, 1, 2], [0], [0, 1], [1, 2], [2]],
     components: [[0, 1, 2]],
     faceComponent: Int32Array.of(0, 0, 0),
@@ -40,7 +41,7 @@ describe("labelRecoveryFeatureChartFans", (): void => {
   });
 
   test("splits the fan at a declared feature edge into two labelled sectors", (): void => {
-    const labels: Map<number, string>[] = fans(topology, keys, triangles, new Map([["0:2", crease]]));
+    const labels: Map<number, string>[] = fans(topology, keys, triangles, new Map([[keyRecoveryMeshEdge(0, 2), crease]]));
     assert.deepEqual([...labels[0]].sort(), [[0, "c"], [1, "a"], [2, "a"]]);
   });
 });

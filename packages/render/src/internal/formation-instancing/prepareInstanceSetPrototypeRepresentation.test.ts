@@ -19,6 +19,7 @@ import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetP
 describe("prepareInstanceSetPrototypeRepresentation", (): void => {
   const instanceSet: IAutoMovieCompiledInstanceSet =
     AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["box", 0.5]]),
       instanceSet: {
         id: "crates",
         model: "box",
@@ -74,7 +75,7 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
         if (edit === "label")
           Object.defineProperty(next, "name", { get: () => { ++reads; return "twin"; } });
         if (edit === "getter") {
-          const positions: number[] = mesh.positions;
+          const positions: number[] | Float32Array = mesh.positions;
           Object.defineProperty(mesh, "positions", { get: () => positions });
         }
         const changed: ReturnType<typeof prepare> = prepare(next);
@@ -124,8 +125,8 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     const prototype: IAutoMovieCompiledInstancePrototype = {
       ...base,
       lod: [
-        { ...base.lod[0]!, tier: "near", maxDistance: 10 },
-        { ...base.lod[0]!, tier: "far", maxDistance: null },
+        { ...base.lod[0]!, tier: "near", minimumPixels: 24, deadband: 0.1 },
+        { ...base.lod[0]!, tier: "far", minimumPixels: 0, deadband: 0 },
       ],
     };
     const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
@@ -152,8 +153,8 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     const prototype: IAutoMovieCompiledInstancePrototype = {
       ...base,
       lod: [
-        { ...base.lod[0]!, tier: "near", maxDistance: 10 },
-        { ...base.lod[0]!, tier: "far", maxDistance: null, runtimeModel: "missing" },
+        { ...base.lod[0]!, tier: "near", minimumPixels: 24, deadband: 0.1 },
+        { ...base.lod[0]!, tier: "far", minimumPixels: 0, deadband: 0, runtimeModel: "missing" },
       ],
     };
     const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =

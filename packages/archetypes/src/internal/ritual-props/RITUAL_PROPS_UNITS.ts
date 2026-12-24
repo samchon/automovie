@@ -7,6 +7,8 @@ export const RITUAL_PROPS_UNITS: Readonly<
   Record<AutoMovieArchetypeRitualProps.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
+  faceDiameter: "m",
+  seatSide: "m",
   height: "m",
   width: "m",
   length: "m",

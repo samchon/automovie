@@ -10,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionCondition } from "./AutoMovieMotionCondition";
 import { AutoMovieMotionFixture } from "./AutoMovieMotionFixture";
 import {
@@ -185,7 +186,8 @@ function breach(verdict: IAutoMovieMotionConditionVerdict) {
 function ball(id: string): IMovementModel {
   return movementModel(
     AutoMovieArchetypeSphericalBall.create({
-      location: { file: "packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts", line: 187, column: 5 },
+      location: here(),
+      kind: "football",
       id,
       grip: "power",
     }, 1),

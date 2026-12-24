@@ -30,9 +30,10 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      */
     boundaryAuthorities?: readonly IBoundaryAuthority[];
     /**
-     * Explicit side restrictions and independent render-normal fans. Omitted or
-     * empty uses legacy complete-edge ID matching; matching unbound four-ID
-     * sides inherit a declared restriction with a separate legacy fan.
+     * Side restrictions and independent render-normal fans. A side without one
+     * is the cubic of its own four control ids: sides with the same four ids are
+     * one shared edge with one shared normal, and inherit the restriction that
+     * one of them declares.
      */
     boundaryBindings?: readonly IBoundaryBinding[];
     /**
@@ -109,8 +110,8 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
     positions: number[];
     /**
      * Flat xyz unit normals aligned with positions, from increasing-u cross
-     * increasing-v analytic partials; unresolved normals are zero. Shared
-     * legacy/fan vertices retain their first owner's normal.
+     * increasing-v analytic partials; unresolved normals are zero. A
+     * shared vertex retains its first owner's normal.
      */
     normals: number[];
     /**

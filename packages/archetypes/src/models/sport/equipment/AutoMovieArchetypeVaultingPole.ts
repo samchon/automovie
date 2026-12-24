@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelBend,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
@@ -35,7 +36,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * above, so a positive travel bows the pole toward `+Z`, away from the hands
    * that take it from `-Z`, and a negative one toward `-Z`, as a round tube
    * bends either way; `tip` rides the lowest hinge. The hinges stop at the
-   * deepest bend a fibreglass pole survives (`BREAK`).
+   * deepest bend a fibreglass pole survives (`BREAK`), or at the author's own.
    *
    * @param params The pole's series and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -123,7 +124,7 @@ export namespace AutoMovieArchetypeVaultingPole {
   export type Series = "235" | "305" | "520";
 
   /**
-   * Each series' length, metres, the default first: UCS Spirit's poles run
+   * Each series' length, metres: UCS Spirit's poles run
    * "from 7 ft 8 in (the 235 series) to 17 ft 1 in (the 520 series)"
    * (https://ucsspirit.com/products/ucs-spirit-vaulting-poles), and its 305
    * series pole is 10 ft, rated 90 lb (https://spiritpoles.com/305-40-10-90lb).
@@ -146,6 +147,12 @@ export namespace AutoMovieArchetypeVaultingPole {
     diameter: number;
     mass: number;
     handLength: number;
+    /**
+     * This pole's own bend: the least share of its length between plant and hand
+     * it is bent to, and how finely its chain is cut. What is left out is `BREAK`,
+     * `TOLERANCE` or `STAGES`.
+     */
+    bend?: Partial<Pick<IAutoMovieModelBend, "shortest" | "longest" | "halvings">>;
     /** UCS Spirit's series; drawn from the seed when absent. */
     series?: Series;
 

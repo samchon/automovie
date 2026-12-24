@@ -11,6 +11,9 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  *
  * The distance follows from the postures and the other supports. A part that
  * neither rolls nor glides stays where it landed.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanContactTravel {
   /** Whether the part turns over the surface or slides on it. */

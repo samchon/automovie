@@ -6,6 +6,9 @@
  * where its handles are at every film second, so the scene stages the
  * implement's trajectory and the walk together; the action refuses a sample whose
  * displayed hand cannot reach its handle.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanHoldHandles {
   /** The implement prop's subject id in the performance. */

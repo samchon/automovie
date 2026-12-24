@@ -4,6 +4,22 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { DISCUS_RULE_SOURCE } from "./DISCUS_RULE_SOURCE";
 
+/** The flat middle and the metal rim, which both categories share. */
+const SHARED: Readonly<
+  Partial<Record<AutoMovieArchetypeDiscus.Dimension, IAutoMovieModelBand>>
+> = {
+  flat: AutoMovieArchetypeBand.metres(
+    0.05,
+    0.057,
+    `${DISCUS_RULE_SOURCE}: the flat centre 50 to 57 mm across`,
+  ),
+  rim: AutoMovieArchetypeBand.metres(
+    0.012,
+    0.013,
+    `${DISCUS_RULE_SOURCE}: the metal rim 12 to 13 mm thick 6 mm from its edge`,
+  ),
+};
+
 /** The band of each discus dimension, by kind. */
 export const DISCUS_BANDS: Readonly<
   Record<
@@ -12,6 +28,7 @@ export const DISCUS_BANDS: Readonly<
   >
 > = {
   men: {
+    ...SHARED,
     diameter: AutoMovieArchetypeBand.of(
       "m",
       0.219,
@@ -24,14 +41,9 @@ export const DISCUS_BANDS: Readonly<
       0.046,
       `${DISCUS_RULE_SOURCE}: the men's 44 to 46 mm thick at the centre`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      2,
-      2,
-      `${DISCUS_RULE_SOURCE}: the men's at least 2 kg for admission, the minimum the model takes`,
-    ),
   },
   women: {
+    ...SHARED,
     diameter: AutoMovieArchetypeBand.of(
       "m",
       0.18,
@@ -43,12 +55,6 @@ export const DISCUS_BANDS: Readonly<
       0.037,
       0.039,
       `${DISCUS_RULE_SOURCE}: the women's 37 to 39 mm thick at the centre`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1,
-      1,
-      `${DISCUS_RULE_SOURCE}: the women's at least 1 kg for admission, the minimum the model takes`,
     ),
   },
 };

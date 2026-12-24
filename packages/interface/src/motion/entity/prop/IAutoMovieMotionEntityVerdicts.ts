@@ -35,7 +35,12 @@ export namespace IAutoMovieMotionEntityVerdicts {
     /** The ground's height under a point, metres; level at 0 when absent. */
     ground?: (x: number, z: number) => number;
 
-    /** Frames read a second; 24 when absent. */
+    /**
+     * Frames read a second; 24 when absent.
+     *
+     * @todo Waits for the engine to refuse a measurement without this value by
+     *   its name; then this field is required and its default goes.
+     */
     rate?: number;
 
     /** The first film second read; the plan's start when absent. */

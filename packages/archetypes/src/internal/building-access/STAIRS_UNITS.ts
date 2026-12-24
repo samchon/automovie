@@ -16,5 +16,6 @@ export const STAIRS_UNITS: Readonly<
   railHeight: "m",
   railDiameter: "m",
   slant: "m",
+  landing: "m",
   mass: "kg",
 };

@@ -38,11 +38,7 @@ export function declareDeskStandMicrophone(
   const capsuleRadius = half(capsuleDiameter);
   const grilleRadius = half(grilleDiameter);
   const muteRadius = half(muteDiameter);
-  const muteHeight = {
-    operator: "*",
-    left: 0.25,
-    right: muteDiameter,
-  } as const;
+  const muteHeight = { dimension: "muteHeight" } as const;
   const neckTopY = {
     operator: "+",
     left: baseHeight,
@@ -62,19 +58,14 @@ export function declareDeskStandMicrophone(
           reason: "The capsule's shoulder ends before its far end.",
         },
         {
-          terms: { baseDiameter: 0.38, muteDiameter: -1 },
+          terms: { topDiameter: 1, muteReach: -2, muteDiameter: -1 },
           minimum: 0,
           reason: "The mute button stands on the base's flat top.",
         },
         {
-          terms: { baseDiameter: 0.56, muteDiameter: -1, neckDiameter: -1 },
+          terms: { muteReach: 2, muteDiameter: -1, neckDiameter: -1 },
           minimum: 0,
           reason: "The mute button stands clear of the gooseneck.",
-        },
-        {
-          terms: { muteDiameter: 1, muteTravel: -4 },
-          minimum: 0,
-          reason: "The mute button stands at least its travel above the base.",
         },
       ],
     },
@@ -100,12 +91,12 @@ export function declareDeskStandMicrophone(
             { y: rubberThickness, outer: baseRadius },
             {
               y: baseHeight,
-              outer: { operator: "*", left: 0.47, right: baseDiameter },
+              outer: { operator: "*", left: 0.5, right: { dimension: "topDiameter" } },
             },
           ],
         },
         color: "#3a3d42",
-        density: 4,
+        mass: { dimension: "baseMass" },
       },
       {
         id: "gooseneck",
@@ -228,7 +219,7 @@ export function declareDeskStandMicrophone(
         parent: {
           part: "base",
           align: { y: "max" },
-          offset: { z: { operator: "*", left: 0.28, right: baseDiameter } },
+          offset: { z: { dimension: "muteReach" } },
         },
         child: { part: "muteButton", align: { y: "min" } },
       },

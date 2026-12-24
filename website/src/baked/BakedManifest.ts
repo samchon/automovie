@@ -14,6 +14,9 @@ import type { IBakedManifest } from "./IBakedManifest";
  * on demand. The dev server can start before any bake.
  */
 export namespace BakedManifest {
+  /** The manifest's format, which changes with the fields of its entries. */
+  export const FORMAT: string = "AMT2";
+
   /** The manifest read once per process. */
   let cached: IBakedManifest | null = null;
 
@@ -30,11 +33,12 @@ export namespace BakedManifest {
       "baked",
       "manifest.json",
     );
-    const empty: IBakedManifest = { format: "AMT1", scenes: {}, motions: {} };
+    const empty: IBakedManifest = { format: FORMAT, scenes: {}, motions: {} };
     if (!fs.existsSync(file)) return (cached = empty);
     const written: IBakedManifest = JSON.parse(
       fs.readFileSync(file, "utf8"),
     ) as IBakedManifest;
+    if (written.format !== FORMAT) return (cached = empty);
     const current: IBakedManifest = empty;
     for (const job of BakeJobs.list()) {
       const entry: IBakedManifest.IEntry | undefined =

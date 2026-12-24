@@ -1,7 +1,12 @@
 import type { IAutoMovieBuiltEnvironment } from "./IAutoMovieBuiltEnvironment";
 import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlacementBodyLocator";
 
-/** Two building body identities compared through their static box proxies. */
+/**
+ * Two building body identities compared through their static box proxies.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
+ */
 export namespace IAutoMovieBuiltEnvironmentPlacementOverlap {
   /**
    * Two building body identities compared through their static box proxies.

@@ -2,9 +2,9 @@ import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operation
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import { locate } from "./locate";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const cartesian = AutoMovieGeometryLoftSectionNativeOperations.cartesian;
 const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;

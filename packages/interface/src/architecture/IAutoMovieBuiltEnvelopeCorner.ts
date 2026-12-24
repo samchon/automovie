@@ -14,6 +14,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * nearest vertex-pair midpoints, which does not prove a shared edge. Pairs with
  * negligible meeting-to-second-centroid direction or negligible first-normal
  * dot product are skipped because the side convention cannot classify them.
+ *
+ * @todo Waits for the engine's one root of a scene. Then the surfaces of any part
+ *   of it go to `AutoMovieGeometryObservationOperations.chooseViewpoints`, and no
+ *   side of a building needs a kind of its own.
  */
 export interface IAutoMovieBuiltEnvelopeCorner {
   /** Stable identity `"<first facade>+<second facade>"`, in code-unit order. */

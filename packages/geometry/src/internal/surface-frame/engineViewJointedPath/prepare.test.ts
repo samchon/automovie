@@ -2,9 +2,10 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieViewJointedPath, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { prepare } from "./prepare";
+import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 
 void test("prepares lengths, unit directions and a dated straight turn", (): void => {
   assert.deepEqual(

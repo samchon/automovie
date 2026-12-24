@@ -1,6 +1,11 @@
 import type { AutoMovieMotionHumanRangeLevel } from "./AutoMovieMotionHumanRangeLevel";
 
-/** A level with a scale. */
+/**
+ * A level with a scale.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanRangeScaled {
   /** Discriminant of the scaled level. */
   type: "scaled";

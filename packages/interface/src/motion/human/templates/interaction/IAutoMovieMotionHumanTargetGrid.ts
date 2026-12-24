@@ -3,9 +3,6 @@ import type { IAutoMovieMotionHumanTargetGridBaseSource } from "./IAutoMovieMoti
 import type { IAutoMovieMotionHumanTargetGridBetween } from "./IAutoMovieMotionHumanTargetGridBetween";
 import type { IAutoMovieMotionHumanTargetGridExplicit } from "./IAutoMovieMotionHumanTargetGridExplicit";
 import type { IAutoMovieMotionHumanTargetGridNudged } from "./IAutoMovieMotionHumanTargetGridNudged";
-import type { IAutoMovieMotionHumanTargetGridSavedBetween } from "./IAutoMovieMotionHumanTargetGridSavedBetween";
-import type { IAutoMovieMotionHumanTargetGridSavedExplicit } from "./IAutoMovieMotionHumanTargetGridSavedExplicit";
-import type { IAutoMovieMotionHumanTargetGridSavedNudged } from "./IAutoMovieMotionHumanTargetGridSavedNudged";
 
 /**
  * The places of the air around a performer by name: the heights, lateral
@@ -14,6 +11,9 @@ import type { IAutoMovieMotionHumanTargetGridSavedNudged } from "./IAutoMovieMot
  * share record each resolves to on a body (an
  * `IAutoMovieMotionHumanTarget.IDefault`), and the names a world point falls
  * in.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTargetGrid {
   /**
@@ -45,10 +45,7 @@ export namespace IAutoMovieMotionHumanTargetGrid {
     | AutoMovieMotionHumanTargetGridBase
     | IAutoMovieMotionHumanTargetGridNudged
     | IAutoMovieMotionHumanTargetGridBetween
-    | IAutoMovieMotionHumanTargetGridExplicit
-    | IAutoMovieMotionHumanTargetGridSavedNudged
-    | IAutoMovieMotionHumanTargetGridSavedBetween
-    | IAutoMovieMotionHumanTargetGridSavedExplicit;
+    | IAutoMovieMotionHumanTargetGridExplicit;
 
   /** A tagged place on any of the three rungs. */
   export type IPlaceSource =

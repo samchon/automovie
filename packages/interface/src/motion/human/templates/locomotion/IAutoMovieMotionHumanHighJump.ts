@@ -48,6 +48,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  *
  * Events: `takeoff`, `apex`, optional `barCrossing`, `touchdown`, `settled`,
  * `relax`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHighJump {
   /** Parameters. */

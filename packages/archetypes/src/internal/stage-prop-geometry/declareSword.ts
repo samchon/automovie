@@ -40,13 +40,9 @@ export function declareSword(
     left: hiltLength,
     right: SWORD_GUARD + 2 * shape.pommel,
   };
-  // The blade's mean width, and its half, where an edge lies.
-  const width: Quantity = {
-    operator: "*",
-    left: bladeWidth,
-    right: 0.5 * (1 + SWORD_TAPER),
-  };
-  const half: Quantity = { operator: "*", left: width, right: 0.5 };
+  /** A point on the blade half way along, degrees round it from its flat. */
+  const middle = (angle: number) =>
+    ({ part: "blade", station: { at: 0.5, angle } }) as const;
 
   return {
     type: "model",
@@ -85,7 +81,7 @@ export function declareSword(
             share: shape.hilt[0],
             shape: {
               type: "box",
-              width: params.kind === "rapier" ? shape.guard / 2 : 0.012,
+              width: params.kind === "rapier" ? shape.guard / 2 : SWORD_GUARD,
               height: SWORD_GUARD,
               depth: shape.guard,
             },
@@ -166,10 +162,8 @@ export function declareSword(
             kind: "ledge",
             direction: "normal",
             at: {
-              part: "blade",
-              station: { at: 0.5 },
+              ...middle(90 * edge.side),
               axes: "model",
-              offset: { z: { operator: "*", left: half, right: edge.side } },
               facing: {
                 out: { x: 0, y: 0, z: edge.side },
                 along: { x: 0, y: 1, z: 0 },
@@ -182,9 +176,9 @@ export function declareSword(
         id: "flat",
         kind: "surface",
         direction: "normal",
-        at: { part: "blade", station: { at: 0.5, angle: 0 } },
+        at: middle(0),
         width: bladeLength,
-        depth: width,
+        depth: { between: [middle(90), middle(-90)] },
       },
       {
         id: "point",

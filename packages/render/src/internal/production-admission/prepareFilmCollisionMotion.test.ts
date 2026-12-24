@@ -5,26 +5,19 @@ import type {
   IAutoMovieContactReceipt,
 } from "@automovie/interface";
 
+import { SETTLED_MOTION_LIMITS } from "./SETTLED_MOTION_LIMITS";
 import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
 
 describe("prepareFilmCollisionMotion", (): void => {
   const contact = (): IAutoMovieContactReceipt | null => null;
   const place = (): void => {};
   const layers = (): never[] => [];
-  const VIEWER_LIMITS = {
-    placements: 4,
-    depth: 6,
-    comparisons: 300,
-    posedVertices: 1_000,
-    surfaceTriangles: 2_000,
-    parts: 400,
-  };
 
   test("observes nothing without placement or a positive frame rate", (): void => {
     const time = { filmTime: 1 };
     assert.equal(
       prepareFilmCollisionMotion(
-        { production: {}, geometry: { contact }, fps: 10, sample: { time, mode: "viewer" } },
+        { production: {}, geometry: { contact }, fps: 10, sample: { time } },
         layers,
       ),
       undefined,
@@ -32,7 +25,7 @@ describe("prepareFilmCollisionMotion", (): void => {
     for (const fps of [undefined, 0, -10])
       assert.equal(
         prepareFilmCollisionMotion(
-          { production: {}, geometry: { contact }, fps, sample: { time, mode: "viewer", place } },
+          { production: {}, geometry: { contact }, fps, sample: { time, place } },
           layers,
         ),
         undefined,
@@ -45,7 +38,7 @@ describe("prepareFilmCollisionMotion", (): void => {
     const time = { filmTime: 0.1 + 0.2 };
     assert.deepEqual(
       prepareFilmCollisionMotion(
-        { production: {}, geometry: { contact }, fps: 10, sample: { time, mode: "viewer", place } },
+        { production: {}, geometry: { contact }, fps: 10, sample: { time, place } },
         layers,
       ),
       {
@@ -55,19 +48,19 @@ describe("prepareFilmCollisionMotion", (): void => {
         place,
         layers,
         geometry: { contact },
-        limits: VIEWER_LIMITS,
+        limits: SETTLED_MOTION_LIMITS,
       },
     );
     assert.equal(
       prepareFilmCollisionMotion(
-        { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 0.3001 }, mode: "viewer", place } },
+        { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 0.3001 }, place } },
         layers,
       )?.fromSeconds,
       0.3,
     );
     assert.equal(
       prepareFilmCollisionMotion(
-        { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 0.2999 }, mode: "viewer", place } },
+        { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 0.2999 }, place } },
         layers,
       )?.fromSeconds,
       0.2,
@@ -78,13 +71,13 @@ describe("prepareFilmCollisionMotion", (): void => {
     const PLAYBACK = { production: createTestProduction([{ shot: "walk", duration: 2 }], 10) };
     const time = { filmTime: 0, outputFrame: 0 };
     const motion = prepareFilmCollisionMotion(
-      { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time, mode: "viewer", place } },
+      { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time, place } },
       layers,
     );
     assert.equal(motion?.fromSeconds, 0);
     assert.equal(motion?.continuous, true);
     const scheduled = prepareFilmCollisionMotion(
-      { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 1, outputFrame: 5 }, mode: "viewer", place } },
+      { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 1, outputFrame: 5 }, place } },
       layers,
     );
     assert.equal(scheduled?.fromSeconds, 0.4);
@@ -95,13 +88,13 @@ describe("prepareFilmCollisionMotion", (): void => {
       { shot: "walk", duration: 2 }, { shot: "close", duration: 2 },
     ], 10) };
     const across = prepareFilmCollisionMotion(
-      { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time: { filmTime: 2 }, mode: "viewer", place } },
+      { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time: { filmTime: 2 }, place } },
       layers,
     );
     assert.equal(across?.fromSeconds, 1.9);
     assert.equal(across?.continuous, false);
     const inside = prepareFilmCollisionMotion(
-      { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time: { filmTime: 1 }, mode: "viewer", place } },
+      { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time: { filmTime: 1 }, place } },
       layers,
     );
     assert.equal(inside?.continuous, true);

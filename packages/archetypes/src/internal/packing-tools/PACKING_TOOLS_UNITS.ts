@@ -29,5 +29,10 @@ export const PACKING_TOOLS_UNITS: Readonly<
   tapeThickness: "m",
   cutterDepth: "m",
   cutterThickness: "m",
+  cornerCut: "m",
+  channelHeight: "m",
+  slitWidth: "m",
+  axleDiameter: "m",
+  pinDiameter: "m",
   mass: "kg",
 };

@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -66,12 +67,12 @@ export namespace checkPickupTakes {
   }
 
   /** Play one published take as the bake plays it, requesting audit shapes and mass in the same preparation. */
-  export function play(id: string, index: number): checkSceneTakes.IPlayed {
+  export function play(compiler: AutoMovieCompiler, id: string, index: number): checkSceneTakes.IPlayed {
     const job: checkSceneTakes.ITakeJob | undefined = checkSceneTakes.list([id])[index];
     assert.ok(job, `${id} has a take ${index}`);
     const composition = checkSceneTakes.compose(job);
     const people: string[] = composition.performers.map(({ subject }) => subject);
-    const result: checkSceneTakes.IResult = checkSceneTakes.play(job, composition, {
+    const result: checkSceneTakes.IResult = checkSceneTakes.play(compiler, job, composition, {
       keypoints: people,
       shapes: people,
       mass: people,
@@ -82,7 +83,7 @@ export namespace checkPickupTakes {
         `${e.location?.subject ?? ""}@${e.location?.filmTime ?? ""} [${e.path}=${e.value ?? ""}]: ${e.reason}`).join("\n"),
     );
     assert.ok(result.value.performance, `${id}:${index} has performers`);
-    return { ...result.value, performance: result.value.performance };
+    return { ...result.value, compiler, performance: result.value.performance };
   }
 
   /** The film second of an action's named event. */
@@ -104,6 +105,7 @@ export namespace checkPickupTakes {
    * through the compiler's `humanVerdicts` audit on each pickup interval.
    */
   export function clear(
+    compiler: AutoMovieCompiler,
     performance: IAutoMoviePerformanceReader,
     subject: string,
   ): IAutoMoviePerformanceReader.IAction[] {
@@ -112,7 +114,7 @@ export namespace checkPickupTakes {
       .filter(({ program }): boolean => program === "pickUp");
     assert.ok(entries.length > 0, `${subject} takes something up`);
     for (const entry of entries) {
-      const audited = readPerformance.humanVerdicts(performance, RATE, entry.interval);
+      const audited = readPerformance.humanVerdicts(compiler, performance, RATE, entry.interval);
       assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
       for (const finding of audited.value.findings) {
         if (finding.subject !== subject || finding.check !== "tangle") continue;

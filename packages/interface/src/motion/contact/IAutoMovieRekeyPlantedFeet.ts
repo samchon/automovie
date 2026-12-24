@@ -7,7 +7,13 @@ import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieMotionSample } from "../schedule/IAutoMovieMotionSample";
 import type { IAutoMovieFootLeg } from "./IAutoMovieFootLeg";
 
-/** Data and callback contracts shared by the RekeyPlantedFeet operations. */
+/**
+ * Data and callback contracts shared by the RekeyPlantedFeet operations.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
+ */
 export namespace IAutoMovieRekeyPlantedFeet {
   /**
    * Emit one corrected keyframe per admitted parallel time/pose/target sample

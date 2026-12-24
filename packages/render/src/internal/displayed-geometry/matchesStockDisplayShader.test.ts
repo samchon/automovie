@@ -70,6 +70,7 @@ test("admits unskinned sparse-morphed meshes with the sparse-morph patch and ref
   applySparseMorphMaterial(patchedMat);
   const worn = applyWearShading(geo, wornMat, {
     seed: 1,
+    angle: 30,
     edge: {
       color: { r: 0.9, g: 0.9, b: 0.9, a: null, hex: null },
       roughness: 0.8,

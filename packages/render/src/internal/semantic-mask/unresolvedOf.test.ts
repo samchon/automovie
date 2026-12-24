@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieSemanticKind,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
 } from "@automovie/interface";
@@ -9,7 +8,7 @@ import * as THREE from "three";
 
 import { unresolvedOf } from "./unresolvedOf";
 
-function entry(id: string, kind: AutoMovieSemanticKind, nodes: string[]): IAutoMovieSemanticMaskEntry {
+function entry(id: string, kind: string, nodes: string[]): IAutoMovieSemanticMaskEntry {
   return { id, kind, label: null, color: "#00ff00", owner: null, nodes, slot: null };
 }
 
@@ -30,14 +29,14 @@ describe("unresolvedOf", (): void => {
     const source: IAutoMovieSemanticMask = mask([
       entry("door", "opening", ["door"]),
       resolved,
-      entry("crowd", "instance-set", []),
+      entry("crowd", "instance-set", ["crowd"]),
       entry("chair", "node", ["chair"]),
     ]);
     assert.deepEqual(unresolvedOf(source, new Map([[new THREE.Object3D(), resolved]])), ["door", "crowd", "chair"]);
   });
 
-  test("ignores an entry with no nodes unless it is an instance set", (): void => {
-    assert.deepEqual(unresolvedOf(mask([entry("room", "space", [])]), new Map()), []);
+  test("ignores an entry with no nodes, whatever its kind", (): void => {
+    assert.deepEqual(unresolvedOf(mask([entry("room", "space", []), entry("crowd", "instance-set", [])]), new Map()), []);
   });
 
   test("matches resolution by entry id, not by entry identity", (): void => {

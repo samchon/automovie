@@ -1,0 +1,80 @@
+/**
+ * The numbers of a cartoon's light. Angles are cosines and lengths are widths of
+ * the line on the subject, so none knows how large a subject is.
+ *
+ * ESTIMATE: every number was judged on stills of one clothed figure and of plain
+ * objects under four lamps. A style replaces the first three, which are taste.
+ */
+export const CARTOON_TONES = {
+  /**
+   * Cosine to the key at which light turns into shade, 0 to under 1. Above zero,
+   * because a surface that the key only grazes is mostly in its own shadow.
+   */
+  edge: 0.12,
+
+  /** Cosine to the key from which the third step begins, `edge` to 1. */
+  bright: 0.62,
+
+  /** Radius under which paint, shadows and locks lose their shape: line widths, from 0. */
+  detail: 2,
+
+  /**
+   * Difference to the paint around it, shares of the brighter, from which a small
+   * mark in a picture is left out less and from which it is kept whole, 0 to 1. A
+   * vein or a pore is faint and goes. An iris, a button or a letter stays.
+   */
+  marks: [0.35, 0.6],
+
+  /** Width of the line that a style without one simplifies by: share of the picture's height. */
+  width: 0.002,
+
+  /** What the second and the third of three steps multiply the lit colour by, above 0. */
+  steps: [0.94, 1.08],
+
+  /**
+   * Least radius over which a cast shadow is averaged: texels of its map, from 1.
+   * Fewer show the map's stairs.
+   */
+  texels: 3,
+
+  /**
+   * How far a second reflection of the surface's own colour tints its shade, 0 to
+   * 1. Without it a shadow on a strong colour greys.
+   */
+  bounce: 0.2,
+
+  /** Light that lamps behind the subject add to its rim, shares of the lit colour, from 0. */
+  rim: 0.15,
+
+  /** Roughness, 0 to 1, up to which a surface shows its key as a spot, and from which none. */
+  gloss: [0.3, 0.5],
+
+  /** Least half angle of that spot, radians, up to pi / 2, so that a mirror still shows one. */
+  spot: 0.17,
+
+  /** Light on a flat body in shadow, share of its lit tone, 0 to 1. */
+  flat: 0.4,
+
+  /** Tone of a drawn mark, share of its lit colour, 0 to 1. */
+  ink: 0.5,
+
+  /**
+   * The band of light around a mass of fibres: its lower and upper height on the
+   * mass, shares of its half height from -1 to 1, and what it multiplies the lit
+   * colour by, from 1.
+   */
+  band: { from: 0.5, to: 0.62, light: 1.45 },
+
+  /**
+   * How far locks push the edges of shade and band, in cosines and in shares of
+   * the half height, from 0.
+   */
+  locks: 0.3,
+
+  /**
+   * The drawn hairs of a mass of fibres: how far a lock is darker than those
+   * around it, share of their tone from 0 to 1, and what the hair multiplies the
+   * colour by.
+   */
+  strand: { depth: 0.16, tone: 0.55 },
+} as const;

@@ -12,7 +12,13 @@ import type { IAutoMovieMotionHumanStage } from "./IAutoMovieMotionHumanStage";
 import type { IAutoMovieMotionHumanSummaryTiming } from "./IAutoMovieMotionHumanSummaryTiming";
 import type { IAutoMovieMotionHumanSupportedTiming } from "./IAutoMovieMotionHumanSupportedTiming";
 
-/** A human action with a shared clock and ordered part outcomes. */
+/**
+ * A human action with a shared clock and ordered part outcomes.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanComposition<
   Phase extends string = string,
   Alias extends string = never,

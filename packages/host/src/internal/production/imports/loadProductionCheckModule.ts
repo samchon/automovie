@@ -1,5 +1,5 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import { importProductionCheckEntry } from "#production-check-entry";
+import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
 
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { createProductionCheckInputScope } from "../check/createProductionCheckInputScope";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
+import { loadProductionJsx } from "./loadProductionJsx";
 import { readProductionModuleFormat } from "./readProductionModuleFormat";
 import { resolveProductionImport } from "./resolveProductionImport";
 
@@ -114,13 +115,18 @@ export async function loadProductionCheckModule(
     // format, so the source's own extension and package scope name it.
     const format: typeof context.format =
       context.format ?? readProductionModuleFormat(file);
+    const compiled: LoadFnOutput | undefined = loadProductionJsx(
+      directory,
+      file,
+    );
     const result: LoadFnOutput =
-      (format === "module-typescript" ||
+      compiled ??
+      ((format === "module-typescript" ||
         format === "commonjs-typescript" ||
         format === "commonjs") &&
       Object.keys(context.importAttributes ?? {}).length === 0
         ? { format, source: readFileSync(file), shortCircuit: true }
-        : next(url, context);
+        : next(url, context));
     if (
       (result.format === "module" || result.format === "module-typescript") &&
       context.conditions.includes("require")
@@ -130,7 +136,9 @@ export async function loadProductionCheckModule(
       );
 
     if (file === entry) entryFormat = result.format;
-    const raw: typeof result.source = result.source;
+    // A compiled source is identified by the bytes its author wrote.
+    const raw: typeof result.source =
+      compiled === undefined ? result.source : readFileSync(file);
     const measured: string | null =
       raw === null || raw === undefined
         ? null
@@ -221,14 +229,18 @@ export async function loadProductionCheckModule(
   await createProductionCheckInputScope(directory).verifySources(
     sources(undefined),
   );
-  const targets: unknown =
+  const authored: typeof namespace =
     !requireEntry &&
     (entryFormat === "commonjs" || entryFormat === "commonjs-typescript")
-      ? (namespace?.default as typeof namespace)?.default
-      : namespace?.default;
+      ? (namespace?.default as typeof namespace)
+      : namespace;
+  const targets: unknown = authored?.default;
   if (!Array.isArray(targets))
     throw new Error(`${module} must default-export verification targets.`);
-  return { targets, sources };
+  const kinds: unknown = authored?.kinds ?? [];
+  if (!Array.isArray(kinds))
+    throw new Error(`${module} must export kinds as a list of check kinds.`);
+  return { targets, sources, kinds };
 }
 
 /**
@@ -263,4 +275,5 @@ function isInstalledPackageFile(
 
 interface ILoadProductionCheckModuleNamespace {
   default?: unknown;
+  kinds?: unknown;
 }

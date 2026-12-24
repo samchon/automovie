@@ -1,25 +1,20 @@
-import type { IWarmArchiveWebGL2Report } from "@automovie/config";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import * as path from "node:path";
-import { chromium, type Browser, type Page, type Route } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 
-import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphWebGL2Report";
 
-const WARM_MAX_ARCHIVE_BYTES: number = 15 * 1024 * 1024;
 /**
  * Read the WebGL2 skinning shader's float output for both blend methods and
  * verify multi-region CSR sparse morphs, normal deltas, shadow/wear/outline
- * passes, post-`applyShape` live parity (`<= 1e-6 m`), 1,000-step GPU memory
- * invariance, and `<= 15 MiB` VRAM accounting parity.
+ * passes, live parity within 1e-6 m after `applyShape`, and GPU memory that
+ * 1,000 updates leave unchanged.
  *
- * Specimen-agnostic general E2E test: preserves zero specimen references. When
- * generic `AUTOMOVIE_WARM_SKIN_ARCHIVE` and `AUTOMOVIE_WARM_SKIN_IDENTITY` env
- * variables are explicitly provided, also runs the specimen-agnostic warm
- * archive WebGL2 verifier against that archive.
- * Run with Playwright Chromium installed.
+ * The memory of the morphs follows from the vertices they move. A frame that
+ * moves only the pose uploads no vertices, and an `applyShape` uploads what it
+ * says it rewrote. The time of an update is measured by the
+ * [skin benchmark](../../benchmarks/skin/measure.cts).
  */
 export async function test_e2e_skin_readback(): Promise<void> {
   const skinScript: string = (
@@ -120,105 +115,18 @@ export async function test_e2e_skin_readback(): Promise<void> {
     assert.equal(sparse.groupMorphBytes, sparse.inventoryMorphBytes);
     assert.equal(sparse.lod60kMorphBytes, sparse.lod60kInventoryMorphBytes);
     assert.ok(
-      sparse.lod60kMorphBytes <= 15 * 1024 * 1024,
-      `60k-vertex sparse morph VRAM ${sparse.lod60kMorphBytes} B exceeded 15 MiB`,
+      sparse.lod60kLeastMorphBytes <= sparse.lod60kMorphBytes &&
+        sparse.lod60kMorphBytes < sparse.lod60kMostMorphBytes,
+      `60k-vertex sparse morphs take ${sparse.lod60kMorphBytes} B, outside [${sparse.lod60kLeastMorphBytes}, ${sparse.lod60kMostMorphBytes}) B of their entries`,
     );
-    assert.ok(
-      sparse.applyShapeAvgMs <= 16.6,
-      `1,000-step applyShape average ${sparse.applyShapeAvgMs.toFixed(3)} ms exceeded 16.6 ms`,
+    assert.equal(sparse.poseUploads.buffers, 0, "A moved pose uploads vertices again");
+    assert.ok(sparse.writtenRestBytes > 0 && sparse.writtenMorphBytes > 0);
+    assert.equal(sparse.shapeUploads.buffers, sparse.writtenRestBytes);
+    assert.equal(
+      sparse.shapeUploads.textures,
+      sparse.poseUploads.textures + sparse.writtenMorphBytes,
     );
-
-    // Optional specimen-agnostic warm archive check when explicitly supplied.
-    const warmPath: string | undefined =
-      process.env.AUTOMOVIE_WARM_SKIN_ARCHIVE?.trim();
-    const warmIdentity: string | undefined =
-      process.env.AUTOMOVIE_WARM_SKIN_IDENTITY?.trim();
-    if (
-      warmPath === undefined ||
-      warmPath.length === 0 ||
-      warmIdentity === undefined ||
-      warmIdentity.length === 0
-    )
-      return;
-
-    const archiveBuffer: Buffer = await readFile(path.resolve(warmPath));
-    const warmScript: string = (
-      await build({
-        entryPoints: [
-          path.join(
-            repositoryRoot(),
-            "packages/human/src/internal/test/skin-rig/checkWarmArchiveWebGL2.ts",
-          ),
-        ],
-        platform: "browser",
-        format: "iife",
-        globalName: "WarmArchiveFixture",
-        bundle: true,
-        write: false,
-        define: { "process.env.NODE_ENV": '"production"' },
-      })
-    ).outputFiles[0]!.text;
-
-    const warmPage: Page = await browser.newPage();
-    try {
-      await warmPage.route(
-        WARM_PAGE_URL,
-        (route: Route): Promise<void> =>
-          route.fulfill({
-            status: 200,
-            contentType: "text/html",
-            body: "<!doctype html><html><body></body></html>",
-          }),
-        { times: 1 },
-      );
-      await warmPage.route(
-        WARM_ARCHIVE_URL,
-        (route: Route): Promise<void> =>
-          route.fulfill({
-            status: 200,
-            contentType: "application/octet-stream",
-            body: archiveBuffer,
-          }),
-        { times: 1 },
-      );
-      await warmPage.goto(WARM_PAGE_URL);
-      await warmPage.addScriptTag({ content: warmScript });
-
-      const report: IWarmArchiveWebGL2Report =
-        await warmPage.evaluate<IWarmArchiveWebGL2Report>(
-          `WarmArchiveFixture.checkWarmArchiveWebGL2(${JSON.stringify(WARM_ARCHIVE_URL)}, ${JSON.stringify(warmIdentity)})`,
-        );
-
-      assert.ok(report.archiveBytes <= WARM_MAX_ARCHIVE_BYTES);
-      assert.equal(report.glErrorCount, 0);
-      assert.ok(report.litNonEmptyPixels > 0);
-      assert.equal(report.cullingExactFallbacks, 0);
-      assert.equal(report.lazyGettersPreserved, true);
-      assert.equal(report.preparedMorphBytes, report.inventoryMorphBytes);
-      assert.equal(report.groupMorphBytes, report.inventoryMorphBytes);
-      assert.ok(report.preparedMorphBytes <= WARM_MAX_ARCHIVE_BYTES);
-      assert.ok(report.maxInitialGpuError <= 1e-6);
-      assert.ok(report.maxPostApplyShapeGpuError <= 1e-6);
-      assert.equal(
-        report.memoryGeometriesStepLast,
-        report.memoryGeometriesStep0,
-      );
-      assert.equal(report.memoryTexturesStepLast, report.memoryTexturesStep0);
-      assert.ok(
-        report.applyPoseMaxMs <= 16.6,
-        `Warm playback worst frame ${report.applyPoseMaxMs.toFixed(3)} ms exceeded 16.6 ms`,
-      );
-      assert.ok(
-        report.applyShapeAllStepsMaxMs <= 16.6,
-        `Warm standalone applyShape worst step ${report.applyShapeAllStepsMaxMs.toFixed(3)} ms exceeded 16.6 ms`,
-      );
-    } finally {
-      await warmPage.close();
-    }
   } finally {
     await browser.close();
   }
 }
-const WARM_PAGE_URL: string = "http://127.0.0.1/__automovie_warm_skin.html";
-
-const WARM_ARCHIVE_URL: string = "http://127.0.0.1/__automovie_warm_skin.bin";

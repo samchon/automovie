@@ -1,12 +1,13 @@
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
+  IAutoMovieMesh,
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingLeaf,
   IAutoMovieSoftBounds,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPlantingExtent } from "./IPlantingExtent";
+import { plantingLeaf } from "../planting-mesh/plantingLeaf";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
@@ -18,17 +19,26 @@ const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
  * authored end radius covers both the declared taper and the viewer's
  * averaged cylinder.
  *
- * Leaves use the stock blade, `PLANTING_BLADE`, transformed by their emitted
- * scale, rotation and translation: its midrib and its two edges, raised by the
- * local Z scale.
+ * Each leaf carries every point of the given leaf mesh, the stock blade when
+ * absent, through its emitted scale, rotation and translation.
  */
 export function plantingCanopyBounds(
   branches: readonly IAutoMoviePlantingBranch[],
   leaves: readonly IAutoMoviePlantingLeaf[],
+  { positions }: Pick<IAutoMovieMesh, "positions"> = plantingLeaf({}),
 ): IAutoMovieSoftBounds | null {
   if (branches.length === 0 && leaves.length === 0) return null;
-  // Every point the envelope encloses, with its axis-aligned radial support.
-  const extents: IPlantingExtent[] = [];
+  const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
+  const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+  /** Enclose a point with its support along each axis. */
+  function enclose(x: number, y: number, z: number, support: IAutoMovieVector3): void {
+    min.x = Math.min(min.x, x - support.x);
+    min.y = Math.min(min.y, y - support.y);
+    min.z = Math.min(min.z, z - support.z);
+    max.x = Math.max(max.x, x + support.x);
+    max.y = Math.max(max.y, y + support.y);
+    max.z = Math.max(max.z, z + support.z);
+  }
   for (const branch of branches) {
     const dx: number = branch.end.x - branch.start.x;
     const dy: number = branch.end.y - branch.start.y;
@@ -43,37 +53,22 @@ export function plantingCanopyBounds(
       y: radius * Math.sqrt(Math.max(0, 1 - uy * uy)),
       z: radius * Math.sqrt(Math.max(0, 1 - uz * uz)),
     };
-    extents.push(
-      { point: branch.start, support },
-      { point: branch.end, support },
-    );
+    for (const { x, y, z } of [branch.start, branch.end]) enclose(x, y, z, support);
   }
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const leaf of leaves)
-    for (let x: number = -1; x <= 1; ++x)
-      for (let y: number = -1; y <= 1; y += 2) {
-        const offset: IAutoMovieVector3 =
-          rotateVector(leaf.rotation, {
-            x: (x * leaf.scale.x) / 2,
-            y: (y * leaf.scale.y) / 2,
-            z: x === 0 ? 0 : leaf.scale.z,
-          });
-        const corner: IAutoMovieVector3 = {
-          x: leaf.translation.x + offset.x,
-          y: leaf.translation.y + offset.y,
-          z: leaf.translation.z + offset.z,
-        };
-        extents.push({ point: corner, support: zero });
-      }
-  const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-  const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
-  for (const { point, support } of extents) {
-    min.x = Math.min(min.x, point.x - support.x);
-    min.y = Math.min(min.y, point.y - support.y);
-    min.z = Math.min(min.z, point.z - support.z);
-    max.x = Math.max(max.x, point.x + support.x);
-    max.y = Math.max(max.y, point.y + support.y);
-    max.z = Math.max(max.z, point.z + support.z);
-  }
+    for (let i: number = 0; i < positions.length; i += 3) {
+      const offset: IAutoMovieVector3 = rotateVector(leaf.rotation, {
+        x: positions[i]! * leaf.scale.x,
+        y: positions[i + 1]! * leaf.scale.y,
+        z: positions[i + 2]! * leaf.scale.z,
+      });
+      enclose(
+        leaf.translation.x + offset.x,
+        leaf.translation.y + offset.y,
+        leaf.translation.z + offset.z,
+        zero,
+      );
+    }
   return { min, max };
 }

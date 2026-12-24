@@ -8,18 +8,15 @@ import type {
 import type { IPhotoFitRequest } from "../../photo/IPhotoFitRequest";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
 import type { IPhotoObservation } from "../../photo/IPhotoObservation";
+import { HUMAN_PHOTO_FACE } from "../../photo/HUMAN_PHOTO_FACE";
+import type { IPhotoPart } from "../../photo/IPhotoPart";
+import type { IPhotoPartEstimate } from "../../photo/IPhotoPartEstimate";
 import type { IPhotoRecovery } from "../../photo/IPhotoRecovery";
-import {
-  fitPhotoFace,
-  photoFaceScale,
-  type IPhotoFaceEstimate,
-  type IPhotoFaceFit,
-} from "../../photo/fit";
+import { fitPhotoFace, photoFaceScale, type IPhotoFaceFit } from "../../photo/fit";
 import type { IPhotoRegion } from "../../photo/runtime";
-import { PHOTO_LIP_CONTACT } from "../photo-face/PHOTO_LIP_CONTACT";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
-import { measurePhotoMarks } from "./measurePhotoMarks";
+import { measureRecoveryHumanPhoto } from "./measureRecoveryHumanPhoto";
 import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 
 export function fitPhotoObservations(
@@ -28,14 +25,14 @@ export function fitPhotoObservations(
   const { views, portrait, baseline, appearance, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (!views.length)
-    errors.push(refuseRecoveryHumanPhoto("$input.views", 0, "at least one view", "Supply a front or side view."));
+    errors.push(refuseRecoveryHumanPhoto("$input.views", 0, "at least one view", "Supply a marked photo."));
   const crops: Map<number, IPhotoRegion> = admitPhotoPortraits(
     views,
     portrait,
     errors,
   );
   const result: IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission, null> =
-    measurePhotoMarks(views, stature);
+    measureRecoveryHumanPhoto(views, stature);
   if (!result.success) errors.push(...result.errors);
   if (!result.success || errors.length)
     return { success: false, value: null, errors };
@@ -54,23 +51,28 @@ export function fitPhotoObservations(
       measurement.anatomy.stature,
     );
     if (portrait?.neutral && scale === undefined) continue;
-    const fit: IPhotoFaceFit = fitPhotoFace(head, face, scale, portrait?.model);
+    const fit: IPhotoFaceFit = fitPhotoFace(head, face, scale, portrait?.model, portrait);
     fits.set(index, fit);
     head = fit.head;
   }
 
   const primary: IPhotoFaceFit | undefined = portrait &&
     fits.get(portrait.index);
-  const estimates: Map<string, IPhotoFaceEstimate> = new Map();
+  const estimates: Map<string, IPhotoPartEstimate> = new Map();
+  const part: IPhotoPart<"lips"> = portrait?.part ?? HUMAN_PHOTO_FACE;
+  /** One scaled photo of the part in the state its conditions ask for, showing the measure that proves the scale. */
+  function comparable(fit: IPhotoFaceFit): boolean {
+    return fit.scale?.type === "measured" && fit.conditions.lips !== null &&
+      fit.conditions.lips <= part.conditions.lips.maximum &&
+      fit.estimates.some(({ field }: IPhotoPartEstimate): boolean => field === part.scale);
+  }
   const sources: Record<string, number> = {};
   if (portrait?.neutral) {
     const ranges: Map<string, [number, number]> = new Map();
     for (const index of indices) {
       const fit: IPhotoFaceFit | undefined = fits.get(index);
       const path: string = `$input.views[${index}].face`;
-      if (!fit || fit.scale?.type !== "measured" || fit.lipGap === null || !(fit.lipGap <=
-        PHOTO_LIP_CONTACT) ||
-          !fit.estimates.some((estimate: IPhotoFaceEstimate): boolean => estimate.field === "faceWidth")) {
+      if (!fit || !comparable(fit)) {
         errors.push(
           refuseRecoveryHumanPhoto(
             path,
@@ -121,7 +123,7 @@ export function fitPhotoObservations(
         ? {
             scale: primary.scale,
             pose: primary.pose,
-            lipGap: primary.lipGap,
+            conditions: primary.conditions,
             omissions: primary.omissions.filter(
               ({ field }) => !estimates.has(field),
             ),

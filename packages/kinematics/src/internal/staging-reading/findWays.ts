@@ -1,0 +1,58 @@
+import type { IAutoMovieResolvedStaging } from "@automovie/interface";
+
+import type { IBodyHolder } from "./IBodyHolder";
+import type { ILinkWalk } from "./ILinkWalk";
+import type { IReadSource } from "./IReadSource";
+import type { IReadWays } from "./IReadWays";
+import type { IStatementSources } from "./IStatementSources";
+import { walkUp } from "./walkUp";
+
+/**
+ * Find the unknowns that change what a statement compares, and those that it lets move.
+ *
+ * What lies above two links moves them together and changes nothing between them. So an
+ * unknown on both ways to the world is left out: two walks switch it in and out again.
+ *
+ * What goes to a target moves without it. Where both ways lead through one body, neither
+ * side can be told from the other, and everything on the way may move.
+ *
+ * @param roots The numbering, by `numberUnknowns`.
+ * @param holders What each body is fixed to, or `null`.
+ * @reference humanoid-path-planner/hpp-constraints 04a7055d `src/explicit/input-configurations.hh` lines 49-75, `relPoseConfVariables` (BSD-2-Clause), method. That function leaves out the joint of the second frame, which it computes. Here both ends count with their own joints.
+ */
+export function findWays(
+  staging: IAutoMovieResolvedStaging,
+  roots: Int32Array,
+  holders: readonly (IBodyHolder | null)[],
+  { compared, moved, lets }: Pick<IStatementSources, "compared" | "moved" | "lets">,
+): IReadWays {
+  const reads: Set<number> = new Set<number>();
+  for (const source of compared) for (const unknown of between(source)) reads.add(unknown);
+  if (lets !== "moved" || moved === null) return { reads, may: lets === "none" ? new Set<number>() : reads };
+  const own: readonly ILinkWalk[] = walks(moved);
+  const others: readonly ILinkWalk[] = compared.flatMap(({ ends }): readonly ILinkWalk[] =>
+    ends.filter(({ body, link }): boolean => moved.ends.every((end): boolean => end.body !== body || end.link !== link)).map(walk));
+  const joined: boolean = own.some(({ bodies }): boolean => others.some((other): boolean => Array.from(bodies).some((body: number): boolean => other.bodies.has(body))));
+  if (joined) return { reads, may: reads };
+  return { reads, may: new Set<number>(own.flatMap(({ unknowns }): readonly number[] => Array.from(unknowns)).filter((unknown: number): boolean => reads.has(unknown))) };
+
+  function between(source: IReadSource): Iterable<number> {
+    const read: Set<number> = new Set<number>(source.unknowns);
+    const [first, ...rest] = walks(source);
+    if (first === undefined) return read;
+    if (source.world) for (const unknown of first.unknowns) read.add(unknown);
+    for (const { unknowns } of rest) {
+      for (const unknown of unknowns) if (source.world || first.unknowns.has(unknown) === false) read.add(unknown);
+      if (source.world === false) for (const unknown of first.unknowns) if (unknowns.has(unknown) === false) read.add(unknown);
+    }
+    return read;
+  }
+
+  function walks({ ends }: IReadSource): readonly ILinkWalk[] {
+    return ends.map(walk);
+  }
+
+  function walk({ body, link }: { readonly body: number; readonly link: number }): ILinkWalk {
+    return walkUp(staging, roots, holders, { body, link });
+  }
+}

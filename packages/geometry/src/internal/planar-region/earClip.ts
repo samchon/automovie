@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { isEar } from "./isEar";
 
@@ -10,7 +10,7 @@ import { isEar } from "./isEar";
  * succeeded; a failed search must refuse before an invalid index is emitted.
  */
 export function earClip(
-  points: readonly IAutoMovieProfilePoint[],
+  points: readonly IAutoMovieVector2[],
   ring: readonly number[],
 ): number[] {
   const working: number[] = [...ring];

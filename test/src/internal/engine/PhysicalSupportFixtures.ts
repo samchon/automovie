@@ -6,36 +6,27 @@ import type {
 } from "@automovie/interface";
 
 import { PhysicalFixtures } from "./PhysicalFixtures";
+import { springOf } from "./springOf";
 
-/** Explicit support and actuator declarations for actual Human and four-support recovery cases. */
+/** Support and actuator declarations for the recovery cases. */
 export namespace PhysicalSupportFixtures {
-  /** Use the two foot endpoints and their toe colliders on the canonical polygon body. */
-  export function canonical(
-    profile: P,
-    duration: number,
-  ): IAutoMoviePhysicalSimulationInput.IBody {
-    return body(profile, duration, {
-      leftFoot: ["leftFoot", "leftToes"],
-      rightFoot: ["rightFoot", "rightToes"],
-    });
-  }
-
-  /** Set the same bounded support policy used by the measured complete native episodes. */
+  /**
+   * A body that stands on its declared supports under one bounded policy.
+   *
+   * @param supports The contact segments of each support, by the segment that
+   *   ends its leg.
+   */
   export function body(
     profile: P,
     duration: number,
-    declared?: Readonly<Record<string, readonly string[]>>,
+    supports: Readonly<Record<string, readonly string[]>>,
   ): IAutoMoviePhysicalSimulationInput.IBody {
-    const endpoints: IAutoMoviePhysicalSegment[] = profile.segments.filter(
-      (segment: (typeof profile.segments)[number]): boolean =>
-        declared
-          ? Object.hasOwn(declared, segment.bone)
-          : profile.id === "human"
-            ? segment.bone.endsWith("Midfoot")
-            : segment.bone.startsWith("support-"),
-    );
-    if (declared && endpoints.length !== Object.keys(declared).length)
-      throw new Error("Missing declared physical support endpoint");
+    const endpoints: IAutoMoviePhysicalSegment[] = Object.keys(supports).map((bone: string): IAutoMoviePhysicalSegment => {
+      const segment: IAutoMoviePhysicalSegment | undefined = profile.segments.find((found): boolean => found.bone === bone);
+      if (segment === undefined) throw new Error(`${profile.id} has no segment ${bone} to stand on`);
+      return segment;
+    });
+    if (endpoints.length === 0) throw new Error(`${profile.id} declares no support`);
     const pattern: IAutoMovieFootfallPattern = {
       id: "declared-supports",
       minimumSupports: 1,
@@ -47,7 +38,7 @@ export namespace PhysicalSupportFixtures {
           bone: string;
           contacts: string[];
           chain: string[];
-          reach: { root: string; middle: string; tip: string };
+          reach?: { root: string; middle: string; tip: string };
           phase: number;
           duty: number;
           offset: { forward: number; left: number };
@@ -65,17 +56,12 @@ export namespace PhysicalSupportFixtures {
                 joint.child === parent,
             )?.parent;
           }
-          const contacts: string[] =
-            declared?.[segment.bone] !== undefined
-              ? [...declared[segment.bone]!]
-              : profile.id === "human"
-                ? [segment.bone, segment.bone.replace("Midfoot", "Subtalar")]
-                : [segment.bone];
           return {
             bone: segment.bone,
-            contacts,
+            contacts: [...supports[segment.bone]!],
             chain,
-            reach: { root: chain[0]!, middle: chain[1]!, tip: chain[2]! },
+            // Only a leg of two links has the one bend this witness reads.
+            ...(chain.length === 3 ? { reach: { root: chain[0]!, middle: chain[1]!, tip: chain[2]! } } : {}),
             phase: index / endpoints.length,
             duty: 0.6,
             offset: {
@@ -93,8 +79,14 @@ export namespace PhysicalSupportFixtures {
     const result: IAutoMoviePhysicalSimulationInput.IBody =
       PhysicalFixtures.body(profile.id, profile, duration);
     for (const target of result.targets) target.strength = 1;
-    result.rootStiffness = 100 * profile.mass;
-    result.rootDamping = 15 * profile.mass;
+    // The whole body answers as one spring of ten radians per second.
+    const { stiffness, damping } = springOf(profile.mass, { frequency: 10, dampingRatio: 0.75 });
+    result.rootStiffness = stiffness;
+    result.rootDamping = damping;
+    // @todo The limits below, the longest step, its time and the gains of the
+    //   feet wait for `physics` to take a frequency, a damping ratio and a
+    //   strength for each joint and to compute them from the inertia, the length
+    //   of the leg and the motion of the capture point.
     result.maximumRootForce = 25 * profile.mass;
     result.rootTorque = {
       stiffness: 5 * profile.mass,

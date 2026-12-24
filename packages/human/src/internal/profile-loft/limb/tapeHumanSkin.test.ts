@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { tapeHumanSkin } from "./tapeHumanSkin";
+
+const near = (actual: number, expected: number, tolerance: number): void =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
+
+test("a tape round a circle is its circumference", (): void => {
+  near(tapeHumanSkin(() => 100), 200 * Math.PI, 0.01);
+});
+
+test("a tape follows a bulge and spans a hollow", (): void => {
+  const lifted = (height: number) => (direction: number): number =>
+    100 + height * Math.exp(-(((direction - 90) / 10) ** 2));
+  const bare: number = tapeHumanSkin(lifted(0));
+  assert.ok(tapeHumanSkin(lifted(10)) > bare + 1);
+
+  // The tape crosses a deep hollow on a chord. The skin itself is far longer there.
+  const along = (radius: (direction: number) => number): number => Array.from({ length: 360 }, (_, i) => i).reduce(
+    (sum, i) => sum + Math.hypot(radius(i + 1) - radius(i), radius(i) * Math.PI / 180), 0);
+  const deep: number = tapeHumanSkin(lifted(-60));
+  assert.ok(bare - 3 < deep && deep < bare);
+  assert.ok(along(lifted(-60)) > bare + 50);
+});
+
+test("a tape grows with the section", (): void => {
+  const oval = (scale: number) => (direction: number): number =>
+    scale / Math.hypot(Math.cos(direction * Math.PI / 180) / 120, Math.sin(direction * Math.PI / 180) / 80);
+  near(tapeHumanSkin(oval(2)), 2 * tapeHumanSkin(oval(1)), 1e-9);
+});

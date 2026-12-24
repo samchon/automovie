@@ -2,8 +2,8 @@ import type { IAutoMovieRecoverySupportGeneration } from "../..";
 
 /**
  * Convex-support realization metrics with the ruled-face interpolation
- * tolerance and scope of the event calculation. These extend the counts and
- * boundary defect already recorded for generation.
+ * tolerance. These extend the counts and boundary defect already recorded for
+ * generation. Events and active planes are found by binary64 calculation.
  */
 export interface IAutoMovieRecoverySupportRealizationMetrics extends IAutoMovieRecoverySupportGeneration {
   /**
@@ -12,10 +12,4 @@ export interface IAutoMovieRecoverySupportRealizationMetrics extends IAutoMovieR
    * fitting have separate error scopes.
    */
   faceChordBoundMeters: number;
-
-  /**
-   * Qualification that event isolation and active-plane incidence are binary64
-   * numerical computations without a certificate.
-   */
-  eventQualification: "binary64-numerical-not-certified";
 }

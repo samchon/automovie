@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { ISkinSurface } from "./ISkinSurface";
+import { prepareSkinKeyMiss } from "./prepareSkinKeyMiss";
+
+/** A surface of 4 vertices, of which the correctives reach 1 and 3. */
+function surface(
+  corrected: readonly number[],
+  unit: number,
+  vertices: readonly number[],
+  shifts: readonly number[],
+): ISkinSurface {
+  return {
+    corrected: Int16Array.from(corrected),
+    unit,
+    shading: new Int16Array(0),
+    offsets: null,
+    vertices: Int32Array.from(vertices),
+    shifts: Float64Array.from(shifts),
+    shaded: new Int32Array(0),
+    turns: new Float32Array(0),
+  };
+}
+
+describe("prepareSkinKeyMiss", (): void => {
+  const miss = prepareSkinKeyMiss(Int32Array.of(1, 3), 4);
+  const from: ISkinSurface = surface([0, 0, 0, 4, 0, 0], 0.5, [], []);
+  const to: ISkinSurface = surface([4, 0, 0, 0, 0, 0], 1, [3, 0], [0, 2, 0, 0, 0, 8]);
+
+  test("measures the farthest vertex from the line between two surfaces", (): void => {
+    // A quarter of the way, vertex 1 lies at x 1, vertex 3 at (1.5, 0.5) and
+    // vertex 0 at z 2.
+    const on: ISkinSurface = surface(
+      [2, 0, 0, 3, 1, 0], 0.5, [0], [0, 0, 2],
+    );
+    assert.equal(miss(from, to, 0.25, on), 0);
+    const off: ISkinSurface = surface(
+      [2, 0, 0, 3, 1, 0], 0.5, [0, 3], [0, 0, 2, 3, 0, 4],
+    );
+    assert.equal(miss(from, to, 0.25, off), 5);
+    // The measure keeps nothing of the call before.
+    assert.equal(miss(from, to, 0.25, on), 0);
+  });
+
+  test("measures a skin without correctives by its contact alone", (): void => {
+    const bare = prepareSkinKeyMiss(new Int32Array(0), 4);
+    const rest: ISkinSurface = surface([], 0, [], []);
+    const pressed: ISkinSurface = surface([], 0, [2], [0, 0, 2]);
+    assert.equal(bare(rest, pressed, 0.5, pressed), 1);
+    assert.equal(bare(rest, pressed, 0.5, rest), 1);
+    assert.equal(bare(rest, rest, 0.5, rest), 0);
+  });
+});

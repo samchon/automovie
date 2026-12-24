@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConstructionPortField, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { extendKeptSideConstructionPortBand } from "../construction-port/extendKeptSideConstructionPortBand";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import { carrySolidBlendRailRibbon } from "./carrySolidBlendRailRibbon";
 import { carrySolidBlendRailRibbon1 } from "./carrySolidBlendRailRibbon1";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("carrySolidBlendRailRibbon", () => {
   const surface = (domain?: [number, number]): IAutoMovieSolidSurface => ({
@@ -65,13 +67,13 @@ describe("carrySolidBlendRailRibbon", () => {
         return surface().jet(u, v);
       },
     };
-    solidSurfaceJet1.set(trackedSurface, (u: number, v: number) => {
+    trackedSurface.jet1 = (u: number, v: number) => {
       ++d1Calls;
       return {
         success: true,
         value: { p: [u, v, u * v], u: [1, 0, v], v: [0, 1, u] },
       };
-    });
+    };
     const trackedEdge: ICarrySolidBlendRailChart = {
       ...edge,
       at: (c: number) => {

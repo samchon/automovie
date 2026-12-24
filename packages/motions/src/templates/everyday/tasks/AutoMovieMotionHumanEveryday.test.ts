@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPlay,
   IAutoMovieQuaternion,
@@ -8,14 +7,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanEveryday as Everyday } from "./AutoMovieMotionHumanEveryday";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts",
-  line: 13,
-  column: 3,
-};
+const location = here();
 
 function world(
   position: IAutoMovieVector3,

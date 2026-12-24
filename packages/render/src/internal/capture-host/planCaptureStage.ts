@@ -12,7 +12,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionPalette } from "../../scene/inspection/AutoMovieRenderInspectionPalette";
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { ICaptureStage } from "./ICaptureStage";
@@ -24,13 +23,11 @@ import { refuseCaptureAdmission } from "./refuseCaptureAdmission";
  * A part pattern must match a drawable by its path or by one of its identity
  * paths, because a staged part the scene does not draw is the "missing part"
  * this capture exists to catch, and catching it here refuses before any cell
- * is drawn instead of failing every cell. A stage colour is the palette entry
- * at the index of the stage the part enters at; the palette is never cycled,
- * since two stages sharing a colour would make a part landing in the wrong one
- * of them invisible, so `color` refuses a build-up with more stages than the
- * palette has colours.
+ * is drawn instead of failing every cell. A stage colour follows from the index
+ * of the stage the part enters at. No two stages share one, since a part
+ * landing in the wrong stage would then be invisible.
  *
- * The legend runs from the first stage to the cell's own: every part standing
+ * The legend numbers the stages from the first to the cell's own: every part standing
  * at a stage entered at or before it, so no later stage's colour can appear in
  * its picture, and the caption stays as short as the picture allows.
  */
@@ -52,15 +49,6 @@ export function planCaptureStage(
       "buildup", "subject.buildup.stages", buildup.stages, "At least one build-up stage.",
       `Subject ${subject.name}'s build-up declares no stage`,
       "Declare a stage to capture or remove the stage request.",
-    );
-  const palette: readonly AutoMovieRenderInspectionPalette.IStageColor[] =
-    INSPECTION_PALETTE.stage;
-  if (stages === "color" && buildup.stages.length > palette.length)
-    return refuseCaptureAdmission(
-      "buildup", "request.stages", { stages, count: buildup.stages.length },
-      `At most ${palette.length} coloured stages.`,
-      `Subject ${subject.name}'s build-up has ${buildup.stages.length} stages, but stages=color has ${palette.length} distinct stage colours; group stages or use stages=plain`,
-      "Group stages or capture them with stages=plain.",
     );
   const missing: string[] = buildup.parts
     .map((part: IAutoMovieBuildup.IPart): string => part.pattern)
@@ -119,7 +107,7 @@ export function planCaptureStage(
                 part: IAutoMovieBuildup.IPart,
               ): IAutoMovieInspectionColorAssignment => ({
                 pattern: part.pattern,
-                color: palette[positions.get(part.enters!)!]!.color,
+                color: INSPECTION_PALETTE.stage(positions.get(part.enters!)!).color,
               }),
             ),
           ...inspection.color,
@@ -128,7 +116,7 @@ export function planCaptureStage(
           .slice(0, state.index + 1)
           .map(
             (completed: IAutoMovieBuildup.IStage, index: number): string =>
-              `${completed.label} ${palette[index]!.name}`,
+              `${index + 1} ${completed.label} ${INSPECTION_PALETTE.stage(index).name}`,
           )
           .join(" / "),
       });

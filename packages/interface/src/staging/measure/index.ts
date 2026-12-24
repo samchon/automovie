@@ -1,0 +1,15 @@
+export type * from "./IAutoMovieStagingMeasure";
+export type * from "./IAutoMovieStagingMeasureAngle";
+export type * from "./IAutoMovieStagingMeasureClearance";
+export type * from "./IAutoMovieStagingMeasureComfort";
+export type * from "./IAutoMovieStagingMeasureCoordinate";
+export type * from "./IAutoMovieStagingMeasureCover";
+export type * from "./IAutoMovieStagingMeasureDistance";
+export type * from "./IAutoMovieStagingMeasureEffort";
+export type * from "./IAutoMovieStagingMeasureInside";
+export type * from "./IAutoMovieStagingMeasureLoad";
+export type * from "./IAutoMovieStagingMeasurePower";
+export type * from "./IAutoMovieStagingMeasureRate";
+export type * from "./IAutoMovieStagingMeasureSlip";
+export type * from "./IAutoMovieStagingMeasureSupport";
+export type * from "./IAutoMovieStagingMeasureVolume";

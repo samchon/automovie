@@ -12,6 +12,7 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
+import { readFilmRaster } from "../production-scheduling/readFilmRaster";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
 import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
@@ -24,8 +25,8 @@ export async function precheckFilmCamera<Source>(
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const production: IAutoMovieRenderFilmProduction<Source> = await film.create();
   try {
-    const width: number = film.width ?? 1280;
-    const height: number = film.height ?? 720;
+    const { width, height }: ReturnType<typeof readFilmRaster> =
+      readFilmRaster(film);
     const reader = production.playback?.production;
     const clock = statelessFilm().clock;
     const rate = reader?.rate ?? clock.rate(film.fps).value;
@@ -86,7 +87,10 @@ export async function precheckFilmCamera<Source>(
         },
       }),
     );
-    return await precheckCamera({ ...options, shots }, true);
+    return await precheckCamera(
+      { ...options, rate: options?.rate ?? film.fps, shots },
+      true,
+    );
   } finally {
     production.dispose();
   }

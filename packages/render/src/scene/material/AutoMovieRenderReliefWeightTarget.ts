@@ -1,4 +1,4 @@
-import { RELIEF_WEIGHT_TARGET } from "../../internal/surface-shaders/RELIEF_WEIGHT_TARGET";
+import { SHADER_LINES } from "../../internal/shader-program/SHADER_LINES";
 
 /**
  * The native normal-map slope scale line, after which per-vertex relief
@@ -6,4 +6,4 @@ import { RELIEF_WEIGHT_TARGET } from "../../internal/surface-shaders/RELIEF_WEIG
  * own scale.
  */
 export const AutoMovieRenderReliefWeightTarget: "mapN.xy *= normalScale;" =
-  RELIEF_WEIGHT_TARGET;
+  SHADER_LINES.normalSlopes.text;

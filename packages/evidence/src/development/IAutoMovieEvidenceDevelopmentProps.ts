@@ -1,4 +1,5 @@
 import type { AutoMovieEvidenceProductionStage } from "../narrative/AutoMovieEvidenceProductionStage";
+import type { IAutoMovieEvidenceSource } from "./IAutoMovieEvidenceSource";
 
 /**
  * Enables the development claims that the commissioned production uses.
@@ -36,4 +37,10 @@ export interface IAutoMovieEvidenceDevelopmentProps {
    * or `"complete"` to override that default.
    */
   catalog?: AutoMovieEvidenceProductionStage;
+
+  /**
+   * Further kinds of source, each with its files, its checklists and the story
+   * layers it cites. They are checked beside the named stages.
+   */
+  sources?: IAutoMovieEvidenceSource[];
 }

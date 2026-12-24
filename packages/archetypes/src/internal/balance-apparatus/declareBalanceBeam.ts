@@ -2,15 +2,21 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /**
  * A beam along Z, widest at the middle of its depth, on two floor stands.
  *
- * The stands are simplified: each foot stays inside the norm's greatest base
- * width.
+ * A pad of the beam's own section closes either end within the beam's length.
+ * Each stand is a base across the beam, a post under it and a slanting brace on
+ * either side of the post.
  */
 export function declareBalanceBeam(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeBalanceBeam.Dimension>,
@@ -25,12 +31,26 @@ export function declareBalanceBeam(
   const sectionDepth = { dimension: "sectionDepth" } as const;
   const sectionWidth = { dimension: "sectionWidth" } as const;
   const mass = { dimension: "mass" } as const;
-  const base = 0.08;
+  const base = quantity<AutoMovieArchetypeBalanceBeam.Dimension>("baseHeight");
+  const padding = quantity<AutoMovieArchetypeBalanceBeam.Dimension>("padding");
+  const baseWidth = quantity<AutoMovieArchetypeBalanceBeam.Dimension>("baseWidth");
+  const postWidth = quantity<AutoMovieArchetypeBalanceBeam.Dimension>("postWidth");
+  const brace = scaled(0.5, quantity<AutoMovieArchetypeBalanceBeam.Dimension>("brace"));
   const tall = { operator: "-", left: { operator: "-", left: height, right: sectionDepth }, right: base } as const;
   const stands = [
-    { name: "back", z: { operator: "*", left: -0.28, right: length } },
-    { name: "front", z: { operator: "*", left: 0.28, right: length } },
+    { name: "back", side: -0.5, z: scaled(-0.5, quantity<AutoMovieArchetypeBalanceBeam.Dimension>("stands")) },
+    { name: "front", side: 0.5, z: scaled(0.5, quantity<AutoMovieArchetypeBalanceBeam.Dimension>("stands")) },
   ] as const;
+  const outline: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelOutlinePoint, AutoMovieArchetypeBalanceBeam.Dimension
+  >[] = [
+    { x: scaled(-0.5, width), y: scaled(0.5, sectionDepth) },
+    { x: scaled(0.5, width), y: scaled(0.5, sectionDepth) },
+    { x: scaled(0.5, sectionWidth), y: 0 },
+    { x: scaled(0.5, width), y: scaled(-0.5, sectionDepth) },
+    { x: scaled(-0.5, width), y: scaled(-0.5, sectionDepth) },
+    { x: scaled(-0.5, sectionWidth), y: 0 },
+  ];
   return {
     type: "model", location: params.location, id: params.id ?? "balanceBeam",
     name: "balance beam",
@@ -41,33 +61,49 @@ export function declareBalanceBeam(
         color: "#ccaa79",
         shape: {
           type: "extrusion",
-          outer: [
-            { x: { operator: "*", left: -0.5, right: width }, y: { operator: "*", left: 0.5, right: sectionDepth } },
-            { x: { operator: "*", left: 0.5, right: width }, y: { operator: "*", left: 0.5, right: sectionDepth } },
-            { x: { operator: "*", left: 0.5, right: sectionWidth }, y: 0 },
-            { x: { operator: "*", left: 0.5, right: width }, y: { operator: "*", left: -0.5, right: sectionDepth } },
-            { x: { operator: "*", left: -0.5, right: width }, y: { operator: "*", left: -0.5, right: sectionDepth } },
-            { x: { operator: "*", left: -0.5, right: sectionWidth }, y: 0 },
-          ],
-          depth: length,
+          outer: outline,
+          depth: difference(length, scaled(2, padding)),
         },
       },
+      ...stands.map(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBalanceBeam.Dimension> => ({
+        id: `pad-${name}`,
+        color: "#b08a58",
+        surface: "foam",
+        shape: { type: "extrusion", outer: outline, depth: padding },
+      })),
       ...stands.flatMap(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBalanceBeam.Dimension>[] => [
         {
           id: `foot-${name}`,
           color: "#484e5b",
-          shape: { type: "box", width: 1.06, height: base, depth: 0.2 },
+          shape: { type: "box", width: baseWidth, height: base, depth: quantity("baseDepth") },
         },
         {
           id: `stand-${name}`,
           color: "#636d82",
           shape: {
             type: "box",
-            width: 0.12,
+            width: postWidth,
             height: tall,
-            depth: 0.14,
+            depth: quantity("postDepth"),
           },
         },
+        ...([["left", 1], ["right", -1]] as const).map(
+          ([way, side]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBalanceBeam.Dimension> => ({
+            id: `brace-${name}-${way}`,
+            color: "#636d82",
+            shape: {
+              type: "strut",
+              radius: brace,
+              // From a brace's own thickness inside the end of the base into the post's middle.
+              from: {
+                part: `foot-${name}`,
+                align: { y: "max" },
+                offset: { x: scaled(side, difference(scaled(0.5, baseWidth), sum(brace, brace))) },
+              },
+              to: { part: `stand-${name}` },
+            },
+          }),
+        ),
       ]),
     ],
     connections: [
@@ -75,6 +111,10 @@ export function declareBalanceBeam(
         parent: { part: null, offset: { y: height } },
         child: { part: "beam", align: { y: "max" } },
       },
+      ...stands.map(({ name, side }) => ({
+        parent: { part: "beam", align: { z: side > 0 ? "max" as const : "min" as const } },
+        child: { part: `pad-${name}`, align: { z: side > 0 ? "min" as const : "max" as const } },
+      })),
       ...stands.flatMap(({ name, z }) => [
         {
           parent: {
@@ -98,6 +138,16 @@ export function declareBalanceBeam(
         width,
         depth: length,
       },
+    ],
+    relations: [
+      { type: "apart", things: ["foot-back"], from: ["foot-front"] },
+      ...stands.map(({ name }) => ({ type: "on", things: [`stand-${name}`], of: `foot-${name}` } as const)),
+      // A brace ends wholly in its post.
+      ...stands.map(({ name }) => ({
+        type: "inside",
+        things: (["left", "right"] as const).map((way) => ({ part: `brace-${name}-${way}`, end: "y-max" } as const)),
+        of: `stand-${name}`,
+      } as const)),
     ],
     physics: { mass, material: "composite", acoustic: "wood" },
   };

@@ -13,8 +13,7 @@ export type AutoMovieMatrix3Tuple = [
 ];
 
 /**
- * Access views of the same row-major matrix. Curve64 borrows readonly rows;
- * Human arithmetic produces mutable matrices. These views change neither the
+ * Access views of the same row-major matrix. These views change neither the
  * representation nor its numeric premises and allocate no runtime wrapper.
  */
 export namespace AutoMovieMatrix3Tuple {

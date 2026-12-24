@@ -1,0 +1,844 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
+import type { IAutoMovieModelProducts } from "@automovie/interface";
+import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
+import type * as Esbuild from "esbuild";
+import { randomUUID } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import {
+  lstat,
+  mkdir,
+  open,
+  realpath,
+  rm,
+  stat,
+  type FileHandle,
+} from "node:fs/promises";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import * as path from "node:path";
+import { pipeline } from "node:stream/promises";
+
+import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
+import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
+import type { IPageArchiveFailure } from "./IPageArchiveFailure";
+import type { IPageArchiveHolds } from "./IPageArchiveHolds";
+import type { IPageArchiveLimit } from "./IPageArchiveLimit";
+import type { IPageArchiveProducer } from "./IPageArchiveProducer";
+import type { IPageArchivePlugin } from "./IPageArchivePlugin";
+import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
+import type { IPageArchiveServer } from "./IPageArchiveServer";
+import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
+import type { IPageArchiveRequest } from "./IPageArchiveRequest";
+import type { IPageArchiveRunner } from "./IPageArchiveRunner";
+import type { IPageArchiveStoreFailure } from "./IPageArchiveStoreFailure";
+import { createCompilerStorage } from "./createCompilerStorage";
+import { createPageArchiveHolds } from "./createPageArchiveHolds";
+import { describePageArchiveFailure } from "./describePageArchiveFailure";
+import { runResolvedSkin } from "./runResolvedSkin";
+import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
+import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
+import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
+import { loadProductionEsbuild } from "./loadProductionEsbuild";
+import { publishPageArchive } from "./publishPageArchive";
+import { readPageArchiveLimit } from "./readPageArchiveLimit";
+import { resolvePageArchive } from "./resolvePageArchive";
+import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
+import { runPageArchivePreparation } from "./runPageArchivePreparation";
+import { trimPageArchives } from "./trimPageArchives";
+
+/**
+ * Install the same loopback archive store for both Vite page hosts.
+ *
+ * `/__automovie/archive/<producer>` keeps the archives of any producer: `GET`
+ * and `PUT` under `/<version>/<hash>`, and `POST` to `/prepare` for one that a
+ * Node child makes from an entry module. `/__automovie/human-skin` is the same
+ * store of the producer `human-skin` under its first address.
+ *
+ * The resolved SDK route accepts only verified preparations. Neither path
+ * retries a refusal through the other.
+ *
+ * An archive that this server serves or stores stays in use until it closes.
+ * After each stored archive the store is trimmed to `automovie.archives`.
+ *
+ * @todo `/__automovie/skin/prepare` prepares a human skin only, because
+ *   `AutoMovieCompiler.prepareSkin` takes and verifies no other product. Once
+ *   the compiler prepares any product it can name, this route takes that name
+ *   and the check of the input's fields below goes.
+ */
+export function createPageArchivePlugin(
+  root: string,
+  port: number,
+  options?: IPageArchivePluginOptions,
+): IPageArchivePlugin {
+  const resolvedRoot: string = path.resolve(root);
+  const host: string = `127.0.0.1:${port}`;
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(resolvedRoot);
+  let compiler: AutoMovieCompiler | undefined;
+  const archives = options?.archives;
+  const sdkIdentity = options?.sdkIdentity ?? (() => readProductionSdkIdentity(resolvedRoot, "process"));
+  const modulePath: string | undefined = options?.modulePath;
+  const bundleCache: Map<string, string> | undefined =
+    options?.bundleCache ??
+    (options?.reuseBundles === true ? new Map<string, string>() : undefined);
+  const shutdown: AbortController = new AbortController();
+  const signal: AbortSignal = shutdown.signal;
+  const stderr: ((chunk: string) => void) | undefined = options?.stderr;
+  const onPrepare: ((request: IPageArchiveRequest) => void) | undefined =
+    options?.onPrepare;
+  const timeoutMs: number = options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
+  const prepareRunner: IPageArchiveRunner =
+    options?.prepare ??
+    (async (request) => {
+      const resolved = await resolvePrepareEsbuild(resolvedRoot, request.entry);
+      if (!resolved.success) return resolved;
+      return runPageArchivePreparation({
+        root: resolved.buildRoot,
+        entry: request.entry,
+        prepares: request.prepares,
+        spec: request.spec,
+        output: request.output,
+        stages: readProductionLayout(resolvedRoot).cache("skin-stages"),
+        esbuild: resolved.esbuild,
+        timeoutMs,
+        signal,
+        ...(bundleCache === undefined ? {} : { bundleCache }),
+        ...(stderr === undefined ? {} : { stderr }),
+      });
+    });
+  // One preparation per server at a time: a cold spike needs the machine's
+  // memory, and parallel spikes would multiply the peak. Identical keys in
+  // flight share one run, except a corrupt-recovery replacement never coalesces
+  // onto an earlier non-replacing request that may short-circuit on disk.
+  interface IInFlightPrepare {
+    readonly promise: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure>;
+    readonly replace: boolean;
+  }
+  let queue: Promise<void> = Promise.resolve();
+  const preparing: Map<string, IInFlightPrepare> = new Map();
+
+  const active: Map<IncomingMessage, Promise<void>> = new Map();
+  const limit: IPageArchiveLimit = readPageArchiveLimit(resolvedRoot);
+  const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
+  let trimming: Promise<void> = Promise.resolve();
+
+  /** Trim behind the present trim. A failed one only leaves too much. */
+  function trim(): Promise<void> {
+    trimming = trimming
+      .then(async (): Promise<void> => {
+        await trimPageArchives(resolvedRoot, limit);
+      })
+      .catch((error: unknown): void => {
+        console.error("The archive cache was not trimmed:", messageOf(error));
+      });
+    return trimming;
+  }
+
+  function configure(server: IPageArchiveServer): void {
+    server.middlewares.use(
+      "/__automovie/skin/prepare",
+      (req: IncomingMessage, res: ServerResponse): void =>
+        admit(req, res, "resolved", HUMAN_SKIN_PRODUCER),
+    );
+    server.middlewares.use(
+      "/__automovie/human-skin/prepare",
+      (req: IncomingMessage, res: ServerResponse): void =>
+        admit(req, res, true, HUMAN_SKIN_PRODUCER),
+    );
+    server.middlewares.use(
+      "/__automovie/human-skin",
+      (req: IncomingMessage, res: ServerResponse): void =>
+        admit(req, res, false, HUMAN_SKIN_PRODUCER),
+    );
+    server.middlewares.use(
+      "/__automovie/archive",
+      (req: IncomingMessage, res: ServerResponse): void => {
+        const [, name, rest]: readonly (string | undefined)[] =
+          /^\/([^/]+)(\/.+)$/u.exec(req.url ?? "") ?? [];
+        const producer: IPageArchiveProducer | null =
+          name === undefined ? null : resolvePageArchiveProducer(name);
+        if (producer === null) {
+          res.statusCode = 403;
+          res.end();
+        } else admit(req, res, rest === "/prepare", producer, rest);
+      },
+    );
+  }
+
+  function admit(
+    req: IncomingMessage,
+    res: ServerResponse,
+    prepare: boolean | "resolved",
+    producer: IPageArchiveProducer,
+    address: string | undefined = req.url,
+  ): void {
+    res.setHeader("Cache-Control", "no-store");
+    if (signal.aborted) {
+      res.statusCode = req.method === "GET" ? 204 : 503;
+      res.end();
+      return;
+    }
+    const task: Promise<void> = (
+      prepare
+        ? servePrepare(req, res, prepare === "resolved", producer)
+        : serve(req, res, producer, address ?? "")
+    )
+      .catch((error: unknown): void => {
+        if (res.destroyed) return;
+        if (res.headersSent) res.destroy();
+        else if (signal.aborted) refuse(res, 503, "archive store closed");
+        else if (prepare) refuse(res, 500, messageOf(error));
+        else {
+          res.statusCode = pageArchiveFailureStatus(req.method, error);
+          res.end();
+        }
+      })
+      .finally((): void => {
+        active.delete(req);
+      });
+    active.set(req, task);
+  }
+
+  async function close(): Promise<void> {
+    // An interrupted client cannot cancel a shared run. Only the server owns it.
+    shutdown.abort();
+    compiler?.close();
+    for (const req of active.keys()) if (!req.complete) req.destroy();
+    await Promise.all(active.values());
+    await trimming;
+    await holds.release();
+    if (options?.bundleCache === undefined) bundleCache?.clear();
+  }
+
+  async function serve(
+    req: IncomingMessage,
+    res: ServerResponse,
+    producer: IPageArchiveProducer,
+    address: string,
+  ): Promise<void> {
+    const match: RegExpExecArray | null =
+      /^\/(v[1-9]\d{0,8})\/([0-9a-f]{64})$/u.exec(address);
+    if (
+      match === null ||
+      req.headers.host !== host ||
+      req.headers["sec-fetch-site"] !== "same-origin" ||
+      (req.method === "PUT" && req.headers.origin !== `http://${host}`)
+    ) {
+      res.statusCode = 403;
+      res.end();
+      return;
+    }
+    const { folder, file } = resolvePageArchive(
+      resolvedRoot,
+      producer,
+      match[1]!,
+      match[2]!,
+      await sdkIdentity(),
+    );
+    if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
+    if (req.method === "GET") {
+      const held: Uint8Array | undefined = archives?.read(file);
+      if (held !== undefined) {
+        res.setHeader("Content-Type", "application/octet-stream");
+        res.setHeader("Content-Length", held.byteLength);
+        res.end(held);
+        return;
+      }
+      // Measure and stream the same file even if another page replaces it.
+      const fill = archives?.beginFill(file);
+      let entry: FileHandle;
+      try {
+        entry = await open(file, "r");
+      } catch (error: unknown) {
+        if ((error as NodeJS.ErrnoException).code === "EISDIR") {
+          refuseSize(res);
+          return;
+        }
+        throw error;
+      }
+      try {
+        const info = await entry.stat();
+        const size: number = info.size;
+        if (!info.isFile() || !acceptablePageArchiveSize(size)) {
+          refuseSize(res);
+          return;
+        }
+        res.setHeader("Content-Type", "application/octet-stream");
+        res.setHeader("Content-Length", size);
+        if (fill === undefined)
+          await pipeline(entry.createReadStream(), res, { signal });
+        else {
+          // Fill the host's memory once; later pages read no disk.
+          const bytes: Buffer = await entry.readFile({ signal });
+          signal.throwIfAborted();
+          fill(bytes);
+          res.end(bytes);
+        }
+      } finally {
+        await entry.close();
+      }
+      return;
+    }
+    if (req.method !== "PUT") {
+      res.statusCode = 405;
+      res.end();
+      return;
+    }
+    const length: number = Number(req.headers["content-length"]);
+    if (!acceptablePageArchiveSize(length)) {
+      res.statusCode = 413;
+      res.end();
+      return;
+    }
+    // A failed upload leaves the previous complete archive available.
+    const key: string = `${match[1]}/${match[2]}`;
+    await mkdir(folder, { recursive: true });
+    const upload: string = path.join(folder, randomUUID());
+    try {
+      await pipeline(req, createWriteStream(upload, { flags: "wx" }), {
+        signal,
+      });
+      await publishPageArchive(producer, upload, file, key, length, signal);
+      archives?.delete(file);
+      void trim();
+    } finally {
+      await rm(upload, { force: true });
+    }
+    res.statusCode = 204;
+    res.end();
+  }
+
+  async function servePrepare(
+    req: IncomingMessage,
+    res: ServerResponse,
+    resolved: boolean,
+    producer: IPageArchiveProducer,
+  ): Promise<void> {
+    if (
+      req.headers.host !== host ||
+      req.headers["sec-fetch-site"] !== "same-origin" ||
+      req.headers.origin !== `http://${host}`
+    ) {
+      res.statusCode = 403;
+      res.end();
+      return;
+    }
+    if (req.method !== "POST") {
+      res.statusCode = 405;
+      res.end();
+      return;
+    }
+    // The input is read whole, like the archive made from it.
+    const length: number = Number(req.headers["content-length"]);
+    if (!Number.isSafeInteger(length) || length <= 0 || length > PAGE_ARCHIVE_BYTES) {
+      res.statusCode = 413;
+      res.end();
+      return;
+    }
+    const text: string | null = await readBody(req, length);
+    let body: unknown;
+    try {
+      body = text === null ? null : JSON.parse(text);
+    } catch {
+      body = null;
+    }
+    if (text === null || body === null)
+      return refuse(
+        res,
+        text === null ? 413 : 400,
+        text === null
+          ? "the preparation request exceeds its byte budget"
+          : "the preparation request is not JSON",
+      );
+    if (typeof body !== "object" || Array.isArray(body))
+      return refuse(res, 400, "the preparation request is not an object");
+    const record: Record<string, unknown> = body as Record<string, unknown>;
+    if (resolved) {
+      signal.throwIfAborted();
+      if (
+        !isPreparation(record.preparation) ||
+        (record.replace !== undefined && typeof record.replace !== "boolean") ||
+        Object.keys(record).some((key: string): boolean => key !== "preparation" && key !== "replace")
+      )
+        return refuse(res, 400, "Expected a resolved compiler skin preparation.");
+      const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
+      const result: Awaited<ReturnType<AutoMovieCompiler["prepareSkin"]>> =
+        await session.prepareSkin({
+          sdkIdentity: await sdkIdentity(),
+          preparation: record.preparation,
+          maximumBytes: PAGE_ARCHIVE_BYTES,
+          replace: record.replace === true,
+          storage,
+          run: (preparation, cancellation) =>
+            runResolvedSkin(resolvedRoot, preparation, cancellation, timeoutMs, stderr),
+        });
+      signal.throwIfAborted();
+      if (!result.success) {
+        for (const { kind, reason } of result.errors)
+          tell(producer, { subject: record.preparation.identity, stage: kind, error: reason });
+        res.statusCode = result.errors[0]?.kind === "archive" ? 422 : 500;
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(result.errors));
+        return;
+      }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/octet-stream");
+      res.setHeader("Content-Length", result.value.archive.byteLength);
+      res.setHeader("X-AutoMovie-Identity", result.value.identity);
+      res.end(result.value.archive);
+      return;
+    }
+    const version: unknown = record.version;
+    const identity: unknown = record.identity;
+    const entry: unknown = record.entry;
+    if (typeof version !== "string" || !/^v[1-9]\d{0,8}$/u.test(version))
+      return refuse(res, 400, "the preparation request holds no version");
+    if (
+      typeof identity !== "string" ||
+      !AutoMovieGeometrySha256DigestPattern.test(identity)
+    )
+      return refuse(res, 400, "the preparation request holds no identity");
+    if (typeof entry !== "string" || entry.length === 0)
+      return refuse(res, 400, "the preparation request holds no entry");
+    if (!("spec" in record))
+      return refuse(res, 400, "the preparation request holds no spec");
+    if (record.subject !== undefined && typeof record.subject !== "string")
+      return refuse(res, 400, "the preparation request names no subject");
+    const subject: string = record.subject || entry;
+    const entryFile: string | null = await resolvePrepareEntry(
+      resolvedRoot,
+      entry,
+      modulePath,
+    );
+    if (entryFile === null)
+      return refuse(res, 400, "the preparation entry escapes the production");
+    const replace: boolean = record.replace === true;
+    const hash: string = identity.slice("sha256:".length);
+    const { folder, file } = resolvePageArchive(
+      resolvedRoot,
+      producer,
+      version,
+      hash,
+      await sdkIdentity(),
+    );
+    const key: string = `${version}/${hash}`;
+    await holds.hold(file);
+    // The archive may already be stored, by a previous page or process.
+    if (!replace) {
+      const existing = await stat(file).catch((): null => null);
+      if (
+        existing !== null &&
+        existing.isFile() &&
+        acceptablePageArchiveSize(existing.size)
+      ) {
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "application/json");
+        res.end(
+          JSON.stringify({ identity, bytes: existing.size, source: "hit" }),
+        );
+        return;
+      }
+    }
+    signal.throwIfAborted();
+    const existingInFlight: IInFlightPrepare | undefined = preparing.get(file);
+    let active: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure>;
+    if (
+      existingInFlight !== undefined &&
+      (!replace || existingInFlight.replace)
+    ) {
+      active = existingInFlight.promise;
+    } else {
+      const next: IInFlightPrepare = {
+        promise: enqueue(
+          producer,
+          folder,
+          file,
+          key,
+          entryFile,
+          identity,
+          record.spec,
+          replace,
+        ).then((outcome) => {
+          // Told once, however many requests share the run.
+          if (!outcome.success && !signal.aborted)
+            tell(producer, failureOf(subject, outcome));
+          return outcome;
+        }),
+        replace,
+      };
+      preparing.set(file, next);
+      active = next.promise.finally((): void => {
+        if (preparing.get(file) === next) preparing.delete(file);
+      });
+    }
+    const outcome: IPageArchiveOutcome | IPageArchiveStoreFailure = await active;
+    signal.throwIfAborted();
+    if (!outcome.success)
+      return refuse(
+        res,
+        outcome.type === "build" ? 501 : 500,
+        failureOf(subject, outcome),
+      );
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(
+      JSON.stringify({
+        identity,
+        bytes: outcome.bytes,
+        source: "prepared",
+      }),
+    );
+  }
+
+  /** Tell the command's reader of a failed preparation. */
+  function tell(producer: IPageArchiveProducer, failure: IPageArchiveFailure): void {
+    const line: string = describePageArchiveFailure(producer.name, failure);
+    if (stderr === undefined) process.stderr.write(line);
+    else stderr(line);
+  }
+
+  /** Chain one preparation behind the server's current run. */
+  function enqueue(
+    producer: IPageArchiveProducer,
+    folder: string,
+    file: string,
+    key: string,
+    entryFile: string,
+    identity: string,
+    spec: unknown,
+    replace: boolean,
+  ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
+    const ran: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> = queue.then(
+      (): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> =>
+        execute(producer, folder, file, key, entryFile, identity, spec, replace),
+    );
+    queue = ran.then((): void => undefined).catch((): void => undefined);
+    return ran;
+  }
+
+  /**
+   * Run one preparation and publish its archive, never throwing: the outcome
+   * union carries every failure, and a rejection would poison the queue.
+   */
+  async function execute(
+    producer: IPageArchiveProducer,
+    folder: string,
+    file: string,
+    key: string,
+    entryFile: string,
+    identity: string,
+    spec: unknown,
+    replace: boolean,
+  ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
+    signal.throwIfAborted();
+    // A concurrent writer may have completed the archive while this run
+    // queued behind another preparation.
+    if (!replace) {
+      const existing = await stat(file).catch((): null => null);
+      if (
+        existing !== null &&
+        existing.isFile() &&
+        acceptablePageArchiveSize(existing.size)
+      )
+        return { success: true, identity, bytes: existing.size };
+    } else if (bundleCache !== undefined) {
+      evictBundleEntriesForFile(bundleCache, entryFile);
+    }
+    const staged: string = path.join(folder, randomUUID());
+    try {
+      await mkdir(folder, { recursive: true });
+      signal.throwIfAborted();
+      const request: IPageArchiveRequest = {
+        signal,
+        entry: entryFile,
+        prepares: producer.prepares,
+        spec,
+        output: staged,
+      };
+      onPrepare?.(request);
+      signal.throwIfAborted();
+      const outcome: IPageArchiveOutcome = await prepareRunner(
+        request,
+      ).catch(
+        (error: unknown): IPageArchiveOutcome => ({
+          success: false,
+          type: "run",
+          message: messageOf(error),
+        }),
+      );
+      signal.throwIfAborted();
+      if (!outcome.success) return outcome;
+      if (outcome.identity !== identity)
+        return {
+          success: false,
+          type: "run",
+          stage: "report",
+          message: `the preparation reported identity ${outcome.identity}, not ${identity}`,
+        };
+      await publishPageArchive(producer, staged, file, key, outcome.bytes, signal);
+      archives?.delete(file);
+      void trim();
+      return outcome;
+    } catch (error) {
+      return { success: false, type: "store", message: messageOf(error) };
+    } finally {
+      await rm(staged, { force: true });
+    }
+  }
+
+  /** Read a bounded JSON request body; null when it overflows. */
+  async function readBody(
+    req: IncomingMessage,
+    maximum: number,
+  ): Promise<string | null> {
+    const chunks: Buffer[] = [];
+    let total: number = 0;
+    for await (const chunk of req) {
+      total += (chunk as Buffer).byteLength;
+      if (total > maximum) return null;
+      chunks.push(chunk as Buffer);
+    }
+    return Buffer.concat(chunks).toString("utf8");
+  }
+
+  return {
+    name: "automovie-archive",
+    close,
+    configureServer: configure,
+    configurePreviewServer: configure,
+  };
+}
+
+/** The default preparation child budget: half an hour. */
+const PREPARE_TIMEOUT_MS: number = 30 * 60_000;
+
+/** Say that the stored bytes are no archive the store would keep. */
+function refuseSize(res: ServerResponse): void {
+  res.statusCode = 204;
+  res.setHeader("X-AutoMovie-Archive-Refusal", "size");
+  // The first name of this header, which a page of `human` may still read.
+  res.setHeader("X-AutoMovie-Skin-Refusal", "size");
+  res.end();
+}
+
+/** Answer a refused request, or a failed preparation with its subject and stage. */
+function refuse(
+  res: ServerResponse,
+  status: number,
+  reason: string | IPageArchiveFailure,
+): void {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify(typeof reason === "string" ? { error: reason } : reason));
+}
+
+/** Name the subject and the stage of a failed preparation. */
+function failureOf(
+  subject: string,
+  outcome: Exclude<IPageArchiveOutcome | IPageArchiveStoreFailure, { success: true }>,
+): IPageArchiveFailure {
+  return {
+    subject,
+    stage: outcome.type === "run" ? outcome.stage ?? "run" : outcome.type,
+    error: outcome.message,
+  };
+}
+
+/** The display text of any thrown value. */
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Remove cached bundles whose normalized key targets `entryFile` so a
+ * `replace: true` recovery rebuild never reuses a stale compiled bundle.
+ */
+function evictBundleEntriesForFile(
+  bundleCache: Map<string, string>,
+  entryFile: string,
+): void {
+  const suffix: string = `\0${path.resolve(entryFile)}`;
+  for (const key of bundleCache.keys()) {
+    if (key.endsWith(suffix)) bundleCache.delete(key);
+  }
+}
+
+/**
+ * Resolve `esbuild` and the matching package build root for `entryFile`
+ * without ever walking above `resolvedRoot`.
+ *
+ * When a subject inside a monorepo package (such as `packages/human`) is
+ * served from the monorepo root, the owning package declares `vite` or
+ * `esbuild` while the monorepo root may declare neither. Checking package
+ * directories from `path.dirname(entryFile)` up to `resolvedRoot` resolves
+ * the owning package's `esbuild` and sets it as `absWorkingDir` while keeping
+ * resolution strictly confined to `resolvedRoot`.
+ */
+async function resolvePrepareEsbuild(
+  resolvedRoot: string,
+  entryFile: string,
+): Promise<
+  | {
+      readonly success: true;
+      readonly esbuild: typeof Esbuild;
+      readonly buildRoot: string;
+    }
+  | {
+      readonly success: false;
+      readonly type: "build";
+      readonly message: string;
+    }
+> {
+  const candidates: string[] = [];
+  let dir: string = path.dirname(path.resolve(resolvedRoot, entryFile));
+  while (isProductionCheckPathWithin(resolvedRoot, dir)) {
+    const pkgInfo = await stat(path.join(dir, "package.json")).catch(
+      (): null => null,
+    );
+    if (pkgInfo !== null && pkgInfo.isFile()) candidates.push(dir);
+    if (dir === resolvedRoot) break;
+    const parent: string = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  if (!candidates.includes(resolvedRoot)) candidates.push(resolvedRoot);
+
+  let firstError: unknown;
+  for (const candidateRoot of candidates) {
+    try {
+      const esbuild: typeof Esbuild = loadProductionEsbuild(candidateRoot);
+      return { success: true, esbuild, buildRoot: candidateRoot };
+    } catch (error) {
+      firstError ??= error;
+    }
+  }
+  return {
+    success: false,
+    type: "build",
+    message: messageOf(firstError),
+  };
+}
+
+/**
+ * Verify that `candidate` lies strictly beneath `resolvedRoot` both lexically
+ * and after `realpath` resolution so symlinks (files, broken links, or parent
+ * directories) cannot redirect preparation outside the production root.
+ */
+async function verifyContainedEntryPath(
+  resolvedRoot: string,
+  realRoot: string,
+  candidate: string,
+): Promise<"file" | "missing" | "escape"> {
+  if (
+    candidate === resolvedRoot ||
+    !isProductionCheckPathWithin(resolvedRoot, candidate)
+  )
+    return "escape";
+  const linkInfo = await lstat(candidate).catch((): null => null);
+  if (linkInfo !== null) {
+    const targetInfo = await stat(candidate).catch((): null => null);
+    if (targetInfo === null || !targetInfo.isFile()) return "escape";
+    const realCandidate: string | null = await realpath(candidate).catch(
+      (): null => null,
+    );
+    if (
+      realCandidate === null ||
+      realCandidate === realRoot ||
+      !isProductionCheckPathWithin(realRoot, realCandidate)
+    )
+      return "escape";
+    return "file";
+  }
+  // Missing leaf file: confirm the nearest existing ancestor directory does
+  // not traverse a symlink outside `realRoot`.
+  let ancestor: string = path.dirname(candidate);
+  while (isProductionCheckPathWithin(resolvedRoot, ancestor)) {
+    const realAncestor: string | null = await realpath(ancestor).catch(
+      (): null => null,
+    );
+    if (realAncestor !== null) {
+      return isProductionCheckPathWithin(realRoot, realAncestor)
+        ? "missing"
+        : "escape";
+    }
+    if (ancestor === resolvedRoot) break;
+    const parent: string = path.dirname(ancestor);
+    if (parent === ancestor) break;
+    ancestor = parent;
+  }
+  return "escape";
+}
+
+/**
+ * Resolve a preparation entry safely inside `resolvedRoot`.
+ *
+ * Every entry is rooted at the production root, so any path climbing outside
+ * `resolvedRoot` (`../`, `..\`, `./../`, `a/../../`) is rejected before
+ * `modulePath` lookup even when `modulePath` lives in a nested subdirectory.
+ * Supports sibling relative paths (`./`, `.\`) against `modulePath` and
+ * package-relative entries when a subject module is served from a monorepo
+ * root, while rejecting every path or symlink that escapes `resolvedRoot` or
+ * resolves to a directory.
+ */
+async function resolvePrepareEntry(
+  resolvedRoot: string,
+  entry: string,
+  modulePath: string | undefined,
+): Promise<string | null> {
+  const realRoot: string = await realpath(resolvedRoot).catch(
+    (): string => resolvedRoot,
+  );
+  const normalizedEntry: string = entry.replace(/\\/gu, "/");
+  const fromRoot: string = path.resolve(resolvedRoot, normalizedEntry);
+  if (
+    fromRoot === resolvedRoot ||
+    !isProductionCheckPathWithin(resolvedRoot, fromRoot)
+  )
+    return null;
+  let resolvedModuleDir: string | undefined;
+  if (modulePath !== undefined) {
+    const candidateModule: string = path.resolve(resolvedRoot, modulePath);
+    const moduleState: "file" | "missing" | "escape" =
+      await verifyContainedEntryPath(resolvedRoot, realRoot, candidateModule);
+    if (moduleState !== "escape")
+      resolvedModuleDir = path.dirname(candidateModule);
+  }
+  if (resolvedModuleDir !== undefined && normalizedEntry.startsWith("./")) {
+    const resolved: string = path.resolve(resolvedModuleDir, normalizedEntry);
+    const state: "file" | "missing" | "escape" = await verifyContainedEntryPath(
+      resolvedRoot,
+      realRoot,
+      resolved,
+    );
+    return state === "escape" ? null : resolved;
+  }
+  const rootState: "file" | "missing" | "escape" =
+    await verifyContainedEntryPath(resolvedRoot, realRoot, fromRoot);
+  if (rootState === "escape") return null;
+  if (rootState === "file" || resolvedModuleDir === undefined) return fromRoot;
+  let dir: string = resolvedModuleDir;
+  while (isProductionCheckPathWithin(resolvedRoot, dir)) {
+    const candidate: string = path.resolve(dir, normalizedEntry);
+    const candidateState: "file" | "missing" | "escape" =
+      await verifyContainedEntryPath(resolvedRoot, realRoot, candidate);
+    if (candidateState === "escape") return null;
+    if (candidateState === "file") return candidate;
+    if (dir === resolvedRoot) break;
+    const parent: string = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return fromRoot;
+}
+
+/** Check the wire envelope. The SDK checks the resolved content and identity. */
+function isPreparation(input: unknown): input is IAutoMovieModelProducts.ISkinPreparation {
+  if (typeof input !== "object" || !input || Array.isArray(input)) return false;
+  if (!("identity" in input) || typeof input.identity !== "string" ||
+    !AutoMovieGeometrySha256DigestPattern.test(input.identity)) return false;
+  for (const key of ["parameters", "skeleton", "construction"]) {
+    const field: unknown = Reflect.get(input, key);
+    if (!field || typeof field !== "object" || Array.isArray(field)) return false;
+  }
+  return true;
+}

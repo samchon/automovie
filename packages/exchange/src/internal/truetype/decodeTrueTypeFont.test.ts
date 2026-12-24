@@ -129,6 +129,35 @@ describe("decodeTrueTypeFont", (): void => {
     assert.equal(font.fsType, null);
   });
 
+  test("reads a glyph nested deeper than maxp declares and reports it, with every name of the font", (): void => {
+    const entries: Record<string, Uint8Array> = tables();
+    // Glyph 0 is the triangle, and glyph 1 places it by ARGS_ARE_XY_VALUES without an offset.
+    entries.glyf = table(48, (view: DataView, bytes: Uint8Array): void => {
+      bytes.set(tables().glyf!);
+      view.setInt16(30, -1);
+      view.setUint16(40, 0x0002);
+    });
+    entries.loca = table(6, (view: DataView): void => {
+      view.setUint16(2, 15);
+      view.setUint16(4, 24);
+    });
+    entries.maxp = table(32, (view: DataView): void => {
+      view.setUint32(0, 0x00010000);
+      view.setUint16(4, 2);
+      view.setUint16(10, 3);
+    });
+    // One Windows Unicode record of name 16 in Korean.
+    entries.name = table(20, (view: DataView): void => {
+      [0, 1, 18, 3, 1, 0x0412, 16, 2, 0, 0xac00].forEach((word: number, index: number): void => view.setUint16(index * 2, word));
+    });
+    const font: IAutoMovieFont = decodeTrueTypeFont(sfnt(entries));
+    assert.deepEqual(font.glyphs, decodeTrueTypeFont(sfnt(tables())).glyphs);
+    assert.deepEqual(font.findings!.map(({ path }): string => path), ["glyf[1]"]);
+    assert.deepEqual(font.names.all, [{ id: 16, language: "ko-KR", text: "가" }]);
+    new DataView(entries.maxp.buffer).setUint16(30, 1);
+    assert.equal(decodeTrueTypeFont(sfnt(entries)).findings, undefined);
+  });
+
   test("names each unsupported container by its tag", (): void => {
     for (const [tag, message] of [
       ["OTTO", "The font has CFF outlines (sfnt version OTTO); only TrueType outlines are supported"],

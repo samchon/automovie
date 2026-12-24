@@ -1,4 +1,5 @@
-import type { IAutoMovieConicHermite } from "@automovie/interface";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+
 
 const MAX_DEPTH: number = 24;
 const STACK_SLOTS: number = MAX_DEPTH + 1;

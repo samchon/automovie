@@ -1,13 +1,9 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidMeshIncidenceState } from "./ISolidMeshIncidenceState";
 import { solidMeshIncidencePrepare } from "./solidMeshIncidencePrepare";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 export function solidMeshIncidenceWalks(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

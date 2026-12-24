@@ -1,11 +1,12 @@
-import type { IAutoMoviePose } from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin, IAutoMoviePose } from "@automovie/interface";
 
 import { HUMAN_CAPTURE_POSE_MATRIX } from "./HUMAN_CAPTURE_POSE_MATRIX";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
+import { prepareHumanCapturePose } from "./prepareHumanCapturePose";
 
 /** Build an {@link IAutoMoviePose} for one entry in {@link HUMAN_CAPTURE_POSE_MATRIX}. */
 export function poseFromCaptureMatrix(
-  skeletonId: string,
+  prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "jointAxes" | "restFrames">,
   index: number,
 ): IAutoMoviePose {
   const clamped: number = Math.max(
@@ -13,9 +14,5 @@ export function poseFromCaptureMatrix(
     Math.min(HUMAN_CAPTURE_POSE_MATRIX.length - 1, Math.round(index)),
   );
   const entry: IHumanCapturePoseEntry = HUMAN_CAPTURE_POSE_MATRIX[clamped]!;
-  return {
-    skeleton: skeletonId,
-    root: null,
-    joints: entry.joints.map((joint) => ({ ...joint })),
-  };
+  return prepareHumanCapturePose(prepared)(entry.joints);
 }

@@ -28,7 +28,7 @@ describe("createSupportSectionQuery", () => {
     assert.deepEqual(vertices[2], { pair: [0, 1], tight: [0, 1, 4], point: [1, 1] });
   });
 
-  test("answers a seeded query exactly as a fresh one", () => {
+  test("answers a repeated query exactly as a fresh one", () => {
     const query = createSupportSectionQuery({ normals: SQUARE, minimumDirectionSine: 0.1 });
     query([1, 1, 1, 1]);
     const fresh = createSupportSectionQuery({ normals: SQUARE, minimumDirectionSine: 0.1 });
@@ -40,8 +40,30 @@ describe("createSupportSectionQuery", () => {
     refuses(createSupportSectionQuery({ normals: SQUARE, minimumDirectionSine: 1.5 })([1, 1, 1, 1]), /weak-support-boundary/);
     refuses(createSupportSectionQuery({ normals: SQUARE, minimumDirectionSine: 0.1 })([-1, -1, -1, -1]), /positive-area polygon required/);
     refuses(createSupportSectionQuery({ normals: SQUARE.slice(0, 2), minimumDirectionSine: 0.1 })([1, 1]), /positive-area polygon required/);
-    // Nearly parallel planes: z = (h1 - h0) / 1e-300 overflows.
-    refuses(createSupportSectionQuery({ normals: [[1, 0], [1, 1e-300]], minimumDirectionSine: 0.1 })([1, 1e10]), /overflowed-support-intersection/);
+    // The strip 0 <= x <= 1 above z = -1 is closed by x + 1e-300 z <= 1e10, near z = 1e310.
+    refuses(createSupportSectionQuery({ normals: [[1, 0], [1, 1e-300], [-1, 0], [0, -1]] })([1, 1e10, 0, 1]), /overflowed-support-intersection/);
+  });
+
+  test("keeps a corner of any angle when no smallest angle is asked", () => {
+    // A square whose right side bends by one part in ten million at z = 0.
+    const query = createSupportSectionQuery({ normals: [...SQUARE, [1, 1e-7]] });
+    const result = query([1, 1, 1, 1, 1]);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.map(({ tight }) => tight), [[2, 3], [0, 3], [0, 4], [1, 4], [1, 2]]);
+    assert.deepEqual(result.value[2]!.point, [1, 0]);
+  });
+
+  test("cuts a body of a thousand planes into its thousand corners", () => {
+    const count = 1000;
+    const normals = Array.from({ length: count }, (_, i): [number, number] => {
+      const angle = (2 * Math.PI * i) / count;
+      return [Math.cos(angle), Math.sin(angle)];
+    });
+    const result = createSupportSectionQuery({ normals })(normals.map(() => 1));
+    assert.ok(result.success);
+    assert.equal(result.value.length, count);
+    for (const { point } of result.value)
+      assert.ok(Math.abs(Math.hypot(...point) - 1 / Math.cos(Math.PI / count)) <= 1e-12);
   });
 });
 

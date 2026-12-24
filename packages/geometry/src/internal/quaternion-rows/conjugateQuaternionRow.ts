@@ -1,10 +1,11 @@
-import type { IAutoMovieSweepRotation } from "@automovie/interface";
+import type { ISweepRotation } from "./ISweepRotation";
+
 
 /** Write the inverse of a unit quaternion, its conjugate. */
 export function conjugateQuaternionRow(
   q: ArrayLike<number>,
   i: number,
-  out: IAutoMovieSweepRotation.IConjugateOut,
+  out: ISweepRotation.IConjugateOut,
   oi: number,
 ): void {
   const x: number = q[i]!;

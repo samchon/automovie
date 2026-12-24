@@ -1,10 +1,13 @@
-import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
+import type { IAutoMovieMaterial, IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
+import type { IAutoMovieRenderSoftPropView } from "../../scene/geometry/IAutoMovieRenderSoftPropView";
+import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
+import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IMountedSoftProp } from "./IMountedSoftProp";
@@ -15,15 +18,20 @@ import { softPropCordSurface } from "./softPropCordSurface";
 
 /**
  * Own a scene's soft props without retaining film samples. Each update supplies
- * the already evaluated world-space surfaces for one instant.
+ * the already evaluated world-space surfaces for one instant. A declared
+ * material is built once and kept until the subject declares another.
  */
 export function buildSceneSoftProps(
   scene: THREE.Scene,
+  resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieRenderSceneSoftProps {
   const mounted: Map<string, IMountedSoftProp> = new Map();
   let closed: boolean = false;
   return {
-    update: (frames: readonly IAutoMovieRenderSoftPropFrame[]): void => {
+    update: (
+      frames: readonly IAutoMovieRenderSoftPropFrame[],
+      view?: IAutoMovieRenderSoftPropView,
+    ): void => {
       if (closed) throw new Error("The scene's soft props are closed.");
       const incoming: Map<string, IPreparedSoftProp> = new Map();
       for (const frame of frames) {
@@ -32,59 +40,44 @@ export function buildSceneSoftProps(
             `Invalid or repeated soft prop subject "${frame.subject}".`,
           );
         const cord: ISoftPropCordSurface | null =
-          frame.cordRadius === undefined
-            ? null
-            : softPropCordSurface(
+          frame.shape?.type === "line"
+            ? softPropCordSurface(
                 frame.surface,
-                frame.cordRadius,
+                frame.shape.radius,
                 mounted.get(frame.subject)?.topology,
-              );
+                view,
+              )
+            : null;
         incoming.set(frame.subject, { frame, cord });
       }
 
       for (const [subject, { frame, cord }] of incoming) {
-        const drawable: IAutoMovieRenderSoftPropFrame = {
-          ...frame,
+        const drawable: Pick<IAutoMovieRenderSoftPropFrame, "surface" | "status"> = {
           surface: cord?.surface ?? frame.surface,
+          status: frame.status,
         };
         let entry: IMountedSoftProp | undefined = mounted.get(subject);
         if (entry === undefined) {
           const projection: IAutoMovieRenderSoftBodyObject =
             buildSoftBodyObject(drawable);
           projection.object.name = `soft:${subject}`;
-          entry = { projection, topology: undefined, plain: undefined };
+          entry = {
+            projection,
+            topology: undefined,
+            plain: projection.object.material,
+            dressed: undefined,
+          };
           mounted.set(subject, entry);
           applyShadowParticipation(projection.object);
           scene.add(projection.object);
         } else entry.projection.update(drawable);
 
-        const material: THREE.Material | THREE.Material[] = entry.projection.object.material;
-        if (
-          (frame.finish || entry.plain) && "isMeshStandardMaterial" in material
-        ) {
-          const standard: THREE.MeshStandardMaterial = material as THREE.MeshStandardMaterial;
-          if (frame.finish) {
-            entry.plain ??= {
-              color: standard.color.clone(),
-              metalness: standard.metalness,
-              roughness: standard.roughness,
-            };
-            const { baseColor, metallic, roughness } = frame.finish;
-            standard.color.setRGB(baseColor.r, baseColor.g, baseColor.b);
-            standard.metalness = metallic;
-            standard.roughness = roughness;
-          } else if (entry.plain) {
-            standard.color.copy(entry.plain.color);
-            standard.metalness = entry.plain.metalness;
-            standard.roughness = entry.plain.roughness;
-            entry.plain = undefined;
-          }
-        }
+        dress(entry, frame.material);
 
         // Keep the last visible topology through a fully collapsed frame.
-        if (frame.cordRadius === undefined) entry.topology = undefined;
+        if (frame.shape?.type !== "line") entry.topology = undefined;
         else if (cord !== null) entry.topology = cord.topology;
-        // Placed collision checks read the same particles the tube was drawn through.
+        // Placed collision checks read the same points the tube was drawn through.
         bindCollisionCord(
           entry.projection.object,
           cord?.source ?? null,
@@ -92,24 +85,44 @@ export function buildSceneSoftProps(
       }
 
       const removals: (() => void)[] = [];
-      for (const [subject, { projection }] of mounted)
+      for (const [subject, entry] of mounted)
         if (!incoming.has(subject)) {
           mounted.delete(subject);
-          removals.push((): void => {
-            scene.remove(projection.object);
-          }, projection.dispose);
+          removals.push(...retire(entry));
         }
       restoreRenderModeState(removals);
     },
     dispose: restoreSceneRenderModeOnce((): void => {
       closed = true;
       const removals: (() => void)[] = [];
-      for (const { projection } of mounted.values())
-        removals.push((): void => {
-          scene.remove(projection.object);
-        }, projection.dispose);
+      for (const entry of mounted.values()) removals.push(...retire(entry));
       mounted.clear();
       restoreRenderModeState(removals);
     }),
   };
+
+  /** Draw a mounted prop with its declared material, or with its own again. */
+  function dress(entry: IMountedSoftProp, declared: IAutoMovieMaterial | undefined): void {
+    if (entry.dressed?.declared === declared) return;
+    const mesh: IAutoMovieRenderSoftBodyObject["object"] = entry.projection.object;
+    // A render mode that holds the mesh gives its material back when it ends.
+    if (mesh.material !== (entry.dressed?.drawn ?? entry.plain)) return;
+    const previous: THREE.Material | undefined = entry.dressed?.drawn;
+    entry.dressed = declared === undefined
+      ? undefined
+      : { declared, drawn: buildRenderMaterial(declared, resolveTexture) };
+    mesh.material = entry.dressed?.drawn ?? entry.plain;
+    applyShadowParticipation(mesh);
+    previous?.dispose();
+  }
+
+  function retire({ projection, dressed }: IMountedSoftProp): (() => void)[] {
+    return [
+      (): void => {
+        scene.remove(projection.object);
+      },
+      projection.dispose,
+      (): void => dressed?.drawn.dispose(),
+    ];
+  }
 }

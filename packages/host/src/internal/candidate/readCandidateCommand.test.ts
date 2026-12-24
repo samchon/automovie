@@ -64,12 +64,47 @@ test("candidate presentation refuses ambiguous source and incomplete cost input"
     );
 });
 
-test("candidate run alone names its operations before its usage", () => {
+test("candidate intake takes any well-formed commission and refuses unknown closed values", () => {
+  const open = (commission: string, production: string): readonly string[] => [
+    "open",
+    "--output",
+    "a",
+    "--commission",
+    commission,
+    "--production",
+    production,
+  ];
+  const opened = readCandidateCommand(open("sound-mix", "assisted"), NOW);
+  assert.ok(opened.type === "change" && opened.change.type === "open");
+  assert.equal(opened.change.commission, "sound-mix");
+  assert.throws(
+    () => readCandidateCommand(open("sound mix", "assisted"), NOW),
+    /--commission must have 1 to 64 letters/u,
+  );
+  assert.throws(
+    () => readCandidateCommand(open("asset", "constructor"), NOW),
+    /--production must be one of independent, assisted: constructor/u,
+  );
+});
+
+test("candidate names its operations and points to help", () => {
   assert.throws(() => readCandidateCommand([], NOW), {
     message:
-      /^candidate needs one of open, present, request, complete or rate\.\nUsage:\ncandidate open /u,
+      /^candidate needs one of open, present, request, complete or rate\.\nSee automovie candidate --help\.$/u,
   });
   assert.throws(() => readCandidateCommand(["publish"], NOW), {
-    message: /^Unknown command: publish\nUsage:\n/u,
+    message: /^Unknown command: publish\nSee automovie candidate --help\.$/u,
   });
+});
+
+test("each candidate operation refuses the options of another", () => {
+  const cases: readonly [readonly string[], string][] = [
+    [["open", "--output", "a", "--note", "n"], "open takes no --note"],
+    [[...PRESENT, "--type", "revision"], "present takes no --type"],
+    [["complete", "--output", "a", "--cost", "1"], "complete takes no --cost"],
+  ];
+  for (const [tokens, reason] of cases)
+    assert.throws(() => readCandidateCommand(tokens, NOW), {
+      message: `candidate ${reason}`,
+    });
 });

@@ -1,49 +1,129 @@
 import type {
-  IAutoMovieCompilerLocation,
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypePell.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
-/** One upright post on the ground, struck on its `+Z` side. */
+/** The four ways a foot and its brace leave the post. */
+const SIDES = [
+  { name: "Left", x: 1, z: 0 },
+  { name: "Right", x: -1, z: 0 },
+  { name: "Front", x: 0, z: 1 },
+  { name: "Back", x: 0, z: -1 },
+] as const;
+
+/**
+ * One upright post struck on its `+Z` side, on four braced feet or let into the
+ * ground.
+ */
 export function declarePell(
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  params: AutoMovieArchetypePell.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePell.Affordance, Dimension> {
-  const height: Quantity = { dimension: "height" };
-  const diameter: Quantity = { dimension: "diameter" };
-  const radius: Quantity = { operator: "*", left: diameter, right: 0.5 };
+  const height = quantity<Dimension>("height");
+  const diameter = quantity<Dimension>("diameter");
+  const radius = scaled(0.5, diameter);
+  const span = scaled(0.5, quantity<Dimension>("footSpan"));
+  const footWidth = quantity<Dimension>("footWidth");
+  const footHeight = quantity<Dimension>("footHeight");
+  const brace = quantity<Dimension>("braceWidth");
+  const buried = quantity<Dimension>("buried");
+  const wood = "#a9825a";
+  const parts: Node<IAutoMovieModelElement>[] = [];
+  const connections: Node<IAutoMovieModelConnection>[] = [];
+  if (params.footing === "ground") {
+    parts.push({
+      id: "post",
+      color: wood,
+      shape: { type: "cylinder", radius, height: sum(height, buried) },
+    });
+    connections.push({
+      parent: { part: null, offset: { y: scaled(-1, buried) } },
+      child: { part: "post", align: { y: "min" } },
+    });
+  } else {
+    parts.push({
+      id: "post",
+      color: wood,
+      shape: { type: "cylinder", radius, height },
+    });
+    connections.push({
+      parent: { part: null },
+      child: { part: "post", align: { y: "min" } },
+    });
+    const run = { operator: "-", left: span, right: radius } as const;
+    for (const { name, x, z } of SIDES) {
+      const middle = scaled(0.5, sum(span, radius));
+      parts.push(
+        {
+          id: `foot${name}`,
+          color: wood,
+          shape: {
+            type: "box",
+            width: x === 0 ? footWidth : run,
+            height: footHeight,
+            depth: x === 0 ? run : footWidth,
+          },
+        },
+        {
+          id: `brace${name}`,
+          color: wood,
+          shape: {
+            type: "strut",
+            section: { width: brace, depth: brace },
+            from: {
+              part: `foot${name}`,
+              align: {
+                x: x === 0 ? "center" : x > 0 ? "max" : "min",
+                y: "max",
+                z: z === 0 ? "center" : z > 0 ? "max" : "min",
+              },
+              offset: { x: scaled(-x, brace), z: scaled(-z, brace) },
+            },
+            to: {
+              part: null,
+              offset: {
+                x: scaled(x, radius),
+                y: quantity<Dimension>("braceHeight"),
+                z: scaled(z, radius),
+              },
+            },
+          },
+        },
+      );
+      connections.push({
+        parent: {
+          part: null,
+          offset: { x: scaled(x, middle), z: scaled(z, middle) },
+        },
+        child: { part: `foot${name}`, align: { y: "min" } },
+      });
+    }
+  }
   return {
     type: "model",
-    location,
-    id: id ?? "pell",
+    location: params.location,
+    id: params.id ?? "pell",
     name: "pell",
     draw,
-    parts: [
-      {
-        id: "post",
-        color: "#a9825a",
-        shape: { type: "cylinder", radius, height },
-      },
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "post", align: { y: "min" } } },
-    ],
+    parts,
+    connections,
     sites: [
       {
         id: "target",
         kind: "surface",
         at: {
-          part: "post",
-          align: { z: "max" },
+          part: null,
+          offset: { y: scaled(0.5, height), z: radius },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width: diameter,
@@ -51,6 +131,6 @@ export function declarePell(
       },
       { id: "top", kind: "surface", at: { part: "post", align: { y: "max" } } },
     ],
-    physics: { mass: { dimension: "mass" }, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

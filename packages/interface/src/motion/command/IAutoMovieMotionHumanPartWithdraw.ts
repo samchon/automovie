@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanDrawFromCarrier } from "../human/templates/ca
  * Preserve the carrier's mount or wear binding during any opposite-hand pull.
  *
  * @template Instant The instants of the enclosing action.
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartWithdraw<
   Instant extends string = string,

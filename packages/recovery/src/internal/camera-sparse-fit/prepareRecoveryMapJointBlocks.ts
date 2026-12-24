@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapElimination,
@@ -7,38 +6,23 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+
 /**
- * Prepare bounded original point blocks and the gauge-fixed reduced camera
- * design.
+ * Prepare the original point blocks and the gauge-fixed reduced camera
+ * design. Camera rows are empty where every camera is known.
  */
 export function prepareRecoveryMapJointBlocks(
   blocks: readonly IAutoMovieRecoveryMapJointBlock[],
   minimumRatio: number,
-  budget: IAutoMovieRecoveryCameraMapBudget,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
   measureGradient: boolean,
 ): IAutoMovieRecoveryMapJointPreparation {
-  const totalRows: number = blocks.reduce(
-    (sum: number, block: (typeof blocks)[number]): number =>
-      sum + block.right.length,
-    0,
-  );
-  const cameraWidth: number = blocks[0]?.cameraRows[0]?.length ?? 0;
+  const cameraWidth: number = blocks[0]?.cameraRows[0]?.length ?? -1;
   const localWidth: number = cameraWidth + 4;
-  const maximumLocalEntries: number =
-    blocks.reduce(
-      (maximum: number, block: (typeof blocks)[number]): number =>
-        Math.max(maximum, block.right.length + 3),
-      totalRows,
-    ) * localWidth;
-  const maximumReducedEntries: number =
-    (totalRows + 2 * cameraWidth) * cameraWidth;
-  if (
-    blocks.length < 1 ||
-    cameraWidth < 1 ||
-    maximumLocalEntries > budget.maxLinearEntries ||
-    maximumReducedEntries > budget.maxLinearEntries
-  )
-    throw new Error("camera-map: bounded joint blocks required");
+  if (cameraWidth < 0)
+    throw new Error("camera-map: joint blocks required");
   const cameraScales: number[] = new Array<number>(cameraWidth).fill(0);
   const pointScales: number[][] = [];
   let minimumPointDesignRatio: number = Infinity,
@@ -50,7 +34,8 @@ export function prepareRecoveryMapJointBlocks(
       block.pointRows.length !== block.right.length ||
       block.cameraRows.length !== block.right.length
     )
-      throw new Error(
+      throw new RecoverySolverRefusal(
+        "missingEvidence",
         "camera-map: at least two complete observations per landmark required",
       );
     const scales: number[] = [0, 0, 0];
@@ -72,7 +57,7 @@ export function prepareRecoveryMapJointBlocks(
         );
     }
     if (scales.some((value: number): boolean => value <= 0))
-      throw new Error("camera-map: unresolved landmark direction");
+      throw new RecoverySolverRefusal("singular", "camera-map: unresolved landmark direction");
     const rowCount: number = block.right.length;
     const pointRows: number[][] = new Array<number[]>(rowCount);
     const s0: number = scales[0]!;
@@ -83,15 +68,11 @@ export function prepareRecoveryMapJointBlocks(
       pointRows[r] = [pr[0]! / s0, pr[1]! / s1, pr[2]! / s2];
     }
     const factors: IAutoMovieSingularDecomposition =
-      AutoMovieGeometryMath.decomposeSingularMatrix(pointRows, {
-        maxEntries: budget.maxLinearEntries,
-        maxSweeps: budget.maxSingularSweeps,
-        orthogonalityTolerance: 1e-12,
-      });
+      decomposeRecoveryMatrix(pointRows, budget.maxSingularSweeps);
     const ratio: number =
       factors.singularValues[2]! / factors.singularValues[0]!;
     if (ratio < minimumRatio)
-      throw new Error("camera-map: rank-degenerate landmark block");
+      throw new RecoverySolverRefusal("singular", "camera-map: rank-degenerate landmark block");
     if (ratio < minimumPointDesignRatio) minimumPointDesignRatio = ratio;
     if (measureGradient) {
       let g0: number = 0,
@@ -114,7 +95,7 @@ export function prepareRecoveryMapJointBlocks(
     pointScales.push(scales);
   }
   if (cameraScales.some((value: number): boolean => value <= 0))
-    throw new Error("camera-map: unresolved joint camera direction");
+    throw new RecoverySolverRefusal("singular", "camera-map: unresolved joint camera direction");
   if (measureGradient) {
     for (let column: number = 0; column < cameraWidth; column++) {
       let component: number = 0;

@@ -13,11 +13,8 @@ export function resources(document: IDeliveryDocument, json: Record<string, unkn
   const lights = object(object(json.extensions ?? {}, "extensions").KHR_lights_punctual ?? {}, "lights");
   const dynamic: Set<string> = new Set();
   for (const clip of document.clips) if (clip.snapshot)
-    for (const binding of clip.bindings) {
-      const address: string = binding.type === "node" ? `/nodes/${binding.node}/${binding.property}` : binding.pointer;
-      dynamic.add(address);
-      if (address.endsWith("/spot/outerConeAngle")) dynamic.add(address.replace(/outerConeAngle$/, "innerConeAngle"));
-    }
+    for (const { outputs } of clip.tracks)
+      for (const { address } of outputs) dynamic.add(address);
   function table(type: Resource["type"], property: string, rows: unknown, limit?: number): void {
     const list: unknown[] = optionalArray(rows, property);
     if (limit !== undefined && list.length < limit) throw new Error("Missing static " + property);

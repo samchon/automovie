@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
@@ -12,17 +13,19 @@ import { createBenchArchetype } from "../../internal/load-models/createBenchArch
 /** Constructs the bench archetype from its recipe. */
 export namespace AutoMovieArchetypeBench {
   /**
-   * A flat weight bench: a padded top on four legs, lain on for a press or sat
-   * on.
+   * A weight bench, lain on for a press or sat on.
    *
-   * It stands on the floor with the middle of its footprint at the origin, its
-   * length along `Z`. `surface` is the top, lain on along its length; `seat` is
-   * the same top at its `+Z` end, sat on facing `+Z`; `edge` is the middle of
-   * the top's `+X` long side, which the upper back leans on across the bench (a
-   * hip thrust) with the body out along `+X`.
+   * It stands on the floor, its length along `Z` and the sitter's front toward
+   * `+Z`. A `flat` bench is one padded top on four legs, the middle of its
+   * footprint at the origin. An `adjustable` one has a back pad and a seat pad
+   * with the middle between them over the origin. At rest both lie level. The
+   * joint `backAngle` raises the head end by up to `incline` or lowers it by up
+   * to `decline`, and `seatAngle` raises the seat's front edge by up to `tilt`.
+   * The sites on a pad go with it.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws any unfixed IPF width and height.
+   * @param seed Draws a flat bench's width and height within the powerlifting
+   *   rule where the author states none.
    * @returns A bench declaration.
    */
   export function create(
@@ -35,55 +38,182 @@ export namespace AutoMovieArchetypeBench {
     return createBenchArchetype(params, seed);
   }
 
-  /** The kinds of bench: `flat`, a flat weight bench on four legs. */
-  export type Kind = "flat";
+  /**
+   * The kinds of bench:
+   *
+   * - `flat`: a flat weight bench on four legs.
+   * - `adjustable`: a back pad and a seat pad that tilt over one base.
+   */
+  export type Kind = "flat" | "adjustable";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["flat"];
+  export const KINDS: readonly Kind[] = ["flat", "adjustable"];
 
 
   /**
    * The affordance ids:
    *
-   * - `surface`: the top, lain on along `Z`.
-   * - `seat`: the top's `+Z` end, sat on facing `+Z`.
-   * - `edge`: the middle of the top's `+X` long side, leaned on across the bench.
+   * - `surface`: the top, lain on along `Z`; the back pad of an adjustable bench.
+   * - `seat`: the top's `+Z` end, sat on facing `+Z`; the seat pad of an
+   *   adjustable bench.
+   * - `edge`: the middle of the long `+X` side of the top or the back pad, which
+   *   the upper back leans on across the bench with the body out along `+X`.
+   *
+   * On an adjustable bench only:
+   *
+   * - `headLeft`, `headRight`: each half of the back pad's head end, held behind
+   *   the head. The left one lies on `+X`.
+   * - `legHold`: the padded roller ahead of the seat, which the shins hook behind.
+   * - `backAngle`: the back pad's hinge, degrees, positive with the head end up.
+   * - `seatAngle`: the seat pad's hinge, degrees, positive with the front edge up.
    */
-  export type Affordance = "surface" | "seat" | "edge";
+  export type Affordance =
+    | "surface" | "seat" | "edge"
+    | "headLeft" | "headRight" | "legHold"
+    | "backAngle" | "seatAngle";
 
   /**
-   * The free dimensions, metres unless stated:
-   *
-   * - `length`: the pad's, along `Z`.
-   * - `width`: the pad's, along `X`.
-   * - `height`: from the floor to the top of the pad.
-   * - `mass`: kilograms.
+   * Every dimension of either kind, described at the parameters of each. The last
+   * two rows follow from the others: the axles' depth under the pads' top, how
+   * far an inner corner lies from its axle, and how far the head end falls.
    */
-  export type Dimension = "length" | "width" | "height" | "mass" | "leg" | "pad" | "inset" | "seat";
+  export type Dimension =
+    | "length" | "width" | "height" | "mass" | "leg" | "pad" | "inset" | "seat"
+    | "back" | "gap" | "axle" | "tube" | "backInset" | "seatInset"
+    | "frontFoot" | "rearFoot" | "front" | "rear" | "prop" | "propFoot"
+    | "incline" | "decline" | "tilt" | "padMass"
+    | "rollerLength" | "rollerDiameter" | "rollerHeight" | "rollerReach"
+    | "drop" | "backNose" | "seatNose"
+    | "behindAxle" | "dip" | "fall";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = BENCH_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The parameters of either kind. */
+  export type IParams = IFlatParams | IAdjustableParams;
+
+  /** What both kinds state. Lengths are in metres. */
+  export interface ICommonParams {
     readonly location: IAutoMovieCompilerLocation;
-    length: number;
-    mass: number;
-    /** Leg radius, pad thickness, end setback of each leg axis and usable seat depth in metres. */
-    leg: number;
-    pad: number;
-    inset: number;
-    seat: number;
-    /** Which bench; `flat` when absent. */
-    kind?: Kind;
 
     /** The model's id, unique in a scene; `bench` when absent. */
     id?: string;
+
+    /** The whole bench, kilograms. */
+    mass: number;
+
+    /** Thickness of a pad. */
+    pad: number;
+
+    /** How deep a pad gives under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
-  /** The band of each free dimension, by kind. */
+  /** A flat bench. An absent width or height is drawn from its band. */
+  export interface IFlatParams extends ICommonParams {
+    /** Discriminator. */
+    kind: "flat";
+
+    /** The pad's length along `Z`. */
+    length: number;
+
+    /** The pad's width along `X`. */
+    width?: number;
+
+    /** From the floor to the top of the pad. */
+    height?: number;
+
+    /** Radius of a leg. */
+    leg: number;
+
+    /** From each end of the pad to the axis of its legs. */
+    inset: number;
+
+    /** Usable depth of the seat. */
+    seat: number;
+  }
+
+  /**
+   * An adjustable bench, every measure taken from the bench itself. Angles are
+   * in degrees from level.
+   */
+  export interface IAdjustableParams extends ICommonParams {
+    /** Discriminator. */
+    kind: "adjustable";
+
+    /** Length of the back pad. */
+    back: number;
+
+    /** Length of the seat pad. */
+    seat: number;
+
+    /** Free length between the two level pads; 0 when they touch. */
+    gap: number;
+
+    /** Width of both pads. */
+    width: number;
+
+    /** From the floor to the top of the level pads. */
+    height: number;
+
+    /** Farthest the head end rises; 90 is upright. */
+    incline: number;
+
+    /** Farthest the head end drops; 0 for a bench that does not decline. */
+    decline: number;
+
+    /** Farthest the seat's front edge rises; 0 for a fixed seat. */
+    tilt: number;
+
+    /** From the back pad's inner edge to its axle, along the pad. */
+    backInset: number;
+
+    /** From the seat pad's inner edge to its axle, along the pad. */
+    seatInset: number;
+
+    /** Diameter of the axles and of the supports. */
+    axle: number;
+
+    /** Side of the square steel tube of the base. */
+    tube: number;
+
+    /** From the middle between the pads forward to the front foot's middle. */
+    front: number;
+
+    /** From the middle between the pads back to the rear foot's middle. */
+    rear: number;
+
+    /** Length of the front foot across the bench. */
+    frontFoot: number;
+
+    /** Length of the rear foot across the bench. */
+    rearFoot: number;
+
+    /** From the back pad's axle to where its support meets the pad. */
+    prop: number;
+
+    /** From the middle between the pads back to where that support stands. */
+    propFoot: number;
+
+    /** Both pads together, kilograms. */
+    padMass: number;
+
+    /** Length of the leg roller. Absent, the bench has none. */
+    rollerLength?: number;
+
+    /** Diameter of the leg roller, stated with its length. */
+    rollerDiameter?: number;
+
+    /** From the floor to the leg roller's axis, stated with its length. */
+    rollerHeight?: number;
+
+    /** From the seat's front edge to the leg roller's axis, stated with its length. */
+    rollerReach?: number;
+  }
+
+  /** The band of each free dimension, by kind. An adjustable bench has none. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BENCH_BANDS;

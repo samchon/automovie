@@ -5,6 +5,7 @@ export function durability(type: IAutoMovieDeclaration["type"]): number {
   switch (type) {
     case "program":
     case "performance":
+    case "staging":
     case "scene":
     case "shot":
     case "sequence":
@@ -14,6 +15,7 @@ export function durability(type: IAutoMovieDeclaration["type"]): number {
     case "garment":
     case "human":
     case "model":
+    case "rig":
     case "skin":
     case "supplied-model":
       return 1;

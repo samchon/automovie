@@ -9,20 +9,12 @@ export function checkSweepFeature(
     throw new Error(`sweep feature ${index} width must be positive`);
   if (f.points.length < 2)
     throw new Error(`sweep feature ${index} needs at least two points`);
-  const relative: boolean = f.points[0]!.offset !== undefined;
   f.points.forEach((p: IAutoMovieSweep.IFeaturePoint): void => {
     if (p.at < 0 || p.at > 1)
       throw new Error(
         `sweep feature ${index} point lies off the surface's domain`,
       );
-    if (
-      (p.offset !== undefined) !== relative ||
-      (p.radius !== undefined) === relative
-    )
-      throw new Error(
-        `sweep feature ${index} must give every point either a radius or an offset`,
-      );
-    if (!relative && p.radius! <= 0)
-      throw new Error(`sweep feature ${index} radius must be positive`);
   });
+  if (f.type === "radius" && f.points.some((p: IAutoMovieSweep.IRadiusPoint): boolean => p.radius <= 0))
+    throw new Error(`sweep feature ${index} radius must be positive`);
 }

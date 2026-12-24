@@ -1,7 +1,6 @@
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
-  IAutoMovieRecoveryMapDesignFit,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryResectionRefinement,
@@ -9,11 +8,21 @@ import type {
 
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
-import { solveRecoveryMapDesign } from "../camera-sparse-fit/solveRecoveryMapDesign";
+import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
+import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
+import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
+import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
+import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
+import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
  * Refine one calibrated camera against fixed world landmarks and paired
  * pixel observations.
+ *
+ * A pixel gives two residuals and the pose has six unknowns, so three points
+ * are the least it can use. Points that leave a direction unseen are refused by
+ * the rank of the design.
  */
 export function refineRecoveryResection(
   initial: IAutoMovieRecoveryMapPose,
@@ -24,124 +33,89 @@ export function refineRecoveryResection(
   budget: IAutoMovieRecoveryCameraMapBudget,
   checkpoint: () => void,
 ): IAutoMovieRecoveryResectionRefinement.IResult {
-  if (
-    points.length < 6 ||
-    points.length !== pixels.length ||
-    (2 * points.length + 6) * 6 > budget.maxLinearEntries
-  )
-    throw new Error(
-      "camera-resection: bounded fixed observation population required",
+  if (points.length !== pixels.length)
+    throw new Error("camera-resection: paired points required");
+  if (2 * points.length < UNKNOWNS)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
+      "camera-resection: fewer pixel coordinates than unknowns of the pose",
     );
-  function evaluate(
-    pose: IAutoMovieRecoveryMapPose,
-  ): IRefineRecoveryResectionEvaluateResult | null {
-    const rows: number[][] = new Array<number[]>(2 * points.length),
-      right: number[] = new Array<number>(2 * points.length);
+  function evaluate(pose: IAutoMovieRecoveryMapPose): IEvaluation | null {
+    const projections: IAutoMovieRecoveryMapProjection[] = [];
     let cost: number = 0;
     for (let at: number = 0; at < points.length; at++) {
       const value: IAutoMovieRecoveryMapProjection | null =
         projectRecoveryMapPoint(pose, points[at]!, intrinsic);
       if (value === null) return null;
-      const px = pixels[at]!;
-      const r0: number = value.pixel[0] - px[0];
-      const r1: number = value.pixel[1] - px[1];
-      const norm: number = Math.hypot(r0, r1),
-        hypotenuse: number = Math.hypot(1, norm / policy.lossScalePx),
-        weight: number = 1 / Math.sqrt(hypotenuse);
-      cost += norm * (norm / (hypotenuse + 1));
-      const j0 = value.cameraJacobian[0]!;
-      const j1 = value.cameraJacobian[1]!;
-      const outAt: number = 2 * at;
-      rows[outAt] = [
-        j0[0]! * weight,
-        j0[1]! * weight,
-        j0[2]! * weight,
-        j0[3]! * weight,
-        j0[4]! * weight,
-        j0[5]! * weight,
-      ];
-      right[outAt] = -r0 * weight;
-      rows[outAt + 1] = [
-        j1[0]! * weight,
-        j1[1]! * weight,
-        j1[2]! * weight,
-        j1[3]! * weight,
-        j1[4]! * weight,
-        j1[5]! * weight,
-      ];
-      right[outAt + 1] = -r1 * weight;
+      const pixel: readonly [number, number] = pixels[at]!;
+      cost += measureRecoverySoftLoss(
+        Math.hypot(value.pixel[0] - pixel[0], value.pixel[1] - pixel[1]),
+        policy.lossScalePx,
+      ).cost;
+      projections.push(value);
     }
-    return { cost, rows, right };
+    return { cost, projections };
   }
-  let pose: IAutoMovieRecoveryMapPose = {
+  const pose: IAutoMovieRecoveryMapPose = {
     rotation: initial.rotation.slice(),
     translation: [...initial.translation],
   };
-  let current: IRefineRecoveryResectionEvaluateResult | null = evaluate(pose);
-  if (current === null)
-    throw new Error("camera-resection: initial nonpositive landmark depth");
-  const initialCost: number = current.cost;
-  let damping: number = 1e-3,
-    iterations: number = 0,
-    acceptedSteps: number = 0,
-    minimumDesignRatio: number = Infinity;
-  let termination: "gradient" | "step" | "cost" | "iteration-budget" =
-    "iteration-budget";
-  for (; iterations < budget.maxRefinementIterations; iterations++) {
-    checkpoint();
-    const solved: IAutoMovieRecoveryMapDesignFit = solveRecoveryMapDesign(
-      current.rows,
-      current.right,
-      policy.minimumDesignSingularRatio,
-      damping,
-      budget,
-    );
-    minimumDesignRatio = Math.min(minimumDesignRatio, solved.designRatio);
-    if (solved.gradient <= 1e-8) {
-      termination = "gradient";
-      break;
-    }
-    const trial: IAutoMovieRecoveryMapPose = stepRecoveryMapPose(
-      pose,
-      solved.step,
-    );
-    const measured: IRefineRecoveryResectionEvaluateResult | null =
-      evaluate(trial);
-    if (measured !== null && measured.cost < current.cost) {
-      const decrease: number = current.cost - measured.cost;
-      pose = trial;
-      current = measured;
-      acceptedSteps++;
-      damping /= 3;
-      const s = solved.step;
-      if (Math.hypot(s[0]!, s[1]!, s[2]!, s[3]!, s[4]!, s[5]!) <= 1e-8) {
-        termination = "step";
-        iterations++;
-        break;
-      }
-      if (decrease <= 1e-8 * Math.max(1, current.cost)) {
-        termination = "cost";
-        iterations++;
-        break;
-      }
-    } else damping *= 10;
-    if (damping <= 0)
-      throw new Error("camera-resection: exhausted representable damping");
-  }
-  return {
+  const measured: IEvaluation | null = evaluate(pose);
+  if (measured === null)
+    throw new RecoverySolverRefusal("seed", "camera-resection: initial nonpositive landmark depth");
+  let minimumDesignRatio: number = Infinity;
+  const fit: IRecoveryLeastSquaresFit<IAutoMovieRecoveryMapPose, IEvaluation, undefined> = refineRecoveryLeastSquares(
     pose,
+    measured,
+    {
+      evaluate,
+      factor: (_: IAutoMovieRecoveryMapPose, { projections }: IEvaluation): IRecoveryDesignStep => {
+        const rows: number[][] = [];
+        const right: number[] = [];
+        for (let at: number = 0; at < projections.length; at++) {
+          const { pixel, cameraJacobian }: IAutoMovieRecoveryMapProjection = projections[at]!;
+          const residual: number[] = [pixel[0] - pixels[at]![0], pixel[1] - pixels[at]![1]];
+          const { weight } = measureRecoverySoftLoss(Math.hypot(residual[0]!, residual[1]!), policy.lossScalePx);
+          for (let axis: number = 0; axis < 2; axis++) {
+            rows.push(cameraJacobian[axis]!.map((value: number): number => value * weight));
+            right.push(-residual[axis]! * weight);
+          }
+        }
+        const design: IRecoveryDesignStep =
+          factorRecoveryDesignStep({ rows, right }, policy.minimumDesignSingularRatio, budget);
+        minimumDesignRatio = Math.min(minimumDesignRatio, design.designRatio);
+        return design;
+      },
+      move: stepRecoveryMapPose,
+      poll: (stage: "model" | "trial"): undefined => {
+        if (stage === "model") checkpoint();
+      },
+    },
+    budget.maxRefinementIterations,
+    RECOVERY_LEAST_SQUARES_RULES,
+  );
+  const { termination } = fit;
+  if (termination === "stalled" || termination === "nonfinite" || termination === "interrupted")
+    throw new RecoverySolverRefusal(
+      termination === "nonfinite" ? "nonfinite" : "stalled",
+      "camera-resection: no damped step decreases the pixel objective",
+    );
+  return {
+    pose: fit.state,
     converged: termination !== "iteration-budget",
-    iterations,
-    acceptedSteps,
-    initialCost,
-    finalCost: current.cost,
+    iterations: fit.iterations,
+    acceptedSteps: fit.acceptedSteps,
+    initialCost: measured.cost,
+    finalCost: fit.evaluation.cost,
     minimumDesignRatio,
     termination,
   };
 }
 
-interface IRefineRecoveryResectionEvaluateResult {
-  cost: number;
-  rows: number[][];
-  right: number[];
+/** Three turns and three translations. */
+const UNKNOWNS: number = 6;
+
+interface IEvaluation {
+  readonly cost: number;
+  readonly projections: readonly IAutoMovieRecoveryMapProjection[];
 }

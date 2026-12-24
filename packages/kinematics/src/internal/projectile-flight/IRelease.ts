@@ -11,4 +11,6 @@ export interface IRelease {
   readonly prop: string;
   readonly time: number;
   readonly frame: IAutoMovieRigidTransform;
+  /** The film second at which a hand takes the prop again; open when absent. */
+  readonly caught?: number;
 }

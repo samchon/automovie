@@ -1,0 +1,90 @@
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieStagingAnswer,
+  IAutoMovieStagingReport,
+  IAutoMovieStagingReportCorrection,
+  IAutoMovieStagingReportStatement,
+  IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { findDeclared } from "../condition-judging/findDeclared";
+import { judgeFinding } from "../condition-judging/judgeFinding";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { createContext } from "../motion-measuring/createContext";
+import { sameAddress } from "../motion-measuring/sameAddress";
+import type { IReportBasis } from "./IReportBasis";
+import { reportAssumed } from "./reportAssumed";
+import { reportComfort } from "./reportComfort";
+import { reportCorrections } from "./reportCorrections";
+import { reportHeld } from "./reportHeld";
+import { reportLimits } from "./reportLimits";
+import { reportPairs } from "./reportPairs";
+import { reportRemoved } from "./reportRemoved";
+import { reportStatement } from "./reportStatement";
+import { reportUnread } from "./reportUnread";
+import { untestedAnswer } from "./untestedAnswer";
+
+/**
+ * Read a finished motion again and tell of each statement, each limit, each pair and each
+ * correction what it shows.
+ *
+ * Nothing that is handed on changes a number. It names causes and decisions, and what the work
+ * before could not test where nothing here tests it either.
+ */
+export function reportStaging(props: AutoMovieKinematicsStagingReporting.IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
+  const { assumed, held, laid, masses, motion, rounds, schedule, staging, untested } = props;
+  const { id } = staging.staging;
+  if (motion.staging !== id)
+    return {
+      success: false,
+      value: null,
+      errors: [judgeFinding("AutoMovieKinematicsStagingReporting.report", {
+        kind: "reference",
+        segments: ["motion", "staging"],
+        value: motion.staging,
+        expected: `The staging "${id}"`,
+        reason: `The motion belongs to the staging "${motion.staging}" and not to "${id}".`,
+        fix: "Give the motion of this staging, or the staging of this motion.",
+      })],
+    };
+  const read: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find({ staging });
+  if (!read.success) return read;
+  const reads: IAutoMovieResolvedReads = read.value;
+  const context: IMeasureContext = createContext({ staging, schedule, motion }, laid);
+  const basis: IReportBasis = { context, masses, held };
+  const corrections: readonly IAutoMovieStagingReportCorrection[] = reportCorrections(basis, reads);
+  const removed: ReturnType<typeof reportRemoved> = reportRemoved(context);
+  const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(({ address, location }, number) => {
+    const found: readonly IAutoMovieStagingAnswer[] = reportHeld(basis, number, reads.statements[number]!.unknowns, reportStatement(basis, number));
+    const missing: string | null = removed.get(number)?.missing ?? null;
+    const own: readonly IAutoMovieStagingAnswer[] = missing === null ? found : [...found, untestedAnswer(motion.interval, "removed", missing)];
+    const handed: readonly IAutoMovieStagingAnswer[] = untested.flatMap(({ interval, missing: lacks, of }) =>
+      of.type === "statement" && sameAddress(of.statement, address) ? [untestedAnswer(interval, null, lacks)] : []);
+    const declared: IAutoMovieStagingStatement | null = findDeclared(staging.staging.statements, address.path);
+    return {
+      statement: address,
+      location,
+      answers: own.length > 0 ? own : handed,
+      unread: declared === null ? [] : reportUnread(declared),
+      assumed: reportAssumed(context, number, reads, corrections, assumed.filter(({ statement }) => statement === number).map(({ what }) => what)),
+      removed: removed.get(number)?.removed ?? null,
+    };
+  });
+  return {
+    success: true,
+    value: {
+      type: "staging-report",
+      staging: id,
+      motion: motion.digest,
+      statements,
+      corrections,
+      limits: reportLimits(basis, untested),
+      pairs: reportPairs(context),
+      comfort: reportComfort(context),
+      rounds: [...rounds].sort((a, b) => a.interval.start - b.interval.start),
+    },
+  };
+}

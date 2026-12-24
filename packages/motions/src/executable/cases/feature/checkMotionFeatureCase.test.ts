@@ -30,6 +30,15 @@ describe("motion feature cases", async () => {
         throw failure;
       });
 
+  test("a case that asks only for the times of its events fails", () => {
+    const [shown] = features.filter(({ promises }) => promises.some(({ type }) => type === "order"));
+    const { verdicts } = checkMotionFeatureCase(sessionForCase(), {
+      ...shown!, promises: shown!.promises.filter(({ type }) => type === "order"),
+    });
+    assert.deepEqual(verdicts?.map(({ name, passed }) => [name, passed]), [["planned", false]]);
+    assert.match(verdicts![0]!.detail, /besides the times of its events/);
+  });
+
   test("independent pass and dribble declarations remain discoverable", () => {
     for (const name of ["throw-pass", "court-dribble"])
       assert.ok(features.find((row) => row.name === name)?.composition, name);
@@ -47,53 +56,45 @@ describe("motion feature cases", async () => {
   // A cued look waits the reaction of the cue's sense, so under the same seeds
   // the sense alone must change when the eyes arrive, and the same seed and sense
   // must give the same instant every time. The direction of the change is the
-  // seeded draws', not a promise.
-  test("gaze-cue-sense-changes-the-reaction-and-is-deterministic", () => {
-    const cued = (cue: string): IMotionFeatureCase =>
-      features.find(({ name }): boolean => name === `gaze-look-cued-${cue}`)!;
-    function gazeOn(feature: IMotionFeatureCase, seed: string): number | string {
-      const compiler = sessionForCase();
-      const played = playMotionFeatureCase(compiler, { ...feature, seed });
-      return played.success
-        ? readMotionFeatureInstant(played.value, "gazeOn")
-        : JSON.stringify(played.errors);
-    }
-    const seeds: string[] = Array.from({ length: 8 }, (_, i) => `cue-sense-${i}`);
-    const seen: (number | string)[] = seeds.map((seed) => gazeOn(cued("seen"), seed));
-    const heard: (number | string)[] = seeds.map((seed) => gazeOn(cued("signal"), seed));
-    assert.deepEqual(
-      [...seen, ...heard].filter((time) => typeof time === "string"),
-      [],
-    );
-    assert.deepEqual(
-      seeds.map((seed) => gazeOn(cued("seen"), seed)),
-      seen,
-    );
-    assert.deepEqual(
-      seeds.map((seed) => gazeOn(cued("signal"), seed)),
-      heard,
-    );
-    assert.deepEqual(
-      seeds.filter((_, i) => seen[i] === heard[i]),
-      [],
-    );
+  // seeded draws', not a promise. Each seed is a case of its own.
+  const plays: [name: string, play: () => void][] = Array.from({ length: 8 }, (_, i) => {
+    const seed: string = `cue-sense-${i}`;
+    return [`gaze-${seed}-changes-the-reaction-and-is-deterministic`, (): void => {
+      function gazeOn(cue: string): number | string {
+        const feature: IMotionFeatureCase = features.find(
+          ({ name }): boolean => name === `gaze-look-cued-${cue}`,
+        )!;
+        const compiler = sessionForCase();
+        const played = playMotionFeatureCase(compiler, { ...feature, seed });
+        return played.success
+          ? readMotionFeatureInstant(played.value, "gazeOn")
+          : JSON.stringify(played.errors);
+      }
+      const seen: number | string = gazeOn("seen");
+      const heard: number | string = gazeOn("signal");
+      assert.deepEqual([seen, heard].filter((time) => typeof time === "string"), []);
+      assert.deepEqual([gazeOn("seen"), gazeOn("signal")], [seen, heard]);
+      assert.notEqual(seen, heard);
+    }];
   });
 
-  for (const [index, feature] of features.entries())
-    if (index % shards! === shard)
-      test(feature.name, () => {
-        const compiler = sessionForCase();
-        const capture: IMotionCaptureCase = checkMotionFeatureCase(compiler, feature);
-        assert.deepEqual(
-          [
-            ...(capture.diagnostics ?? [])
-              .filter(({ severity }): boolean => severity === "error")
-              .map((error): string => `${"axis" in error ? error.axis : error.path}: ${error.reason}`),
-            ...(capture.verdicts ?? [])
-              .filter(({ passed }): boolean => !passed)
-              .map((verdict): string => `${verdict.name}: ${verdict.detail}`),
-          ],
-          [],
-        );
-      });
+  for (const feature of features)
+    plays.push([feature.name, (): void => {
+      const compiler = sessionForCase();
+      const capture: IMotionCaptureCase = checkMotionFeatureCase(compiler, feature);
+      assert.deepEqual(
+        [
+          ...(capture.diagnostics ?? [])
+            .filter(({ severity }): boolean => severity === "error")
+            .map((error): string => `${"axis" in error ? error.axis : error.path}: ${error.reason}`),
+          ...(capture.verdicts ?? [])
+            .filter(({ passed }): boolean => !passed)
+            .map((verdict): string => `${verdict.name}: ${verdict.detail}`),
+        ],
+        [],
+      );
+    }]);
+
+  for (const [index, [name, play]] of plays.entries())
+    if (index % shards! === shard) test(name, play);
 });

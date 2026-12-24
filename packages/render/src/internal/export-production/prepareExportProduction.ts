@@ -12,7 +12,11 @@ import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { captureExportProduction } from "./captureExportProduction";
 
-/** Verify each span independently so summing seconds cannot shift an integer cut. */
+/**
+ * Verify each span independently so summing seconds cannot shift an integer cut.
+ *
+ * An entry may open before the last one ends, as a transition does, or after it.
+ */
 export function prepareExportProduction<State>(
   props: AutoMovieRenderExport.IProduction<State>,
 ): IAutoMovieResult<IAutoMovieExportSource, IAutoMovieExportError, null> {
@@ -47,9 +51,22 @@ function prepare<State>(
     const after: number | null = clock.seconds(frame + 1, rate).value;
     return before !== null && after !== null && second > before && second < after;
   }
+  // The frame of an opening that overlaps the last entry or leaves a gap. Each
+  // entry before it added at most two roundings to its second.
+  function openingFrame(second: number, added: number): number | null {
+    if (!rate || second < 0) return null;
+    if (second === 0) return 0;
+    const frame: number | null = clock.frameCount(second, rate, "nearest").value;
+    if (frame === null || !distinguishable(second, frame)) return null;
+    const grid: number | null = clock.seconds(frame, rate).value;
+    return grid !== null && Math.abs(grid - second) <= 2 * added * Number.EPSILON * second
+      ? frame
+      : null;
+  }
   const entries: AutoMovieRenderExport.IEntry[] = [];
   let frames: number = 0;
   let seconds: number = 0;
+  let opened: number = 0;
   if (!timeline.entries.length)
     reject("timeline.entries", 0, "At least one occurrence");
   for (let i: number = 0; i < timeline.entries.length; ++i) {
@@ -60,9 +77,14 @@ function prepare<State>(
       reject(path + "entry", item.entry, "The sequence index", "identity");
     if (!item.shot.length)
       reject(path + "shot", item.shot, "A named shot", "identity");
-    if (item.start !== seconds)
-      reject(path + "start", item.start, "A contiguous hard cut without transition overlap");
-    else if (rate && frames > 0 && entries.length === i
+    let origin: number | null = frames;
+    if (item.start < opened)
+      reject(path + "start", item.start, "An opening no earlier than the last entry's");
+    else if (item.start !== seconds) {
+      origin = openingFrame(item.start, i + 1);
+      if (rate && origin === null)
+        reject(path + "start", item.start, "An opening on an output frame");
+    } else if (rate && frames > 0 && entries.length === i
       && !distinguishable(item.start, frames))
       reject(path + "start", item.start, "An opening distinguishable from neighbouring output frames");
     if (item.offset < 0)
@@ -72,9 +94,10 @@ function prepare<State>(
     // Guard own source-endpoint arithmetic (`offset + speed * played`) against overflow.
     else if (item.offset >= 0 && item.played > 0 && item.offset + speed * item.played === Infinity)
       reject(path + "played", item.played, "A finite source endpoint");
-    seconds = item.start + item.played;
+    opened = item.start;
+    const close: number = item.start + item.played;
     // Reject non-positive span or own output-endpoint arithmetic overflow (`start + played`).
-    if (item.played <= 0 || seconds === Infinity || seconds <= item.start) {
+    if (item.played <= 0 || close === Infinity || close <= item.start) {
       reject(
         path + "played",
         item.played,
@@ -82,9 +105,11 @@ function prepare<State>(
       );
       continue;
     }
-    if (rate === null) continue;
+    // The film ends where its last picture does, whichever entry shows it.
+    seconds = Math.max(seconds, close);
+    if (rate === null || origin === null) continue;
     const span: number | null = clock.frameCount(item.played, rate, "exact").value;
-    const end: number = frames + (span ?? 0);
+    const end: number = origin + (span ?? 0);
     if (
       span === null ||
       span < 1 ||
@@ -101,14 +126,14 @@ function prepare<State>(
       Object.freeze({
         entry: i,
         shot: item.shot,
-        origin: frames,
+        origin,
         end,
         outputStartSeconds: item.start,
         sourceStartSeconds: item.offset,
         rate: speed,
       }),
     );
-    frames = end;
+    frames = Math.max(frames, end);
   }
   if (timeline.runtime !== seconds)
     reject("timeline.runtime", timeline.runtime, "The final cut's finite output endpoint");
@@ -147,7 +172,7 @@ function prepare<State>(
       value,
       expected,
       reason: "The playback entry cannot identify one unambiguous output interval.",
-      fix: "Bind the admitted hard-cut timeline and its exact frame rate.",
+      fix: "Bind the admitted timeline and its exact frame rate.",
     });
   }
 }

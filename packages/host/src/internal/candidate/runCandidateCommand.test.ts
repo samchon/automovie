@@ -158,6 +158,14 @@ describe("runCandidateCommand", () => {
         [["independent", "motion-hint", 1, 1]],
       );
       await assert.rejects(fs.access(path.join(root, "docs")));
+      await fs.writeFile(
+        path.join(root, "second.json"),
+        JSON.stringify({ ...record, production: "borrowed" }),
+      );
+      await assert.rejects(
+        runCandidateCommand({ root, args: ["rate", "first.json", "second.json"] }),
+        /^Error: second\.json: production must be one of independent, assisted, not "borrowed"\.$/u,
+      );
     });
   });
 

@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
@@ -17,12 +19,17 @@ type Quantity =
  *
  * @param height The grip's height.
  * @param color The grip's color.
+ * @param build The gun's authored sizes.
+ * @param well The wall round a magazine's well through the grip; a solid grip
+ *   when absent.
  */
 export function declareHandgunHold(
   height: Quantity,
   color: string,
+  build: AutoMovieArchetypeHandgun.IBuild,
+  well?: number,
 ): IFirearmMechanism<"grip" | "trigger", Dimension> {
-  const { grip, density, trigger } = HANDGUN_ACTIONS_ESTIMATES;
+  const { grip, density, trigger } = build;
   const gripDepth: Quantity = { dimension: "gripDepth" };
   return {
     parts: [
@@ -30,7 +37,20 @@ export function declareHandgunHold(
         id: "grip",
         color,
         density,
-        shape: { type: "box", width: grip, height, depth: gripDepth },
+        shape:
+          well === undefined
+            ? { type: "box", width: grip, height, depth: gripDepth }
+            : {
+                type: "extrusion",
+                outer: rectangleOutline<Dimension>(grip, gripDepth),
+                holes: [
+                  rectangleOutline<Dimension>(
+                    grip - 2 * well,
+                    difference(gripDepth, 2 * well),
+                  ),
+                ],
+                depth: height,
+              },
       },
       {
         id: "trigger",
@@ -45,14 +65,21 @@ export function declareHandgunHold(
     ],
     connections: [
       {
-        parent: { part: null },
-        child: { part: "grip", align: { y: "min", z: "min" } },
+        parent: {
+          part: null,
+          offset: { y: scaled(0.5, height), z: scaled(0.5, gripDepth) },
+          // The well's outline lies across the grip, its depth up it.
+          turn: well === undefined ? undefined : { x: -90 },
+        },
+        child: { part: "grip" },
       },
       {
         parent: {
-          part: "grip",
-          align: { y: "max", z: "min" },
-          offset: { y: -trigger.drop, z: { dimension: "triggerReach" } },
+          part: null,
+          offset: {
+            y: difference(height, trigger.drop),
+            z: { dimension: "triggerReach" },
+          },
         },
         child: { part: "trigger", align: { z: "max" } },
       },
@@ -78,6 +105,7 @@ export function declareHandgunHold(
         symmetry: "none",
         at: {
           part: "grip",
+          axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

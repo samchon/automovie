@@ -1,11 +1,13 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
-/** Preserve the original point capability while applying a split's corrected jet. */
+
+/** Preserve the original point capability while applying a split's corrected jets. */
 export function replaceConstructionSurfaceJet(
   surface: IAutoMovieSolidSurface,
   jet: IAutoMovieSolidSurface["jet"],
+  jet1?: IAutoMovieSolidSurface["jet1"],
 ): IAutoMovieSolidSurface {
-  const result: IAutoMovieSolidSurface = { ...surface, jet };
+  const result: IAutoMovieSolidSurface = { ...surface, jet, jet1 };
   // Spread has already read any own enumerable getter. Class methods and
   // non-enumerable readers still belong to the original receiver.
   const point: IAutoMovieSolidSurface["point"] =

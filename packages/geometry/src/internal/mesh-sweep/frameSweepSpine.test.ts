@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,7 +41,7 @@ describe("frameSweepSpine", () => {
     ] satisfies [number, number][]) {
       near(path.point(u), { x: 0, y: 0, z }, `point ${u}`);
       near(path.tangent(u), { x: 0, y: 0, z: 1 }, `tangent ${u}`);
-      const frame: IAutoMovieSweepFrame = path.frame(u);
+      const frame: IAutoMovieOrientedPlane = path.frame(u);
       near(frame.origin, { x: 0, y: 0, z }, `origin ${u}`);
       near(frame.x, { x: 1, y: 0, z: 0 }, `x ${u}`);
       // Right-handed: x cross y is the normal along the tangent.
@@ -62,7 +62,7 @@ describe("frameSweepSpine", () => {
     assert.ok(prepared.success);
     const path = prepared.value;
     for (const u of [0, 0.2, 0.5, 0.8, 1]) {
-      const frame: IAutoMovieSweepFrame = path.frame(u);
+      const frame: IAutoMovieOrientedPlane = path.frame(u);
       near(frame.x, { x: 0, y: 1, z: 0 }, `x ${u}`);
       near(frame.normal, path.tangent(u), `normal ${u}`);
     }

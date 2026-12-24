@@ -1,5 +1,4 @@
 import type {
-  AutoMovieWetGrade,
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintValidation,
@@ -13,9 +12,6 @@ import type {
 import {
   AutoMovieGeometryViolationCollector,
 } from "../../validation/AutoMovieGeometryViolationCollector";
-import { GRADE_ORDER } from "./GRADE_ORDER";
-import { SERVICE_WASTE_MEDIUM } from "./SERVICE_WASTE_MEDIUM";
-import { TANKED } from "./TANKED";
 import { citedBoundaries } from "./citedBoundaries";
 import { wastePortsOf } from "./wastePortsOf";
 
@@ -55,18 +51,15 @@ export function validateWetZones(
     ),
   );
 
-  // One space, one grade. A second zone over the same room would make "is the
+  // One space, one zone. A second zone over the same room would make "is the
   // far side of this wall drier" have two answers, so the first declaration
   // wins here and the contradiction is reported on the space that carries it.
-  const gradeOf: Map<string, AutoMovieWetGrade> = new Map<
-    string,
-    AutoMovieWetGrade
-  >();
+  const waterOf: Map<string, number> = new Map();
   const zoneOf: Map<string, string> = new Map<string, string>();
   for (const zone of network.zones)
     if (!zoneOf.has(zone.space)) {
       zoneOf.set(zone.space, zone.id);
-      gradeOf.set(zone.space, zone.grade);
+      waterOf.set(zone.space, zone.water);
     }
 
   const seen: Set<string> = new Set<string>();
@@ -81,7 +74,13 @@ export function validateWetZones(
       );
     seen.add(zone.id);
 
-    const order: number = GRADE_ORDER.get(zone.grade)!;
+    if (zone.water < 0)
+      out.push(
+        "range",
+        `${path}.water`,
+        `the water of a zone must be >= 0, but was ${zone.water}`,
+        zone.water,
+      );
     if (zone.upturn < 0)
       out.push(
         "range",
@@ -138,14 +137,13 @@ export function validateWetZones(
       out,
     });
 
-    const tanked: boolean = TANKED.includes(zone.grade);
-    if (tanked)
+    if (zone.tanked)
       for (const boundary of bounding)
         if (!membrane.has(boundary.id))
           out.push(
             "coverage",
             `${path}.membrane`,
-            `a "${zone.grade}" zone must waterproof every boundary of space "${zone.space}", but "${boundary.id}" is uncovered`,
+            `a tanked zone must waterproof every boundary of space "${zone.space}", but "${boundary.id}" is uncovered`,
             boundary.id,
           );
 
@@ -159,15 +157,12 @@ export function validateWetZones(
       for (const other of boundary.spaces.filter(
         (id: string): boolean => id !== zone.space,
       )) {
-        const otherOrder: number = GRADE_ORDER.get(
-          gradeOf.get(other) ?? "dry",
-        )!;
-        if (otherOrder >= order) continue;
+        if ((waterOf.get(other) ?? 0) >= zone.water) continue;
         if (thresholds.has(boundary.id)) continue;
         out.push(
           "coverage",
           `${path}.thresholds`,
-          `boundary "${boundary.id}" hands a "${zone.grade}" zone over to drier space "${other}" and must be declared a threshold`,
+          `boundary "${boundary.id}" hands zone "${zone.id}" over to drier space "${other}" and must be declared a threshold`,
           boundary.id,
         );
       }
@@ -201,28 +196,28 @@ export function validateWetZones(
           `wet zone drain "${id}" stands in space "${node.space}", not in "${zone.space}"`,
           node.space,
         );
-      if (wastePortsOf(node, systems).length === 0)
+      if (wastePortsOf(node, systems, network.media).length === 0)
         out.push(
           "type",
           drainPath,
-          `wet zone drain "${id}" carries no outgoing ${SERVICE_WASTE_MEDIUM} port, so the floor falls to nothing`,
+          `wet zone drain "${id}" carries no outgoing port of a liquid system that runs to its root, so the floor falls to nothing`,
           id,
         );
     });
 
-    if (!tanked) return;
+    if (!zone.tanked) return;
     if (zone.drains.length === 0)
       out.push(
         "coverage",
         `${path}.drains`,
-        `a "${zone.grade}" zone must fall to at least one drain`,
+        "a tanked zone must fall to at least one drain",
         zone.drains,
       );
     if (zone.slope === 0)
       out.push(
         "range",
         `${path}.slope`,
-        `a "${zone.grade}" zone must fall toward its drains, but its slope was ${zone.slope}`,
+        `a tanked zone must fall toward its drains, but its slope was ${zone.slope}`,
         zone.slope,
       );
   });

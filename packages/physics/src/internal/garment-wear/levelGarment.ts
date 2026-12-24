@@ -9,10 +9,11 @@ import { prepareNearestOnSegment } from "../disturbance/internal/planar-polygon-
 /**
  * List the particles the support holds, each with its height.
  *
- * GarmentCode d449629979 (MIT), `pygarment/meshgen/garment.py`,
- * `_add_attachment_labels`, holds the vertices of a waist at the waist's level
- * and leaves them free to slide along it. A held band hangs below its rim by
- * its flat distance.
+ * The vertices of a waist stay at the waist's level and are free to slide along
+ * it. A held band hangs below its rim by its flat distance.
+ *
+ * @reference GarmentCode d449629979 (MIT), `pygarment/meshgen/garment.py`,
+ *   `_add_attachment_labels`.
  */
 export function levelGarment(
   cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,

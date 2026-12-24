@@ -7,12 +7,14 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
 /**
  * Bind the two posterior edges to one blink curve.
  *
- * mGear a7dd1292, facial_rigger/eye_rigger.py, midTarget. Both lids
- * approach a shared intermediate arc. Match normalized arc lengths,
- * average paired clearances and spread the pairs between the canthi.
- * A shelf follows the direction of the canthal chord. An isolated
- * margin blends elevations by blink height. Extra vertices retain
- * their share of the chord between consecutive pairs.
+ * Both lids approach a shared intermediate arc. Match normalized arc lengths
+ * and average paired clearances. A shelf spreads the pairs between the canthi
+ * and follows the direction of the canthal chord. An isolated margin blends
+ * the two paired points in space by blink height, as the source blends its
+ * curves' points. Their angles about the eye's lateral axis have no blend: a
+ * margin passing that axis at a canthus turns by half a circle between two
+ * neighbours. Extra vertices retain their share of the chord between
+ * consecutive pairs.
  *
  * @param margins Upper then lower posterior path, from one canthus to the other.
  * @param points Eye-centred surface samples, updated with angular changes.
@@ -21,6 +23,7 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * @param splits Receives the extra vertex, two anchors and chord fraction.
  * @param opening Receives the signed angular opening for the shelf.
  * @param shelf Whether a material shelf joins the pocket to the face.
+ * @reference mGear a7dd1292, facial_rigger/eye_rigger.py, midTarget, MIT.
  */
 export function prepareHumanLidSeam(
   margins: readonly [readonly number[], readonly number[]],
@@ -52,6 +55,7 @@ export function prepareHumanLidSeam(
   const last: IHumanLidPoint = points.get(a.at(-1)!)!;
   opening.set(a[0]!, 0);
   let lastElevation: number = first.elevation;
+  let lastPlace: AutoMovieVector3Tuple = first.rest;
   let lastLatitude: number = left;
   let lastOpening: number = 0;
   let previousA: number = 0;
@@ -63,15 +67,13 @@ export function prepareHumanLidSeam(
     const fraction: number = (u[i]! + v[j]!) / 2;
     const latitude: number = left + (right - left) * fraction;
     const width: number = p.elevation - q.elevation;
-    // A pocket with a shelf surrounds the lateral poles. Interpolating
-    // elevation angles there magnifies small changes in the aperture.
-    // Read the direction of the spatial canthal chord at each pair.
-    const elevation: number = shelf
-      ? Math.atan2(
-          first.rest[1] + fraction * (last.rest[1] - first.rest[1]),
-          first.rest[0] + fraction * (last.rest[0] - first.rest[0]),
-        )
-      : p.elevation - blink * width;
+    // A pocket with a shelf surrounds the lateral poles. Read the direction
+    // of the spatial canthal chord at each pair.
+    const elevation: number = Math.atan2(
+      first.rest[1] + fraction * (last.rest[1] - first.rest[1]),
+      first.rest[0] + fraction * (last.rest[0] - first.rest[0]),
+    );
+    const place: AutoMovieVector3Tuple = between(p.rest, q.rest, blink);
     const gap: number = (p.gap + q.gap) / 2;
     for (const [arc, t, start, stop, sign] of [
       [a, u, previousA, i, 1],
@@ -82,12 +84,18 @@ export function prepareHumanLidSeam(
         const vertex: number = arc[k]!;
         const point: IHumanLidPoint = points.get(vertex)!;
         const f: number = span > 0 ? (t[k]! - t[start]!) / span : 1;
-        point.spread =
-          lastLatitude + f * (latitude -
-          lastLatitude) - point.latitude;
-        point.turn =
-          lastElevation + f * (elevation -
-          lastElevation) - point.elevation;
+        if (shelf) {
+          point.spread =
+            lastLatitude + f * (latitude - lastLatitude) - point.latitude;
+          point.turn =
+            lastElevation + f * (elevation - lastElevation) - point.elevation;
+        } else {
+          const [x, y, z]: AutoMovieVector3Tuple = between(lastPlace, place, f);
+          point.spread = Math.atan2(z, Math.hypot(x, y)) - point.latitude;
+          // Take the shorter way about the axis.
+          const turn: number = Math.atan2(y, x) - point.elevation;
+          point.turn = turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+        }
         if (k === stop) point.lift = gap - point.gap;
         else splits.push([vertex, arc[start]!, arc[stop]!, f]);
         opening.set(vertex, sign * (lastOpening + f * (width - lastOpening)));
@@ -98,5 +106,19 @@ export function prepareHumanLidSeam(
     lastOpening = width;
     lastElevation = elevation;
     lastLatitude = latitude;
+    lastPlace = place;
   }
+}
+
+/** The point at fraction `t` from `a` to `b`. */
+function between(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+  t: number,
+): AutoMovieVector3Tuple {
+  return [
+    a[0] + t * (b[0] - a[0]),
+    a[1] + t * (b[1] - a[1]),
+    a[2] + t * (b[2] - a[2]),
+  ];
 }

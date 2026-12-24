@@ -13,7 +13,6 @@ export const WATERING_CAN_UNITS: Readonly<
   spoutRootHeight: "m",
   spoutRise: "m",
   spoutReach: "m",
-  spoutLength: "m",
   spoutRootDiameter: "m",
   spoutTipDiameter: "m",
   roseDiameter: "m",
@@ -24,5 +23,10 @@ export const WATERING_CAN_UNITS: Readonly<
   rearHandleBottom: "m",
   topHandleRise: "m",
   topHandleSpan: "m",
+  gripLength: "m",
+  gripClearance: "m",
   mass: "kg",
+  bodyRadius: "m",
+  outletSide: "degrees",
+  outletHalf: "m",
 };

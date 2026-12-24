@@ -7,6 +7,8 @@ import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHost
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { readErrorCode } from "../file/readErrorCode";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
+import { assertCandidateRecord } from "./assertCandidateRecord";
 import { rateCandidates } from "./rateCandidates";
 import { readCandidateFile } from "./readCandidateFile";
 import { readCandidateOutcome } from "./readCandidateOutcome";
@@ -29,14 +31,11 @@ export async function applyCandidate(
           ) as IAutoMovieHostCandidateRecord,
       ),
     );
+    for (const [index, record] of records.entries())
+      assertCandidateRecord(record, command.records[index]!);
     return rateCandidates(records);
   }
-  const file: string = path.join(
-    root,
-    "docs",
-    "acceptance",
-    `${command.output}.candidate.json`,
-  );
+  const file: string = readProductionLayout(root).candidate(command.output);
   const change: IAutoMovieHostCandidateChange =
     command.type === "change"
       ? command.change
@@ -75,5 +74,7 @@ async function readRecord(
     if (readErrorCode(error) === "ENOENT") return null;
     throw error;
   }
-  return parseJsonFile(text, file) as IAutoMovieHostCandidateRecord;
+  const record = parseJsonFile(text, file) as IAutoMovieHostCandidateRecord;
+  assertCandidateRecord(record, file);
+  return record;
 }

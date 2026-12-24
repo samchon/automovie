@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicHermite } from "@automovie/interface";
 
 import { create } from "./create";
 import { jet } from "./jet";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 
 // A G2 end of the quarter a = 2, b = 3, shoulder 1/2 (weight 1, own curvature 1/9) at shared curvature 1/20.
 function patchOf(): IAutoMovieConicHermite.IPatch {

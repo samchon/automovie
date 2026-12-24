@@ -8,7 +8,12 @@ import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotion
 import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 
-/** The fighting stance and the gloves held at the guard. */
+/**
+ * The fighting stance and the gloves held at the guard.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanGuard {
   /**
    * The sporting guard shape. Boxing carries the gloves close to the jaw.

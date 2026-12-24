@@ -7,10 +7,7 @@ const TYRE = 0.305;
 const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
 
 /**
- * The bus's measures, metres. The envelope, floor, headroom and wheelbase are
- * the New Flyer 40-foot Xcelsior's
- * (https://www.newflyer.com/site-content/uploads/2020/01/NF_Xcelsior_2020-web.pdf);
- * the rest are scenic estimates unless stated:
+ * The bus's measures, metres, authored where no reference below states them.
  *
  * - `half`, `end`: half the 102 in body width and half the 40 ft 2 in body.
  * - `bumper`: what each bumper adds toward the 41 ft envelope.
@@ -26,9 +23,15 @@ const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
  * - `doorHeight`, `leaf`: the doorway's height and half its width.
  * - `seat`: a seat's height over the floor, its width with the gap to the next,
  *   its depth and its back's height.
- * - `pole`: a stanchion's diameter, 1 3/8 in (§1192.29(b),
- *   https://www.access-board.gov/ada/vehicles/subpart-b/).
+ * - `pole`: a stanchion's diameter.
  * - `mass`: the curb mass, 27,750 lb, kilograms.
+ *
+ * @reference New Flyer, Xcelsior brochure, 2020, 40-foot model,
+ *   https://www.newflyer.com/site-content/uploads/2020/01/NF_Xcelsior_2020-web.pdf:
+ *   the envelope, the headroom, the wheelbase, the tyre and the curb weight.
+ * @reference U.S. Access Board, 36 CFR 1192.29(b),
+ *   https://www.access-board.gov/ada/vehicles/subpart-b/: a handrail 1 1/4 to
+ *   1 1/2 in across, whose middle `pole` takes.
  */
 export const TRANSIT_BUS = {
   half: 51 * INCH,

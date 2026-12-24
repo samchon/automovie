@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeBlanket } from "../../models/props/household/Aut
 export const BLANKET_REFERENCE: Readonly<
   Record<
     AutoMovieArchetypeBlanket.Kind,
-    Readonly<Record<AutoMovieArchetypeBlanket.Dimension, number>>
+    Readonly<Record<AutoMovieArchetypeBlanket.Size, number>>
   >
 > = {
   throw: { width: 1.3, length: 1.7, thickness: 0.02, arealMass: 0.4 },

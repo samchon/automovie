@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionSplitBandTrace } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
+
 
 export function targetsConstructionSplitBandTrace(
   values: readonly number[],

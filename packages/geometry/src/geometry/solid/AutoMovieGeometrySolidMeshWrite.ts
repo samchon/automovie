@@ -1,15 +1,11 @@
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidMeshWriteFacing } from "../../internal/solid-mesh/solidMeshWriteFacing";
 
 import { solidMeshWriteOutward } from "../../internal/solid-mesh/solidMeshWriteOutward";
+import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 const solidMeshWriteEmit = AutoMovieGeometrySolidMeshOperations.solidMeshWriteEmit;
 const solidMeshWriteNormal = AutoMovieGeometrySolidMeshOperations.solidMeshWriteNormal;

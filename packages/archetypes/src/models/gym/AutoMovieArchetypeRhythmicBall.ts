@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
@@ -12,12 +13,14 @@ import { createRhythmicBallArchetype } from "../../internal/training-apparatus/c
 /** Constructs the rhythmic ball archetype from its recipe. */
 export namespace AutoMovieArchetypeRhythmicBall {
   /**
-   * A rubber competition ball for rhythmic gymnastics. It rests at the origin.
+   * A rubber competition ball for rhythmic gymnastics, filled with air: its mass
+   * lies in its skin. It rests at the origin.
    * `grip` gives throws and catches its centre and diameter. `palm` marks the
    * lower pole where the upward-facing hand can bear the ball in a held pose.
    *
-   * @param params Measurements and source for this specimen.
-   * @param seed Selects remaining catalogue or regulation dimensions.
+   * @param params The ball's mass, any other diameter, and its measured squeeze
+   *   and rebound.
+   * @param seed Draws a diameter left out from the norm's band.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -49,8 +52,24 @@ export namespace AutoMovieArchetypeRhythmicBall {
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
+
+    /** How deep the ball sinks under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** A measured drop and the height it comes back to; rubber's own when absent. */
+    rebound?: IRebound;
+
     /** Model id, defaulting to the producer id. */
     id?: string;
+  }
+
+  /** One drop onto a hard floor, both heights in metres. */
+  export interface IRebound {
+    /** The height it is let go from. */
+    drop: number;
+
+    /** The height it comes back to. */
+    rise: number;
   }
 
   /** Units shared by all admitted dimensions and bands. */

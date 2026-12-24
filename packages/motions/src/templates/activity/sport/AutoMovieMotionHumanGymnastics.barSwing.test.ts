@@ -1,19 +1,15 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanGymnastics.barSwing.test.ts",
-  line: 13,
-  column: 3,
-};
+const location = here();
 
 /**
  * A bar routine keeps two held sites and times whole cycles after its draw.

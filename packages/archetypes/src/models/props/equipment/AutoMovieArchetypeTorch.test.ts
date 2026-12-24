@@ -39,7 +39,7 @@ describe("AutoMovieArchetypeTorch", (): void => {
       assert.ok(Math.abs(head.low - barrel.high) <= 1e-12, `${modelName} head joins barrel`);
       assert.ok(Math.abs(head.high - length) <= 1e-12, `${modelName} lens reaches length`);
       assert.ok(
-        Math.abs(headWidth.size - AutoMovieArchetypeTorch.HEAD_DIAMETER) <= 1e-12,
+        Math.abs(headWidth.size - figures.headDiameter!) <= 1e-12,
         `${modelName} head diameter`,
       );
       assert.ok(torch.model.properties !== null);
@@ -71,8 +71,16 @@ describe("AutoMovieArchetypeTorch", (): void => {
         `${modelName} switch height`,
       );
       assert.ok(
-        Math.abs(button.frame.translation.z - diameter / 2) <= 1e-12,
-        `${modelName} switch on +Z barrel surface`,
+        Math.abs(
+          button.frame.translation.z -
+            (diameter / 2 + TORCH_INPUTS.switchTravel),
+        ) <= 1e-12,
+        `${modelName} switch raised from the +Z barrel surface`,
+      );
+      const cap = archetypeExtent(torch.reader, "z", ["button"]);
+      assert.ok(
+        Math.abs(cap.high - button.frame.translation.z) <= 1e-9,
+        `${modelName} switch is drawn where it is pressed`,
       );
       assert.ok(
         Math.abs((button.travel ?? 0) - TORCH_INPUTS.switchTravel) <= 1e-12,
@@ -117,6 +125,48 @@ describe("AutoMovieArchetypeTorch", (): void => {
         1e-12,
     );
     assert.ok(Math.abs((button.travel ?? 0) - custom.switchTravel) <= 1e-12);
+  });
+
+  test("builds a small flashlight of its author's sizes and refuses one that lacks a size, names a model or has a head narrower than its barrel", (): void => {
+    const pocket: AutoMovieArchetypeTorch.IParams = {
+      location: {
+        file: "src/models/props/equipment/AutoMovieArchetypeTorch.test.ts",
+        line: 132,
+        column: 13,
+      },
+      source: "specimen",
+      length: 0.12,
+      diameter: 0.022,
+      headDiameter: 0.03,
+      headLength: 0.03,
+      mass: 0.09,
+      switchOffset: 0.02,
+      switchTravel: 0.002,
+      switchDiameter: 0.008,
+      colors: { barrel: "#b22222" },
+    };
+    const torch = prepareStationery(AutoMovieArchetypeTorch.create(pocket));
+    assert.ok(Math.abs(archetypeExtent(torch.reader, "y").high - 0.12) <= 1e-12);
+    assert.ok(
+      Math.abs(archetypeExtent(torch.reader, "x", ["barrel"]).size - 0.022) <=
+        1e-9,
+    );
+    assert.ok(Math.abs(torch.model.properties!.mass - 0.09) <= 1e-12);
+
+    for (const [name, change] of Object.entries({
+      "no length": { length: undefined },
+      "no diameter": { diameter: undefined },
+      "no head": { headDiameter: undefined },
+      "no mass": { mass: undefined },
+      "a maker's model": { model: "twoCellD" },
+      "a narrow head": { headDiameter: 0.02 },
+    } as const))
+      assert.ok(
+        !compiler.model.compile(
+          AutoMovieArchetypeTorch.create({ ...pocket, ...change }),
+        ).success,
+        name,
+      );
   });
 
   test("refuses missing, nonpositive, out-of-range, overridden catalogue and unseeded inputs", (): void => {
@@ -189,7 +239,8 @@ describe("AutoMovieArchetypeTorch", (): void => {
           column: 7,
         },
         ...TORCH_INPUTS,
-        switchTravel: 0.04,
+        // Between the barrel's radius and its diameter: past the axis.
+        switchTravel: 0.02,
         model: "twoCellD",
       }),
     );

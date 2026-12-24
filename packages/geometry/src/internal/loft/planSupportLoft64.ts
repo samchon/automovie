@@ -9,8 +9,10 @@ import type {
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
+import { restrictBernsteinScalar } from "../bernstein-polynomials/restrictBernsteinScalar";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { createSupportSectionQuery } from "../support-section/createSupportSectionQuery";
 import type {
   IAutoMovieSupportLoftCurve64,
@@ -18,7 +20,10 @@ import type {
   IAutoMovieSupportLoftSpanPlan64,
   IAutoMovieSupportLoftStation64,
 } from "./IAutoMovieSupportLoftPlan64";
+import type { ISectionSpan } from "./ISectionSpan";
 import type { ISupportLoftEvent } from "./ISupportLoftEvent";
+import { straightSectionSpan } from "./straightSectionSpan";
+import { supportSlackRounding } from "./supportSlackRounding";
 
 /**
  * Plan plane-pair boundary curves and feasible incidence events.
@@ -26,15 +31,24 @@ import type { ISupportLoftEvent } from "./ISupportLoftEvent";
  * Three support planes meet where a scalar cubic slack vanishes. Isolated roots
  * come from the binary64 cubic solver and are not certified. The determinant's
  * exact-sign fallback separates continuous zero incidence from a small
- * coefficient. Near events share one phase only when every plane equation holds
- * there within the same relative bound; otherwise planning refuses.
+ * coefficient. An event joins an earlier station when its three planes stay
+ * together, within the rounding of their crossing, from one phase to the other.
+ * Two events at one phase that do not both hold there are refused.
+ *
+ * The rows of an interval are close enough when neither the bend of a corner's
+ * path nor the turn of an edge between two rows takes a triangle farther than
+ * the tolerance from the face. The turn enters with a quarter of its length,
+ * the distance of a skew quadrilateral's diagonal from its ruled surface.
  */
 export function planSupportLoft64(
   loft: IAutoMovieConvexSupportLoft,
-  minimumDirectionSine: number,
+  minimumDirectionSine: number | undefined,
   tolerance: number,
   maxEvents: number,
   maxCells: number,
+  sections: readonly ISectionSpan[] = loft.spans.map(
+    (span): ISectionSpan => straightSectionSpan(span.interval),
+  ),
 ): IAutoMovieResult<
   IAutoMovieSupportLoftPlan64,
   IAutoMovieGeometryError,
@@ -120,7 +134,11 @@ export function planSupportLoft64(
           0,
           1,
         ]);
-        if (Math.abs(determinant) < minimumDirectionSine) continue;
+        if (
+          determinant === 0 ||
+          Math.abs(determinant) < (minimumDirectionSine ?? 0)
+        )
+          continue;
         const x: number[] = [],
           z: number[] = [];
         for (let q: number = 0; q < 4; q++) {
@@ -133,6 +151,8 @@ export function planSupportLoft64(
               determinant,
           );
         }
+        // A pair that meets beyond the chart bounds no section inside it.
+        if ([...x, ...z].some(overflowsBinary64)) continue;
         span.curves.set(`${i}:${j}`, { pair: [i, j], determinant, x, z });
       }
     const excluded: Set<string> = new Set();
@@ -147,11 +167,10 @@ export function planSupportLoft64(
             normals[k][0] * curve.x[q] +
             normals[k][1] * curve.z[q] -
             field.offsets[k][q];
-          const allowance: number =
-            (512 *
-              Number.EPSILON *
-              Math.max(scale, Math.abs(curve.x[q]), Math.abs(curve.z[q]))) /
-            curve.determinant ** 2;
+          const allowance: number = supportSlackRounding(
+            scale,
+            curve.determinant,
+          );
           if (slack <= allowance) {
             separated = false;
             break;
@@ -194,8 +213,7 @@ export function planSupportLoft64(
       const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(pair)!;
       const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.x, phase),
         z: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.z, phase);
-      const epsilon: number =
-        512 * Number.EPSILON * Math.max(scale, Math.abs(x), Math.abs(z));
+      const epsilon: number = supportSlackRounding(scale, curve.determinant);
       return normals.every(
         (normal: readonly [number, number], k: number): boolean => {
           const slack: number =
@@ -212,9 +230,18 @@ export function planSupportLoft64(
         for (let k: number = j + 1; k < normals.length; k++) {
           const keys: string[] = [`${i}:${j}`, `${i}:${k}`, `${j}:${k}`];
           if (keys.some((key: string): boolean => excluded.has(key))) continue;
-          const pair: string | undefined = keys.find((key: string): boolean =>
-            span.curves.has(key),
-          );
+          // The pair at the widest angle places the crossing best.
+          const pair: string | undefined = keys
+            .filter((key: string): boolean => span.curves.has(key))
+            .reduce(
+              (best: string | undefined, key: string): string =>
+                best !== undefined &&
+                Math.abs(span.curves.get(best)!.determinant) >=
+                  Math.abs(span.curves.get(key)!.determinant)
+                  ? best
+                  : key,
+              undefined as string | undefined,
+            );
           if (pair === undefined) continue;
           const slack: number[] = [0, 1, 2, 3].map((q: number): number =>
             determinantMatrix3([
@@ -238,16 +265,34 @@ export function planSupportLoft64(
             slack.map((value: number): number => value / magnitude),
           ))
             if (feasible(pair, phase, [i, j, k]))
-              events.push({ phase, triple: [i, j, k], pair });
+              events.push({
+                phase,
+                triple: [i, j, k],
+                slack: slack.map(
+                  (value: number): number =>
+                    value / span.curves.get(pair)!.determinant,
+                ),
+                pair,
+              });
         }
     events.sort(
       (a: ISupportLoftEvent, b: ISupportLoftEvent): number => a.phase - b.phase,
     );
     for (const event of events) {
+      const epsilon: number = supportSlackRounding(
+        scale,
+        span.curves.get(event.pair)!.determinant,
+      );
       const station: IAutoMovieSupportLoftStation64 | undefined =
         span.stations.find(
           (candidate: IAutoMovieSupportLoftStation64): boolean =>
-            Math.abs(candidate.phase - event.phase) < 1e-10,
+            candidate.phase === event.phase ||
+            (feasible(event.pair, candidate.phase, event.triple) &&
+              restrictBernsteinScalar(
+                event.slack,
+                Math.min(candidate.phase, event.phase),
+                Math.max(candidate.phase, event.phase),
+              ).every((value: number): boolean => Math.abs(value) <= epsilon)),
         );
       if (station) {
         if (!feasible(event.pair, station.phase, event.triple))
@@ -325,6 +370,12 @@ export function planSupportLoft64(
         (vertex: IAutoMovieSupportSectionVertex): string =>
           vertex.pair.join(":"),
       );
+      const absent = pairs.find((key: string): boolean => !span.curves.has(key));
+      if (absent !== undefined)
+        return fail(
+          "overflowed-support-intersection: a corner leaves binary64 coordinates within the span",
+          absent,
+        );
       const faces: number[] = [];
       for (const [i, vertex] of polygon.entries()) {
         const next = polygon[(i + 1) % polygon.length]!;
@@ -335,22 +386,63 @@ export function planSupportLoft64(
           return fail("unsupported-support-incidence: polygon neighbours have no shared plane", i);
         faces.push(face);
       }
+      const { bend, stretch }: ISectionSpan = sections[spanIndex]!;
       let acceleration: number = 0;
-      for (const key of pairs) {
+      let skew: number = 0;
+      for (const [ordinal, key] of pairs.entries()) {
         const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(key)!;
+        const beside: IAutoMovieSupportLoftCurve64 = span.curves.get(
+          pairs[(ordinal + 1) % pairs.length]!,
+        )!;
+        let own: number = 0;
         for (let end: number = 0; end < 2; end++)
-          acceleration = Math.max(
-            acceleration,
+          own = Math.max(
+            own,
             6 *
               Math.hypot(
                 curve.x[end + 2] - 2 * curve.x[end + 1] + curve.x[end],
                 curve.z[end + 2] - 2 * curve.z[end + 1] + curve.z[end],
               ),
           );
+        let reach: number = 0;
+        let speed: number = 0;
+        let edge: number = 0;
+        for (let q: number = 0; q < 4; q++) {
+          reach = Math.max(reach, Math.hypot(curve.x[q], curve.z[q]));
+          edge = Math.max(
+            edge,
+            Math.hypot(beside.x[q] - curve.x[q], beside.z[q] - curve.z[q]),
+          );
+          if (q > 0)
+            speed = Math.max(
+              speed,
+              3 *
+                Math.hypot(
+                  curve.x[q] - curve.x[q - 1],
+                  curve.z[q] - curve.z[q - 1],
+                ),
+            );
+        }
+        acceleration = Math.max(
+          acceleration,
+          own * stretch +
+            bend.origin +
+            2 * speed * bend.turn +
+            reach * bend.turning,
+        );
+        skew = Math.max(skew, edge * bend.turn);
       }
+      const across: number = after - before;
+      const twisted: number = (across * skew) / (8 * tolerance);
       const segments: number = Math.max(
         1,
-        Math.ceil((after - before) * Math.sqrt(acceleration / (8 * tolerance))),
+        Math.ceil(
+          twisted +
+            Math.hypot(
+              twisted,
+              across * Math.sqrt(acceleration / (8 * tolerance)),
+            ),
+        ),
       );
       cells += pairs.length * segments;
       if (cells > maxCells)

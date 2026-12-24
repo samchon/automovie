@@ -1,15 +1,12 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanExpression as Expression } from "./AutoMovieMotionHumanExpression";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanExpression.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 function admit(play: IAutoMovieMotionHumanPlay): void {
   const [action] = humanPerformer(location, "a", [play]).actions;
@@ -19,7 +16,7 @@ function admit(play: IAutoMovieMotionHumanPlay): void {
 }
 
 describe("AutoMovieMotionHumanExpression", () => {
-  test("laugh splits each pulse into lead and rest around its note peak and keeps the 0.15 s recovery cut", () => {
+  test("laugh splits each pulse into lead and rest around its note peak and leaves the seconds of a recovery cut to the scene", () => {
     const heave = {
       jaw: [18, 0, 0] as const,
       chest: [6, 0, 0] as const,
@@ -34,7 +31,7 @@ describe("AutoMovieMotionHumanExpression", () => {
     });
     assert.equal(play.law.policy?.decisive, "voice");
     assert.deepEqual(play.law.policy?.interrupts?.any, [
-      { window: { start: "recover", end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 },
+      { window: { start: "recover", end: 1 }, kind: "inertialize", entry: 0 },
     ]);
     const names = play.binding?.timing?.phases.map(({ name }) => name) ?? [];
     assert.deepEqual(
@@ -82,7 +79,7 @@ describe("AutoMovieMotionHumanExpression", () => {
       assert.equal(play.law.policy?.decisive, "grip");
       assert.deepEqual(play.law.base, { type: "entered", props: { require: { free: [params.hand] } } });
       assert.deepEqual(play.law.policy?.interrupts?.any, [
-        { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 },
+        { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 },
       ]);
       const contact = play.binding?.groups?.expression?.[1];
       assert.equal(contact?.type, expectedType);
@@ -105,6 +102,7 @@ describe("AutoMovieMotionHumanExpression", () => {
     const play = Expression.cry({
       approach: 0.625,
       recover: 0.5,
+      hands: { action: "coverCheek", side: "right" },
       pulses: [sob, sob, sob, sob, sob, sob, sob, sob],
     });
     assert.equal(play.law.policy?.decisive, "cover");

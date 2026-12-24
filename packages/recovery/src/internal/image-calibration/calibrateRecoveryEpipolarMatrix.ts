@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -9,6 +8,9 @@ import type {
   IAutoMovieSingularDecomposition,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
  * Project a pixel fundamental matrix onto its charts' essential manifold.
@@ -38,14 +40,11 @@ export function calibrateRecoveryEpipolarMatrix(
     AutoMovieGeometryMatrix3.multiply(fundamental, first.matrix),
   );
   const factors: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(
-      [raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)],
-      { maxEntries: 9, maxSweeps, orthogonalityTolerance: 1e-12 },
-    );
+    decomposeRecoveryMatrix([raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)], maxSweeps);
   const largest: number = factors.singularValues[0]!;
   const ratio: number = factors.singularValues[1]! / largest;
   if (largest === 0 || ratio <= factors.relativeNullCutoff)
-    throw new Error("camera-essential: two resolved directions required");
+    throw new RecoverySolverRefusal("singular", "camera-essential: two resolved directions required");
   const frames: number[][] = [];
   for (const columns of [factors.leftColumns, factors.rightColumns]) {
     const a: number[] = columns[0]!;
@@ -56,7 +55,7 @@ export function calibrateRecoveryEpipolarMatrix(
     );
     const length: number = Math.hypot(cross.x, cross.y, cross.z);
     if (length <= 0)
-      throw new Error("camera-essential: unresolved orientation frame");
+      throw new RecoverySolverRefusal("singular", "camera-essential: unresolved orientation frame");
     frames.push([
       a[0]!,
       b[0]!,
@@ -81,7 +80,8 @@ export function calibrateRecoveryEpipolarMatrix(
   );
   const pixelNorm: number = Math.hypot(...pixel);
   if (pixelNorm <= 0)
-    throw new Error(
+    throw new RecoverySolverRefusal(
+      "nonfinite",
       "camera-essential: nonrepresentable calibrated pixel matrix",
     );
   const meanRatio: number = (1 + ratio) / 2;

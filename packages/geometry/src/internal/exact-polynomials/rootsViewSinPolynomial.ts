@@ -4,14 +4,19 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
 
 /**
  * Zero candidates of `P(t) + amplitude sin(offset + span t)` inside a closed
- * subinterval of [0, 1], each derivative's roots cutting the brackets of the
- * one before.
+ * subinterval of [0, 1], for any degree, angle and turning direction.
+ *
+ * The derivatives are taken until only the sine is left. Its zeros lie half a
+ * turn apart, and each derivative's roots cut the brackets of the one before. A
+ * value within the rounding of its evaluation, which grows with the size of the
+ * angle, counts as zero at a cut.
  */
 export function rootsViewSinPolynomial(
   coefficients: readonly number[],
@@ -22,19 +27,26 @@ export function rootsViewSinPolynomial(
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   if (
     coefficients.length < 1 ||
-    coefficients.length > 5 ||
-    span <= 0 ||
-    offset < 0 ||
-    offset + span > Math.PI ||
     interval[0] < 0 ||
     interval[0] >= interval[1] ||
     interval[1] > 1
   )
-    return refuseGeometry("surface", "affine source root needs degree-four terms and an increasing angular subinterval inside [0,pi]");
-  if (amplitude === 0)
+    return refuseGeometry("surface", "affine source root needs a polynomial and an increasing subinterval inside [0,1]");
+  if (span < 0)
+    return rootsViewSinPolynomial(
+      coefficients,
+      -offset,
+      -span,
+      -amplitude,
+      interval,
+    );
+  if (amplitude === 0 || span === 0)
     return {
       success: true,
-      value: rootsViewPolynomial(coefficients).filter(
+      value: rootsViewPolynomial([
+        coefficients[0]! + amplitude * Math.sin(offset),
+        ...coefficients.slice(1),
+      ]).filter(
         (root: number): boolean => root > interval[0] && root < interval[1],
       ),
     };
@@ -64,7 +76,7 @@ export function rootsViewSinPolynomial(
       ),
     );
     amplitudes.push(amplitudes[order - 1]! * span);
-    if (amplitudes[order] === 0)
+    if (amplitudes[order] === 0 || overflowsBinary64(amplitudes[order]!))
       return refuseGeometry("surface", "affine source trigonometric derivatives are not finitely representable");
   }
   function value(order: number, t: number): number {
@@ -79,19 +91,30 @@ export function rootsViewSinPolynomial(
   function roots(order: number): number[] {
     if (order === polynomial.length) {
       const angle: number = order % 2 === 0 ? 0 : Math.PI / 2;
-      const root: number = (angle - offset) / span;
-      return root > interval[0] && root < interval[1] ? [root] : [];
+      const found: number[] = [];
+      for (
+        let turn: number = Math.floor(
+          (offset + span * interval[0] - angle) / Math.PI,
+        );
+        ;
+        turn++
+      ) {
+        const root: number = (angle + turn * Math.PI - offset) / span;
+        if (root >= interval[1]) return found;
+        if (root > interval[0]) found.push(root);
+      }
     }
     const cuts: number[] = [interval[0], ...roots(order + 1), interval[1]];
     const tolerance: number =
-      64 *
+      Math.max(64, 2 * rows[order]!.length) *
       Number.EPSILON *
       (rows[order]!.reduce(
         (sum: number, coefficient: number): number =>
           sum + Math.abs(coefficient),
         0,
       ) +
-        Math.abs(amplitudes[order]!));
+        Math.abs(amplitudes[order]!) *
+          Math.max(1, (Math.abs(offset) + span) / Math.PI));
     const found: number[] = cuts.filter(
       (t: number): boolean =>
         t > interval[0] &&

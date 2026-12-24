@@ -24,8 +24,8 @@ import { writeDeliveryMp4Header } from "./writeDeliveryMp4Header";
 /**
  * An in-memory render host under a caller-owned root: Render's real composer and
  * validators, a draw session of four white 2 by 2 frames at 4 fps, and an FFmpeg
- * process whose encoder writes `state.encoded` and whose decoder logs black from
- * 0.25 s and, for audio, one 72,000-sample frame with a quarter second of sound.
+ * process that takes every streamed frame, whose encoder writes `state.encoded`
+ * and whose decoder logs black from 0.25 s and, for audio, one 72,000-sample frame with a quarter second of sound.
  * The `state` fields steer the next attempt.
  */
 export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
@@ -38,6 +38,8 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     sceneFindings: undefined,
     includeAudio: false,
     refuseEncode: false,
+    encoderEndsAfter: undefined,
+    streamed: [],
     encoded: silent(),
     candidates: [],
     soundtrack: undefined,
@@ -101,7 +103,23 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     _accept,
     output,
   ) => {
-    if (!args.includes("-xerror")) {
+    const encoder: boolean = !args.includes("-xerror");
+    if (output?.stdin !== undefined) {
+      let bytes: number = 0;
+      let frames: number = 0;
+      for await (const chunk of output.stdin) {
+        // A process takes a frame in a later turn of the event loop, after a
+        // draw that was refused at once has settled.
+        await new Promise<void>((resolve: () => void): void => {
+          setImmediate(resolve);
+        });
+        bytes += chunk.length;
+        if (encoder && ++frames === state.encoderEndsAfter)
+          throw new Error("Fixture encoder ended early");
+      }
+      state.streamed.push(bytes);
+    }
+    if (encoder) {
       if (state.refuseEncode) throw new Error("Fixture encoder refused input");
       const audio: number = args.indexOf("-i", args.indexOf("-i") + 1);
       state.soundtrack = audio === -1 ? undefined : args[audio + 1];
@@ -110,14 +128,25 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
       await fs.writeFile(candidate, state.encoded);
       return "";
     }
-    if (args.includes("0:v:0")) return videoLog(state.includeAudio);
+    if (args.includes("0:v:0")) {
+      const log: string = videoLog(state.includeAudio);
+      output?.stderr?.(log);
+      return log;
+    }
     // One 72,000-sample codec frame, of which the container presents 48,000:
-    // a quarter second of sound, then silence.
-    const pcm: Buffer = Buffer.alloc(72_000 * 4);
+    // a quarter second of sound, then silence. The soundtrack itself is cut at
+    // the length its filter asks for, as FFmpeg does.
+    const cut: RegExpExecArray | null =
+      /atrim=end(_sample)?=([\d.]+)/u.exec(args.join(" "));
+    const samples: number =
+      cut === null
+        ? 72_000
+        : Number(cut[2]) * (cut[1] === undefined ? 48_000 : 1);
+    const pcm: Buffer = Buffer.alloc(samples * 4);
     for (let sample: number = 0; sample < 12_000; sample++)
       pcm.writeFloatLE(0.5, sample * 4);
     output?.stderr?.(
-      "[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:72000 checksum:00\n",
+      `[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:${samples} checksum:00\n`,
     );
     output?.stdout?.(pcm);
     return "";

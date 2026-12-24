@@ -60,6 +60,8 @@ export function declareProjectileCartridge(
         at: { part: "paper", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: params.material === undefined
+      ? { mass, material: "composite", acoustic: "metal" }
+      : { mass, material: params.material },
   };
 }

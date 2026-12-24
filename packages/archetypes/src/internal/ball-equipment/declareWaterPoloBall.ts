@@ -24,7 +24,12 @@ export function declareWaterPoloBall(
     name: "water polo ball",
     draw,
     parts: [
-      { id: "ball", color: "#edc93b", shape: { type: "sphere", radius } },
+      {
+        id: "ball",
+        color: params.color ?? "#edc93b",
+        shape: { type: "sphere", radius },
+        hollow: params.wall === undefined ? true : { dimension: "wall" },
+      },
     ],
     sites: [
       {

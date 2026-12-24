@@ -5,6 +5,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { SALOON_DOOR_BANDS } from "../../../internal/building-openings/SALOON_DOOR_BANDS";
+import { SALOON_DOOR_BUILD } from "../../../internal/building-openings/SALOON_DOOR_BUILD";
 import { SALOON_DOOR_OPENINGS } from "../../../internal/building-openings/SALOON_DOOR_OPENINGS";
 import { SALOON_DOOR_UNITS } from "../../../internal/building-openings/SALOON_DOOR_UNITS";
 import { createSaloonDoorArchetype } from "../../../internal/building-openings/createSaloonDoorArchetype";
@@ -14,7 +15,8 @@ export namespace AutoMovieArchetypeSaloonDoor {
   /**
    * Build two independently hinged leaves across a selected opening.
    *
-   * Each leaf allows 125 degrees forward and reverse. Its front push surface
+   * Each leaf swings forward and back by the build's `swing`, 125 degrees where
+   * none is stated, and stays where it is put. Its front push surface
    * travels with that leaf. The fixed `passage` spans from Y zero to the top of
    * the closed leaves.
    *
@@ -39,13 +41,12 @@ export namespace AutoMovieArchetypeSaloonDoor {
    * toward `+Z`:
    *
    * - `leftLeaf`, `rightLeaf`: each leaf's hinge at the opening's `+X` and `-X`
-   *   jamb, halfway up the leaf on its front face, its `+Y` the vertical axis
-   *   and its `+X` along the leaf toward the middle. Each swings on its own up
-   *   to 125 degrees either way, so a person passes from the front or the
-   *   back.
+   *   jamb, halfway up the leaf and in the middle of its thickness, its `+Y` the
+   *   vertical axis and its `+X` along the leaf toward the middle. Each swings
+   *   on its own either way, so a person passes from the front or the back.
    * - `leftPush`, `rightPush`: the middle of each leaf's front face, where a hand
    *   or shoulder pushes it open, a surface whose `+Y` points out along `+Z` at
-   *   rest, half the `opening` across and the leaf's `height` tall. Each rides
+   *   rest, the leaf's width across and its `height` tall. Each rides
    *   its leaf's hinge.
    * - `passage`: the doorway itself, an unrotated aperture at the floor's middle,
    *   the catalogue `opening` wide and tall from the floor to the closed
@@ -83,9 +84,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
   > = SALOON_DOOR_OPENINGS;
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "opening">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     gap: number;
     mass: number;
@@ -95,7 +94,35 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
     /** Scene object ID, defaulting to `saloonDoor`. */
     id?: string;
+
+    /**
+     * Whether the sizes are the catalogue's or a specimen's of the author's own,
+     * who then states `opening`, `height` and `thickness`; the catalogue's when
+     * absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What the doors are made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a pair of saloon doors is made to, metres unless stated. */
+  export interface IBuild {
+    /** Degrees a leaf swings either way. */
+    swing: number;
+
+    /** What stays free between a leaf and its jamb. */
+    jamb: number;
+
+    /** What stays free between the two leaves. */
+    meeting: number;
+
+    /** Colour of the leaves, as `#rrggbb`. */
+    color: string;
+  }
+
+  /** The build the doors take where the author states none. */
+  export const BUILD: Readonly<IBuild> = SALOON_DOOR_BUILD;
 
   /**
    * Catalogue height and thickness for the paired

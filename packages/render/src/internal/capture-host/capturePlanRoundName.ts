@@ -1,19 +1,20 @@
-import { CAPTURE_PLAN_ROUND_PATTERN } from "./CAPTURE_PLAN_ROUND_PATTERN";
+import { portableFileName } from "../capture-layout/portableFileName";
 import { refuseCapturePlanValue } from "./refuseCapturePlanValue";
 
 /**
- * A round name, or null when the key is absent.
+ * A round name, which is its folder's name, or null when the key is absent.
  */
 export function capturePlanRoundName(
   key: string,
   text: string | null,
 ): string | null {
   if (text === null) return null;
-  if (!CAPTURE_PLAN_ROUND_PATTERN.test(text))
+  const name: string = text.normalize("NFC");
+  if (portableFileName(name) !== name)
     refuseCapturePlanValue(
       key,
       text,
-      "a name of letters, digits, dots, underscores and hyphens",
+      "a name that every file system can give one folder",
     );
-  return text;
+  return name;
 }

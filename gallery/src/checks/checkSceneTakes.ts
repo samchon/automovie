@@ -17,13 +17,14 @@ import { TakeCompute } from "../takes/package/TakeCompute";
 import type { ITake } from "../takes/structures/ITake";
 import { checkEntityTake } from "./checkEntityTake";
 import { checkEntityTakeSurfaces } from "./checkEntityTakeSurfaces";
+import { compareBakedTake } from "./compareBakedTake";
 
 /**
  * Play every published take at the scene rate through the exact endpoint.
  *
  * The bake computes only a scene's first take, so a seed, body or skill take a
  * page computes on demand is otherwise first played by a visitor. Each take
- * must preserve its duration and authored entity motion in the baked form.
+ * must come back from its baked form exactly as it was computed.
  * Each take is its own job so one refusal leaves the other results visible.
  * The bake and named checks reuse the prepared performance.
  */
@@ -56,13 +57,16 @@ export namespace checkSceneTakes {
 
     /** The take decoded from its baked format. */
     baked: ITake;
+
+    /** The open session that played the take. A check reads its finished products again. */
+    compiler: AutoMovieCompiler;
   }
 
   /** What playing one take gave. */
   export type IResult = IResult.ISuccess | IResult.IFailure;
   export namespace IResult {
     /** The take played and round-tripped. */
-    export type ISuccess = IAutoMovieResult.ISuccess<Omit<IPlayed, "performance"> & ICastInspection, IFinding>;
+    export type ISuccess = IAutoMovieResult.ISuccess<Omit<IPlayed, "performance" | "compiler"> & ICastInspection, IFinding>;
 
     /** The take did not play. */
     export type IFailure = IAutoMovieResult.IFailure<null, IFinding>;
@@ -93,7 +97,8 @@ export namespace checkSceneTakes {
 
   /** A check on the baked track, including scenes with no human performer. */
   export interface ITrackReader extends ISelection {
-    readTrack: (played: Omit<IPlayed, "performance">) => void;
+    /** Assert on one played take, and return what {@link IReader.read} returns. */
+    readTrack: (played: Omit<IPlayed, "performance">) => number | void;
   }
 
   /** A check that requires a prepared human performance. */
@@ -101,9 +106,12 @@ export namespace checkSceneTakes {
     /**
      * Assert on one played take.
      *
+     * @returns For a check that reads whatever any take declares, how many of
+     *   those declarations it judged; zero leaves the take unread. Nothing
+     *   for a check written for this scene.
      * @throws AssertionError When the take breaks the check.
      */
-    read: (played: IPlayed) => void;
+    read: (played: IPlayed) => number | void;
   }
 
   /**
@@ -144,16 +152,17 @@ export namespace checkSceneTakes {
   /**
    * Play one take.
    *
+   * @param compiler The session that prepares it.
    * @param job The take.
    * @param composition The composition selected for this take by `compose`.
    * @param demand Optional reader observations requested alongside playback.
    * @returns The played take, or why it did not play.
    */
   export function play(
+    compiler: AutoMovieCompiler,
     job: ITakeJob,
     composition: IPlaygroundComposition,
     demand?: IAutoMoviePerformanceReader.IRequest,
-    compiler?: AutoMovieCompiler,
   ): IResult {
     let performance: IAutoMoviePerformanceReader | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
@@ -172,8 +181,8 @@ export namespace checkSceneTakes {
 
   /**
    * Admit a computed take for every scene that uses its composition. Decode
-   * and check the baked motion once, then attach the scene and take to each
-   * verdict.
+   * the baked take and compare it with the computed one once, then attach the
+   * scene and take to each verdict.
    *
    * @param composition The composition it performed, as `compose` gives it.
    * @param result What `TakeCompute.take` returned for it at `SCENE_FPS`.
@@ -191,13 +200,13 @@ export namespace checkSceneTakes {
     if (!("track" in result))
       return refuse(result.stack ?? result.message, result);
     const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(result));
-    if (baked.duration !== result.duration)
-      return refuse("the baked duration changed");
+    const lost: string | null = compareBakedTake(result, baked);
+    if (lost !== null) return refuse(lost);
     try {
       if (composition.entityMotion !== undefined)
-        checkEntityTake(composition.entityMotion, result, baked);
+        checkEntityTake(composition.entityMotion, baked);
       else if (composition.water !== undefined)
-        checkEntityTakeSurfaces(composition, result, baked);
+        checkEntityTakeSurfaces(composition, baked);
     } catch (error: unknown) {
       return refuse(TakeCompute.describeThrown(error, "checking the baked take"));
     }
@@ -245,6 +254,5 @@ function scene(id: string): IScene {
     (candidate: IScene): boolean => candidate.id === id,
   );
   assert(found?.composition, `${id} is a listed scene with a composition`);
-  assert.equal(found.refusedUntil, undefined, `${id} is marked refused`);
   return found;
 }

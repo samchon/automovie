@@ -16,6 +16,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * with the line's own change on the horse's ride. It refuses a sample whose
  * line hand misses the line, and a horse that circles faster than pivot steps
  * can follow.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLunge {
   /** The horse prop's subject id in the performance. */

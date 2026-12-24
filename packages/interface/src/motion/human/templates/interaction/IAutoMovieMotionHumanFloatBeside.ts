@@ -10,6 +10,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * action places the floating body beside the held part and refuses a blocked
  * upstream side, a held part out of reach from the surface and a sample whose
  * displayed hand misses it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFloatBeside {
   /** The horse prop's subject id in the performance. */

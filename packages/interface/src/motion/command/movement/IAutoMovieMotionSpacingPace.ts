@@ -3,6 +3,10 @@ import type { IAutoMovieMotionHumanAttributeEffects } from "../../human/law/IAut
 /**
  * How fast the members of a group want to go: one Froude number at their own leg
  * length, varied from person to person.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionSpacingPace {
   /**

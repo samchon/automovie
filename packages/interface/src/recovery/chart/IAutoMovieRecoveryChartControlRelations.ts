@@ -18,12 +18,6 @@ export namespace IAutoMovieRecoveryChartControlRelations {
 
     /** Dependent original control IDs and their signed identity terms. */
     relations: readonly IInputRelation[];
-
-    /** Maximum retained sparse terms during coefficient expansion. */
-    maxTerms: number;
-
-    /** Maximum acyclic dependency depth; zero permits no dependent relations. */
-    maxDepth: number;
   }
 
   /**

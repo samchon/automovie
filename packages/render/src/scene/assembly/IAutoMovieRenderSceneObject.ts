@@ -7,7 +7,7 @@ import type { IAutoMovieRenderSceneSoftProps } from "./IAutoMovieRenderSceneSoft
  * default), and its lights indexed by id.
  */
 export interface IAutoMovieRenderSceneObject {
-  /** Viewer-built scene whose leading children retain the compiled node order. */
+  /** The built scene. */
   scene: THREE.Scene;
 
   /** Perspective cameras in declared order; the first is the host's default. */
@@ -15,10 +15,7 @@ export interface IAutoMovieRenderSceneObject {
 
   /**
    * Built lights keyed by their {@link IAutoMovieLight.id}, the index
-   * {@link applyLightMotion} resolves a shot's `lightMotions` against. Keyed by
-   * id rather than handed back positionally: the scene's own child order is
-   * load-bearing for the mask palette, so a light must never be found by
-   * counting.
+   * {@link applyLightMotion} resolves a shot's `lightMotions` against.
    */
   lights: Map<string, THREE.Light>;
 

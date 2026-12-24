@@ -15,6 +15,9 @@ import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
  * A fixture stays where it is installed; its plan moves its links. Every length
  * is metres, every angle degrees and every second a film second, in the
  * fixture's frame, `+Y` up and `+Z` forward.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
  */
 export namespace IAutoMovieMotionFixture {
   /**

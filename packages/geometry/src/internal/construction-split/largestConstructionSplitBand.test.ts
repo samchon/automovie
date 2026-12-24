@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieBlendColumn } from "@automovie/interface";
 
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
+import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
 
 describe("largestConstructionSplitBand", () => {
   // Unit chord along x with unit end ribbons: the controls along the chord are

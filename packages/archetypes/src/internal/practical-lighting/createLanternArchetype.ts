@@ -4,52 +4,115 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
-import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { placeAt } from "../device-parts/placeAt";
+import { roundPart } from "../device-parts/roundPart";
+import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
+import { shadeWall } from "./shadeWall";
 
-/** The painted tin of the fount and the cap. */
-const TIN: string = "#9c2a22";
+type Dimension = AutoMovieArchetypeLantern.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** The bail's wire. */
-const WIRE: string = "#4a4d50";
+/** Authored diameter of the air tubes of a lantern whose author states none, metres. */
+const TUBE: number = 0.012;
 
-/** A hurricane lantern standing on its fount with its bail raised along X. */
+/** Authored lift of the globe of a lantern whose author states none, metres. */
+const LIFT: number = 0.015;
+
+/**
+ * A hurricane lantern standing on its fount, its flame in a hollow glass globe
+ * between two air tubes and its bail raised along X, hinged at the fount's rim.
+ *
+ * The tubes rise from the fount to a ring round the cap. The globe lifts by a
+ * wire at its foot and takes the cap up through the ring, as the dome of
+ * Dietz's lantern rises with its globe.
+ *
+ * @reference F. Dietz, US patent 373,056, a globe lifter that moves dome, globe
+ *   and bottom plate together: https://patents.google.com/patent/US373056
+ */
 export function createLanternArchetype(
   params: AutoMovieArchetypeLantern.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeLantern.Affordance,
-  AutoMovieArchetypeLantern.Dimension
-> {
-  const overall = { dimension: "overall" } as const;
-  const bail = { dimension: "bail" } as const;
-  const base = { dimension: "base" } as const;
-  const height = { dimension: "height" } as const;
-  const shade = { dimension: "shade" } as const;
-  const mass = { dimension: "mass" } as const;
-  const fount = { dimension: "fount" } as const;
-  const wire = { dimension: "wire" } as const;
-  const side = { operator: "*", left: 0.5, right: base } as const;
-  const globed = { operator: "*", left: 0.5, right: shade } as const;
-  const wireRadius = { operator: "/", left: wire, right: 2 } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeLantern.Affordance, Dimension> {
+  const colors: Readonly<Record<AutoMovieArchetypeLantern.Colored, string>> = {
+    ...LIGHT_COLORS.lantern,
+    ...params.colors,
+  };
+  const wire: Bind = quantity("wire");
+  const wireRadius: Bind = scaled(0.5, wire);
+  const tube: Bind = quantity("tube");
+  const tubeRadius: Bind = scaled(0.5, tube);
+  const crown: Bind = scaled(0.5, quantity("crown"));
+  // A tube stands midway between the globe or the cap and the bail's side.
+  const tubeAt: Bind = scaled(
+    0.25,
+    difference(
+      sum(
+        { operator: "max", left: quantity("shade"), right: quantity("crown") },
+        quantity("base"),
+      ),
+      wire,
+    ),
+  );
+  // The ring lies round the middle of the cap.
+  const ring: Bind = scaled(
+    0.5,
+    sum(quantity("overall"), sum(quantity("fount"), quantity("height"))),
+  );
+  const airTube = (
+    side: "Left" | "Right",
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeLantern.Affordance,
+    Dimension
+  >["parts"] => {
+    const sign: number = side === "Left" ? 1 : -1;
+    const x: Bind = scaled(sign, tubeAt);
+    return [
+      {
+        id: `tube${side}`,
+        shape: {
+          type: "strut",
+          radius: tubeRadius,
+          from: { part: null, offset: { x, y: quantity("fount") } },
+          to: { part: null, offset: { x, y: sum(ring, tubeRadius) } },
+        },
+        color: colors.tin,
+      },
+      {
+        id: `elbow${side}`,
+        shape: {
+          type: "strut",
+          radius: tubeRadius,
+          from: { part: null, offset: { x, y: ring } },
+          to: {
+            part: null,
+            offset: {
+              x: scaled(sign, sum(crown, scaled(0.25, tube))),
+              y: ring,
+            },
+          },
+        },
+        color: colors.tin,
+      },
+    ];
+  };
   const lid = { part: "fount", align: { y: "max" } } as const;
-  const crown = { part: "globe", align: { y: "max" } } as const;
   // The bail is held at its middle, the frame kept square to the model.
   const hold = {
     part: "bail",
     axes: "model",
     facing: { out: { x: 0, y: 1, z: 0 } },
   } as const;
-  // The raised height is read at the top of the wire.
-  const hang = { operator: "-", left: bail, right: wireRadius } as const;
-  // A side wire rises from the fount's rim to the raised bail.
+  // The raised height is read at the top of the wire. A side wire rises from
+  // the fount's rim to it.
   const wireOf = (
     x: "min" | "max",
   ): Pick<
-    IAutoMovieModelDeclaration.IBind<
-      IAutoMovieModelShapeStrut,
-      AutoMovieArchetypeLantern.Dimension
-    >,
+    IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeStrut, Dimension>,
     "from" | "to"
   > => ({
     from: { part: "fount", align: { x, y: "max" } },
@@ -57,7 +120,7 @@ export function createLanternArchetype(
       part: "fount",
       align: { x, y: "min" },
       axes: "model",
-      offset: { y: hang },
+      offset: { y: difference(quantity("bail"), wireRadius) },
     },
   });
   return {
@@ -65,27 +128,35 @@ export function createLanternArchetype(
     location: params.location,
     id: params.id ?? "light",
     name: "lantern",
-    draw: drawLight("lantern", params, seed),
+    draw: drawLight(
+      "lantern",
+      {
+        ...params,
+        tube: params.tube ?? TUBE,
+        lift: params.lift ?? LIFT,
+      },
+      seed,
+    ),
     parts: [
       {
         id: "fount",
         shape: {
           type: "strut",
-          radius: side,
+          radius: scaled(0.5, quantity("base")),
           from: { part: null },
-          to: { part: null, offset: { y: fount } },
+          to: { part: null, offset: { y: quantity("fount") } },
         },
-        color: TIN,
+        color: colors.tin,
       },
       {
         id: "globe",
-        shape: {
-          type: "strut",
-          radius: globed,
-          from: lid,
-          to: { ...lid, offset: { y: height } },
-        },
-        color: "#e8eef0",
+        shape: shadeWall<Dimension>(
+          scaled(0.5, quantity("shade")),
+          scaled(0.5, quantity("crown")),
+          quantity("height"),
+          quantity("wall"),
+        ),
+        color: colors.glass,
         // Blended glass swatch so a staged emitter stays visible inside the globe.
         opacity: 0.15,
       },
@@ -93,29 +164,53 @@ export function createLanternArchetype(
         id: "cap",
         shape: {
           type: "strut",
-          radius: LIGHT_GLOBE_TOP / 2,
-          from: crown,
-          to: { part: null, offset: { y: overall } },
+          radius: crown,
+          from: { part: "globe", align: { y: "max" } },
+          to: { part: null, offset: { y: quantity("overall") } },
         },
-        color: TIN,
+        color: colors.tin,
+      },
+      roundPart<Dimension>(
+        "collar",
+        sum(crown, tubeRadius),
+        tube,
+        colors.tin,
+        crown,
+      ),
+      ...airTube("Left"),
+      ...airTube("Right"),
+      {
+        // The wire under the globe's foot that a finger lifts it by.
+        id: "lever",
+        shape: {
+          type: "strut",
+          radius: wireRadius,
+          from: {
+            part: null,
+            offset: {
+              y: sum(quantity("fount"), wireRadius),
+              z: scaled(0.5, quantity("shade")),
+            },
+          },
+          to: {
+            part: null,
+            offset: {
+              y: sum(quantity("fount"), wireRadius),
+              z: scaled(0.5, quantity("base")),
+            },
+          },
+        },
+        color: colors.wire,
       },
       {
         id: "bailLeft",
-        shape: {
-          type: "strut",
-          radius: wireRadius,
-          ...wireOf("max"),
-        },
-        color: WIRE,
+        shape: { type: "strut", radius: wireRadius, ...wireOf("max") },
+        color: colors.wire,
       },
       {
         id: "bailRight",
-        shape: {
-          type: "strut",
-          radius: wireRadius,
-          ...wireOf("min"),
-        },
-        color: WIRE,
+        shape: { type: "strut", radius: wireRadius, ...wireOf("min") },
+        color: colors.wire,
       },
       {
         id: "bail",
@@ -125,7 +220,67 @@ export function createLanternArchetype(
           from: { part: "bailRight", align: { y: "max" } },
           to: { part: "bailLeft", align: { y: "max" } },
         },
-        color: WIRE,
+        color: colors.wire,
+      },
+    ],
+    connections: [
+      { parent: lid, child: { part: "globe", align: { y: "min" } } },
+      placeAt<Dimension>("collar", { y: ring }, { y: "center" }),
+    ],
+    relations: [
+      // @todo A relation is read at a joint's ends and not between them. When
+      // the engine reads one through a joint's whole travel, this one also
+      // proves that the turning bail clears the cap's rim.
+      {
+        type: "apart",
+        things: ["bail", "bailLeft", "bailRight"],
+        from: [
+          "globe",
+          "cap",
+          "collar",
+          "tubeLeft",
+          "tubeRight",
+          "elbowLeft",
+          "elbowRight",
+        ],
+      },
+      {
+        type: "apart",
+        things: ["tubeLeft", "tubeRight"],
+        from: ["globe", "cap"],
+      },
+    ],
+    joints: [
+      {
+        // The globe rises off the burner, its cap with it, to light the wick.
+        id: "lift",
+        kind: "slider",
+        at: {
+          part: "lever",
+          align: { z: "max" },
+          axes: "model",
+          // A slider moves along its `+X`, here straight up.
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: quantity("lift"),
+        carries: ["globe", "cap", "lever"],
+        rides: null,
+      },
+      {
+        // The bail falls back until its wire lies on the floor.
+        id: "bail",
+        kind: "hinge",
+        at: {
+          ...lid,
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+          axes: "model",
+        },
+        travel: {
+          point: { part: "bail" },
+          plane: { part: null, offset: { y: wireRadius } },
+        },
+        carries: ["bailLeft", "bailRight", "bail"],
+        rides: null,
       },
     ],
     sites: [
@@ -136,7 +291,7 @@ export function createLanternArchetype(
         at: hold,
         grip: "hook",
         aperture: wire,
-        length: base,
+        length: quantity("base"),
       },
       { id: "hook", kind: "hook", at: hold },
       {
@@ -146,6 +301,10 @@ export function createLanternArchetype(
         at: lid,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

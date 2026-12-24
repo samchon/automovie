@@ -1,4 +1,5 @@
 export type * from "./AutoMovieRenderFilmAlpha";
+export * from "./AutoMovieRenderFilmDisplay";
 export * from "./AutoMovieRenderFilmIndirectStage";
 export * from "./AutoMovieRenderFilmOcclusionShaders";
 export * from "./AutoMovieRenderFilmResponseShaders";

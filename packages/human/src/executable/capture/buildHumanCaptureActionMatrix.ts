@@ -53,7 +53,7 @@ export function buildHumanCaptureActionMatrix(
   const shapes: Map<string, Array<(weight: number) => void>> = new Map();
   let plan: IHumanCaptureActionPlan | undefined;
   if (kind === "report") {
-    plan = listHumanReportFrames(prepared.skeleton);
+    plan = listHumanReportFrames(prepared);
     actions =
       plan.frames.map((frame: IHumanCaptureActionFrame) => frame.action);
   } else if (kind === "combined-matrix") {

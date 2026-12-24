@@ -1,4 +1,5 @@
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+import type { NamedView } from "../stage/NamedView";
 import type { IGalleryCatalogue } from "./structures/IGalleryCatalogue";
 import type { IGalleryRequest } from "./structures/IGalleryRequest";
 import type { IGalleryView } from "./structures/IGalleryView";
@@ -48,12 +49,9 @@ export namespace IGalleryAdapter {
      *
      * @param view The side.
      */
-    view(view: View): void;
+    view(view: NamedView.Name): void;
 
     /** Stop drawing and release the scene and its renderer. */
     unmount(): void;
   }
-
-  /** The named views. */
-  export type View = "front" | "back" | "left" | "right" | "top" | "quarter";
 }

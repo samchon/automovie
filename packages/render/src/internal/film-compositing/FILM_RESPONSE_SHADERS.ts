@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseShaders } from "../../scene/lighting/AutoMovieRenderFilmResponseShaders";
+import { TONE_CURVES } from "../environment-lighting/TONE_CURVES";
+import { FILM_LOOK_GLSL } from "./FILM_LOOK_GLSL";
 
 /**
  * The GLSL ES 3.00 sources of the film response stage, documented on
@@ -51,14 +53,21 @@ void main() {
   outColor = vec4(sum, alpha);
 }
 `,
+    gather: /* glsl */ `
+precision highp float;
+uniform sampler2D tSource;
+uniform float uWeight;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  outColor = uWeight * texture(tSource, vUv);
+}
+`,
     final: /* glsl */ `
 precision highp float;
 uniform sampler2D tLinear;
 uniform sampler2D tDepth;
-uniform sampler2D tGlare0;
-uniform sampler2D tGlare1;
-uniform sampler2D tGlare2;
-uniform vec3 uGlareWeights;
+uniform sampler2D tGlare;
 uniform float uGlareStrength;
 uniform mat3 uResponse;
 uniform int uCurve;
@@ -68,10 +77,12 @@ uniform vec3 uOffset;
 uniform vec3 uPower;
 uniform float uSaturation;
 uniform int uAlpha;
+uniform int uBlock;
+uniform int uLinear;
+uniform int uDither;
 in vec2 vUv;
 out vec4 outColor;
-${THREE.ShaderChunk.tonemapping_pars_fragment}
-
+${THREE.ShaderChunk.tonemapping_pars_fragment}${FILM_LOOK_GLSL}
 vec3 encodeSrgb(vec3 c) {
   vec3 low = 12.92 * c;
   vec3 high = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
@@ -79,37 +90,45 @@ vec3 encodeSrgb(vec3 c) {
 }
 
 void main() {
-  vec4 texel = texture(tLinear, vUv);
+  // The mean light of the samples of one output pixel.
+  ivec2 corner = ivec2(vUv * vec2(textureSize(tLinear, 0))) / uBlock * uBlock;
+  vec4 texel = vec4(0.0);
+  for (int y = 0; y < uBlock; ++y)
+    for (int x = 0; x < uBlock; ++x)
+      texel += texelFetch(tLinear, corner + ivec2(x, y), 0);
+  texel /= float(uBlock * uBlock);
   vec3 c = texel.rgb;
   float alpha = texel.a;
   if (uGlareStrength > 0.0) {
-    vec4 glare0 = texture(tGlare0, vUv);
-    vec4 glare1 = texture(tGlare1, vUv);
-    vec4 glare2 = texture(tGlare2, vUv);
-    vec3 spread = uGlareWeights.x * glare0.rgb
-      + uGlareWeights.y * glare1.rgb
-      + uGlareWeights.z * glare2.rgb;
-    float spreadAlpha = uGlareWeights.x * glare0.a
-      + uGlareWeights.y * glare1.a
-      + uGlareWeights.z * glare2.a;
-    c = (1.0 - uGlareStrength) * c + uGlareStrength * spread;
-    alpha = (1.0 - uGlareStrength) * alpha + uGlareStrength * spreadAlpha;
+    vec4 spread = texture(tGlare, vUv);
+    c = (1.0 - uGlareStrength) * c + uGlareStrength * spread.rgb;
+    alpha = (1.0 - uGlareStrength) * alpha + uGlareStrength * spread.a;
+  }
+  gl_FragDepth = texture(tDepth, vUv).r;
+  if (uLinear == 1) {
+    outColor = vec4(c, alpha);
+    return;
   }
   // Straight colour for the response's colour steps; alpha passes unchanged.
   alpha = clamp(alpha, 0.0, 1.0);
   if (uAlpha == 1) c = alpha > 0.0 ? c / alpha : vec3(0.0);
   c = uResponse * c;
-  if (uCurve == 1) c = ACESFilmicToneMapping(c);
-  else if (uCurve == 2) c = AgXToneMapping(c);
-  else if (uCurve == 3) c = NeutralToneMapping(c);
-  c = encodeSrgb(clamp(c, 0.0, 1.0));
+  // A look read by stops stands for the curve and the encoding.
+  if (uLook != 2) {
+${Object.values(TONE_CURVES)
+  .map(({ shader }, index: number): string => shader === null ? "" : `    if (uCurve == ${index}) c = ${shader}(c);\n`)
+  .join("")}    c = encodeSrgb(clamp(c, 0.0, 1.0));
+  }
+  if (uLook != 0) c = applyLook(c);
   if (uGrade == 1) {
     vec3 graded = pow(clamp(c * uSlope + uOffset, 0.0, 1.0), uPower);
     float luma = dot(graded, vec3(0.2126, 0.7152, 0.0722));
     c = vec3(luma) + uSaturation * (graded - vec3(luma));
   }
   outColor = uAlpha == 1 ? vec4(c * alpha, alpha) : vec4(c, 1.0);
-  gl_FragDepth = texture(tDepth, vUv).r;
+  // Colour never exceeds the alpha it is associated with.
+  if (uDither == 1)
+    outColor.rgb = clamp(outColor.rgb + ditherStep(gl_FragCoord.xy) / 255.0, 0.0, outColor.a);
 }
 `,
     accumulate: /* glsl */ `

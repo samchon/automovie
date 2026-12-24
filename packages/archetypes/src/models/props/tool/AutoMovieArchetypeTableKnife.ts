@@ -26,18 +26,23 @@ export namespace AutoMovieArchetypeTableKnife {
   }
 
   /* The authorable settings, contacts and dimensions of {@link AutoMovieArchetypeTableKnife}. */
-  /** The precision handle `grip` and positive-Z blade-edge `face`. */
-  export type Affordance = "face" | "grip";
+  /**
+   * The precision handle `grip`, the middle `face` of the positive-Z edge and its
+   * `tip`, where the straight edge ends and curves round to the back.
+   */
+  export type Affordance = "face" | "grip" | "tip";
 
   /**
    * Length and blade length follow Y. Blade width spans Z from spine to edge.
    * The handle diameter and blade measurements use metres and the model's mass
-   * uses kilograms.
+   * uses kilograms. A size the author states takes the place of the model's.
    */
   export type Dimension =
     | "blade"
     | "bladeWidth"
+    | "bladeThickness"
     | "gripDiameter"
+    | "gripLength"
     | "length"
     | "mass";
 

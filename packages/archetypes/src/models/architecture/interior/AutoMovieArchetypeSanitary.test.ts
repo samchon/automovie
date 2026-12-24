@@ -31,11 +31,11 @@ test("builds each kind as that kind's own family builds it from the same seed", 
     }
 });
 
-test("refuses a washbasin rim above its band, naming the rim", (): void => {
-  const { maximum } = AutoMovieArchetypeSanitary.BANDS.washbasin.rim!;
-  const built = compiler.model.compile(AutoMovieArchetypeSanitary.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeSanitary.test.ts", line: 36, column: 40 },  ...SANITARY_INPUTS.washbasin, rim: maximum * 2 }, 1));
+test("refuses a washbasin wider than the published one, naming the width", (): void => {
+  const { maximum } = AutoMovieArchetypeSanitary.BANDS.washbasin.width!;
+  const built = compiler.model.compile(AutoMovieArchetypeSanitary.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeSanitary.test.ts", line: 36, column: 40 },  ...SANITARY_INPUTS.washbasin, width: maximum * 2 }, 1));
   assert.ok(!built.success);
-  assert.match(JSON.stringify(built), /rim/);
+  assert.match(JSON.stringify(built), /width/);
 });
 
 test("keeps the bath bottom below the overflow by the authored freeboard", () => {

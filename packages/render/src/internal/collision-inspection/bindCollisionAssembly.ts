@@ -5,6 +5,7 @@ import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
+import { ASSEMBLY_FIT } from "./ASSEMBLY_FIT";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import { RECORDED_PART } from "./RECORDED_PART";
@@ -14,11 +15,15 @@ import { readAssemblyContacts } from "./readAssemblyContacts";
 /**
  * Record part placements relative to the root as built, stamping each part
  * with its uuid so a clone of the assembly resolves its own copies.
+ *
+ * @param fit The gap at which two parts still count as joined, metres.
  */
 export function bindCollisionAssembly(
   root: THREE.Object3D,
   parts: Iterable<THREE.Object3D>,
+  fit: number = 0,
 ): void {
+  if (fit < 0) throw new RangeError("An assembly's fit must not be negative");
   root.updateWorldMatrix(true, true);
   const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
   const record: IAssemblyPart[] = [];
@@ -38,9 +43,11 @@ export function bindCollisionAssembly(
   }
   Object.defineProperty(record, ASSEMBLY_CONTACTS, {
     value: built.length > 1
-      ? readAssemblyContacts({ record, parts: built })
+      ? readAssemblyContacts({ record, parts: built, fit })
       : new Set<string>(),
   });
   root.userData[ASSEMBLY] = record;
+  if (fit === 0) delete root.userData[ASSEMBLY_FIT];
+  else root.userData[ASSEMBLY_FIT] = fit;
   ASSEMBLY_BINDINGS.set(root, { record, members });
 }

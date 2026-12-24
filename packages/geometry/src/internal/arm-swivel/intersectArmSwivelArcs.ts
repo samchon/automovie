@@ -1,3 +1,5 @@
+import type { IAutoMovieSwivelArcs } from "@automovie/interface";
+
 import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { complementArcs } from "../swivel-arcs/complementArcs";
 import { unionArcs } from "../swivel-arcs/unionArcs";
@@ -24,19 +26,20 @@ export function intersectArmSwivelArcs(
   }
   const refusals = refused.map(({ refusal }) => refusal);
   const arcs = complementArcs(unionArcs([...refusals, ...undecided]));
-  if (arcs.length !== 0)
-    return {
-      type: "feasible",
-      arcs: arcs.map(({ from, to }) => ({
-        from,
-        to,
-        middle: (from + to) / 2,
-        nearest: nearestToZero(from, to),
-      })),
-    };
-  return unionArcs(refusals) === "all"
+  if (arcs.length !== 0) return { type: "feasible", arcs: arcs.map(measured) };
+  const open = complementArcs(unionArcs(refusals));
+  return open.length === 0
     ? { type: "empty", conflict: cover(refused) }
-    : { type: "undecided" };
+    : { type: "undecided", arcs: open.map(measured) };
+}
+
+function measured({ from, to }: IAutoMovieSwivelArcs.IArc): CommonArmSwivels.IArc {
+  return {
+    from,
+    to,
+    middle: (from + to) / 2,
+    nearest: nearestToZero(from, to),
+  };
 }
 
 /** The swivel of an arc nearest 0. */

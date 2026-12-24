@@ -115,6 +115,49 @@ describe("openDrawSession", (): void => {
     assert.equal(session.timeout, 1000);
   });
 
+  test("times the silence of a page that reports, not its whole preparation", async (): Promise<void> => {
+    const limits: (number | undefined)[] = [];
+    const page: IAutoMovieRenderDrawPage = {
+      addInitScript: async (): Promise<void> => {},
+      goto: async (_url: string, options: { timeout?: number }): Promise<null> => {
+        limits.push(options.timeout);
+        return null;
+      },
+      waitForFunction: <T>(
+        _predicate: (arg: T) => unknown,
+        _arg: T,
+        options: { timeout: number },
+      ): Promise<unknown> => {
+        limits.push(options.timeout);
+        return new Promise<unknown>((): void => {});
+      },
+      evaluate: async (): Promise<never> => {
+        throw new Error("described without a draw function");
+      },
+      close: async (): Promise<void> => {},
+    };
+    let listening: number = 0;
+    await assert.rejects(
+      openDrawSession({
+        page,
+        url: "http://127.0.0.1/page.html",
+        props: { subject: null, props: null },
+        backend: "test",
+        timeout: 20,
+        progress: (): (() => void) => {
+          ++listening;
+          return (): void => {};
+        },
+      }),
+      {
+        message:
+          "The page at http://127.0.0.1/page.html installed no draw function and was silent for 0.02 s",
+      },
+    );
+    assert.deepEqual(limits, [0, 0]);
+    assert.equal(listening, 2);
+  });
+
   test("names the page that installed no draw function within the budget", async (): Promise<void> => {
     const cause: Error = new Error("timed out");
     const page: IAutoMovieRenderDrawPage = {

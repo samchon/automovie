@@ -4,7 +4,7 @@
 
 <!-- @reference `IAutoMovieFilmOptics` and `AutoMovieToneMapping` in `@automovie/interface` own the response inputs and limits. -->
 
-Set exposure, white balance and tone curve in the [film](../../development/source-layout.md#source)'s `optics`. Add glare and ASC CDL grade when the look requires them. Without optics the renderer uses its own response. Film shading and a scene medium require optics.
+Set exposure, white balance and tone curve in the [film](../../development/source-layout.md#source)'s `optics`. Add glare and ASC CDL grade when the look requires them. Fit the glare's kernels to the lens's measured point-spread function, or adopt `AutoMovieGeometryFilmGlareKernels` from `@automovie/geometry` as a starting look. Without optics the renderer uses its own response. Film shading and a scene medium require optics.
 
 Follow the [metering rule](../../production/project-context.md#finishing-approach). Inspect beauty for unmetered effects such as sky images or occlusion.
 

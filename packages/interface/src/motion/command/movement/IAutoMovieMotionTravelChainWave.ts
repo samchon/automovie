@@ -7,6 +7,10 @@ import type { IAutoMovieMotionWaveSerpenoid } from "./IAutoMovieMotionWaveSerpen
  * Read stations from the model origin through the ordered hinge pivots
  * along negative model Z to the named total length. Refuse disconnected,
  * out-of-order or coincident stations. Derive link lengths once per rig.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
  */
 export interface IAutoMovieMotionTravelChainWave
   extends Pick<IAutoMovieMotionTravelWave, "plane" | "frequency" | "phase"> {

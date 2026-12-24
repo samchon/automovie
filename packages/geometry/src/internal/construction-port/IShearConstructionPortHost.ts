@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+
 
 /**
  * A port's host read in its bent loop's sheared chart, with the maps between

@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
-/** Shape a hand over the specified part of the action. */
+/**
+ * Shape a hand over the specified part of the action.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartHandShape<
   Instant extends string = string,
 > {

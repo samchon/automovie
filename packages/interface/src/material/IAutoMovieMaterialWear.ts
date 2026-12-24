@@ -27,6 +27,16 @@ export interface IAutoMovieMaterialWear {
    */
   seed: number;
 
+  /**
+   * Least turn of the surface across a feature edge, degrees between the normals
+   * of its two faces. The facets of a round part turn by less than this, and the
+   * corners that wear turn by more.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 180
+   */
+  angle: number;
+
   /** Wear along convex feature edges. */
   edge?: IAutoMovieMaterialWear.ILayer;
 

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import { read } from "../engineViewConic/read";
 import { prepare } from "../engineViewSectionField/prepare";
 import { evaluate } from "./evaluate";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 function prepared() {
   const made = prepare(

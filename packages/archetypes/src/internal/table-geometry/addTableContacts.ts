@@ -1,42 +1,41 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import { quantity } from "../authored-measures/quantity";
+import { sum } from "../authored-measures/sum";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
-import { TABLE_PUPIL_TOP } from "./TABLE_PUPIL_TOP";
 
-/** How far back a person perching on the front edge sits, metres: authored. */
-const PERCH_DEPTH: number = 0.15;
+type Dimension = AutoMovieArchetypeTable.Dimension;
 
-/** The grip line in from a side edge, metres: an authored finger depth. */
-const SIDE: number = 0.03;
-
-/** The middle of a grip in from the front or rear edge, clear of a leg. */
-const END: number = 0.15;
-
-/** Thickness of a top the fingers hook under, metres: the slab's thickness. */
-const TOP: number = 0.04;
+const TOPS = {
+  frontLeftLift: "top",
+  frontRightLift: "top",
+  rearLeftLift: "top",
+  rearRightLift: "top",
+} as const;
 
 /**
  * Adds the front edge to perch on to every table, and the corner lift grips
- * to the tables on legs, whose top's underside is free.
+ * to the tables whose top's underside is free: on legs along the side edges, on
+ * an altar's pedestals along the front and rear edges.
  */
 export function addTableContacts(
   declaration: IAutoMovieModelDeclaration<
     AutoMovieArchetypeTable.Affordance,
-    AutoMovieArchetypeTable.Dimension
+    Dimension
   >,
   params: AutoMovieArchetypeTable.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeTable.Affordance,
-  AutoMovieArchetypeTable.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeTable.Affordance, Dimension> {
   const { kind } = params;
-  const legged =
+  const legged: boolean =
     kind === "dining" ||
     kind === "desk" ||
     kind === "coffee" ||
     kind === "workbench" ||
     kind === "pupilDesk";
+  const inset = quantity<Dimension>("gripInset");
+  const offset = quantity<Dimension>("gripOffset");
+  const aperture = quantity<Dimension>("top");
   return {
     ...declaration,
     sites: [
@@ -45,16 +44,25 @@ export function addTableContacts(
         id: "perchEdge",
         kind: "seat",
         at: { part: "top", align: { y: "max", z: "max" } },
-        width: { dimension: "length" },
-        depth: PERCH_DEPTH,
+        width: quantity<Dimension>("length"),
+        depth: quantity<Dimension>("perchDepth"),
       },
       ...(legged
-        ? declareLiftSites<AutoMovieArchetypeTable.Dimension>({
-            part: () => "top",
+        ? declareLiftSites<Dimension>({
+            parts: TOPS,
             along: "z",
-            x: SIDE,
-            z: END,
-            aperture: kind === "pupilDesk" ? TABLE_PUPIL_TOP : TOP,
+            x: inset,
+            z: sum(quantity<Dimension>("legInset"), offset),
+            aperture,
+          })
+        : []),
+      ...(kind === "altar"
+        ? declareLiftSites<Dimension>({
+            parts: TOPS,
+            along: "x",
+            x: offset,
+            z: inset,
+            aperture,
           })
         : []),
     ],

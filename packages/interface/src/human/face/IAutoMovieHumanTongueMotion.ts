@@ -3,7 +3,7 @@ import type { IAutoMovieHumanTonguePose } from "../rig/IAutoMovieHumanTonguePose
 
 /**
  * One tongue helper's motion at full weight of one direction of a tongue pose
- * field, as one MetaHuman tongue control moves one tongue joint.
+ * field.
  *
  * A field value `v` of the motion's sign moves the joint by `|v|` times the
  * motion; the motions of every field add on each joint.

@@ -11,7 +11,7 @@ export interface IAutoMovieRenderModelCost {
    * or mixed citations with no single tier. A request-local model-id cache
    * reuses one row and clears its tier when later citations disagree.
    */
-  tier: "hero" | "near" | "far" | null;
+  tier: string | null;
 
   /** Exact drawable part count; one part is one draw submission. */
   parts: number;

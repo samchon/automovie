@@ -1,0 +1,487 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
+  IAutoMovieStaging,
+  IAutoMovieStagingAddition,
+  IAutoMovieStagingGoal,
+  IAutoMovieStagingMeasure,
+  IAutoMovieStagingRelation,
+  IAutoMovieStagingStatement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { BALL_AND_SLIDE_RIG } from "../internal/test/BALL_AND_SLIDE_RIG";
+import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { GROUND_RIG } from "../internal/test/GROUND_RIG";
+import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
+import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawChain } from "../internal/test/drawChain";
+import { nudgePose } from "../internal/test/nudgePose";
+import { prepareSolids } from "../internal/test/prepareSolids";
+import { readStaged } from "../internal/test/readStaged";
+import { refuseStaged } from "../internal/test/refuseStaged";
+import { stateBodies } from "../internal/test/stateBodies";
+import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
+import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
+import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
+import { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
+import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
+import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
+
+describe("A statement on a pose", (): void => {
+  const measure = (
+    declared: IAutoMovieStaging, id: string, lift: number, moved: readonly Omit<AutoMovieKinematicsStatementMeasuring.IMoved, "statement">[] = [],
+  ): AutoMovieKinematicsStatementMeasuring.IMeasured => {
+    const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
+    // Where a contact comes to rest is chosen before a pose is asked, and then it is held.
+    const staging: IAutoMovieResolvedStaging = {
+      ...read,
+      statements: read.statements.map((one) => {
+        if (one.statement.type !== "relation" || one.statement.hold === undefined) return one;
+        const hold = Object.fromEntries(Object.entries(one.statement.hold).map(([name, direction]) => [name, direction.type === "rested" ? { type: "held" as const, value: 0 } : direction]));
+        return { ...one, statement: { ...one.statement, hold } };
+      }),
+    };
+    const statement: number = staging.statements.findIndex((one) => one.address.path.at(-1) === id);
+    const unknowns = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })).statements[statement]?.unknowns ?? [];
+    const pose: IAutoMovieResolvedPose = {
+      bodies: staging.bodies.map((body, index) => {
+        const start = declared.bodies[index]?.start?.place ?? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+        const root = index === 1 ? { ...start, position: { ...start.position, y: start.position.y + lift } } : start;
+        return { body: index, root, values: Float64Array.from(body.rig.coordinates, (one) => one.rest), velocity: null, rates: null };
+      }),
+    };
+    return acceptStaged(AutoMovieKinematicsStatementMeasuring.measure({
+      staging, statement, pose, second: 0, side: "right", seconds: new Float64Array(staging.moments.length), kept: [], ways: [], bases: null, unknowns,
+      moved: moved.map((one) => ({ ...one, statement })), solids: null,
+    }));
+  };
+
+  test("a contact is off by the height that was added", (): void => {
+    const cases: readonly (readonly [staging: IAutoMovieStaging, id: string])[] = [
+      [PERSON_LIFTS_STAGING, "left-stands"], [HORSE_TROTS_STAGING, "fore-left-bears"], [EXCAVATOR_DIGS_STAGING, "left-bears"],
+    ];
+    for (const [declared, id] of cases) {
+      const [low, high] = [measure(declared, id, 0), measure(declared, id, 0.25)].map((one) => one.rows.find((row) => row.part === "y"));
+      assert.ok(low && high);
+      assert.equal(high.unit, "m");
+      assert.ok(Math.abs(high.value - low.value - 0.25) < 1e-9);
+    }
+  });
+
+  test("a frame that an addition moves is off by what it adds", (): void => {
+    const sway: IAutoMovieStagingAddition = {
+      type: "addition", id: "sways", location: HORSE_TROTS_STAGING.location, ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      on: [{ type: "frame", frame: { type: "body", body: "horse" }, in: { type: "world" }, move: { x: 0, y: 0.1, z: 0 } }],
+    };
+    const place = HORSE_TROTS_STAGING.bodies[1]?.start?.place;
+    assert.ok(place);
+    const at = { ...place, position: { ...place.position, y: place.position.y + 0.1 } };
+    const { rows } = measure(
+      { ...HORSE_TROTS_STAGING, statements: [...HORSE_TROTS_STAGING.statements, sway] }, "sways", 0, [{ target: 0, at, velocity: null, shift: true, turn: false }],
+    );
+    assert.equal(rows.length, 3);
+    const upward = rows.find((row) => row.part === "y");
+    assert.ok(upward && Math.abs(upward.least - upward.value - 0.1) < 1e-9);
+  });
+
+  test("the derivative agrees with the difference", (): void => {
+    const [base, moved] = [measure(HORSE_TROTS_STAGING, "fore-left-bears", 0), measure(HORSE_TROTS_STAGING, "fore-left-bears", 1e-4)];
+    const row: number = base.rows.findIndex((one) => one.part === "y");
+    const width: number = base.derivative.length / base.rows.length;
+    // The horse is the only body whose root is read and may move; its second shift is upward.
+    const columns = Array.from({ length: width }, (_, column) => base.derivative[row * width + column] ?? 0);
+    const slope: number = ((moved.rows[row]?.value ?? 0) - (base.rows[row]?.value ?? 0)) / 1e-4;
+    assert.ok(columns.some((value) => Math.abs(value - slope) < 1e-6));
+  });
+
+  const location: IAutoMovieStaging["location"] = { file: "measured.ts", line: 1, column: 1 };
+  const at = (id: string): IAutoMovieInstantReference => ({ type: "instant", id });
+  const { fromAxisAngleVector, normalize } = AutoMovieGeometryQuaternion;
+  const { scale } = AutoMovieGeometryVector3;
+  const degrees = (x: number, y: number, z: number): IAutoMovieRigidTransform["rotation"] => fromAxisAngleVector(scale({ x, y, z }, Math.PI / 180));
+  const place = (x: number, y: number, z: number, rotation: IAutoMovieRigidTransform["rotation"] = degrees(0, 0, 0)): IAutoMovieRigidTransform => ({ position: { x, y, z }, rotation });
+  const frame = (body: string, name?: string): IAutoMovieFrameReference => ({ type: "body", body, ...(name === undefined ? {} : { frame: name }) });
+  const WORLD: IAutoMovieFrameReference = { type: "world" };
+  const from: IAutoMovieStagingRelation["during"] = { type: "interval", from: at("start"), to: null };
+
+  /** The frame `of` shall stand in the frame `around` as `hold` says. */
+  const wish = (around: IAutoMovieFrameReference, of: IAutoMovieFrameReference, hold: NonNullable<Extract<IAutoMovieStagingGoal["aim"], { type: "frame" }>["hold"]> = {}, id: string = "asked"): IAutoMovieStagingStatement =>
+    ({ type: "goal", id, location, when: { type: "moment", at: at("start") }, aim: { type: "frame", in: around, frame: of, hold } });
+  const wishFor = (measured: IAutoMovieStagingMeasure, within: { readonly least?: number; readonly most?: number } = { least: 0, most: 0 }): IAutoMovieStagingStatement =>
+    ({ type: "goal", id: "asked", location, when: { type: "moment", at: at("start") }, aim: { type: "measure", measure: measured, within } });
+  const relate = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, more: Partial<IAutoMovieStagingRelation> = {}): IAutoMovieStagingStatement =>
+    ({ type: "relation", id: "asked", location, during: from, a, b, meet: "frames", hold: {}, ...more });
+
+  const ask = (stated: stateBodies.IStated, more: Partial<AutoMovieKinematicsStatementMeasuring.IProps> = {}, id: string = "asked") =>
+    AutoMovieKinematicsStatementMeasuring.measure({
+      staging: stated.staging, statement: stated.numbers.get(id)!, pose: stated.pose, second: 0, side: "right", seconds: stated.seconds,
+      kept: [], ways: [], moved: [], solids: null, bases: null, unknowns: [], ...more,
+    });
+  const valueOf = ({ rows }: AutoMovieKinematicsStatementMeasuring.IMeasured, part: string): number => rows.find((row) => row.part === part)!.value;
+  const near = (value: number, wanted: number, error: number, name: string = ""): void => assert.ok(Math.abs(value - wanted) <= error, `${name}: ${value} in place of ${wanted}`);
+
+  /** A box of 0.6 by 0.2 by 0.4 metres with a flat face below and one above. */
+  const BLOCK: IAutoMovieRig = {
+    type: "rig", id: "block", location, materials: [{ id: "steel", friction: 0.4 }],
+    links: [{ id: "block", mass: null, solids: [{ kind: "box", id: "box", material: "steel", halfExtents: { x: 0.3, y: 0.1, z: 0.2 }, transform: place(0, 0, 0) }] }],
+    sites: [["under", -0.1, 180], ["above", 0.1, 0]].map(([id, y, turn]) => ({
+      id: String(id), on: { type: "link", id: "block", frame: place(0, Number(y), 0, degrees(Number(turn), 0, 0)) }, material: "steel",
+      surface: { type: "patch", outline: [{ x: -0.3, z: -0.2 }, { x: 0.3, z: -0.2 }, { x: 0.3, z: 0.2 }, { x: -0.3, z: 0.2 }] },
+    })),
+  };
+  const BALL: IAutoMovieRig = {
+    type: "rig", id: "ball", location, materials: [{ id: "steel", friction: 0.4 }],
+    links: [{ id: "ball", mass: null, solids: [{ kind: "sphere", id: "round", material: "steel", radius: 0.15, transform: place(0, 0, 0) }] }],
+    sites: [{ id: "skin", on: { type: "link", id: "ball", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "round" } }],
+  };
+  const ARM: IAutoMovieRig = drawChain("arm", [
+    { length: 0.5 }, { length: 0.4, direction: { x: 0, y: 0, z: 1 } },
+    { length: 0.3, direction: { x: 0, y: 1, z: 0 }, solids: [{ kind: "box", id: "plate", material: "steel", halfExtents: { x: 0.05, y: 0.15, z: 0.08 }, transform: place(0, 0.15, 0) }] },
+  ]);
+  /** A tree with a ball and a slide, a chain, a tilted box and a sphere, all turned and none at rest. */
+  const mixed = (statement: IAutoMovieStagingStatement): stateBodies.IStated => stateBodies({
+    statements: [statement], instants: { start: 0, touch: 0.5, leave: 0.8, last: 1 },
+    bodies: [
+      { rig: GROUND_RIG, fixed: true },
+      {
+        rig: BALL_AND_SLIDE_RIG, place: place(0, 1, 0.2, degrees(10, 25, -8)),
+        values: [
+          { of: "carriage", axis: "swivel", value: 20 }, { of: "carriage", axis: "travel", value: 0.1 },
+          { of: "neck", axis: "x", value: 25 }, { of: "neck", axis: "y", value: -15 }, { of: "neck", axis: "twist", value: 10 },
+        ],
+      },
+      { rig: ARM, place: place(0.9, 0.5, 0.3, degrees(-20, 5, 12)), values: [{ of: "joint-1", value: 30 }, { of: "joint-2", value: -40 }, { of: "joint-3", value: 20 }] },
+      { rig: BLOCK, place: place(-1, 0.4, 0, degrees(12, 30, -7)) }, { rig: BALL, place: place(1.4, 1.1, 0.5) },
+    ],
+  });
+  const shade: IAutoMovieFrameReference = frame("lamp", "shade");
+  const tip: IAutoMovieFrameReference = frame("arm", "tip");
+  const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const KINDS: Readonly<Record<string, IAutoMovieStagingStatement>> = {
+    frames: wish(shade, tip),
+    offset: wish({ type: "offset", from: shade, by: place(0.2, -0.1, 0.3, degrees(0, 40, 10)) }, tip),
+    between: wish(WORLD, { type: "between", members: [{ frame: shade, weight: 1 }, { frame: tip, weight: 2 }] }),
+    mass: wish(tip, { type: "mass", bodies: ["lamp"] }),
+    aimed: wish(WORLD, { type: "aimed", from: shade, axis: Z, toward: tip, upright: { axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 1, z: 0 } } }),
+    distance: wishFor({ type: "distance", from: shade, to: tip }),
+    along: wishFor({ type: "distance", from: shade, to: tip, along: { x: 0.6, y: 0, z: 0.8 } }),
+    angle: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 } }),
+    signed: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 }, about: { x: 1, y: 0, z: 0 } }),
+    coordinate: wishFor({ type: "coordinate", coordinate: { body: "arm", of: "joint-2" } }),
+    surfaces: relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces" }),
+    round: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
+    keys: { type: "keys", id: "asked", location, body: "arm", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-3", value: 0 }] }, { at: at("last"), values: [{ of: "joint-1", value: 5 }, { of: "joint-3", value: 0 }] }] },
+    solids: { type: "meeting", id: "asked", location, during: from, a: { bodies: ["arm"] }, b: { bodies: ["ball"] }, law: { type: "clear" } },
+  };
+  /** Surfaces count their slip from another pose, and solids need their shapes. */
+  const inputs = (stated: stateBodies.IStated): Partial<AutoMovieKinematicsStatementMeasuring.IProps> => ({
+    second: 0.5, unknowns: stated.unknowns, kept: [{ moment: stated.staging.statements[stated.numbers.get("asked")!]!.from, pose: stated.pose }],
+    solids: prepareSolids(stated.staging, [{ a: ["arm", "link-3"], b: ["ball", "ball"], gap: 0.02, statement: stated.numbers.get("asked")! }]),
+  });
+
+  test("the derivative of every kind of row is what a small step changes", (): void => {
+    const step: number = 1e-4;
+    for (const [name, statement] of Object.entries(KINDS)) {
+      const stated: stateBodies.IStated = mixed(statement);
+      const more = inputs(stated);
+      const { rows, derivative } = acceptStaged(ask(stated, more));
+      assert.ok(rows.length > 0, name);
+      const width: number = stated.unknowns.reduce((sum, one) => sum + 6 + one.coordinates.length, 0);
+      assert.equal(derivative.length, width * rows.length);
+      for (let column: number = 0; column < width; ++column) {
+        const [behind, ahead] = [-step, step].map((size) => acceptStaged(ask(stated, {
+          ...more, pose: nudgePose(stated.pose, stated.unknowns, Array.from({ length: width }, (_, index) => (index === column ? size : 0))),
+        })).rows);
+        rows.forEach((_, row) => near(derivative[row * width + column]!, (ahead![row]!.value - behind![row]!.value) / (2 * step), 1e-5, `${name} ${row} ${column}`));
+      }
+    }
+  });
+
+  test("a row drifts as fast as its columns and the rates of the pose together say", (): void => {
+    for (const [name, statement] of Object.entries(KINDS)) {
+      const stated: stateBodies.IStated = mixed(statement);
+      const speeds: number[] = [];
+      const pose: IAutoMovieResolvedPose = {
+        bodies: stated.pose.bodies.map((one) => {
+          if (one.body === 0) return { ...one, velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } }, rates: new Float64Array(one.values.length) };
+          const linear: IAutoMovieVector3 = { x: 0.3 * one.body, y: -0.2, z: 0.5 };
+          const angular: IAutoMovieVector3 = { x: 7, y: 11 - 4 * one.body, z: -9 };
+          const rates: Float64Array = one.values.map((_, index) => 5 - 3 * index);
+          speeds.push(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, ...rates);
+          return { ...one, velocity: { linear, angular }, rates };
+        }),
+      };
+      const [all, none] = [acceptStaged(ask(stated, { ...inputs(stated), pose })), acceptStaged(ask(stated, { ...inputs(stated), pose, unknowns: [] }))];
+      assert.ok(all.drift && none.drift, name);
+      all.rows.forEach((_, row) => {
+        const sum: number = speeds.reduce((total, speed, column) => total + speed * all.derivative[row * speeds.length + column]!, 0);
+        near(none.drift![row]!, sum, 1e-9, `${name} ${row}`);
+        near(all.drift![row]!, 0, 1e-12, `${name} ${row} without an unknown`);
+      });
+      assert.equal(acceptStaged(ask(stated, inputs(stated))).drift, null);
+    }
+  });
+
+  test("a turn goes on beyond half a turn and does not jump away from its bound", (): void => {
+    const chain: IAutoMovieRig = drawChain("chain", [{ length: 1, freedom: { range: { least: -400, most: 400 } } }]);
+    const turned = (value: number) => acceptStaged(ask(stateBodies({
+      bodies: [{ rig: chain, values: [{ of: "joint-1", value }] }],
+      statements: [wish(frame("chain"), frame("chain", "tip"), { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "held", value: 179 } })],
+    })));
+    for (const value of [170, 175, 179, 180, 181, 185, 190]) {
+      near(valueOf(turned(value), "turnX"), value, 1e-9);
+      near(valueOf(turned(value), "turnY"), 0, 1e-9);
+    }
+  });
+
+  test("a signed angle takes the turn that is nearest to its bounds", (): void => {
+    const chain: IAutoMovieRig = drawChain("chain", [{ length: 1, freedom: { range: { least: -400, most: 400 } } }]);
+    const measured: IAutoMovieStagingMeasure = {
+      type: "angle", a: frame("chain"), axisA: { x: 0, y: 1, z: 0 }, b: frame("chain", "tip"), axisB: { x: 0, y: 1, z: 0 }, about: { x: 1, y: 0, z: 0 },
+    };
+    for (const [value, least, most, wanted] of [[190, 170, 170, 190], [190, -170, -170, -170], [350, 0, 10, -10], [90, 80, 100, 90]] as const) {
+      const { rows } = acceptStaged(ask(stateBodies({ bodies: [{ rig: chain, values: [{ of: "joint-1", value }] }], statements: [wishFor(measured, { least, most })] })));
+      near(rows[0]!.value, wanted, 1e-9);
+    }
+  });
+
+  test("the axes are those of the first frame", (): void => {
+    const { rows } = acceptStaged(ask(stateBodies({
+      bodies: [{ rig: ARM, place: place(0, 0, 0, degrees(0, 90, 0)) }, { rig: BALL, place: place(0.2, 0.3, 0, degrees(0, 90, 0)) }],
+      statements: [wish(frame("arm"), frame("ball"))],
+    })));
+    // After a quarter turn about +Y the world's +X is the +Z of the frame.
+    [0, 0.3, 0.2, 0, 0, 0].forEach((wanted, index) => near(rows[index]!.value, wanted, 1e-12));
+  });
+
+  test("a scene that is turned and moved as a whole has the same values", (): void => {
+    const carry = AutoMovieGeometryRigidTransform.prepareCompose(place(3, -2, 5, normalize({ x: 0.3, y: 0.8, z: -0.2, w: 0.5 })));
+    for (const [name, statement] of Object.entries(KINDS)) {
+      // These two name directions of the world, and an upright one does as well.
+      if (["between", "aimed"].includes(name)) continue;
+      const stated: stateBodies.IStated = mixed(statement);
+      const more = inputs(stated);
+      const pose: IAutoMovieResolvedPose = { bodies: stated.pose.bodies.map((one) => ({ ...one, root: carry(one.root) })) };
+      const [here, there] = [acceptStaged(ask(stated, more)), acceptStaged(ask(stated, { ...more, pose }))];
+      // The mass has the axes of the world.
+      here.rows.forEach((row, index) => {
+        if (name === "mass" && index > 2) return;
+        near(there.rows[index]!.value, row.value, row.unit === "m" ? 1e-12 : 1e-10, `${name} ${index}`);
+      });
+    }
+  });
+
+  test("both sides of a relation can be exchanged", (): void => {
+    const held = degrees(20, 0, 0);
+    const [there, back] = [place(0.1, 0.2, 0.3, held), AutoMovieGeometryRigidTransform.inverse(place(0.1, 0.2, 0.3, held))];
+    const hold = ({ position: { x, y, z } }: IAutoMovieRigidTransform, turn: number): NonNullable<IAutoMovieStagingRelation["hold"]> => ({
+      x: { type: "held", value: x }, y: { type: "held", value: y }, z: { type: "held", value: z }, turnX: { type: "held", value: turn },
+    });
+    const error = (root: IAutoMovieRigidTransform, exchanged: boolean): number => {
+      const [a, b] = [frame("block"), frame("ball")];
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: BLOCK }, { rig: BALL, place: root }], statements: [exchanged ? relate(b, a, { hold: hold(back, -20) }) : relate(a, b, { hold: hold(there, 20) })],
+      })));
+      return Math.max(...rows.map((row) => Math.max(row.least - row.value, row.value - row.most)));
+    };
+    for (const exchanged of [false, true]) {
+      near(error(there, exchanged), 0, 1e-12);
+      assert.ok(error(place(0.1, 0.25, 0.3, held), exchanged) > 0.01);
+      assert.ok(error(place(0.1, 0.2, 0.3, degrees(20, 3, 0)), exchanged) > 1);
+    }
+    // A round surface stands over the flat one from either side.
+    for (const [a, b] of [[frame("ground", "top"), frame("ball", "skin")], [frame("ball", "skin"), frame("ground", "top")]] as const) {
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: BALL, place: place(1, 0.4, 2, degrees(30, 40, 50)) }],
+        statements: [relate(a, b, { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } })],
+      })));
+      near(rows[0]!.value, 0.25, 1e-12);
+    }
+  });
+
+  test("a tilted box stands over a plane with its lowest corner", (): void => {
+    for (const tilt of [0, 5, 17, 30]) {
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: BLOCK, place: place(0.7, 0.5, -0.2, degrees(0, 0, tilt)) }],
+        statements: [relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces" })],
+      })));
+      const angle: number = (tilt * Math.PI) / 180;
+      near(rows.find((row) => row.part === "y")!.value, 0.5 - 0.1 * Math.cos(angle) - 0.3 * Math.sin(angle), 1e-12);
+      near(Math.abs(rows.find((row) => row.part === "turnZ")!.value), tilt, 1e-9);
+      // Wherever it touches first, it has not slipped there.
+      assert.ok(rows.every((row) => row.part !== "x" && row.part !== "z"));
+    }
+  });
+
+  test("a slip counts from the pose in which the contact began", (): void => {
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: BLOCK, place: place(0.7, 0.1, -0.2) }],
+      statements: [relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces" })],
+    });
+    const { from: moment } = stated.staging.statements[stated.numbers.get("asked")!]!;
+    const pose: IAutoMovieResolvedPose = nudgePose(stated.pose, stated.unknowns, [0.02, 0, -0.03, 0, 0, 0]);
+    const measured = acceptStaged(ask(stated, { pose, second: 0.4, kept: [{ moment, pose: stated.pose }] }));
+    near(valueOf(measured, "x"), 0.02, 1e-12);
+    near(valueOf(measured, "z"), -0.03, 1e-12);
+    const [finding] = refuseStaged(ask(stated, { pose, second: 0.4 }));
+    assert.equal(finding?.kind, "missing");
+  });
+
+  test("what is kept stays 0 off while both sides move as one", (): void => {
+    const kept = { type: "kept", at: at("touch") } as const;
+    const stated: stateBodies.IStated = stateBodies({
+      instants: { start: 0, touch: 0.2, last: 1 }, bodies: [{ rig: ARM }, { rig: BLOCK, place: place(0.2, 1.3, 0.1, degrees(10, 20, 30)) }],
+      statements: [relate(tip, frame("block"), { hold: { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept } })],
+    });
+    const moment: number = stated.seconds.indexOf(0.2);
+    const tipOf = (pose: IAutoMovieResolvedPose): IAutoMovieRigidTransform => {
+      const { rig } = stated.staging.bodies[0]!;
+      const { frames } = acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose.bodies[0]!, want: {} }));
+      const [x, y, z, qx, qy, qz, qw] = Array.from(frames.subarray(7 * (rig.links.length - 1)));
+      return { position: { x: x!, y: y!, z: z! }, rotation: { x: qx!, y: qy!, z: qz!, w: qw! } };
+    };
+    const seen: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareRelative(tipOf(stated.pose))(stated.pose.bodies[1]!.root);
+    for (const steps of [[0, 0, 0, 0, 0, 0, 30, 10, -20], [0.3, 0.1, -2, 40, 0, 80, -60, 90, 15]]) {
+      const arm: IAutoMovieResolvedPose = nudgePose(stated.pose, stated.unknowns.slice(0, 1), steps);
+      const pose: IAutoMovieResolvedPose = { bodies: [arm.bodies[0]!, { ...arm.bodies[1]!, root: AutoMovieGeometryRigidTransform.prepareCompose(tipOf(arm))(seen) }] };
+      const { rows } = acceptStaged(ask(stated, { pose, second: 0.7, kept: [{ moment, pose: stated.pose }] }));
+      assert.equal(rows.length, 6);
+      for (const row of rows) near(row.value, row.least, row.unit === "m" ? 1e-12 : 1e-9, row.part ?? "");
+    }
+    // At its own moment it is whatever it is, so it asks for nothing.
+    assert.equal(acceptStaged(ask(stated, { second: 0.2 })).rows.length, 0);
+    assert.equal(refuseStaged(ask(stated, { second: 0.7 }))[0]?.kind, "missing");
+  });
+
+  test("a side closes in before a relation begins and parts after it has ended, each with its stated speed", (): void => {
+    const stated: stateBodies.IStated = mixed(relate(frame("ground", "top"), frame("block", "under"), {
+      meet: "surfaces", during: { type: "interval", from: at("touch"), to: at("leave") },
+      begin: { over: 0.1, speed: 0.3, speedTolerance: 0.05 }, end: { over: 0.1, speed: 0.7, speedTolerance: 0.05 },
+    }));
+    const { from: moment } = stated.staging.statements[stated.numbers.get("asked")!]!;
+    const cases = [["left", 0.5, -0.3], ["right", 0.5, 0], ["left", 0.8, 0], ["right", 0.8, 0.7]] as const;
+    for (const [side, second, wanted] of cases) {
+      const { rows } = acceptStaged(ask(stated, { side, second, kept: [{ moment, pose: stated.pose }] }));
+      assert.equal(rows.find((row) => row.part === "y")!.rate, wanted);
+      assert.ok(rows.every((row) => row.part === "y" || row.rate === 0));
+    }
+  });
+
+  test("a frame on a way is compared with its place, and moves as fast as the way", (): void => {
+    const stated: stateBodies.IStated = mixed({
+      type: "path", id: "asked", location, during: from, pace: { type: "even", ramp: 0 },
+      course: { type: "points", frame: tip, in: shade, points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 1, y: 0, z: 0 } }], attitude: { type: "along", axis: Z, upright: { x: 0, y: 1, z: 0 } } },
+    });
+    const { rows: plain } = acceptStaged(ask(mixed(wish(shade, tip))));
+    const [x, y, z, ...turns] = plain.map((row) => row.value);
+    const way: AutoMovieKinematicsStatementMeasuring.IWay = {
+      statement: stated.numbers.get("asked")!, at: place(x! + 0.1, y!, z!, degrees(turns[0]!, turns[1]!, turns[2]!)), velocity: { linear: { x: 1, y: 2, z: 3 }, angular: { x: 4, y: 5, z: 6 } },
+    };
+    const { rows } = acceptStaged(ask(stated, { ways: [way] }));
+    [-0.1, 0, 0, 0, 0, 0].forEach((wanted, index) => near(rows[index]!.value - rows[index]!.least, wanted, index < 3 ? 1e-12 : 1e-9));
+    assert.deepEqual(rows.map((row) => row.rate), [1, 2, 3, 4, 5, 6]);
+    assert.equal(refuseStaged(ask(stated))[0]?.kind, "missing");
+  });
+
+  test("keys ask at their moments, and between them only where they are joined", (): void => {
+    const keys = (pace: "keyed" | "eased"): stateBodies.IStated => stateBodies({
+      bodies: [{ rig: ARM, values: [{ of: "joint-2", value: 12 }] }],
+      statements: [{ type: "keys", id: "asked", location, body: "arm", pace: { type: pace }, keys: [["start", 10], ["last", 30]].map(([id, value]) => ({ at: at(String(id)), values: [{ of: "joint-2", value: Number(value) }] })) }],
+    });
+    for (const pace of ["keyed", "eased"] as const)
+      for (const [second, wanted] of [[0, 10], [1, 30]] as const) {
+        const { rows } = acceptStaged(ask(keys(pace), { second }));
+        assert.deepEqual([rows.length, rows[0]!.value, rows[0]!.unit], [1, 12, "deg"]);
+        near(rows[0]!.least, wanted, 1e-12);
+        assert.equal(rows[0]!.least, rows[0]!.most);
+      }
+    const [between] = acceptStaged(ask(keys("keyed"), { second: 0.5 })).rows;
+    assert.ok(between!.least > 10 && between!.least < 30);
+    assert.equal(acceptStaged(ask(keys("eased"), { second: 0.5 })).rows.length, 0);
+  });
+
+  test("two solids are as far apart as their nearest points", (): void => {
+    const chain: IAutoMovieRig = drawChain("chain", [{
+      length: 0.5, direction: Z, solids: [{ kind: "box", id: "post", material: "steel", halfExtents: { x: 0.05, y: 0.25, z: 0.05 }, transform: place(0, 0.25, 0) }],
+    }]);
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: chain }, { rig: BALL, place: place(0.4, 0.25, 0) }],
+      statements: [{ type: "meeting", id: "asked", location, during: from, a: { bodies: ["chain"] }, b: { bodies: ["ball"] }, law: { type: "clear" } }],
+    });
+    const solids = prepareSolids(stated.staging, [{ a: ["chain", "link-1"], b: ["ball", "ball"], gap: 0.03, statement: stated.numbers.get("asked")! }, { a: ["chain", "link-1"], b: ["ball", "ball"], gap: 0.5 }], 0.01);
+    const { rows, derivative } = acceptStaged(ask(stated, { solids, unknowns: stated.unknowns }));
+    assert.equal(rows.length, 1);
+    const [row] = rows;
+    near(row!.value, 0.2, 1e-9);
+    // The slack belongs to the solve, so a judge compares with the gap itself.
+    assert.deepEqual([row!.pair, row!.part, row!.least, row!.most], [0, null, 0.03, Infinity]);
+    // The hinge turns the nearest point of the post, 0.25 m above it, away from the ball.
+    near(derivative[6]!, (0.25 * Math.PI) / 180, 1e-9);
+    near(derivative[7]!, 1, 1e-9);
+    assert.equal(refuseStaged(ask(stated))[0]?.kind, "unsupported");
+  });
+
+  test("ids say nothing, and a scene of another size has the same turns", (): void => {
+    const build = (size: number, name: string): stateBodies.IStated => stateBodies({
+      bodies: [
+        { rig: drawChain(name, [{ length: 0.5 * size }, { length: 0.4 * size, direction: Z }]), place: place(0.2 * size, 0, 0, degrees(5, 6, 7)), values: [{ of: "joint-1", value: 30 }, { of: "joint-2", value: 50 }] },
+        { rig: drawChain(`other-${name}`, [{ length: 0.3 * size }]), place: place(0.4 * size, 0.1 * size, 0.3 * size) },
+      ],
+      statements: [wish(frame(name, "tip"), frame(`other-${name}`, "tip"))],
+    });
+    const { rows } = acceptStaged(ask(build(1, "one")));
+    for (const size of [0.01, 1, 100])
+      acceptStaged(ask(build(size, "two"))).rows.forEach((row, index) => near(row.value, rows[index]!.value * (row.unit === "m" ? size : 1), 1e-12 * Math.max(size, 100)));
+  });
+
+  test("an axis along the one that an angle is measured about has no angle", (): void => {
+    const stated: stateBodies.IStated = mixed(wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: Z, about: Z }));
+    assert.equal(refuseStaged(ask(stated))[0]?.kind, "missing");
+  });
+
+  test("a pose of a motion has the values that the judge of the motion reads", (): void => {
+    const steps: readonly number[] = [40, 0.5, 60, -50, 70, 90, -60, 110];
+    for (const name of ["frames", "between", "distance", "along", "angle", "coordinate"]) {
+      const { staging, pose, seconds, numbers } = mixed(KINDS[name]!);
+      const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
+      const line = (kind: IAutoMovieStagedCurve["kind"], values: readonly (readonly [value: number, rate: number])[]): IAutoMovieStagedCurve => ({
+        kind, width: values.length as IAutoMovieStagedCurve["width"], times: Float64Array.of(0, 1), coefficients: Float64Array.from(values.flatMap(([value, rate]) => [value, rate, 0, 0])),
+      });
+      let taken: number = 0;
+      const rates: readonly Float64Array[] = pose.bodies.map(({ values }) => values.map(() => steps[taken++]!));
+      assert.equal(taken, steps.length);
+      const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({
+        staging, schedule, masses: [], loose: [], events: [],
+        pieces: pose.bodies.map(({ body, root: { position, rotation }, values }) => ({
+          body, interval: { start: 0, end: 1 }, holder: -1, still: values,
+          place: line("place", [[position.x, 0], [position.y, 0], [position.z, 0]]), attitude: line("attitude", [[rotation.x, 0], [rotation.y, 0], [rotation.z, 0], [rotation.w, 0]]),
+          coordinates: Array.from(values, (value, index) => line("scalar", [[value, rates[body]![index]!]])),
+        })),
+      }));
+      const statement: number = numbers.get("asked")!;
+      for (let index: number = 0; index <= 100; ++index) {
+        const second: number = index / 100;
+        const now: IAutoMovieResolvedPose = { bodies: pose.bodies.map((one) => ({ ...one, values: one.values.map((value, coordinate) => value + second * rates[one.body]![coordinate]!) })) };
+        for (const { part, value, unit } of acceptStaged(ask({ staging, pose, seconds, numbers, unknowns: [] }, { pose: now, second: 0 })).rows) {
+          const { spans: [span] } = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+            staging, schedule, motion, statement, measure: (part ?? 0) as AutoMovieKinematicsMotionMeasuring.IProps["measure"], interval: { start: second, end: second }, side: "right", question: null, resolution: 1,
+          }));
+          assert.ok(span?.type === "known");
+          near(value, span.first, unit === "m" ? 1e-9 : 1e-7, `${name} ${part} at ${second}`);
+        }
+      }
+    }
+  });
+});

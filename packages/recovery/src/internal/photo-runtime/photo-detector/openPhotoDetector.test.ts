@@ -22,8 +22,8 @@ async function opened(runtime: IPhotoDetectorSession): Promise<IPhotoDetectorSes
 }
 
 describe("openPhotoDetector", () => {
-  it("allows independent CPU workers to progress while each keeps one active graph", async () => {
-    for (const backend of ["cpu", "webgl"] as const) {
+  it("lets workers on their own threads progress while each keeps one active graph", async () => {
+    for (const [backend, apart] of [["cpu", true], ["webgl", false], ["invented", false]] as const) {
       const events: number[] = [];
       let release!: () => void;
       const active = new Promise<void>((resolve) => { release = resolve; });
@@ -52,8 +52,8 @@ describe("openPhotoDetector", () => {
       await Promise.all(reads);
       first.close();
       second.close();
-      assert.deepEqual(started, backend === "cpu" ? [1, 3] : [1]);
-      assert.deepEqual(events, backend === "cpu" ? [1, 3, 2] : [1, 2, 3]);
+      assert.deepEqual(started, apart ? [1, 3] : [1]);
+      assert.deepEqual(events, apart ? [1, 3, 2] : [1, 2, 3]);
     }
   });
 

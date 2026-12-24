@@ -21,8 +21,7 @@ const FULL = {
  * height that follows from the style.
  */
 export function drawSpectacles(
-  params: AutoMovieArchetypeSpectacles.IParams,
-  style: AutoMovieArchetypeSpectacles.Style,
+  { style, ...params }: AutoMovieArchetypeSpectacles.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<WornPropDrawDimension> {
   const shared = drawWearable("spectacles", params, seed);
@@ -65,6 +64,21 @@ export function drawSpectacles(
         terms: { lensHeight: 1, thickness: -2 },
         minimum: 0,
         reason: "The lens leaves room for its cut corners.",
+      },
+      {
+        terms: { height: 1, templeHeight: -1, thickness: -0.5 },
+        minimum: 0,
+        reason: "The hinge stands within the front.",
+      },
+      {
+        terms: { templeBend: 1, thickness: -1.5 },
+        minimum: 0,
+        reason: "The temple runs back from its hinge before it bends.",
+      },
+      {
+        terms: { depth: 1, templeBend: -1 },
+        minimum: 0,
+        reason: "The temple bends before its tip.",
       },
     ],
   };

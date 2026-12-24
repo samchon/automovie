@@ -62,6 +62,10 @@ export namespace AutoMovieMotionEquineRide {
    * Pirouette: on a turn leg about as wide as the horse is long, the forehand
    * moves round the haunches and the inside hind hoof is the pivot (DR111). The
    * side is the one it turns to.
+   *
+   * @todo Waits for a stride figure on a turning course. Then the hoof keeps its
+   *   place on the ground; today the figure plays on a straight course only,
+   *   where the hoof keeps its place under the body.
    */
   export function pirouette(
     props: IAutoMovieMotionEquine.ISidedFigure,
@@ -72,7 +76,12 @@ export namespace AutoMovieMotionEquineRide {
 
   /** The posture of a horse in the flight of its leap. */
   export interface IJumpForm extends Pick<IAutoMovieMotionLeggedFigure.ILeap, "shortening" | "pitchRate"> {
-    /** Degrees each carpus folds at the height of the flight. */
+    /**
+     * Degrees each carpus folds at the height of the flight.
+     *
+     * @todo Waits for a clearance of the hooves over the obstacle in the leap.
+     *   Then the forelegs fold as far as the rail asks and this angle goes.
+     */
     carpus: number;
   }
 
@@ -94,6 +103,9 @@ export namespace AutoMovieMotionEquineRide {
   /**
    * Jump an obstacle out of the canter.
    *
+   * At a walk the fore hooves meet the obstacle before the flight begins, so the
+   * course must bring the speed.
+   *
    * The longest flight measured over Olympic fences is 0.73 s (Clayton et al.
    * 2021, doi:10.1016/j.jevs.2021.103698, Table 1). The FEI Jumping Rules admit
    * 1.70 m of height, 2 m of spread and 4 m of water.
@@ -107,15 +119,19 @@ export namespace AutoMovieMotionEquineRide {
       type: "leap",
       ...leap,
       turns: {
-        leftForeCannon: [carpus, 0, 0],
-        rightForeCannon: [carpus, 0, 0],
+        // The cannon stands straight down and turns about the animal's right.
+        leftForeCannon: [-carpus, 0, 0],
+        rightForeCannon: [-carpus, 0, 0],
       },
     };
   }
 
   /**
-   * Spanish walk: each foreleg swung forward 60 degrees from the shoulder in one
-   * line, the walk's footfalls kept.
+   * Spanish walk: each foreleg swung forward from the shoulder in one line by
+   * the stated turn, the walk's footfalls kept.
+   *
+   * @todo Waits for a carried swing that turns each link about its own joint's
+   *   bending axis. Then the elbow opens with the swing; today it closes.
    */
   export function spanishWalk(
     props: IAutoMovieMotionLeggedFigure.IWindow & { turn: number },
@@ -128,37 +144,44 @@ export namespace AutoMovieMotionEquineRide {
     };
   }
 
+  /**
+   * Slide on the chosen hooves while the others go on stepping.
+   *
+   * One hoof that loses its hold, or both fores on a wet bank, slide by it.
+   * {@link slideStop} and {@link bankSlide} are its cases of the two hinds.
+   */
+  export function slide(
+    props: Omit<IAutoMovieMotionLeggedFigure.ISlide, "type">,
+  ): IAutoMovieMotionLeggedFigure.ISlide {
+    return { type: "slide", ...props };
+  }
+
   /** Sliding stop: both hind hooves slide under the body to the halt. */
   export function slideStop(
     props: IAutoMovieMotionEquine.ISlideStop,
   ): IAutoMovieMotionLeggedFigure.ISlide {
-    return {
-      type: "slide",
-      ...props,
-      effectors: ["leftHind", "rightHind"],
-    };
+    return slide({ ...props, effectors: ["leftHind", "rightHind"] });
   }
 
   /**
-   * Slide down a bank too steep for the hooves to hold, up to 45 degrees: sat
-   * back 20 degrees on the hind hooves, a quarter of their limbs' length under
-   * the body with the hocks folded 40 degrees, the fores stepping twice as high
-   * to steer.
+   * Slide down a bank too steep for the hooves to hold: sat back on the hind
+   * hooves, which slide under the body with folded hocks while the fores step to
+   * steer.
+   *
+   * @todo Waits for a stride figure that lowers a pitched trunk until its hooves
+   *   reach the ground. Then every pitch of the range plays; today a pitch that
+   *   carries the shoulders beyond the forelegs is refused.
    */
   export function bankSlide(
     props: IAutoMovieMotionLeggedFigure.IWindow & Pick<IAutoMovieMotionLeggedFigure.ISlide,
       "advance" | "fold" | "pitch" | "lift">,
   ): IAutoMovieMotionLeggedFigure.ISlide {
-    return {
-      type: "slide",
-      ...props,
-      effectors: ["leftHind", "rightHind"],
-    };
+    return slide({ ...props, effectors: ["leftHind", "rightHind"] });
   }
 
   /**
-   * Scramble up a bank too steep to walk, up to 45 degrees, in bounds: the fores
-   * reach up the face together, then the hinds land under the body.
+   * Scramble up a bank too steep to walk in bounds: the fores reach up the face
+   * together, then the hinds land under the body.
    */
   export function scramble(
     props: IAutoMovieMotionEquine.IScramble & Pick<IAutoMovieMotionLeggedFigure.IBound, "lifts" | "fold">,
@@ -171,23 +194,40 @@ export namespace AutoMovieMotionEquineRide {
     };
   }
 
-  /** Four angles along one limb, from the shoulder or hip to the fetlock. */
+  /**
+   * Four angles along one limb, from the shoulder or hip to the fetlock.
+   *
+   * The first is the upper bone's slope from straight down toward the front. The
+   * others are the angles between two bones, measured in front of the elbow and
+   * the hock and behind the carpus, the stifle and the fetlock.
+   */
   export type IAngles = Omit<IAutoMovieMotionLeggedFigure.IStrokeJoint, "link" | "angle">;
   export type IStroke = readonly [IAngles, IAngles, IAngles, IAngles];
 
-  /** Diagonal pairs share a stroke phase. The author supplies both joint cycles. */
+  /** The phase of each leg's stroke, a share of the cycle from 0 up to 1. */
+  export type IStrokePhases = Readonly<Record<AutoMovieQuadrupedLimb, number>>;
+
+  /**
+   * Swim by strokes of the four legs, each at its own phase of the cycle.
+   *
+   * A horse that swims as it trots gives the two legs of a diagonal one phase and
+   * the diagonals half a cycle apart. The author supplies both joint cycles.
+   *
+   * @todo Waits for a hoof's path in the trunk's frame, repeated with a phase.
+   *   Then a stroke is the way of the hoof and the joint cycles go.
+   */
   export function swim(
-    props: IAutoMovieMotionEquine.ISwim & { fore: IStroke; hind: IStroke },
+    props: IAutoMovieMotionEquine.ISwim & { fore: IStroke; hind: IStroke; phases: IStrokePhases },
   ): IAutoMovieMotionLeggedFigure.ISwim {
-    const { neck, fore, hind, ...window } = props;
+    const { neck, fore, hind, phases, ...window } = props;
     return {
       type: "swim",
       ...window,
       strokes: [
-        stroke("leftFore", 0, fore),
-        stroke("rightHind", 0, hind),
-        stroke("rightFore", 0.5, fore),
-        stroke("leftHind", 0.5, hind),
+        stroke("leftFore", phases.leftFore, fore),
+        stroke("rightHind", phases.rightHind, hind),
+        stroke("rightFore", phases.rightFore, fore),
+        stroke("leftHind", phases.leftHind, hind),
       ],
       turns: { neck: [-neck, 0, 0] },
     };
@@ -204,13 +244,32 @@ export namespace AutoMovieMotionEquineRide {
       joints: [
         { ...angles[0], link: limb + (fore ? "Humerus" : "Femur"), angle: "slope" },
         { ...angles[1], link: limb + (fore ? "Radius" : "Tibia"), angle: "included" },
-        { ...angles[2], link: limb + "Cannon", angle: "included" },
-        { ...angles[3], link: limb + "Pastern", angle: "included" },
+        fore
+          ? { ...behind(angles[2]), link: limb + "Cannon", angle: "slope" }
+          : { ...angles[2], link: limb + "Cannon", angle: "included" },
+        { ...behind(angles[3]), link: limb + "Pastern", angle: "slope" },
       ],
     };
   }
 
-  /** Couple canter and gallop breathing to left fore contact (Lafortuna et al. 1996). */
+  /**
+   * An angle measured behind a joint, as the slope of its lower bone.
+   *
+   * A slope is read with the bone above at rest. That bone stands straight down
+   * above the carpus and above each fetlock in every horse, so an angle of 180
+   * degrees leaves the lower one in its line at a slope of 0.
+   */
+  function behind(angles: IAngles): IAngles {
+    return { ...angles, flexion: angles.flexion - 180, extension: angles.extension - 180 };
+  }
+
+  /**
+   * Couple canter and gallop breathing to left fore contact (Lafortuna et al. 1996).
+   *
+   * @todo Waits for a coupled breath that fills and empties once a stride. Then this
+   *   declaration plays as it stands; today the compiler spreads one breath over
+   *   sixty strides.
+   */
   export function breathe(
     props: Pick<IAutoMovieMotionLeggedBreath, "rest" | "flare" | "efforts"> & { depth: number },
   ): IAutoMovieMotionLeggedBreath {
@@ -249,6 +308,12 @@ export namespace AutoMovieMotionEquineRide {
    * forelegs first ("Making Sense of Movement", Ariel Dynamics). Elite horses
    * also answered the flag's start and stop faster (Clayton 1989, Am J Vet Res
    * 50:1418-1422). No opened source gives the seconds, so the caller states them.
+   *
+   * @todo Waits for an aim shared over a chain that hands on what one joint's
+   *   range cannot take. Then the head faces the cow and not half way to it.
+   *   It waits as well for a companion of a leader that turns, whose `reversal` the
+   *   compiler reads. Then the horse turns on its haunches; today such a course is
+   *   refused.
    */
   export function cut(
     props: Omit<IAutoMovieMotionMovementGait, "type" | "trajectory" | "attention"> &
@@ -358,6 +423,9 @@ export namespace AutoMovieMotionEquineRide {
   /**
    * Put a team to the pole, each horse in its own gait at its own place.
    *
+   * {@link PLACES} holds the places of the common hitches; any other team states
+   * its own.
+   *
    * The vehicle follows the pole (`AutoMovieMotionVehicle`). Wheelers stand next
    * to it and brake it through the pole and the breeching. Leaders draw by their
    * traces only.
@@ -367,9 +435,9 @@ export namespace AutoMovieMotionEquineRide {
   export function team(
     props: ITeam,
   ): IAutoMovieMotionMovementGait[] {
-    return PLACES[props.hitch].map(
-      ([spacings, ranks], index: number): IAutoMovieMotionMovementGait => {
-        const { ahead, ...horse } = props.horses[index]!;
+    return props.horses.map(
+      (hitched: IHorse): IAutoMovieMotionMovementGait => {
+        const { ahead, place: { spacings, ranks }, ...horse } = hitched;
         return {
           ...horse,
           type: "legged",
@@ -386,23 +454,46 @@ export namespace AutoMovieMotionEquineRide {
       },
     );
   }
-  /** One movement per place, in rank order with the left wheeler first. */
+
+  /** A horse's place in the team. */
+  export interface IPlace {
+    /** Spacings to the left of the pole, negative to its right. */
+    spacings: number;
+
+    /** Ranks ahead of the wheelers, 0 for a wheeler. */
+    ranks: number;
+  }
+
+  /** One horse of a team: its gait, its place and its root's lead on its rank. */
   export type IHorse = Omit<IAutoMovieMotionMovementGait, "type" | "trajectory"> & {
+    place: IPlace;
+
+    /** Metres its root stands before its rank's line. */
     ahead: number;
   };
-  export type ITeam = Omit<IAutoMovieMotionEquine.ITeam, "horses" | "hitch"> & (
-    | { hitch: "pair" | "tandem"; horses: readonly [IHorse, IHorse] }
-    | { hitch: "quadriga" | "fourInHand"; horses: readonly [IHorse, IHorse, IHorse, IHorse] }
-    | { hitch: "sixUp"; horses: readonly [IHorse, IHorse, IHorse, IHorse, IHorse, IHorse] }
-  );
 
-  /** Lateral spacing units and ranks forward from the pole. */
-  const PLACES: Record<ITeam["hitch"], readonly (readonly [number, number])[]> = {
-    pair: [[0.5, 0], [-0.5, 0]],
-    tandem: [[0, 0], [0, 1]],
-    fourInHand: [[0.5, 0], [-0.5, 0], [0.5, 1], [-0.5, 1]],
-    quadriga: [[0.5, 0], [-0.5, 0], [1.5, 0], [-1.5, 0]],
-    sixUp: [[0.5, 0], [-0.5, 0], [0.5, 1], [-0.5, 1], [0.5, 2], [-0.5, 2]],
+  /** A pole and the horses put to it. */
+  export type ITeam = Omit<IAutoMovieMotionEquine.ITeam, "horses" | "hitch"> & {
+    horses: readonly IHorse[];
   };
+
+  /** Places of the common hitches, the left wheeler first and then rank by rank. */
+  export const PLACES = {
+    pair: [{ spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 }],
+    tandem: [{ spacings: 0, ranks: 0 }, { spacings: 0, ranks: 1 }],
+    fourInHand: [
+      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
+      { spacings: 0.5, ranks: 1 }, { spacings: -0.5, ranks: 1 },
+    ],
+    quadriga: [
+      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
+      { spacings: 1.5, ranks: 0 }, { spacings: -1.5, ranks: 0 },
+    ],
+    sixUp: [
+      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
+      { spacings: 0.5, ranks: 1 }, { spacings: -0.5, ranks: 1 },
+      { spacings: 0.5, ranks: 2 }, { spacings: -0.5, ranks: 2 },
+    ],
+  } as const satisfies Record<IAutoMovieMotionEquine.ITeam["hitch"], readonly IPlace[]>;
 
 }

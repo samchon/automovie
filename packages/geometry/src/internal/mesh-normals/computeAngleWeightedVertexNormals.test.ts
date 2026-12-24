@@ -28,6 +28,19 @@ describe("computeAngleWeightedVertexNormals", () => {
     assert.ok(Math.abs(normals[2]! - invSqrt3) <= 1e-12);
   });
 
+  test("gives the same normals at any size and none where two faces cancel", () => {
+    const shape: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const read = (size: number, triangles: number[]) =>
+      computeAngleWeightedVertexNormals({
+        vertices: new Float64Array(shape.map((value) => value * size)),
+        triangles: new Int32Array(triangles),
+      });
+    const faces: number[] = [0, 1, 2, 0, 2, 3, 0, 3, 1];
+    for (const power of [-60, 40])
+      assert.deepEqual(read(2 ** power, faces).normals, read(1, faces).normals);
+    assert.equal(read(1, [0, 1, 2, 0, 2, 1]).degenerateVertexCount, 4);
+  });
+
   test("retains exact weighting on acute sliver triangles and counts isolated vertices", () => {
     // Two planar triangles meeting at vertex 0 with normals +Z and +Y,
     // where the +Z triangle has an acute 1e-5 rad sliver angle at vertex 0

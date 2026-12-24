@@ -1,10 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieBlendCrossJet,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { solidBlendBasis } from "./solidBlendBasis";
+import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
 
 export function solidBlendJet(
   start: IAutoMovieBlendCrossJet,

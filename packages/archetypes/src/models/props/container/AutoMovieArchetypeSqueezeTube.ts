@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze } from "@automovie/interface";
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
@@ -46,6 +46,10 @@ export namespace AutoMovieArchetypeSqueezeTube {
     capDiameter: number;
     capTravel: number;
     length?: number;
+    /** Diameter of a tube no `model` lists, beside its `length`. */
+    width?: number;
+    /** How deep the filled barrel gives under measured loads; absent, it is firm. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
     model?: Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">;
   }
 }

@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
 
-/** Maintain the grip while driving an articulation. */
+/**
+ * Maintain the grip while driving an articulation.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartGripDrive<
   Instant extends string = string,
 > {

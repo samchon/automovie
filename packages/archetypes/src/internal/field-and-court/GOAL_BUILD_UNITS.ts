@@ -16,5 +16,7 @@ export const GOAL_BUILD_UNITS: Readonly<
   ring: "m",
   offset: "m",
   post: "m",
+  lean: "m",
+  slope: "m",
   mass: "kg",
 };

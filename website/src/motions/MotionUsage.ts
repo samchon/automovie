@@ -1,5 +1,5 @@
 import { PlaygroundAddress, SCENES, type IPlaygroundComposition, type IScene } from "@automovie/gallery";
-import { MotionInventory, PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
+import { MotionInventory, motionOpeningBase, PlaygroundChain, PlaygroundObjects } from "@automovie/gallery/compute";
 import {
   MOTION_SOLO_DEFAULTS,
   MOTION_SOLO_TRIAL_OBJECTS,
@@ -38,8 +38,8 @@ export namespace MotionUsage {
   }
 
   interface IEntry extends IUse {
-    /** First playable use, even if the first authored use is set aside. */
-    playing?: IScene;
+    /** The scene of the first use. */
+    playing: IScene;
     /** First performer action when it carries no reference to its stage. */
     solo?: IPlaygroundComposition.IAction;
   }
@@ -56,19 +56,17 @@ export namespace MotionUsage {
       const seen: Set<string> = new Set();
       const known: Set<string> = new Set();
       const candidates: [IEntry, IPlaygroundComposition.IAction][] = [];
-      const plays: boolean = SceneStatus.of(scene).kind === "plays";
       function include(name: string, params: Record<string, unknown> | null, overlay: boolean): void {
         if (seen.has(name)) return;
         seen.add(name);
         let entry: IEntry | undefined = entries.get(name);
         if (entry === undefined) {
-          entry = { scenes: [], first: { scene: scene.id, params, overlay } };
+          entry = { scenes: [], first: { scene: scene.id, params, overlay }, playing: scene };
           entries.set(name, entry);
           if (!overlay && params !== null && !MOTION_SOLO_TRIALS.has(name))
             candidates.push([entry, { name, params }]);
         }
         entry.scenes.push({ id: scene.id, title: scene.title });
-        if (plays) entry.playing ??= scene;
       }
       function visit(action: IPlaygroundComposition.IAction, overlay: boolean): void {
         include(action.name, action.params, overlay);
@@ -104,8 +102,8 @@ export namespace MotionUsage {
     };
   }
 
-  /** Seconds a trial of one motion alone stands before the motion starts. */
-  export const OPENING: number = 0.5;
+  /** Seconds a trial stands before an act that can follow a stand. */
+  const LEAD_IN: number = 0.5;
 
   /** What a "Try it" link opens, and what it says. */
   export interface ITrial {
@@ -123,22 +121,39 @@ export namespace MotionUsage {
 
     /** The playground composition it opens. */
     composition: IPlaygroundComposition;
+
+    /**
+     * The act the trial shows, by its performer and its place among that
+     * performer's actions. The actions before it lead in to it. Null when a
+     * scene plays it.
+     */
+    act: { subject: string; index: number } | null;
+
+    /**
+     * Whether the act stands alone without an entry staged for it, as one copied
+     * from a scene does. Such an act may need the base its scene gives it.
+     */
+    unstaged: boolean;
   }
 
-  /** Actions that start immersed at film zero and cannot follow a dry-land stand. */
-  const IMMERSED_OPENERS: ReadonlySet<string> = new Set([
-    "swim",
-    "backstroke",
-    "breaststroke",
-    "frontCrawl",
-    "dogPaddle",
-    "falter",
-    "butterfly",
-    "surfaceInPlace",
-    "immersed",
-    "floating",
-    "treadWater",
-  ]);
+  /**
+   * Whether a stand can lead in to an action. One that opens in water, in the
+   * air or on a seat opens the film itself.
+   *
+   * @param action The trial's first action.
+   * @param objects The objects the trial places.
+   * @returns Whether the trial stands first.
+   */
+  function follows(
+    action: IPlaygroundComposition.IAction,
+    objects: readonly IPlaygroundComposition.IObject[],
+  ): boolean {
+    const binding: MotionInventory.IBinding | undefined = MotionInventory.templates.get(action.name);
+    const params: ReturnType<typeof PlaygroundObjects.resolve> = PlaygroundObjects.resolve(action.params, objects);
+    if (binding === undefined || !params.success) return true;
+    const bound: ReturnType<MotionInventory.IBinding["bind"]> = binding.bind(params.value);
+    return !bound.success || motionOpeningBase(bound.value) === "standing";
+  }
 
   /**
    * What a "Try it" link opens. A standalone trial uses an authored action
@@ -158,9 +173,12 @@ export namespace MotionUsage {
       authored ?? (single === undefined ? undefined : [{ ...single }]);
     const objects: readonly IPlaygroundComposition.IObject[] | undefined =
       MOTION_SOLO_TRIAL_OBJECTS.get(name);
-    if (actions !== undefined) {
-      const immersed: boolean =
-        actions[0] !== undefined && IMMERSED_OPENERS.has(actions[0].name);
+    if (actions !== undefined && actions[0] !== undefined) {
+      const index: number = actions.findIndex((action): boolean => action.name === name);
+      if (index === -1) throw new Error(`The trial of ${name} does not perform it`);
+      const lead: readonly IPlaygroundComposition.IAction[] = follows(actions[0], objects ?? [])
+        ? [{ name: "stand", params: { hold: LEAD_IN } }]
+        : [];
       return {
         label: "Try it alone",
         alone: true,
@@ -176,17 +194,14 @@ export namespace MotionUsage {
               z: 0,
               yaw: 0,
               proficiency: "trained",
-              actions: immersed
-                ? [...actions]
-                : [
-                    { name: "stand", params: { hold: OPENING } },
-                    ...actions,
-                  ],
+              actions: [...lead, ...actions],
             },
           ],
           ...(objects === undefined ? {} : { objects: [...objects] }),
           mutuals: [],
         },
+        act: { subject: "a", index: lead.length + index },
+        unstaged: authored === undefined,
       };
     }
 
@@ -200,6 +215,8 @@ export namespace MotionUsage {
         ...playing.composition,
         version: PlaygroundAddress.VERSION,
       },
+      act: null,
+      unstaged: false,
     };
   }
 

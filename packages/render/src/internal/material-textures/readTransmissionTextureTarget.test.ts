@@ -19,6 +19,7 @@ describe("readTransmissionTextureTarget", (): void => {
     assert.deepEqual(readTransmissionTextureTarget("view", "shot", renderer(), new THREE.PerspectiveCamera()), {
       owner: "view",
       transmissionScope: "shot",
+      predicted: true,
       // 3.5 × 2.5 truncates to the physical 3 × 2.
       width: 3,
       height: 2,

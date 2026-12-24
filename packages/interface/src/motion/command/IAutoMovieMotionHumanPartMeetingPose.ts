@@ -5,6 +5,10 @@ import type { IAutoMovieMotionHumanMeeting } from "../human/templates/interactio
 
 /**
  * Fit a shared pose while preserving contact between performers.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartMeetingPose<
   Instant extends string = string,

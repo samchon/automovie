@@ -1,12 +1,10 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { ILegalizeSolidMeshFlip } from "./ILegalizeSolidMeshFlip";
 import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
 import { incircleSolidChart } from "./incircleSolidChart";
 import { representedSolidChartTriangle } from "./representedSolidChartTriangle";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 /*
  * The flipped pair across a shared side, or null when the side is locally

@@ -1,15 +1,12 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidHost,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidIntersectionTraceAtlas } from "../../internal/solid-trace/solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "../../internal/solid-trace/solidIntersectionTraceBeyond";
 import { solidIntersectionTraceCreate } from "../../internal/solid-trace/solidIntersectionTraceCreate";
+import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
+import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * Existing trace orchestration and public host/domain adapters behind the
@@ -65,7 +62,7 @@ export namespace AutoMovieGeometrySolidIntersectionTrace {
    * @returns The atlas.
    */
   export function atlas(
-    host: IAutoMovieSolidHost.IInput,
+    host: IAutoMovieSolidHost,
   ): IAutoMovieSolidAtlas {
     return solidIntersectionTraceAtlas(host);
   }

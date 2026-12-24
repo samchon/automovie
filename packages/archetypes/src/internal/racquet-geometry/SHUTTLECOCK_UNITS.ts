@@ -7,11 +7,15 @@ export const SHUTTLECOCK_UNITS: Readonly<
   Record<AutoMovieArchetypeShuttlecock.Dimension, AutoMovieModelUnit>
 > = {
   corkDiameter: "m",
+  corkHeight: "m",
   featherLength: "m",
   skirtDiameter: "m",
+  quillCircle: "m",
+  seatDepth: "m",
   rootWidth: "m",
+  vaneLength: "m",
   vaneThickness: "m",
   vaneTipWidth: "m",
-  vaneTipHalfChord: "m",
   mass: "kg",
+  skirtMass: "kg",
 };

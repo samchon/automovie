@@ -15,9 +15,9 @@ describe("assertRecoveryCameraSeedControls", (): void => {
   const policy: IAutoMovieRecoveryCameraPolicy = base.seedPolicy;
   const budget: IAutoMovieRecoveryCameraBudget = base.seedBudget;
 
-  test("admits the closed upper ends of its fractions and the eight-point minimum", (): void => {
+  test("admits the closed upper ends of its fractions and the least confirming support", (): void => {
     const admitted: readonly Partial<IAutoMovieRecoveryCameraPolicy>[] = [
-      { minimumInliers: 8 },
+      { minimumInliers: 6 },
       { minimumInlierFraction: 1 },
       { minimumPositiveDepthFraction: 1 },
       { maximumHomographyOverlapFraction: 1 },
@@ -30,14 +30,15 @@ describe("assertRecoveryCameraSeedControls", (): void => {
 
   test("refuses each policy value outside its interval", (): void => {
     const refused: readonly Partial<IAutoMovieRecoveryCameraPolicy>[] = [
-      { minimumCornerResponse: 0 },
+      { minimumFeatureContrast: 0 },
+      { maximumFeatureEdgeRatio: 0.9 },
       { suppressionRobustness: 1 },
       { descriptorDistanceRatio: 0 },
       { maximumSampsonErrorPx: 0 },
       { samplingConfidence: 1 },
       { samplingSeed: -1 },
       { samplingSeed: 0x100000000 },
-      { minimumInliers: 7 },
+      { minimumInliers: 5 },
       { minimumInlierFraction: 0 },
       { minimumInlierFraction: 1.01 },
       { maximumMedianErrorPx: 0 },

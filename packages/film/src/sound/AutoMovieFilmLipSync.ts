@@ -1,10 +1,11 @@
 /**
- * Thresholds of the lip-sync lag measurement, `measureLipSyncLag`.
+ * What a delivered dialogue line is held to by `measureLipSyncLag`.
  *
  * The lead (−45 ms) and lag (+125 ms) are the detectability thresholds of ITU-R
- * BT.1359-1. The window widens the speech span on each side so a lag up to a
- * quarter second is found. The minimum correlation is this measurement's own
- * default, not a value from the recommendation.
+ * BT.1359-1, and decide the verdict. The window and the minimum correlation are
+ * a delivery's own choice, handed to the measurement by its caller: the window
+ * finds a lag of twice the accepted one, and the correlation is no value of the
+ * recommendation.
  */
 export const AutoMovieFilmLipSync: Readonly<AutoMovieFilmLipSync.ITolerance> =
   {

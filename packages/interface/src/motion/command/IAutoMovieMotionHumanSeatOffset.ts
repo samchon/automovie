@@ -1,7 +1,13 @@
 import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
-/** A carried body's change of posture from the one it rests on its seat in. */
+/**
+ * A carried body's change of posture from the one it rests on its seat in.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanSeatOffset {
   /** The pelvis's tilt about the seat, degrees, positive forward. */
   readonly pitch?: number;

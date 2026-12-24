@@ -5,53 +5,48 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
+import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface IViolinStage {
-  violin?: Omit<AutoMovieArchetypeViolin.IParams, "location" | "id"> & { seed?: number };
-  bow?: Omit<AutoMovieArchetypeInstrument.ICreateViolinBowParams, "location" | "id">;
-  stroke?: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction">;
-}
-
 /**
- * A held bow is drawn along the outer string from its first sound to its lift,
- * with the right hand keeping the bow.
+ * A held bow is drawn across the outer string from its first sound to its lift, with the
+ * right hand keeping the bow. A bow drawn from its very frog across the middle of the string
+ * has the end of its hair on the string's own site there.
  */
-export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatureCase[] {
-  return (["down", "up"] as const).map(
-    (direction): IMotionFeatureCase => ({
-      name: `violin-bow-${direction}`,
-      location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 27, column: 7 },
+export function violinFeatures(): readonly IMotionFeatureCase[] {
+  const whole = { ...STROKE, travel: [0, 0.9] as const, sounding: 0 };
+  return ([
+    ["down", "down", STROKE], ["up", "up", STROKE], ["frog-down", "down", whole], ["frog-up", "up", whole],
+  ] as const).map(
+    ([name, direction, drawn]): IMotionFeatureCase => ({
+      name: `violin-bow-${name}`,
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
-        const { seed, ...violinParams } = stage.violin ?? DEFAULT_VIOLIN;
-        const bowParams = stage.bow ?? DEFAULT_BOW;
         return [
           AutoMovieMotionHumanObject.prop({
             id: "violin",
-            location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 34, column: 13 },
+            location: here(),
             subject: AutoMovieArchetypeViolin.create(
-              {
-                ...violinParams,
-                id: "violin",
-                location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 38, column: 17 },
-              },
-              seed,
+              { ...VIOLIN, id: "violin", location: here() },
+              1,
             ),
-            frame: { position: { x: 0.15, y: 1.42, z: 0.2 }, rotation: IDENTITY },
+            // On the left shoulder, its neck out to the left and ahead.
+            frame: socialActCase.at(0.15, 1.42, 0.15, -45),
             fixed: true,
           }),
           {
             ...AutoMovieMotionHumanObject.prop({
               id: "bow",
-              location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 47, column: 15 },
+              location: here(),
               subject: AutoMovieArchetypeInstrument.createViolinBow({
-                ...bowParams,
+                ...BOW,
                 id: "bow",
-                location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 51, column: 17 },
+                location: here(),
               }),
               frame: { position: { x: -0.2, y: 1.35, z: 0.25 }, rotation: IDENTITY },
             }),
@@ -62,9 +57,9 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "bow",
-          location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 63, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanMusic.bowViolin({
-            ...(stage.stroke ?? DEFAULT_STROKE),
+            ...drawn,
             bow: "bow",
             violin: "violin",
             string: "string1",
@@ -79,8 +74,28 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
           point: { type: "site", prop: "bow", site: "hairFrog" },
           from: "contact",
           to: "lift",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+          // Most of a bow's hair of about two thirds of a metre goes by.
+          minimum: 0.35,
         },
+        // The bow is tilted as on the highest string: the hand holds its end lower than the tip,
+        // so the hair keeps off the string beside.
+        {
+          type: "past",
+          point: { type: "site", prop: "bow", site: "hairTip" },
+          of: { type: "site", prop: "bow", site: "hairFrog" },
+          along: { x: 0, y: 1, z: 0 },
+          as: "share",
+          during: { type: "between", from: "contact", to: "lift" },
+          minimum: Math.sin(((STROKE.tilt - AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE) * Math.PI) / 180),
+        },
+        ...(drawn === whole
+          ? [{
+            type: "meet" as const,
+            a: { type: "site" as const, prop: "bow", site: "hairFrog" },
+            b: { type: "site" as const, prop: "violin", site: "string1" },
+            during: { type: "at" as const, instants: [direction === "down" ? "contact" : "lift"] },
+          }]
+          : []),
         {
           type: "contact",
           part: "rightHand",
@@ -96,13 +111,9 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const DEFAULT_VIOLIN: NonNullable<IViolinStage["violin"]> = {
-  scroll: 0.09,
-  mass: 0.45,
-  seed: 1,
-};
+const VIOLIN = { scroll: 0.09, mass: 0.45 };
 
-const DEFAULT_BOW: NonNullable<IViolinStage["bow"]> = {
+const BOW = {
   radius: 0.004,
   grip: 0.042,
   frogWidth: 0.038,
@@ -112,9 +123,10 @@ const DEFAULT_BOW: NonNullable<IViolinStage["bow"]> = {
   ribbonWidth: 0.008,
 };
 
-const DEFAULT_STROKE: NonNullable<IViolinStage["stroke"]> = {
+const STROKE: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction"> = {
   tilt: 15,
-  sounding: 0.5,
+  // Between the end of the fingerboard and the bridge.
+  sounding: -0.35,
   travel: [0.15, 0.85],
   clearance: 0.03,
   approach: 0.4,

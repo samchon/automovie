@@ -247,9 +247,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           pace: AutoMovieMotionHumanPace.SLOW,
         }),
         act("stand", { hold: 0.2 }),
-        // The hand carries the cloth about 0.6 m from its carry to the drum
-        // floor and back, each way on the free-space transport rule's
-        // 0.25 + 0.5 D seconds (provisional); the 0.2 s dwell is provisional.
+        // An unhurried resident: about half a second into the drum, a moment
+        // to let the cloth go, and as long out again.
         act("loadLaundry", {
           bundle: "cloth",
           side: "right",
@@ -325,6 +324,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         mass: 0.9,
         width: 0.35,
         shaftDiameter: 0.025,
+        upperGripHeight: 1.0301,
+        lowerGripHeight: 0.7561,
       }),
     ],
   ),

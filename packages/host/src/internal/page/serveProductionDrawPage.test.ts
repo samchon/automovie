@@ -38,6 +38,7 @@ describe("serveProductionDrawPage", () => {
     const configs: IServerConfig[] = [];
     const routes: string[] = [];
     const vite = {
+      loadConfigFromFile: async (): Promise<null> => null,
       createServer: async (config: IServerConfig) => {
         calls.push("create");
         configs.push(config);
@@ -80,6 +81,7 @@ describe("serveProductionDrawPage", () => {
     const root: string = fs.mkdtempSync(
       path.join(os.tmpdir(), "automovie-draw-page-"),
     );
+    fs.mkdirSync(path.join(root, "node_modules"));
     fs.mkdirSync(path.join(root, "src"));
     fs.writeFileSync(
       path.join(root, "src", "index.ts"),
@@ -141,7 +143,10 @@ describe("serveProductionDrawPage", () => {
         "/__automovie/skin/prepare",
         "/__automovie/human-skin/prepare",
         "/__automovie/human-skin",
+        "/__automovie/archive",
         "/__automovie/motion",
+        "/__automovie/skin-worker.js",
+        "/__automovie/skin-keys",
         "/__automovie/frame",
       ]);
       assert.ok(page.frameTransport !== undefined);
@@ -282,7 +287,7 @@ describe("serveProductionDrawPage", () => {
           });
         const config: IServerConfig = configs[0]!;
         const skinPlugin = config.plugins.find(
-          (plugin): boolean => plugin.name === "automovie-human-skin",
+          (plugin): boolean => plugin.name === "automovie-archive",
         );
         assert.ok(skinPlugin !== undefined);
         let handler:

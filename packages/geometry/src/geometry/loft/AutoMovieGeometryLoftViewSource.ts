@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftViewSource } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftViewSource";
+import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
 
 /** Original scalar preparation retained for a direct view-generated field. */
 export namespace AutoMovieGeometryLoftViewSource {

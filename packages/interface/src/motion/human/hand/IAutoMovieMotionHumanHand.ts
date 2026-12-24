@@ -24,12 +24,6 @@ import type { IAutoMovieMotionHumanHandFastenButton } from "./IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanHandFastenZip } from "./IAutoMovieMotionHumanHandFastenZip";
 import type { IAutoMovieMotionHumanHandPinchBox } from "./IAutoMovieMotionHumanHandPinchBox";
 import type { IAutoMovieMotionHumanHandPinchWidth } from "./IAutoMovieMotionHumanHandPinchWidth";
-import type {
-  IAutoMovieMotionHumanHandSavedBetweenDirection,
-} from "./IAutoMovieMotionHumanHandSavedBetweenDirection";
-import type {
-  IAutoMovieMotionHumanHandSavedExplicitDirection,
-} from "./IAutoMovieMotionHumanHandSavedExplicitDirection";
 import type { IAutoMovieMotionHumanHandSequenceContact } from "./IAutoMovieMotionHumanHandSequenceContact";
 import type { IAutoMovieMotionHumanHandSequencePose } from "./IAutoMovieMotionHumanHandSequencePose";
 import type { IAutoMovieMotionHumanHandVoiceFretted } from "./IAutoMovieMotionHumanHandVoiceFretted";
@@ -38,6 +32,9 @@ import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHu
 
 /**
  * Hand shapes, contact goals and surface frames.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanHand {
   /**
@@ -147,6 +144,53 @@ export namespace IAutoMovieMotionHumanHand {
      * where they are when absent.
      */
     open?: IOpen<Instant>;
+    /**
+     * How the fingers meet those of the other hand, when `target` is a hand's
+     * palm. Both hands state the same joining. The grip kind alone shapes the
+     * fingers when absent.
+     */
+    fingers?: Joining;
+  }
+
+  /** How the fingers of two joined hands meet. */
+  export type Joining = IJoiningWrapped | IJoiningInterlaced | IJoiningHooked;
+
+  /** The fingers of each hand lie together round the other hand. */
+  export interface IJoiningWrapped {
+    /** The variant's tag. */
+    type: "wrapped";
+  }
+
+  /** The fingers of the two hands lie alternately between each other. */
+  export interface IJoiningInterlaced {
+    /** The variant's tag. */
+    type: "interlaced";
+    /**
+     * The performer and the hand whose index finger lies outermost, on the
+     * thumbs' side.
+     */
+    first: IJoinedHand;
+  }
+
+  /** The bent fingers of one hand hang in those of the other. */
+  export interface IJoiningHooked {
+    /** The variant's tag. */
+    type: "hooked";
+    /**
+     * The hooked digits of each hand: the little fingers of a pinky promise. The
+     * four fingers when absent.
+     *
+     * @minItems 1
+     */
+    digits?: readonly ("index" | "middle" | "ring" | "little")[];
+  }
+
+  /** One of two joined hands. */
+  export interface IJoinedHand {
+    /** The performer. */
+    performer: string;
+    /** The performer's hand. */
+    side: AutoMovieHumanSide;
   }
 
   /**
@@ -408,9 +452,7 @@ export namespace IAutoMovieMotionHumanHand {
    */
   export type Direction =
     | AutoMovieMotionHumanHandAxis
-    | IAutoMovieMotionHumanHandDirectionSource
-    | IAutoMovieMotionHumanHandSavedBetweenDirection
-    | IAutoMovieMotionHumanHandSavedExplicitDirection;
+    | IAutoMovieMotionHumanHandDirectionSource;
 
   /** Direction components in the acting side's floor frame; any non-zero length. */
   export interface IExplicitComponents {

@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
-import { AutoMovieMotionHumanRifle } from "@automovie/motions";
+import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanRifle } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -98,10 +98,10 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
   [
     person("officer", "m1", -4.4, 0.8, 0, [
       act("stand", { hold: 3.1 }),
-      act("gesture", galleryGestureStroke({ kind: "point", target: aimPoint(0), hold: 1.0 }), {
+      act("gesture", { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: aimPoint(0) }), hold: 1.0 }, {
         sync: { of: "officer", event: "makeReadyCaution" },
       }),
-      act("gesture", galleryGestureStroke({ kind: "wave", count: 1 }), {
+      act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 1 } }, {
         sync: { of: "officer", event: "fire" },
       }),
     ]),
@@ -129,12 +129,12 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
           }),
           act(
             "makeReady",
-            { rifle, hand: "right", goal, yaw: -25, raise: 0.45, hold: 0.4 },
+            { rifle, hand: "right", goal, blade: 25, raise: 0.45, hold: 0.4 },
             { sync: { of: "officer", event: "makeReady", latency: "reaction" } },
           ),
           act(
             "presentRifle",
-            { rifle, hand: "right", goal, yaw: -25, raise: 0.45, hold: 0.5 },
+            { rifle, hand: "right", goal, blade: 25, raise: 0.45, hold: 0.5 },
             { sync: { of: "officer", event: "present", latency: "reaction" } },
           ),
           act(
@@ -143,7 +143,7 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
               rifle,
               hand: "right",
               goal,
-              yaw: -25,
+              blade: 25,
               hold: 0.4,
               press: 0.12,
               rise: 0.08,

@@ -1,7 +1,7 @@
 import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieFilmLayer, IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@automovie/interface";
+import type { IAutoMovieFilmLayer, IAutoMovieFilmStack, IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@automovie/interface";
 
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { planDrawLayers } from "./planDrawLayers";
@@ -39,6 +39,12 @@ test("planning preserves checked picture sides, shutter limits and refusals", ()
       const layer = reader.layer(id, second);
       assert.deepEqual(reader.layerTime(id, second), layer.success
         ? { success: true, value: layer.value.view.shotSecond } : layer);
+      assert.deepEqual(reader.layerClock(id, second), layer.success ? { success: true, value: {
+        filmSecond: layer.value.view.performance.filmSecond, shotSecond: layer.value.view.shotSecond,
+      } } : layer);
+      assert.deepEqual(reader.layerCamera(id, second), layer.success ? { success: true, value: {
+        camera: layer.value.view.camera, projection: layer.value.view.projection,
+      } } : layer);
     }
   }
 });
@@ -87,6 +93,26 @@ test("refuses a dissolve whose outgoing shot the subject cannot place", () => {
   assert.throws(() => planDrawLayers("film", { production: edit() }, 1.25), {
     message: 'Subject "film" draws a crossDissolve into sequence entry 1 at 1.25 s, but supplies no seekShot to place the outgoing shot "a"',
   });
+});
+
+test("gives the colour of a gap under a clip the weight that the clip leaves", () => {
+  const reader = edit();
+  const frame = reader.plan(0.5);
+  assert.ok(frame.success && frame.value.picture.type === "play");
+  const layer = frame.value.picture;
+  function planned(r: number, weight: number): IPlanDrawPictureResult {
+    const picture: IAutoMovieFilmStack<IAutoMovieProductionReader.IClock> = {
+      type: "stack", layers: [{ layer, weight: 1 - weight }],
+      filler: { entryId: "gap", weight, filler: { r, g: 0, b: 0, a: 1, hex: null } },
+    };
+    const production = { entryIndex: () => 0, plan: () => ({ success: true, value: { ...frame.value, picture } }) };
+    return planDrawPicture("film", { production: production as unknown as IAutoMovieProductionReader, seekShot }, 0.5);
+  }
+  assert.deepEqual(planned(0.5, 0.25).backdrop, { type: "color", color: { r: 0.5, g: 0, b: 0, a: 1, hex: null }, weight: 0.25 });
+  assert.equal(planned(0.5, 0.25).layers?.[0]?.weight, 0.75);
+  // Black is what a fade shows, and an opaque clip hides the gap.
+  assert.equal(planned(0, 0.25).backdrop, undefined);
+  assert.equal(planned(0.5, 0).backdrop, undefined);
 });
 
 test("shows the heavier layer, the incoming one on a tie, and places the live entry otherwise", () => {

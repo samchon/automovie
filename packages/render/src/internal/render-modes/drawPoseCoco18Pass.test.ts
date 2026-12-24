@@ -3,11 +3,12 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
-import { createPoseCoco18Scratch } from "./createPoseCoco18Scratch";
-import { disposePoseCoco18Scratch } from "./disposePoseCoco18Scratch";
-import { drawPoseCoco18Pass } from "./drawPoseCoco18Pass";
-import type { IPoseCoco18Scratch } from "./IPoseCoco18Scratch";
+import type { ILandmarkScratch } from "./ILandmarkScratch";
 import { POSE_COCO18_LIMBS } from "./POSE_COCO18_LIMBS";
+import { createLandmarkScratch } from "./createLandmarkScratch";
+import { disposeLandmarkScratch } from "./disposeLandmarkScratch";
+import { drawLandmarks } from "./drawLandmarks";
+import { drawPoseCoco18Pass } from "./drawPoseCoco18Pass";
 
 function fakeRenderer(): {
   renders: [object, object][];
@@ -129,7 +130,7 @@ describe("drawPoseCoco18Pass", (): void => {
     camera.lookAt(0, 1.2, 0);
     camera.updateMatrixWorld(true);
     const renderer = fakeRenderer();
-    const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    const scratch: ILandmarkScratch = createLandmarkScratch();
     drawPoseCoco18Pass(scratch, renderer, scene, camera, 640, 360);
     // Two renders: the shaded scene, then the overlay quad mesh.
     assert.equal(renderer.renders.length, 2);
@@ -165,7 +166,7 @@ describe("drawPoseCoco18Pass", (): void => {
     camera.lookAt(0, 1.2, 0);
     camera.updateMatrixWorld(true);
     const renderer = fakeRenderer();
-    const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    const scratch: ILandmarkScratch = createLandmarkScratch();
     drawPoseCoco18Pass(scratch, renderer, scene, camera, 640, 360);
     // 12 poses require more than INITIAL_CAPACITY (65,536) vertices, so grow() ran.
     assert.ok(scratch.xy!.count > 1 << 16);
@@ -180,7 +181,7 @@ describe("drawPoseCoco18Pass", (): void => {
 
   test("emits nothing for a scene without figures", (): void => {
     const renderer = fakeRenderer();
-    const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    const scratch: ILandmarkScratch = createLandmarkScratch();
     drawPoseCoco18Pass(
       scratch,
       renderer,
@@ -214,11 +215,11 @@ describe("drawPoseCoco18Pass", (): void => {
     camera.position.set(0, 1.2, 5);
     camera.lookAt(0, 1.2, 0);
     camera.updateMatrixWorld(true);
-    const base: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    const base: ILandmarkScratch = createLandmarkScratch();
     drawPoseCoco18Pass(base, fakeRenderer(), scene, camera, 640, 360);
     const plain: number = base.geometry!.drawRange.count;
 
-    const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    const scratch: ILandmarkScratch = createLandmarkScratch();
     drawPoseCoco18Pass(scratch, fakeRenderer(), scene, camera, 640, 360, [
       placed(17, "hero", "visible", 300, 340),
       placed(18, "hero", "occluded", 310, 344),
@@ -265,8 +266,8 @@ describe("drawPoseCoco18Pass", (): void => {
     camera.position.set(0, 1.2, 5);
     camera.lookAt(0, 1.2, 0);
     camera.updateMatrixWorld(true);
-    const a: IPoseCoco18Scratch = createPoseCoco18Scratch();
-    const b: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    const a: ILandmarkScratch = createLandmarkScratch();
+    const b: ILandmarkScratch = createLandmarkScratch();
     drawPoseCoco18Pass(a, fakeRenderer(), scene, camera, 640, 360);
     drawPoseCoco18Pass(b, fakeRenderer(), scene, camera, 640, 360, [
       placed(48, "elsewhere", "visible", 10, 10),
@@ -283,9 +284,56 @@ describe("drawPoseCoco18Pass", (): void => {
     );
   });
 
+  test("draws a set's layers for every figure in turn and sizes them by the picture's height", (): void => {
+    const scratch: ILandmarkScratch = createLandmarkScratch();
+    const red: readonly [number, number, number] = [1, 0, 0];
+    const blue: readonly [number, number, number] = [0, 0, 1];
+    drawLandmarks(
+      scratch,
+      {
+        renderer: fakeRenderer(),
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        width: 640,
+        height: 360,
+      },
+      {
+        height: 180,
+        layers: [
+          [{ type: "line", from: "a", to: "b", width: 10, color: red }],
+          [{ type: "disc", at: "a", radius: 5, color: blue }],
+        ],
+      },
+      () => [
+        new Map([["a", { x: 100, y: 100 }], ["b", { x: 200, y: 100 }]]),
+        // Without its other end a line is left out, and the point stays.
+        new Map([["a", { x: 300, y: 100 }]]),
+      ],
+    );
+    const count: number = scratch.geometry!.drawRange.count;
+    assert.equal(count, 6 + 2 * 24 * 3);
+    const rgb: Float32Array = scratch.rgb!.array as Float32Array;
+    for (let i = 0; i < count; i++)
+      assert.deepEqual([...rgb.subarray(i * 3, i * 3 + 3)], i < 6 ? red : blue);
+    // Twice the height the sizes hold at: a bar 20 px wide, a circle 10 px round.
+    const xy: Float32Array = scratch.xy!.array as Float32Array;
+    function rows(from: number, to: number): number[] {
+      return Array.from(
+        { length: to - from },
+        (_: unknown, i: number): number =>
+          Math.round((1 - xy[(from + i) * 2 + 1]!) * 180 * 1000) / 1000,
+      );
+    }
+    for (const [from, to] of [[0, 6], [6, 6 + 24 * 3]] as const)
+      assert.deepEqual(
+        [Math.min(...rows(from, to)), Math.max(...rows(from, to))],
+        [90, 110],
+      );
+  });
+
   test("refuses a disposed scratch", (): void => {
-    const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
-    disposePoseCoco18Scratch(scratch);
+    const scratch: ILandmarkScratch = createLandmarkScratch();
+    disposeLandmarkScratch(scratch);
     assert.throws(
       (): void => {
         drawPoseCoco18Pass(

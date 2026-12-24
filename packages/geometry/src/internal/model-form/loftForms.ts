@@ -1,14 +1,16 @@
 import type {
-  IAutoMovieModelPoint, IAutoMovieModelShapeLoft, IAutoMovieProfilePoint, IAutoMovieVector3,
+  IAutoMovieModelPoint, IAutoMovieModelShapeLoft, IAutoMovieVector2, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
+import { loftCorners } from "./loftCorners";
 import { radialDirections } from "./radialDirections";
 import { wallPatchForms } from "./wallPatchForms";
 
 export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
+  let corners: number | undefined;
   const outer: IAutoMovieVector3[][] = shape.outer.map(section);
   const inner: IAutoMovieVector3[][] | undefined = shape.inner?.map(section);
   if (outer.length < 2 || (inner && inner.length !== outer.length))
@@ -44,9 +46,12 @@ export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
         if ("part" in p) throw new RangeError("Resolve each loft anchor before construction");
         return p;
       });
-    const { radius, segments, arc = { from: 0, to: 360 } } = input;
-    const directions: IAutoMovieProfilePoint[] = radialDirections(segments, arc);
-    return directions.map((d: IAutoMovieProfilePoint, i: number): IAutoMovieVector3 => {
+    const { radius, arc = { from: 0, to: 360 } } = input;
+    // An open arc has one corner more than it has sides.
+    const segments: number = input.segments ??
+      (corners ??= loftCorners([...shape.outer, ...(shape.inner ?? [])])) - Number(arc.to - arc.from !== 360);
+    const directions: IAutoMovieVector2[] = radialDirections(segments, arc);
+    return directions.map((d: IAutoMovieVector2, i: number): IAutoMovieVector3 => {
       const angle: number = arc.from + (arc.to - arc.from) * i / segments;
       const override: number | undefined = input.at?.find((item) => (item.angle - angle) % 360 === 0)?.radius;
       const x: number = override ?? (typeof radius === "number" ? radius : radius.x);

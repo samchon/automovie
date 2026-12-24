@@ -7,82 +7,32 @@ import type {
 
 import { formatCount } from "../text/formatCount";
 import type { ITableRecord } from "./ITableRecord";
+import type { IGlyphOutline } from "./IGlyphOutline";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
+import type { ITrueTypeOptions } from "./ITrueTypeOptions";
+import type { ITrueTypeTables } from "./ITrueTypeTables";
 import { REQUIRED } from "./REQUIRED";
-import { openTrueTypeBytes } from "./openTrueTypeBytes";
+import { chooseTrueTypeName } from "./chooseTrueTypeName";
 import { readTrueTypeCharacterMap } from "./readTrueTypeCharacterMap";
 import { readTrueTypeGlyphOutline } from "./readTrueTypeGlyphOutline";
 import { readTrueTypeInt16 } from "./readTrueTypeInt16";
 import { readTrueTypeKerning } from "./readTrueTypeKerning";
 import { readTrueTypeNames } from "./readTrueTypeNames";
-import { readTrueTypeTag } from "./readTrueTypeTag";
+import { readTrueTypePairAdjustments } from "./readTrueTypePairAdjustments";
+import { readTrueTypeTables } from "./readTrueTypeTables";
 import { readTrueTypeUint16 } from "./readTrueTypeUint16";
 import { readTrueTypeUint32 } from "./readTrueTypeUint32";
-import { requireTrueTypeSpan } from "./requireTrueTypeSpan";
-import { sliceTrueTypeBytes } from "./sliceTrueTypeBytes";
 
 /** Decode the required TrueType tables from the supplied font bytes. */
-export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
-  const reader: ITrueTypeBytes = openTrueTypeBytes(bytes);
-  const version: number = readTrueTypeUint32(reader, 0, "sfnt header");
-  const tag: string = readTrueTypeTag(reader, 0, "sfnt header");
-  if (tag === "OTTO")
-    throw new Error(
-      "The font has CFF outlines (sfnt version OTTO); only TrueType outlines are supported",
-    );
-  if (tag === "ttcf")
-    throw new Error(
-      "The bytes are a font collection (ttcf); supply one TrueType font",
-    );
-  if (tag === "wOFF")
-    throw new Error(
-      "The bytes are a WOFF font; supply the uncompressed TrueType font",
-    );
-  if (tag === "wOF2")
-    throw new Error(
-      "The bytes are a WOFF2 font; supply the uncompressed TrueType font",
-    );
-  if (version !== 0x00010000 && tag !== "true")
-    throw new Error(
-      `The bytes are not a TrueType font: sfnt version 0x${version.toString(16).padStart(8, "0")}`,
-    );
-
-  // The table directory; every record must lie inside the bytes.
-  const count: number = readTrueTypeUint16(reader, 4, "sfnt header");
-  const tables: Map<string, ITableRecord> = new Map();
-  for (let index: number = 0; index < count; ++index) {
-    const record: number = 12 + index * 16;
-    const name: string = readTrueTypeTag(reader, record, "table record");
-    const offset: number = readTrueTypeUint32(
-      reader,
-      record + 8,
-      "table record",
-    );
-    const length: number = readTrueTypeUint32(
-      reader,
-      record + 12,
-      "table record",
-    );
-    requireTrueTypeSpan(reader, offset, length, `table "${name}"`);
-    tables.set(name, { offset, length });
-  }
+export function decodeTrueTypeFont(
+  bytes: Uint8Array,
+  options: ITrueTypeOptions = {},
+): IAutoMovieFont {
+  const { reader, records: tables, open: table }: ITrueTypeTables =
+    readTrueTypeTables(bytes);
   for (const name of REQUIRED)
     if (!tables.has(name))
       throw new Error(`The TrueType font is missing required table "${name}"`);
-  function table(name: string, minimum: number): ITrueTypeBytes {
-    const found: ITableRecord = tables.get(name)!;
-    if (found.length < minimum)
-      throw new Error(
-        `TrueType table "${name}" is ${formatCount(found.length, "byte")} and requires at least ${minimum}`,
-      );
-    return sliceTrueTypeBytes(
-      reader,
-      found.offset,
-      found.length,
-      `"${name}" table`,
-    );
-  }
-
   const head: ITrueTypeBytes = table("head", 54);
   if (readTrueTypeUint32(head, 12, "head") !== 0x5f0f3cf5)
     throw new Error("TrueType head table magic number is not 0x5F0F3CF5");
@@ -98,7 +48,18 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
   const descender: number = readTrueTypeInt16(hhea, 6, "hhea");
   const lineGap: number = readTrueTypeInt16(hhea, 8, "hhea");
   const metrics: number = readTrueTypeUint16(hhea, 34, "hhea");
-  const glyphCount: number = readTrueTypeUint16(table("maxp", 6), 4, "maxp");
+  const maxp: ITrueTypeBytes = table("maxp", 6);
+  const glyphCount: number = readTrueTypeUint16(maxp, 4, "maxp");
+  // Version 1.0 also declares the limits of its glyphs; version 0.5 ends at the count.
+  const limited: boolean =
+    readTrueTypeUint32(maxp, 0, "maxp") === 0x00010000 &&
+    maxp.bytes.length >= 32;
+  const maxCompositePoints: number | null = limited
+    ? readTrueTypeUint16(maxp, 10, "maxp")
+    : null;
+  const maxComponentDepth: number = limited
+    ? readTrueTypeUint16(maxp, 30, "maxp")
+    : Infinity;
   if (metrics === 0 || metrics > glyphCount)
     throw new Error(
       `TrueType hhea declares ${formatCount(metrics, "horizontal metric")} for ${formatCount(glyphCount, "glyph")}`,
@@ -139,6 +100,7 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
     table("cmap", 4),
     glyphCount,
   );
+  const outlines: Map<number, IGlyphOutline> = new Map();
   const cache: Map<number, IAutoMovieFontSegment[][]> = new Map();
   const glyphs: IAutoMovieFontGlyph[] = [];
   const codePoints: Map<number, number[]> = new Map();
@@ -148,6 +110,8 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
       glyf: glyf.offset,
       loca,
       glyph,
+      maxCompositePoints,
+      outlines,
       cache,
     });
     glyphs.push({
@@ -169,20 +133,45 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
     else shared.push(codePoint);
   }
 
-  // Kerning by glyph pair, expanded to every code point pair that maps to it.
+  // Kerning by glyph pair, expanded to every code point pair that maps to it. A font
+  // that states it in both tables means the same pairs, and GPOS is the newer one.
+  // @todo Waits for `layoutText` of the geometry package to take the classes of glyphs
+  //   that GPOS states. Then `IAutoMovieFont` holds them and no pair is spelled out.
   const kerning: IAutoMovieFontKerning[] = [];
-  if (tables.has("kern"))
-    for (const [key, value] of readTrueTypeKerning(table("kern", 4))) {
-      if (value === 0) continue;
-      for (const left of codePoints.get(Math.floor(key / 65536)) ?? [])
-        for (const right of codePoints.get(key % 65536) ?? [])
-          kerning.push({ left, right, value });
-    }
+  const pairs: ReadonlyMap<number, number> =
+    (tables.has("GPOS")
+      ? readTrueTypePairAdjustments(
+          table("GPOS", 10),
+          new Set(codePoints.keys()),
+          options,
+        )
+      : null) ??
+    (tables.has("kern") ? readTrueTypeKerning(table("kern", 4)) : new Map());
+  for (const [key, value] of pairs) {
+    if (value === 0) continue;
+    for (const left of codePoints.get(Math.floor(key / 65536)) ?? [])
+      for (const right of codePoints.get(key % 65536) ?? [])
+        kerning.push({ left, right, value });
+  }
   kerning.sort(
     (a: IAutoMovieFontKerning, b: IAutoMovieFontKerning): number =>
       a.left - b.left || a.right - b.right,
   );
 
+  const findings: IAutoMovieFont.IFinding[] = [...outlines]
+    .filter(
+      ([, { depth }]: [number, IGlyphOutline]): boolean =>
+        depth > maxComponentDepth,
+    )
+    .map(
+      ([glyph, { depth }]: [number, IGlyphOutline]): IAutoMovieFont.IFinding => ({
+        path: `glyf[${glyph}]`,
+        reason: `The glyph nests ${formatCount(depth, "level")} of components, past the ${maxComponentDepth} that maxComponentDepth of the maxp table declares. It was read in full.`,
+      }),
+    );
+  const names: IAutoMovieFont.IName[] = tables.has("name")
+    ? readTrueTypeNames(table("name", 6))
+    : [];
   return {
     unitsPerEm,
     ascender,
@@ -193,8 +182,12 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
     fsType: tables.has("OS/2")
       ? readTrueTypeUint16(table("OS/2", 10), 8, "OS/2")
       : null,
-    names: tables.has("name")
-      ? readTrueTypeNames(table("name", 6))
-      : { family: null, licenseDescription: null, licenseUrl: null },
+    names: {
+      family: chooseTrueTypeName(names, 1, options.languages),
+      licenseDescription: chooseTrueTypeName(names, 13, options.languages),
+      licenseUrl: chooseTrueTypeName(names, 14, options.languages),
+      ...(names.length === 0 ? {} : { all: names }),
+    },
+    ...(findings.length === 0 ? {} : { findings }),
   };
 }

@@ -10,6 +10,8 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  * describes no deforming skin.
  *
  * @template Bone The owner's closed bone vocabulary.
+ * @todo Waits for the engine to read every body and object as one tree of links
+ *   and joints. Then that one tree replaces this type.
  */
 export interface IAutoMovieArticulatedRig<Bone extends string = string> {
   /** Stable rig identity, independent of a particular posed sample. */

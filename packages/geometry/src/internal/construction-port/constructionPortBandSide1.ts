@@ -1,18 +1,13 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { IConstructionPortBandCurve2 } from "./IConstructionPortBandCurve2";
 import type { IConstructionPortBandJet1 } from "./IConstructionPortBandJet1";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Read a side `sum kappa F(x(c) + lambda t m(c))` with its first-order `(t, c)`
- * jet `(p, s, v)` using `solidSurfaceJet1` when available, matching
+ * jet `(p, s, v)` using the surface's `jet1` when available, matching
  * `constructionPortBandSide` bitwise on `(p, s, v)` without second partials.
  *
  * When `cachedZero` is supplied for a node with `lambda === 0`, reuses that
@@ -32,7 +27,7 @@ export function constructionPortBandSide1(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   let px: number = 0;
   let py: number = 0;
   let pz: number = 0;

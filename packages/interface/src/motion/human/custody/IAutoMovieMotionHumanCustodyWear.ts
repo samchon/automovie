@@ -7,6 +7,9 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMoti
 /**
  * Worn on a body (own or a partner's): a bone, or a body region whose bone
  * the owner resolves.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanCustodyWear {
   /** The variant's tag: `wear`. */

@@ -50,14 +50,12 @@ test("a held push sways as a critically damped pendulum and comes back", () => {
   const sway = prepareSway(velocity, w);
   // The displacement obeys x'' = -2 r x' - r^2 x from the pushed speed.
   const rate = w / Math.sqrt(3), h = 1e-4;
-  const lean = (second: number): number => sway.read(second).position.z;
-  assert.ok(nclose(sway.read(0).velocity.z, 0.3, 1e-12));
+  assert.ok(nclose(sway.read(h).z / h, 0.3, 1e-3));
   for (const at of [0.2, 0.7, 1.5]) {
-    const [a, b, c] = [lean(at - h), lean(at), lean(at + h)];
+    const [a, b, c] = [sway.read(at - h).z, sway.read(at).z, sway.read(at + h).z];
     assert.ok(nclose((a - 2 * b + c) / h ** 2, -rate * (c - a) / h - rate ** 2 * b, 1e-6));
-    assert.ok(nclose((c - a) / (2 * h), sway.read(at).velocity.z, 1e-7));
   }
-  assert.ok(nclose(lean(sway.seconds), 0.001, 1e-9));
+  assert.ok(nclose(sway.read(sway.seconds).z, 0.001, 1e-9));
   const { plan } = answer(0, 0.3, { push: { second: 0.5, velocity } });
   assert.ok(vclose(plan!.guide(0.4).position, entry.root.position, 1e-12));
   assert.ok(nclose(plan!.guide(0.5 + 1 / rate).position.z, -0.05 + 0.3 / rate / Math.E, 1e-12));

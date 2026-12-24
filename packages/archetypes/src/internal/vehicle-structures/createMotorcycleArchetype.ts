@@ -1,26 +1,81 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
+import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
-import { MOTORCYCLE_LEAN } from "./MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
+import { MOTORCYCLE_REFERENCE } from "./MOTORCYCLE_REFERENCE";
+import { MOTORCYCLE_RIMS } from "./MOTORCYCLE_RIMS";
 import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareBars } from "./declareBars";
 import { declareBoxes } from "./declareBoxes";
+import { declareSpokedWheel } from "./declareSpokedWheel";
 
 type Dimension = AutoMovieArchetypeMotorcycle.Dimension;
-type Bar = IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>;
-type Box = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+type Bar = Bind<IBarRow>;
+type Box = Bind<IBoxRow>;
+type Anchor = Bind<IAutoMovieModelAnchor>;
+type WheelParts = ReturnType<typeof declareSpokedWheel<Dimension>>;
 
 const LENGTH = {
   required: true, minimum: 0, maximum: null, open: "minimum",
   unit: "m", source: "Positive rider contact and frame dimensions.",
 } as const;
+
+/** A turn that stops short of a quarter turn, as a lock, a lean and a rake do. */
+const TURN = {
+  required: true, minimum: 0, maximum: 90, open: "both",
+  unit: "degrees", source: "A turn from the straight or upright machine.",
+} as const;
+
+/** What a machine of no read maker states of itself. */
+const SPECIMEN = {
+  ...authoredLimits<Dimension>(MOTORCYCLE_UNITS, {
+    seatHeight: "The seat stands above the ground.",
+    wheelbase: "The axles stand apart.",
+    width: "The handlebar has a length.",
+    wheelDiameter: "The rear wheel has a size.",
+    frontWheelDiameter: "The front wheel has a size.",
+    tyreWidth: "The rear tyre has a width.",
+    frontTyreWidth: "The front tyre has a width.",
+    trail: "The steering axis meets the ground ahead of the front tyre's contact.",
+    groundClearance: "The body hangs above the ground.",
+    mass: "The machine has a mass.",
+    rimDiameter: "The rear tyre seats on a rim.",
+    frontRimDiameter: "The front tyre seats on a rim.",
+  }),
+  rake: TURN,
+} as const;
+
+/**
+ * Authored mean density of the body, which stands for the engine, the tank and the
+ * frame under their covers, kilograms per cubic metre.
+ */
+const BODY: number = 1000;
+
+const STEEL = { color: "#55595f", density: MATERIAL_DENSITIES.steel } as const;
+const LEGS = { color: "#8a8d91", density: MATERIAL_DENSITIES.aluminium } as const;
+const PAINTED = { color: "#a33a2c", density: MATERIAL_DENSITIES.steel } as const;
+const COVER = { color: "#a33a2c", density: MATERIAL_DENSITIES.abs } as const;
+
+/** The parts that turn with the handlebar beside the front wheel. */
+const STEERED = [
+  "front-axle", "fork-left", "fork-right", "yoke", "yoke-stem", "stem", "riser", "handlebar",
+] as const;
 
 /** Declare the selected vehicle and its rider contacts. */
 export function createMotorcycleArchetype(
@@ -30,18 +85,104 @@ export function createMotorcycleArchetype(
   AutoMovieArchetypeMotorcycle.Affordance,
   AutoMovieArchetypeMotorcycle.Dimension
 > {
-  const { kind, id, location, model, ...fixed } = params;
+  const { kind, id, location, model, ...stated } = params;
   const scooter = kind === "scooter";
-  const draw: IAutoMovieModelDraw<Dimension> = {
+  // A read machine's tyre marking gives its rims; a specimen's have an authored size.
+  const rims = {
+    limits: SPECIMEN,
+    fixed: {
+      rimDiameter: stated.rimDiameter ?? MOTORCYCLE_RIMS[kind],
+      frontRimDiameter: stated.frontRimDiameter ?? MOTORCYCLE_RIMS[kind],
+    },
+  };
+  const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>({
     family: "motorcycle",
     units: MOTORCYCLE_UNITS,
     seed,
-    fixed,
+    fixed: stated,
     limits: {
       gripDiameter: LENGTH, footrestHeight: LENGTH,
       seatWidth: LENGTH, seatDepth: LENGTH, forkRise: LENGTH, forkBack: LENGTH,
-      ...(scooter ? {} : { pegRadius: LENGTH }),
+      bodyWidth: LENGTH, tyreGap: LENGTH, seatBack: LENGTH, steeringLock: TURN, lean: TURN,
+      ...(scooter
+        ? { boardWidth: LENGTH, shieldThickness: LENGTH, pedestal: LENGTH }
+        : { pegRadius: LENGTH, pegAhead: LENGTH, pegLength: LENGTH }),
     },
+    constraints: [
+      {
+        terms: { bodyWidth: 0.5, tyreWidth: -0.5, tyreGap: -1, forkTube: -0.5 },
+        minimum: 0,
+        reason: "The swingarm passes beside the rear tyre and meets the body.",
+      },
+      {
+        terms: { seatHeight: 1, groundClearance: -1, seatThickness: -2 },
+        minimum: 0,
+        reason: "The body stands between the ground clearance and the seat.",
+      },
+      {
+        terms: { wheelDiameter: 1, rimDiameter: -1 },
+        minimum: 0.02,
+        reason: "The rear tyre stands out over its rim.",
+      },
+      {
+        terms: { frontWheelDiameter: 1, frontRimDiameter: -1 },
+        minimum: 0.02,
+        reason: "The front tyre stands out over its rim.",
+      },
+      {
+        terms: { rimDiameter: 0.5, rimDepth: -1, hubDiameter: -0.5 },
+        minimum: 0.01,
+        reason: "The rear wheel's spokes reach from its hub to its rim.",
+      },
+      {
+        terms: { frontRimDiameter: 0.5, rimDepth: -1, hubDiameter: -0.5 },
+        minimum: 0.01,
+        reason: "The front wheel's spokes reach from its hub to its rim.",
+      },
+      {
+        terms: { hubDiameter: 1, axleDiameter: -1 },
+        minimum: 0.01,
+        reason: "A wheel's hub goes round its axle.",
+      },
+      {
+        terms: { frameTube: 1, axleDiameter: -1 },
+        minimum: 0.004,
+        reason: "The steering stem turns inside the head tube.",
+      },
+      {
+        terms: { width: 1, gripLength: -2 },
+        minimum: 0,
+        reason: "The handlebar is long enough for both hands.",
+      },
+      ...(scooter
+        ? [
+            {
+              terms: { footrestHeight: 1, groundClearance: -1, boardThickness: -1 },
+              minimum: 0,
+              reason: "The floorboard lies no lower than the machine's ground clearance.",
+            },
+            {
+              terms: {
+                wheelbase: 0.5, frontWheelDiameter: -0.5, tyreGap: -1,
+                seatBack: 1, pedestal: -1, shieldThickness: -1,
+              },
+              minimum: 0.1,
+              reason: "The floorboard has room for the feet between the pedestal and the shield.",
+            },
+          ]
+        : [
+            {
+              terms: { footrestHeight: 1, pegRadius: -2, groundClearance: -1 },
+              minimum: 0,
+              reason: "The pegs stand no lower than the body they are fixed to.",
+            },
+            {
+              terms: { pegLength: 1 },
+              minimum: 0.1,
+              reason: "A peg is long enough for a sole.",
+            },
+          ]),
+    ],
     choices: {
       kind: {
         value: kind,
@@ -50,112 +191,263 @@ export function createMotorcycleArchetype(
             choices: { model: { value: model, options: {
               cb500Hornet: { figures: MOTORCYCLE_MODELS.motorcycle.cb500Hornet! },
               mt07: { figures: MOTORCYCLE_MODELS.motorcycle.mt07! },
+              specimen: rims,
             } } },
           },
           scooter: {
             choices: { model: { value: model, options: {
               pcx125: { figures: MOTORCYCLE_MODELS.scooter.pcx125! },
+              specimen: rims,
             } } },
           },
         },
       },
     },
-  };
+  }, { ...MOTORCYCLE_REFERENCE.both, ...MOTORCYCLE_REFERENCE[kind] });
+  const seatThickness = quantity<Dimension>("seatThickness");
+  const boardThickness = quantity<Dimension>("boardThickness");
+  const stay = scaled(0.5, quantity<Dimension>("forkTube"));
+  const tube = scaled(0.5, quantity<Dimension>("frameTube"));
+  const spindle = scaled(0.5, quantity<Dimension>("axleDiameter"));
+  const stemShown = quantity<Dimension>("stemShown");
+  const gripLength = quantity<Dimension>("gripLength");
   const wheelbase = { dimension: "wheelbase" } as const;
   const seatHeight = { dimension: "seatHeight" } as const;
   const peg = { dimension: "pegRadius" } as const;
   const rearRadius = { operator: "*", left: 0.5, right: { dimension: "wheelDiameter" } } as const;
-  const seatStation = { operator: "*", left: -0.175, right: wheelbase } as const;
-  // The frame ends inside both tyre tangents. The board and shield share
-  // the available span between the seat pedestal and the front tyre.
+  const seatStation = scaled(-1, { dimension: "seatBack" } as const);
+  const tyreGap = { dimension: "tyreGap" } as const;
+  const bodyWidth = { dimension: "bodyWidth" } as const;
+  const boardWidth = { dimension: "boardWidth" } as const;
+  const shieldThickness = { dimension: "shieldThickness" } as const;
+  const pegLength = { dimension: "pegLength" } as const;
+  const lock = { dimension: "steeringLock" } as const;
+  // The body ends the stated gap off either tyre. A scooter's board and shield
+  // take the span between the seat's pedestal and the front tyre.
   const frontRadius = { operator: "*", left: 0.5, right: { dimension: "frontWheelDiameter" } } as const;
   const axle = { operator: "*", left: 0.5, right: wheelbase } as const;
   const rearAxle = { operator: "*", left: -0.5, right: wheelbase } as const;
+  const footrestHeight = { dimension: "footrestHeight" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const seatWidth = { dimension: "seatWidth" } as const;
+  const seatDepth = { dimension: "seatDepth" } as const;
   const rear = {
-    operator: "+", left: rearAxle, right: { operator: "+", left: rearRadius, right: 0.02 },
+    operator: "+", left: rearAxle, right: { operator: "+", left: rearRadius, right: tyreGap },
   } as const;
   const frontLimit = {
-    operator: "-", left: axle, right: { operator: "+", left: frontRadius, right: 0.02 },
+    operator: "-", left: axle, right: { operator: "+", left: frontRadius, right: tyreGap },
   } as const;
-  const front = scooter
-    ? { operator: "+", left: seatStation, right: 0.25 } as const
+  const front: Bind<number> = scooter
+    ? sum(seatStation, { dimension: "pedestal" } as const)
     : frontLimit;
-  const boardDepth = {
-    operator: "-", left: { operator: "-", left: frontLimit, right: front }, right: 0.04,
-  } as const;
-  const under = scooter ? params.footrestHeight - 0.03 : {
-    operator: "min", left: rearRadius, right: {
-      operator: "-", left: params.footrestHeight, right: { operator: "*", left: 2, right: peg },
-    },
-  } as const;
-  const bodyHeight = { operator: "-", left: seatHeight, right: under } as const;
-  const handle = { operator: "+", left: seatHeight, right: params.forkRise } as const;
-  const reach = { operator: "-", left: axle, right: params.forkBack } as const;
+  const boardDepth = difference(difference(frontLimit, front), shieldThickness);
+  const under = { dimension: "groundClearance" } as const;
+  const handle = { operator: "+", left: seatHeight, right: { dimension: "forkRise" } } as const;
+  const reach = { operator: "-", left: axle, right: { dimension: "forkBack" } } as const;
   const halfbar = { operator: "*", left: 0.5, right: { dimension: "width" } } as const;
-  const pegHeight = { operator: "-", left: params.footrestHeight, right: peg } as const;
-  const pegStation = { operator: "+", left: seatStation, right: 0.05 } as const;
+  const pegHeight = { operator: "-", left: footrestHeight, right: peg } as const;
+  const pegStation = sum(seatStation, { dimension: "pegAhead" } as const);
   const sides = [
     { side: "left", sign: 1, end: "max" },
     { side: "right", sign: -1, end: "min" },
   ] as const;
 
+  // The steering axis, `+Y` up along it, leaning back by the rake from the
+  // ground the trail ahead of the front tyre's contact.
+  const raked: Bind<IAutoMovieModelAnchor["turn"]> = {
+    x: scaled(-1, { dimension: "rake" } as const),
+  };
+  const ground: Anchor = {
+    part: null,
+    offset: { z: sum(axle, { dimension: "trail" } as const) },
+    turn: raked,
+  };
+  // Square to that axis, the plane of the handlebar.
+  const bridge: Anchor = { part: null, offset: { y: handle, z: reach }, turn: raked };
+  // A place on the axis, so far along it from that plane.
+  const steerer = (along: Bind<number>): Anchor => ({
+    part: null,
+    cast: { from: ground, stop: { plane: bridge } },
+    offset: { y: along },
+  });
+  // A motorcycle's fork legs run up to the handlebar's plane; a scooter's end
+  // over the tyre, from where one stem goes on.
+  const crown: Anchor = scooter
+    ? {
+        part: "front-axle",
+        axes: "model",
+        turn: raked,
+        reach: { y: sum(sum(frontRadius, tyreGap), stay) },
+      }
+    : bridge;
+  // Where the axis comes free of a scooter's front shield.
+  const throat: Anchor = {
+    part: null,
+    cast: {
+      from: ground,
+      stop: { plane: { part: null, offset: { z: sum(frontLimit, quantity<Dimension>("shieldGap")) }, turn: { x: 90 } } },
+    },
+  };
+  const shieldStation = difference(frontLimit, scaled(0.5, shieldThickness));
+  const boardUnder = difference(footrestHeight, boardThickness);
+  // How far a leg's middle stands to the side of its tyre's.
+  const beside = (end: "front" | "rear"): Bind<number> =>
+    sum(
+      scaled(0.5, { dimension: end === "front" ? "frontTyreWidth" : "tyreWidth" } as const),
+      sum(tyreGap, stay),
+    );
+  // Tyres on their rims, whose hubs stand between the legs, as wide as the tyre.
+  const [frontWheel, rearWheel] = (
+    [
+      ["wheel-front", frontRadius, axle, "frontTyreWidth", "frontRimDiameter"],
+      ["wheel-rear", rearRadius, rearAxle, "tyreWidth", "rimDiameter"],
+    ] as const
+  ).map(([wheel, radius, z, across, rim]) =>
+    declareSpokedWheel<Dimension>({
+      id: wheel,
+      at: { part: null, offset: { y: radius, z }, ...AXLE },
+      radius,
+      build: {
+        width: quantity(across),
+        tyre: difference(radius, scaled(0.5, quantity<Dimension>(rim))),
+        rim: quantity("rimDepth"),
+        hub: scaled(0.5, quantity<Dimension>("hubDiameter")),
+        hubLength: quantity(across),
+        axle: spindle,
+        spoke: scaled(0.5, quantity<Dimension>("spokeDiameter")),
+        spokes: params.spokes ?? 10,
+      },
+      finish: {
+        tyre: { color: "#22262b", surface: "rubber", density: MATERIAL_DENSITIES.rubber },
+        rim: LEGS,
+        spoke: LEGS,
+      },
+    }),
+  ) as [WheelParts, WheelParts];
+
   // The front axle's place, the handlebar's height and station and half-width,
   // and the pegs' height and station.
   const bars: Bar[] = [
-    ...(
-      [
-        ["wheel-front", frontRadius, axle],
-        [
-          "wheel-rear",
-          rearRadius,
-          rearAxle,
-        ],
-      ] as const
-    ).map(
-      ([wheel, radius, z]): Bar => ({
-        id: wheel,
-        radius,
-        from: { part: null, offset: { x: -0.05, y: radius, z } },
-        to: { part: null, offset: { x: 0.05, y: radius, z } },
-        color: "#22262b",
-        surface: "rubber",
-      }),
-    ),
     // Two legs straddle the tyre. Each end seats on a transverse axle.
     ...(["front", "rear"] as const).flatMap((end): Bar[] => [
       {
         id: `${end}-axle`,
-        radius: 0.012,
-        from: { part: `wheel-${end}`, axes: "model", offset: { x: -0.09 } },
-        to: { part: `wheel-${end}`, axes: "model", offset: { x: 0.09 } },
-        color: "#8a8d91",
+        radius: spindle,
+        from: {
+          part: `wheel-${end}`,
+          axes: "model",
+          offset: { x: scaled(-1, sum(beside(end), stay)) },
+        },
+        to: { part: `wheel-${end}`, axes: "model", offset: { x: sum(beside(end), stay) } },
+        ...LEGS,
       },
-      ...sides.map(({ side, sign }): Bar => ({
-        id: `${end === "front" ? "fork" : "swingarm"}-${side}`,
-        radius: 0.018,
-        from: { part: `${end}-axle`, axes: "model", offset: { x: sign * 0.08 } },
-        to: end === "front"
-          ? { part: "handlebar", axes: "model", offset: { x: sign * 0.08 } }
-          : { part: "body", align: { z: "min" }, offset: { x: sign * 0.08 } },
-        color: "#8a8d91",
-      })),
+      ...sides.map(({ side, sign }): Bar => {
+        const x = scaled(sign, beside(end));
+        const from: Anchor = { part: `${end}-axle`, axes: "model", offset: { x } };
+        return {
+          id: `${end === "front" ? "fork" : "swingarm"}-${side}`,
+          radius: stay,
+          from,
+          to: end === "front"
+            ? { part: null, cast: { from: { ...from, turn: raked }, stop: { plane: crown } } }
+            : { part: "body", align: { z: "min" }, offset: { x } },
+          ...LEGS,
+        };
+      }),
     ]),
     {
-      id: "head-tube",
-      radius: 0.025,
-      from: { part: scooter ? "shield" : "body", align: { y: "max", z: "max" } },
-      to: { part: "handlebar" },
-      color: "#a33a2c",
+      id: "yoke",
+      radius: stay,
+      from: { part: "fork-right", align: { y: "max" } },
+      to: { part: "fork-left", align: { y: "max" } },
+      ...STEEL,
     },
     {
+      // From the yoke back to the steering axis.
+      id: "yoke-stem",
+      radius: spindle,
+      from: { part: "yoke" },
+      to: scooter
+        ? { part: null, cast: { from: ground, stop: { plane: crown } }, offset: { y: stay } }
+        : steerer(scaled(-0.5, stemShown)),
+      ...STEEL,
+    },
+    {
+      // Turns inside the head tube, half of which it runs through.
+      id: "stem",
+      radius: spindle,
+      from: { part: "head-tube" },
+      to: steerer(0),
+      ...STEEL,
+    },
+    {
+      // From the steering axis forward to the handlebar.
+      id: "riser",
+      radius: spindle,
+      from: steerer(scaled(-0.5, stemShown)),
+      to: { part: "handlebar" },
+      ...STEEL,
+    },
+    {
+      // Fixed to the frame, round the stem it lets turn.
+      id: "head-tube",
+      radius: tube,
+      from: scooter
+        ? throat
+        : steerer(scaled(-1, sum(stemShown, quantity<Dimension>("headTube")))),
+      to: steerer(scaled(-1, stemShown)),
+      ...PAINTED,
+    },
+    {
+      // On a motorcycle it is rooted in the body, its own radius below the top and
+      // behind the front.
+      id: "neck",
+      radius: tube,
+      from: scooter
+        ? { part: "shield", align: { y: "max" } }
+        : {
+            part: "body",
+            align: { y: "max", z: "max" },
+            offset: { y: scaled(-1, tube), z: scaled(-1, tube) },
+          },
+      to: scooter ? { part: "head-tube" } : { part: "head-tube", align: { y: "min" } },
+      ...PAINTED,
+    },
+    ...(scooter
+      ? [
+          {
+            // From the fork's crown up into the head tube, to meet the stem there.
+            id: "stem-lower",
+            radius: spindle,
+            from: { part: null, cast: { from: ground, stop: { plane: crown } } },
+            to: { part: "head-tube" },
+            ...STEEL,
+          } satisfies Bar,
+          {
+            // Upright from the floorboard's underside to the head tube's lower end.
+            id: "shield",
+            section: { width: boardWidth, depth: shieldThickness },
+            from: { part: null, offset: { y: boardUnder, z: shieldStation } },
+            to: {
+              part: null,
+              cast: {
+                from: { part: null, offset: { y: boardUnder, z: shieldStation } },
+                stop: { plane: { part: "head-tube", align: { y: "min" }, ...UPRIGHT } },
+              },
+            },
+            ...COVER,
+          } satisfies Bar,
+        ]
+      : []),
+    {
       id: "handlebar",
-      radius: 0.5 * params.gripDiameter,
+      radius: { operator: "*", left: 0.5, right: gripDiameter },
       from: {
         part: null,
         offset: { x: { operator: "*", left: -1, right: halfbar }, y: handle, z: reach },
       },
       to: { part: null, offset: { x: halfbar, y: handle, z: reach } },
-      color: "#55595f",
+      ...STEEL,
     },
     ...(scooter
       ? []
@@ -165,50 +457,53 @@ export function createMotorcycleArchetype(
             radius: peg,
             from: {
               part: null,
-              offset: { x: sign * 0.15, y: pegHeight, z: pegStation },
+              offset: { x: scaled(sign / 2, bodyWidth), y: pegHeight, z: pegStation },
             },
             to: {
               part: null,
-              offset: { x: sign * 0.3, y: pegHeight, z: pegStation },
+              offset: {
+                x: scaled(sign, sum(scaled(0.5, bodyWidth), pegLength)),
+                y: pegHeight,
+                z: pegStation,
+              },
             },
-            color: "#55595f",
+            ...STEEL,
           }),
         )),
   ];
   const boxes: Box[] = [
     {
       id: "seat",
-      size: [params.seatWidth, 0.06, params.seatDepth],
+      size: [seatWidth, seatThickness, seatDepth],
       on: { part: null, offset: { y: seatHeight, z: seatStation } },
       by: { y: "max" },
       color: "#22262b",
+      density: MATERIAL_DENSITIES.foamRubber,
     },
     {
       id: "body",
-      size: [0.3, { operator: "-", left: bodyHeight, right: 0.06 }, { operator: "-", left: front, right: rear }],
+      size: [
+        bodyWidth,
+        difference(difference(seatHeight, under), seatThickness),
+        difference(front, rear),
+      ],
       on: { part: null, offset: { y: under, z: rear } },
       by: { y: "min", z: "min" },
       color: "#a33a2c",
+      density: BODY,
     },
     ...(scooter
       ? ([
           {
             id: "floorboard",
-            size: [0.4, 0.03, boardDepth],
+            size: [boardWidth, boardThickness, boardDepth],
             on: {
               part: null,
-              offset: { y: params.footrestHeight, z: front },
+              offset: { y: footrestHeight, z: front },
             },
             by: { y: "max", z: "min" },
             color: "#55595f",
-          },
-          // The front shield's thickness and height are picture only.
-          {
-            id: "shield",
-            size: [0.4, { operator: "+", left: bodyHeight, right: 0.1 }, 0.04],
-            on: { part: "floorboard", align: { y: "min", z: "max" } },
-            by: { y: "min", z: "min" },
-            color: "#a33a2c",
+            density: MATERIAL_DENSITIES.abs,
           },
         ] satisfies Box[])
       : []),
@@ -224,41 +519,83 @@ export function createMotorcycleArchetype(
       type: "two-wheel",
       wheelbase,
       rear: axle,
-      lean: MOTORCYCLE_LEAN,
-      wheels: [],
+      caster: { dimension: "rake" },
+      fork: "steering",
+      lean: { dimension: "lean" },
+      wheels: [
+        { spin: "frontSpin", radius: frontRadius },
+        { spin: "rearSpin", radius: rearRadius },
+      ],
     },
-    parts: [...declareBars<Dimension>(bars), ...placed.parts],
-    connections: placed.connections,
-    joints: scooter
-      ? [
-          {
-            id: "floorboard",
-            kind: "pedal",
-            at: { part: "floorboard", align: { y: "max" } },
-            width: 0.4,
-            depth: boardDepth,
+    parts: [
+      ...frontWheel.parts,
+      ...rearWheel.parts,
+      ...declareBars<Dimension>(bars),
+      ...placed.parts,
+    ],
+    connections: [
+      ...frontWheel.connections,
+      ...rearWheel.connections,
+      ...placed.connections,
+    ],
+    repeats: [...frontWheel.repeats, ...rearWheel.repeats],
+    joints: [
+      {
+        id: "steering",
+        kind: "hinge",
+        at: steerer(0),
+        travel: lock,
+        reverse: lock,
+        carries: [...STEERED, ...(scooter ? ["stem-lower"] : [])],
+        rides: null,
+      },
+      {
+        id: "frontSpin",
+        kind: "knob",
+        at: { part: null, offset: { y: frontRadius, z: axle }, ...AXLE },
+        travel: 360,
+        carries: frontWheel.moving,
+        rides: "steering",
+      },
+      {
+        id: "rearSpin",
+        kind: "knob",
+        at: { part: null, offset: { y: rearRadius, z: rearAxle }, ...AXLE },
+        travel: 360,
+        carries: rearWheel.moving,
+        rides: null,
+      },
+      ...(scooter
+        ? [
+            {
+              id: "floorboard" as const,
+              kind: "pedal" as const,
+              at: { part: "floorboard", align: { y: "max" as const } },
+              width: boardWidth,
+              depth: boardDepth,
+              carries: [],
+            },
+          ]
+        : sides.map(({ side, sign }) => ({
+            id: `${side}Footrest` as const,
+            kind: "pedal" as const,
+            at: {
+              part: `peg-${side}`,
+              offset: { x: sign * 0.025, y: peg },
+              ...UPRIGHT,
+            },
+            width: difference(pegLength, 0.05),
+            depth: 0.03,
             carries: [],
-          },
-        ]
-      : sides.map(({ side, sign }) => ({
-          id: `${side}Footrest` as const,
-          kind: "pedal",
-          at: {
-            part: `peg-${side}`,
-            offset: { x: sign * 0.025, y: peg },
-            ...UPRIGHT,
-          },
-          width: 0.1,
-          depth: 0.03,
-          carries: [],
-        })),
+          }))),
+    ],
     sites: [
       {
         id: "seat",
         kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
-        depth: params.seatDepth,
-        width: params.seatWidth,
+        depth: seatDepth,
+        width: seatWidth,
         // A scooter is sat on with the legs ahead on its floorboard.
         astride: !scooter,
         footrests: scooter
@@ -284,12 +621,12 @@ export function createMotorcycleArchetype(
         at: {
           part: "handlebar",
           align: { y: end },
-          offset: { x: -0.06 * sign },
+          offset: { x: scaled(-0.5 * sign, gripLength) },
           ...UPRIGHT,
         },
         grip: "power" as const,
-        aperture: params.gripDiameter,
-        length: 0.12,
+        aperture: gripDiameter,
+        length: gripLength,
       })),
       ...(scooter
         ? sides.map(({ side, sign }) => ({
@@ -298,7 +635,8 @@ export function createMotorcycleArchetype(
             at: {
               part: "floorboard",
               align: { y: "max" as const },
-              offset: { x: sign * 0.1 },
+              // Each sole in the middle of its half of the board.
+              offset: { x: scaled(sign / 4, boardWidth) },
             },
           }))
         : []),

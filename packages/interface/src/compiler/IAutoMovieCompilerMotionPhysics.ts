@@ -10,6 +10,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieEffectSample,
   IAutoMovieGarmentHistory,
+  IAutoMovieGarmentLevel,
   IAutoMovieLowerWaterFeature,
   IAutoMovieMaterializeCompiledEffects,
   IAutoMoviePerformanceReader,
@@ -24,7 +25,12 @@ import type {
 
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Simulate bodies, cloth, water and effects, and solve flights in closed form. */
+/**
+ * Simulate bodies, cloth, water and effects, and solve flights in closed form.
+ *
+ * @todo Waits for the engine's one simulation of bodies, soft bodies, contacts
+ *   and attachments. Then that request replaces this query.
+ */
 export interface IAutoMovieCompilerMotionPhysics
   extends
     IAutoMovieCompilerHarmonicRelease,
@@ -131,4 +137,17 @@ export interface IAutoMovieCompilerMotionPhysics
   garment(
     input: IAutoMovieCompilerMotion.IGarment,
   ): IAutoMovieResult<IAutoMovieGarmentHistory, IAutoMovieCompilerFinding, null>;
+
+  /**
+   * Move a performer's garments by coarser meshes too, and certify each against the full cloth.
+   *
+   * The full cloth comes first and the coarser levels follow by spacing. Refuse a spacing
+   * that is no coarser than a garment's own or that loses one of its openings or holds.
+   *
+   * Certifying solves the full cloth and every level once. The database keeps the
+   * certificates, so a level that is not drawn costs no solve after that.
+   */
+  prepareGarmentLevels(
+    props: IAutoMovieGarmentLevel.IProps,
+  ): IAutoMovieResult<readonly IAutoMovieGarmentLevel[], IAutoMovieCompilerFinding, null>;
 }

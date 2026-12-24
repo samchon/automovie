@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
- * Joint diagnostics read by markRomOvershoot without retaining or modifying the
- * input. Empty input yields no marks.
+ * Joint diagnostics to be drawn as marks. The input is neither kept nor
+ * changed, and empty input yields no marks. No package draws them at present.
  */
 export namespace IAutoMovieMarkRomOvershoot {
   /**
@@ -11,7 +11,7 @@ export namespace IAutoMovieMarkRomOvershoot {
    *
    * Each entry is a joint's path, its world position in metres and its
    * overshoot in degrees, as
-   * `AutoMovieCoreKinematics.prepareJointRomOvershoot` measures it. A joint
+   * `AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot` measures it. A joint
    * with a positive overshoot, or an unmeasurable one (`Infinity`), becomes one
    * flagged point of kind `rom`, label `range overshoot`, colour olive drab
    * `556b2f`, at path `<path>/rom`; a joint within its range draws nothing. The

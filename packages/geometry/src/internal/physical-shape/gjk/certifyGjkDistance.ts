@@ -193,7 +193,13 @@ export function certifyGjkDistance<Point>(
       const length: number = Math.sqrt(squared);
       // Own squared direction norm can overflow binary64.
       if (length === Infinity || length <= gjkZeroDistance) {
-        if (containsOrigin(simplex, arithmetic)) retainUpper(0);
+        // The cores meet within rounding: the distance of the last combination
+        // is a proof where exact membership of the origin is not.
+        retainUpper(
+          containsOrigin(simplex, arithmetic)
+            ? 0
+            : feasibleUpper(simplex, arithmetic),
+        );
         return finish();
       }
       const next: IGjkProofPair = support(direction, length);
@@ -214,15 +220,21 @@ export function certifyGjkDistance<Point>(
         undefined,
         next,
       );
-      if (!reduceGjkSimplex(simplex)) {
-        if (containsOrigin(simplex, arithmetic)) retainUpper(0);
-        return finish();
+      const held: boolean = !reduceGjkSimplex(simplex);
+      if (held) {
+        if (containsOrigin(simplex, arithmetic)) {
+          retainUpper(0);
+          return finish();
+        }
+        // The origin lies within rounding of a face, so the nearest face
+        // bounds the distance.
+        if (!reduceGjkSimplex(simplex, true)) return finish();
       }
       const after: number =
         simplex.closestX * simplex.closestX +
         simplex.closestY * simplex.closestY +
         simplex.closestZ * simplex.closestZ;
-      const stopped: boolean = after >= squared;
+      const stopped: boolean = held || after >= squared;
       if (
         stopped ||
         (floor !== undefined &&
@@ -255,7 +267,12 @@ function scaledDirection(
     : { x: axis.x / magnitude, y: axis.y / magnitude, z: axis.z / magnitude };
 }
 
-/** Evaluate the rounded reduction weights as exact nonnegative coefficients. */
+/**
+ * Evaluate the rounded reduction weights as exact nonnegative coefficients.
+ *
+ * Any nonnegative weights prove their own combination, so a weight that the
+ * reducer's rounding left below zero counts as zero.
+ */
 function feasibleUpper(simplex: IGjkSimplex, arithmetic: GjkEnclosure): number {
   if (simplex.count === 1) return Infinity; // This vertex was already admitted.
   let sum: IGjkInterval = gjkZeroInterval;
@@ -265,9 +282,9 @@ function feasibleUpper(simplex: IGjkSimplex, arithmetic: GjkEnclosure): number {
     gjkZeroInterval,
   ];
   for (let i: number = 0; i < simplex.count; ++i) {
-    const weight: number = simplex.proof!.weights[i]!;
-    // A rounded reduction weight that is negative or overflowed proves nothing.
-    if (weight < 0 || weight === Infinity) return Infinity;
+    const weight: number = Math.max(0, simplex.proof!.weights[i]!);
+    // An overflowed weight proves nothing.
+    if (weight === Infinity) return Infinity;
     const coefficient: IGjkInterval = toGjkExactInterval(weight);
     sum = arithmetic.add(sum, coefficient);
     point = arithmetic.vectorSum(
@@ -622,10 +639,15 @@ function certifyExactCoords(
       const length: number = Math.sqrt(squared);
       // Own squared direction norm can overflow binary64.
       if (length === Infinity || length <= gjkZeroDistance) {
-        if (checkContainsOrigin(simplex.count, coords, arithmetic)) {
-          const zUpper: number = addScalarUpper(0, -radiusLo);
-          if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
-        }
+        // The cores meet within rounding: the distance of the last combination
+        // is a proof where exact membership of the origin is not.
+        const zUpper: number = addScalarUpper(
+          checkContainsOrigin(simplex.count, coords, arithmetic)
+            ? 0
+            : feasibleUpperCoords(simplex.count, weights, coords, arithmetic),
+          -radiusLo,
+        );
+        if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
         break;
       }
       probeGjkExactScalar(aCoords, -dirX, -dirY, -dirZ, probeA);
@@ -696,12 +718,16 @@ function certifyExactCoords(
       coords[slotOff + 4] = nBy;
       coords[slotOff + 5] = nBz;
       appendGjkSimplex(simplex, nDx, nDy, nDz, undefined);
-      if (!reduceGjkSimplex(simplex)) {
+      const held: boolean = !reduceGjkSimplex(simplex);
+      if (held) {
         if (checkContainsOrigin(simplex.count, coords, arithmetic)) {
           const zUpper: number = addScalarUpper(0, -radiusLo);
           if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
+          break;
         }
-        break;
+        // The origin lies within rounding of a face, so the nearest face
+        // bounds the distance.
+        if (!reduceGjkSimplex(simplex, true)) break;
       }
       const keptCount: number = simplex.count;
       for (let i: number = 0; i < keptCount; ++i) {
@@ -720,7 +746,7 @@ function certifyExactCoords(
       const cy: number = simplex.closestY;
       const cz: number = simplex.closestZ;
       const after: number = cx * cx + cy * cy + cz * cz;
-      const stopped: boolean = after >= squared;
+      const stopped: boolean = held || after >= squared;
       // Certify the convex combination only when needed: on the final simplex
       // or when the reduced simplex may settle `upper < floor` early.
       if (
@@ -970,7 +996,8 @@ function normUpperPair(
 
 /**
  * Zero-allocation scalar certified upper bound on the convex combination of
- * packed simplex support pairs `(a_i - b_i)` weighted by nonnegative `weights`.
+ * packed simplex support pairs `(a_i - b_i)` weighted by `weights`, those
+ * that rounding left below zero counting as zero.
  */
 function feasibleUpperCoords(
   count: number,
@@ -988,8 +1015,8 @@ function feasibleUpperCoords(
   let pzLo: number = 0;
   let pzHi: number = 0;
   for (let i: number = 0; i < count; ++i) {
-    const w: number = weights[i]!;
-    if (w < 0 || w === Infinity) return Infinity;
+    const w: number = Math.max(0, weights[i]!);
+    if (w === Infinity) return Infinity;
     sumLo = addScalarLower(sumLo, w);
     sumHi = addScalarUpper(sumHi, w);
     if (w === 0) continue;

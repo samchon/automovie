@@ -2,37 +2,50 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
 import { MATRIX_ELEMENT_LIMIT } from "./MATRIX_ELEMENT_LIMIT";
+import { placeMetricView } from "./placeMetricView";
+import { setMetricFrustum } from "./setMetricFrustum";
 
 /**
- * Construct a native camera for a supplied horizontal metric pixel chart.
- * Pixel centres use column+0.5,row+0.5. Image U projects cos(a) X + sin(a) Z;
- * image V projects negative Y, with pitch in metres per pixel and principal
- * point in pixel-edge coordinates. No image distortion, pose estimation or
- * resizing is performed. Distance and near/far only select orthographic depth
- * admission; image scale is supplied independently by pitch. Native
- * projection and inverse matrices must remain finite and nonsingular at the
- * supplied gauge.
+ * Construct a native camera for a metric pixel chart.
+ *
+ * Pixel centres use column+0.5,row+0.5. The pitch gives metres per pixel and
+ * the principal point is in pixel-edge coordinates. A side view names an
+ * azimuth `a`: image U projects cos(a) X + sin(a) Z, image V negative Y, both
+ * through the origin, and its distance and near/far only select what depth is
+ * drawn. A free view names a direction, a centre and the box of the scene. No
+ * image distortion, pose estimation or resizing is performed. Native projection
+ * and inverse matrices must remain finite and nonsingular at the supplied
+ * gauge.
  */
 export function createMetricOrthographicCamera(
-  input: AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps,
+  input:
+    | AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps
+    | AutoMovieRenderSceneLayout.IMetricViewProps,
 ): THREE.OrthographicCamera {
+  const side: boolean = "azimuthRadians" in input;
   if (
     input.width < 1 ||
     input.height < 1 ||
     input.pixelPitchMeters <= 0 ||
-    input.distanceMeters <= 0 ||
-    input.nearMeters <= 0 ||
-    input.farMeters <= input.nearMeters
+    ("azimuthRadians" in input &&
+      (input.distanceMeters <= 0 ||
+        input.nearMeters <= 0 ||
+        input.farMeters <= input.nearMeters))
   )
     throw new Error(
-      "A horizontal metric pixel chart and positive ordered depth limits are required",
+      side
+        ? "A horizontal metric pixel chart and positive ordered depth limits are required"
+        : "A metric pixel chart needs a positive size and pitch",
     );
-  const left: number = -input.principalPointPx.x * input.pixelPitchMeters;
-  const right: number =
-    (input.width - input.principalPointPx.x) * input.pixelPitchMeters;
-  const top: number = input.principalPointPx.y * input.pixelPitchMeters;
-  const bottom: number =
-    (input.principalPointPx.y - input.height) * input.pixelPitchMeters;
+  const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera();
+  setMetricFrustum(
+    camera,
+    input.width,
+    input.height,
+    input.pixelPitchMeters,
+    input.principalPointPx,
+  );
+  const { left, right, top, bottom }: THREE.OrthographicCamera = camera;
   // The infinity tests detect overflow of this code's own pitch products.
   if (
     Math.abs(left) === Infinity ||
@@ -45,21 +58,17 @@ export function createMetricOrthographicCamera(
     throw new Error(
       "Metric orthographic frustum exceeds representable chart limits",
     );
-  const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(
-    left,
-    right,
-    top,
-    bottom,
-    input.nearMeters,
-    input.farMeters,
-  );
-  camera.position.set(
-    -Math.sin(input.azimuthRadians) * input.distanceMeters,
-    0,
-    Math.cos(input.azimuthRadians) * input.distanceMeters,
-  );
-  camera.up.set(0, 1, 0);
-  camera.rotation.y = -input.azimuthRadians;
+  if ("azimuthRadians" in input) {
+    camera.near = input.nearMeters;
+    camera.far = input.farMeters;
+    camera.position.set(
+      -Math.sin(input.azimuthRadians) * input.distanceMeters,
+      0,
+      Math.cos(input.azimuthRadians) * input.distanceMeters,
+    );
+    camera.up.set(0, 1, 0);
+    camera.rotation.y = -input.azimuthRadians;
+  } else placeMetricView(camera, input);
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
   if (

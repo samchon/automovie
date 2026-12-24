@@ -49,8 +49,8 @@ describe("buildPhysicalHullFaces", () => {
     assert.ok(Math.abs(hull.radius - Math.sqrt(3) / 2) < 1e-12);
     assert.ok(Math.abs(hull.depth - 0.5) < 1e-12);
     assert.ok(Math.abs(hull.buried - 0.25) < 1e-12);
-    // The tolerance is 1e-9 of the widest point pair, the diagonal sqrt 3.
-    assert.ok(Math.abs(hull.tolerance - 1e-9 * Math.sqrt(3)) < 1e-24);
+    // The tolerance is the weld distance of coordinates up to 1.
+    assert.equal(hull.tolerance, 1e-12);
   });
 
   test("merges a flat ring of coplanar points into one face", () => {

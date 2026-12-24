@@ -17,7 +17,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
 
-type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" | "strike" }>;
+type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" | "strike" | "reachPoint" | "traceSwipe" }>;
 type Track = NonNullable<ReturnType<typeof poseKeys>>;
 type Key = IAutoMovieMotionHumanPartPoseKeys.IKey<string>;
 type Digit = Pose["digit"];
@@ -34,7 +34,8 @@ export function prepareHandKeys(
   const side = part.type === "strike"
     ? (part.props.effector?.type === "hand" ? part.props.effector.side : "right")
     : part.props.side;
-  const start = part.props.start ?? "start";
+  const start = part.type === "traceSwipe" ? part.props.travel?.[0] ?? "start"
+    : part.type === "reachPoint" ? "start" : part.props.start ?? "start";
   const chain = digitChains(side);
   const available: Set<Bone> = new Set(bones);
   function key(time: string, joints: Joints, stop: boolean): Key {
@@ -81,6 +82,18 @@ export function prepareHandKeys(
     keys.push(key(first.start, pose, true));
     if (distinct(first.start, release)) keys.push(key(release, pose, true));
     if (back && distinct(back, release)) keys.push(key(back, {}, true));
+    return bind(keys, Object.values(chain).flat());
+  }
+  if (part.type === "reachPoint" || part.type === "traceSwipe") {
+    // The finger is straight throughout its work and opens on the way there and back.
+    const pose = handPreset(chain, "point");
+    const [first, last, back] = part.type === "traceSwipe"
+      ? [...part.props.at, part.props.travel?.[1] ?? "end"]
+      : [part.props.times.point, part.props.times.relax === undefined ? "end" : part.props.times.point, part.props.times.relax];
+    const keys = !distinct(start, first) ? [] : [key(start, {}, true)];
+    keys.push(key(first, pose, true));
+    if (distinct(first, last)) keys.push(key(last, pose, true));
+    if (back !== undefined && distinct(last, back)) keys.push(key(back, {}, true));
     return bind(keys, Object.values(chain).flat());
   }
   if (part.type === "handShape") {

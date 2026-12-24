@@ -1,9 +1,14 @@
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConstructionParallelAxis, IAutoMovieViewAxis, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionParallelAxis,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { from } from "./from";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
 
 const near = (actual: readonly number[], expected: readonly number[]): boolean =>
   actual.every((value: number, index: number): boolean => Math.abs(value - expected[index]!) < 1e-9);

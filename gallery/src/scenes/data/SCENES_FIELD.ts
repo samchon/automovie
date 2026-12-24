@@ -1,229 +1,20 @@
-import {
-  AutoMovieMotionHumanBend,
-  type AutoMovieMotionHumanFloor,
-  type AutoMovieMotionHumanSport,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanFrame, type AutoMovieMotionHumanFloor } from "@automovie/motions";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
-import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
+import { SceneFloor } from "./SceneFloor";
 import { stockBallRadius } from "./stockBallRadius";
 import { cartwheel, frontHandspring, handspringVault, roundOff } from "./tumblingCourse";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
-
-const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-const UPRIGHT_POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
-  yaw: 0,
-  pitch: 0,
-  roll: 0,
-  lift: 0,
-  joints: {},
-};
-
-const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "between",
-  a: { type: "place", name: "shoulder", side: "left" },
-  b: { type: "place", name: "shoulder", side: "right" },
-  axes: "root",
-};
-
-function armLengths(
-  share: number,
-): IAutoMovieMotionFrameTargetProportional.IDistance {
-  return { shares: { upperArm: share, forearm: share } };
-}
-
-function throwInArm(
-  side: AutoMovieHumanSide,
-  prop: string,
-): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  const rise: number = (30 * Math.PI) / 180;
-  const behind: IAutoMovieMotionFrameTargetProportional = {
-    type: "proportional",
-    of: { type: "link", link: "head" },
-    axes: "heading",
-    x: { radii: { [prop]: out } },
-    y: { shares: { headRadius: 1 } },
-    z: armLengths(-0.15),
-  };
-  const palmGoal = (
-    place: IAutoMovieMotionFrameTarget,
-  ): IAutoMovieMotionHumanEffectorGoal => ({
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: place,
-      axes: "heading",
-      facing: {
-        y: { x: -out, y: 0, z: 0 },
-        z: { x: 0, y: 1, z: 0 },
-        exact: "y",
-      },
-    },
-    align: "frame",
-    track: "live",
-  });
-  const release: IAutoMovieMotionFrameTarget = {
-    type: "extended",
-    of: {
-      ...behind,
-      facing: {
-        z: { x: 0, y: Math.sin(rise), z: Math.cos(rise) },
-        y: { x: 0, y: Math.cos(rise), z: -Math.sin(rise) },
-      },
-    },
-    limb: "arm",
-    side,
-    share: 0.9,
-  };
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      { type: "goal", goal: palmGoal(behind), start: "ready", end: "strokeStart" },
-      { type: "goal", goal: palmGoal(release), start: "stroke", end: "relax" },
-    ],
-  };
-}
-
-const THROW_IN_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: { seconds: 0.7, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-    stroke: { seconds: 0.35, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [throwInArm("left", "ball"), throwInArm("right", "ball")],
-};
-
-function setShotArm(
-  side: AutoMovieHumanSide,
-  prop: string,
-): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const sign: 1 | -1 = side === "left" ? 1 : -1;
-  const placed = (
-    atPos: readonly [number, number, number],
-    normal: readonly [number, number, number],
-  ): IAutoMovieMotionHumanEffectorGoal => ({
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: BASKETBALL_SHOULDER_FRAME,
-      x: {
-        shares: { upperArm: sign * atPos[0], forearm: sign * atPos[0] },
-        radii: { [prop]: sign },
-      },
-      y: armLengths(atPos[1]),
-      z: armLengths(atPos[2]),
-      facing: {
-        y: { x: sign * normal[0], y: normal[1], z: normal[2] },
-        z: { x: 0, y: 1, z: 0 },
-        exact: "y",
-      },
-    },
-    align: "frame",
-    track: "live",
-  });
-  const ready = placed([0, 0.18, 0.34], [-1, 0, 0]);
-  const stroke = placed([0, 0.85, 0.42], [0, 1, 0.4]);
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      { type: "goal", goal: ready, start: "ready", end: "strokeStart" },
-      { type: "goal", goal: stroke, start: "stroke", end: "relax" },
-    ],
-  };
-}
-
-const SET_SHOT_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: {
-      seconds: 0.45,
-      posture: {
-        ...UPRIGHT_POSE,
-        pitch: 6,
-        lift: -0.06,
-        joints: {
-          leftUpperLeg: [30, 0, 0],
-          rightUpperLeg: [30, 0, 0],
-          leftLowerLeg: [40, 0, 0],
-          rightLowerLeg: [40, 0, 0],
-        },
-      },
-    },
-    strokeStart: {
-      seconds: 0.05,
-      posture: {
-        ...UPRIGHT_POSE,
-        pitch: 6,
-        lift: -0.06,
-        joints: {
-          leftUpperLeg: [30, 0, 0],
-          rightUpperLeg: [30, 0, 0],
-          leftLowerLeg: [40, 0, 0],
-          rightLowerLeg: [40, 0, 0],
-        },
-      },
-    },
-    stroke: { seconds: 0.35, posture: UPRIGHT_POSE },
-    strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [setShotArm("left", "ball"), setShotArm("right", "ball")],
-};
-
-const CHEST_PASS_MARKS = {
-  ready: { x: 0, y: -0.2, z: 0.31 },
-  stroke: { x: 0, y: -0.25, z: 0.76 },
-  strokeEnd: { x: 0.06, y: -0.25, z: 0.84 },
-} as const;
-
-const CONTEST_MARKS = {
-  elbow: { x: 0.35, y: -0.25, z: 0.15 },
-  ready: { x: 0.1, y: 0.34, z: 0.175 },
-  raised: { x: 0.1, y: 0.73, z: 0.21 },
-} as const;
-
-const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
-  pitch: 120,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
-  joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
-};
-
-const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
-  pitch: 180,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
-  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
-};
 
 const STANDING_GET_UP: {
   lead: "right";
@@ -243,10 +34,6 @@ const STANDING_GET_UP: {
     { stage: "stood", seconds: 0.8, posture: { trunk: { pitch: 0 } } },
   ],
 };
-
-function worldFrame(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position, rotation: IDENTITY_ROTATION } };
-}
 
 /**
  * The shot's aim: low inside the keeper's right post, his right lying toward
@@ -273,45 +60,52 @@ const SHOT: IShotVelocity = { speed: 18, lift: 1 };
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
 
-/** The striker's displayed chest mark as he faces the incoming header. */
-const CHEST_MARK: IAutoMovieVector3 = { x: 0, y: 1.23, z: 2.84 };
-
 /**
- * Where the throw-in's ball passes, world metres: a quarter metre before the
- * midfielder's forehead toward the thrower, 1.6 m up for a stature of 1.70 m
- * (the scene's choice).
+ * Where the striker takes the header on the chest as he faces it back at his
+ * mark: below the chest's joint, as he leans back, and on the breast.
+ *
+ * @todo Waits for `chestTrap` to take a site of the performer. Then the breast
+ *   itself replaces this world point.
  */
-const THROW_AT: IAutoMovieVector3 = { x: -0.25, y: 1.6, z: 0 };
+function chestMark({ chestHeight, chestDepth }: IAutoMovieBodyMeasure): IAutoMovieVector3 {
+  return { x: 0, y: 0.9 * chestHeight, z: RECEIVING_MARK.z - 0.6 * chestDepth };
+}
 
 /**
- * Seconds from the throw-in's release to its ball passing {@link THROW_AT},
+ * Where the throw-in's ball passes: a quarter metre before the midfielder's
+ * forehead toward the thrower (the scene's choice).
+ *
+ * @todo Waits for `throwIn` to take a place that a partner's body gives. Then
+ *   the place before her forehead replaces this world point.
+ */
+function throwMark({ eyeHeight }: IAutoMovieBodyMeasure): IAutoMovieVector3 {
+  return { x: -0.25, y: eyeHeight, z: 0 };
+}
+
+/**
+ * Seconds from the throw-in's release to its ball passing {@link throwMark},
  * where the header meets it: 0.67 s, the scene's choice, near the flight a
  * throw-in rising at its 30 degrees takes over the 2.75 m from the thrower.
  */
 const THROW_FLIGHT: number = 0.67;
 
-/** The 6 m/s nod-on and its height at the authored chest mark. */
+/** How fast the nod-on leaves the forehead, metres per second (the scene's choice). */
 const NOD_SPEED: number = 6;
 
-/**
- * One side shuffle's foot timing: each foot takes the motion defaults'
- * published `step.period`, 0.35 s, read from the 2 to 3.5 steps a second of
- * footwork (provisional).
- */
+/** Seconds each foot of the waiting keeper's shuffle takes. The scene keeps him unhurried, at just under three steps a second. */
 const SLIDE: ISwingWindow = {
   leadSeconds: 0.35,
   followSeconds: 0.35,
 };
 
-/**
- * The keeper's shuffle to his own left, facing the pitch along -Z: half a
- * metre, a provisional and unsourced length within the shuffle's admitted
- * range.
- */
-const KEEPER_LEFT: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
+/** How far the keeper goes with each shuffle, metres. Staging: as many go left as right, so he waits about the middle of his goal. */
+const KEEPER_SHUFFLE: number = 0.5;
+
+/** The keeper's shuffle to his own left, facing the pitch along -Z. */
+const KEEPER_LEFT: IAutoMovieVector3 = { x: -KEEPER_SHUFFLE, y: 0, z: 0 };
 
 /** The keeper's shuffle to his own right, facing the pitch along -Z. */
-const KEEPER_RIGHT: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
+const KEEPER_RIGHT: IAutoMovieVector3 = { x: KEEPER_SHUFFLE, y: 0, z: 0 };
 
 /** The chest's descending touch feeds the near thigh in the same stance. */
 const THIGH_UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
@@ -352,15 +146,20 @@ const FIVE_A_SIDE_ABOUT: SceneBuild.IAbout = {
 
 /** The sport scenes of football, basketball, gymnastics and swimming. */
 export const SCENES_FIELD: readonly IScene[] = [
-  SceneBuild.lazyScene(
+  SceneBuild.staged(
     FIVE_A_SIDE_ABOUT,
-    (compiler) => {
+    "five-a-side",
+    { ali: "m1", bea: "f1", cyr: "m2", dag: "m1" },
+    ({ ali, bea, cyr, dag }, compiler) => {
+      const breast: IAutoMovieVector3 = chestMark(cyr.measure);
+      const forehead: IAutoMovieVector3 = throwMark(bea.measure);
       const nodTarget: IAutoMovieVector3 = {
-        ...CHEST_MARK,
-        z: CHEST_MARK.z - stockBallRadius("football", compiler),
+        ...breast,
+        z: breast.z - stockBallRadius("football", compiler),
       };
+      /** @todo Waits for `header` to take a partner's breast and the seconds of the flight. Then the strike's own launch replaces this solved one. */
       const nodResult = compiler.motion.physics.ballistic({
-        from: THROW_AT,
+        from: forehead,
         to: nodTarget,
         speed: NOD_SPEED,
         constraint: "horizontal",
@@ -368,11 +167,9 @@ export const SCENES_FIELD: readonly IScene[] = [
       if (!nodResult.success)
         throw new Error(nodResult.errors.map((error) => error.reason).join("\n"));
       const nod = nodResult.value;
-      return scene(
-        FIVE_A_SIDE_ABOUT,
-        "five-a-side",
-        [
-          person("ali", "m1", -3, -5.4, 0, [
+      return {
+        performers: [
+          person("ali", ali.body, -3, -5.4, 0, [
             act("jog", { to: to(-3, 0), face: 90 }),
             act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
             act("look", {
@@ -384,40 +181,35 @@ export const SCENES_FIELD: readonly IScene[] = [
             }),
             act(
               "gesture",
-              galleryGestureStroke({
-                kind: "point",
-                target: {
+              { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: {
                   kind: "point",
                   frame: "world",
                   at: { ...RECEIVING_MARK, y: 1.4 },
-                },
-              }),
+                } }) },
             ),
             act(
               "throwIn",
               {
-                ...THROW_IN_STROKE,
                 prop: "ball",
-                at: THROW_AT,
+                at: forehead,
                 flightDuration: THROW_FLIGHT,
               },
               { anchor: "fs-throw" },
             ),
             act("jog", { to: to(-1.5, 1.5) }),
-            act("gesture", galleryGestureStroke({ kind: "cheer" })),
+            act("cheer", SCENE_GESTURES.cheer),
           ]),
           // She faces between the thrower and the striker, so the nod-on turns
           // the ball through her heading.
-          person("bea", "f1", 2.5, -2, 270, [
+          person("bea", bea.body, 2.5, -2, 270, [
             act("jog", { to: to(0.5, -3) }),
             act("jog", { to: to(0, 0), face: 315 }),
-            act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+            act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
             act(
               "header",
               {
                 ball: "ball",
                 target: { kind: "point", at: nodTarget, frame: "world" },
-                // The header test's own lean and recovery spans.
                 impact: 0.4,
                 recovery: 0.5,
                 speed: NOD_SPEED,
@@ -434,15 +226,15 @@ export const SCENES_FIELD: readonly IScene[] = [
               },
             ),
             act("jog", { to: to(0.9, 2.6) }),
-            act("gesture", galleryGestureStroke({ kind: "cheer" })),
+            act("cheer", SCENE_GESTURES.cheer),
           ]),
-          person("cyr", "m2", 2, 1, 0, [
+          person("cyr", cyr.body, 2, 1, 0, [
             act("jog", { to: to(2.3, 4) }),
             act("jog", { to: RECEIVING_MARK, face: 180 }),
-            act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+            act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
             act(
               "chestTrap",
-              { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.035 },
+              { ball: "ball", point: breast, impact: 0.28, recovery: 0.035 },
               {
                 sync: {
                   of: "fs-header",
@@ -468,22 +260,23 @@ export const SCENES_FIELD: readonly IScene[] = [
               { anchor: "shot" },
             ),
             act(
-              "gesture",
-              galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP }),
+              "fistPump",
+              { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } },
             ),
           ]),
-          person("dag", "m1", 0, 11, 180, [
-            act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
-            act("gesture", galleryGestureStroke({ kind: "point", target: at("bea", "face") })),
+          person("dag", dag.body, 0, 11, 180, [
+            act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 2 } }),
+            act("gesture", { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("bea", "face") }) }),
             // The keeper shuffles across the goal mouth half a metre at a time.
             act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
-            act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
-            act("gesture", galleryGestureStroke({ kind: "stopPalm" })),
+            act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 2 } }),
+            act("stopPalm", SCENE_GESTURES.stopPalm),
             act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
+            /** @todo Waits for `goalkeeperDive` to take the place the hands reach. Then the ball's way past the goal replaces this launch. */
             act("goalkeeperDiveRight", {
               feet: "both", push: 0.21, velocity: { x: 2.65, y: 1.36, z: -0.1 },
               friction: 0.55, settle: 0.62,
@@ -493,8 +286,8 @@ export const SCENES_FIELD: readonly IScene[] = [
         ],
         // The ball on the touchline before the thrower's feet; the traps carry
         // it on to the striker's.
-        [object("ball", "createSphericalBall", "football", -2.7, 0)],
-      );
+        objects: [object("ball", "createSphericalBall", "football", -2.7, 0)],
+      };
     },
   ),
   scene(
@@ -510,7 +303,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     "shoot-around",
     [
       person("eli", "f2", 0, -0.6, 0, [
-        act("gesture", galleryGestureStroke({ kind: "clap", count: 3 })),
+        act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 3 } }),
         act("jog", { to: to(0, 1.2), face: 0 }),
         act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", {
@@ -523,11 +316,10 @@ export const SCENES_FIELD: readonly IScene[] = [
         act(
           "chestPass",
           {
-            prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
+            hold: 0.85,
             prop: "ball",
             at: { x: 0, y: 1.3, z: 3.45 },
             flightDuration: 0.42,
-            marks: CHEST_PASS_MARKS,
           },
           { anchor: "chest" },
         ),
@@ -541,33 +333,23 @@ export const SCENES_FIELD: readonly IScene[] = [
           "highHandContest",
           {
             at: { x: 0, y: 1.9, z: 4 },
-            prepare: 0.34, attack: 0.55, follow: 0.22, hold: 0.24, relax: 0.34, depth: 0.05, pitch: 7,
-            ...CONTEST_MARKS,
           },
-          {
-            anchor: "contest",
-            sync: {
-              of: "chest",
-              event: "stroke",
-              align: "stroke",
-              offset: 3.18,
-            },
-          },
+          { anchor: "contest" },
         ),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: worldFrame({ x: 0, y: 3.05, z: -0.474 }),
+          target: SceneBuild.world(0, 3.05, -0.474),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
         }),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
       ]),
       person("fen", "m1", 2.4, 5.2, 270, [
         act("jog", { to: to(1.6, 6.6) }),
         act("jog", { to: to(0, 4), face: 180 }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+        act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
         act(
           "stageCatch",
           {
@@ -583,29 +365,24 @@ export const SCENES_FIELD: readonly IScene[] = [
 
           },
         ),
-        // Both players' strokes use the same pass cue. The ring centre is
-        // 0.151 m of clearance and half the 0.45 m opening from the board.
+        // The shot leaves the hands as the guard's contest reaches its height.
+        // The ring centre is 0.151 m of clearance and half the 0.45 m opening
+        // from the board.
         act(
           "setShot",
           {
-            ...SET_SHOT_STROKE,
             prop: "ball",
             at: { x: 0, y: 3.05, z: -0.474 },
             flightDuration: 1.12,
           },
           {
             anchor: "basket-shot",
-            sync: {
-              of: "chest",
-              event: "stroke",
-              align: "stroke",
-              offset: 3.18,
-            },
+            sync: { of: "contest", event: "stroke", align: "stroke" },
           },
         ),
         act(
-          "gesture",
-          galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP }),
+          "fistPump",
+          { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } },
         ),
       ]),
     ],
@@ -646,27 +423,24 @@ export const SCENES_FIELD: readonly IScene[] = [
     "vault-hall",
     [
       person("eun", "f1", -3, -3.5, 90, [
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
         act("tumble", { ...cartwheel("right", -3, -3.5, 90), blend: 0.15 }),
         act("tumble", { ...roundOff("right", -3, -1.89, 90), blend: 0.15 }),
         act("stand", { hold: 0.3 }),
         act("tumble", { ...frontHandspring("right", -0.8, -1.89, 270), blend: 0.15 }),
         act("handstand", {
           hold: 0.5,
-          foldSeconds: 0.7,
-          invertSeconds: 1.0,
-          folded: HANDSTAND_FOLDED,
-          inverted: HANDSTAND_INVERTED,
+          ...SceneFloor.HANDSTAND,
         }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
       person("flo", "f2", -1.5, 1, 90, [
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
         act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
         act("jog", { to: to(-0.3, 2.2) }),
         act("jog", { to: to(-1.5, 1), face: 90 }),
         act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
       ]),
     ],
     [
@@ -754,8 +528,6 @@ export const SCENES_FIELD: readonly IScene[] = [
                   freeboard: SWIM_POOL.freeboard,
                   deck: 1,
                   ledge: 0.1,
-                  recess: 0.1,
-                  grip: 0.03,
                   mass: 3050,
                 },
               ),

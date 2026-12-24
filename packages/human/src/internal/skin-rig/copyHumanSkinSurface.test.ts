@@ -5,15 +5,14 @@ import { describe, test } from "vitest";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
 
 describe("copyHumanSkinSurface", (): void => {
-  test("rejects absent material coordinates on a retained triangle", (): void => {
-    for (const missing of [0, 1, 2]) {
-      const coordinates: number[] = [0, 0, 0, 0, 10, 0, 0, 10, 1];
-      coordinates[missing] = Infinity;
+  test("rejects a retained vertex whose material owner is not listed", (): void => {
+    for (const owner of [-1, 0.5, 1])
       assert.throws(() => copyHumanSkinSurface({
         positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-        indices: [0, 1, 2], coordinates, owners: ["skin"],
+        indices: [0, 1, 2],
+        coordinates: [owner, 0, 0, 0, 10, 0, 0, 10, 1],
+        owners: ["skin"],
       }), /material coordinate/u);
-    }
   });
 
   test("compacts unreferenced vertices in original order and remaps every attribute", (): void => {

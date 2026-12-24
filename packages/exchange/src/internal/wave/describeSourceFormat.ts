@@ -1,99 +1,46 @@
-import type {
-  IAutoMovieProductionWaveSourceFormat,
-} from "@automovie/interface";
+import type { IAutoMovieProductionWaveSourceFormat } from "@automovie/interface";
 
-import type { ILegacyLayout } from "./ILegacyLayout";
-import type { IMaskedLayout } from "./IMaskedLayout";
+import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
+import { WAVE_ENCODINGS } from "./WAVE_ENCODINGS";
 
-// Construct only after readers have identified the format's channel and codec.
+/** State the declaration of a WAVE file as a production records it. */
 export function describeSourceFormat(
-  sampleRate: number,
-  channels: IAutoMovieProductionWaveSourceFormat["channels"],
-  header: IAutoMovieProductionWaveSourceFormat["header"],
-  encoding: IAutoMovieProductionWaveSourceFormat["encoding"],
+  format: AutoMovieIngestAudio.IWaveFormat,
 ): IAutoMovieProductionWaveSourceFormat {
-  if (header === "wave-format-ex") {
-    const legacyLayout: ILegacyLayout =
-      channels === 1
-        ? {
-            channels,
-            layout: {
-              kind: "mono",
-              speakers: ["front-center"],
-              source: "legacy-default",
-              mask: null,
-            },
-          }
-        : {
-            channels,
-            layout: {
-              kind: "stereo",
-              speakers: ["front-left", "front-right"],
-              source: "legacy-default",
-              mask: null,
-            },
-          };
-    return encoding === "pcm-s16le"
-      ? {
-          kind: "wave",
-          header,
-          encoding,
-          containerBits: 16,
-          validBits: 16,
-          sampleRate,
-          ...legacyLayout,
-          subFormatGuid: null,
-        }
-      : {
-          kind: "wave",
-          header,
-          encoding,
-          containerBits: 32,
-          validBits: 32,
-          sampleRate,
-          ...legacyLayout,
-          subFormatGuid: null,
-        };
-  }
-  const maskedLayout: IMaskedLayout =
-    channels === 1
-      ? {
-          channels,
-          layout: {
-            kind: "mono",
-            speakers: ["front-center"],
-            source: "channel-mask",
-            mask: 0x4,
-          },
-        }
-      : {
-          channels,
-          layout: {
-            kind: "stereo",
-            speakers: ["front-left", "front-right"],
-            source: "channel-mask",
-            mask: 0x3,
-          },
-        };
-  return encoding === "pcm-s16le"
-    ? {
-        kind: "wave",
-        header,
-        encoding,
-        containerBits: 16,
-        validBits: 16,
-        sampleRate,
-        ...maskedLayout,
-        subFormatGuid: "00000001-0000-0010-8000-00aa00389b71",
-      }
-    : {
-        kind: "wave",
-        header,
-        encoding,
-        containerBits: 32,
-        validBits: 32,
-        sampleRate,
-        ...maskedLayout,
-        subFormatGuid: "00000003-0000-0010-8000-00aa00389b71",
-      };
+  const {
+    channels,
+    header,
+    mask,
+    encoding: { type, containerBits, validBits },
+  }: AutoMovieIngestAudio.IWaveFormat = format;
+  const encoding: IAutoMovieProductionWaveSourceFormat.Encoding = (
+    Object.keys(
+      WAVE_ENCODINGS,
+    ) as IAutoMovieProductionWaveSourceFormat.Encoding[]
+  ).find(
+    (key: IAutoMovieProductionWaveSourceFormat.Encoding): boolean =>
+      WAVE_ENCODINGS[key].type === type &&
+      WAVE_ENCODINGS[key].containerBits === containerBits,
+  )!;
+  return {
+    kind: "wave",
+    header,
+    encoding,
+    containerBits,
+    validBits,
+    sampleRate: format.sampleRate,
+    channels,
+    layout: {
+      kind: channels === 1 ? "mono" : channels === 2 ? "stereo" : "multichannel",
+      speakers: [...format.speakers],
+      source:
+        mask !== null
+          ? "channel-mask"
+          : channels <= 2
+            ? "legacy-default"
+            : "undeclared",
+      mask,
+    },
+    subFormatGuid: format.subFormatGuid,
+  };
 }

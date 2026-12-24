@@ -1,5 +1,6 @@
 import { type AutoMovieGeometryKeyframesOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieCompiledShotSource,
   IAutoMovieModel,
   IAutoMovieProductionSoundEvent,
@@ -12,8 +13,10 @@ import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 
 import { CONTACT_MODES } from "./CONTACT_MODES";
+import type { IContactGap } from "./IContactGap";
 import type { IRecordedImpact } from "./IRecordedImpact";
 import { VELOCITY_STEP_SECONDS } from "./VELOCITY_STEP_SECONDS";
+import { bodyGap } from "./bodyGap";
 import { closingSpeed } from "./closingSpeed";
 import { recordedImpact } from "./recordedImpact";
 
@@ -28,7 +31,8 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * A participant's size is the largest edge of its model's rest box
  * (computeModelRestExtent) at the subject's largest absolute scale, the
  * characteristic length its modes scale with; a model the shot does not carry,
- * or one without a vertex, stands at the reference size. The sound plan
+ * or one without a vertex, stands at the reference size and is told in `gaps`.
+ * So is a contact in which nothing moves, which has the reference speed. The sound plan
  * supplies the rest size of each model and the current samples it already read.
  *
  * A participant's velocity is the one the shot recorded when it recorded one:
@@ -55,6 +59,7 @@ export function deriveProductionSoundContact(
   objects: AutoMovieGeometryKeyframesOperations.ISampleClipSequence,
   readers: readonly ReturnType<typeof prepareSampleSoundSubject>[],
   currentSamples: readonly (ISoundSubjectSample | undefined)[],
+  gaps: IContactGap[] = [],
 ): IAutoMovieProductionSoundEvent.IContact {
   const subjects: readonly string[] = event.subjects;
   const recorded: IRecordedImpact | undefined = recordedImpact(
@@ -92,9 +97,12 @@ export function deriveProductionSoundContact(
       (candidate: IAutoMovieModel): boolean => candidate.id === current.model,
     );
     const size: number | null = model === undefined ? null : modelSize(model);
+    const material: AutoMovieAcousticMaterial = model?.acoustic ?? "soft";
+    const gap: IContactGap | null = bodyGap(subject, model !== undefined, size !== null, material);
+    if (gap) gaps.push(gap);
     participants.push({
       subject,
-      material: model?.acoustic ?? "soft",
+      material,
       sizeMeters:
         size === null
           ? CONTACT_MODES.referenceSizeMeters
@@ -102,6 +110,7 @@ export function deriveProductionSoundContact(
     });
   }
   if (recorded !== undefined && !carried) velocities.push(recorded.velocity);
+  if (!moving) gaps.push({ missing: "speed", subject: null });
   return {
     participants,
     impactSpeed: moving

@@ -5,6 +5,7 @@ import type {
   IAutoMovieCaptureLayoutProps,
 } from "@automovie/interface";
 
+import { measureRasterSheetCaption } from "../raster-processing/measureRasterSheetCaption";
 import { captureRefusalReason } from "../test/captureRefusalReason";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { planCaptureLayout } from "./planCaptureLayout";
@@ -124,6 +125,34 @@ describe("planCaptureLayout", (): void => {
       assert.ok(Math.min(layout.cell.width, layout.cell.height) >= 200);
       assertWithinBudget(layout, longest, pixels);
     }
+  });
+
+  test("gives a reader with wider limits larger cells", (): void => {
+    const wide: IAutoMovieCaptureLayout = plan({
+      count: 13,
+      budget: { longest: 4096, pixels: 4096 * 4096, smallest: 200, reduction: "area" },
+    });
+    assert.ok(wide.cell.width > plan({ count: 13 }).cell.width);
+    assertWithinBudget(wide, 4096, 4096 * 4096);
+  });
+
+  test("rounds a cell as exact whole numbers do", (): void => {
+    for (const [width, height] of [[1280, 720], [1998, 1080], [4096, 1716], [1080, 1920], [1001, 999], [3840, 1607]] as const)
+      for (let longest: number = 150; longest <= 5000; longest += 97) {
+        const { cell, lines } = plan({
+          width, height, count: 1, captions: [],
+          budget: { longest, pixels: longest * longest, smallest: 100, reduction: "area" },
+        });
+        const exact = (tall: number): number =>
+          Number((BigInt(width) * BigInt(tall)) / BigInt(height));
+        assert.equal(cell.width, exact(cell.height));
+        // One pixel more in height would not fit, unless the still is whole.
+        assert.ok(
+          cell.height === height ||
+            exact(cell.height + 1) > longest ||
+            cell.height + 1 + measureRasterSheetCaption(cell.height + 1, lines) > longest,
+        );
+      }
   });
 
   test("refuses a raster, count or group that is not positive", (): void => {

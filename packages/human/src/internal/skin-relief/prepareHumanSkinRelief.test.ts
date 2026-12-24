@@ -111,8 +111,8 @@ test("a plane cuts pores at the measured density, area and depth", (): void => {
 });
 
 test("young skin keeps faint lines and the vermilion has no pores", (): void => {
-  const young: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3);
-  const old: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 1, 3);
+  const young: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3, 1);
+  const old: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 1, 3, 1);
   const wrinkles: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(FACE, 3);
   let compared: number = 0;
   let deepest: number = 0;
@@ -128,7 +128,22 @@ test("young skin keeps faint lines and the vermilion has no pores", (): void => 
       ++compared;
     }
   assert.ok(compared > 6000 && deepest > -0.0002 && deepest < 0);
-  assert.throws((): unknown => prepareHumanSkinRelief(FACE, 1.01, 0), RangeError);
+  assert.throws((): unknown => prepareHumanSkinRelief(FACE, 1.01, 0, 1), RangeError);
+});
+
+test("pores keep their depth when the material softens the lines", (): void => {
+  const full: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3, 1);
+  const soft: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3, 0.42);
+  let pores: number = 0;
+  for (let up: number = 1780; up < 1840; up += 0.11) {
+    const at: [number, number, number, number] = [FACE.radius, up / 1000, 0.0003, 1];
+    // The vermilion has the lines alone.
+    const pore: number = full(...at, 0) - full(...at, 1);
+    assert.ok(nclose(0.42 * (soft(...at, 0) - soft(...at, 1)), pore, 1e-12));
+    assert.equal(soft(...at, 1), full(...at, 1));
+    if (pore < 0) ++pores;
+  }
+  assert.ok(pores > 0);
 });
 
 test("landmarks follow the wearer's own eyes, mouth and surface", (): void => {
@@ -165,4 +180,44 @@ test("landmarks follow the wearer's own eyes, mouth and surface", (): void => {
     [1571, 1558, 1541, 1550, 1510],
   );
   assert.equal(locateHumanFaceLandmarks({ ...skin, restBones: [] }), null);
+});
+
+test("an open eye is placed on the face, not on the back of its pocket", (): void => {
+  const ahead: number = 0.08;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const coordinates: number[] = [];
+  function quad(x: number, low: number, high: number, bottom: number, top: number, owner: number): void {
+    const at: number = positions.length / 3;
+    positions.push(x, bottom, low, x, bottom, high, x, top, high, x, top, low);
+    for (let k: number = 0; k < 4; ++k) coordinates.push(owner, 0, 0);
+    indices.push(at, at + 1, at + 2, at, at + 2, at + 3);
+  }
+  // A face with one gap per eye, 26 by 10 mm, and a pocket 40 mm behind it.
+  quad(ahead, -0.2, 0.2, 1.4, 1.615, 0);
+  quad(ahead, -0.2, 0.2, 1.625, 1.8, 0);
+  quad(ahead, -0.018, 0.018, 1.615, 1.625, 0);
+  for (const [low, high, mirror] of [[-0.044, -0.018, 0], [0.018, 0.044, 1]] as const) {
+    quad(ahead - 0.04, low, high, 1.615, 1.625, 1 + mirror);
+    // The pocket's wall starts on the face at each corner of the gap.
+    const at: number = positions.length / 3;
+    positions.push(ahead, 1.62, low, ahead, 1.62, high, ahead, 1.625, (low + high) / 2, ahead, 1.8, (low + high) / 2);
+    for (let k: number = 0; k < 4; ++k) coordinates.push(k < 3 ? 1 + mirror : 0, 0, 0);
+    indices.push(at, at + 1, at + 2, at, at + 2, at + 3, at + 2, at + 1, at + 3);
+  }
+  function eye(bone: "leftEye" | "rightEye", z: number): IAutoMovieResolvedBone {
+    return {
+      bone, worldPosition: { x: 0.068, y: 1.62, z },
+      localRotation: { x: 0, y: 0, z: 0, w: 1 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
+  const face: IHumanFaceLandmarks = locateHumanFaceLandmarks({
+    bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
+    coordinates: Float64Array.from(coordinates),
+    owners: ["head.mass", "eye.pocket.mirror", "eye.pocket"],
+    restBones: [eye("leftEye", -0.031), eye("rightEye", 0.031)],
+    mouth: { stomion: 1550, width: 24, upper: 8, lower: 9, subnasale: 1571, menton: [70, 1510] },
+  })!;
+  assert.ok(nclose(face.eye[0], 1000 * face.radius * Math.atan(0.031 / face.radius), 1e-9));
+  assert.ok(nclose(face.eyeOuter[0], 1000 * face.radius * Math.atan(0.044 / face.radius), 1e-9));
 });

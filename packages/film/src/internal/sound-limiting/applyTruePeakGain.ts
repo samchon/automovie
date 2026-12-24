@@ -17,6 +17,7 @@ export function applyTruePeakGain(
   work: Float32Array,
   lookAhead: number,
   release: number,
+  channels: number = 2,
 ): number {
   const frames: number = required.length;
 
@@ -67,8 +68,8 @@ export function applyTruePeakGain(
     const gain: number = sum / (lookAhead + 1);
     sum -= work[frame]!;
     if (gain < 1) {
-      pcm[frame * 2] = Math.fround(pcm[frame * 2]! * gain);
-      pcm[frame * 2 + 1] = Math.fround(pcm[frame * 2 + 1]! * gain);
+      for (let at: number = frame * channels; at < (frame + 1) * channels; ++at)
+        pcm[at] = Math.fround(pcm[at]! * gain);
       smallest = Math.min(smallest, gain);
     }
   }

@@ -8,6 +8,8 @@ Judge pace, action and framing in inexpensive playback of the timed cut. Use a t
 
 Preview an interval with `pnpm run render --draft --subject <name> --from <s> --to <s>`. The default output is `media/automovie/<name>/previews/draft.mp4`. Give each retained variant its own `--out` directory.
 
+A draft keeps the subject's own size and rate. When that draws too slowly, give a smaller even `--size` in the same proportions or a lower `--fps`.
+
 Omit `--views` for the delivery camera or select one inspection view. Expose hidden relationships with `--grid`, `--trail` or `--overlay`. At `--slow-motion 0.2`, one playback second covers 0.2 source seconds. Record the observed rate and leave normal-speed review open until watched.
 
 Before a costly full render, inspect a short beauty passage at delivery size with the intended effects. Include a representative cut, support change or focus move. For a shorter delivery-quality render, register a subject preserving the production source, placements, intervals and joins.

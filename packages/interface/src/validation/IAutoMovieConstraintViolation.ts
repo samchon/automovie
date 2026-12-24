@@ -61,7 +61,7 @@ export interface IAutoMovieConstraintViolation
   /**
    * Id of the screenplay refinement-graph node ({@link IAutoMovieScriptNode})
    * this feedback locates on, usually the beat node whose work produced it.
-   * With the node in hand, `scriptAncestors` walks the refinement chain up
+   * From that node the refinement chain can be walked up
    * (beat → scene → act → intent), so a physics warning can cascade past the
    * motion into the screenplay itself: the correction may target the pose, the
    * beat's staging, or the scene's intent; the agent decides which level to

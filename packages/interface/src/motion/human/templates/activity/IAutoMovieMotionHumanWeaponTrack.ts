@@ -16,6 +16,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * target that leaves the arc the arms present to is still followed and the
  * arm's fit then gives way silently; no lead is taken ahead of a moving target,
  * and the tracking has no lag or tremor by skill.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWeaponTrack {
   /** What tracking adds to presenting a weapon. */

@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint } from "../../architecture/IAutoMoviePlanarPoint";
+import type { IAutoMovieVector2 } from "../primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 
 /**
@@ -6,8 +6,8 @@ import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
  * the queries read.
  *
  * The planar copy is kept rather than derived per call: `spaceGround` is asked
- * per foot per frame, and mapping `(x, z)` to `(x, y)` inside that loop would
- * build one array per containment test.
+ * per contact per frame, and mapping `(x, z)` to `(x, y)` inside that loop
+ * would build one array per containment test.
  */
 export interface IAutoMovieFootprintRing {
   /**
@@ -17,7 +17,7 @@ export interface IAutoMovieFootprintRing {
   readonly points: readonly IAutoMovieVector3[];
 
   /** The same ring as `(x, y) = (x, z)`, for the planar predicates. */
-  readonly plan: readonly IAutoMoviePlanarPoint[];
+  readonly plan: readonly IAutoMovieVector2[];
 
   /**
    * Twice the oriented shoelace area of the prepared plan, in square metres.

@@ -5,6 +5,7 @@ import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
 import type { IQuadrupedProportionsNose } from "./IQuadrupedProportionsNose";
 import type { IQuadrupedProportionsPoll } from "./IQuadrupedProportionsPoll";
 import type { IQuadrupedProportionsRay } from "./IQuadrupedProportionsRay";
+import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /**
  * The head, fractions of the height at the withers, with its optional
@@ -24,7 +25,7 @@ export interface IQuadrupedProportionsHead {
   nose: Readonly<IQuadrupedProportionsNose> | Readonly<IQuadrupedProportionsRay>;
 
   /** The head bar's radius. */
-  radius: number;
+  radius: QuadrupedProportion;
 
   /** The mouth's corners above and behind the nose. */
   mouth: number;

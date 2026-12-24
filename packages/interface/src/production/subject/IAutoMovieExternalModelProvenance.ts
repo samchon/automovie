@@ -11,7 +11,7 @@ export interface IAutoMovieExternalModelProvenance {
    */
   ingestProfile: "gltf-static-v1" | "gltf-humanoid-v1" | "vrm-humanoid-v1";
 
-  /** Explicit LOD members rather than an inferred filename convention. */
+  /** The levels of detail, finest first. */
   lod: Array<IAutoMovieExternalModelProvenance.ILodItem>;
 
   /** Chosen collision proxy; absence never falls back to mesh inference. */
@@ -25,8 +25,8 @@ export interface IAutoMovieExternalModelProvenance {
 export namespace IAutoMovieExternalModelProvenance {
   /** The `lod` of `IAutoMovieExternalModelProvenance`. */
   export interface ILodItem {
-    /** Closed near-to-far level identity. */
-    level: "hero" | "near" | "far";
+    /** Name of the level, unique in its model. */
+    level: string;
 
     /** Manifest-owned asset path providing this level. */
     asset: string;

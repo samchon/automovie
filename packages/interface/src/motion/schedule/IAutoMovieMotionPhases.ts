@@ -22,6 +22,8 @@ import type {
  * duration, and the phases' own names between.
  *
  * @template Instant The instants the phases name.
+ * @todo Waits for the engine to play one law of time given by keys, tangents
+ *   and required continuity. Then that one law replaces this type.
  */
 export interface IAutoMovieMotionPhases<Instant extends string = string> {
   /** The action clock the phases lay out. */
@@ -192,12 +194,18 @@ export namespace IAutoMovieMotionPhases {
     /**
      * How long the weight takes to reach the peak, in seconds or as long as a
      * span of the phases; 0.1 of the window when absent.
+     *
+     * @todo Waits for the engine to refuse a plan without this value by its
+     *   name; then this field is required and its default goes.
      */
     rise?: number | IAutoMovieMotionPhasesSpan<Instant>;
 
     /**
      * How long the weight takes to fall from the peak, in seconds or as long as
      * a span of the phases; 0.1 of the window when absent.
+     *
+     * @todo Waits for the engine to refuse a plan without this value by its
+     *   name; then this field is required and its default goes.
      */
     fall?: number | IAutoMovieMotionPhasesSpan<Instant>;
 

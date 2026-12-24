@@ -2,7 +2,13 @@ import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAuto
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
 
-/** A prop site seated on a measured surface of its wearer. */
+/**
+ * A prop site seated on a measured surface of its wearer.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionMateContact {
   readonly type: "contact";
   readonly wearer: string;

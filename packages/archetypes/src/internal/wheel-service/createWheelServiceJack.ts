@@ -1,125 +1,274 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
-import { declareBars } from "../vehicle-structures/declareBars";
-import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { createWheelServiceHub } from "./createWheelServiceHub";
 import { declareWheelServicePart } from "./declareWheelServicePart";
+
+type Affordance = AutoMovieArchetypeWheelService.JackAffordance;
+type Dimension = AutoMovieArchetypeWheelService.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+type Connection = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  Dimension
+>;
 
 const HOUSING = { color: "#ad3827", surface: "steel" } as const;
 const STEEL = { color: "#777f88", surface: "steel" } as const;
 
-/** A rack in a square guide, raised by a crank on its pinion. */
+/**
+ * A rack in a square guide, raised by a crank on its pinion. The hub it lifts
+ * stands on the same floor only to be measured from.
+ */
 export function createWheelServiceJack(
-  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.JackAffordance, "mass"> {
-  const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
-  const guide: number = 0.163;
-  const opening: number = 0.048;
-  const wall: number = 0.014;
-  const saddle: number = 0.08;
-  const saddleThickness: number = 0.016;
-  const rackBottom: number = 0.034;
-  const reach: number = 0.112;
-  const handle: number = 0.083;
-  const boxes: IBoxRow[] = [
-    {
-      id: "base",
-      size: [0.24, 0.02, 0.2],
-      on: { part: null },
-      by: { y: "min" },
-      ...HOUSING,
-    },
-    ...([-1, 1] as const).flatMap((side): IBoxRow[] => [
-      {
-        id: `guide-x-${side}`,
-        size: [wall, guide, opening + 2 * wall],
-        on: {
-          part: "base",
-          align: { y: "max" },
-          offset: { x: (side * opening) / 2 },
+  params: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const guideOpening = quantity("guideOpening");
+  const guideWall = quantity("guideWall");
+  const guideHeight = quantity("guideHeight");
+  const saddleWidth = quantity("saddleWidth");
+  const shaftHeight = quantity("shaftHeight");
+  const crankReach = quantity("crankReach");
+  const crankGripRadius = quantity("crankGripRadius");
+  const crankGripLength = quantity("crankGripLength");
+  const jackRise = quantity("jackRise");
+  const halfOpening = scaled(0.5, guideOpening);
+  const guideFace = sum(halfOpening, guideWall);
+  const box = (
+    id: string,
+    width: Value,
+    height: Value,
+    depth: Value,
+    paint: typeof HOUSING | typeof STEEL,
+  ): Part => ({ id, shape: { type: "box", width, height, depth }, ...paint });
+  const guides = ([-1, 1] as const).flatMap(
+    (side): readonly (readonly [Part, Connection])[] => [
+      [
+        box(
+          `guide-x-${side}`,
+          guideWall,
+          guideHeight,
+          scaled(2, guideFace),
+          HOUSING,
+        ),
+        {
+          parent: {
+            part: "base",
+            align: { y: "max" },
+            offset: { x: scaled(side, halfOpening) },
+          },
+          child: {
+            part: `guide-x-${side}`,
+            align: { x: side > 0 ? "min" : "max", y: "min" },
+          },
         },
-        by: { x: side > 0 ? "min" : "max", y: "min" },
-        ...HOUSING,
-      },
-      {
-        id: `guide-z-${side}`,
-        size: [opening, guide, wall],
-        on: {
-          part: "base",
-          align: { y: "max" },
-          offset: { z: (side * opening) / 2 },
-        },
-        by: { y: "min", z: side > 0 ? "min" : "max" },
-        ...HOUSING,
-      },
-    ]),
-    {
-      id: "rack",
-      size: [
-        0.044,
-        size.radius - size.carrierDrop - saddleThickness - rackBottom,
-        0.044,
       ],
-      on: { part: null, offset: { y: rackBottom } },
-      by: { y: "min" },
-      ...STEEL,
-    },
-    {
-      id: "saddle",
-      size: [saddle, saddleThickness, saddle],
-      on: { part: "rack", align: { y: "max" } },
-      by: { y: "min" },
-      ...STEEL,
-    },
-  ];
-  const { parts, connections } = declareBoxes(boxes);
-  return declareWheelServicePart<AutoMovieArchetypeWheelService.JackAffordance>({
+      [
+        box(
+          `guide-z-${side}`,
+          guideOpening,
+          guideHeight,
+          guideWall,
+          HOUSING,
+        ),
+        {
+          parent: {
+            part: "base",
+            align: { y: "max" },
+            offset: { z: scaled(side, halfOpening) },
+          },
+          child: {
+            part: `guide-z-${side}`,
+            align: { y: "min", z: side > 0 ? "min" : "max" },
+          },
+        },
+      ],
+    ],
+  );
+  const { location, mass, sizes } = params;
+  return declareWheelServicePart<Affordance>(params, {
     family: "serviceJack",
     name: "rack jack",
-    id, location, mass,
+    material: "steel",
     rests: "steel",
-    parts: [
-      ...parts,
-      ...declareBars([
-        {
-          id: "pinion-shaft",
-          radius: 0.011,
-          from: {
-            part: null,
-            offset: { y: 0.154, z: opening / 2 + wall },
-          },
-          to: { part: null, offset: { y: 0.154, z: 0.063 } },
-          ...STEEL,
+    dimensions: [
+      "jackRise",
+      "baseWidth",
+      "baseThickness",
+      "baseDepth",
+      "guideHeight",
+      "guideOpening",
+      "guideWall",
+      "rackWidth",
+      "rackFoot",
+      "saddleWidth",
+      "saddleThickness",
+      "shaftHeight",
+      "shaftRadius",
+      "shaftLength",
+      "crankReach",
+      "crankArmRadius",
+      "crankGripRadius",
+      "crankGripLength",
+    ],
+    constraints: [
+      {
+        terms: { guideOpening: 1, rackWidth: -1 },
+        minimum: 0,
+        reason: "The rack slides in its guide.",
+      },
+      {
+        terms: { rackFoot: 1, baseThickness: -1 },
+        minimum: 0,
+        reason: "The lowered rack stands above the base.",
+      },
+      {
+        terms: { shaftHeight: 1, baseThickness: -1, shaftRadius: -1 },
+        minimum: 0,
+        reason: "The crank's shaft leaves the guide above the base.",
+      },
+      {
+        terms: {
+          baseThickness: 1,
+          guideHeight: 1,
+          shaftHeight: -1,
+          shaftRadius: -1,
         },
-        {
-          id: "crank-arm",
-          radius: 0.008,
+        minimum: 0,
+        reason: "The crank's shaft leaves the guide below its top.",
+      },
+      {
+        terms: { baseWidth: 1, guideOpening: -1, guideWall: -2 },
+        minimum: 0,
+        reason: "The guide stands on the base's width.",
+      },
+      {
+        terms: { baseDepth: 1, guideOpening: -1, guideWall: -2 },
+        minimum: 0,
+        reason: "The guide stands on the base's depth.",
+      },
+      {
+        terms: { saddleWidth: 1, rackWidth: -1 },
+        minimum: 0,
+        reason: "The saddle caps the rack.",
+      },
+      {
+        terms: { guideHeight: 1, baseThickness: 1, rackFoot: -1, jackRise: -1 },
+        minimum: 0.01,
+        reason: "The raised rack's foot stays in its guide.",
+      },
+    ],
+    parts: [
+      {
+        id: "hub",
+        envelope: true,
+        shape: {
+          type: "assembly",
+          // Only its lift point is read, so the mass handed to it weighs nothing.
+          model: createWheelServiceHub({ location, mass, sizes }),
+        },
+      },
+      box(
+        "base",
+        quantity("baseWidth"),
+        quantity("baseThickness"),
+        quantity("baseDepth"),
+        HOUSING,
+      ),
+      ...guides.map(([part]) => part),
+      box(
+        "saddle",
+        saddleWidth,
+        quantity("saddleThickness"),
+        saddleWidth,
+        STEEL,
+      ),
+      {
+        id: "rack",
+        shape: {
+          type: "strut",
+          section: {
+            width: quantity("rackWidth"),
+            depth: quantity("rackWidth"),
+          },
+          from: { part: null, offset: { y: quantity("rackFoot") } },
+          to: { part: "saddle", align: { y: "min" } },
+        },
+        ...STEEL,
+      },
+      {
+        id: "pinion-shaft",
+        shape: {
+          type: "strut",
+          radius: quantity("shaftRadius"),
+          from: { part: null, offset: { y: shaftHeight, z: guideFace } },
+          to: {
+            part: null,
+            offset: {
+              y: shaftHeight,
+              z: sum(guideFace, quantity("shaftLength")),
+            },
+          },
+        },
+        ...STEEL,
+      },
+      {
+        id: "crank-arm",
+        shape: {
+          type: "strut",
+          radius: quantity("crankArmRadius"),
           from: { part: "pinion-shaft", align: { y: "max" } },
           to: {
             part: "pinion-shaft",
             align: { y: "max" },
             axes: "model",
-            offset: { x: reach },
+            offset: { x: crankReach },
           },
-          ...STEEL,
         },
-        {
-          id: "crank-grip",
-          radius: 0.012,
+        ...STEEL,
+      },
+      {
+        id: "crank-grip",
+        shape: {
+          type: "strut",
+          radius: crankGripRadius,
           from: { part: "crank-arm", align: { y: "max" } },
           to: {
             part: "crank-arm",
             align: { y: "max" },
             axes: "model",
-            offset: { z: handle },
+            offset: { z: crankGripLength },
           },
-          color: "#26292e",
-          surface: "rubber",
         },
-      ]),
+        color: "#26292e",
+        surface: "rubber",
+      },
     ],
-    connections,
+    connections: [
+      { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
+      ...guides.map(([, connection]) => connection),
+      {
+        // Its top bears on the hub's lift point, straight up from the floor.
+        parent: {
+          part: null,
+          cast: {
+            from: { part: null },
+            stop: { plane: { part: "hub", contact: "liftPoint" } },
+          },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        child: { part: "saddle", align: { y: "max" } },
+      },
+      { parent: { part: null }, child: { part: "hub" } },
+    ],
     joints: [
       {
         id: "turn",
@@ -133,7 +282,7 @@ export function createWheelServiceJack(
         carries: ["pinion-shaft", "crank-arm", "crank-grip"],
         rides: null,
         travel: 360,
-        radius: reach,
+        radius: crankReach,
       },
       {
         // One turn of the pinion raises the rack by its pitch circumference.
@@ -146,8 +295,8 @@ export function createWheelServiceJack(
         },
         carries: ["rack", "saddle"],
         rides: null,
-        travel: size.jackRise,
-        follows: { type: "ratio", id: "turn", ratio: size.jackRise / 360 },
+        travel: jackRise,
+        follows: { type: "ratio", id: "turn", ratio: scaled(1 / 360, jackRise) },
       },
     ],
     sites: [
@@ -161,15 +310,15 @@ export function createWheelServiceJack(
         },
         grip: "power",
         symmetry: "round",
-        aperture: 0.024,
-        length: handle,
+        aperture: scaled(2, crankGripRadius),
+        length: crankGripLength,
       },
       {
         id: "saddle",
         kind: "surface",
         at: { part: "saddle", align: { y: "max" } },
-        width: saddle,
-        depth: saddle,
+        width: saddleWidth,
+        depth: saddleWidth,
       },
     ],
   });

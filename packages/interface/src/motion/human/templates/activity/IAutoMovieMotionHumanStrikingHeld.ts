@@ -22,6 +22,9 @@ import type { IAutoMovieMotionHumanHeld } from "../interaction/IAutoMovieMotionH
  * the hand bone's rotation. A goal built here puts the working point, not the
  * wrist, on its place: the goal's contact is the working point, so where the
  * wrist cannot turn the hand as asked the point stays and the turn gives way.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStrikingHeld {
   /** The affordance ids read of a prop. */

@@ -8,9 +8,14 @@ import type { PhotoDetectorBackend } from "../../../photo/runtime/structures/Pho
 // GPU dispatch and callers sharing a runtime serialize across subjects.
 const shared = { tail: Promise.resolve() };
 
+// These backends compute on their worker's own thread. Any other one may
+// reach a device that all workers of the page share.
+const OWN_THREAD: ReadonlySet<PhotoDetectorBackend> = new Set(["cpu", "wasm"]);
+
 /**
- * Serialize backend selection and inference within each CPU worker. A second
- * CPU worker owns a separate graph, tensor registry and response channel.
+ * Serialize backend selection and inference within each worker. A second
+ * worker whose backend computes on its own thread owns a separate graph,
+ * tensor registry and response channel, and runs beside the first.
  *
  * Cancel pending answers and signal the runtime immediately. Queue disposal
  * after the outstanding call settles. A worker terminates on the signal.
@@ -22,7 +27,9 @@ export function openPhotoDetector(
   signal?: AbortSignal,
   workerBackend?: PhotoDetectorBackend,
 ): Promise<IPhotoDetectorResult<IPhotoDetectorSession>> {
-  const queue = workerBackend === "cpu" ? { tail: Promise.resolve() } : shared;
+  const queue = workerBackend !== undefined && OWN_THREAD.has(workerBackend)
+    ? { tail: Promise.resolve() }
+    : shared;
   const lifetime: AbortController = new AbortController();
   let runtime: IPhotoDetectorSession | undefined;
 
@@ -79,7 +86,7 @@ export function openPhotoDetector(
         detect(
           image: Blob,
           budget: IPhotoDetectorBudget,
-          face: IPhotoRegion | null,
+          face: IPhotoRegion | readonly IPhotoRegion[] | null,
           stop?: AbortSignal,
         ): Promise<IPhotoDetectorResult<IPhotoDetection>> {
           return run(() => runtime!.detect(image, budget, face, lifetime.signal), stop);

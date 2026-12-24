@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { EQUINE_HALTER_BUILD } from "../../../internal/equine-equipment/EQUINE_HALTER_BUILD";
 import { declareHalter } from "../../../internal/equine-equipment/declareHalter";
 
 /** A halter fitted to one equid's head. */
@@ -12,8 +13,9 @@ export namespace AutoMovieArchetypeHalter {
    * the animal's left. Each loop is four flat straps round a square that just
    * clears the head's radius. A halter is sized to its horse: Schockemöhle's
    * Fremont lists an 11.5 in noseband and 27 in crown for a full horse, a cob's
-   * smaller. `grip` is the crown's top, where a hand carries the halter. Strap
-   * width and thickness, the noseband's place and the mass are authored.
+   * smaller. `grip` is the crown's top, where a hand carries the halter. `open`
+   * unbuckles the crown on the animal's left and turns its top strap back, so the
+   * halter goes on over the nose. Its own sizes are `build`.
    *
    * @param head The head it is fitted to: the head capsule's length from poll
    *   to nose and its radius, metres, with the optional model id.
@@ -32,9 +34,28 @@ export namespace AutoMovieArchetypeHalter {
 
   /**
    * The contacts: `grip`, the crown's top a hand carries it by; `seat`, the
-   * halter's own head frame, laid on the horse's `headgear`.
+   * halter's own head frame, laid on the horse's `headgear`; `open`, the crown's
+   * top strap on its hinge, in degrees from buckled.
    */
-  export type Affordance = "grip" | "seat";
+  export type Affordance = "grip" | "seat" | "open";
+
+  /** What the halter is made of. */
+  export interface IBuild {
+    /** A strap's width and thickness, metres. */
+    width: number;
+    thickness: number;
+    /** The noseband's place from the poll, a share of the head's length. */
+    noseband: number;
+    /** The buckle on the crown, metres along, across and out of its strap. */
+    buckle: { length: number; width: number; thickness: number };
+    /** How far the unbuckled crown turns back, degrees. */
+    open: number;
+    /** Kilograms. */
+    mass: number;
+  }
+
+  /** The stock sizes: all of it is authored. */
+  export const BUILD: Readonly<IBuild> = EQUINE_HALTER_BUILD;
 
   /** The measures a halter is fitted to, metres. */
   export type Dimension = keyof IHead;
@@ -48,10 +69,13 @@ export namespace AutoMovieArchetypeHalter {
     radius: number;
   }
 
-  /** The model's scene id. */
+  /** The model's scene id and its own sizes. */
   export interface IParams {
     readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `halter` when absent. */
     id?: string;
+
+    /** Sizes in place of those of `BUILD`. */
+    build?: Partial<IBuild>;
   }
 }

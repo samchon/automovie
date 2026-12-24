@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelRepeat,
@@ -10,9 +11,7 @@ import { DECK_BANDS } from "./DECK_BANDS";
 import { DECK_PAINT } from "./DECK_PAINT";
 import { DECK_RAIL_PAINT } from "./DECK_RAIL_PAINT";
 import { DECK_UNITS } from "./DECK_UNITS";
-import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
-import { declareBars } from "./declareBars";
 import { declareBoxes } from "./declareBoxes";
 
 type Dim = AutoMovieArchetypeDeck.Dimension;
@@ -52,17 +51,7 @@ export function createDeckArchetype(
     left: beam,
     right: { operator: "*", left: 2, right: breadth },
   };
-  // Hollow circular tube section ratio over solid cylinder: 4 (w/D) (1 - w/D).
-  const wallRatio: Bind<number> = { operator: "/", left: wall, right: toprail };
-  const tubeDensity: Bind<number> = {
-    operator: "*",
-    left: 4,
-    right: {
-      operator: "*",
-      left: wallRatio,
-      right: { operator: "-", left: 1, right: wallRatio },
-    },
-  };
+  const bore: Bind<number> = { operator: "-", left: toprailRadius, right: wall };
   const sides = [
     { side: "left", edge: "max", sign: 1 },
     { side: "right", edge: "min", sign: -1 },
@@ -88,26 +77,6 @@ export function createDeckArchetype(
       }),
     ),
   ];
-  const bars: Bind<IBarRow>[] = sides.map(({ side, edge, sign }): Bind<IBarRow> => {
-    const x: Bind<number> = { operator: "*", left: -0.5 * sign, right: breadth };
-    return {
-      id: `toprail-${side}`,
-      radius: toprailRadius,
-      from: {
-        part: "plate",
-        align: { x: edge, y: "max", z: "min" },
-        offset: { x, y: post },
-      },
-      to: {
-        part: "plate",
-        align: { x: edge, y: "max", z: "max" },
-        offset: { x, y: post },
-      },
-      color: DECK_RAIL_PAINT,
-      surface: "steel",
-      density: tubeDensity,
-    };
-  });
   const placed = declareBoxes<Dim>(boxes);
   return {
     type: "model",
@@ -152,7 +121,21 @@ export function createDeckArchetype(
     },
     parts: [
       ...placed.parts,
-      ...declareBars<Dim>(bars),
+      ...sides.map(
+        ({ side }): Bind<IAutoMovieModelElement> => ({
+          id: `toprail-${side}`,
+          shape: {
+            type: "tube",
+            segments: 16,
+            stations: [
+              { y: 0, outer: toprailRadius, inner: bore },
+              { y: length, outer: toprailRadius, inner: bore },
+            ],
+          },
+          color: DECK_RAIL_PAINT,
+          surface: "steel",
+        }),
+      ),
       ...sides.map(
         ({ side }): Bind<IAutoMovieModelElement> => ({
           id: `rail-${side}`,
@@ -167,7 +150,23 @@ export function createDeckArchetype(
         }),
       ),
     ],
-    connections: placed.connections,
+    connections: [
+      ...placed.connections,
+      ...sides.map(
+        ({ side, edge, sign }): Bind<IAutoMovieModelConnection> => ({
+          parent: {
+            part: "plate",
+            align: { x: edge, y: "max", z: "min" },
+            offset: {
+              x: { operator: "*", left: -0.5 * sign, right: breadth },
+              y: post,
+            },
+            facing: { out: { x: 0, y: 0, z: 1 } },
+          },
+          child: { part: `toprail-${side}`, align: { y: "min" } },
+        }),
+      ),
+    ],
     repeats: [
       ...sides.map(
         ({ side, edge }): Bind<IAutoMovieModelRepeat> => ({
@@ -213,6 +212,7 @@ export function createDeckArchetype(
         symmetry: "round" as const,
         at: {
           part: `toprail-${side}`,
+          align: { y: "center" as const },
           axes: "model" as const,
           facing: {
             out: { x: 0, y: 1, z: 0 },

@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieCompilerContentKey } from "./IAutoMovieCompilerContentKey";
 import type { IAutoMovieCompilerOccurrenceKey } from "./IAutoMovieCompilerOccurrenceKey";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
@@ -80,6 +81,23 @@ export namespace IAutoMovieCompilerRegistry {
     /** Placement keys include enclosing calls and each repeat ordinal. */
     readonly keying: Mode;
     /**
+     * The identity of an input. Inputs with one identity are versions of one
+     * thing, so an edit replaces the old answer. Absent, the content of the input is
+     * its identity.
+     *
+     * @todo The session has to replace the old answer by it. Until then every
+     *   version is kept like an input of its own, which costs room and no answer.
+     */
+    readonly identity?: (key: Key) => string;
+    /**
+     * The seconds in which two answers over time differ. Absent, any difference
+     * reaches every reader.
+     *
+     * @todo The session has to leave readers of other seconds alone by it. Until
+     *   then they are computed again, which costs time and no answer.
+     */
+    readonly differs?: (before: Value, after: Value) => readonly IAutoMovieMotionInterval[];
+    /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.
      * Dependency tracking, incremental verification, LRU eviction and session close remain active.
@@ -123,7 +141,12 @@ export namespace IAutoMovieCompilerRegistry {
       iteration: number,
       key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
-    /** Maximum fixpoint iterations before refusing with `termination: "exhausted"` (default 200). */
+    /**
+     * Maximum fixpoint iterations before refusing with `termination: "exhausted"` (default 200).
+     *
+     * @todo Waits for the compiler to refuse a cycle without this value by its
+     *   name; then this field is required and its default goes.
+     */
     readonly maxIterations?: number;
   }
 }

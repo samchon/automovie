@@ -1,6 +1,7 @@
 import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import LZString from "lz-string";
+import { SavedMotionNames } from "./package/SavedMotionNames";
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
 /**
@@ -38,7 +39,8 @@ export namespace PlaygroundAddress {
    * Read the composition of a fragment.
    *
    * @param hash The address's fragment, with or without its leading `#`.
-   * @returns The composition, or null when the fragment carries none.
+   * @returns The composition, with every motion saved under an earlier name
+   *   under its present one, or null when the fragment carries none.
    * @throws {Error} When the fragment's composition or a cut cannot be read, or
    *   is of another version, naming the version it needs.
    */
@@ -94,7 +96,7 @@ export namespace PlaygroundAddress {
       throw new Error("The address carries a composition that cannot be read");
     admitForces(composition);
     validateCuts(composition);
-    return composition;
+    return SavedMotionNames.composition(composition);
   }
 
   /** Check the stored entity-motion envelope before preparing any law. */
@@ -299,6 +301,38 @@ export namespace PlaygroundAddress {
       (record(value) && Object.values(value).every(objectParameter));
   }
 
+  /** Whether a value has the shape of a gait table. The compiler judges what the table says. */
+  function gaits(value: unknown): value is NonNullable<IPlaygroundComposition.IObject["gait"]> {
+    function measures(entry: unknown): boolean {
+      return record(entry) && Object.values(entry).every(numeric);
+    }
+    return (
+      record(value) &&
+      Array.isArray(value.limbs) &&
+      value.limbs.every((limb: unknown): boolean =>
+        record(limb) && token(limb.effector) && token(limb.pair) &&
+        (limb.side === "left" || limb.side === "right")) &&
+      Array.isArray(value.order) &&
+      value.order.every(token) &&
+      record(value.gaits) &&
+      Object.values(value.gaits).every((gait: unknown): boolean =>
+        record(gait) &&
+        Array.isArray(gait.rows) &&
+        gait.rows.every((row: unknown): boolean =>
+          record(row) && ["speed", "stride", "deviation", "stance"].every((name) => numeric(row[name]))) &&
+        measures(gait.phases) &&
+        (gait.change === undefined || (record(gait.change) && token(gait.change.type))) &&
+        numeric(gait.bob) &&
+        record(gait.nod) && numeric(gait.nod.range) && token(gait.nod.timing) &&
+        measures(gait.fold) &&
+        measures(gait.lift)) &&
+      numeric(value.reference) &&
+      (value.scaling === undefined || value.scaling === "absolute") &&
+      numeric(value.hysteresis) &&
+      measures(value.follow)
+    );
+  }
+
   function object(value: unknown): value is IPlaygroundComposition.IObject {
     return (
       record(value) &&
@@ -312,10 +346,7 @@ export namespace PlaygroundAddress {
       typeof value.z === "number" &&
       (value.y === undefined || typeof value.y === "number") &&
       (value.rotation === undefined || quaternion(value.rotation)) &&
-      (value.gait === undefined || (record(value.gait) && numeric(value.gait.reference) &&
-        (value.gait.type === "equine" || (value.gait.type === "walk" && numeric(value.gait.lag) &&
-          (value.gait.rows === "dog" || value.gait.rows === "ox" ||
-           value.gait.rows === "cat" || value.gait.rows === "camel"))))) &&
+      (value.gait === undefined || gaits(value.gait)) &&
       (value.trajectory === undefined || trajectory(value.trajectory)) &&
       (value.tow === undefined || (record(value.tow) && value.trajectory === undefined &&
         token(value.tow.leader) && token(value.tow.site))) &&

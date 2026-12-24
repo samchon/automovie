@@ -1,15 +1,13 @@
-import type {
-  IAutoMovieConicArcField,
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { read as arcFieldRead } from "../engineConicArcField/read";
 import { read as hermiteFieldRead } from "../engineConicHermiteField/read";
 import { lift } from "./lift";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /** Evaluate one descriptor after validating this preparation's metadata. */
 export function evaluate(

@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { evaluate } from "../engineViewSectionReading/evaluate";
 import { validate } from "../engineViewSectionReading/validate";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /**
  * Read the source 2-jet of a ray from this same preparation.

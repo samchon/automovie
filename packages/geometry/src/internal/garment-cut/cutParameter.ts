@@ -1,10 +1,9 @@
-import type {
-  IAutoMovieCurveLengthQuadrature64,
-  IAutoMovieVector2,
-} from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { measure } from "../curve/engineCurveLengthQuadrature64/measure";
 import { polynomialUnitRoots } from "../exact-polynomials/polynomialUnitRoots";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { cutLength } from "./cutLength";
 import { cutPoint } from "./cutPoint";
 
 // GarmentCode d44962997902 pygarment/garmentcode/edge.py:516–547
@@ -30,7 +29,9 @@ export function cutParameter(
       x: degree * (p.x - control[i]!.x), y: degree * (p.y - control[i]!.y),
     }),
   );
-  const total: number | undefined = length(1);
+  // No arc is longer than the polygon of its control points, so its rounding is not either.
+  const near: number = weldDistance(cutLength(control));
+  const total: number | undefined = length(0, 1);
   if (total === undefined || total <= 0 || total === Infinity) return undefined;
   const target: number = mode === "length" ? amount : amount * total;
   if (target < 0 || target > total) return undefined;
@@ -41,10 +42,10 @@ export function cutParameter(
   // containing it. Use arc speed for Newton and keep a bisection bracket.
   let t: number = 0.5;
   for (;;) {
-    const distance: number | undefined = length(t);
+    const distance: number | undefined = length(0, t);
     if (distance === undefined || distance < 0) return undefined;
     if (Math.abs(distance - target) <= Number.EPSILON * total) return t;
-    if (t === low || t === high) return Math.abs(distance - target) <= 2e-12 ? t : undefined;
+    if (t === low || t === high) return Math.abs(distance - target) <= near ? t : undefined;
     if (distance < target) low = t;
     else high = t;
     const d = cutPoint(velocities, t);
@@ -52,23 +53,21 @@ export function cutParameter(
     t = next > low && next < high ? next : (low + high) / 2;
   }
 
-  // SciPy e29dcb65a204 scipy/optimize/_zeros_py.py:10,109 uses
-  // 2e-12 as the scalar root tolerance. Apply it to distance in metres.
-  function length(end: number): number | undefined {
-    // The quadrature preserves derivative units. These derivatives are in
-    // metres. Refine until both integrals agree within the root tolerance.
-    for (let intervals: number = 1; intervals <= 65536; intervals *= 2) {
-      const result: IAutoMovieCurveLengthQuadrature64.IMeasureResult = measure([{
-        domain: { start: 0, end },
-        derivative(t: number): [number, number, number] {
-          const p: IAutoMovieVector2 = cutPoint(velocities, t);
-          return [p.x, p.y, 0];
-        },
-      }], intervals, false);
-      if (result.collapsedNode || result.overflowedDerivative || result.overflowedContribution ||
-          result.underflowingContribution) return undefined;
-      if (Math.abs(result.fineMm - result.coarseMm) <= 2e-12) return result.fineMm;
-    }
-    return undefined;
+  // Halve a stretch until one and two Gauss rules on it agree within its share of
+  // the rounding. Only the stretch around a cusp is halved often, and there the
+  // error falls with the square of its width, so the halving ends by itself.
+  function length(start: number, end: number): number | undefined {
+    const { coarseMm, fineMm, ...failures } = measure([{
+      domain: { start, end },
+      derivative(t: number): [number, number, number] {
+        const p: IAutoMovieVector2 = cutPoint(velocities, t);
+        return [p.x, p.y, 0];
+      },
+    }], 1, false);
+    if (Object.values(failures).includes(true)) return undefined;
+    if (Math.abs(fineMm - coarseMm) <= near * (end - start)) return fineMm;
+    const middle: number = (start + end) / 2;
+    const [low, high] = [length(start, middle), length(middle, end)];
+    return low === undefined || high === undefined ? undefined : low + high;
   }
 }

@@ -22,6 +22,7 @@ export function measureContact(
     return {
       success: false,
       type: "unsupported",
+      code: "contact-unavailable",
       reason:
         "The declared contact point, rigid frame or target was unavailable.",
     };

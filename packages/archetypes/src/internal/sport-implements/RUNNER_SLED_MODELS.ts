@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/
 export const RUNNER_SLED_MODELS: Readonly<
   Record<
     AutoMovieArchetypeRunnerSled.Model,
-    Readonly<Record<AutoMovieArchetypeRunnerSled.Dimension, number>>
+    Readonly<Record<AutoMovieArchetypeRunnerSled.Listed, number>>
   >
 > = {
   flexibleFlyer54: {

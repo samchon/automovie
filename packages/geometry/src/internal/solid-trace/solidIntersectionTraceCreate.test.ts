@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidIntersection, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidIntersectionTraceCreate } from "./solidIntersectionTraceCreate";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const R: number = 2;
 /* A vertical cylinder of radius R: u is height, v the phase about +Z. */
@@ -30,7 +31,7 @@ const plane: IAutoMovieSolidSurface = {
 const seed: IAutoMovieSolidIntersection.IInputSeed = { s: 0.05, phi: 0.3, y: R * Math.cos(0.3), theta: R * Math.sin(0.3) };
 const input = (over: Partial<IAutoMovieSolidIntersection.IInput> = {}): IAutoMovieSolidIntersection.IInput => ({
   part: cylinder,
-  host: plane,
+  host: { type: "surface", surface: plane },
   seed,
   parameter: { kind: "phase" },
   count: 12,

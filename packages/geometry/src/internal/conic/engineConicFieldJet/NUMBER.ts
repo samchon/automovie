@@ -1,4 +1,5 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+
 
 /** Scalar algebra with ordinary `Math` semantics. */
 export const NUMBER: IAutoMovieConicFieldJet.IAlgebra<number> = {

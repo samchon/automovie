@@ -9,6 +9,9 @@ import type {
 
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanTouch as Touch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { contactPlay } from "../../../internal/play/contactPlay";
 
 type Timing = contactPlay.Timing;
@@ -33,7 +36,7 @@ export namespace AutoMovieMotionHumanStageFight {
     return {
       name: "stageProp",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "display", over: ["base"] }],
         policy: { decisive: "stroke" },
       },
@@ -44,10 +47,7 @@ export namespace AutoMovieMotionHumanStageFight {
           { name: "stroke", length: props.hold, fixed: true },
           { name: "strokeEnd", length: props.recover, fixed: true },
         ] },
-        groups: { display: [{
-          type: "moveHeld", held: { performer, prop, side: hand, axis: "prop" },
-          props: { frame, path },
-        }] },
+        groups: { display: [AutoMovieMotionHumanCustody.moveHeld({ performer, prop, side: hand, axis: "prop" }, { frame, path })] },
       },
     };
   }
@@ -68,7 +68,7 @@ export namespace AutoMovieMotionHumanStageFight {
     return {
       name: "propCue",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "display", over: ["base"], chained: true }],
         policy: { decisive: "accent" },
       },
@@ -78,16 +78,13 @@ export namespace AutoMovieMotionHumanStageFight {
           { name: "accent", length: hold, fixed: true, still: true },
           { name: "restore", length: recover, fixed: true },
         ] },
-        groups: { display: [{
-          type: "moveHeld", held: { performer, prop, side: hand, axis: "prop" },
-          props: {
-            frame: { type: "root" },
-            path: [
-              { time: "start", pose: entry }, { time: "accent", pose },
-              { time: "restore", pose }, { time: "end", pose: entry },
-            ],
-          },
-        }] },
+        groups: { display: [AutoMovieMotionHumanCustody.moveHeld({ performer, prop, side: hand, axis: "prop" }, {
+          frame: { type: "root" },
+          path: [
+            { time: "start", pose: entry }, { time: "accent", pose },
+            { time: "restore", pose }, { time: "end", pose: entry },
+          ],
+        })] },
       },
     };
   }
@@ -116,7 +113,7 @@ export namespace AutoMovieMotionHumanStageFight {
       ...effector, target: props.target, shape: "point",
       ...(props.delay === undefined ? {} : { delay: props.delay }),
       repeat: {
-        count: props.count, cycleSeconds: props.hold / props.count,
+        count: props.count,
         stroke: { type: "between", from: { effector, target: props.target }, to: { effector, target: props.away } },
       },
     }] });
@@ -136,15 +133,26 @@ export namespace AutoMovieMotionHumanStageFight {
     return { ...Touch.touch({ ...props, hands: other ? [palm, other] : [palm] }), name: "shove" };
   }
 
-  /** Keep the half-hand separation specified by the staged jaw pass. */
-  export function stageSlap(props: IContact): IAutoMovieMotionHumanPlay {
+  /** A slap that passes its mark without touching it. */
+  export interface IStageSlap extends IContact {
+    /**
+     * How far off the mark the palm passes, in lengths of the performer's own hand; half of
+     * one, the author's choice, when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    miss?: number;
+  }
+
+  /** Pass the open palm before the partner's live mark at a stated distance and take it back. */
+  export function stageSlap(props: IStageSlap): IAutoMovieMotionHumanPlay {
     const target: IAutoMovieMotionFrameTarget = {
-      type: "proportional", of: props.target, y: { shares: { hand: 1 / 2 } },
+      type: "proportional", of: props.target, y: { shares: { hand: props.miss ?? 0.5 } },
     };
     return {
       name: "stageSlap",
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "input", operation: "reachArm", name: "pass", over: ["base"] }],
         policy: { decisive: "ready" },
       },
@@ -153,7 +161,7 @@ export namespace AutoMovieMotionHumanStageFight {
           { name: "approach", length: props.approach, event: false },
           { name: "ready", length: props.hold }, { name: "strokeEnd", length: props.withdraw },
         ] },
-        operands: { pass: { type: "reachArm", props: {
+        operands: { pass: AutoMovieMotionHumanReach.arm({
           side: props.hand, back: "end", stages: [{
             type: "goal", start: "ready", end: "strokeEnd",
             goal: {
@@ -162,7 +170,7 @@ export namespace AutoMovieMotionHumanStageFight {
               ...(props.delay === undefined ? {} : { delay: props.delay }),
             },
           }],
-        } } },
+        }) },
       },
     };
   }
@@ -194,7 +202,7 @@ export namespace AutoMovieMotionHumanStageFight {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "input", name: "strike", operation: "strike", over: ["base"] }],
         policy: { decisive: "shown" },
       },

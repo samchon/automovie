@@ -6,17 +6,19 @@ import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/inte
 
 import type { IGarmentBodyMesh } from "./IGarmentBodyMesh";
 
-/** Meridians, and steps from the equator to a pole, of a round shape's polyhedron. */
-const MERIDIANS: number = 8;
-const PARALLELS: number = 2;
-
 /**
  * Draw the surface of a convex shape for the cloth that lies on it. A round shape
  * becomes the polyhedron around it, so a cloth clear of the mesh is clear of the
  * shape.
+ *
+ * A flat side of length `l` leaves a round shape of radius `r` by `l² / 8r`. A cloth
+ * edge laid over the shape leaves it by as much, so sides as long as the cloth's edges
+ * add no error of another order, and shorter ones could not be told by the cloth.
+ *
+ * @param spacing Metres between neighbouring vertices of the cloth.
  */
-export function meshGarmentBody(shape: IAutoMoviePhysicalShape): IGarmentBodyMesh {
-  const hull = shape.kind === "hull" && shape.hull ? shape.hull : Faces.build(corners(shape), false);
+export function meshGarmentBody(shape: IAutoMoviePhysicalShape, spacing: number): IGarmentBodyMesh {
+  const hull = shape.kind === "hull" && shape.hull ? shape.hull : Faces.build(corners(shape, spacing), false);
   const place = Rigid.preparePoint(shape.transform);
   const slots: Map<IAutoMovieVector3, number> = new Map();
   const names: Map<string, number> = new Map();
@@ -37,18 +39,20 @@ export function meshGarmentBody(shape: IAutoMoviePhysicalShape): IGarmentBodyMes
   return { points, indices };
 }
 
-function corners(shape: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] {
+function corners(shape: IAutoMoviePhysicalShape, spacing: number): readonly IAutoMovieVector3[] {
   if (shape.kind === "hull") return shape.points;
   if (shape.kind === "box") {
     const { x, y, z } = shape.halfExtents;
     return [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => ({ x: a * x, y: b * y, z: c * z }))));
   }
   const half: number = shape.kind === "capsule" ? shape.halfLength : 0;
+  /** Sides of a quarter turn, from the equator to a pole and along the equator. */
+  const quarter: number = Math.ceil(Math.PI * shape.radius / (2 * spacing));
   const ball: IAutoMovieVector3[] = [{ x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 }];
-  for (let i: number = 1 - PARALLELS; i < PARALLELS; ++i) {
-    const latitude: number = i * Math.PI / (2 * PARALLELS);
-    for (let j: number = 0; j < MERIDIANS; ++j) {
-      const longitude: number = 2 * Math.PI * j / MERIDIANS;
+  for (let i: number = 1 - quarter; i < quarter; ++i) {
+    const latitude: number = i * Math.PI / (2 * quarter);
+    for (let j: number = 0; j < 4 * quarter; ++j) {
+      const longitude: number = Math.PI * j / (2 * quarter);
       ball.push({
         x: Math.cos(latitude) * Math.cos(longitude), y: Math.sin(latitude), z: Math.cos(latitude) * Math.sin(longitude),
       });

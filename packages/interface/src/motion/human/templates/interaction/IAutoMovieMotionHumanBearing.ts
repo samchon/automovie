@@ -18,6 +18,9 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 /**
  * The props of a bearing: a body part bearing on a surface, and a body borne on
  * other performers.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanBearing {
   /**

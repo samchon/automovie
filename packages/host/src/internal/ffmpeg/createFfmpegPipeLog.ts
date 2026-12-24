@@ -3,10 +3,8 @@ import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";
 /**
  * Retain a diagnostic suffix even when FFmpeg redraws a single progress line.
  *
- * Two rolling blocks avoid copying a full tail for each small chunk. The
- * diagnostic budget is 64 Ki UTF-16 code units. The reference decoder runs
- * with -nostats and needs every line. Refuse an oversized record rather
- * than silently dropping a timestamp or detector event.
+ * Two rolling blocks avoid copying a full tail for each small chunk. The kept
+ * text is for a person; a reader receives every line whole, however long.
  */
 export function createFfmpegPipeLog(
   read?: (line: string) => void,
@@ -15,13 +13,10 @@ export function createFfmpegPipeLog(
   let previous: string = "";
   let current: string = "";
   let partial: string = "";
-  function append(text: string): void {
-    if (partial.length + text.length > limit)
-      throw new Error("FFmpeg reference log line exceeds 65536 code units");
-    partial += text;
-  }
+  let received: number = 0;
   return {
     push(chunk: string): void {
+      received += chunk.length;
       if (current.length + chunk.length > limit) {
         previous = current;
         current = chunk.slice(-limit);
@@ -31,13 +26,14 @@ export function createFfmpegPipeLog(
       for (;;) {
         const end: number = chunk.indexOf("\n", start);
         if (end === -1) break;
-        append(chunk.slice(start, end));
+        partial += chunk.slice(start, end);
         read(partial.endsWith("\r") ? partial.slice(0, -1) : partial);
         partial = "";
         start = end + 1;
       }
-      append(chunk.slice(start));
+      partial += chunk.slice(start);
     },
+    truncated: (): boolean => received > limit,
     finish(): string {
       if (partial.length !== 0) read?.(partial);
       const suffix: string = (previous + current).slice(-limit);

@@ -113,7 +113,7 @@ export async function test_sdk_photo_recovery(): Promise<void> {
   );
   if (!comparison.success) assert.fail(JSON.stringify(comparison.errors));
   const width = comparison.value.find((row) => row.field === "waistBreadth");
-  assert.equal(width?.statureSource, "measured");
+  assert.equal(width?.scaleSource, "measured");
   assert.equal(width?.projected, 150);
   assert.equal(width?.residual, 0);
 
@@ -139,16 +139,18 @@ export async function test_sdk_photo_recovery(): Promise<void> {
       { site: [0, 0, 0], pixel: [320, 740] },
       { site: [0, 1, 0], pixel: [320, 340] },
     ],
-    validation: { site: [0.25, 0.5, 0], pixel: [420, 540] },
-    suppliedDistance: {
-      type: "registered-distance",
+    validation: [{ site: [0.25, 0.5, 0], pixel: [420, 540] }],
+    siteUnitM: 1,
+    distances: [{
+      source: "marker post",
+      between: [[0, 0, 0], [0, 1, 0]],
       distanceM: 1,
       uncertaintyM: 0,
       revision: "fixture",
-    },
+    }],
     minimumRatio: 0.01,
     tolerancePx: 1e-9,
-    budget: { maxLinearEntries: 10, maxSingularSweeps: 32 },
+    budget: { maxSingularSweeps: 32 },
   });
   if (!registered.success) assert.fail(JSON.stringify(registered.errors));
   const h: number = restored.value.measures.waistHeight / 1000;

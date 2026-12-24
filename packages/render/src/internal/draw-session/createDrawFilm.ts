@@ -28,7 +28,7 @@ export function createDrawFilm<
     props,
     layers,
     filler: plan.filler,
-    composition: composeDrawLayers(layers, plan.shown),
+    composition: composeDrawLayers(layers, plan.shown, plan.backdrop),
     placed: plan.placed,
     byShot: plan.shown !== null && !plan.shown.live,
   };

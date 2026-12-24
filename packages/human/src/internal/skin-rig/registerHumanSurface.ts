@@ -1,0 +1,82 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEyeGlobe,
+  IAutoMovieHumanExtremityDimensions,
+  IAutoMovieHumanSharedSkeleton,
+} from "@automovie/interface";
+
+import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
+import type { IHumanSurface } from "../profile-loft/IHumanSurface";
+import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
+import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import { humanMalleolarLine } from "./humanMalleolarLine";
+import { humanSurfaceOwners } from "./humanSurfaceOwners";
+import { registerHumanEye } from "./registerHumanEye";
+import type { registerHumanSkinFace } from "./registerHumanSkinFace";
+import { registerHumanSkinFrames } from "./registerHumanSkinFrames";
+import { settleHumanOpenings } from "./settleHumanOpenings";
+
+/**
+ * Turn a finished skin into the construction that the rig binds.
+ *
+ * Only the owners of the vertices at the eye and mouth openings can change. The
+ * surface keeps every position and triangle.
+ */
+export function registerHumanSurface(input: {
+  readonly surface: IHumanSurface;
+  /** Landmarks and mouth of the person whom the surface shows. */
+  readonly face: ReturnType<typeof registerHumanSkinFace>;
+  readonly skeleton: IAutoMovieHumanSharedSkeleton;
+  /** Stations of the same skeleton in the posture of the surface. */
+  readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
+  readonly sex: "female" | "male";
+  /** Eyeballs of the person. Without them the mean of adults holds. */
+  readonly eyeGlobe?: IAutoMovieHumanEyeGlobe.IDimensions;
+  /** Measured feet. Without them the survey's proportions for the sex hold. */
+  readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
+  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw">;
+}): IRegisteredHumanConstruction.IPacked {
+  const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
+  const { positions, indices, charts } = surface;
+  const owners: string[] = humanSurfaceOwners(surface.parts);
+  const drawn: Float64Array = new Float64Array(positions.length);
+  for (let v = 0; v < surface.owners.length; ++v) {
+    drawn[3 * v] = surface.owners[v]!;
+    drawn[3 * v + 1] = charts[2 * v]!;
+    drawn[3 * v + 2] = 2 * Math.PI * charts[2 * v + 1]!;
+  }
+  const mesh: IRegisteredHumanConstruction.IPacked["mesh"] = {
+    positions, indices, owners,
+    coordinates: settleHumanOpenings(
+      { positions, indices, owners, coordinates: drawn },
+      [...[...POCKETS.keys()].map((pocket) => [pocket]), [...HUMAN_MOUTH_LINING_OWNERS]],
+    ),
+  };
+
+  const { frames, leftFrames } = registerHumanSkinFrames(bind, {
+    left: humanMalleolarLine(feet?.left, sex), right: humanMalleolarLine(feet?.right, sex),
+  });
+  const eyePieces: NonNullable<IPrepareHumanSkinOptions["eyePieces"]> = [...POCKETS].map(([pocket, name]) => {
+    const [x, y, z] = (name.endsWith(".mirror") ? leftFrames : frames).get("eye")!.origin;
+    const owner: number = owners.indexOf(pocket);
+    const points: AutoMovieVector3Tuple[] = [];
+    for (let i = 0; i < positions.length; i += 3)
+      if (mesh.coordinates[i] === owner) points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
+    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe) };
+  });
+
+  return {
+    skeleton, bind, mesh, frames,
+    options: {
+      ...options, ...face, leftFrames, eyePieces, ...(eyeGlobe && { eyeGlobe }), diagnostics: [],
+      mouthPieces: buildHumanMouthPieces(face.mouth),
+    },
+  };
+}
+
+/** The globe that each eye pocket holds. */
+const POCKETS: ReadonlyMap<string, string> = new Map([
+  ["eye.pocket.mirror", "eye.globe.mirror"],
+  ["eye.pocket", "eye.globe"],
+]);

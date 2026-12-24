@@ -1,10 +1,11 @@
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 
 /**
- * Each model whole, the default first: closed length, open canopy and mass,
- * the Classic's 84 cm, 120 cm and 660 g and the Exec's 95.5 cm, 138 cm and
- * 910 g (BLUNT model comparison,
- * https://bluntumbrellas.com/pages/compare-model).
+ * Umbrellas by closed length, open canopy and mass.
+ *
+ * @reference BLUNT, model comparison,
+ *   https://bluntumbrellas.com/pages/compare-model: the Classic's and the
+ *   Exec's length, canopy and weight.
  */
 export const UMBRELLA_MODELS: Readonly<
   Record<AutoMovieArchetypeUmbrella.Model, Readonly<Record<"length" | "canopy" | "mass", number>>>

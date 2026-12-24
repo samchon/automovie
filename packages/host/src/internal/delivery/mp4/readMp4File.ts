@@ -35,8 +35,6 @@ export async function readMp4File(path: string): Promise<IMp4File> {
       );
       if (box.type === "ftyp" || box.type === "moov") {
         const length: number = box.end - box.start;
-        if (length > MAXIMUM_BOX)
-          throw new Error("the " + box.type + " box exceeds 64 MiB");
         const payload: Buffer = Buffer.alloc(length);
         await readExactly(handle, payload, length, offset + box.start);
         if (box.type === "ftyp") found.fileType = payload;
@@ -49,12 +47,6 @@ export async function readMp4File(path: string): Promise<IMp4File> {
     await handle.close();
   }
 }
-
-/**
- * Largest top-level box read into memory; a sample table beyond it is
- * refused.
- */
-const MAXIMUM_BOX: number = 64 * 1024 * 1024;
 
 /**
  * Fill the buffer from a file position, refusing a short file.

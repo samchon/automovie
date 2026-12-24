@@ -1,6 +1,7 @@
 import type { IAutoMovieConvexSupportLoft } from "../../model/IAutoMovieConvexSupportLoft";
 import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 import type { IAutoMovieConstructionPolyline } from "../../render/scene/IAutoMovieConstructionPolyline";
+import type { IAutoMoviePlaneFrame } from "../primitive/IAutoMoviePlaneFrame";
 
 /** Run controls and receipts for numerical support-loft surface generation. */
 export namespace IAutoMovieRealizeConvexSupportLoft {
@@ -50,12 +51,13 @@ export namespace IAutoMovieRealizeConvexSupportLoft {
     maxVertices: number;
     /**
      * Finite minimum absolute direction determinant in (0, 1) for unit plane
-     * normals.
+     * normals: a section with a sharper corner refuses. Omit it to loft planes
+     * that meet at any angle.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1
      */
-    minimumDirectionSine: number;
+    minimumDirectionSine?: number;
   }
 
   /**
@@ -72,6 +74,20 @@ export namespace IAutoMovieRealizeConvexSupportLoft {
      * unit XZ directions and exact shared endpoint coefficients.
      */
     loft: IAutoMovieConvexSupportLoft;
+
+    /**
+     * One plane frame for each station, metres: a section's X runs along `u`
+     * and its Z along `v`, from the frame's origin. A bend
+     * must be wider than the section it carries.
+     *
+     * The sections advance against `n`, so a level frame of an upright loft has
+     * `u` = +X, `v` = +Z and `n` = -Y. Between two stations the plane turns
+     * about the one axis that joins them and its origin leaves and arrives
+     * square to the sections; the intervals then only name the stations. Each
+     * frame lies ahead of the one before, less than half a turn away. Omit the
+     * frames for level sections at their physical Y.
+     */
+    frames?: readonly IAutoMoviePlaneFrame[];
     /**
      * Nonblank physical namespace for the generated loft instance. Stored
      * physical vertex sources retain the supplied string.

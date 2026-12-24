@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { LIDDED_CASE_BANDS } from "../../../internal/container-geometry/LIDDED_CASE_BANDS";
+import { LIDDED_CASE_BUILD } from "../../../internal/container-geometry/LIDDED_CASE_BUILD";
 import { LIDDED_CASE_UNITS } from "../../../internal/container-geometry/LIDDED_CASE_UNITS";
 import { createLiddedCaseArchetype } from "../../../internal/container-geometry/createLiddedCaseArchetype";
 
@@ -16,7 +17,8 @@ export namespace AutoMovieArchetypeLiddedCase {
    *
    * The bottom rests at Y zero and the front faces +Z. The lid is one flat
    * board of the wall's thickness and opens about `hinge` from shut at zero to
-   * the 95 degrees of a case's stop hinge.
+   * its stop. Two latches at the front turn down off the lid, which must be done
+   * before it opens. Latches and corner strips stand out of the stated sizes.
    *
    * @param params Scene ID and fixed dimensions.
    * @param seed Optional stream for this declaration.
@@ -41,6 +43,9 @@ export namespace AutoMovieArchetypeLiddedCase {
    * - `top`: the lid's upper face, on which another object rests.
    * - `label`: the same face for a printed mark, which turns with the lid.
    * - `left`, `right`: the +X and -X walls, which two hands carry it by.
+   * - `latchLeft`, `latchRight`: the latches' joints, shut at zero, each turning
+   *   down off the lid.
+   * - `tabLeft`, `tabRight`: the upper edge of each latch, pinched to turn it.
    */
   export type Affordance =
     | "hinge"
@@ -49,7 +54,50 @@ export namespace AutoMovieArchetypeLiddedCase {
     | "top"
     | "label"
     | "left"
-    | "right";
+    | "right"
+    | "latchLeft"
+    | "latchRight"
+    | "tabLeft"
+    | "tabRight";
+
+  /** How a case is made, metres and degrees. */
+  export interface IBuild {
+    /** Where the stop hinge holds the lid. */
+    opening: number;
+
+    /** The two latches. */
+    latch: ILatch;
+
+    /** The angle strips along the upright edges. */
+    corner: ICorner;
+  }
+
+  /** One latch, a plate over a keeper on the lid. */
+  export interface ILatch {
+    /** Distance between the two as a share of the case's width. */
+    apart: number;
+
+    width: number;
+
+    /** Height of the plate, from its joint up to the lid's top. */
+    height: number;
+
+    /** Thickness of plate, base and keeper. */
+    thickness: number;
+
+    /** How far it turns down. */
+    turn: number;
+  }
+
+  /** One strip. */
+  export interface ICorner {
+    /** Breadth on either side of the edge. */
+    leg: number;
+    thickness: number;
+  }
+
+  /** The build of a case whose author states none. */
+  export const BUILD: Readonly<IBuild> = LIDDED_CASE_BUILD;
 
   /**
    * The free dimensions, metres unless stated:
@@ -64,16 +112,19 @@ export namespace AutoMovieArchetypeLiddedCase {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LIDDED_CASE_UNITS;
 
-  /** Optional scene ID and fixed dimensions within their bands. */
+  /** Optional scene ID, a maker's case or a specimen's own sizes, and build. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     /** Select a complete maker row or a separately measured six-board case. */
     readonly model: "thon60" | "flyht120" | "specimen";
     /** Scene model id. Uses `liddedCase` when omitted. */
     id?: string;
+
+    /** What the case is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
-  /** The band of each dimension. */
+  /** The range of each dimension over the makers' cases. A specimen may leave it. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     LIDDED_CASE_BANDS;
 }

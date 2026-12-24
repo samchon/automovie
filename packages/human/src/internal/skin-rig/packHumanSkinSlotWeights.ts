@@ -4,9 +4,9 @@ import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
  * Sparsemax-project, truncate and normalize one vertex's slot-indexed skin
  * weights into `slots` (4 or 8) packed outputs with zero heap allocations.
  *
- * Executes the exact Martins & Astudillo (2016) Proposition 1 projection
- * (`projectHumanSkinWeights`) and mirror-aware packing
- * (`packHumanSkinWeights` / `truncateAndNormalizeWeights`) directly over
+ * Executes the exact projection of Martins and Astudillo, "From Softmax to
+ * Sparsemax" (ICML 2016), Proposition 1, and mirror-aware packing
+ * (`truncateAndNormalizeWeights`) directly over
  * `accumulated[used[0..usedCount-1]]`. Clears every touched slot of
  * `accumulated` before returning.
  */
@@ -64,7 +64,7 @@ export function packHumanSkinSlotWeights(
     }
   }
 
-  // Filter > 1e-9 and sum totalAll, matching packHumanSkinWeights.
+  // Filter > 1e-9 and sum totalAll.
   let entryCount: number = 0;
   let totalAll: number = 0;
   for (let i: number = 0; i < activeCount; ++i) {

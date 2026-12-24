@@ -38,7 +38,7 @@ describe("realizeBicubicAtlas64", () => {
     assert.ok(realized.success);
     const output = realized.value;
     const uv: number[] = output.triangleParameters!;
-    const ix: number[] = output.mesh.indices!;
+    const ix: ArrayLike<number> = output.mesh.indices!;
     assert.equal(output.complete, true);
     assert.equal(uv.length, ix.length * 2);
     const edge: Map<number, Set<number>> = new Map();

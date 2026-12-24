@@ -1,17 +1,26 @@
 import type { IAutoMovieHumanAppearance } from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
+import { AutoMovieRenderSceneShadow } from "@automovie/render";
 import * as THREE from "three";
 
+import type { IHumanLashCards } from "../../../internal/eyelashes/IHumanLashCards";
 import type { IHumanLashMesh } from "../../../internal/eyelashes/IHumanLashMesh";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanLashProfile } from "../../../internal/eyelashes/IHumanLashProfile";
 import type { IHumanLashSet } from "../../../internal/eyelashes/IHumanLashSet";
 import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashShafts";
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
+import { coverHumanLashes } from "../../../internal/eyelashes/coverHumanLashes";
 import { prepareHumanEyelashes } from "../../../internal/eyelashes/prepareHumanEyelashes";
+import { prepareHumanLashCardMesh } from "../../../internal/eyelashes/prepareHumanLashCardMesh";
 import { prepareHumanLashMesh } from "../../../internal/eyelashes/prepareHumanLashMesh";
+import { HUMAN_HAIR_MIXTURES } from "../../../internal/hair-material/HUMAN_HAIR_MIXTURES";
+import { blendHumanHair } from "../../../internal/hair-material/blendHumanHair";
+import { humanHairMaterial } from "../../../internal/hair-material/humanHairMaterial";
+import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
+import { buildHumanHairPictureMaterial } from "../hair-material/buildHumanHairPictureMaterial";
 import { prepareHumanHairMaterials } from "../hair-material/prepareHumanHairMaterials";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { prepareHumanDrawnSkin } from "../prepareHumanDrawnSkin";
@@ -22,8 +31,9 @@ import type { IHumanLashMount } from "./IHumanLashMount";
  *
  * Each side is one mesh in the model root, which draws the body's own frame.
  * `update` reads the drawn positions of the roots' vertices, then samples and
- * rewrites the side's buffers in place. Colour borrows one direct hair
- * surface per dye; geometry never depends on it. The rows sample the prepared
+ * rewrites the side's buffers in place. Single lashes borrow one direct hair
+ * surface per dye, and cards have one of their own with their picture;
+ * geometry never depends on it. The rows sample the prepared
  * rest skin, so any change of the instance's rest shape or of the skin's
  * generation retires the mount.
  *
@@ -63,6 +73,8 @@ export function prepareHumanLashMount(
     if (entry === undefined) return;
     entry.object.removeFromParent();
     entry.object.geometry.dispose();
+    // The surface of cards holds their own picture. The others are borrowed.
+    if (entry.cards !== null) entry.object.material.dispose();
     drawn.delete(side);
   }
 
@@ -71,7 +83,8 @@ export function prepareHumanLashMount(
     positions: body.positions,
     apply(
       pair: IAutoMovieHumanAppearance["lashPair"] | undefined,
-      representation: "tube" | "ribbon",
+      representation: "card" | "ribbon" | "tube",
+      seed: number = 0,
     ): IHumanLashOutcome {
       check();
       const outcome: IHumanLashOutcome = reader(pair);
@@ -83,17 +96,32 @@ export function prepareHumanLashMount(
           release(side);
           continue;
         }
-        const material: THREE.MeshPhysicalMaterial = materials.shaft(set.color);
         const prior: IDrawnSide | undefined = drawn.get(side);
-        if (
-          prior !== undefined && prior.set.rows === set.rows && prior.mesh.representation === representation
-        ) {
-          prior.set = set;
-          prior.object.material = material;
+        const kept: boolean =
+          prior !== undefined && prior.source.rows === set.rows && prior.mesh.representation === representation;
+        if (kept && prior!.source === set && prior!.seed === seed) continue;
+        const cards: IHumanLashCards | null = representation !== "card" ? null : kept
+          ? prior!.cards
+          : coverHumanLashes(set, readPreparedMeshBuffers(skin.bodyMesh)?.positions ?? skin.bodyMesh.positions);
+        const material: THREE.MeshPhysicalMaterial = cards === null
+          ? materials.shaft(set.color)
+          : buildHumanHairPictureMaterial(
+              // The white lashes of a mixture show the material, and the others darken it.
+              humanHairMaterial(HUMAN_HAIR_MIXTURES[set.color]?.white ?? set.color, false),
+              cards.draw(blendHumanHair(set.color, seed)),
+            );
+        if (kept) {
+          if (cards !== null) prior!.object.material.dispose();
+          prior!.source = set;
+          prior!.seed = seed;
+          prior!.object.material = material;
           continue;
         }
         release(side);
-        const mesh: IHumanLashMesh = prepareHumanLashMesh(set, representation);
+        const shown: IHumanLashSet = cards?.rails ?? set;
+        const mesh: IHumanLashMesh = cards === null
+          ? prepareHumanLashMesh(set, representation === "ribbon" ? "ribbon" : "tube")
+          : prepareHumanLashCardMesh(cards);
         const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
         geometry.setAttribute(
           "position", new THREE.BufferAttribute(mesh.positions, 3).setUsage(THREE.DynamicDrawUsage),
@@ -106,18 +134,20 @@ export function prepareHumanLashMount(
         const object: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> =
           new THREE.Mesh(geometry, material);
         object.name = `lashes.${side}.${representation}`;
-        object.castShadow = true;
-        object.receiveShadow = true;
+        // A card casts the shadow of its hairs, not of its sheet.
+        AutoMovieRenderSceneShadow.applyParticipation(object);
         // Unposed buffers are empty until `update`, so draw nothing until then.
         object.visible = false;
         instance.model.object.add(object);
         drawn.set(side, {
-          set,
+          source: set,
+          seed,
+          cards,
+          set: shown,
           mesh,
           object,
           shafts: {
-            points: new Float64Array(3 * (set.segments + 1) * set.count),
-            planes: new Float64Array(6 * set.count),
+            points: new Float64Array(3 * (shown.segments + 1) * shown.count),
           },
         });
       }
@@ -152,8 +182,17 @@ export function prepareHumanLashMount(
 
 /** One side's draw state. */
 interface IDrawnSide {
-  /** The set last applied, sharing `mesh`'s rows. */
-  set: IHumanLashSet;
+  /** The lashes last applied. */
+  source: IHumanLashSet;
+
+  /** Seed last applied. */
+  seed: number;
+
+  /** Cards that stand for the lashes, null for lashes drawn one by one. */
+  readonly cards: IHumanLashCards | null;
+
+  /** The shafts that `mesh` draws, those of the lashes or the rails of the cards. */
+  readonly set: IHumanLashSet;
 
   /** The buffers the object draws. */
   mesh: IHumanLashMesh;

@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanEnvironmentRecoveryTrip } from "./IAutoMovieM
  * named fixed object, or a bearing sole exceeds the friction of its staged
  * surface. The walk is cut at that instant and continues into a capture step, a
  * braced rail catch or the ordinary fall, on the same clock.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanEnvironmentRecovery {
   /** A fixed bar that receives the actor's hand as support. */

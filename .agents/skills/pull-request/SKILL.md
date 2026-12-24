@@ -11,7 +11,7 @@ Use this workflow when the user authorizes the action, directly or through a bri
 
 Work in the one main checkout on the branch the user or brief names, or on the branch you [open a pull request](#opening-a-pull-request) from. Never create a git worktree, a per-agent branch or another copy of the checkout.
 
-Commit only the paths you own with one plain command: `git commit --only -m "<subject>" -m "<body>" -- <paths>`. Write the subject as an imperative sentence. Register a new file first with `git add --intent-to-add -- <path>`, adding `--force` under an ignored folder. Never amend a commit, stage other changes, wrap git in a script block or write a ref with plumbing such as `commit-tree` or `update-ref`. If `index.lock` blocks a commit, retry after it clears instead of deleting it. Record a wrong commit message as an open item in the pull request body instead of rewriting it.
+Commit only the paths you own with one plain command: `git commit --only -m "<subject>" -m "<body>" -- <paths>`. Write the subject as an imperative sentence. Name a method in the message only if the committed code follows it. Register a new file first with `git add --intent-to-add -- <path>`, adding `--force` under an ignored folder. Never amend a commit, stage other changes, wrap git in a script block or write a ref with plumbing such as `commit-tree` or `update-ref`. If `index.lock` blocks a commit, retry after it clears instead of deleting it. Record a wrong commit message as an open item in the pull request body instead of rewriting it.
 
 Before each commit, check that it resolves at HEAD:
 

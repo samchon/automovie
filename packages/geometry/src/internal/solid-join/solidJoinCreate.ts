@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidRail,
-} from "@automovie/interface";
 
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
 import { solidJoinCompose } from "./solidJoinCompose";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
 
 export function solidJoinCreate(
   input: IAutoMovieSolidJoin.IInput,
@@ -17,7 +15,7 @@ export function solidJoinCreate(
   op: "merge" | "diff" = keep === "outside" ? "merge" : "diff",
   scope?: ISolidJoinComposeScope,
 ): IAutoMovieSolidJoin.IResult {
-  return input.clamp === true
+  return input.clamp !== undefined
     ? solidJoinClampCreate(
         input,
         (

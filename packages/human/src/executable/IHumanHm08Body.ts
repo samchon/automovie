@@ -11,11 +11,17 @@ export interface IHumanHm08Body {
   /** Triangles of the body without its helpers. */
   readonly indices: readonly number[];
 
+  /** Triangles of the tongue. */
+  readonly tongue: readonly number[];
+
   /** Centres of the `joint-*` cubes by their name without that prefix. */
   readonly joints: ReadonlyMap<string, AutoMovieVector3Tuple>;
 
   /** The bone of the standard rig that binds each vertex most. */
   readonly dominant: readonly (string | undefined)[];
+
+  /** Vertices and weights of each bone of the standard rig. */
+  readonly weights: Readonly<Record<string, readonly (readonly [vertex: number, weight: number])[]>>;
 
   /** The same body with MakeHuman's smallest cup, or null for a man. */
   readonly flatChest: Float64Array | null;

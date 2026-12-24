@@ -1,17 +1,7 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieSolidChartVector4,
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidIntersectionWalk,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
 
@@ -25,6 +15,12 @@ import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceLawArc } from "./solidTraceLawArc";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { ISolidIntersectionWalk } from "./ISolidIntersectionWalk";
+import type { AutoMovieSolidChartVector4 } from "../../geometry/solid/AutoMovieSolidChartVector4";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -39,7 +35,7 @@ export function solidIntersectionWalkCreate(
   walkSteps: number,
   walkPoints: number,
   _closingSteps: number,
-): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<ISolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> {
   /*
    * Read the two original surface jets and consistently orient their
    * cross-normal tangent.

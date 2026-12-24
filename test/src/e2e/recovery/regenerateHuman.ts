@@ -15,6 +15,8 @@ export function regenerateHuman(
 ): IRegeneration {
   // Unscaled photo identities omit stature in the saved record; supply a fixed
   // trial stature only for compiler rig regeneration while returning parameters unchanged.
+  // @todo Waits for `recovery` to return an estimated height, marked as an estimate,
+  //   for a photo without a scale. Then the record compiles as it is and this goes.
   const compiled = parameters.body.anatomy.stature === undefined
     ? {
         ...parameters,

@@ -1,24 +1,24 @@
+import type { MotionInventory } from "@automovie/gallery/compute";
+
 /**
  * The motions the landing page's rail shows, each tried alone and baked, in
  * the rail's order: a spread across sport, combat, dance, exercise, gesture
- * and gait, so the rail reads as the vocabulary's range. A name the build
- * did not bake is left out of the rail.
+ * and gait, so the rail reads as the vocabulary's range.
  */
-export const LANDING_RAIL: readonly string[] = [
-  "cartwheelLeft",
+export const LANDING_RAIL: readonly MotionInventory.IActionEntry["name"][] = [
+  "roll",
   "karatePunches",
-  "pitch",
+  "rearUppercut",
   "frontSalto",
   "backSalto",
   "warriorTwo",
   "burpee",
   "dodge",
-  "kettlebellSwing",
+  "frontCrawl",
   "goalkeeperDiveLeft",
-  "leap",
-  "frontHandspring",
-  "presentBow",
+  "dance",
+  "slidingTackle",
+  "bow",
   "swagger",
-  "burpee",
-  "shakeFist",
+  "fistPump",
 ];

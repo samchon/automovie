@@ -1,0 +1,118 @@
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRecords,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsBaseChecking,
+  AutoMovieKinematicsBaseLaying,
+  AutoMovieKinematicsContactPlacing,
+  AutoMovieKinematicsContactReading,
+  AutoMovieKinematicsEasedStep,
+  AutoMovieKinematicsFrameReading,
+  AutoMovieKinematicsHolderReading,
+  AutoMovieKinematicsMassMovement,
+  AutoMovieKinematicsMassProof,
+  AutoMovieKinematicsMassSupport,
+  AutoMovieKinematicsMomentTimes,
+  AutoMovieKinematicsMotionFolding,
+  AutoMovieKinematicsMotionWriting,
+  AutoMovieKinematicsPathLaying,
+  AutoMovieKinematicsPathPlaying,
+  AutoMovieKinematicsPathTiming,
+  AutoMovieKinematicsPhaseCut,
+  AutoMovieKinematicsPoseJoining,
+  AutoMovieKinematicsPoseSolve,
+  AutoMovieKinematicsRigAdmission,
+  AutoMovieKinematicsSolveOrder,
+  AutoMovieKinematicsStagingReading,
+  AutoMovieKinematicsStagingReporting,
+  AutoMovieKinematicsStatementReads,
+  AutoMovieKinematicsStretchOrder,
+  AutoMovieKinematicsTreeSweep,
+} from "@automovie/kinematics";
+
+import type { IPasses } from "./IPasses";
+
+/** A service with its answers in the session. */
+type Kept<Props, Value> = (
+  context: IAutoMovieCompilerQueryContext,
+) => (unit: string, props: Props) => IAutoMovieStagingResult<Value>;
+
+/**
+ * Give each costly service a record in the session, once for all stagings.
+ *
+ * A record is found by the whole input and never by its unit alone, so a unit that two
+ * calls share costs time and changes no answer.
+ */
+export function registerPasses(
+  records: IAutoMovieCompilerRecords,
+): (context: IAutoMovieCompilerQueryContext) => IPasses {
+  const keep = <Props, Value>(
+    name: string,
+    service: (props: Props) => IAutoMovieStagingResult<Value>,
+  ): Kept<Props, Value> => {
+    const run: (
+      context: IAutoMovieCompilerQueryContext,
+      input: { readonly unit: string; readonly props: Props },
+    ) => IAutoMovieStagingResult<Value> = records.record<
+      { readonly unit: string; readonly props: Props },
+      Value,
+      AutoMovieStagingFindingKind
+    >({
+      name: `stagingCompilation.${name}`,
+      identity: (input) => input.unit,
+      compute: (_context, input) => service(input.props),
+    });
+    return (context) => (unit, props) => run(context, { unit, props });
+  };
+
+  const admitRig = keep("rig", AutoMovieKinematicsRigAdmission.admit);
+  const readStaging = keep("reading", AutoMovieKinematicsStagingReading.read);
+  const findReads = keep("reads", AutoMovieKinematicsStatementReads.find);
+  const layWay = keep("way", AutoMovieKinematicsPathLaying.lay);
+  const timeWay = keep("wayTiming", AutoMovieKinematicsPathTiming.time);
+  const playWay = keep("wayPlayed", AutoMovieKinematicsPathPlaying.play);
+  const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
+  const layBase = keep("base", AutoMovieKinematicsBaseLaying.lay);
+  const placeContacts = keep("places", AutoMovieKinematicsContactPlacing.place);
+  const solvePose = keep("pose", AutoMovieKinematicsPoseSolve.solve);
+  const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
+  const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
+  const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
+  const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check);
+  const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
+  const reportStaging = keep("report", AutoMovieKinematicsStagingReporting.report);
+
+  return (context) => ({
+    admitRig: admitRig(context),
+    readStaging: readStaging(context),
+    findReads: findReads(context),
+    layWay: layWay(context),
+    timeWay: timeWay(context),
+    playWay: playWay(context),
+    solveTimes: solveTimes(context),
+    layBase: layBase(context),
+    placeContacts: placeContacts(context),
+    solvePose: solvePose(context),
+    layApproach: layApproach(context),
+    moveMass: moveMass(context),
+    proveMass: proveMass(context),
+    checkBase: checkBase(context),
+    writeMotion: writeMotion(context),
+    reportStaging: reportStaging(context),
+    cutPhases: AutoMovieKinematicsPhaseCut.cut,
+    readHolders: AutoMovieKinematicsHolderReading.read,
+    orderStretches: AutoMovieKinematicsStretchOrder.order,
+    orderSolve: AutoMovieKinematicsSolveOrder.order,
+    readContacts: AutoMovieKinematicsContactReading.read,
+    measureSupport: AutoMovieKinematicsMassSupport.measure,
+    shapeStep: AutoMovieKinematicsEasedStep.shape,
+    joinPoses: AutoMovieKinematicsPoseJoining.join,
+    foldMotion: AutoMovieKinematicsMotionFolding.fold,
+    sweepTree: AutoMovieKinematicsTreeSweep.sweep,
+    placeFrames: AutoMovieKinematicsFrameReading.place,
+  });
+}

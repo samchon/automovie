@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { reflectsHumanRest } from "../body-rig/reflectsHumanRest";
 import type { IHumanContactMirror } from "./IHumanContactMirror";
 
 /**
@@ -53,57 +54,10 @@ export function prepareHumanContactMirror(input: {
       ],
     ),
   );
-  const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-    input.restBones.map(
-      (
-        b: IAutoMovieResolvedBone,
-      ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
-    ),
-  );
-  // The whole skeleton mirrors or no baked pair does: rest joint positions
-  // negated in z and rest rotations conjugated by the reflection. Axial bones
-  // map to themselves, so their positions sit on the plane and their
-  // rotations are self-conjugate.
-  let rigMirrored: boolean = true;
-  for (const bone of input.skeleton.bones) {
-    if (!rigMirrored) break;
-    const mirror: IAutoMovieBone | undefined = bones.get(mirrorBone(bone.bone));
-    const a: IAutoMovieResolvedBone | undefined = resolved.get(bone.bone);
-    const b: IAutoMovieResolvedBone | undefined = resolved.get(
-      mirrorBone(bone.bone),
-    );
-    if (mirror === undefined || a === undefined || b === undefined) {
-      rigMirrored = false;
-      break;
-    }
-    if (
-      b.worldPosition.x !== a.worldPosition.x ||
-      b.worldPosition.y !== a.worldPosition.y ||
-      b.worldPosition.z !== -a.worldPosition.z
-    ) {
-      rigMirrored = false;
-      break;
-    }
-    const qa = a.worldRotation;
-    const qb = b.worldRotation;
-    if (
-      !(
-        qb.x === -qa.x &&
-        qb.y === -qa.y &&
-        qb.z === qa.z &&
-        qb.w === qa.w
-      ) &&
-      !(
-        qb.x === qa.x &&
-        qb.y === qa.y &&
-        qb.z === -qa.z &&
-        qb.w === -qa.w
-      )
-    ) {
-      rigMirrored = false;
-      break;
-    }
-  }
+  // The whole skeleton mirrors or no baked pair does.
+  const rigMirrored: boolean =
+    input.restBones.length === input.skeleton.bones.length &&
+    reflectsHumanRest(input.restBones);
   // Reflection conjugates a rotation into R(axis, θ) ↦ R(M·axis, −θ), so the
   // mirror side flexes identically exactly when its axis is −M·axis: x and y
   // negated, z kept. Bone rest rotations cancel out of this relation because

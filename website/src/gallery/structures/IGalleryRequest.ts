@@ -16,8 +16,8 @@ export interface IGalleryRequest {
   seed: number | null;
 
   /**
-   * The travel of each articulation by affordance id; one not listed is at
-   * rest.
+   * The travel of each axis of a joint by `IGalleryView.IAxis.key`; one not
+   * listed is at rest.
    */
   state: Record<string, number>;
 

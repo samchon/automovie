@@ -28,7 +28,7 @@ export function rodPart<D extends string>(
   from: Point<D>,
   to: Point<D>,
   color: string,
-  round = false,
+  round: boolean,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> {
   return {
     id,

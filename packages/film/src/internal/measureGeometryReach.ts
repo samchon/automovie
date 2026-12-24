@@ -1,24 +1,49 @@
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryObservationOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryResultOperations, AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryResultOperations, AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   IAutoMovieGeometryResult,
-  IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieBone,
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryReach,
-  type IAutoMoviePose,
-  type IAutoMovieResolvedBone,
+  type IAutoMovieGeometryReachChain,
   type IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import type { ILimbReach } from "./geometry-reach/ILimbReach";
+import { listChainJoints } from "./geometry-reach/listChainJoints";
+import { listRigLimbs } from "./geometry-reach/listRigLimbs";
+import { prepareLimbReach } from "./geometry-reach/prepareLimbReach";
+
+/** A remaining distance up to this many model metres counts as reached. */
+const REACHED: number = 1e-6;
 
 /**
- * Measure each available arm's rest-chain reach gap in model metres at
- * shot-local seconds; report solved-pose ROM separately and refuse degenerate
- * node scale or absent arm chains.
+ * Measure how near every limb of an actor's rig comes to a point.
+ *
+ * A limb is a run of joints without a branch, so the same question serves the
+ * arm of a person, the neck of a horse and the boom of a crane. The base of a
+ * limb stays where the actor's pose holds it at that shot-local second, and the
+ * joints of the limb move inside the ranges the rig declares.
+ *
+ * Each limb is named by its last joint. For a limb ending in `leftHand` the
+ * values are:
+ *
+ * - `leftHandGap`: the smallest distance found, in model metres.
+ * - `leftHandLengthGap`: what the lengths alone leave, in model metres.
+ * - `leftHandReach`: `reached` when the limb came to the point inside its
+ *   ranges, `impossible` when its lengths alone keep it away, and `not-found`
+ *   when the search ended elsewhere, which proves nothing.
+ *
+ * `nearestJoint` and `nearestGap` name the limb that comes nearest. Whether
+ * that limb is the one meant is for the caller to say, with a `chain`. A limb without length is left out, and a
+ * rig without any limb that has length refuses.
+ *
+ * A request with a `chain` is answered for that one run of joints alone, which
+ * may cross branches and end at a point beyond its last joint.
  */
 export function measureGeometryReach(
   props: IAutoMovieGeometryMeasurementInput,
@@ -45,6 +70,22 @@ export function measureGeometryReach(
   if (!sampled.success) return sampled;
   const spatial = sampled.value;
 
+  function refuse(
+    reason: string,
+    path: string = "$input.request.actor",
+    value: unknown = request.actor,
+  ): IAutoMovieResult<IAutoMovieGeometryResult, IAutoMovieGeometryError, null> {
+    return AutoMovieGeometryResultOperations.refuseGeometry(
+      "measurement",
+      reason,
+      {
+        path,
+        value,
+        location: { subject: request.actor, point: spatial.position },
+      },
+    );
+  }
+
   const nodeLocal: IAutoMovieVector3 | null = toModelPoint(
     target.value,
     spatial.nodeTransform,
@@ -59,140 +100,73 @@ export function measureGeometryReach(
             spatial.poseRoot.rotation,
           ),
         );
-
   if (localTarget === null)
-    return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+    return refuse(
       `Actor "${request.actor}" has a degenerate current scale. Correct its compiled scene transform before reach measurement.`,
-      {
-        path: "$input.request.actor",
-        value: request.actor,
-        location: { subject: request.actor, point: spatial.position },
-      },
     );
 
-  if (actor.model.skeleton === null)
-    return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+  const skeleton = actor.model.skeleton;
+  if (skeleton === null)
+    return refuse(
       `Actor "${request.actor}" has no skeleton. Bind a rigged model before reach measurement.`,
-      {
-        path: "$input.request.actor",
-        value: request.actor,
-        location: { subject: request.actor, point: spatial.position },
-      },
     );
 
-  const skeleton: IAutoMovieSkeleton = actor.model.skeleton;
-  const rest: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-    skeleton,
-    AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES,
-  )({ skeleton: skeleton.id, root: null, joints: [] });
-  let validate: ReturnType<typeof AutoMovieGeometryObservationOperations.prepareValidatePose> | undefined;
-  const withinRom = (pose: IAutoMoviePose): boolean => {
-    validate ??= AutoMovieGeometryObservationOperations.prepareValidatePose(skeleton);
-    return validate({ pose }).items.length === 0;
-  };
-  const left: IArmReachMeasurement | null = prepareArmReach(
-    skeleton,
-    rest,
-    "left",
-    withinRom,
-  )(localTarget);
-
-  const right: IArmReachMeasurement | null = prepareArmReach(
-    skeleton,
-    rest,
-    "right",
-    withinRom,
-  )(localTarget);
-
-  if (left === null && right === null)
-    return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
-      `Actor "${request.actor}" has no measurable upper-arm, lower-arm and hand chain. Correct the rig before reach measurement.`,
-      {
-        path: "$input.request.actor",
-        value: request.actor,
-        location: { subject: request.actor, point: spatial.position },
-      },
+  const chain: IAutoMovieGeometryReachChain | undefined = request.chain;
+  const chosen: IAutoMovieBone[] | null = chain === undefined
+    ? null
+    : listChainJoints(skeleton, chain.base, chain.end);
+  if (chain !== undefined && chosen === null)
+    return refuse(
+      `The joints of actor "${request.actor}" do not lead from "${chain.base}" out to "${chain.end}". Name a joint of the rig as the end, and the end itself or a joint that carries it as the base.`,
+      "$input.request.chain",
+      chain,
     );
+  const tip: IAutoMovieVector3 = chain?.point ?? { x: 0, y: 0, z: 0 };
+  const limbs: IAutoMovieBone[][] = (
+    chosen === null ? listRigLimbs(skeleton) : [chosen]
+  ).filter((limb) =>
+    [...limb.slice(1).map((item) => item.rest.translation), tip].some(
+      (offset) => AutoMovieGeometryVector3.length(offset) > 0,
+    ),
+  );
+  if (limbs.length === 0)
+    return refuse(
+      `Actor "${request.actor}" has no chain of joints with a length. Correct the rig before reach measurement.`,
+    );
+
+  const values: Record<string, number | string | boolean> = { sampledTime };
+  let nearestJoint: string = "";
+  let nearestGap: number = Number.POSITIVE_INFINITY;
+  for (const limb of limbs) {
+    const end: string = limb[limb.length - 1]!.bone;
+    const reach: ILimbReach = prepareLimbReach(skeleton, limb, tip)(spatial.pose)(
+      localTarget,
+      REACHED,
+    );
+    values[`${end}Gap`] = reach.gap;
+    values[`${end}LengthGap`] = reach.lengthGap;
+    values[`${end}Reach`] =
+      reach.gap <= REACHED
+        ? "reached"
+        : reach.lengthGap > REACHED
+          ? "impossible"
+          : "not-found";
+    if (reach.gap < nearestGap) {
+      nearestGap = reach.gap;
+      nearestJoint = end;
+    }
+  }
 
   return {
     success: true,
     value: {
       kind: "measurement",
       values: {
-        sampledTime,
-        reachable: Boolean(left?.reachable || right?.reachable),
-        leftMeasurable: left !== null,
-        leftGap: left?.gap ?? 0,
-        leftPoseWithinRom: left?.poseWithinRom ?? false,
-        rightMeasurable: right !== null,
-        rightGap: right?.gap ?? 0,
-        rightPoseWithinRom: right?.poseWithinRom ?? false,
+        ...values,
+        nearestJoint,
+        nearestGap,
       },
     },
-  };
-}
-interface IArmReachMeasurement {
-  /**
-   * Positive rest-chain deficit in model metres, or zero within radial reach.
-   *
-   * @minimum 0
-   */
-  gap: number;
-
-  /**
-   * Whether the radial deficit is at most 1e-6 model metres.
-   */
-  reachable: boolean;
-
-  /**
-   * Whether the independently solved pose passes the current rig's ROM gate.
-   */
-  poseWithinRom: boolean;
-}
-
-function prepareArmReach(
-  skeleton: IAutoMovieSkeleton,
-  rest: readonly IAutoMovieResolvedBone[],
-  side: "left" | "right",
-  withinRom: (pose: IAutoMoviePose) => boolean,
-): (target: IAutoMovieVector3) => IArmReachMeasurement | null {
-  const upperName: "leftUpperArm" | "rightUpperArm" =
-    side === "left" ? "leftUpperArm" : "rightUpperArm";
-  const lowerName: "leftLowerArm" | "rightLowerArm" =
-    side === "left" ? "leftLowerArm" : "rightLowerArm";
-  const handName: "leftHand" | "rightHand" =
-    side === "left" ? "leftHand" : "rightHand";
-  const upper: (typeof rest)[number] | undefined = rest.find(
-    (bone: (typeof rest)[number]): boolean => bone.bone === upperName,
-  );
-  const lower: (typeof rest)[number] | undefined = rest.find(
-    (bone: (typeof rest)[number]): boolean => bone.bone === lowerName,
-  );
-  const hand: (typeof rest)[number] | undefined = rest.find(
-    (bone: (typeof rest)[number]): boolean => bone.bone === handName,
-  );
-  if (upper === undefined || lower === undefined || hand === undefined)
-    return (): null => null;
-  const upperLength: number = AutoMovieGeometryVector3.length(
-    AutoMovieGeometryVector3.subtract(lower.worldPosition, upper.worldPosition),
-  );
-  const lowerLength: number = AutoMovieGeometryVector3.length(
-    AutoMovieGeometryVector3.subtract(hand.worldPosition, lower.worldPosition),
-  );
-  if (upperLength < 1e-6 || lowerLength < 1e-6) return (): null => null;
-  const reachPose: ReturnType<typeof AutoMovieGeometryObservationOperations.prepareReachPose> =
-    AutoMovieGeometryObservationOperations.prepareReachPose(skeleton, side);
-  return (target: IAutoMovieVector3): IArmReachMeasurement => {
-    const targetDistance: number = AutoMovieGeometryVector3.length(
-      AutoMovieGeometryVector3.subtract(target, upper.worldPosition),
-    );
-    const gap: number = Math.max(0, targetDistance - upperLength - lowerLength);
-    const pose: IAutoMoviePose | null = reachPose(target);
-    return {
-      gap,
-      reachable: gap <= 1e-6,
-      poseWithinRom: pose !== null && withinRom(pose),
-    };
   };
 }
 
@@ -201,9 +175,9 @@ function toModelPoint(
   transform: IAutoMovieTransform,
 ): IAutoMovieVector3 | null {
   if (
-    Math.abs(transform.scale.x) < 1e-6 ||
-    Math.abs(transform.scale.y) < 1e-6 ||
-    Math.abs(transform.scale.z) < 1e-6
+    transform.scale.x === 0 ||
+    transform.scale.y === 0 ||
+    transform.scale.z === 0
   )
     return null;
   const unrotated: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(

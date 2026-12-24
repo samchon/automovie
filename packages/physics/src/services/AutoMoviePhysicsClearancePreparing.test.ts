@@ -1,0 +1,98 @@
+import type { IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
+
+describe("Solids that are asked for distances", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const at = (x: number, y: number, z: number): IAutoMovieRigidTransform => ({ position: { x, y, z }, rotation: still });
+  const prepare = (links: readonly AutoMoviePhysicsClearancePreparing.ILink[]): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> =>
+    AutoMoviePhysicsClearancePreparing.prepare({ links });
+  const surface = (positions: readonly number[], indices: readonly number[], closed: boolean): IAutoMovieRigSolidMesh => ({
+    kind: "mesh", id: "surface", material: "stone", transform: at(0, 0, 0), positions: Float64Array.from(positions), indices: Uint32Array.from(indices), closed,
+  });
+  const alone = (solid: IAutoMovieRigSolidMesh): readonly AutoMoviePhysicsClearancePreparing.ILink[] => [{ parent: -1, line: null, solids: [solid] }];
+  const CORNERS: readonly number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const SIDES: readonly number[] = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+  const within = (balls: Float64Array, link: number, x: number, y: number, z: number): boolean => {
+    const [cx = 0, cy = 0, cz = 0, radius = 0] = balls.subarray(4 * link, 4 * link + 4);
+    return Math.hypot(x - cx, y - cy, z - cz) <= radius + 1e-12;
+  };
+
+  test("the ball of a link holds every corner of its solids", (): void => {
+    const prepared = prepare([
+      { parent: -1, line: null, solids: [{ kind: "box", id: "slab", material: "stone", halfExtents: { x: 2, y: 0.1, z: 1 }, transform: at(1, 0, 0) }] },
+      { parent: 0, line: { x: 0, y: 1, z: 0 }, solids: [
+        { kind: "sphere", id: "one", material: "stone", radius: 0.5, transform: at(0, 0, 0) },
+        { kind: "sphere", id: "two", material: "stone", radius: 0.1, transform: at(3, 0, 0) },
+      ] },
+      { parent: 1, line: null, solids: [] },
+      { parent: -1, line: null, solids: [surface([0, 0, 0, 4, 0, 0, 0, 3, 0], [0, 1, 2], false)] },
+      { parent: -1, line: null, solids: [{ kind: "cylinder", id: "drum", material: "stone", radius: 0.3, halfLength: 0.4, transform: at(0, 1, 0) }] },
+    ]);
+    assert.ok(prepared.success);
+    const { balls } = prepared.value;
+    for (const x of [-1, 3]) for (const y of [-0.1, 0.1]) for (const z of [-1, 1]) assert.ok(within(balls, 0, x, y, z));
+    assert.ok(within(balls, 1, -0.5, 0, 0) && within(balls, 1, 3.1, 0, 0));
+    assert.equal(balls[11], 0);
+    assert.ok(within(balls, 3, 0, 0, 0) && within(balls, 3, 4, 0, 0) && within(balls, 3, 0, 3, 0));
+    // The ball through the three corners of this triangle has the radius 2.5.
+    assert.ok(Math.abs((balls[15] ?? 0) - 2.5) < 1e-12);
+    // The rim of the drum is 0.5 from its middle, and the prism around it hardly more.
+    assert.ok(within(balls, 4, 0.3, 1.4, 0) && within(balls, 4, 0, 0.6, 0.3) && (balls[19] ?? 1) < 0.5 * 1.0013);
+  });
+
+  test("each kind of solid has the form that it needs and no other", (): void => {
+    const prepared = prepare([{ parent: -1, line: null, solids: [
+      { kind: "sphere", id: "ball", material: "stone", radius: 0.5, transform: at(0, 0, 0) }, surface(CORNERS, SIDES, true),
+    ] }]);
+    assert.ok(prepared.success);
+    const [cores, trees] = [prepared.value.cores[0], prepared.value.trees[0]];
+    assert.ok(cores?.[0] && cores[1] === null && trees?.[0] === null && trees[1]);
+  });
+
+  test("a ground that is no plane becomes triangles, and one that its rule does not cover is refused", (): void => {
+    const graded = (width: number): readonly AutoMoviePhysicsClearancePreparing.ILink[] => [{ parent: -1, line: null, solids: [{
+      kind: "terrain", id: "field", material: "earth", ground: {
+        kind: "ground", spaceId: "field", surfaceId: "field", key: "field", holes: [], boundary: [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 2 }, { x: 0, z: 2 }],
+        rule: { kind: "graded", extent: { x: 0, z: 0, width, depth: 2 }, relief: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 }, beds: [], tolerance: 0.01 },
+      },
+    }] }];
+    const whole = prepare(graded(2));
+    assert.ok(whole.success);
+    assert.ok(whole.value.trees[0]?.[0] && whole.value.cores[0]?.[0] === null);
+    assert.equal(whole.value.balls[3], Infinity);
+    const half = prepare(graded(1));
+    assert.ok(!half.success);
+    assert.match(half.errors[0]?.reason ?? "", /field/);
+  });
+
+  test("a carrier behind what it carries is refused", (): void => {
+    assert.equal(prepare([{ parent: 1, line: null, solids: [] }, { parent: -1, line: null, solids: [] }]).success, false);
+  });
+
+  test("a closed surface with a missing side is refused, and as an open one it is taken", (): void => {
+    assert.equal(prepare(alone(surface(CORNERS, SIDES, true))).success, true);
+    const open = prepare(alone(surface(CORNERS, SIDES.slice(0, 9), true)));
+    assert.ok(!open.success);
+    assert.deepEqual(open.errors[0]?.segments, ["links", 0, "solids", 0]);
+    assert.match(open.errors[0]?.reason ?? "", /surface/);
+    assert.equal(prepare(alone(surface(CORNERS, SIDES.slice(0, 9), false))).success, true);
+    // A side that is wound the other way round does not close it either.
+    assert.equal(prepare(alone(surface(CORNERS, [...SIDES.slice(0, 9), 1, 3, 2], true))).success, false);
+  });
+
+  test("corners that stand at one place are one corner", (): void => {
+    // Every triangle brings its own three corners.
+    const own: readonly number[] = SIDES.flatMap((corner) => CORNERS.slice(3 * corner, 3 * corner + 3));
+    assert.equal(prepare(alone(surface(own, SIDES.map((_, index) => index), true))).success, true);
+  });
+
+  test("what is no surface is refused, all of it at once", (): void => {
+    const wrong = [surface(CORNERS, [], false), surface(CORNERS, [0, 1], false), surface(CORNERS, [0, 1, 7], false), surface([0, 0, 0, 1, 0, 0, 2, 0, 0], [0, 1, 2], false)];
+    const answer = prepare([{ parent: -1, line: null, solids: wrong }]);
+    assert.ok(!answer.success);
+    assert.equal(answer.errors.length, wrong.length);
+  });
+});

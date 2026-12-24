@@ -1,22 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidJoinWidthLaw,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
-import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
 import { solidJoinCompose } from "./solidJoinCompose";
-import { solidSurfaceJet1 } from "./solidSurfaceJet1";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidJoinWidthLaw } from "../../geometry/solid/IAutoMovieSolidJoinWidthLaw";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const n: number = 32;
 const start: number = 0.25;
@@ -43,7 +37,7 @@ const curve: IAutoMovieSolidIntersection.ICurve = {
 const join: IAutoMovieSolidJoin.IJoin = {
   curve,
   keep: "outside",
-  continuity: "G2",
+  continuity: { part: "curvature", host: "curvature" },
   rail: () => ({ success: true, value: null }),
   explain: (): null => null,
   column: () => ({ success: true, value: null }),
@@ -52,14 +46,14 @@ const join: IAutoMovieSolidJoin.IJoin = {
 };
 const input = (part: IAutoMovieSolidJoin.IPartWidth): IAutoMovieSolidJoin.IInput => ({
   part: plane,
-  host: plane,
+  host: { type: "surface", surface: plane },
   seed: { s: 0, phi: 0, y: 0, theta: 0 },
   count: n,
   tolerance: 1e-9,
   grazing: 0.01,
   curve,
   width: { part, host: (): number => 3 },
-  clamp: true,
+  clamp: 0.1,
 });
 
 /* A compose that answers each call from `answers` in turn (the last repeats) and records its inputs. */
@@ -90,19 +84,19 @@ describe("solidJoinClampCreate", () => {
   test("returns the first join, and a refusal that names no faulty point, without clamping", () => {
     const done: IAutoMovieSolidJoin.IResult = { join, diagnostics: [] };
     const first = recorder([done]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), first.compose), done);
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), first.compose), done);
     assert.equal(first.calls.length, 1);
     assert.equal(first.calls[0]!.curve, curve);
     const refused: IAutoMovieSolidJoin.IResult = { join: null, faults: [], diagnostics: [] };
     const second = recorder([refused]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), second.compose), refused);
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), second.compose), refused);
     assert.equal(second.calls.length, 1);
   });
 
   test("shrinks both widths and the lean around a faulty point by a raised cosine", () => {
     const done: IAutoMovieSolidJoin.IResult = { join, diagnostics: [] };
     const { calls, compose } = recorder([{ join: null, faults: [0], diagnostics: [] }, done]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), compose), done);
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), compose), done);
     assert.equal(calls.length, 2);
     const width: IAutoMovieSolidJoin.IInputWidth = calls[1]!.width;
     const sampled = width.part as IAutoMovieSolidJoinWidthLaw;
@@ -124,13 +118,13 @@ describe("solidJoinClampCreate", () => {
     }
   });
 
-  test("stops before a factor falls below the least", () => {
+  test("stops before a factor falls below the declared share", () => {
     const failing: IAutoMovieSolidJoin.IResult = { join: null, faults: [0], diagnostics: [] };
     const { calls, compose } = recorder([failing]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), compose), failing);
-    // The fault's factor is SHRINK^s after s shrinkings; the s-th that crosses LEAST is not composed.
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), compose), failing);
+    // The fault's factor is SHRINK^s after s shrinkings; the s-th that falls below the declared tenth is not composed.
     let s: number = 1;
-    while (SOLID_JOIN_CLAMP_SHRINK ** s >= SOLID_JOIN_CLAMP_LEAST) s++;
+    while (SOLID_JOIN_CLAMP_SHRINK ** s >= 0.1) s++;
     assert.equal(calls.length, s);
   });
 
@@ -159,10 +153,7 @@ describe("solidJoinClampCreate", () => {
             },
           };
         },
-      };
-      solidSurfaceJet1.set(
-        surface,
-        (
+        jet1: (
           u: number,
           v: number,
         ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -178,7 +169,7 @@ describe("solidJoinClampCreate", () => {
             },
           };
         },
-      );
+      };
       return surface;
     };
     const makePlane = (
@@ -198,10 +189,7 @@ describe("solidJoinClampCreate", () => {
             vv: [0, 0, 0],
           },
         }),
-      };
-      solidSurfaceJet1.set(
-        surface,
-        (
+        jet1: (
           u: number,
           v: number,
         ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -215,7 +203,7 @@ describe("solidJoinClampCreate", () => {
             },
           };
         },
-      );
+      };
       return surface;
     };
 
@@ -269,14 +257,14 @@ describe("solidJoinClampCreate", () => {
     const result: IAutoMovieSolidJoin.IResult = solidJoinClampCreate(
       {
         part: cyl,
-        host: floor,
+        host: { type: "surface", surface: floor },
         seed: { s: 0, phi: 0, y: 2, theta: 0 },
         count,
         tolerance: 1e-9,
         grazing: 0.01,
         curve: ringCurve,
-        width: { part: (): number => 0.4, host: (): number => hostWidth },
-        clamp: true,
+        width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => hostWidth },
+        clamp: 0.1,
         toward: (
           p: IAutoMovieSolidIntersection.IPoint,
         ): IAutoMovieResult<
@@ -412,14 +400,13 @@ describe("solidJoinClampCreate", () => {
     const resA: IAutoMovieSolidJoin.IResult = solidJoinCompose(
       {
         part: cyl,
-        host: floor,
+        host: { type: "surface", surface: floor },
         seed: { s: 0, phi: 0, y: 2, theta: 0 },
         count,
         tolerance: 1e-9,
         grazing: 0.01,
         curve: ringCurve,
-        width: { part: (): number => 0.4, host: (): number => 0.4 },
-        clamp: false,
+        width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => 0.4 },
         toward: towardA,
       },
       "outside",
@@ -434,14 +421,13 @@ describe("solidJoinClampCreate", () => {
     const resB: IAutoMovieSolidJoin.IResult = solidJoinCompose(
       {
         part: cyl,
-        host: floor,
+        host: { type: "surface", surface: floor },
         seed: { s: 0, phi: 0, y: 2, theta: 0 },
         count,
         tolerance: 1e-9,
         grazing: 0.01,
         curve: ringCurve,
-        width: { part: (): number => 0.4, host: (): number => 0.4 },
-        clamp: false,
+        width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => 0.4 },
         toward: towardB,
       },
       "outside",

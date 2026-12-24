@@ -1,8 +1,17 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { PLYO_BOX_UNITS } from "./PLYO_BOX_UNITS";
 import { declarePlyoBox } from "./declarePlyoBox";
+
+/**
+ * Authored thickness of the boards whose author states none, metres.
+ *
+ * @reference https://www.roguefitness.com/rogue-flat-pack-games-box, plywood of
+ *   3/4 inch as a buyer's review on the page gives it, read 2026-12-23.
+ */
+const BOARD: number = 0.75 * 0.0254;
 
 /** Declare a plyometric box. */
 export function createPlyoBoxArchetype(
@@ -12,24 +21,27 @@ export function createPlyoBoxArchetype(
   AutoMovieArchetypePlyoBox.Affordance,
   AutoMovieArchetypePlyoBox.Dimension
 > {
-  // The training cases specify the 20–30 inch class. This is a design limit,
-  // not a distribution of manufactured sizes.
-  const side = {
-    required: true, minimum: 20 * AutoMovieArchetypeUnits.INCH, maximum: 30 * AutoMovieArchetypeUnits.INCH,
-    unit: "m", source: "20–30 inch training box design envelope.",
-  } as const;
+  const { height, width, depth, mass, board = BOARD } = params;
   return declarePlyoBox({
     family: "plyoBox",
     units: PLYO_BOX_UNITS,
     seed,
-    fixed: { width: params.width, height: params.height, depth: params.depth, mass: params.mass },
-    limits: {
-      width: side, height: side, depth: side,
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed box." },
-    },
+    fixed: { height, width, depth, mass, board },
+    limits: authoredLimits(PLYO_BOX_UNITS, {
+      width: "The box has a width.",
+      height: "The box has a height to jump to.",
+      depth: "The box has a depth.",
+      mass: "The box has a weight.",
+      board: "The box is built of boards.",
+    }),
+    constraints: [
+      { terms: { board: 2, width: -1 }, maximum: 0, reason: "The boards leave the box hollow." },
+      { terms: { board: 2, depth: -1 }, maximum: 0, reason: "The boards leave the box hollow." },
+      { terms: { board: 2, height: -1 }, maximum: 0, reason: "The boards leave the box hollow." },
+    ],
     choices: {
       kind: {
-        value: params.kind ?? "wood",
+        value: params.kind,
         options: { wood: {} },
       },
     },

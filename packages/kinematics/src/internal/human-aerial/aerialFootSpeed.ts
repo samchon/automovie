@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { ISupportTrack } from "../human-support/ISupportTrack";
-import type { aerialFeet } from "./aerialFeet";
 import type { IAerialClock } from "./IAerialClock";
+import type { aerialStance } from "./aerialStance";
 
-type Feet = NonNullable<ReturnType<typeof aerialFeet>["value"]>["feet"];
+type Stance = NonNullable<ReturnType<typeof aerialStance>["value"]>;
 
 // hpp-core bc815168ed src/continuous-validation/solid-solid-collision.cc:215-247,
 // tests/test-continuous-validation.cc:134-156. Bound each surface point by
@@ -21,7 +21,7 @@ type Feet = NonNullable<ReturnType<typeof aerialFeet>["value"]>["feet"];
 export function aerialFootSpeed(
   clock: IAerialClock,
   bones: IAutoMovieResolvedBones,
-  takeoff: { readonly feet: Feet; readonly lowest: number } | undefined,
+  takeoff: Stance | undefined,
   release: number,
   touch: number,
   lift: number,

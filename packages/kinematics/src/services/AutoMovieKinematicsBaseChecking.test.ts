@@ -1,0 +1,774 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedMass,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedSpan,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedViolation,
+  IAutoMovieRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieRigMass,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingInterval,
+  IAutoMovieStagingOpponent,
+  IAutoMovieStagingStatement,
+  IAutoMovieStagingValue,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
+import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
+import { GROUND_RIG } from "../internal/test/GROUND_RIG";
+import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { cutStaged } from "../internal/test/cutStaged";
+import { raiseBoom } from "../internal/test/raiseBoom";
+import { readStaged } from "../internal/test/readStaged";
+import { type IPlainBase, type IPlainWish, stageBases } from "../internal/test/stageBases";
+import { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
+import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
+
+type IChecked = AutoMovieKinematicsBaseChecking.IChecked;
+type IProps = AutoMovieKinematicsBaseChecking.IProps;
+type Name = Pick<IAutoMovieStagingValue, "of" | "axis">;
+
+describe("What a movement does not meet", (): void => {
+  /** The same machine without limits of speed, so that its range alone is left. */
+  const unhurried = (props: IProps): IProps => ({
+    ...props,
+    staging: {
+      ...props.staging,
+      bodies: props.staging.bodies.map((body) => ({
+        ...body,
+        rig: {
+          ...body.rig,
+          rig: {
+            ...body.rig.rig,
+            joints: (body.rig.rig.joints ?? []).map((joint) =>
+              joint.motion.type !== "axes" ? joint : {
+                ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map(({ speed: _, ...axis }) => axis) },
+              }),
+          },
+        },
+      })),
+    },
+  });
+  const check = (highest: number, more: Partial<IProps> = {}): IChecked =>
+    acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...unhurried(raiseBoom(highest)), ...more }));
+
+  test("a movement within every range asks for no solve and is proven", (): void => {
+    const { violations, spans, holds } = acceptStaged(AutoMovieKinematicsBaseChecking.check(raiseBoom(15)));
+    assert.equal(violations.length, 0);
+    assert.equal(spans.length, 0);
+    assert.ok(holds.some((one) => one.of.type === "limit" && one.of.part === "boom" && one.by === "proof"));
+  });
+
+  test("a range that is left is named with its seconds and its amount", (): void => {
+    const { violations } = check(60);
+    const [found] = violations;
+    assert.equal(violations.length, 1);
+    assert.ok(found && found.of.type === "limit" && found.of.part === "boom");
+    assert.ok(Math.abs(found.worst - 3) < 1e-3);
+    assert.ok(Math.abs(Math.abs(found.remains.value) - 15) < 1e-6);
+    const half: number = 3 * Math.sqrt(1 - 65 / 80);
+    assert.ok(found.interval.start <= 3 - half && found.interval.start > 3 - half - 0.05);
+  });
+
+  test("one coordinate beyond its range opens that coordinate alone", (): void => {
+    const [span, ...others] = check(60).spans;
+    assert.ok(span && others.length === 0);
+    assert.deepEqual(span.unknowns.map((one) => [one.body, one.root, [...one.coordinates]]), [[1, false, [1]]]);
+    assert.ok(span.interval.start < span.violated.start && span.interval.end > span.violated.end);
+    assert.ok(span.seconds.length <= 3 && span.seconds.includes(span.worst));
+    assert.ok(Number.isInteger(span.price) && span.price > 0);
+  });
+
+  test("how far a range is left changes the open set in nothing", (): void => {
+    const open = (highest: number): readonly (readonly [number, boolean, readonly number[]])[] =>
+      check(highest).spans.flatMap((span) => span.unknowns.map((one) => [one.body, one.root, [...one.coordinates]] as const));
+    for (const highest of [46, 50, 90]) assert.deepEqual(open(highest), open(60));
+  });
+
+  test("a fault of a few milliseconds is found", (): void => {
+    assert.equal(check(45.00001).violations.length, 1);
+  });
+
+  test("what did not change is not looked at again", (): void => {
+    const other = { unknown: { body: 1, root: false, coordinates: Int32Array.of(2) }, interval: { start: 0, end: 1 } };
+    assert.equal(check(60, { changed: [other] }).violations.length, 0);
+    const same = { ...other, unknown: { ...other.unknown, coordinates: Int32Array.of(1) }, interval: { start: 2, end: 4 } };
+    assert.equal(check(60, { changed: [same] }).violations.length, 1);
+  });
+});
+
+describe("What is solved for a movement of 60 seconds", (): void => {
+  /**
+   * One coordinate of each rig with its greatest value and the time in which it crosses its
+   * range by a cubic: a driven hinge, a hinge of a back and a direction of a ball without a
+   * limit.
+   */
+  const JOINTS: readonly { readonly rig: IAutoMovieRig; readonly name: Name; readonly beside: Name; readonly most: number; readonly crosses: number }[] = [
+    { rig: EXCAVATOR_RIG, name: { of: "boom" }, beside: { of: "bucket" }, most: 45, crosses: Math.max((1.5 * 110) / 25, Math.sqrt((6 * 110) / 40)) },
+    { rig: FOUR_LEGGED_RIG, name: { of: "loin", axis: "flex" }, beside: { of: "chest", axis: "flex" }, most: 15, crosses: (1.5 * 25) / 500 },
+    { rig: TWO_LEGGED_RIG, name: { of: "upper-arm", axis: "x" }, beside: { of: "upper-arm", axis: "twist" }, most: 160, crosses: Infinity },
+  ];
+
+  /** A stay at rest from 0 to 60 seconds. */
+  const rest = (names: readonly Name[], correction?: IPlainBase["correction"]): IPlainBase => ({
+    from: 0, to: 60, keys: [[0, names.map((name) => ({ ...name, value: 0 }))]], ...(correction === undefined ? {} : { correction }),
+  });
+  const look = (
+    rig: IAutoMovieRig, bases: readonly IPlainBase[], wishes: readonly IPlainWish[], more: Partial<IProps> = {},
+  ): IChecked & Pick<IProps, "pieces"> => {
+    const staged = stageBases([rig], [[]], bases, 60, wishes);
+    const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...staged, carried: [] }));
+    const props: IProps = { ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, changed: null, ...more };
+    return { ...acceptStaged(AutoMovieKinematicsBaseChecking.check(props)), pieces };
+  };
+  const set = ({ unknowns, statements }: IAutoMovieResolvedSpan): unknown =>
+    [unknowns.map((one) => [one.body, one.root, [...one.coordinates]]), [...statements]];
+
+  test("a range is left between the seconds at which the curve passes it", (): void => {
+    for (const { rig, name, most } of JOINTS) {
+      const keys = [[20, 0], [27, most + 5], [34, 0]].map(([second, value]) => [second ?? 0, [{ ...name, value: value ?? 0, rate: 0 }]] as const);
+      const { violations, holds, pieces } = look(rig, [{ from: 20, to: 34, keys }], []);
+      assert.equal(violations.length, 1);
+      const { interval, worst, remains } = violations[0]!;
+      assert.ok(Math.abs(worst - 27) < 1e-6 && Math.abs(remains.value - 5) < 1e-9);
+      const curve = pieces[0]!.coordinates.find((one) => one !== null)!;
+      for (const second of [interval.start, interval.end]) {
+        const value = new Float64Array(1);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", value);
+        assert.ok(Math.abs(value[0]! - most) < 1e-9);
+      }
+      assert.ok(interval.start > 20 && interval.start < 27 && interval.end > 27 && interval.end < 34);
+      // Before it and behind it the same limit is proven.
+      assert.deepEqual(
+        holds.filter(({ of }) => of.type === "limit" && of.part.startsWith(name.of) && of.field === "range" && of.limit.value === most).map((one) => one.interval),
+        [{ start: 0, end: interval.start }, { start: interval.end, end: 60 }],
+      );
+    }
+  });
+
+  test("a wish opens the same coordinates however far it is missed", (): void => {
+    for (const { rig, name, beside, most } of JOINTS) {
+      const span = (value: number): IAutoMovieResolvedSpan => {
+        const { spans } = look(rig, [rest([name, beside])], [{ ...name, from: 40, least: value, may: [beside] }]);
+        assert.equal(spans.length, 1);
+        return spans[0]!;
+      };
+      const first: IAutoMovieResolvedSpan = span(most / 30);
+      assert.equal(first.unknowns[0]!.coordinates.length, 2);
+      assert.deepEqual([...first.seconds], [40]);
+      for (let step: number = 2; step <= 30; ++step) {
+        const next: IAutoMovieResolvedSpan = span((step * most) / 30);
+        assert.deepEqual(set(next), set(first));
+        assert.deepEqual(next.interval, first.interval);
+      }
+    }
+  });
+
+  test("nobody begins to correct sooner than the slowest joint needs", (): void => {
+    for (const { rig, name, most, crosses } of JOINTS) {
+      const late: IPlainWish = { ...name, from: 59, least: most / 2 };
+      const [alone] = look(rig, [rest([name])], [late]).spans;
+      assert.ok(Math.abs(alone!.interval.start - Math.max(59 - crosses, 0)) < 1e-9);
+      assert.ok(Math.abs(alone!.interval.end - Math.min(59 + crosses, 60)) < 1e-9);
+      // A wish that is met cuts the time, and one that is met long before does not matter.
+      const [behind] = look(rig, [rest([name])], [late, { ...name, from: 1, most: 1 }]).spans;
+      assert.ok(Math.abs(behind!.interval.start - Math.max(59 - crosses, 1)) < 1e-9);
+      const [near] = look(rig, [rest([name])], [late, { ...name, from: 58.95, most: 1 }]).spans;
+      assert.equal(near!.interval.start, 58.95);
+    }
+  });
+
+  test("the author states how long a correction grows and what it may move", (): void => {
+    for (const { rig, name, beside, most } of JOINTS) {
+      const wish: IPlainWish = { ...name, from: 40, least: most / 2, may: [beside], root: true };
+      const span = (correction?: IPlainBase["correction"]): IAutoMovieResolvedSpan | undefined => look(rig, [rest([name, beside], correction)], [wish]).spans[0];
+      assert.deepEqual(span({ fade: { before: 3, after: 2 } })!.interval, { start: 37, end: 42 });
+      assert.equal(span()!.unknowns[0]!.root, true);
+      const named = span({ by: [{ body: "body-0", ...name }] })!.unknowns[0]!;
+      assert.deepEqual([named.root, named.coordinates.length], [true, 1]);
+      assert.equal(span({ root: false })!.unknowns[0]!.root, false);
+      // With nothing to move there is no solve, and the miss stays reported.
+      const none = look(rig, [rest([name, beside], { by: [], root: false })], [wish]);
+      assert.deepEqual([none.spans.length, none.violations.length], [0, 1]);
+    }
+  });
+
+  test("wishes that share a joint at one time are one solve and all others are apart", (): void => {
+    for (const { rig, name, beside, most } of JOINTS) {
+      const pair = (one: readonly Name[], second: number): number =>
+        look(rig, [rest([name, beside], { fade: { before: 1, after: 1 } })], [
+          { ...name, from: 30, least: most / 2, may: one }, { ...beside, from: second, least: 5 },
+        ]).spans.length;
+      assert.equal(pair([], 30), 2);
+      assert.equal(pair([beside], 30), 1);
+      assert.equal(pair([beside], 31.5), 1);
+      assert.equal(pair([beside], 40), 2);
+    }
+  });
+
+  test("a sum, a table and a latch are tested over all the time and open both of their coordinates", (): void => {
+    for (const { rig, name, beside } of JOINTS) {
+      const tied = (coupling: NonNullable<IAutoMovieRig["couplings"]>[number], other: number): IChecked =>
+        look({ ...rig, couplings: [coupling] }, [
+          { from: 0, to: 60, keys: [[20, [{ ...name, value: 0, rate: 0 }]], [30, [{ ...name, value: 6, rate: 0 }]], [40, [{ ...name, value: 0, rate: 0 }]]] },
+          { from: 0, to: 60, keys: [[20, [{ ...beside, value: 0, rate: 0 }]], [30, [{ ...beside, value: other, rate: 0 }]], [40, [{ ...beside, value: 0, rate: 0 }]]] },
+        ], []);
+      const sum = (most: number, other: number): IChecked => tied({
+        type: "sum", id: "tie", terms: [{ coordinate: name, factor: 1 }, { coordinate: beside, factor: 1 }], range: { least: -50, most },
+      }, other);
+      assert.equal(sum(10, 4).violations.length, 0);
+      const { violations: [over], spans: [span] } = sum(9, 4);
+      assert.ok(over !== undefined && Math.abs(over.worst - 30) < 1e-6 && Math.abs(over.remains.value - 1) < 1e-9);
+      assert.equal(span!.unknowns[0]!.coordinates.length, 2);
+
+      const table = (other: number): IChecked => tied({
+        type: "table", id: "tie", leader: name, follower: beside, rows: [{ leader: -180, follower: -90 }, { leader: 0, follower: 0 }, { leader: 180, follower: 90 }],
+      }, other);
+      assert.equal(table(3).violations.length, 0);
+      assert.ok(Math.abs(table(4).violations[0]!.remains.value - 1) < 1e-9);
+
+      const latch = (other: number): number =>
+        tied({ type: "latch", id: "tie", locked: beside, by: name, free: { least: -1, most: 3 } }, other).violations.length;
+      assert.deepEqual([latch(0), latch(4)], [0, 1]);
+    }
+  });
+});
+
+const location = { file: "rack.ts", line: 1, column: 1 };
+const HERE: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const instant = (id: string): IAutoMovieInstantReference => ({ type: "instant", id });
+const frameOf = (body: string, frame: string): IAutoMovieFrameReference => ({ type: "body", body, frame });
+
+/** All of its mass in one place of the link. */
+function point(mass: number, height: number): IAutoMovieRigMass {
+  return { mass, centre: { x: 0, y: height, z: 0 }, moments: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 } };
+}
+
+/** A foot 0.2 m wide of 10 kg, with arms at a height of 1 m that slide sideways and weigh as much. */
+function rack(arms: number, mass: IAutoMovieRigMass | null = point(10, 0)): IAutoMovieRig {
+  const list: readonly number[] = Array.from({ length: arms }, (_, index) => index);
+  return {
+    type: "rig", id: "rack", location, materials: [{ id: "stuff", friction: 0.8 }],
+    links: [{ id: "foot", mass: point(10, 0.5), solids: [] }, ...list.map((index) => ({ id: `arm-${index}`, mass, solids: [] }))],
+    joints: list.map((index) => ({
+      id: `slide-${index}`, parent: "foot", child: `arm-${index}`, frame: { position: { x: 0, y: 1, z: 0 }, rotation: HERE.rotation },
+      motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] },
+    })),
+    sites: [
+      {
+        id: "under", on: { type: "link", id: "foot", frame: { position: HERE.position, rotation: { x: 1, y: 0, z: 0, w: 0 } } }, material: "stuff",
+        surface: { type: "patch", outline: [{ x: -0.1, z: -0.1 }, { x: 0.1, z: -0.1 }, { x: 0.1, z: 0.1 }, { x: -0.1, z: 0.1 }] },
+      },
+      { id: "hand", on: { type: "link", id: "arm-0", frame: HERE }, surface: { type: "point" } },
+    ],
+  };
+}
+
+/** A thing without joints. */
+function box(mass: number): IAutoMovieRig {
+  return {
+    type: "rig", id: "box", location, links: [{ id: "box", mass: point(mass, 0), solids: [] }],
+    sites: [{ id: "side", on: { type: "link", id: "box", frame: HERE }, surface: { type: "point" } }],
+  };
+}
+
+interface IStood {
+  /** How far the first arm is out at 30 seconds, metres. It goes there and back along a parabola. */
+  readonly out: number;
+  readonly rig?: IAutoMovieRig;
+
+  /** Kilograms of a box that the first arm holds. */
+  readonly load?: number;
+
+  /** How far the root rises at 30 seconds, metres. */
+  readonly rises?: number;
+
+  /** Id of the instant at which nothing bears the foot any more. */
+  readonly leaves?: string;
+  readonly statements?: readonly IAutoMovieStagingStatement[];
+  readonly changed?: IProps["changed"];
+
+  /** Where the frames of some statements have to be, by the id of the statement. */
+  readonly wanted?: readonly (Pick<AutoMovieKinematicsBaseChecking.IWanted, "place"> & { readonly id: string })[];
+
+  /** How often the rack turns about `+Z` in the first 6 seconds. Nothing bears it then. */
+  readonly turns?: number;
+}
+
+function curve(kind: IAutoMovieStagedCurve["kind"], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve {
+  return { kind, width: rows.length as IAutoMovieStagedCurve["width"], times: Float64Array.of(0, 60), coefficients: Float64Array.from(rows.flat()) };
+}
+
+/** From 0 to a value at 30 seconds and back along a parabola. */
+function there(most: number): readonly number[] {
+  return [0, (4 * most) / 60, (-4 * most) / 3600, 0];
+}
+
+/** Turn evenly about `+Z` for 6 seconds and rest then, by a cubic for each twelfth of a turn. */
+function turning(turns: number): IAutoMovieStagedCurve {
+  const count: number = Math.ceil(12 * turns);
+  const step: number = 6 / count;
+  const speed: number = (Math.PI * turns) / 6;
+  const rows = Array.from({ length: count }, (_, index): readonly number[] => {
+    const [from, to]: readonly [number, number] = [speed * step * index, speed * step * (index + 1)];
+    const joined = (a: number, u: number, b: number, v: number): readonly number[] =>
+      [a, u, (3 * (b - a)) / step ** 2 - (2 * u + v) / step, (2 * (a - b)) / step ** 3 + (u + v) / step ** 2];
+    return [
+      0, 0, 0, 0, 0, 0, 0, 0,
+      ...joined(Math.sin(from), speed * Math.cos(from), Math.sin(to), speed * Math.cos(to)),
+      ...joined(Math.cos(from), -speed * Math.sin(from), Math.cos(to), -speed * Math.sin(to)),
+    ];
+  });
+  const last: number = Math.PI * turns;
+  return {
+    kind: "attitude", width: 4, times: Float64Array.from([...rows.keys()].map((index) => index * step).concat(6, 60)),
+    coefficients: Float64Array.from([...rows.flat(), 0, 0, 0, 0, 0, 0, 0, 0, Math.sin(last), 0, 0, 0, Math.cos(last), 0, 0, 0]),
+  };
+}
+
+/** Stand a rack on the ground for 60 seconds and check it. */
+function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], changed = null, wanted = [], turns = 0 }: IStood): IChecked & Pick<IProps, "staging"> {
+  const start = { in: { type: "world" as const }, place: HERE };
+  const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
+    type: "staging", id: "stands", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
+    bodies: [
+      { id: "ground", location, rig: GROUND_RIG, fixed: true, start }, { id: "rack", location, rig, start },
+      ...(load === undefined ? [] : [{ id: "load", location, rig: box(load), start: { in: frameOf("rack", "hand"), place: HERE } }]),
+    ],
+    statements: [
+      ...[0, 6, 20, 25, 30, 35, 40, 50, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, location, at: { type: "second", second } })),
+      {
+        type: "relation", id: "stands", location, meet: "surfaces", hold: {}, a: frameOf("ground", "top"), b: frameOf("rack", "under"),
+        during: { type: "interval", from: instant("s0"), to: leaves === undefined ? null : instant(leaves) },
+      },
+      ...(load === undefined ? [] : [{
+        type: "relation" as const, id: "carries", location, meet: "frames" as const, hold: {}, lead: 1, a: frameOf("rack", "hand"), b: frameOf("load", "side"),
+        during: { type: "interval" as const, from: instant("s0"), to: null },
+      }]),
+      ...statements,
+    ],
+  }));
+  const schedule: IAutoMovieResolvedSchedule = cutStaged(staging, 60);
+  const interval: IAutoMovieMotionInterval = { start: 0, end: 60 };
+  const none: readonly number[] = [0, 0, 0, 0];
+  const numberOf = (id: string): number => staging.statements.findIndex(({ statement }) => "id" in statement && statement.id === id);
+  const pieces: readonly IAutoMovieResolvedPieces[] = staging.bodies.map((body, number) => ({
+    body: number, interval, holder: number === 2 ? numberOf("carries") : -1,
+    place: curve("place", [none, number === 1 ? there(rises) : none, none]),
+    attitude: number === 1 && turns > 0 ? turning(turns) : curve("attitude", [none, none, none, [1, 0, 0, 0]]),
+    still: new Float64Array(body.rig.coordinates.length), coordinates: body.rig.coordinates.map((_, index) => (index === 0 ? curve("scalar", [there(out)]) : null)),
+  }));
+  const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+  const masses: readonly IAutoMovieResolvedMass[] = turns === 0 ? [] : [{
+    bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end: 6 }, mass: 20, rate: 0, centre: new Float64Array(18), turning: null, loads: [],
+  }];
+  return {
+    ...acceptStaged(AutoMovieKinematicsBaseChecking.check({
+      staging, schedule, reads, pieces, masses, clearances: [], interval, changed,
+      wanted: wanted.map(({ id, place }) => ({ statement: numberOf(id), target: 0, place, attitude: null })),
+    })),
+    staging,
+  };
+}
+
+describe("Whether bodies stay on what bears them", (): void => {
+  const balance = ({ of }: { readonly of: IAutoMovieStagingOpponent }): boolean => of.type === "limit" && of.field === "support";
+  const fault = (stood: IStood): IAutoMovieResolvedViolation | undefined => {
+    const [found, ...others] = stand(stood).violations.filter(balance);
+    assert.equal(others.length, 0);
+    return found;
+  };
+
+  test("a mass that stays over the foot is proven over all the time", (): void => {
+    // The common mass goes half as far as the arm.
+    const { violations, holds, untested, spans } = stand({ out: 0.15 });
+    assert.deepEqual([violations.length, untested.filter(balance).length, spans.length], [0, 0, 0]);
+    assert.deepEqual(holds.filter(balance).map(({ interval, by }) => [interval, by]), [[{ start: 0, end: 60 }, "proof"]]);
+  });
+
+  test("a mass beyond the edge is found from the second at which it passes it, with what is missing", (): void => {
+    const found: IAutoMovieResolvedViolation | undefined = fault({ out: 0.4 });
+    assert.ok(found !== undefined && found.statement === -1 && found.remains.unit === "m");
+    assert.deepEqual([...found.bodies], [1]);
+    // It passes the edge and the tolerance where the arm is 0.21 m out.
+    const passes: number = 30 - 60 * Math.sqrt(0.25 - 0.21 / 1.6);
+    assert.ok(found.interval.start <= passes + 0.01 && found.interval.start > passes - 1.5);
+    assert.ok(found.interval.end >= 60 - passes - 0.01 && found.interval.end < 60 - passes + 1.5);
+    assert.ok(Math.abs(found.worst - 30) < 6);
+    assert.ok(found.remains.value <= -0.099 && found.remains.value >= -0.106);
+  });
+
+  test("every joint that shifts the mass may mend it, and the root that is borne may not", (): void => {
+    for (const arms of [1, 2]) {
+      const [span, ...others] = stand({ out: 0.4, rig: rack(arms) }).spans;
+      assert.ok(span !== undefined && others.length === 0);
+      assert.deepEqual(span.unknowns.map((one) => [one.body, one.root, [...one.coordinates]]), [[1, false, Array.from({ length: arms }, (_, index) => index)]]);
+    }
+  });
+
+  test("what is carried counts with its weight", (): void => {
+    assert.equal(fault({ out: 0.15, load: 1 }), undefined);
+    // 30 of 40 kilograms are 0.15 m out.
+    const found: IAutoMovieResolvedViolation | undefined = fault({ out: 0.15, load: 20 });
+    assert.deepEqual([...found!.bodies], [1, 2]);
+    assert.ok(found!.remains.value <= -0.0115 && found!.remains.value >= -0.018);
+  });
+
+  test("a flight has no balance", (): void => {
+    const { violations, holds } = stand({ out: 0.4, leaves: "s6" });
+    assert.equal(violations.filter(balance).length, 0);
+    assert.ok(holds.filter(balance).every(({ interval }) => interval.end <= 6));
+  });
+
+  test("an unknown mass and an unknown push leave it untested", (): void => {
+    const unknown = stand({ out: 0.4, rig: rack(1, null) });
+    assert.deepEqual([unknown.violations.filter(balance).length, unknown.holds.filter(balance).length], [0, 0]);
+    assert.ok(unknown.untested.filter(balance).length > 0);
+
+    const pushed = stand({
+      out: 0.15,
+      statements: [{
+        type: "influence", id: "pushes", location, when: { type: "interval", from: instant("s40"), to: instant("s50") },
+        law: { type: "force", at: frameOf("rack", "hand"), in: { type: "world" }, force: { x: 5, y: 0, z: 0 } },
+      }],
+    });
+    assert.deepEqual(pushed.untested.filter(balance).map(({ interval }) => interval), [{ start: 40, end: 50 }]);
+    assert.ok(pushed.holds.filter(balance).every(({ interval }) => interval.end <= 40 || interval.start >= 50));
+  });
+
+  test("only a change that moves the mass is looked at", (): void => {
+    const change = (start: number, end: number, body: number = 1): IAutoMovieResolvedViolation | undefined =>
+      fault({ out: 0.4, load: 1, changed: [{ unknown: { body, root: false, coordinates: Int32Array.of(0) }, interval: { start, end } }] });
+    assert.equal(change(0, 3), undefined);
+    assert.equal(change(20, 25, 0), undefined);
+    assert.deepEqual(change(20, 25)!.interval, { start: 20, end: 25 });
+  });
+});
+
+describe("What is asked between two frames", (): void => {
+  type IOwn = Pick<IChecked, "violations" | "holds" | "untested">;
+  const of = (id: string, { violations, holds, untested }: IOwn): IOwn => {
+    const own = (one: { readonly of: IAutoMovieStagingOpponent }): boolean => one.of.type === "statement" && one.of.statement.path.at(-1) === id;
+    return { violations: violations.filter(own), holds: holds.filter(own), untested: untested.filter(own) };
+  };
+  /** The arm goes 0.4 m out, so its distance passes a value at two known seconds. */
+  const passes = (value: number): number => 30 - 60 * Math.sqrt(0.25 - value / 1.6);
+
+  test("a distance is missed up to the second at which it is reached", (): void => {
+    const reach = (least: number): IOwn => of("reaches", stand({
+      out: 0.4,
+      statements: [{
+        type: "goal", id: "reaches", location, when: { type: "interval", from: instant("s20"), to: instant("s40") },
+        aim: { type: "measure", measure: { type: "distance", from: frameOf("ground", "top"), to: frameOf("rack", "hand"), along: { x: 1, y: 0, z: 0 } }, within: { least } },
+      }],
+    }));
+    const met = reach(0.35);
+    assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
+    assert.deepEqual(met.holds.map(({ interval, by }) => [interval, by]), [[{ start: 20, end: 40 }, "proof"]]);
+    const { violations: [before, behind, ...others] } = reach(0.39);
+    assert.ok(before !== undefined && behind !== undefined && others.length === 0);
+    assert.ok(before.interval.start === 20 && Math.abs(before.interval.end - passes(0.385)) < 0.002 && before.interval.end >= passes(0.385) - 1e-6);
+    assert.ok(behind.interval.end === 40 && Math.abs(behind.interval.start - (60 - passes(0.385))) < 0.002);
+    assert.ok(before.worst === 20 && Math.abs(before.remains.value - (0.4 * (80 / 90) - 0.39)) < 1e-6);
+  });
+
+  test("a wish for a place is met at its second alone, and what is missing is told where it is not", (): void => {
+    const hold: IAutoMovieDirections = { x: { type: "held", value: 0.4 }, y: { type: "held", value: 1 } };
+    const at = (second: number): IChecked => stand({
+      out: 0.4,
+      statements: [{
+        type: "goal", id: "takes", location, when: { type: "moment", at: instant(`s${second}`) }, aim: { type: "frame", in: { type: "world" }, frame: frameOf("rack", "hand"), hold },
+      }],
+    });
+    const met = of("takes", at(30));
+    assert.deepEqual([met.violations.length, met.holds.length, met.untested.length], [0, 1, 0]);
+    const early = at(20);
+    const [found, ...others] = of("takes", early).violations;
+    assert.ok(found !== undefined && others.length === 0);
+    assert.deepEqual(found.interval, { start: 20, end: 20 });
+    assert.ok(Math.abs(found.remains.value - 0.4 * (80 / 90 - 1)) < 1e-9);
+    assert.deepEqual(early.spans.flatMap(({ unknowns }) => unknowns.map(({ body, coordinates }) => [body, [...coordinates]])), [[1, [0]]]);
+  });
+
+  test("a foot that lifts off while it is said to stand is found", (): void => {
+    const { violations: [found, ...others] } = of("stands", stand({ out: 0, rises: 0.02 }));
+    assert.ok(found !== undefined && others.length === 0);
+    // It passes the tolerance of 5 mm where the parabola is a quarter of its height.
+    const lifts: number = 30 - 60 * Math.sqrt(0.25 - 0.25 / 4);
+    assert.ok(found.interval.start <= lifts + 1e-3 && found.interval.start > lifts - 0.5);
+    assert.ok(found.interval.end >= 60 - lifts - 1e-3 && found.interval.end < 60 - lifts + 0.5);
+    assert.ok(Math.abs(Math.abs(found.remains.value) - 0.02) < 1e-3);
+    assert.equal(of("stands", stand({ out: 0, rises: 0.004 })).violations.length, 0);
+  });
+
+  const during = (from: number, to: number): IAutoMovieStagingInterval => ({ type: "interval", from: instant(`s${from}`), to: instant(`s${to}`) });
+  const hand: IAutoMovieFrameReference = frameOf("rack", "hand");
+  const OPEN: IAutoMovieDirections = { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
+  /** The arm goes 0.4 m out, so it has a speed at a second and passes a speed at one. */
+  const speedAt = (second: number): number => (1.6 / 60) * (1 - second / 30);
+  const passesSpeed = (speed: number): number => 30 * (1 - (speed * 60) / 1.6);
+  const only = (asked: IAutoMovieStagingStatement, more: Partial<IStood> = {}): IOwn =>
+    of((asked as { readonly id: string }).id, stand({ out: 0.4, ...more, statements: [asked] }));
+  const near = (value: number, wanted: number, tolerance: number): void => assert.ok(Math.abs(value - wanted) <= tolerance, `${value} is not ${wanted}`);
+
+  test("a wanted speed is compared at its second and over a time", (): void => {
+    const speed = (when: Extract<IAutoMovieStagingStatement, { readonly type: "goal" }>["when"], x: number, speedTolerance: number): IOwn => only({
+      type: "goal", id: "runs", location, when, aim: { type: "frame", in: { type: "world" }, frame: hand, hold: OPEN, velocity: { linear: { x, y: 0, z: 0 } }, speedTolerance },
+    });
+    const at20 = { type: "moment", at: instant("s20") } as const;
+    assert.deepEqual([speed(at20, speedAt(20), 1e-6).violations.length, speed(at20, speedAt(20), 1e-6).untested.length], [0, 0]);
+    const [missed] = speed(at20, 0, 1e-3).violations;
+    assert.ok(missed !== undefined && missed.remains.unit === "m/s");
+    near(missed.remains.value, speedAt(20), 1e-9);
+    // It slows down to 0 at 30 seconds and is as fast the other way at 40.
+    const { violations: [before, behind, ...others], untested } = speed(during(20, 40), 0, 0.005);
+    assert.ok(before !== undefined && behind !== undefined && others.length === 0 && untested.length === 0);
+    near(before.interval.end, passesSpeed(0.005), 0.002);
+    near(behind.interval.start, passesSpeed(-0.005), 0.002);
+  });
+
+  test("a turning speed is compared in degrees", (): void => {
+    const spin = (z: number): IOwn => only({
+      type: "goal", id: "spins", location, when: { type: "moment", at: instant("s6") },
+      aim: { type: "frame", in: { type: "world" }, frame: hand, hold: OPEN, velocity: { angular: { x: 0, y: 0, z } }, turnTolerance: 1 },
+    }, { turns: 1 });
+    assert.equal(spin(60).violations.length, 0);
+    near(spin(0).violations[0]!.remains.value, 60, 0.1);
+  });
+
+  test("the change of a distance and that of a coordinate are missed from the same second on", (): void => {
+    const measures = [
+      { type: "distance", from: frameOf("ground", "top"), to: hand, along: { x: 1, y: 0, z: 0 } },
+      { type: "coordinate", coordinate: { body: "rack", of: "slide-0" } },
+    ] as const;
+    for (const measure of measures) {
+      const { violations: [found, ...others], untested } = only({
+        type: "goal", id: "keeps", location, when: during(20, 25), aim: { type: "measure", measure: { type: "rate", of: measure }, within: { least: 0.005 }, tolerance: 1e-4 },
+      });
+      assert.ok(found !== undefined && others.length === 0 && untested.length === 0);
+      near(found.interval.start, passesSpeed(0.0049), 0.002);
+      assert.equal(found.interval.end, 25);
+      near(found.remains.value, speedAt(25) - 0.005, 1e-9);
+    }
+  });
+
+  test("a coordinate that shall change at one rate is compared behind its ramp", (): void => {
+    const turns = (pace: Extract<IAutoMovieStagingStatement, { readonly type: "path" }>["pace"]): IOwn => only({
+      type: "path", id: "feeds", location, during: during(20, 30), course: { type: "rate", coordinate: { body: "rack", of: "slide-0" }, rate: 0.005 }, pace,
+      tolerance: { distance: 1e-4 },
+    });
+    const { violations: [before, behind, ...others] } = turns({ type: "even", ramp: 1 });
+    assert.ok(before !== undefined && behind !== undefined && others.length === 0);
+    assert.deepEqual([before.interval.start, behind.interval.end], [21, 29]);
+    near(before.interval.end, passesSpeed(0.0051), 1e-6);
+    near(behind.interval.start, passesSpeed(0.0049), 1e-6);
+    const keyed = turns({ type: "keyed" });
+    assert.deepEqual([keyed.violations.length, keyed.holds.length, keyed.untested.length], [0, 0, 1]);
+  });
+
+  test("a lock keeps the value of its begin, and a change of that value asks for all of it", (): void => {
+    const lock = (changed: IProps["changed"], more: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "lock" }>> = {}): IOwn =>
+      only({ type: "lock", id: "stays", location, during: during(20, 40), coordinates: [{ body: "rack", of: "slide-0" }], ...more }, { changed });
+    const { violations: [found, ...others] } = lock(null);
+    assert.ok(found !== undefined && others.length === 0);
+    near(found.worst, 30, 1e-6);
+    near(found.remains.value, 0.4 / 9, 1e-9);
+    near(found.interval.start, passes(0.4 * (8 / 9) + 0.005), 1e-6);
+    const change = (start: number, end: number): IProps["changed"] => [{ unknown: { body: 1, root: false, coordinates: Int32Array.of(0) }, interval: { start, end } }];
+    assert.deepEqual(lock(change(10, 20)).violations[0]!.interval, found.interval);
+    assert.equal(lock(change(45, 50)).violations.length, 0);
+    const some = lock(null, { while: { type: "within", measure: { type: "coordinate", coordinate: { body: "rack", of: "slide-0" } }, within: { least: 0 } } });
+    assert.deepEqual([some.violations.length, some.untested.length], [0, 1]);
+  });
+
+  test("a frame that leaves its way, or that an addition did not move, is found", (): void => {
+    const way = (aside: number): IAutoMovieStagedCurve => curve("place", [there(0.4), [1, 0, 0, 0], [aside, 0, 0, 0]]);
+    const asked: readonly IAutoMovieStagingStatement[] = [
+      {
+        type: "path", id: "draws", location, during: during(20, 40), pace: { type: "even", ramp: 0 },
+        course: { type: "points", frame: hand, in: { type: "world" }, points: [{ place: { x: 0.4, y: 1, z: 0 } }], attitude: { type: "free" } },
+      },
+      {
+        type: "addition", id: "draws", location, during: during(20, 40), ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0 }] },
+        on: [{ type: "frame", frame: hand, in: { type: "world" }, move: { x: 0, y: 0, z: 0.02 } }],
+      },
+    ];
+    for (const one of asked) {
+      const met = only(one, { wanted: [{ id: "draws", place: way(0) }] });
+      assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
+      assert.deepEqual(met.holds.map(({ interval }) => interval), [{ start: 20, end: 40 }]);
+      const { violations: [found, ...others] } = only(one, { wanted: [{ id: "draws", place: way(0.02) }] });
+      assert.ok(found !== undefined && others.length === 0);
+      assert.deepEqual(found.interval, { start: 20, end: 40 });
+      near(Math.abs(found.remains.value), 0.02, 1e-9);
+      // Nobody told where it has to be, so it never counts as met.
+      const open = only(one);
+      assert.deepEqual([open.violations.length, open.holds.length, open.untested.length], [0, 0, 1]);
+    }
+    // Another addition on the same frame is met by the place that the first one has.
+    const [, addition] = asked;
+    const both = stand({ out: 0.4, statements: [addition!, { ...addition!, id: "beside" } as IAutoMovieStagingStatement], wanted: [{ id: "draws", place: way(0) }] });
+    assert.deepEqual([of("beside", both).violations.length, of("beside", both).untested.length], [0, 0]);
+  });
+
+  test("the speeds with which two frames meet and part are read outside of their relation", (): void => {
+    const touch = (begins: number, ends: number): IOwn => of("lands", stand({
+      out: 0, rises: 0.4,
+      statements: [{
+        type: "relation", id: "lands", location, meet: "frames", a: frameOf("ground", "top"), b: frameOf("rack", "under"), during: during(35, 50),
+        hold: { ...OPEN, y: { type: "bounded", least: 0, most: 1 } },
+        begin: { over: 0, speed: begins, speedTolerance: 1e-4 }, end: { over: 0, speed: ends, speedTolerance: 1e-4 },
+      }],
+    }));
+    // The root sinks behind 30 seconds, so it closes in at the begin and does not part at the end.
+    const { violations: [parts, ...others], untested } = touch(-speedAt(35), 0);
+    assert.ok(parts !== undefined && others.length === 0 && untested.length === 0);
+    assert.deepEqual(parts.interval, { start: 50, end: 50 });
+    near(parts.remains.value, speedAt(50), 1e-9);
+    const [meets] = touch(0.02, 0).violations;
+    assert.deepEqual(meets!.interval, { start: 35, end: 35 });
+    near(meets!.remains.value, speedAt(35) + 0.02, 1e-9);
+  });
+
+  test("whole turns are counted since nothing held the body", (): void => {
+    const turned = (turns: number, count: number): IOwn => only({
+      type: "goal", id: "flips", location, when: { type: "moment", at: instant("s6") },
+      aim: { type: "frame", in: { type: "world" }, frame: hand, hold: OPEN, turns: { axis: { x: 0, y: 0, z: 1 }, count } },
+    }, { turns });
+    assert.deepEqual([turned(2.25, 2).violations.length, turned(2.25, 2).untested.length], [0, 0]);
+    near(turned(2.25, 1).violations[0]!.remains.value, 270, 0.1);
+    near(turned(2.25, -2).violations[0]!.remains.value, 1350, 0.1);
+    // Something bears it all the time, so nobody knows from where the turns count.
+    const { violations, untested } = turned(0, 1);
+    assert.deepEqual([violations.length, untested.length], [0, 1]);
+  });
+
+  test("a ring that opens is found with its amount, and it opens the joints of both ways", (): void => {
+    const ring = (out: number): IChecked => stand({ out, rig: { ...rack(2), couplings: [{ type: "loop", id: "ring", a: "arm-0", b: "arm-1", hold: {} }] } });
+    const own = ({ of: named }: { readonly of: IAutoMovieStagingOpponent }): boolean => named.type === "limit" && named.part === "ring";
+    const closed = ring(0.004);
+    assert.deepEqual([closed.violations.filter(own).length, closed.untested.filter(own).length], [0, 0]);
+    assert.deepEqual(closed.holds.filter(own).map(({ interval }) => interval), [{ start: 0, end: 60 }]);
+    const open = ring(0.1);
+    const [found, ...others] = open.violations.filter(own);
+    assert.ok(found !== undefined && others.length === 0);
+    near(Math.abs(found.remains.value), 0.1, 0.002);
+    near(found.interval.start, 30 - 60 * Math.sqrt(0.25 - 0.005 / 0.4), 0.01);
+    assert.deepEqual(open.spans.flatMap(({ unknowns }) => unknowns.map(({ body, root, coordinates }) => [body, root, [...coordinates]])), [[1, false, [0, 1]]]);
+  });
+});
+
+describe("A base that knows only the flat ground", (): void => {
+  /** Stand for 60 seconds with a swinging arm, where a board lies under the right foot from 20 to 40 seconds. */
+  const step = (height: number): IChecked & Pick<IProps, "staging"> => {
+    const placed = (y: number): IAutoMovieRigidTransform => ({ position: { x: 0, y, z: 0 }, rotation: HERE.rotation });
+    const start = (y: number) => ({ in: { type: "world" as const }, place: placed(y) });
+    const bears = (id: string, ground: string, sole: string, from: string, to: string): IAutoMovieStagingStatement => ({
+      type: "relation", id, location, meet: "surfaces", hold: {}, a: frameOf(ground, "top"), b: frameOf("walker", sole),
+      during: { type: "interval", from: instant(from), to: instant(to) },
+    });
+    // Without weight there is no balance, so only the contacts are asked.
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
+      type: "staging", id: "steps", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: 0, z: 0 }, clearance: null, end: instant("s60"),
+      bodies: [
+        { id: "ground", location, rig: GROUND_RIG, fixed: true, start: start(0) },
+        { id: "board", location, rig: GROUND_RIG, fixed: true, start: start(height) },
+        { id: "walker", location, rig: TWO_LEGGED_RIG, start: start(1.42) },
+      ],
+      statements: [
+        ...[0, 20, 40, 60].map((second): IAutoMovieStagingStatement => ({ type: "instant", id: `s${second}`, location, at: { type: "second", second } })),
+        {
+          type: "base", id: "flat", location, body: "walker", during: { type: "interval", from: instant("s0"), to: instant("s60") }, pace: { type: "keyed" },
+          keys: [[0, 0], [20, 30], [60, -10]].map(([second, value]) => ({ at: instant(`s${second}`), values: [{ of: "upper-arm", axis: "x", value: value! }] })),
+          root: { in: { type: "world" }, keys: [0, 60].map((second) => ({ at: instant(`s${second}`), place: placed(1.42) })) },
+        },
+        bears("left", "ground", "left-sole", "s0", "s60"),
+        bears("right", "board", "right-sole", "s20", "s40"),
+      ],
+    }));
+    const schedule: IAutoMovieResolvedSchedule = cutStaged(staging, 60);
+    const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+    const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
+    return {
+      ...acceptStaged(AutoMovieKinematicsBaseChecking.check({
+        staging, schedule, reads, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, changed: null,
+      })),
+      staging,
+    };
+  };
+
+  test("a board under one foot opens that leg alone, however high it is", (): void => {
+    assert.deepEqual([step(0).violations.length, step(0).spans.length], [0, 0]);
+    const spans: readonly IAutoMovieResolvedSpan[] = [0.01, 0.02, 0.04, 0.12, 0.3].map((height) => {
+      const { violations: [found, ...others], spans: [span, ...more], staging } = step(height);
+      assert.ok(found !== undefined && span !== undefined && others.length + more.length === 0);
+      assert.deepEqual(found.interval, { start: 20, end: 40 });
+      assert.ok(Math.abs(Math.abs(found.remains.value) - height) < 1e-6);
+      assert.equal(span.unknowns.length, 1);
+      const { body, root, coordinates } = span.unknowns[0]!;
+      assert.deepEqual([staging.bodies[body]!.id, root], ["walker", false]);
+      assert.deepEqual(
+        [...coordinates],
+        [...staging.bodies[body]!.rig.coordinates.entries()].filter(([, { of }]) => of.startsWith("right-")).map(([number]) => number),
+      );
+      return span;
+    });
+    for (const { interval, statements } of spans) assert.deepEqual([interval, statements], [spans[0]!.interval, spans[0]!.statements]);
+  });
+});
+
+describe("What a ball bounds together", (): void => {
+  const [across, along, twist]: readonly Name[] = [{ of: "upper-arm", axis: "x" }, { of: "upper-arm", axis: "y" }, { of: "upper-arm", axis: "twist" }];
+  /** Go from rest at 20 seconds to some values at 30 and back until 40. */
+  const swing = (values: readonly (readonly [Name, number])[], rig: IAutoMovieRig = TWO_LEGGED_RIG): IChecked => {
+    const keys = [[20, 0], [30, 1], [40, 0]].map(([second, share]) => [second!, values.map(([name, value]) => ({ ...name, value: share! * value, rate: 0 }))] as const);
+    const staged = stageBases([rig], [[]], [{ from: 0, to: 60, keys }], 60);
+    const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...staged, carried: [] }));
+    return acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, changed: null }));
+  };
+  const field = ({ of }: { readonly of: IAutoMovieStagingOpponent }): string | null => (of.type === "limit" ? of.field : null);
+
+  test("two swings inside of their ranges leave the ellipse of both", (): void => {
+    assert.equal(swing([[across!, 96], [along!, 48]]).violations.length, 0);
+    const { violations: [found, ...others], holds, spans } = swing([[across!, 128], [along!, 64]]);
+    assert.ok(found !== undefined && others.length === 0 && field(found) === "swing");
+    assert.ok(Math.abs(found.worst - 30) < 0.002 && Math.abs(found.remains.value - 0.28) < 1e-6);
+    // Both go the share 3 u^2 - 2 u^3 of their way, and the border lies at 1 / 1.28 of its square.
+    const u: number = (found.interval.start - 20) / 10;
+    assert.ok(Math.abs(1.28 * (3 * u * u - 2 * u ** 3) ** 2 - 1) < 1e-3);
+    assert.ok(holds.filter((one) => field(one) === "swing").length >= 2);
+    assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
+  });
+
+  test("a swing beyond its own range is named by that range alone", (): void => {
+    const { violations, holds } = swing([[across!, 165], [along!, 0]]);
+    assert.deepEqual(violations.map(field), ["range"]);
+    const [{ interval }] = violations as [IAutoMovieResolvedViolation];
+    // The ellipse is not said to hold there.
+    assert.ok(holds.filter((one) => field(one) === "swing").every((one) => one.interval.end <= interval.start + 1e-9 || one.interval.start >= interval.end - 1e-9));
+  });
+
+  test("a twist is bounded by the swing", (): void => {
+    const samples = [[0, 0, 80], [160, 0, 30], [-160, 0, 30], [0, 80, 80], [0, -80, 80]].map(([x, y, most]) => ({ x: x!, y: y!, range: { least: -most!, most: most! } }));
+    const rig: IAutoMovieRig = {
+      ...TWO_LEGGED_RIG,
+      joints: TWO_LEGGED_RIG.joints!.map((joint) => (joint.child === "upper-arm" && joint.motion.type === "ball" ? { ...joint, motion: { ...joint.motion, twistBySwing: samples } } : joint)),
+    };
+    // At half of the way to the side a quarter less than at rest is left, which is 55 degrees.
+    assert.equal(swing([[across!, 80], [twist!, 50]], rig).violations.length, 0);
+    const { violations: [found, ...others] } = swing([[across!, 80], [twist!, 60]], rig);
+    assert.ok(found !== undefined && others.length === 0 && field(found) === "twistBySwing.most");
+    assert.ok(Math.abs(found.worst - 30) < 1e-6 && Math.abs(found.remains.value - 5) < 1e-9);
+  });
+});

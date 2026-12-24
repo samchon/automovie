@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieLoftWorldJetLocal,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { loftWorldJet } from "./loftWorldJet";
+import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
 
 describe("loftWorldJet", () => {
-  const local: IAutoMovieLoftWorldJetLocal = {
+  const local: IAutoMovieLoftSectionJet = {
     p: [2, 3],
     s: [5, 7],
     t: [17, 19],

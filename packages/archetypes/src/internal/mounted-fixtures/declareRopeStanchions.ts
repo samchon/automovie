@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -7,94 +6,172 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeObstacle.Dimension;
+
+/** Straight pieces of a hanging rope; an odd count, so that the middle one lies level. */
+const PIECES: number = 9;
 
 /**
- * Two posts on round bases and a straight rope between their shafts, level with
- * their tops.
+ * Two posts on round bases and a rope between their shafts, its ends level with
+ * their tops. The rope is straight unless its author states how far it hangs
+ * down.
+ *
+ * @todo The rope keeps this shape when a hand lifts it and has no hook to be
+ *   taken off by. The compiler has no hanging line that settles between its two
+ *   ends and a hand; one replaces the stiff bars.
  */
 export function declareRopeStanchions(
   params: AutoMovieArchetypeRopeStanchions.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRopeStanchions.Affordance,
-  AutoMovieArchetypeObstacle.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const height = { dimension: "height" } as const;
-  const post = { dimension: "post" } as const;
-  const base = { dimension: "base" } as const;
-  const ropeDiameter = { dimension: "ropeDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const plate = { dimension: "plate" } as const;
+  const length = quantity<Dimension>("length");
+  const height = quantity<Dimension>("height");
+  const post = quantity<Dimension>("post");
+  const base = quantity<Dimension>("base");
+  const ropeDiameter = quantity<Dimension>("ropeDiameter");
+  const plate = quantity<Dimension>("plate");
+  const run = difference(length, post);
   const sides = [
-    { id: "leftPost", x: { operator: "*", left: 0.5, right: length } as const },
-    { id: "rightPost", x: { operator: "*", left: -0.5, right: length } as const },
+    { id: "leftPost", x: scaled(0.5, length) },
+    { id: "rightPost", x: scaled(-0.5, length) },
   ] as const;
-  const hang = { operator: "*", left: -0.5, right: ropeDiameter } as const;
+  const hang = scaled(-0.5, ropeDiameter);
+  const slack = params.sag !== undefined;
+  const sag = quantity<Dimension>("sag");
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "ropeAndPosts",
     name: "rope and posts",
     draw,
+    relations: [
+      ...sides.map(({ id }) => ({
+        type: "on" as const,
+        things: [`${id}-post`],
+        of: `${id}-base`,
+      })),
+      { type: "apart", things: ["leftPost-base"], from: ["rightPost-base"] },
+      {
+        type: "apart",
+        things: ["rope"],
+        from: sides.map(({ id }) => `${id}-base`),
+      },
+    ],
     parts: [
-      ...sides.flatMap(({ id: side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeObstacle.Dimension>[] => [
-        {
-          id: `${side}-base`,
-          color: "#55595f",
-          shape: {
-            type: "cylinder",
-            radius: { operator: "*", left: 0.5, right: base } as const,
-            height: plate,
+      ...sides.flatMap(
+        ({
+          id: side,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        >[] => [
+          {
+            id: `${side}-base`,
+            color: "#55595f",
+            shape: {
+              type: "cylinder",
+              radius: scaled(0.5, base),
+              height: plate,
+            },
           },
-        },
-        {
-          id: `${side}-post`,
-          color: "#c9a845",
-          shape: {
-            type: "cylinder",
-            radius: { operator: "*", left: 0.5, right: post } as const,
-            height: { operator: "-", left: height, right: plate },
+          {
+            id: `${side}-post`,
+            color: "#c9a845",
+            shape: {
+              type: "cylinder",
+              radius: scaled(0.5, post),
+              height: difference(height, plate),
+            },
           },
-        },
-      ]),
+        ],
+      ),
       {
         id: "rope",
         color: "#8a1c2b",
-        shape: {
-          type: "strut",
-          radius: { operator: "*", left: 0.5, right: ropeDiameter } as const,
-          from: {
-            part: "rightPost-post",
-            align: { x: "max", y: "max" },
-            offset: { y: hang },
-          },
-          to: {
-            part: "leftPost-post",
-            align: { x: "min", y: "max" },
-            offset: { y: hang },
-          },
-        },
+        surface: "fabric",
+        shape: slack
+          ? {
+              type: "path",
+              radius: scaled(0.5, ropeDiameter),
+              round: true,
+              // A parabola through both ends, measured from its level middle piece.
+              points: Array.from({ length: PIECES + 1 }, (_, index) => {
+                const step = 2 * index - PIECES;
+                return {
+                  x: scaled(step / (2 * PIECES), run),
+                  y: scaled((step ** 2 - 1) / (PIECES ** 2 - 1), sag),
+                  z: 0,
+                };
+              }),
+            }
+          : {
+              type: "strut",
+              radius: scaled(0.5, ropeDiameter),
+              from: {
+                part: "rightPost-post",
+                align: { x: "max", y: "max" },
+                offset: { y: hang },
+              },
+              to: {
+                part: "leftPost-post",
+                align: { x: "min", y: "max" },
+                offset: { y: hang },
+              },
+            },
       },
     ],
-    connections: sides.flatMap(
-      ({ id: side, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeObstacle.Dimension>[] => [
-        {
-          parent: { part: null, offset: { x } },
-          child: { part: `${side}-base`, align: { y: "min", z: "min" } },
-        },
-        {
-          parent: { part: `${side}-base`, align: { y: "max" } },
-          child: { part: `${side}-post`, align: { y: "min" } },
-        },
-      ],
-    ),
+    connections: [
+      ...sides.flatMap(
+        ({
+          id: side,
+          x,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelConnection,
+          Dimension
+        >[] => [
+          {
+            parent: { part: null, offset: { x } },
+            child: { part: `${side}-base`, align: { y: "min", z: "min" } },
+          },
+          {
+            parent: { part: `${side}-base`, align: { y: "max" } },
+            child: { part: `${side}-post`, align: { y: "min" } },
+          },
+        ],
+      ),
+      ...(slack
+        ? [
+            {
+              parent: {
+                part: null,
+                offset: {
+                  y: difference(sum(height, hang), sag),
+                  z: scaled(0.5, base),
+                },
+              },
+              child: { part: "rope" },
+            },
+          ]
+        : []),
+    ],
     sites: [
       ...sides.map(
         ({
           id: side,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRopeStanchions.Affordance>, AutoMovieArchetypeObstacle.Dimension> => ({
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeRopeStanchions.Affordance>,
+          Dimension
+        > => ({
           id: side,
           kind: "bar",
           symmetry: "round",
@@ -102,7 +179,7 @@ export function declareRopeStanchions(
           at: {
             part: `${side}-base`,
             align: { y: "min" },
-            offset: { y: { operator: "*", left: 0.5, right: height } as const },
+            offset: { y: scaled(0.5, height) },
             facing: {
               out: { x: 0, y: 0, z: 1 },
               along: { x: 0, y: 1, z: 0 },
@@ -123,9 +200,14 @@ export function declareRopeStanchions(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
         aperture: ropeDiameter,
-        length: { operator: "-", left: length, right: post },
+        // A hanging rope is gripped along its level middle.
+        length: slack ? scaled(1 / PIECES, run) : run,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

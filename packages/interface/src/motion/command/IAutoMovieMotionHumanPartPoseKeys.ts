@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionHumanPose } from "../human/posture/IAutoMovieMotionHumanPose";
 import type { IAutoMovieMotionHumanPartLimb } from "./IAutoMovieMotionHumanPartLimb";
 
-/** Prepare keyed joint channels on the enclosing clock. */
+/**
+ * Prepare keyed joint channels on the enclosing clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartPoseKeys<
   Instant extends string = string,
 > {

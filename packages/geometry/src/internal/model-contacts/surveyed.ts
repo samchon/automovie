@@ -21,9 +21,9 @@ export function surveyed(
   label: string,
   mesh: IAutoMovieMesh,
 ): IPlacedContactPart {
-  const indices: number[] = triangleIndicesOf(mesh, label);
+  const indices: ArrayLike<number> = triangleIndicesOf(mesh, label);
   if (indices.length === 0) throw new Error(`${label} has no triangle`);
-  const p: number[] = mesh.positions;
+  const p: ArrayLike<number> = mesh.positions;
   const { low, high }: IBoundsResult = bounds(mesh);
   const centroids: number[][] = [];
   const areas: number[] = [];

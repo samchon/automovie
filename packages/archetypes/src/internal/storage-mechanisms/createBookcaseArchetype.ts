@@ -8,14 +8,10 @@ import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovie
 import { declareStorageFaces } from "./declareStorageFaces";
 import { drawStorage } from "./drawStorage";
 
-/** The BILLY's one fixed and four adjustable shelves, at even steps. */
-const SHELVES: number = 5;
-
-/** Panel thickness and the base board under the lowest shelf, estimates, metres. */
-const PANEL: number = 0.02;
-const PLINTH: number = 0.12;
-
-/** An open bookcase standing on the floor with its front toward `+Z`. */
+/**
+ * An open bookcase standing on the floor with its front toward `+Z`: two sides,
+ * a back, a base board, a roof and shelves that share the height between them.
+ */
 export function createBookcaseArchetype(
   params: AutoMovieArchetypeBookcase.IParams,
   seed?: number,
@@ -23,17 +19,30 @@ export function createBookcaseArchetype(
   AutoMovieArchetypeBookcase.Affordance,
   AutoMovieArchetypeStorage.Dimension
 > {
-  const draw = drawStorage("bookcase", params, seed);
+  const shelves: number = params.shelves ?? 5;
+  const draw = drawStorage("bookcase", params, seed, shelves);
   type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeStorage.Dimension>;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
   const mass = { dimension: "mass" } as const;
-  const inner = { operator: "-", left: width, right: 2 * PANEL } as const;
-  const shelf = { operator: "-", left: depth, right: PANEL } as const;
+  const panel = { dimension: "panel" } as const;
+  const plinth = { dimension: "plinth" } as const;
+  const inner = {
+    operator: "-",
+    left: width,
+    right: { operator: "*", left: 2, right: panel },
+  } as const;
+  const shelf = { operator: "-", left: depth, right: panel } as const;
   const left = { operator: "/", left: width, right: 2 } as const;
   const right = { operator: "*", left: width, right: -0.5 } as const;
-  const board = (part: string, tall: number): Node<IAutoMovieModelElement> => ({
+  const board = (
+    part: string,
+    tall: IAutoMovieModelDeclaration.IBind<
+      number,
+      AutoMovieArchetypeStorage.Dimension
+    >,
+  ): Node<IAutoMovieModelElement> => ({
     id: part,
     shape: { type: "box", width: inner, height: tall, depth: shelf },
     color: "#efece6",
@@ -50,31 +59,36 @@ export function createBookcaseArchetype(
       ...["side-left", "side-right"].map(
         (side): Node<IAutoMovieModelElement> => ({
           id: side,
-          shape: { type: "box", width: PANEL, height, depth },
+          shape: { type: "box", width: panel, height, depth },
           color: "#efece6",
         }),
       ),
       {
         id: "back",
-        shape: { type: "box", width: inner, height, depth: PANEL },
+        shape: { type: "box", width: inner, height, depth: panel },
         color: "#efece6",
       },
-      board("plinth", PLINTH),
-      board("roof", PANEL),
-      board("shelf", PANEL),
+      board("plinth", plinth),
+      board("roof", panel),
+      board("shelf", panel),
     ],
     repeats: [
       {
         parts: ["shelf"],
-        at: { part: "back", align: { y: "min", z: "max" } },
+        // From the base board's top to the roof, a bay over every shelf.
+        at: { part: "plinth", align: { y: "max", z: "min" } },
         course: {
           type: "line",
           along: "y",
           align: "min",
-          length: height,
-          space: "evenly",
+          length: {
+            operator: "-",
+            left: height,
+            right: { operator: "+", left: plinth, right: panel },
+          },
+          space: "start",
         },
-        count: SHELVES,
+        count: shelves,
         first: 1,
         sites: [
           {
@@ -108,7 +122,7 @@ export function createBookcaseArchetype(
       },
       {
         parent: { part: null },
-        child: { part: "shelf", align: { y: "max", z: "min" } },
+        child: { part: "shelf", align: { y: "min", z: "min" } },
       },
     ],
     sites: declareStorageFaces(width, height, depth),

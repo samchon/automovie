@@ -1,105 +1,67 @@
-import type {
-  AutoMovieHumanHairColor,
-  IAutoMovieColor,
-  IAutoMovieMaterial,
-  IAutoMovieTextureReference,
-} from "@automovie/interface";
+import type { AutoMovieHumanHairColor, IAutoMovieTextureReference } from "@automovie/interface";
 import { AutoMovieRenderMaterial } from "@automovie/render";
 import * as THREE from "three";
 
-import { HUMAN_HAIR_MIXTURES } from "../../../internal/hair-material/HUMAN_HAIR_MIXTURES";
-import { bakeHumanHairCard } from "../../../internal/hair-material/bakeHumanHairCard";
+import { humanHairCardMaterial } from "../../../internal/hair-material/humanHairCardMaterial";
 import { humanHairMaterial } from "../../../internal/hair-material/humanHairMaterial";
-import { humanHairTint } from "../../../internal/hair-material/humanHairTint";
+import type { IHumanHairAtlas } from "../../../internal/scalp-hair";
 import type { IHumanHairMaterials } from "./IHumanHairMaterials";
-import { uploadHumanHairImage } from "./uploadHumanHairImage";
 
 /**
- * Borrow one immutable surface per requested colour, for cards or for shafts.
- *
- * Render configures each texture binding once, and tint clones share the
- * configured maps. The white card serves every single colour and the normal
- * image every card. A mixture owns a colour image per seed. Shaved and
- * shaft-only captures bake nothing. A new capture creates a new owner.
+ * Borrow one immutable surface per requested colour, for a head of strands or
+ * for single shafts. A new capture creates a new owner.
  */
 export function prepareHumanHairMaterials(): IHumanHairMaterials {
-  // Each mixture and seed by its image, and every single colour by its name.
-  const cards: Map<string, THREE.MeshPhysicalMaterial> = new Map();
-  const shafts: Map<string, THREE.MeshPhysicalMaterial> = new Map();
-  const textures: Map<string, THREE.DataTexture> = new Map();
-  let white: THREE.MeshPhysicalMaterial | undefined;
-  let builds: number = 0;
+  const surfaces: Map<string, THREE.MeshPhysicalMaterial> = new Map();
   let disposed: boolean = false;
 
-  /** Build one card surface and bake the images it is the first to bind. */
-  function build(color: AutoMovieHumanHairColor, seed: number): THREE.MeshPhysicalMaterial {
-    const material: IAutoMovieMaterial = humanHairMaterial(color, true, seed);
-    const baked: ReturnType<typeof bakeHumanHairCard> = bakeHumanHairCard(color, seed);
-    ++builds;
-    return AutoMovieRenderMaterial.build(
-      material,
-      (reference: IAutoMovieTextureReference): THREE.DataTexture => {
-        let texture: THREE.DataTexture | undefined = textures.get(reference.asset);
-        if (texture === undefined) {
-          texture = uploadHumanHairImage(reference.colorSpace === "srgb" ? baked.color : baked.normal);
-          textures.set(reference.asset, texture);
-        }
-        return texture;
-      },
-    );
-  }
-
-  function borrow(
-    surfaces: typeof cards,
-    key: string,
-    make: () => THREE.MeshPhysicalMaterial,
-  ): THREE.MeshPhysicalMaterial {
+  function borrow(color: AutoMovieHumanHairColor, strands: boolean): THREE.MeshPhysicalMaterial {
     if (disposed) throw new Error("The hair materials have been disposed.");
+    const key: string = `${strands ? "strands" : "shaft"} ${color}`;
     let material: THREE.MeshPhysicalMaterial | undefined = surfaces.get(key);
     if (material === undefined) {
-      material = make();
+      material = AutoMovieRenderMaterial.build(humanHairMaterial(color, strands));
+      material.vertexColors = strands;
       surfaces.set(key, material);
     }
     return material;
   }
 
   return {
-    card(color: AutoMovieHumanHairColor, seed: number = 0): THREE.MeshPhysicalMaterial {
-      if (HUMAN_HAIR_MIXTURES[color] !== undefined)
-        return borrow(cards, `${color} ${seed}`, (): THREE.MeshPhysicalMaterial => build(color, seed));
-      return borrow(cards, color, (): THREE.MeshPhysicalMaterial => {
-        if (white === undefined) {
-          white = build(color, seed);
-          return white;
-        }
-        const tint: IAutoMovieColor = humanHairTint(color);
-        const material: THREE.MeshPhysicalMaterial = white.clone();
-        material.color.setRGB(tint.r, tint.g, tint.b);
-        return material;
-      });
+    strands: (color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, true),
+    shaft: (color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, false),
+    cards(color: AutoMovieHumanHairColor, atlas: IHumanHairAtlas): ReturnType<IHumanHairMaterials["cards"]> {
+      if (disposed) throw new Error("The hair materials have been disposed.");
+      const { size, shade, flow, cutoff }: IHumanHairAtlas = atlas;
+      const pictures: Record<string, THREE.DataTexture> = {
+        shade: new THREE.DataTexture(shade, size, size),
+        flow: new THREE.DataTexture(flow, size, size),
+      };
+      for (const picture of Object.values(pictures)) {
+        picture.generateMipmaps = true;
+        picture.anisotropy = 8;
+      }
+      const material: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
+        humanHairCardMaterial(color, { shade: "shade", flow: "flow", cutoff }),
+        ({ asset }: IAutoMovieTextureReference): THREE.Texture | undefined => pictures[asset],
+      );
+      return {
+        material,
+        dispose(): void {
+          material.dispose();
+          for (const picture of Object.values(pictures)) picture.dispose();
+        },
+      };
     },
-    shaft(color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial {
-      return borrow(shafts, color, (): THREE.MeshPhysicalMaterial =>
-        AutoMovieRenderMaterial.build(humanHairMaterial(color, false)));
-    },
-    get textureBytes(): number {
-      let bytes: number = 0;
-      for (const texture of textures.values())
-        bytes += texture.image.data?.byteLength ?? 0;
-      return bytes;
-    },
-    get materialCount(): number { return cards.size + shafts.size; },
-    get coverageBuilds(): number { return builds; },
+    get materialCount(): number { return surfaces.size; },
     dispose(): void {
       if (disposed) return;
       disposed = true;
       const failures: unknown[] = [];
-      for (const resources of [cards, shafts, textures]) {
-        for (const resource of resources.values()) {
-          try { resource.dispose(); } catch (error) { failures.push(error); }
-        }
-        resources.clear();
+      for (const surface of surfaces.values()) {
+        try { surface.dispose(); } catch (error) { failures.push(error); }
       }
+      surfaces.clear();
       if (failures.length)
         throw new AggregateError(failures, "Hair resource disposal failed.");
     },

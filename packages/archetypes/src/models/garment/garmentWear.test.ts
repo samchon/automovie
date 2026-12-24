@@ -30,6 +30,7 @@ function trousers(
     inseam: 0.72,
   };
   return AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/garmentWear.test.ts", line: 32, column: 10 }, {
+    pockets: { front: true, back: true },
     density: 0.22658,
     waist: even((scale * 0.76) / 4),
     waistEase: even(0),

@@ -1,0 +1,278 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import { STATE } from "../free-flight/STATE";
+import { HELD } from "./HELD";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseHit } from "./ILooseHit";
+import type { ILooseLoad } from "./ILooseLoad";
+import type { ILooseMeet } from "./ILooseMeet";
+import type { ILooseNear } from "./ILooseNear";
+import type { ILooseSpan } from "./ILooseSpan";
+import type { ILooseSpot } from "./ILooseSpot";
+import type { ILooseState } from "./ILooseState";
+import type { ILooseStep } from "./ILooseStep";
+import type { ILooseTouch } from "./ILooseTouch";
+import { dampCord } from "./dampCord";
+import { eliminateBlocks } from "./eliminateBlocks";
+import { listCouplings } from "./listCouplings";
+import { listNearPairs } from "./listNearPairs";
+import { measureStep } from "./measureStep";
+import { measureWay } from "./measureWay";
+import { moveRigid } from "./moveRigid";
+import { readMeets } from "./readMeets";
+import { readMomenta } from "./readMomenta";
+import { readMover } from "./readMover";
+import { readPairs } from "./readPairs";
+import { readRigidFrame } from "./readRigidFrame";
+import { readTies } from "./readTies";
+import { readWetting } from "./readWetting";
+import { writeBends } from "./writeBends";
+import { writeHolds } from "./writeHolds";
+import { writeJoints } from "./writeJoints";
+import { writeMeets } from "./writeMeets";
+import { writePulls } from "./writePulls";
+import { writeRigidSpeeds } from "./writeRigidSpeeds";
+import { writeRigids } from "./writeRigids";
+import { writeTouches } from "./writeTouches";
+import { writeWeights } from "./writeWeights";
+
+/** Most rounds of a step. In trials a step that settled at all needed at most 22. */
+const ROUNDS: number = 24;
+
+/** Share of the tolerance below which a change of the places ends the rounds. */
+const SETTLED: number = 1 / 1_048_576;
+
+/**
+ * Greatest ratio of a step to the one before. The method stays stable up to 2.41, and steps
+ * here differ by halving.
+ */
+const RATIO: number = 2;
+
+/**
+ * Make one step of everything that is loose: places, attitudes, pulls and touches at its end
+ * in one system.
+ *
+ * Everything that leads is read at the end of the step, so nothing is predicted. The step
+ * looks back over two places and two speeds. After a jump it looks back over one.
+ *
+ * @param opens Whether solids that would strike each other push nothing yet, which finds the
+ *   state in which they meet.
+ * @returns The step, or the greatest change that was left in metres when it did not settle.
+ * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
+ *   edition, III.5: the backward formula of second order for unequal steps, and its error.
+ *   Grigorieff, Stability of multistep-methods on variable grids, Numer. Math. 42, 1983: the
+ *   greatest ratio.
+ */
+export function stepLoose(
+  one: ILooseCase,
+  span: ILooseSpan,
+  from: ILooseState,
+  second: number,
+  end: number,
+  opens: boolean,
+): IAutoMovieStagingResult<ILooseStep | number> {
+  const { cords, masses, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
+  const length: number = end - second;
+  const ratio: number = from.step > 0 && length <= RATIO * from.step * (1 + SETTLED) ? length / from.step : 0;
+  const whole: number = 1 + 2 * ratio;
+  const [near, far]: [number, number] = [((1 + ratio) * (1 + ratio)) / whole, (-ratio * ratio) / whole];
+  const reach: number = (length * (1 + ratio)) / whole;
+  function look(now: Float64Array, before: Float64Array): Float64Array {
+    return now.map((value, k) => near * value + far * before[k]);
+  }
+  const old: Float64Array = look(from.places, from.before);
+  const drive: Float64Array = look(from.speeds, from.past);
+  const swung: Float64Array = look(from.turns, from.turnsBefore);
+  const lengths: Float64Array = span.shape ? span.shape(end, from.lengths) : from.lengths;
+  // A force that jumps at the end belongs to the next step.
+  const stop: number = Math3.adjacentFloat64(end, false);
+
+  const frames: [Float64Array, Float64Array][] = solids.map(({ rigid }, solid) => {
+    if (rigid < 0) return [readMover(movers[carriers[solid]], null, second, "right"), readMover(movers[carriers[solid]], null, end, "left")];
+    const begin: Float64Array = readRigidFrame(rigids, from.rigids, rigid, second);
+    return [begin, begin];
+  });
+  const listed = listNearPairs(one, span, from, frames.map(([begin]) => begin), second, length);
+  if (!listed.success) return listed;
+  const pairs = listed.value.pairs.map(({ pair }) => pair);
+  const meets: readonly ILooseMeet[] = listed.value.meets.map(({ meet }) => meet);
+  const system = span.arrange(listCouplings(one, pairs, listed.value.meets));
+  const { elimination, points } = system;
+  const wetted = readWetting(one, from.places, second);
+
+  const places: Float64Array = from.places.map((value, k) => value + length * from.speeds[k]);
+  const speeds: Float64Array = new Float64Array(places.length);
+  readTies(one, end, "left", places, speeds);
+  const states: Float64Array = from.rigids.slice();
+  for (const number of rigids.keys()) moveRigid(states, number, states.slice(STATE * number + 7, STATE * (number + 1)).map((value) => length * value));
+  const pulls: Float64Array = from.pulls.slice();
+  const held: Map<number, [number, number, number]> = new Map();
+  const stuck: Map<string, readonly ILooseSpot[]> = new Map();
+  let touches: readonly ILooseTouch[] = [];
+  let hits: readonly ILooseHit[] = [];
+  let nears: readonly ILooseNear[] = [];
+  let holding: readonly ILooseLoad[] = [];
+  let turns: Float64Array = from.turns;
+  let grips: Float64Array = from.grips;
+  let depth: number = 0;
+  let change: number = Infinity;
+  let grown: number = 0;
+  let round: number = 0;
+  function follow(): void {
+    writeRigidSpeeds(states, from, near, far, reach);
+    for (const [solid, { rigid }] of solids.entries()) if (rigid >= 0) frames[solid] = [frames[solid][0], readRigidFrame(rigids, states, rigid, stop)];
+  }
+  follow();
+  while (change > SETTLED * distance) {
+    if (round === ROUNDS || grown === 3) return { success: true, value: change };
+    ++round;
+    system.values.fill(0);
+    system.right.fill(0);
+    system.forces.fill(0);
+    writeWeights(one, system, places, old, drive, reach, end, wetted);
+    writePulls(one, system, places, lengths, pulls);
+    writeBends(one, system, places);
+    writeRigids(one, system, states, from, near, far, reach, stop);
+    const kept = writeHolds(one, system, places, states, from, pulls, end);
+    const joined = writeJoints(one, system, states, from, turns, swung, reach, stop, pulls);
+    ({ turns, grips } = joined);
+    holding = [...kept.loads, ...joined.loads];
+    depth = Math.max(kept.depth, joined.depth);
+    const read = readPairs(one, pairs, places, states, end);
+    if (!read.success) return read;
+    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, held);
+    const met = readMeets(one, meets, places, states, end);
+    if (!met.success) return met;
+    nears = met.value;
+    hits = writeMeets(one, system, nears, states, from, frames, length, opens, stuck);
+    for (const [point, node] of points.entries())
+      if (node >= 0) for (let axis: number = 0; axis < 3; ++axis) system.right[elimination.starts[node] + axis] += system.forces[3 * point + axis];
+    if (!eliminateBlocks(elimination, system.values, system.right)) return { success: true, value: change };
+    let next: number = 0;
+    for (const [point, node] of points.entries()) {
+      if (node < 0) continue;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const more: number = system.right[elimination.starts[node] + axis];
+        places[3 * point + axis] += more;
+        next = Math.max(next, Math.abs(more));
+      }
+    }
+    for (const [number, node] of system.rigids.entries()) {
+      const move: Float64Array = system.right.slice(elimination.starts[node], elimination.starts[node] + 6);
+      moveRigid(states, number, move);
+      // A turn counts as a way by what of both is nothing.
+      for (const [k, more] of move.entries()) next = Math.max(next, Math.abs(more) * (k < 3 ? 1 : distance / angle));
+    }
+    for (const [piece, node] of system.pulls.entries()) if (node >= 0) pulls[piece] += system.right[elimination.starts[node]];
+    for (const [hold, node] of [...system.holds, ...system.joints].entries())
+      if (node >= 0)
+        for (let row: number = 0; row < elimination.sizes[node]; ++row) pulls[gives.length + HELD * hold + row] += system.right[elimination.starts[node] + row];
+    // A number that is none is no smaller than anything and ends the rounds here.
+    if (!(next < Infinity)) return { success: true, value: change };
+    grown = next > change ? grown + 1 : 0;
+    change = next;
+    follow();
+  }
+
+  const led: readonly boolean[] = points.map((node) => node < 0);
+  for (const [point, free] of led.entries())
+    if (!free) for (let k: number = 3 * point; k < 3 * point + 3; ++k) speeds[k] = (places[k] - old[k]) / reach;
+  for (const cord of cords) dampCord(cord, masses, led, places, speeds, length);
+
+  const marks: Uint8Array = new Uint8Array(from.marks.length);
+  const anchors: Float64Array = new Float64Array(from.anchors.length);
+  const last = readPairs(one, pairs.filter(({ slot }) => from.marks[slot] === 2), places, states, end);
+  if (!last.success) return last;
+  let waiting: number = 0;
+  for (const { slot } of pairs) if (from.marks[slot] === 2 && last.value[waiting++].distance <= 0) marks[slot] = 2;
+  for (const { pair, depth: own, anchor } of touches) {
+    marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : 1;
+    anchors.set(anchor, 3 * pair.slot);
+    if (pair.rule.kind === "meets" && pair.rule.give === null) depth = Math.max(depth, own);
+  }
+  for (const { meet: { rule }, depth: own } of hits) if (rule.kind === "meets" && rule.give === null) depth = Math.max(depth, own);
+
+  const parted: readonly number[] = holds.flatMap(({ breaks, directions }, hold) => {
+    if (system.holds[hold] < 0 || breaks === null) return [];
+    let square: number = 0;
+    for (let row: number = 0; 3 * row < directions.length; ++row) square += pulls[gives.length + HELD * hold + row] ** 2;
+    return Math.sqrt(square) > breaks ? [hold] : [];
+  });
+  const sums: Map<number, [number, number, number]> = new Map();
+  function gather(key: number, force: readonly [number, number, number]): void {
+    const sum: [number, number, number] = sums.get(key) ?? [0, 0, 0];
+    sums.set(key, [sum[0] + force[0], sum[1] + force[1], sum[2] + force[2]]);
+  }
+  function sizeOf(key: number): number {
+    const [x, y, z]: [number, number, number] = sums.get(key) ?? [0, 0, 0];
+    return Math.sqrt(x * x + y * y + z * z);
+  }
+  for (const { pair: { cord, solid, rule }, load: { force } } of touches) if (rule.kind === "sticks" && rule.breaks !== null) gather(cord * solids.length + solid, force);
+  const loosened = [...sums.keys()].flatMap((key) => {
+    const [cord, solid]: [number, number] = [Math.floor(key / solids.length), key % solids.length];
+    const { rule } = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.pair;
+    return sizeOf(key) > rule.breaks! ? [{ cord, solid, statement: rule.statement }] : [];
+  });
+  for (const { pair } of touches) if (loosened.some(({ cord, solid }) => cord === pair.cord && solid === pair.solid)) marks[pair.slot] = 2;
+
+  sums.clear();
+  for (const { meet: { a, b, rule }, force } of hits) if (rule.kind === "sticks" && rule.breaks !== null) gather(a * solids.length + b, force);
+  const freed: readonly ILooseMeet[] = meets.filter(({ a, b, rule }) => rule.kind === "sticks" && rule.breaks !== null && sizeOf(a * solids.length + b) > rule.breaks);
+  const spots: readonly ILooseSpot[] = hits.filter(({ meet }) => !freed.includes(meet)).map(({ spot }) => spot);
+  const loosed: ReadonlySet<number> = new Set([
+    ...nears.filter(({ meet: { a, b }, gap }) => gap <= 0 && from.loosed.has(a * solids.length + b)).map(({ meet: { a, b } }) => a * solids.length + b),
+    ...freed.map(({ a, b }) => a * solids.length + b),
+  ]);
+  function pairsOf(all: readonly ILooseSpot[]): string {
+    return [...new Set(all.map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
+  }
+
+  const changed: boolean = parted.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
+    || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
+  const calm: number = changed || ratio === 0 ? 0 : Math.min(3, from.calm + 1);
+  const rates: Float64Array = speeds.map((value, k) => (value - from.speeds[k]) / length);
+  const gains: Float64Array = Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
+    const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);
+    return (states[at] - from.rigids[at]) / length;
+  });
+  let error: number = 0;
+  if (!changed && (ratio === 0 || calm >= 2)) {
+    const before: number = ratio === 0 ? 0 : from.step;
+    error = measureStep(rates, from.rates, length, before, 1);
+    for (const number of rigids.keys())
+      for (const [at, size] of [[6 * number, 1], [6 * number + 3, distance / angle]])
+        error = Math.max(error, measureStep(gains.subarray(at, at + 3), from.gains.subarray(at, at + 3), length, before, size));
+  }
+
+  const loads: readonly ILooseLoad[] = [
+    ...holding, ...touches.map(({ load }) => load),
+    ...hits.map(({ meet: { b, rule }, force, place }): ILooseLoad => ({ statement: rule.statement, mover: carriers[b], force: [-force[0], -force[1], -force[2]], point: place })),
+    ...one.ties.map(({ point, mover }): ILooseLoad => ({
+      statement: -1, mover,
+      force: [system.forces[3 * point], system.forces[3 * point + 1], system.forces[3 * point + 2]],
+      point: [places[3 * point], places[3 * point + 1], places[3 * point + 2]],
+    })),
+  ].filter(({ mover }) => mover >= 0);
+  const lasting: Float64Array = lengths.slice();
+  for (const { start, pieces, cord } of cords) {
+    if (cord.yields === undefined) continue;
+    for (let piece: number = start; piece < start + pieces; ++piece)
+      lasting[piece] *= Math.max(1, (1 + gives[piece] * pulls[piece]) / (1 + cord.yields));
+  }
+  const gone: Uint8Array = from.parted.slice();
+  for (const hold of parted) gone[hold] = 1;
+  return {
+    success: true,
+    value: {
+      second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, loosened, freed,
+      way: measureWay(one, listed.value, from, { places, rigids: states }, frames),
+      work: round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length),
+      state: {
+        ...from, places, speeds, lengths: lasting, pulls, marks, anchors, rates, calm, step: length, parted: gone,
+        before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
+        momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
+      },
+    },
+  };
+}

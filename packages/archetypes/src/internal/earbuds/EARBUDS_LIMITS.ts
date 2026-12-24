@@ -31,10 +31,10 @@ export const EARBUDS_LIMITS: IAutoMovieModelChoice<
       lidAngle: {
         required: true,
         minimum: 0,
-        maximum: 105,
+        maximum: 180,
         open: "minimum",
         unit: "degrees",
-        source: "A flip lid opens a little past upright.",
+        source: "A flip lid opens until it lies beside the case.",
       },
     },
   },

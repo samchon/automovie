@@ -1,12 +1,13 @@
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieDrawCall,
   IAutoMovieDrawnPass,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawFrameOptions } from "../../draw/IAutoMovieRenderDrawFrameOptions";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { IDrawSession } from "./IDrawSession";
 import { drawSessionCall } from "./drawSessionCall";
 
@@ -18,25 +19,33 @@ import { drawSessionCall } from "./drawSessionCall";
  * `background` `transparent` the page draws over a transparent background and
  * returns straight alpha. When `diagnosticPass` is given, only that pass
  * collects diagnostics. The first pass alone answers the options' picks and
- * tracked points, because every pass places the same scene; the `pose` pass
- * alone draws and answers the landmarks.
+ * tracked points, because every pass places the same scene; the passes that
+ * bind keypoints to skins alone draw and answer the landmarks.
  */
 export async function drawSessionFrame(
   session: IDrawSession,
   seconds: number,
-  passes: readonly AutoMovieInspectionShade[],
+  passes: readonly string[],
   inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
   background?: IAutoMovieDrawCall["background"],
-  diagnosticPass?: AutoMovieInspectionShade,
+  diagnosticPass?: string,
   options: IAutoMovieRenderDrawFrameOptions = {},
 ): Promise<IAutoMovieDrawnPass[]> {
   const plain: IAutoMovieInspectionRequest = parseInspectionRequest(
     (): undefined => undefined,
   );
+  const offered: readonly IAutoMovieInspectionPass[] =
+    session.subject.passes ?? describeRenderPasses();
+  function binds(pass: string): boolean {
+    return offered.some(
+      (entry: IAutoMovieInspectionPass): boolean =>
+        entry.id === pass && entry.binds === true,
+    );
+  }
   return Promise.all(
     passes.map(
       async (
-        pass: AutoMovieInspectionShade,
+        pass: string,
         slot: number,
       ): Promise<IAutoMovieDrawnPass> => {
         const { picture, result } = await drawSessionCall(
@@ -47,8 +56,7 @@ export async function drawSessionFrame(
             request: {
               ...plain,
               shade: pass,
-              ...(options.depth === undefined ? {} : { depth: options.depth }),
-              ...(options.pose === undefined ? {} : { pose: options.pose }),
+              settings: { ...plain.settings, ...options.settings },
               ...(options.pick === undefined || slot !== 0
                 ? {}
                 : { pick: [...options.pick] }),
@@ -56,7 +64,7 @@ export async function drawSessionFrame(
             ...(options.track === undefined || slot !== 0
               ? {}
               : { track: options.track }),
-            ...(options.landmarks === undefined || pass !== "pose"
+            ...(options.landmarks === undefined || !binds(pass)
               ? {}
               : { landmarks: options.landmarks }),
             width: session.subject.width,
@@ -82,6 +90,10 @@ export async function drawSessionFrame(
           ...(result.semanticMask === undefined
             ? {}
             : { semanticMask: result.semanticMask }),
+          ...(result.landmarkSet === undefined
+            ? {}
+            : { landmarkSet: result.landmarkSet }),
+          ...(result.undrawn === undefined ? {} : { undrawn: result.undrawn }),
           ...(result.filmCameras === undefined
             ? {}
             : { filmCameras: result.filmCameras }),

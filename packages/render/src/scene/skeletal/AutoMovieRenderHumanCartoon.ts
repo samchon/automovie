@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -9,6 +10,7 @@ import type * as THREE from "three";
 import { CARTOON_ACTION_UNITS } from "../../internal/polygon-body/CARTOON_ACTION_UNITS";
 import { buildHumanCartoonFace } from "../../internal/polygon-body/buildHumanCartoonFace";
 import { prepareCartoonFaceDriver } from "../../internal/polygon-body/prepareCartoonFaceDriver";
+import { readCartoonChannels } from "../../internal/polygon-body/readCartoonChannels";
 
 /**
  * Generator-independent inputs consumed by the original cartoon face drawing.
@@ -124,6 +126,33 @@ export namespace AutoMovieRenderHumanCartoon {
     props: IFaceDriverProps,
   ): IAutoMovieResult<FaceDriver, IAutoMovieMotionError, FaceDriver | null> {
     return prepareCartoonFaceDriver(props);
+  }
+
+  /**
+   * Translate resolved facial channel weights into an expression this cartoon
+   * draws.
+   *
+   * The weights are what a face finally shows, with every preset, override and
+   * viseme already resolved by `compiler.motion.author.expression`. The brows,
+   * lids, lip corners, pressed lips and jaw have marks. Every other channel with
+   * a weight, such as a pucker or an eye's gaze, is returned as unsupported.
+   *
+   * @param weights Each channel's weight in [0, 1]. An absent channel rests.
+   * @returns The expression and the shown channels that have no mark.
+   */
+  export function fromChannels(
+    weights: ReadonlyMap<AutoMovieFacialControlChannel, number>,
+  ): IChannelExpression {
+    return readCartoonChannels(weights);
+  }
+
+  /** The outcome of {@link fromChannels}. */
+  export interface IChannelExpression {
+    /** The drawn actions, each unit and side once. */
+    expression: IExpression;
+
+    /** Channels with a weight that the cartoon has no mark for. */
+    unsupported: readonly AutoMovieFacialControlChannel[];
   }
 
   /** Sided FACS intensities and optional named mouth actions. */

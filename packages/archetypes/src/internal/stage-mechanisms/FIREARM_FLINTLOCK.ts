@@ -1,7 +1,7 @@
 import type { IFirearmFlintlock } from "./IFirearmFlintlock";
 
 /**
- * The lock's places and angles, none read, each an estimate:
+ * Authored places and angles of a flintlock.
  *
  * - `side`: the lock off the barrel's line toward `-X`, metres.
  * - `pan`, `frizzen`, `cock`: the pan's and the frizzen's pivots ahead of the
@@ -11,9 +11,7 @@ import type { IFirearmFlintlock } from "./IFirearmFlintlock";
  *   thickness, `depth`: the pan's depth, `steel`: the frizzen's thickness and
  *   `jaw`: the cock's radius, metres.
  * - `half`, `full`: the cock's travel back from its fired rest to half cock and
- *   to full cock, degrees. A replica cast from a 1746 Land Pattern lock gives
- *   its cock a 1.8 in throw, a straight distance, not an angle (Track of the
- *   Wolf, secondary).
+ *   to full cock, degrees.
  * - `open`: the frizzen's opening, degrees.
  */
 export const FIREARM_FLINTLOCK: Readonly<IFirearmFlintlock> = {

@@ -30,6 +30,9 @@ import type { IAutoMovieMotionHumanLexiconSurfaceParams } from "./IAutoMovieMoti
 /**
  * Open parameters of the sport lexicon family, keyed by each runtime export
  * name.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotionHumanLexiconSurfaceParams {
   /** A phase of a water sport with its named support or prop. */
@@ -167,16 +170,16 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
   treadWater: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn">;
 
   /** Travel prone along the entry heading with alternating arm strokes and a breathing cue each cycle. */
-  frontCrawl: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn">;
+  frontCrawl: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn" | "rhythm">;
 
   /** Travel prone along the entry heading through the pull, recovery, kick and glide. */
-  breaststroke: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn">;
+  breaststroke: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn" | "rhythm">;
 
   /** Travel on the back, head first opposite the entry heading. */
-  backstroke: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn">;
+  backstroke: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn" | "rhythm">;
 
   /** Stay in place on the back at the declared water plane. */
-  floating: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn">;
+  floating: Omit<IAutoMovieMotionHumanSwim.IParams, "kind" | "turn" | "rhythm">;
 
   /** Swim immersed in a staged water volume. */
   swimImmersed: IAutoMovieMotionHumanSwimImmersed;

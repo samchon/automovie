@@ -257,11 +257,9 @@ export function observeRecoveryAtlasChart(
         ? {
             observedEdges: seam.path.length - 1,
             physicalLengthMm: seam.lengthMm,
-            privateAddressesPublished: false,
           }
         : null,
     },
-    externalBoundaryAuthorityQualified: !generalDisk,
     outcomes,
   });
   return { success: true, value: null };

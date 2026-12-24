@@ -1,0 +1,36 @@
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IClipFrame } from "./IClipFrame";
+import type { IClipNeighbour } from "./IClipNeighbour";
+import type { IClipPose } from "./IClipPose";
+import type { IClipPoseRate } from "./IClipPoseRate";
+import { clipPlaceAt } from "./clipPlaceAt";
+import { clipTurnAt } from "./clipTurnAt";
+import { findClipNeighbours } from "./findClipNeighbours";
+import { measureClipRate } from "./measureClipRate";
+import { measureClipTurning } from "./measureClipTurning";
+import { weighClipNeighbours } from "./weighClipNeighbours";
+
+/** How fast the rig changes at one sample. A recording that repeats has equal rates at both ends. */
+export function measurePoseRate(
+  frames: readonly IClipFrame[],
+  poses: readonly IClipPose[],
+  index: number,
+  repeats: boolean,
+): IClipPoseRate {
+  const neighbours: readonly IClipNeighbour[] = findClipNeighbours(frames, index, repeats);
+  const turn = (at: number): IAutoMovieQuaternion => clipTurnAt(poses[at]!.root, 3);
+  const weights: readonly number[] = weighClipNeighbours(neighbours);
+  const travel: IAutoMovieVector3 = neighbours.reduce<IAutoMovieVector3>((sum, { index: there, from }, order) => {
+    const moved: IAutoMovieVector3 = V.subtract(clipPlaceAt(poses[there]!.root, 0), clipPlaceAt(poses[from]!.root, 0));
+    // Over the seam the way goes on from the attitude that the pass has reached.
+    return V.addScaled(sum, from === index ? moved : Q.rotateVector(Q.multiply(turn(index), Q.inverse(turn(from))), moved), weights[order]!);
+  }, { x: 0, y: 0, z: 0 });
+  const turning: IAutoMovieVector3 = measureClipTurning(turn, index, neighbours);
+  return {
+    travel: Float64Array.of(travel.x, travel.y, travel.z),
+    turning: Float64Array.of(turning.x, turning.y, turning.z),
+    values: measureClipRate((at) => poses[at]!.values, poses[index]!.values.length, neighbours),
+  };
+}

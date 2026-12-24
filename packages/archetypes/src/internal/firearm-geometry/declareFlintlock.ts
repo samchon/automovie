@@ -1,17 +1,32 @@
-import { FIREARM_FLINTLOCK } from "../stage-mechanisms/FIREARM_FLINTLOCK";
+import type { IFirearmFlintlock } from "../stage-mechanisms/IFirearmFlintlock";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+
+/** The spur's end from the cock's head, up and back, metres. Authored. */
+const SPUR = { y: 0.008, z: -0.016 } as const;
 
 /**
  * A flintlock on the right of a gun's breech, the rear end of its part
  * `barrel`: the pan holding the priming by the touch hole, the frizzen standing
  * over it, and the cock, which rests forward with its jaw on the frizzen and is
- * drawn back by the thumb on its spur.
+ * drawn back by the thumb on the spur behind the jaw.
  */
-export function declareFlintlock<
-  Dimension extends string = string,
->(): IFirearmMechanism<"cock" | "spur" | "frizzen" | "pan", Dimension> {
-  const { side, pan, frizzen, cock, rise, height, plate, depth, steel, jaw } =
-    FIREARM_FLINTLOCK;
+export function declareFlintlock<Dimension extends string = string>({
+  side,
+  pan,
+  frizzen,
+  cock,
+  rise,
+  height,
+  plate,
+  depth,
+  steel,
+  jaw,
+  full,
+  open,
+}: Readonly<IFirearmFlintlock>): IFirearmMechanism<
+  "cock" | "spur" | "frizzen" | "pan",
+  Dimension
+> {
   const color: string = "#2c2f33";
   const hole = {
     part: "barrel",
@@ -19,6 +34,7 @@ export function declareFlintlock<
     axes: "model",
     facing: { out: { x: 0, y: 1, z: 0 } },
   } as const;
+  const head = { part: "cock", align: { y: "max" } } as const;
   const pivot = { ...hole, offset: { x: -side, z: -cock } } as const;
   return {
     parts: [
@@ -52,7 +68,17 @@ export function declareFlintlock<
           to: { part: "frizzen", align: { y: "max" } },
         },
       },
-      { id: "spur", color, shape: { type: "sphere", radius: jaw } },
+      {
+        id: "spur",
+        color,
+        shape: {
+          type: "strut",
+          radius: jaw,
+          round: true,
+          from: head,
+          to: { ...head, axes: "model", offset: SPUR },
+        },
+      },
     ],
     connections: [
       {
@@ -70,10 +96,6 @@ export function declareFlintlock<
         parent: { ...hole, offset: { x: -side, y: rise, z: frizzen } },
         child: { part: "frizzen", align: { y: "min" } },
       },
-      {
-        parent: { part: "frizzen", align: { y: "max" } },
-        child: { part: "spur" },
-      },
     ],
     joints: [
       {
@@ -84,18 +106,20 @@ export function declareFlintlock<
           align: { y: "min" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: FIREARM_FLINTLOCK.open,
+        travel: open,
         carries: ["frizzen"],
         rides: null,
       },
       {
+        // @todo The trigger moves nothing. The compiler has no joint that holds
+        // another; one then keeps the drawn cock until the trigger moves.
         id: "cock",
         kind: "hinge",
         at: {
           ...pivot,
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: FIREARM_FLINTLOCK.full,
+        travel: full,
         carries: ["cock", "spur"],
       },
     ],
@@ -109,19 +133,15 @@ export function declareFlintlock<
         },
       },
       {
-        // The thumb takes the jaw's end, in line with the cock.
+        // The thumb lies over the spur's end.
         id: "spur",
         kind: "handle",
         symmetry: "none",
         at: {
           part: "spur",
-          facing: {
-            out: {
-              x: 0,
-              y: rise + height,
-              z: frizzen + cock,
-            },
-          },
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
         aperture: 2 * jaw,

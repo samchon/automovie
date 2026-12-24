@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
 import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
 import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeVolleyballNet {
    * The affordance ids:
    *
    * - `leftPost`, `rightPost`: the round posts on `+X` and `-X`, `offset` outside
-   *   the side lines 9 m apart, each a bar gripped in a power grip over its
+   *   the side lines, each a bar gripped in a power grip over its
    *   whole height (`post`). Each frame sits on the post's axis halfway up it,
    *   with `+X` up the post and `+Y` along `+Z`; any turn about the post is the
    *   same grasp.
@@ -51,11 +52,42 @@ export namespace AutoMovieArchetypeVolleyballNet {
    */
   export type Affordance = "leftPost" | "rightPost" | "top";
 
+  /** What the net is made of, metres. */
+  export interface IBuild {
+    /** From the court's middle to a side line, where the antennae stand. */
+    side: number;
+
+    /** How far an antenna stands above the net. */
+    antenna: number;
+
+    /** The height of the band along the net's top. */
+    band: number;
+
+    /** The width of a mesh and of its twine. */
+    pitch: number;
+    twine: number;
+  }
+
+  /** The stock net: the rules' lines, band and antennae, an authored mesh. */
+  export const BUILD: Readonly<IBuild> = VOLLEYBALL_NET_BUILD;
+
+  /** What this family takes beside the dimensions every goal shares. */
+  export interface IOwn {
+    /** Sizes in place of those of `BUILD`. */
+    build?: Partial<IBuild>;
+  }
+
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = { location: IAutoMovieCompilerLocation;
+  export type IParams = IOwn & { location: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
-    netDensity: number; mass: number; postDiameter: number; meshDepth: number; antennaRadius: number; } & Pick<
+    netDensity: number; mass: number; postDiameter: number; meshDepth: number; antennaRadius: number;
+    /**
+     * `published`, the rules' net, when absent; a `specimen` is a net of another
+     * size, such as a children's one, whose sizes and `height` the author states
+     * in place of a class.
+     */
+    sizes?: "published" | "specimen"; } & Pick<
     AutoMovieArchetypeGoal.IParams,
-    "id" | "width" | "board" | "offset" | "post" | "mass" | "net"
+    "id" | "width" | "height" | "board" | "offset" | "post" | "mass" | "net"
   >;
 }

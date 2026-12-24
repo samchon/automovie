@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieConstructionSkinCut,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { createConstructionSkinCut } from "../../internal/construction-skin/createConstructionSkinCut";
+import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
 
 /**
  * A face's skin cut by a surface fixed in space: the curve `u = rho(v)` on the

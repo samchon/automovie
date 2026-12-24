@@ -5,66 +5,84 @@ import type {
 } from "@automovie/interface";
 
 import type { IInspectorPickEntry } from "./IInspectorPickEntry";
+import { formatQuantity } from "./formatQuantity";
 
 /**
- * Describe the points a request picks for the inspector: where each is marked
- * on the picture and the hits listed under it in the panel.
+ * Describe the points a request picks for the inspector, with the hits listed
+ * under each in the panel.
  *
- * Each point is marked by its 1-based order at its fractions of the picture, so
- * the marker sits on the pixel it names at any canvas size. Its hits are those
- * of the reported pick at the same order when that pick asked the same point,
- * one line each, nearest first; null otherwise, as while playing, when nothing
- * is picked. A hit's line gives its path, node, dominant bone with its weight,
- * material name and type, whether it draws opaque, its view depth in metres and
- * its world point, to the thousandth.
+ * Each point has the 1-based order its marker shows on the picture. Its hits are
+ * those of the reported pick at the same order when that pick asked the same
+ * point, nearest first; null otherwise, as while playing, when nothing is
+ * picked. A hit lists every attribute it carries, one a line, without knowing
+ * any, then whether it draws opaque, its view depth and its world point.
+ *
+ * @param points The points the request picks.
+ * @param picks What the last paused picture answers of them.
+ * @param pixels Metres one pixel of the picture spans at each hit of each pick,
+ *   which places are rounded to; six significant digits where it is unknown.
  */
 export function describeInspectorPicks(
   points: readonly IAutoMovieInspectionPickPoint[],
   picks: readonly IAutoMovieInspectionPick[],
+  pixels: readonly (readonly number[])[],
 ): IInspectorPickEntry[] {
   return points.map(
     (
       point: IAutoMovieInspectionPickPoint,
       index: number,
     ): IInspectorPickEntry => {
-      const pick: IAutoMovieInspectionPick | undefined = picks[index];
-      const answered: boolean =
-        pick !== undefined &&
-        pick.point.u === point.u &&
-        pick.point.v === point.v;
+      const asked: IAutoMovieInspectionPick | undefined = picks[index];
+      const pick: IAutoMovieInspectionPick | null =
+        asked?.point.u === point.u && asked.point.v === point.v ? asked : null;
       return {
         label: String(index + 1),
-        left: `${point.u * 100}%`,
-        top: `${point.v * 100}%`,
         point: `u ${point.u}, v ${point.v}`,
-        hits: answered ? pick.hits.map(describeHit) : null,
-        skipped: answered ? [...pick.skipped] : [],
+        hits:
+          pick?.hits.map((hit: IAutoMovieInspectionPickHit, order: number) => ({
+            path: hit.path || "(root)",
+            rows: describeHit(hit, pixels[index]?.[order]),
+          })) ?? null,
+        skipped: [...(pick?.skipped ?? [])],
+        failures: (pick?.failures ?? []).map(
+          ({
+            describer,
+            path,
+            message,
+          }: IAutoMovieInspectionPick.IFailure): string =>
+            `${describer} could not tell of ${path || "(root)"}: ${message}`,
+        ),
       };
     },
   );
 }
 
-/**
- * One hit as one line of the panel.
- */
-function describeHit(hit: IAutoMovieInspectionPickHit): string {
+function describeHit(
+  hit: IAutoMovieInspectionPickHit,
+  pixel: number | undefined,
+): string[] {
+  const { x, y, z }: IAutoMovieInspectionPickHit["point"] = hit.point;
+  function place(value: number): string {
+    return formatQuantity(value, { unit: "m", resolution: pixel });
+  }
   return [
-    hit.path || "(root)",
-    `node ${hit.node || "(root)"}`,
-    ...(hit.bone === null
-      ? []
-      : [`bone ${hit.bone.name} ${round(hit.bone.weight)}`]),
-    `material ${hit.material ?? "(unnamed)"} ${hit.materialType}`,
+    ...hit.attributes.map(
+      ({
+        label,
+        value,
+        unit,
+        resolution,
+      }: IAutoMovieInspectionPickHit.IAttribute): string =>
+        `${label} ${
+          typeof value === "number"
+            ? formatQuantity(value, { unit, resolution })
+            : unit === undefined
+              ? value
+              : `${value} ${unit}`
+        }`,
+    ),
     hit.opaque ? "opaque" : "see-through",
-    `depth ${round(hit.depth)} m`,
-    `at ${round(hit.point.x)}, ${round(hit.point.y)}, ${round(hit.point.z)}`,
-  ].join(" · ");
-}
-
-/**
- * A value to the thousandth in its shortest form, so a rounding residue such
- * as -1e-17 reads 0.
- */
-function round(value: number): string {
-  return String(Number(value.toFixed(3)));
+    `depth ${place(hit.depth)}`,
+    `at (${[x, y, z].map(place).join(", ")})`,
+  ];
 }

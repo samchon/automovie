@@ -11,6 +11,10 @@ import type { IAutoMovieSweepBinding } from "../sweep/IAutoMovieSweepBinding";
  * required bones. Rig compilation retains prepared bindings; keep source
  * declarations stable for its lifetime. These are bone names, not resolved
  * buffer slots.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieSurfaceNetworkBindings {
   /** Existing sweep names to spine/station bone assignments. */

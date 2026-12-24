@@ -1,7 +1,12 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+import { AutoMovieArchetypeBench } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { actingEvent, actingOrder } from "../../../../executable/cases/feature/actingCase";
+import { AutoMovieMotionHumanChain, AutoMovieMotionHumanObject } from "../../../../index";
+import { here } from "../../../../internal/test/here";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { AutoMovieMotionHumanCrossing as Crossing } from "./AutoMovieMotionHumanCrossing";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
@@ -17,11 +22,7 @@ test("vault recovery starts when the second landing frees the palm", () => {
   assert.equal(operation.props.keys?.at(-1)?.time, "end");
 });
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanCrossing", () => {
   test("an authored vault preserves each unequal phase length and its contact boundaries", () => {
@@ -35,6 +36,69 @@ describe("AutoMovieMotionHumanCrossing", () => {
     ]);
     assert.equal(timed.operation.props.contacts?.[2]?.start, "palmBearing");
     assert.equal(timed.operation.props.contacts?.[3]?.end, "throughLanded");
+  });
+  test("a vault bears on its palm and the other foot and stands beyond the top, for either hand and any body", () => {
+    // The first is timed by the author; the second takes as long as its own way.
+    for (const [body, hand, timing] of [
+      ["m-average", "left", { planting: 1, palmBearing: 1, stepBearing: 1, throughLanded: 1, recovery: 1 }],
+      ["f-small", "right", undefined],
+    ] as const) {
+      const { clock, operation } = Crossing.prepareVault({
+        kind: "vault", over: { prop: "bench", point: "surface" }, hand,
+        palmDepth: 0.5, footDepth: 0.5, spread: 0.75, clearance: 1.2, landing: "entered",
+        ...(timing === undefined ? {} : { timing }),
+      });
+      const step = hand === "left" ? "rightFoot" : "leftFoot";
+      assert.deepEqual(playHumanOperand.feature({
+        name: `crossing-vault-${body}`, location, performers: [{ subject: "a", body }],
+        props: [AutoMovieMotionHumanObject.prop({
+          id: "bench", location, fixed: true,
+          subject: AutoMovieArchetypeBench.create({
+            location, kind: "flat", height: 0.44, length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+          }, 1),
+          // Its length lies across the way.
+          frame: {
+            position: { x: 0, y: 0, z: 0.6 },
+            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+          },
+        })],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "act", id: "act", location,
+          law: {
+            type: "human", timing: { type: "input" },
+            base: { type: "input", operation: "support", name: "vault" }, parts: [], policy: {},
+          },
+          binding: { timing: clock, operands: { vault: operation } },
+        }),
+        promises: [
+          actingOrder("palmBearing", "stepBearing", "throughLanded", ...(timing === undefined ? [] : ["bothLanded"])),
+          {
+            type: "contact", part: `${hand}Hand`, open: true, with: "bench",
+            during: { type: "at", instants: [actingEvent("stepBearing")] },
+          },
+          {
+            type: "contact", part: step, open: true, with: "bench",
+            during: { type: "at", instants: [actingEvent("stepBearing")] },
+          },
+          // The far edge of the bench lies 0.75 m ahead.
+          {
+            type: "travel", point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("end"),
+            along: { x: 0, y: 0, z: 1 }, minimum: 0.75,
+          },
+          { type: "end", base: "standing" },
+        ],
+      }), [], body);
+    }
+  });
+  test("a vault over a thing that is not there is refused", () => {
+    const { clock, operation } = Crossing.prepareVault({
+      kind: "vault", over: { prop: "nothing", point: "surface" }, hand: "left",
+      palmDepth: 0.5, footDepth: 0.5, spread: 0.75, clearance: 1.2, landing: "entered",
+    });
+    // The refusal names the missing thing, so no other fault of the vault passes for it.
+    assert.match(playHumanOperand.refusals({
+      name: "crossing-vault-nothing", phases: clock, declare: () => [operation],
+    })[0] ?? "played", / reference "nothing/);
   });
   for (const hand of ["left", "right"] as const) {
     test(`prepareVault declares a four-phase support crossing for the ${hand} palm and opposite foot`, () => {

@@ -7,8 +7,6 @@ import type {
   IAutoMovieModelFigures,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
 import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
 import { CART_LINE_LENGTH } from "../../../internal/wheeled-carriages/CART_LINE_LENGTH";
@@ -16,7 +14,6 @@ import type { ICartCarriage } from "../../../internal/wheeled-carriages/ICartCar
 import type { ICartHarnessLine } from "../../../internal/wheeled-carriages/ICartHarnessLine";
 import type { ICartLimber } from "../../../internal/wheeled-carriages/ICartLimber";
 import type { ICartModels } from "../../../internal/wheeled-carriages/ICartModels";
-import type { ICartRest } from "../../../internal/wheeled-carriages/ICartRest";
 import type { ICartWagon } from "../../../internal/wheeled-carriages/ICartWagon";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
@@ -26,6 +23,23 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
+import { CART_KINDS } from "../../../internal/wheeled-carriages/CART_KINDS";
+import { CART_NAMES } from "../../../internal/wheeled-carriages/CART_NAMES";
+import { CART_RESTS } from "../../../internal/wheeled-carriages/CART_RESTS";
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
+import { CART_GRIP } from "../../../internal/wheeled-carriages/CART_GRIP";
+import { CART_LINE } from "../../../internal/wheeled-carriages/CART_LINE";
+import { CART_RICKSHAW_SEAT_WIDTH } from "../../../internal/wheeled-carriages/CART_RICKSHAW_SEAT_WIDTH";
+import { CART_RICKSHAW_FOOTBOARD } from "../../../internal/wheeled-carriages/CART_RICKSHAW_FOOTBOARD";
+import { CART_SHAFT_RADIUS } from "../../../internal/wheeled-carriages/CART_SHAFT_RADIUS";
+import { CART_BOARD } from "../../../internal/wheeled-carriages/CART_BOARD";
+import { CART_COLORS } from "../../../internal/wheeled-carriages/CART_COLORS";
+import { CART_LIMBER } from "../../../internal/wheeled-carriages/CART_LIMBER";
+import { CART_WAGON } from "../../../internal/wheeled-carriages/CART_WAGON";
+import { CART_CARRIAGE } from "../../../internal/wheeled-carriages/CART_CARRIAGE";
+import { CART_UNITS } from "../../../internal/wheeled-carriages/CART_UNITS";
+import { CART_SOURCES } from "../../../internal/wheeled-carriages/CART_SOURCES";
+import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
 
 /** Wheeled load carriers, pushed by hand or drawn. */
 export namespace AutoMovieArchetypeCart {
@@ -198,48 +212,17 @@ export namespace AutoMovieArchetypeCart {
     | "carriage";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = [
-    "trolley",
-    "wheelbarrow",
-    "cart",
-    "rickshaw",
-    "chariot",
-    "limber",
-    "wagon",
-    "carriage",
-  ];
+  export const KINDS: readonly Kind[] = CART_KINDS;
 
   /** Each kind's model name. */
-  export const NAMES: Readonly<Record<Kind, string>> = {
-    trolley: "shopping trolley",
-    wheelbarrow: "wheelbarrow",
-    cart: "two-wheeled cart",
-    rickshaw: "rickshaw",
-    chariot: "chariot",
-    limber: "limber",
-    wagon: "wagon",
-    carriage: "brougham",
-  };
+  export const NAMES: Readonly<Record<Kind, string>> = CART_NAMES;
 
   /**
-   * What each kind's tyres are made of and on what ground they rest: a
-   * wheelbarrow's pneumatic tyre on concrete, a wagon's iron tyres on stone.
-   * No source read names the other kinds' tyres, so they state none and their
-   * friction is unknown: the trolley's castor
-   * treads, the cart's and the carriage's tyres (rubber or iron), the
-   * rickshaw's (the Hong Kong rules of 1882 give its tyre's width only), the
-   * chariot's (rawhide or wood) and the limber's.
+   * What each kind's tyres are made of: a wheelbarrow's pneumatic tyre of
+   * rubber, a wagon's iron tyres, which rest on stone. The other kinds state no
+   * material, so their friction is unknown.
    */
-  export const RESTS: Readonly<Record<Kind, IRestsEntry>> = {
-    trolley: {},
-    wheelbarrow: { rests: "rubber" },
-    cart: {},
-    rickshaw: {},
-    chariot: {},
-    limber: {},
-    wagon: { rests: "steel", ground: "stone" },
-    carriage: {},
-  };
+  export const RESTS: Readonly<Record<Kind, IRestsEntry>> = CART_RESTS;
 
   /**
    * The read carriers by kind, each whole, with the options picked on their own
@@ -281,136 +264,20 @@ export namespace AutoMovieArchetypeCart {
    *   https://thecarriagefoundation.org.uk/item/bow-fronted-double-brougham); the
    *   smaller wheel is taken as the front.
    */
-  export const MODELS: Readonly<ICartModels> = {
-    figures: {
-      cart: {
-        multiUse: {
-          wheelDiameter: 43 * AutoMovieArchetypeUnits.INCH,
-          track: 57 * AutoMovieArchetypeUnits.INCH,
-        },
-        dennettGig: { wheelDiameter: 53 * AutoMovieArchetypeUnits.INCH },
-      },
-      rickshaw: {
-        edo89210382: {
-          length: 213 * AutoMovieArchetypeUnits.CENTIMETRE,
-          width: 102 * AutoMovieArchetypeUnits.CENTIMETRE,
-          wheelDiameter: 108 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-        edo90360001: {
-          length: 198 * AutoMovieArchetypeUnits.CENTIMETRE,
-          width: 107 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-        powerhouse245268: { length: 2.15, width: 0.9 },
-      },
-      chariot: {
-        carter120: {
-          floorWidth: 105 * AutoMovieArchetypeUnits.CENTIMETRE,
-          railHeight: 78 * AutoMovieArchetypeUnits.CENTIMETRE,
-          floorDepth: 46 * AutoMovieArchetypeUnits.CENTIMETRE,
-          wheelDiameter: 93 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-        carter121: {
-          floorWidth: 100 * AutoMovieArchetypeUnits.CENTIMETRE,
-          poleLength: 243 * AutoMovieArchetypeUnits.CENTIMETRE,
-          wheelDiameter: 94 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-        carter122: {
-          floorWidth: 102 * AutoMovieArchetypeUnits.CENTIMETRE,
-          railHeight: 75 * AutoMovieArchetypeUnits.CENTIMETRE,
-          floorDepth: 44 * AutoMovieArchetypeUnits.CENTIMETRE,
-          poleLength: 256 * AutoMovieArchetypeUnits.CENTIMETRE,
-          wheelDiameter: 92 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-        carter161: {
-          floorWidth: 107 * AutoMovieArchetypeUnits.CENTIMETRE,
-          railHeight: 71 * AutoMovieArchetypeUnits.CENTIMETRE,
-          floorDepth: 50 * AutoMovieArchetypeUnits.CENTIMETRE,
-          poleLength: 250 * AutoMovieArchetypeUnits.CENTIMETRE,
-          wheelDiameter: 97 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-        carter332: {
-          poleLength: 260 * AutoMovieArchetypeUnits.CENTIMETRE,
-          wheelDiameter: 84 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-        carter333: {
-          floorWidth: 96 * AutoMovieArchetypeUnits.CENTIMETRE,
-          floorDepth: 38.5 * AutoMovieArchetypeUnits.CENTIMETRE,
-          wheelDiameter: 80 * AutoMovieArchetypeUnits.CENTIMETRE,
-        },
-      },
-      carriage: {
-        brewster: {
-          height: 78.5 * AutoMovieArchetypeUnits.INCH,
-          width: 68 * AutoMovieArchetypeUnits.INCH,
-          length: 145.5 * AutoMovieArchetypeUnits.INCH,
-          wheelbase: 91.5 * AutoMovieArchetypeUnits.INCH,
-          frontWheelDiameter: 36.5 * AutoMovieArchetypeUnits.INCH,
-          wheelDiameter: 48.25 * AutoMovieArchetypeUnits.INCH,
-        },
-        minerStevens: {
-          height: 79 * AutoMovieArchetypeUnits.INCH,
-          width: 69 * AutoMovieArchetypeUnits.INCH,
-          length: 153 * AutoMovieArchetypeUnits.INCH,
-          wheelbase: 105 * AutoMovieArchetypeUnits.INCH,
-          frontWheelDiameter: 42 * AutoMovieArchetypeUnits.INCH,
-          wheelDiameter: 50 * AutoMovieArchetypeUnits.INCH,
-        },
-        peters: {
-          height: 74 * AutoMovieArchetypeUnits.INCH,
-          width: 65 * AutoMovieArchetypeUnits.INCH,
-          length: 139 * AutoMovieArchetypeUnits.INCH,
-          frontWheelDiameter: 36 * AutoMovieArchetypeUnits.INCH,
-          wheelDiameter: 44 * AutoMovieArchetypeUnits.INCH,
-        },
-      },
-    },
-    castors: {
-      trolley: {
-        mm100: { wheelDiameter: 0.1 },
-        mm125: { wheelDiameter: 0.125 },
-      },
-    },
-    shafts: {
-      multiUse: {
-        in89: { shaftLength: 89.5 * AutoMovieArchetypeUnits.INCH },
-        in93: { shaftLength: 93.5 * AutoMovieArchetypeUnits.INCH },
-      },
-    },
-    ranges: {
-      multiUse: {
-        withersHeight: AutoMovieArchetypeBand.metres(
-          58 * AutoMovieArchetypeUnits.INCH,
-          67 * AutoMovieArchetypeUnits.INCH,
-          "the multi-use cart's 14.2 to 16.3 hh horses, 58 to 67 in at four inches to the hand (https://www.gypsyhorses.com/sales/cart.htm)",
-        ),
-      },
-    },
-  };
+  export const MODELS: Readonly<ICartModels> = CART_MODELS;
 
   /**
    * A wheelbarrow handgrip's length, metres: the 130 mm of the Matador M-130-L4
    * data sheet.
    */
-  export const GRIP: number = 0.13;
-  /**
-   * How far a cart's single tree stands ahead of its axle, metres, an estimate
-   * no source gives. It sets how far the coupling stands ahead of the axle.
-   */
-  export const SINGLE_TREE: number = 0.9;
-  /**
-   * Where driving lines are held above a seat, metres: `elbow`, the mean elbow
-   * rest height of ANSUR II's women and men.
-   */
-  export const REST: Readonly<ICartRest> = {
-    elbow: (0.2324 + 0.245) / 2,
-  };
+  export const GRIP: number = CART_GRIP;
   /**
    * A single horse's driving lines' length from the bit, metres: the 14 ft of
    * stock horse lines.
    */
   export const LINES: number = CART_LINE_LENGTH;
   /** A single horse's driving line's width, metres: 3/4 in leather reins. */
-  export const LINE: number = (3 / 4) * AutoMovieArchetypeUnits.INCH;
+  export const LINE: number = CART_LINE;
   /**
    * The traces and driving lines between a horse in harness and the cart it
    * draws, each through the named sites of the horse and then of the cart. A
@@ -422,42 +289,19 @@ export namespace AutoMovieArchetypeCart {
     return cartHarnessLines(traceRadius);
   }
   /**
-   * A rickshaw seat's height above the ground, metres, an estimate no source
-   * gives.
-   */
-  export const RICKSHAW_SEAT: number = 0.9;
-  /**
-   * How far apart a rickshaw's shafts stand at the runner's hands, centre to
-   * centre, metres, an estimate no source gives.
-   */
-  export const RICKSHAW_SHAFTS: number = 0.55;
-  /**
    * A rickshaw seat's width, metres: 21 in, from the Hong Kong public rickshaw
    * rules of 1882.
    */
-  export const RICKSHAW_SEAT_WIDTH: number = 21 * AutoMovieArchetypeUnits.INCH;
+  export const RICKSHAW_SEAT_WIDTH: number = CART_RICKSHAW_SEAT_WIDTH;
   /**
    * A rickshaw footboard's distance ahead of the seat, metres: 23 in from the
    * seat to the footboard's front, from the same rules.
    */
-  export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
-  /** A shaft's radius, metres: a construction estimate. */
-  export const SHAFT_RADIUS: number = 0.025;
-  /**
-   * A rickshaw shaft's held run at its tip, metres: a hand's breadth, a
-   * construction estimate.
-   */
-  export const RICKSHAW_HOLD: number = 0.12;
-  /**
-   * A carriage's two line grips, metres: `apart` from each other and `ahead` of
-   * the box's front edge; a construction estimate no source gives.
-   */
-  export const BOX_HANDS: Readonly<Record<"apart" | "ahead", number>> = {
-    apart: 0.2,
-    ahead: 0.3,
-  };
-  /** A wagon body's boards' thickness, metres: a construction estimate. */
-  export const BOARD: number = 0.025;
+  export const RICKSHAW_FOOTBOARD: number = CART_RICKSHAW_FOOTBOARD;
+  /** Authored radius of a shaft, metres. */
+  export const SHAFT_RADIUS: number = CART_SHAFT_RADIUS;
+  /** Authored thickness of a wagon body's boards, metres. */
+  export const BOARD: number = CART_BOARD;
 
   /**
    * The paints and materials of the drawn carriers' parts, by name: iron, bare
@@ -465,47 +309,20 @@ export namespace AutoMovieArchetypeCart {
    */
   export const COLORS: Readonly<
     Record<"metal" | "wood" | "paint" | "cloth" | "coachPaint", string>
-  > = {
-    metal: "#55595f",
-    wood: "#8b6a43",
-    paint: "#2f4f3f",
-    cloth: "#6b2f2f",
-    coachPaint: "#2f2f3f",
-  };
+  > = CART_COLORS;
 
   /**
    * A limber's frame, measured and derived from The Ordnance Manual (1861), pp.
    * 74 and 77.
    */
-  export const LIMBER: Readonly<ICartLimber> = {
-    rear: (28.5 - 11.88) * AutoMovieArchetypeUnits.INCH,
-    chest: {
-      length: 40 * AutoMovieArchetypeUnits.INCH,
-      width: 18 * AutoMovieArchetypeUnits.INCH,
-      depth: 14.75 * AutoMovieArchetypeUnits.INCH,
-    },
-    board: 0.025,
-    pintle: 28.5 * AutoMovieArchetypeUnits.INCH,
-  };
+  export const LIMBER: Readonly<ICartLimber> = CART_LIMBER;
   /**
    * A wagon's places beyond its dimension bands, from the Army's specification
    * where it gives them.
    */
-  export const WAGON: Readonly<ICartWagon> = {
-    drop: 24 * AutoMovieArchetypeUnits.INCH,
-    bed: 0.15,
-    lock: 35,
-  };
-  /** A carriage's places that no museum record gives, each an estimate. */
-  export const CARRIAGE: Readonly<ICartCarriage> = {
-    hubs: 0.25,
-    floor: 0.55,
-    seat: 0.4,
-    box: 1.6,
-    door: { width: 0.6, height: 1.2, swing: 90 },
-    pole: 2.8,
-    lock: 40,
-  };
+  export const WAGON: Readonly<ICartWagon> = CART_WAGON;
+  /** Authored places of a carriage beyond its museum record. */
+  export const CARRIAGE: Readonly<ICartCarriage> = CART_CARRIAGE;
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
@@ -513,7 +330,8 @@ export namespace AutoMovieArchetypeCart {
    * - `handle`: a trolley's push bar.
    * - `leftHandle`, `rightHandle`: the trolley's hand stations on its bar or the
    *   wheelbarrow's handgrips on `+X` and `-X`.
-   * - `load`: the floor of a trolley's basket or a wheelbarrow's tray.
+   * - `load`: the floor of a trolley's basket, a wheelbarrow's tray or a limber's
+   *   chest.
    * - `coupling`: where a drawn kind is drawn from: the middle between a cart's
    *   shafts at the horse's tugs or a rickshaw's at the runner's hands, or the
    *   end of a chariot's, limber's, wagon's or carriage's pole.
@@ -529,15 +347,22 @@ export namespace AutoMovieArchetypeCart {
    * - `pintle`: a limber's hook at its rear, which takes a gun's trail.
    * - `leftSpin`, `rightSpin`: a two-wheeled drawn kind's road wheels' roll about
    *   the axle, a positive travel rolling them forward.
+   * - `wheelSpin`: a wheelbarrow's wheel's roll.
+   * - `frontLeftSwivel`, `frontRightSwivel`, `rearLeftSwivel`, `rearRightSwivel`: a
+   *   trolley's castors turning about their upright pins, half a turn each way.
+   *   At rest each trails toward the back, and its wheel's roll rides it.
    * - `frontAxle`: a wagon's or carriage's front axle turning about its pivot
    *   over the axle, positive to the left; the front wheels and drawbar pitch
    *   pivot ride it.
    * - `drawbarPitch`: the front-axle hinge of a four-wheeler's fixed-length pole,
-   *   about +X, positive lowering the forward end; coupling rides it. Its ±180
-   *   degrees are a principal-angle chart, not a measured working limit.
+   *   about +X, positive lowering the forward end; coupling rides it. It ends where
+   *   the pole's end meets the ground and where the pole comes under the body.
+   * - `hood`, `hoodFold`: a rickshaw's hood where it is given: its lip, a positive
+   *   travel folding it back behind the seat, and the gore between, which follows
+   *   at half the turn.
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: a
    *   four-wheeled kind's road wheels' roll, the front pair riding
-   *   `frontAxle`.
+   *   `frontAxle`, or a trolley's castor wheels' roll.
    * - `bed`: a wagon body's floor, inside.
    * - `box`: a carriage's box seat at its front, facing forward.
    * - `leftLineGrip`, `rightLineGrip`: where the driving lines are held: a
@@ -565,6 +390,11 @@ export namespace AutoMovieArchetypeCart {
     | "pintle"
     | "leftSpin"
     | "rightSpin"
+    | "wheelSpin"
+    | "frontLeftSwivel"
+    | "frontRightSwivel"
+    | "rearLeftSwivel"
+    | "rearRightSwivel"
     | "frontAxle"
     | "drawbarPitch"
     | "frontLeftSpin"
@@ -580,7 +410,9 @@ export namespace AutoMovieArchetypeCart {
     | "leftLineGrip"
     | "rightLineGrip"
     | "leftTrace"
-    | "rightTrace";
+    | "rightTrace"
+    | "hood"
+    | "hoodFold";
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
@@ -599,6 +431,11 @@ export namespace AutoMovieArchetypeCart {
     "pintle",
     "leftSpin",
     "rightSpin",
+    "wheelSpin",
+    "frontLeftSwivel",
+    "frontRightSwivel",
+    "rearLeftSwivel",
+    "rearRightSwivel",
     "frontAxle",
     "drawbarPitch",
     "frontLeftSpin",
@@ -615,6 +452,8 @@ export namespace AutoMovieArchetypeCart {
     "rightLineGrip",
     "leftTrace",
     "rightTrace",
+    "hood",
+    "hoodFold",
   ];
 
   /**
@@ -632,7 +471,8 @@ export namespace AutoMovieArchetypeCart {
    * - `wheelbase`: a four-wheeled kind's front axle's pivot to its rear axle.
    * - `handleHeight`: a pushed kind's handle above the floor, a wheelbarrow's at
    *   rest.
-   * - `handleSpacing`: between a wheelbarrow's two handles.
+   * - `handleSpacing`: the length of a trolley's push bar, or between a
+   *   wheelbarrow's two handles.
    * - `gripDiameter`: a pushed kind's handle where the hands hold it.
    * - `wheelDiameter`: a castor or a road wheel.
    * - `track`: between a drawn kind's wheels, centre to centre.
@@ -640,14 +480,21 @@ export namespace AutoMovieArchetypeCart {
    * - `clearance`: a cart's single tree behind the horse's point of buttock,
    *   which sets the shafts' length where they are not read; beside read shafts
    *   it follows from their length and the horse, and cannot be fixed.
-   * - `seatHeight`: a cart's seat above the ground.
-   * - `gripHeight`: a rickshaw's shafts above the ground where the standing
-   *   runner's hands hold them, the hanging wrist's height.
+   * - `seatHeight`: a cart's or rickshaw's seat, or a carriage's inside seat,
+   *   above the ground.
+   * - `boxHeight`: a carriage's box seat above the ground.
+   * - `floorHeight`: a carriage body's floor above the ground.
+   * - `doorWidth`, `doorHeight`: a carriage's door and the opening it leaves.
+   * - `gripHeight`: a rickshaw's shafts above the ground.
+   * - `gripLength`: the run held at the tip of each rickshaw shaft or
+   *   wheelbarrow handle.
+   * - `shaftSpacing`: between a rickshaw's two shafts, centre to centre.
+   * - `singleTreeAhead`: a cart's single tree ahead of its axle.
    * - `floorWidth`, `floorDepth`: a chariot floor's width across and depth along
    *   it.
    * - `railHeight`: a chariot's siding above its floor.
    * - `poleLength`: a chariot's pole from the axle to the yoke; a limber's pole
-   *   beyond its frame; a wagon's tongue.
+   *   beyond its frame; a wagon's tongue; a carriage's pole from its front axle.
    * - `withersHeight`, `girth`: the height at the withers of the horse a cart or
    *   a chariot is sized for, as `AutoMovieArchetypeHorse` draws it, and that
    *   heart girth of its horse.
@@ -655,8 +502,45 @@ export namespace AutoMovieArchetypeCart {
    * - buttockLength and saddleBehind are distances behind the shoulder.
    * - tugHeight, draftHeight and terretHeight are heights above ground.
    * - terretX is the distance from the centreline to either terret.
-   * - lineGripHeight and lineGripAhead locate the driving grip above ground
-   *   and ahead of the axle.
+   * - lineGripHeight and lineGripAhead locate the driving grips above ground
+   *   and ahead of a cart's axle or a carriage's front axle.
+   * - `lineGripSpacing`: between a carriage's two line grips.
+   * - `basketDepth`: a trolley's basket from its floor to its rim, `rimDrop`
+   *   below the push bar; `rearGap`: from the bar's back to the basket.
+   * - `wire`, `wirePitch`: the thickness of the basket's wires and the most
+   *   between two.
+   * - `frameTube`: the diameter of a pushed kind's chassis tubes; `frameWall`:
+   *   the wall of a wheelbarrow's; `frameWidth`: between its two rails at the
+   *   legs.
+   * - `castorInset`, `castorSetback`: a trolley's castor's pin in from the side
+   *   and from the end of the chassis.
+   * - `castorWidth`, `castorTrail`, `castorRise`, `castorLeg`: a castor wheel's
+   *   width, its axle's distance behind the pin, the room over the wheel up to
+   *   the chassis, and the thickness of a fork leg.
+   * - `trayLength`, `trayDepth`: a wheelbarrow's tray at its brim and from its
+   *   floor to it, the brim as wide as `width`; `trayFloorLength`,
+   *   `trayFloorWidth`: its floor; `trayNose`: the brim's front ahead of the
+   *   floor's; `trayBehind`: the floor's front behind the wheel's axle;
+   *   `trayHeight`: its underside above the ground; `sheet`: its thickness.
+   * - `wheelWidth`, `tyreDepth`, `rimWidth`, `wheelRoom`: a wheelbarrow's tyre
+   *   along the axle, its depth to the rim, the rim along the axle, and the
+   *   room between the tyre and the frame beside it.
+   * - `wheelWidth`, `tyreDepth`, `rimDepth`, `hubDiameter`, `hubLength`,
+   *   `spokeDiameter`, `axleDiameter`: a drawn kind's road wheels: the rim and its
+   *   tyre along the axle, the tyre from its tread to the rim, the rim from the
+   *   tyre to the spokes, the hub, a spoke, and the axle, which ends at the hubs'
+   *   outer faces.
+   * - `board`: the thickness of a wagon body's or a limber chest's boards.
+   * - `chestLength`, `chestWidth`, `chestDepth`: a limber's chest inside, across
+   *   the limber, along it and down it. `frameRear`: its frame's end behind the
+   *   axle. `pintleHeight`: its hook above the ground.
+   * - `tongueHeight`: the end of a wagon's tongue above the ground at rest.
+   *   `bedRise`: its floor above the hind axle's middle.
+   * - `frontLock`, `doorSwing`: how far a carriage's front axle turns to either
+   *   side and how far its doors open, degrees.
+   * - `turnAcross`, `turnAlong`, `turnReach`: how far a carriage's front wheel
+   *   reaches from the pivot, across, along and straight, which follow from its
+   *   other sizes and cannot be fixed.
    * - `mass`: the empty carrier, kilograms.
    */
   export type Dimension =
@@ -686,46 +570,76 @@ export namespace AutoMovieArchetypeCart {
     | "halfWidthPerGirth"
     | "lineGripHeight"
     | "lineGripAhead"
+    | "lineGripSpacing"
+    | "singleTreeAhead"
+    | "gripLength"
+    | "shaftSpacing"
+    | "boxHeight"
+    | "floorHeight"
+    | "doorWidth"
+    | "doorHeight"
     | "height"
     | "bedDepth"
     | "frontWheelDiameter"
     | "wheelbase"
+    | "basketDepth"
+    | "rimDrop"
+    | "rearGap"
+    | "wire"
+    | "wirePitch"
+    | "frameTube"
+    | "frameWall"
+    | "frameWidth"
+    | "castorInset"
+    | "castorSetback"
+    | "castorWidth"
+    | "castorTrail"
+    | "castorRise"
+    | "castorLeg"
+    | "trayLength"
+    | "trayDepth"
+    | "trayHeight"
+    | "trayFloorLength"
+    | "trayFloorWidth"
+    | "trayNose"
+    | "trayBehind"
+    | "sheet"
+    | "wheelWidth"
+    | "wheelRoom"
+    | "tyreDepth"
+    | "rimWidth"
+    | "rimDepth"
+    | "hubDiameter"
+    | "hubLength"
+    | "axleDiameter"
+    | "spokeDiameter"
+    | "board"
+    | "chestLength"
+    | "chestWidth"
+    | "chestDepth"
+    | "frameRear"
+    | "pintleHeight"
+    | "tongueHeight"
+    | "bedRise"
+    | "frontLock"
+    | "doorSwing"
+    | "turnAcross"
+    | "turnAlong"
+    | "turnReach"
     | "mass";
 
+  /** How the wheels and axles of every drawn kind are built. */
+  export type WheelDimension =
+    | "wheelWidth"
+    | "tyreDepth"
+    | "rimDepth"
+    | "hubDiameter"
+    | "hubLength"
+    | "axleDiameter"
+    | "spokeDiameter";
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m",
-    width: "m",
-    handleHeight: "m",
-    handleSpacing: "m",
-    gripDiameter: "m",
-    wheelDiameter: "m",
-    track: "m",
-    shaftLength: "m",
-    clearance: "m",
-    seatHeight: "m",
-    gripHeight: "m",
-    floorWidth: "m",
-    floorDepth: "m",
-    railHeight: "m",
-    poleLength: "m",
-    withersHeight: "m",
-    girth: "m",
-    saddleBehind: "m",
-    terretX: "m",
-    terretHeight: "m",
-    tugHeight: "m",
-    draftHeight: "m",
-    buttockLength: "m",
-    halfWidthPerGirth: "",
-    lineGripHeight: "m",
-    lineGripAhead: "m",
-    height: "m",
-    bedDepth: "m",
-    frontWheelDiameter: "m",
-    wheelbase: "m",
-    mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = CART_UNITS;
 
   /**
    * The parameters: the kind, its read model and options, and any free
@@ -755,13 +669,57 @@ export namespace AutoMovieArchetypeCart {
     castor?: Castor;
 
     /**
+     * Whether a trolley's rear castors swivel as its front ones do, or their
+     * forks are fixed, so that it turns about them; they swivel when absent.
+     */
+    rearCastors?: "swivel" | "fixed";
+
+    /**
      * Which read shafts, for a cart whose model offers more than one; drawn
      * from the seed when absent.
      */
     shaft?: Shaft;
 
+    /**
+     * How many spokes each of a drawn kind's wheels has. When absent it is 6 for
+     * a chariot, 14 for a limber and a wagon's hind wheels and 12 for the others.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    spokes?: number;
+
+    /** A rickshaw's folding hood over its seat; none when absent. */
+    hood?: IHood;
+
     /** The model's id, unique in a scene; `cart` when absent. */
     id?: string;
+  }
+
+  /** A rickshaw hood's figures. */
+  export interface IHood {
+    /**
+     * The hood's reach from the line across the seat that it turns about, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * How far above the seat that line lies, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    height: number;
+
+    /**
+     * How far the open hood comes round from level behind the seat, up and over
+     * the passenger, degrees.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 180
+     */
+    cover: number;
   }
 
   /**
@@ -778,32 +736,10 @@ export namespace AutoMovieArchetypeCart {
       | "chariot"
       | "limber"
       | "wagon"
-      | "brougham"
-      | "wrist",
+      | "brougham",
       string
     >
-  > = {
-    trolley:
-      "Wanzl EL series shopping trolleys (https://www.wanzl.com/en_DE/products/trolleys/shopping-trolleys/various-shopping-trolleys/el-series~p390); the EL 185's 610 x 1150 x 1030 mm from a reseller listing seen only in search results",
-    barrow:
-      "Matador M-130-L4 wheelbarrow data sheet (https://bati-avenue.com/media/akeneo_connector/media_files/1/0/10868_M_130_L4_EN_Data_sheet_final_1_f9d6.pdf)",
-    intro:
-      "Bennington Intro 2 Wheeler, the 14.2 to 15.2 hh size: wheels 94 cm, track 137 cm, 110 kg (https://www.benningtoncarriages.co.uk/carriages/starter-carriage/bennington-intro-2-wheeler)",
-    multi:
-      "a multi-use two-wheeled cart for 14.2 to 16.3 hh horses: wheels 43 in, 57 in hub to hub, shafts 89.5 and 93.5 in (https://www.gypsyhorses.com/sales/cart.htm)",
-    rickshaw:
-      "the Powerhouse jinrikisha 245268, 1350 x 900 x 2150 mm (https://collection.powerhouse.com.au/object/245268); the Edo-Tokyo Museum rickshaws 89210382 (102 x 213 x 197 cm, wheels 108 cm) and 90360001 (183 x 107 x 198 cm) (https://www.edohakuarchives.jp/detail-103045.html, https://museumcollection.tokyo/en/works/6541188); the Hong Kong public rickshaw rules of 1882, wheels 3 ft 6 in, quoted from The China Mail at https://industrialhistoryhk.org/hong-kong-rickshaw-design/",
-    chariot:
-      "the six chariots from the tomb of Tutankhamun: J. Crouwel, 'Studying the Six Chariots from the Tomb of Tutankhamun - An Update', Chasing Chariots (Sidestone 2013), pp. 81-82 (https://www.sidestone.com/openaccess/9789088902093.pdf), and Carter's measurements, Griffith Institute TAA i.3.8.17 (https://tutankhamun.griffith.ox.ac.uk/scientific-notes/taa-i38-chariots/taa-i3817)",
-    limber:
-      "The Ordnance Manual for the Use of the Officers of the United States Army (1861), p. 74, the field carriages' table (https://archive.org/details/cu31924031187887/page/74)",
-    wagon:
-      "Specifications for Six-Mule United States Army Wagon (Covered), Quartermaster's Department, Specifications for Means of Transportation (1882), pp. 1-7 (https://archive.org/details/specificationsf02deptgoog/page/n13)",
-    brougham:
-      "the Brewster brougham of 1893 (H 78.5 in, W 68 in, L 145.5 in, wheelbase 91.5 in, wheels 36.5 and 48.25 in) and the Miner, Stevens brougham of 1840-1860 (H 79 in, W 69 in, L 153 in, wheels 42 and 50 in, wheelbase 105 in) at The Henry Ford (https://www.thehenryford.org/collections/explore/artifact/33937, https://www.thehenryford.org/collections/explore/artifact/7881), and the Peters bow-fronted double brougham of 1880 at York Castle Museum (H 6 ft 2 in, L 11 ft 7 in, W 5 ft 5 in, wheels 3 ft and 3 ft 8 in) (https://thecarriagefoundation.org.uk/item/bow-fronted-double-brougham)",
-    wrist:
-      "the wrist centre's height above the floor, ANSUR II stylion height less 1.5 mm: women's mean 793 mm, men's 846 mm (Gordon et al. 2014, NATICK/TR-15/007, from its working databases)",
-  };
+  > = CART_SOURCES;
 
   /**
    * The band of each free dimension of a cart, by kind, with the source it was
@@ -811,143 +747,14 @@ export namespace AutoMovieArchetypeCart {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>>
-  > = {
-    trolley: {},
-    wheelbarrow: {
-      length: AutoMovieArchetypeBand.metres(1.45, 1.45, SOURCES.barrow),
-      width: AutoMovieArchetypeBand.metres(0.59, 0.59, SOURCES.barrow),
-      wheelDiameter: AutoMovieArchetypeBand.metres(0.4, 0.4, SOURCES.barrow),
-      mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, SOURCES.barrow),
-    },
-    cart: {
-      clearance: AutoMovieArchetypeBand.metres(
-        8 * AutoMovieArchetypeUnits.INCH,
-        20 * AutoMovieArchetypeUnits.INCH,
-        'IVC Carriage, Types of Horse Carriage Shafts: "there should be 8-20" of clearance from the horse to the closest part of the vehicle" (https://www.ivccarriage.com/blogs/ivc-carriage/types-of-horse-carriage-shafts)',
-      ),
-
-    },
-    rickshaw: {
-      gripHeight: AutoMovieArchetypeBand.metres(0.793, 0.846, SOURCES.wrist),
-
-    },
-    chariot: {
-      wheelDiameter: AutoMovieArchetypeBand.across(
-        MODELS.figures.chariot,
-        "wheelDiameter",
-        SOURCES.chariot,
-        { most: 0.97 },
-      ),
-      track: AutoMovieArchetypeBand.metres(1.57, 1.8, SOURCES.chariot),
-      floorWidth: AutoMovieArchetypeBand.metres(0.92, 1.11, SOURCES.chariot),
-      floorDepth: AutoMovieArchetypeBand.across(
-        MODELS.figures.chariot,
-        "floorDepth",
-        SOURCES.chariot,
-        { most: 0.54 },
-      ),
-      railHeight: AutoMovieArchetypeBand.across(
-        MODELS.figures.chariot,
-        "railHeight",
-        `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
-      ),
-      poleLength: AutoMovieArchetypeBand.across(
-        MODELS.figures.chariot,
-        "poleLength",
-        SOURCES.chariot,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        24,
-        30,
-        "the Florence chariot's 24 kg (Decker 1986) and its Hildesheim replica's under 30 kg, H. Koepp-Junk in Chasing Chariots (Sidestone 2013) (https://www.sidestone.com/openaccess/9789088902093.pdf)",
-      ),
-    },
-    limber: {
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        57 * AutoMovieArchetypeUnits.INCH,
-        57 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.limber}: height of wheel 57 in, every field carriage's`,
-      ),
-      track: AutoMovieArchetypeBand.metres(
-        60 * AutoMovieArchetypeUnits.INCH,
-        60 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.limber}: track 60 in`,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        52.85 * AutoMovieArchetypeUnits.INCH,
-        52.85 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.limber}: the limber's length without wheels or pole, 52.85 in`,
-      ),
-      poleLength: AutoMovieArchetypeBand.metres(
-        (161.2 - 52.85) * AutoMovieArchetypeUnits.INCH,
-        (161.2 - 52.85) * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.limber}: the pole beyond the frame, the limber's 161.2 in without wheels less its 52.85 in without wheels or pole`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        860 * AutoMovieArchetypeUnits.POUND,
-        860 * AutoMovieArchetypeUnits.POUND,
-        `${SOURCES.limber}: the limber complete without implements, 860 lb`,
-      ),
-    },
-    wagon: {
-      frontWheelDiameter: AutoMovieArchetypeBand.metres(
-        46 * AutoMovieArchetypeUnits.INCH,
-        46 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: front wheels 3 ft 10 in high`,
-      ),
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        58 * AutoMovieArchetypeUnits.INCH,
-        58 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: hind wheels 4 ft 10 in high`,
-      ),
-      track: AutoMovieArchetypeBand.metres(
-        60 * AutoMovieArchetypeUnits.INCH,
-        60 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: to track 5 ft from centre to centre of the wheels`,
-      ),
-      wheelbase: AutoMovieArchetypeBand.metres(
-        73 * AutoMovieArchetypeUnits.INCH,
-        73 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: the centre of the king-bolt hole to the centre of the back axle-tree, 6 ft 1 in, the king-bolt standing over the front axle`,
-      ),
-      poleLength: AutoMovieArchetypeBand.metres(
-        128 * AutoMovieArchetypeUnits.INCH,
-        128 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: the tongue, 10 ft 8 in long`,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        120 * AutoMovieArchetypeUnits.INCH,
-        120 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: the body 10 ft long at the bottom, inside`,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        42 * AutoMovieArchetypeUnits.INCH,
-        42 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: the body 3 ft 6 in wide, inside`,
-      ),
-      bedDepth: AutoMovieArchetypeBand.metres(
-        24 * AutoMovieArchetypeUnits.INCH,
-        24 * AutoMovieArchetypeUnits.INCH,
-        `${SOURCES.wagon}: the body 2 ft deep, inside`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1950 * AutoMovieArchetypeUnits.POUND,
-        1950 * AutoMovieArchetypeUnits.POUND,
-        `${SOURCES.wagon}: weight of wagon about 1,950 pounds`,
-      ),
-    },
-    carriage: {},
-  };
+  > = CART_BANDS;
 
   /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */
   export interface IRestsEntry {
-    /** The tyre material the kind rests on; absent when no source names it. */
+    /** The tyre material the kind rests on; its friction is unknown when absent. */
     rests?: AutoMovieModelMaterial;
 
-    /** The ground it rests on; concrete when absent. */
+    /** The ground it rests on; absent, the scene's support decides it. */
     ground?: AutoMovieModelMaterial;
   }
 }

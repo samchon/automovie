@@ -5,6 +5,8 @@ import type {
 
 import type { AutoMovieArchetypeStagePoleBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
@@ -12,7 +14,7 @@ import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_B
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
 
 type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A flat blade through its authored sections from the shaft's top to the display
@@ -20,62 +22,57 @@ type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
  */
 export function declareStagePoleBladeHead(
   kind: AutoMovieArchetypeStagePoleBladeProp.Kind,
-  shaft: Measure,
 ): IStageWeaponHead {
-  const height = { dimension: "height" } as const;
-  const scaled = (factor: number) =>
-    ({ operator: "*", left: factor, right: height }) as const;
+  const dim = quantity<Dimension>;
   const { sections, edge }: IStagePoleBladePropBlade =
     STAGE_POLE_BLADE_PROP_BLADES[kind];
-  const ratio: number = sections[0]![0];
-  const length = scaled(ratio);
-  const aperture = { operator: "*", left: 2, right: shaft } as const;
-  const gripLength = {
-    operator: "min",
-    left: 0.14,
-    right: scaled(0.18 * ratio),
-  } as const;
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   } as const;
-  function blade(
+  const top = { part: "shaft", align: { y: "max" } } as const;
+  const blade = (
     id: string,
     outline: readonly StagePoleBladePropSection[],
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
-    return {
-      id,
-      color: "#968ccc",
-      shape: {
-        type: "extrusion",
-        depth: scaled(2 * 0.012),
-        // Ascend the cutting edge, cross the tip and descend the back.
-        outer: [
-          ...outline.map(([y, , right]) => ({
-            x: scaled(right),
-            y: scaled(y),
-          })),
-          ...[...outline].reverse().map(([y, left]) => ({
-            x: scaled(left),
-            y: scaled(y),
-          })),
-        ],
-      },
-    };
-  }
+    length: Bind,
+    width: Bind,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id,
+    color: "#53575b",
+    shape: {
+      type: "extrusion",
+      depth: dim("headDepth"),
+      // Ascend the cutting edge, cross the tip and descend the back.
+      outer: [
+        ...outline.map(([y, , right]) => ({
+          x: scaled(right, width),
+          y: scaled(y, length),
+        })),
+        ...[...outline].reverse().map(([y, left]) => ({
+          x: scaled(left, width),
+          y: scaled(y, length),
+        })),
+      ],
+    },
+  });
   const sided: boolean = kind === "sideBlade";
-
   return {
-    shaft: ratio,
     parts: [
-      blade("blade", sections),
-      ...(sided ? [blade("sideBlade", STAGE_POLE_BLADE_PROP_SIDE_BLADE)] : []),
+      blade("blade", sections, dim("headLength"), dim("headWidth")),
+      ...(sided
+        ? [
+            blade(
+              "sideBlade",
+              STAGE_POLE_BLADE_PROP_SIDE_BLADE,
+              dim("sideLength"),
+              dim("sideReach"),
+            ),
+          ]
+        : []),
     ],
     connections: [
-      { parent: { part: null }, child: { part: "blade" } },
-      ...(sided
-        ? [{ parent: { part: null }, child: { part: "sideBlade" } }]
-        : []),
+      { parent: top, child: { part: "blade" } },
+      ...(sided ? [{ parent: top, child: { part: "sideBlade" } }] : []),
     ],
     sites: [
       {
@@ -120,13 +117,13 @@ export function declareStagePoleBladeHead(
         symmetry: "round",
         at: { part: "shaft", facing: behind },
         grip: "two-hand",
-        aperture,
-        length,
+        aperture: dim("shaftDiameter"),
+        length: dim("shaftLength"),
       },
       ...(
         [
-          ["grip-lower", 0.3],
-          ["grip-upper", 0.7],
+          ["grip-lower", "gripLower"],
+          ["grip-upper", "gripUpper"],
         ] as const
       ).map(
         ([id, at]) =>
@@ -137,12 +134,12 @@ export function declareStagePoleBladeHead(
             at: {
               part: "shaft",
               align: { y: "min" },
-              offset: { y: scaled(at * ratio) },
+              offset: { y: dim(at) },
               facing: behind,
             },
             grip: "power",
-            aperture,
-            length: gripLength,
+            aperture: dim("shaftDiameter"),
+            length: dim("gripLength"),
           }) as const,
       ),
     ],

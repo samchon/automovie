@@ -3,8 +3,10 @@ import type { IAutoMovieMotionHumanHandBetweenDirection } from "./IAutoMovieMoti
 import type { IAutoMovieMotionHumanHandExplicitDirection } from "./IAutoMovieMotionHumanHandExplicitDirection";
 
 /**
- * A tagged direction; a bare axis name and saved untagged records are its
- * other authored forms.
+ * A tagged direction; a bare axis name is its short form.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export type IAutoMovieMotionHumanHandDirectionSource =
   | IAutoMovieMotionHumanHandAxisDirection

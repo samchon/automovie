@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { IDeliverySoundFormat } from "./IDeliverySoundFormat";
 import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
 
 const SILENCE: IAutoMovieDeliveryContentAudit.IThresholds["silence"] = {
@@ -10,8 +11,27 @@ const SILENCE: IAutoMovieDeliveryContentAudit.IThresholds["silence"] = {
   maximumAmplitude: 0.05,
 };
 
+/** The format an encoder wrote in these cases. */
+const STEREO: IDeliverySoundFormat = { sampleRate: 48_000, channels: 2 };
+
 describe("runDeliverySourceAudioDecode", () => {
-  test("pads and cuts the soundtrack inside the filter graph at the encoder's duration in 48 kHz samples", async () => {
+  test("converts the soundtrack to the encoder's format or keeps its own", async () => {
+    const filters: string[] = [];
+    const run: typeof runFfmpeg = async (_binary, args): Promise<string> => {
+      filters.push(args[args.indexOf("-af") + 1]!);
+      throw new Error("stop");
+    };
+    const surround: IDeliverySoundFormat = { sampleRate: 44_100, channels: 6 };
+    await runDeliverySourceAudioDecode("ffmpeg", "a.wav", 0.5, surround, SILENCE, run);
+    await runDeliverySourceAudioDecode("ffmpeg", "a.wav", 0.5, null, SILENCE, run);
+    assert.deepEqual(filters, [
+      "aresample=44100,aformat=sample_fmts=flt:channel_layouts=6c," +
+        "apad=whole_len=22050,atrim=end_sample=22050,ashowinfo",
+      "aformat=sample_fmts=flt,apad=whole_dur=0.500000,atrim=end=0.500000,ashowinfo",
+    ]);
+  });
+
+  test("pads and cuts the soundtrack inside the filter graph at the encoder's duration in its samples", async () => {
     const calls: (readonly string[])[] = [];
     const run: typeof runFfmpeg = async (_binary, args): Promise<string> => {
       calls.push(args);
@@ -19,26 +39,26 @@ describe("runDeliverySourceAudioDecode", () => {
     };
     // 0.75 s and 0.0000104 s (0.4992 samples, rounded to 0) and 0.0000105 s
     // (0.504 samples, rounded to 1).
-    await runDeliverySourceAudioDecode("ffmpeg", "voice track.wav", "0.75", SILENCE, run);
-    await runDeliverySourceAudioDecode("ffmpeg", "voice track.wav", "0.0000105", SILENCE, run);
+    await runDeliverySourceAudioDecode("ffmpeg", "voice track.wav", 0.75, STEREO, SILENCE, run);
+    await runDeliverySourceAudioDecode("ffmpeg", "voice track.wav", 0.0000105, STEREO, SILENCE, run);
     const [whole, single] = calls as [readonly string[], readonly string[]];
     assert.equal(
       whole[whole.indexOf("-af") + 1],
-      "aresample=48000,aformat=sample_fmts=flt:channel_layouts=stereo," +
+      "aresample=48000,aformat=sample_fmts=flt:channel_layouts=2c," +
         "apad=whole_len=36000,atrim=end_sample=36000,ashowinfo",
     );
     assert.match(single[single.indexOf("-af") + 1]!, /apad=whole_len=1,atrim=end_sample=1,/u);
   });
 
-  test("refuses a duration that rounds to no sample without running FFmpeg", async () => {
+  test("refuses a duration that is no positive sample count without running FFmpeg", async () => {
     let runs: number = 0;
     const run: typeof runFfmpeg = async (): Promise<string> => {
       runs += 1;
       return "";
     };
-    for (const seconds of ["0", "0.0000104"])
+    for (const seconds of [0, 0.0000104, -1, NaN, Infinity])
       assert.deepEqual(
-        await runDeliverySourceAudioDecode("ffmpeg", "a.wav", seconds, SILENCE, run),
+        await runDeliverySourceAudioDecode("ffmpeg", "a.wav", seconds, STEREO, SILENCE, run),
         {
           success: false,
           type: "uncovered",
@@ -46,33 +66,6 @@ describe("runDeliverySourceAudioDecode", () => {
         },
       );
     assert.equal(runs, 0);
-  });
-
-  test("refuses a duration outside the number spelling Render writes without running FFmpeg", async () => {
-    let runs: number = 0;
-    const run: typeof runFfmpeg = async (): Promise<string> => {
-      runs += 1;
-      return "";
-    };
-    // FFmpeg would read some of these, but Number reads none as the same span.
-    for (const seconds of ["00:00:01", "1s", "", "-1", "abc", " 1", "0x10"])
-      assert.deepEqual(await runDeliverySourceAudioDecode("ffmpeg", "a.wav", seconds, SILENCE, run), {
-        success: false,
-        type: "uncovered",
-        reason: `The encoder's soundtrack duration "${seconds}" is not a decimal number of seconds`,
-      });
-    assert.equal(runs, 0);
-  });
-
-  test("admits the exponent spelling of a short duration", async () => {
-    const asked: string[] = [];
-    const run: typeof runFfmpeg = async (_binary, args): Promise<string> => {
-      asked.push(args[args.indexOf("-af") + 1]!);
-      throw new Error("stop");
-    };
-    // 2.5e-5 s is 1.2 samples at 48 kHz, rounded to 1.
-    await runDeliverySourceAudioDecode("ffmpeg", "a.wav", "2.5e-5", SILENCE, run);
-    assert.match(asked[0]!, /apad=whole_len=1,atrim=end_sample=1,/u);
   });
 
   test("reports source evidence as stream zero", async () => {
@@ -85,7 +78,7 @@ describe("runDeliverySourceAudioDecode", () => {
       output?.stdout?.(pcm);
       return "";
     };
-    const stream = await runDeliverySourceAudioDecode("ffmpeg", "a.wav", "0.0000417", SILENCE, run);
+    const stream = await runDeliverySourceAudioDecode("ffmpeg", "a.wav", 0.0000417, STEREO, SILENCE, run);
     assert.ok(stream.success);
     assert.equal(stream.index, 0);
     assert.deepEqual(stream.end, { ticks: 2, timeBase: [1, 48_000] });

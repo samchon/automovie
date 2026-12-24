@@ -6,8 +6,9 @@ import type { IBakedManifest } from "../../../baked/IBakedManifest";
 import { GalleryNav } from "../../../components/gallery/GalleryNav";
 import { GallerySavedTake } from "../../../components/gallery/GallerySavedTake";
 import { SceneCard } from "../../../components/scenes/SceneCard";
-import { SCENES, GALLERY_MOTION_EXAMPLES } from "@automovie/gallery";
+import { GALLERY_MOTION_EXAMPLES, requireScene } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
+import { SceneFacts } from "../../../scenes/SceneFacts";
 
 export const metadata: Metadata = {
   title: "Gallery",
@@ -24,12 +25,10 @@ export default function GalleryPage(): ReactElement {
   const manifest: IBakedManifest = BakedManifest.read();
   // The high jump shows a full flight beside the short examples. A renamed or
   // removed scene fails the export instead of leaving the page without it.
-  const highJump: IScene | undefined = SCENES.find(
-    (scene: IScene): boolean => scene.id === "high-jump",
-  );
-  if (highJump === undefined)
-    throw new Error("The gallery features the high-jump scene, which is gone");
-  const examples: readonly IScene[] = [...GALLERY_MOTION_EXAMPLES, highJump];
+  const examples: readonly IScene[] = [
+    ...GALLERY_MOTION_EXAMPLES,
+    requireScene("high-jump"),
+  ];
   return (
     <main className="am-app am-catalogue am-gallery-hub" data-pagefind-body>
       <header className="am-catalogue-head">
@@ -41,18 +40,17 @@ export default function GalleryPage(): ReactElement {
       <section aria-labelledby="am-gallery-examples">
         <h2 id="am-gallery-examples">Motion examples</h2>
         <ul className="am-scene-grid">
-          {examples.map((scene: IScene): ReactElement => {
-            const take: IBakedManifest.IEntry | undefined =
-              manifest.scenes[scene.id];
-            return (
+          {examples.map(
+            (scene: IScene): ReactElement => (
               <SceneCard
                 key={scene.id}
-                scene={scene}
-                baked={take !== undefined}
-                seconds={take?.duration}
+                scene={SceneFacts.card(
+                  scene,
+                  manifest.scenes[scene.id]?.duration,
+                )}
               />
-            );
-          })}
+            ),
+          )}
         </ul>
       </section>
     </main>

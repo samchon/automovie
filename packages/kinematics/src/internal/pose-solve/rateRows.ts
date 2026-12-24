@@ -1,0 +1,75 @@
+import type { IAutoMovieStagingOpponent } from "@automovie/interface";
+
+import type { IPoseHold } from "./IPoseHold";
+import type { IPoseProblem } from "./IPoseProblem";
+import type { IPoseRow } from "./IPoseRow";
+import type { IPoseState } from "./IPoseState";
+import type { IRateRow } from "./IRateRow";
+import type { ISpeedRow } from "./ISpeedRow";
+
+/** Tolerances from a bound within which a row stands at it. */
+const AT_BOUND: number = 0.1;
+
+/** Room of a limit of several unknowns below which it is reached. */
+const REACHED: number = 1e-6;
+
+/**
+ * State what the rates have to keep at a finished pose, by the ranks.
+ *
+ * An unknown or a wish at its bound may go inward, and one that presses there stays. A wanted
+ * speed counts at the rank of its statement, after all places of that rank. The bounds that
+ * the caller has for the rates come after every wish.
+ */
+export function rateRows(
+  { props, ranks, freedoms }: IPoseProblem,
+  { rows, box }: IPoseState,
+  { rows: held, pressed, atLeast, atMost }: IPoseHold,
+  speeds: readonly ISpeedRow[],
+): readonly (readonly IRateRow[])[] {
+  const { staging, rates } = props;
+  const count: number = freedoms.length;
+  const unit = (unknown: number): Float64Array => Float64Array.from(freedoms, (_: IPoseProblem.IFreedom, index: number): number => (index === unknown ? 1 : 0));
+  const nameOf = ({ statement, limit }: IPoseRow): IAutoMovieStagingOpponent | null =>
+    (statement < 0 ? limit : { type: "statement", statement: staging.statements[statement]!.address });
+  const pressing: ReadonlySet<IPoseRow | null> = new Set(held.filter(({ presses }) => presses).map(({ row }) => row));
+  const asked: (readonly IRateRow[])[] = [[
+    ...freedoms.map((_: IPoseProblem.IFreedom, unknown: number): IRateRow => {
+      const side: number = pressed[unknown]!;
+      const [below, above] = [box.limits[unknown]!, box.limits[count + unknown]!];
+      return {
+        change: unit(unknown), weight: 1, speed: null, behind: [side > 0 ? above : below, side < 0 ? below : above],
+        least: side !== 0 || atLeast[unknown] === 1 ? 0 : -Infinity, most: side !== 0 || atMost[unknown] === 1 ? 0 : Infinity,
+      };
+    }),
+    ...box.lines.filter(({ room }) => room <= REACHED).map(({ terms, limit }): IRateRow => {
+      const change: Float64Array = new Float64Array(count);
+      for (const [unknown, share] of terms) change[unknown] = change[unknown]! + share;
+      return { change, least: -Infinity, most: 0, weight: 1, speed: null, behind: [null, limit] };
+    }),
+  ]];
+  for (const [index, { phase, rank }] of ranks.entries()) {
+    asked.push(rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
+      const { change, rate, drift, lower, upper, weight } = row;
+      if (drift === null) return [];
+      const wanted: number = rate - drift;
+      const name: IAutoMovieStagingOpponent | null = nameOf(row);
+      const own: Omit<IRateRow, "least" | "most"> = { change, weight, speed: null, behind: [name, name] };
+      if (lower === upper || pressing.has(row)) return [{ ...own, least: wanted, most: wanted }];
+      if (upper <= AT_BOUND) return [{ ...own, least: -Infinity, most: wanted }];
+      return lower >= -AT_BOUND ? [{ ...own, least: wanted, most: Infinity }] : [];
+    }));
+    if (phase !== 1) continue;
+    asked.push(speeds.filter(({ speed }) => staging.statements[speed.statement]!.rank === rank).map(({ speed, change, least, most, drift }): IRateRow => {
+      const name: IAutoMovieStagingOpponent = { type: "statement", statement: staging.statements[speed.statement]!.address };
+      return {
+        change: change.map((one: number): number => one / speed.tolerance), least: (least - drift) / speed.tolerance, most: (most - drift) / speed.tolerance,
+        weight: 1, speed, behind: [name, name],
+      };
+    }));
+  }
+  if (rates !== null)
+    asked.push(freedoms.map(({ scale }, unknown: number): IRateRow => ({
+      change: unit(unknown), least: rates.least[unknown]! / scale, most: rates.most[unknown]! / scale, weight: 1, speed: null, behind: [null, null],
+    })));
+  return asked;
+}

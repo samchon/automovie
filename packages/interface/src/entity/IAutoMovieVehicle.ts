@@ -13,7 +13,7 @@ import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
  * The sheet names links and figures; it carries no motion. A vehicle law
  * (`AutoMovieMotionVehicle`) reads it with the entity and a trajectory and plans
  * the entity's pose, and the engine's vehicle kernels
- * (`AutoMovieCoreMotionVehicle`, `AutoMovieCoreMotionSuspension`) take the
+ * (`AutoMovieMotionVehicle`, `AutoMovieCoreMotionSuspension`) take the
  * numbers. The trajectory point is the entity's root origin, and every position is
  * in the root's rest frame, `+Z` forward, `+Y` up, `+X` to the left. Lengths
  * are metres, angles degrees, frequencies hertz.
@@ -32,6 +32,8 @@ import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
  *   rowed, such as a rowboat, a canoe or a ship.
  *
  * @template Link The entity's link vocabulary.
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export type IAutoMovieVehicle<Link extends string = string> =
   | IAutoMovieVehicleAckermann<Link>

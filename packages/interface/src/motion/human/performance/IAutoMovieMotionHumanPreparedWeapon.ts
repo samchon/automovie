@@ -2,7 +2,13 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanStrikingRecord } from "../templates/activity/IAutoMovieMotionHumanStrikingRecord";
 
-/** A capsule that strikes, carried by a bone or by a prop it holds. */
+/**
+ * A capsule that strikes, carried by a bone or by a prop it holds.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export interface IAutoMovieMotionHumanPreparedWeapon {
   /** Its name, unique in the motion. */
   id: string;

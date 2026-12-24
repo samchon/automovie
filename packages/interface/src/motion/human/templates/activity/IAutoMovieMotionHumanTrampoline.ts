@@ -2,6 +2,9 @@
  * Bouncing on a trampoline: straight bounces that build toward an apex, a shape
  * held at each flight's apex, and a kill that absorbs the last landing to a
  * stop.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTrampoline {
   /** The shape held at a flight's apex. */

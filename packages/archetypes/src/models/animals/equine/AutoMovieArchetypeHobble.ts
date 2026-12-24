@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { EQUINE_HOBBLE_BUILD } from "../../../internal/equine-equipment/EQUINE_HOBBLE_BUILD";
 import { declareHobble } from "../../../internal/equine-equipment/declareHobble";
 
 /** A fore hobble fitted to one equid's cannons. */
@@ -11,8 +12,7 @@ export namespace AutoMovieArchetypeHobble {
    * length apart along `+X`, the left at `+X`. The strap is a line from the
    * inner side of one cuff to the inner side of the other, so it is drawn tight
    * when the middles stand that length apart and hangs slack when they stand
-   * closer. The cuff's width and thickness, the strap's radius and the mass are
-   * authored.
+   * closer. Its own sizes are `build`.
    *
    * @param fit The cannon radius, strap length and optional scene id.
    * @returns The hobble declaration with its cuff clearance requirement.
@@ -49,6 +49,20 @@ export namespace AutoMovieArchetypeHobble {
   /** The measures a hobble is fitted to, metres. */
   export type Dimension = "cannon" | "strap" | "cuffDiameter";
 
+  /** What the hobble is made of. */
+  export interface IBuild {
+    /** A cuff's width along the leg and its leather's thickness, metres. */
+    width: number;
+    thickness: number;
+    /** The strap's radius, metres. */
+    cord: number;
+    /** Kilograms. */
+    mass: number;
+  }
+
+  /** The stock sizes: all of it is authored. */
+  export const BUILD: Readonly<IBuild> = EQUINE_HOBBLE_BUILD;
+
   /** One saved fitting, including the equid's cannon radius in metres. */
   export interface IFit extends IParams {
     /** The cannon radius the cuffs close round, in metres. */
@@ -66,5 +80,8 @@ export namespace AutoMovieArchetypeHobble {
 
     /** The model's id, unique in a scene; `hobble` when absent. */
     id?: string;
+
+    /** Sizes in place of those of `BUILD`. */
+    build?: Partial<IBuild>;
   }
 }

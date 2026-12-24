@@ -2,29 +2,68 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { CART_COLORS } from "./CART_COLORS";
+import { DRAGGED_CONSTRAINTS } from "./DRAGGED_CONSTRAINTS";
+import { DRAGGED_REFERENCE } from "./DRAGGED_REFERENCE";
 import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
 
 type Dimension = AutoMovieArchetypeDragged.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Site = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<AutoMovieArchetypeDragged.Affordance>,
+  Dimension
+>;
 
 interface IForm {
-  parts: IAutoMovieModelElement[];
-  connections: IAutoMovieModelConnection[];
-  sites?: IAutoMovieModelSite<AutoMovieArchetypeDragged.Affordance>[];
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+  connections: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[];
+  repeats?: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelRepeat,
+    Dimension
+  >[];
+  sites?: Site[];
 
   /** Height of the clevis, chain ring or bar at the front. */
-  hitch: number;
+  hitch: Value;
 }
 
 const SIDES = [
   { side: "left", sign: 1, edge: "max" },
   { side: "right", sign: -1, edge: "min" },
 ] as const;
+
+const LENGTH = quantity<Dimension>("length");
+const WIDTH = quantity<Dimension>("width");
+const HEIGHT = quantity<Dimension>("height");
+const BED_LENGTH = quantity<Dimension>("bedLength");
+
+const IRON = { color: CART_COLORS.metal, density: MATERIAL_DENSITIES.wroughtIron } as const;
+const WOOD = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak } as const;
+
+/** Authored side of a plough's square standard, metres. */
+const STANDARD: number = 0.05;
+
+/** Authored thickness of a mouldboard and how far behind the share it stands, metres. */
+const MOULDBOARD = { sheet: 0.03, behind: 0.05 } as const;
+
+/** Authored length of the hand's place at a handle's end, metres. */
+const GRIP: number = 0.12;
 
 /** A plough, a harrow, a chained log or a sledge on runners. */
 export function createDraggedArchetype(
@@ -33,230 +72,277 @@ export function createDraggedArchetype(
   AutoMovieArchetypeDragged.Affordance,
   Dimension
 > {
-  const { id, kind, location, ...fixed } = params;
+  const { id, kind, location } = params;
   const span = {
     required: true, minimum: 0, maximum: null, open: "minimum",
     unit: "m", source: "Measured implement dimension.",
   } as const;
-  const form = params.kind === "plough" ? FORMS.plough(params)
-    : params.kind === "sledge" ? FORMS.sledge(params)
-    : params.kind === "harrow" ? FORMS.harrow(params)
-    : FORMS.log(params);
+  const form: IForm = declareForm(params);
   return {
     type: "model", id: id ?? "dragged", location,
     name: kind,
-    draw: {
+    draw: withReference<Dimension>({
       family: "dragged",
       units: DRAGGED_UNITS,
-      fixed,
+      fixed: params,
       limits: {
         length: span,
-        width: kind === "sledge" ? {
-          required: true, minimum: 0.12, maximum: null, unit: "m",
-          source: "Two runners fit under the bed.",
-        } : span,
+        width: span,
         mass: { ...span, unit: "kg", source: "Measured implement mass." },
       },
+      constraints: DRAGGED_CONSTRAINTS[kind],
       choices: { kind: { value: kind, options: {
         plough: { limits: { height: span, handleSpread: span, handleHeight: span } },
-        harrow: { limits: { height: { ...span, minimum: 0.03 } } },
+        harrow: { limits: { height: span } },
         log: {},
         sledge: {
-          limits: {
-            height: { ...span, minimum: 0.13 },
-            bedLength: { ...span, maximum: "length" },
-          },
+          limits: { height: span, bedLength: { ...span, maximum: "length" } },
         },
       } } },
-    },
+    }, DRAGGED_REFERENCE[kind]),
     parts: form.parts,
+    repeats: form.repeats,
     connections: form.connections,
     sites: [
       ...(form.sites ?? []),
       {
         id: "coupling", kind: "hook",
-        at: { part: null, offset: { y: form.hitch, z: 0.5 * params.length } },
+        at: { part: null, offset: { y: form.hitch, z: scaled(0.5, LENGTH) } },
       },
     ],
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
-const FORMS: {
-  [K in AutoMovieArchetypeDragged.Kind]: (
-    d: Extract<AutoMovieArchetypeDragged.IParams, { kind: K }>,
-  ) => IForm;
-} = {
-  plough: (d) => {
-    const nose: number = 0.5 * d.length;
-    const tail: number = -0.5 * d.length;
-    const heel = 0;
-    const grip = (sign: number) => ({
-      x: (sign / 2) * d.handleSpread,
-      y: d.handleHeight,
-      z: tail,
-    });
-    const { parts, connections } = declareBoxes([
+
+function declareForm(params: AutoMovieArchetypeDragged.IParams): IForm {
+  switch (params.kind) {
+    case "plough":
+      return declarePlough();
+    case "harrow":
+      return declareHarrow(params.tines ?? { bars: 5, each: 4 });
+    case "log":
+      return declareLog();
+    case "sledge":
+      return declareSledge();
+  }
+}
+
+/**
+ * An iron share on the furrow's bottom under a standard, with the mouldboard on
+ * its right edge, and a wooden beam and two handles from the standard's top.
+ */
+function declarePlough(): IForm {
+  const rise = quantity<Dimension>("beamRise");
+  const shareLength = quantity<Dimension>("shareLength");
+  const shareDepth = quantity<Dimension>("shareDepth");
+  const handle = quantity<Dimension>("handleDiameter");
+  const grip = (sign: number) => ({
+    x: scaled(sign / 2, quantity<Dimension>("handleSpread")),
+    y: quantity<Dimension>("handleHeight"),
+    z: scaled(-0.5, LENGTH),
+  });
+  const { parts, connections } = declareBoxes<Dimension>([
+    {
+      id: "share",
+      size: [WIDTH, shareDepth, shareLength],
+      on: { part: null },
+      by: { y: "min" },
+      ...IRON,
+    },
+    {
+      id: "standard",
+      size: [STANDARD, difference(rise, shareDepth), STANDARD],
+      on: { part: "share", align: { y: "max" } },
+      by: { y: "min" },
+      ...IRON,
+    },
+    {
+      id: "mouldboard",
+      size: [
+        MOULDBOARD.sheet,
+        quantity("mouldboardHeight"),
+        quantity("mouldboardLength"),
+      ],
+      on: {
+        part: "share",
+        align: { x: "min", y: "max" },
+        offset: { z: -MOULDBOARD.behind },
+      },
+      by: { y: "min" },
+      ...IRON,
+    },
+  ]);
+  return {
+    hitch: HEIGHT,
+    connections,
+    parts: [
+      ...parts,
+      ...declareBars<Dimension>([
+        {
+          id: "beam",
+          radius: scaled(0.5, quantity("beamDiameter")),
+          from: { part: null, offset: { y: HEIGHT, z: scaled(0.5, LENGTH) } },
+          to: { part: null, offset: { y: rise } },
+          ...WOOD,
+        },
+        ...SIDES.map(({ side, sign }) => ({
+          id: `handle-${side}`,
+          radius: scaled<Dimension>(0.5, handle),
+          from: { part: null, offset: { x: (sign * STANDARD) / 2, y: rise } },
+          to: { part: null, offset: grip(sign) },
+          ...WOOD,
+        })),
+      ]),
+    ],
+    sites: [
+      ...SIDES.map(
+        ({ side, sign }): Site => ({
+          id: `${side}Handle`,
+          kind: "bar",
+          symmetry: "round",
+          at: { part: null, offset: grip(sign) },
+          grip: "power",
+          aperture: handle,
+          length: GRIP,
+        }),
+      ),
       {
         id: "share",
-        size: [d.width, 0.05, 0.35],
-        on: { part: null },
-        by: { y: "min" },
+        kind: "surface",
+        at: { part: "share", align: { y: "min" } },
+        width: WIDTH,
+        depth: shareLength,
       },
-      {
-        id: "standard",
-        size: [0.05, 0.25, 0.05],
-        on: { part: "share", align: { y: "max" } },
-        by: { y: "min" },
+    ],
+  };
+}
+
+/**
+ * A frame of bars along the harrow between one across its front and one across
+ * its rear, with iron tines through each bar down to the ground.
+ */
+function declareHarrow(tines: AutoMovieArchetypeDragged.ITines): IForm {
+  const barWidth = quantity<Dimension>("barWidth");
+  const barHeight = quantity<Dimension>("barHeight");
+  const { parts, connections } = declareBoxes<Dimension>([
+    ...(["max", "min"] as const).map((end) => ({
+      id: end === "max" ? "frame-front" : "frame-rear",
+      size: [WIDTH, barHeight, barWidth] as const,
+      on: {
+        part: null,
+        offset: { y: HEIGHT, z: scaled<Dimension>(end === "max" ? 0.5 : -0.5, LENGTH) },
       },
+      by: { z: end },
+      ...WOOD,
+    })),
+    {
+      id: "frame-bar",
+      size: [barWidth, barHeight, difference(LENGTH, scaled(2, barWidth))],
+      on: { part: null, offset: { y: HEIGHT } },
+      ...WOOD,
+    },
+  ]);
+  const top = sum(HEIGHT, scaled(0.5, barHeight));
+  // Each tine in the middle of its share of the bar.
+  const rows = Array.from({ length: tines.each }, (_, index) => ({
+    id: `tine-${index}`,
+    spread: {
+      index,
+      count: tines.each,
+      course: {
+        type: "line", along: "z", align: "center",
+        length: difference(LENGTH, scaled(2, barWidth)), space: "around",
+      },
+    } as const,
+  }));
+  return {
+    hitch: HEIGHT,
+    connections,
+    parts: [
+      ...parts,
+      ...declareBars<Dimension>(
+        rows.map(({ id, spread }) => ({
+          id,
+          radius: scaled<Dimension>(0.5, quantity<Dimension>("tineDiameter")),
+          from: { part: null, spread, offset: { y: top } },
+          to: { part: null, spread },
+          ...IRON,
+        })),
+      ),
+    ],
+    repeats: [
       {
-        id: "mouldboard",
-        size: [0.03, 0.25, 0.4],
+        parts: ["frame-bar", ...rows.map(({ id }) => id)],
+        course: {
+          type: "line", along: "x", align: "center", length: WIDTH, space: "around",
+        },
+        count: tines.bars,
+      },
+    ],
+  };
+}
+
+/** A felled trunk as a round bar. */
+function declareLog(): IForm {
+  const radius = scaled(0.5, WIDTH);
+  return {
+    hitch: radius,
+    connections: [],
+    parts: declareBars<Dimension>([
+      {
+        id: "log",
+        radius,
+        from: { part: null, offset: { y: radius, z: scaled(-0.5, LENGTH) } },
+        to: { part: null, offset: { y: radius, z: scaled(0.5, LENGTH) } },
+        ...WOOD,
+      },
+    ]),
+  };
+}
+
+/** A bed on two supports over the runners. */
+function declareSledge(): IForm {
+  const runnerWidth = quantity<Dimension>("runnerWidth");
+  const runnerHeight = quantity<Dimension>("runnerHeight");
+  const bed = quantity<Dimension>("bedThickness");
+  // The supports fill what the runners and the bed leave of the height.
+  const support = difference(HEIGHT, sum(runnerHeight, bed));
+  return {
+    hitch: HEIGHT,
+    ...declareBoxes<Dimension>([
+      {
+        id: "bed",
+        size: [WIDTH, bed, BED_LENGTH],
+        on: { part: null, offset: { y: HEIGHT } },
+        by: { y: "max" },
+        ...WOOD,
+      },
+      ...SIDES.map(({ side, sign, edge }) => ({
+        id: `support-${side}`,
+        size: [runnerWidth, support, BED_LENGTH] as const,
         on: {
           part: null,
-          offset: {
-            x: -0.5 * d.width,
-            y: 0.175,
-            z: -0.05,
-          },
+          offset: { x: scaled<Dimension>(sign / 2, WIDTH), y: runnerHeight },
         },
-      },
-    ]);
-    return {
-      hitch: d.height,
-      connections,
-      parts: [
-        ...parts,
-        ...declareBars([
-          {
-            id: "beam",
-            radius: 0.04,
-            from: { part: null, offset: { y: d.height, z: nose } },
-            to: { part: null, offset: { y: 0.3, z: heel } },
-          },
-          ...SIDES.map(({ side, sign }) => ({
-            id: `handle-${side}`,
-            radius: 0.02,
-            from: {
-              part: null,
-              offset: { x: sign * 0.025, y: 0.3, z: heel },
-            },
-            to: { part: null, offset: grip(sign) },
-          })),
-        ]),
-      ],
-      sites: [
-        ...SIDES.map(
-          ({
-            side,
-            sign,
-          }): IAutoMovieModelSite<AutoMovieArchetypeDragged.Affordance> => ({
-            id: `${side}Handle`,
-            kind: "bar",
-            symmetry: "round",
-            at: { part: null, offset: grip(sign) },
-            grip: "power",
-            aperture: 0.04,
-            length: 0.12,
-          }),
-        ),
-        {
-          id: "share",
-          kind: "surface",
-          at: { part: "share", align: { y: "min" } },
-          width: d.width,
-          depth: 0.35,
-        },
-      ],
-    };
-  },
-  harrow: (d) => {
-    const { parts, connections } = declareBoxes([
+        by: { x: edge, y: "min" as const },
+        ...WOOD,
+      })),
+      ...SIDES.map(({ side, sign, edge }) => ({
+        id: `runner-${side}`,
+        size: [runnerWidth, runnerHeight, LENGTH] as const,
+        on: { part: null, offset: { x: scaled<Dimension>(sign / 2, WIDTH) } },
+        by: { x: edge, y: "min" as const },
+        ...WOOD,
+      })),
+    ]),
+    sites: [
       {
-        id: "frame",
-        size: [d.width, 0.06, d.length],
-        on: { part: null, offset: { y: d.height } },
+        id: "bed",
+        kind: "surface",
+        at: { part: "bed", align: { y: "max" } },
+        width: WIDTH,
+        depth: BED_LENGTH,
       },
-    ]);
-    return {
-      hitch: d.height,
-      connections,
-      parts: [
-        ...parts,
-        // Five tines across by four along, each in the middle of its share.
-        ...declareBars(
-          [0, 1, 2, 3, 4].flatMap((across: number) =>
-            [0, 1, 2, 3].map((along: number) => {
-              const x: number = ((across + 0.5) / 5 - 0.5) * d.width;
-              const z: number = ((along + 0.5) / 4 - 0.5) * d.length;
-              return {
-                id: `tine-${across}-${along}`,
-                radius: 0.012,
-                from: { part: "frame", offset: { x, z } },
-                to: { part: null, offset: { x, z } },
-              };
-            }),
-          ),
-        ),
-      ],
-    };
-  },
-  log: (d) => {
-    const radius: number = 0.5 * d.width;
-    return {
-      hitch: radius,
-      connections: [],
-      parts: declareBars([
-        {
-          id: "log",
-          radius,
-          from: {
-            part: null,
-            offset: { y: radius, z: -0.5 * d.length },
-          },
-          to: {
-            part: null,
-            offset: { y: radius, z: 0.5 * d.length },
-          },
-        },
-      ]),
-    };
-  },
-  sledge: (d) => {
-    const bed = d.bedLength;
-    return {
-      hitch: d.height,
-      ...declareBoxes([
-        {
-          id: "bed",
-          size: [d.width, 0.05, bed],
-          on: { part: null, offset: { y: d.height } },
-          by: { y: "max" },
-        },
-        ...SIDES.map(({ side, sign, edge }) => ({
-          id: `support-${side}`,
-          size: [0.06, d.height - 0.13, bed] as const,
-          on: { part: null, offset: { x: sign * d.width / 2, y: 0.08 } },
-          by: { x: edge, y: "min" as const },
-        })),
-        ...SIDES.map(({ side, sign, edge }) => ({
-          id: `runner-${side}`,
-          size: [0.06, 0.08, d.length] as const,
-          on: {
-            part: null,
-            offset: { x: (sign / 2) * d.width },
-          },
-          by: { x: edge, y: "min" as const },
-        })),
-      ]),
-      sites: [
-        {
-          id: "bed",
-          kind: "surface",
-          at: { part: "bed", align: { y: "max" } },
-          width: d.width,
-          depth: bed,
-        },
-      ],
-    };
-  },
-};
+    ],
+  };
+}

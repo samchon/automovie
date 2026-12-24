@@ -9,7 +9,7 @@ import { declareHumanPolygonFace } from "./declareHumanPolygonFace";
 
 function face(): [THREE.Group, THREE.Object3D[]] {
   const group: THREE.Group = new THREE.Group();
-  const marks: THREE.Object3D[] = ["nose", "eye.left", "eye.right", "pupil.left", "pupil.right", "brow.left", "mouth.open"].map((name: string): THREE.Object3D => {
+  const marks: THREE.Object3D[] = ["nose", "eye.left", "eye.right", "pupil.left", "pupil.right", "brow.left", "mouth"].map((name: string): THREE.Object3D => {
     const mark: THREE.Mesh = new THREE.Mesh();
     mark.name = `human.cartoon.${name}`;
     group.add(mark);

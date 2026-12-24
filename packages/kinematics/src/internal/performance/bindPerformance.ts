@@ -40,8 +40,7 @@ import { preparationSpan } from "./preparationSpan";
 import { prepareSubject } from "./prepareSubject";
 import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
-import { bindKinematicReader } from "./bindKinematicReader";
-import { bodyMaterial } from "./bodyMaterial";
+import { bindSoundActions } from "./bindSoundActions";
 import { retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { type IRig, rigSite } from "./retainedRigs";
 
@@ -475,27 +474,24 @@ export namespace bindPerformance {
   }
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(fitted, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
-  const resultReader = bindKinematicReader(fitted, needed, {
+  const sound = bindSoundActions(fitted, needed, {
     performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
-    measured(id) {
-      const subject = subjectsMap.get(id);
-      return subject ? bodyMaterial(request, subject.model, subject.rig) : null;
-    },
   });
-  if (!resultReader.success) return resultReader;
+  if (!sound.success) return sound;
+  const { reader: accepted, snapshot: played, errors: refused } = sound.value;
   if (snapshot.releaseOnly) {
     return {
       success: true,
       value: {
-        snapshot: fitted, reader: resultReader.value, plans, rigs,
-        retained: retainedPropsOf(resultReader.value) ?? retained, subjects: subjectsMap,
-        notes: notesCollected, errors: [], travelErrors: [], end: timing.interval.end,
-        hasDomains: false, hasGroups: false, hasPassages: false, pendingCount: pending.size,
+        snapshot: played, reader: accepted, plans, rigs,
+        retained: retainedPropsOf(accepted) ?? retained, subjects: subjectsMap,
+        notes: notesCollected, errors: [...refused], travelErrors: [], end: timing.interval.end,
+        hasDomains: false, hasGroups: false, hasPassages: false, pendingCount: sound.value.pending.size,
       },
     };
   }
-  const native = domains ? prepareDomains(request, snapshot, resultReader.value, replay) : resultReader;
+  const native = domains ? prepareDomains(request, snapshot, accepted, replay) : { success: true as const, value: accepted };
   if (!native.value) {
     return native.success
       ? motionFailure("motion.domains", "service", selection.id, "a bound domain reader", "Domain preparation returned no reader.")
@@ -504,7 +500,7 @@ export namespace bindPerformance {
   const reader = native.value;
   if (!groups && !domains)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
-  const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
+  const errors = [...refused, ...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
   const travelErrors: IAutoMovieCompilerFinding[] = [];
   let end = timing.interval.end;
   for (const { row, force, travel, travelOffset = 0 } of timing.humans ?? []) {
@@ -524,17 +520,18 @@ export namespace bindPerformance {
       end = Math.min(end, stopAt);
     }
   }
-  for (const action of passages) {
+  const kept = new Set(played.timing.humans?.map(({ row }) => row));
+  for (const action of passages) if (kept.has(action.row)) {
     const proof = prepareKeepClear(action, reader, { snapshot, request });
     if (!proof.success) errors.push(...proof.errors);
   }
   return {
     success: true,
     value: {
-      snapshot: fitted, reader, plans, rigs,
+      snapshot: played, reader, plans, rigs,
       retained: retainedPropsOf(reader) ?? retained, subjects: subjectsMap,
       notes: notesCollected, errors, travelErrors, end,
-      hasDomains: domains, hasGroups: !!groups, hasPassages: !!passages.length, pendingCount: pending.size,
+      hasDomains: domains, hasGroups: !!groups, hasPassages: !!passages.length, pendingCount: sound.value.pending.size,
     },
   };
   }

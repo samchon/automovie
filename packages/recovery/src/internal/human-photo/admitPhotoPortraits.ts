@@ -6,6 +6,7 @@ import type { IPhotoObservation } from "../../photo/IPhotoObservation";
 import type { IPhotoPortrait } from "../../photo/IPhotoPortrait";
 import type { IPhotoRegion } from "../../photo/runtime";
 import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
+import { seesPhotoFace } from "./seesPhotoFace";
 
 export function admitPhotoPortraits(
   views: readonly (IPhotoImage | IPhotoObservation)[],
@@ -19,11 +20,11 @@ export function admitPhotoPortraits(
   ): void {
     if (
       !Number.isInteger(index) ||
-      views[index]?.type !== "front" ||
+      !seesPhotoFace(views[index]?.type) ||
       crops.has(index)
     )
       errors.push(refuseRecoveryHumanPhoto(
-        path + ".index", index, "a distinct front view", "Select a different front photo.",
+        path + ".index", index, "a distinct view of the face", "Select a different photo that shows the face.",
       ));
     const { left, top, width, height } = region;
     if (![left, top, width, height].every((n: number): boolean => Number.isInteger(n) && n >= 0 && n <= 0xffffffff) ||

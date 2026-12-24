@@ -1,23 +1,28 @@
-import { AutoMovieFilmResponse } from "@automovie/film";
+import { AutoMovieFilmPass, AutoMovieFilmResponse } from "@automovie/film";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmTargets } from "./IFilmTargets";
 import { allocateFilmTargets } from "./allocateFilmTargets";
 import { filmCurveIndex } from "./filmCurveIndex";
+import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
+import { prepareFilmLook } from "./prepareFilmLook";
+import { releaseFilmGlareTargets } from "./releaseFilmGlareTargets";
 import { releaseFilmResponseTargets } from "./releaseFilmResponseTargets";
 
 /**
  * Size the response stage's targets to the raster and set the final pass's
  * uniforms from the optics: the targets' textures, the response matrix, the
- * curve, the glare strength and level weights, and the grade when there is
- * one.
+ * curve, the glare strength, the dither, and the look and the grade when there
+ * is one.
  *
- * Targets only grow within a raster: the first second that glares adds the
- * glare targets, which stay until the raster changes. Until then the final
- * pass's glare samplers read the stage's blank texture.
+ * The first second that glares adds the glare targets, which stay for the
+ * raster until a second's kernels are blurred at other levels; kernels that
+ * change within their levels keep the targets. While nothing glares the final
+ * pass's glare sampler reads the stage's blank texture.
  */
 export function prepareFilmResponseTargets(
   stage: IFilmResponseStage,
@@ -25,16 +30,34 @@ export function prepareFilmResponseTargets(
   height: number,
   optics: IAutoMovieFilmOptics,
 ): IFilmTargets {
-  const glare: boolean = (optics.glare?.strength ?? 0) > 0;
+  const kernels: IAutoMovieFilmOptics.IGlareKernel[] =
+    AutoMovieFilmPass.glareKernels(optics.glare);
   if (
     stage.targets === null ||
     stage.targets.width !== width ||
     stage.targets.height !== height
   ) {
     releaseFilmResponseTargets(stage);
-    stage.targets = allocateFilmTargets(width, height, glare, null);
-  } else if (glare && stage.targets.kernels.length === 0)
-    stage.targets = allocateFilmTargets(width, height, glare, stage.targets);
+    stage.targets = allocateFilmTargets(width, height, kernels, null);
+  } else if (kernels.length !== 0) {
+    const plans: IAutoMovieRenderFilmGlareKernel[] =
+      planFilmGlareImplementation(height, kernels);
+    const held: IFilmKernelTargets[] = stage.targets.kernels;
+    if (
+      held.length === plans.length &&
+      held.every(
+        ({ plan }: IFilmKernelTargets, index: number): boolean =>
+          plan.level === plans[index]!.level,
+      )
+    )
+      held.forEach((kernel: IFilmKernelTargets, index: number): void => {
+        kernel.plan = plans[index]!;
+      });
+    else {
+      releaseFilmGlareTargets(stage.targets);
+      stage.targets = allocateFilmTargets(width, height, kernels, stage.targets);
+    }
+  }
   const targets: IFilmTargets = stage.targets;
   const uniforms: Record<string, THREE.IUniform> = stage.final.uniforms;
   const m: number[] =
@@ -53,13 +76,11 @@ export function prepareFilmResponseTargets(
     m[8]!,
   );
   uniforms.uCurve!.value = filmCurveIndex(optics.toneMapping);
-  uniforms.uGlareStrength!.value = optics.glare?.strength ?? 0;
-  const kernels: IFilmKernelTargets[] = targets.kernels;
-  for (const index of [0, 1, 2]) {
-    uniforms[`tGlare${index}`]!.value =
-      kernels[index]?.output.texture ?? stage.blank;
-    stage.glareWeights.setComponent(index, kernels[index]?.plan.weight ?? 0);
-  }
+  uniforms.uGlareStrength!.value =
+    kernels.length === 0 ? 0 : optics.glare!.strength;
+  uniforms.tGlare!.value = targets.spread?.texture ?? stage.blank;
+  uniforms.uDither!.value = optics.dither === true ? 1 : 0;
+  prepareFilmLook(stage, optics.look);
   const grade: IAutoMovieFilmOptics.IGrade | undefined = optics.grade;
   uniforms.uGrade!.value = grade === undefined ? 0 : 1;
   if (grade !== undefined) {

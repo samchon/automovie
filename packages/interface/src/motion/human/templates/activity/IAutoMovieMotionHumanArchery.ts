@@ -8,7 +8,12 @@ import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHuman
  * Authoring inputs and preset types for archery operations. The loose and
  * crossbow-shot inputs retain their authored animation-carrier continuations.
  */
-/** Authoring parameters and preset types for archery operations. */
+/**
+ * Authoring parameters and preset types for archery operations.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanArchery {
   /**
    * The parameters of `takeArrow`: the pick up without the handle, which the

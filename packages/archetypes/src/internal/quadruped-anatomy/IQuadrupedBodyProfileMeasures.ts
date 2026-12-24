@@ -1,3 +1,5 @@
+import type { QuadrupedProportion } from "./QuadrupedProportion";
+
 /*
  * Input contracts shared by the ox, camel and deer profile adapters.
  */
@@ -12,11 +14,6 @@ export interface IQuadrupedBodyProfileMeasures {
   withers: number;
 
   /**
-   * Circular trunk's desired circumference.
-   */
-  girth: number;
-
-  /**
    * Shoulder landmark to rear buttock landmark along the forward axis.
    */
   body: number;
@@ -29,7 +26,7 @@ export interface IQuadrupedBodyProfileMeasures {
   /**
    * Neck cylinder radius, not circumference.
    */
-  neckRadius: number;
+  neckRadius: QuadrupedProportion;
 
   /**
    * Head capsule's complete axial extent, including both end caps.
@@ -37,9 +34,10 @@ export interface IQuadrupedBodyProfileMeasures {
   head: number;
 
   /**
-   * Desired head capsule diameter; strictly less than its axial extent.
+   * Head capsule's radius; less than half of its axial extent. Here and in
+   * `neckRadius` an expression states a radius that the compiler finds.
    */
-  headDiameter: number;
+  headRadius: QuadrupedProportion;
 
   /**
    * Straight tail control length.

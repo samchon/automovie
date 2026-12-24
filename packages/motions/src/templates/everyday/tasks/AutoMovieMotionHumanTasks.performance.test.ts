@@ -1,19 +1,17 @@
 import { AutoMovieArchetypeInfant } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanTasks } from "./AutoMovieMotionHumanTasks";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.performance.test.ts",
-  line: 16, column: 10,
-};
+const location = here();
 
 function response(kind: "supine" | "prone", depth: number) {
   return motionSession().motion.author.prepare({
@@ -72,10 +70,7 @@ test("back support does not authorize a zero compression depth", () => {
  * 3. A missing held infant and a zero approach are refused.
  */
 describe("tasks hold infant plan", () => {
-  const location = {
-    file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.performance.test.ts",
-    line: 74, column: 3,
-  };
+  const location = here();
 
   function cradle(play: IAutoMovieMotionHumanPlay, held: boolean) {
     const infant = AutoMovieMotionHumanObject.prop({

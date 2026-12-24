@@ -1,14 +1,16 @@
-import type { IAutoMoviePeriodicCubic } from "@automovie/interface";
 
 import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
 import { encloseOutwardInterval } from "../outward-interval/encloseOutwardInterval";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { enclosePeriodicCubicSpan } from "./enclosePeriodicCubicSpan";
 import { periodicCubicCell } from "./periodicCubicCell";
+import type { IAutoMoviePeriodicCubic } from "../../geometry/construction/IAutoMoviePeriodicCubic";
 
 /**
- * Prepare the periodic cubic's cyclic curvatures by 64 Jacobi sweeps, then
- * read its value at a phase or enclose its range outward.
+ * Prepare the periodic cubic's cyclic curvatures by Jacobi sweeps, then read
+ * its value at a phase or enclose its range outward. The diagonal is twice the
+ * sum of its row, so each sweep at least halves the error and 64 sweeps end
+ * below binary64 rounding.
  */
 export function createPeriodicCubic(
   values: readonly number[],

@@ -22,7 +22,7 @@ describe("formatCapturePlanRequest", (): void => {
   test("writes nothing for a request that holds only defaults", (): void => {
     assert.deepEqual(format(""), []);
     // Spelling a default explicitly still writes nothing for it.
-    assert.deepEqual(format("from=0&rate=5&window=3&threshold=10&views=film&longest=1568&smallest=200&reduction=area"), []);
+    assert.deepEqual(format("from=0&rate=5&window=0.25s&reader=model&threshold=10&views=film&longest=1568&smallest=200&reduction=area"), []);
   });
 
   test("writes each differing value in key order, joining lists", (): void => {
@@ -79,6 +79,7 @@ describe("formatCapturePlanRequest", (): void => {
     for (const query of [
       "at=0,1.25&events=3&passes=depth,normal&views=front@ortho;film",
       "cue=door&entry=1&sweep=a/*&margin=0.1&stages=color&round=x&compare=y&tolerance=2",
+      "at=1&events=1&window=0.1s&reader=model-high",
       "from=0.5&to=2&rate=10&window=1&threshold=0&smallest=1&longest=1&reduction=nearest&shade=outline",
     ]) {
       const request: IAutoMovieCapturePlanRequest = parse(query);

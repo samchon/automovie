@@ -1,7 +1,7 @@
-import { OBSERVATION_EPSILON } from "./OBSERVATION_EPSILON";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { nestedPointRounding } from "../scalar-arithmetic/nestedPointRounding";
 import type { IStationPose } from "./IStationPose";
 
 const vectorLength = AutoMovieGeometryVector3.length;
@@ -9,7 +9,7 @@ const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
- * Aim one station at a target, or refuse it when the two coincide.
+ * Aim one station at a target, or refuse it when only rounding parts the two.
  */
 export function aim(
   position: IAutoMovieVector3,
@@ -17,7 +17,7 @@ export function aim(
 ): IStationPose {
   const offset: IAutoMovieVector3 = subtract(target, position);
   const length: number = vectorLength(offset);
-  if (length <= OBSERVATION_EPSILON) return null;
+  if (length <= nestedPointRounding(position, target)) return null;
   return {
     position,
     direction: scale(offset, 1 / length),

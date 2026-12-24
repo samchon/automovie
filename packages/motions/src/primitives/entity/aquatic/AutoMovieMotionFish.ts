@@ -72,6 +72,11 @@ export namespace AutoMovieMotionFish {
    *
    * The head stays where the placement rests it. World travel is staged
    * separately.
+   *
+   * State the wave by `tailRatio` to take the lengths of the links from the model.
+   *
+   * @todo Waits for a finding when the lengths of `links` differ from those of the
+   *   model's own chain. Today nothing compares the two.
    */
   export function bodyTailPose<Link extends string>(
     props: IBodyTailPose<Link>,

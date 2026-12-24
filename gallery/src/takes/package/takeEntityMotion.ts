@@ -342,7 +342,7 @@ export function takeEntityMotion(
           uvs: uvs === null ? null : uvs.map((coordinate) => coordinate === 0 ? 0 : coordinate),
           ...(physicalVertices === undefined ? {} : { physicalVertices }),
         },
-        ...(first.finish === undefined ? {} : { finish: first.finish }),
+        ...(first.material === undefined ? {} : { material: first.material }),
         frames: times.map((time, frame) => {
           const { mesh, ...surface } = frame === 0 ? first.surface : cloth(time).surface;
           return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } };

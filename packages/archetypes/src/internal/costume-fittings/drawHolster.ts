@@ -1,13 +1,16 @@
 import type {
+  IAutoMovieModelBand,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
+import { HOLSTER_BLADE_BANDS } from "../wearable-geometry/HOLSTER_BLADE_BANDS";
 import { HOLSTER_MODELS } from "./HOLSTER_MODELS";
-import { HOLSTER_SLOTS } from "./HOLSTER_SLOTS";
 import { HOLSTER_UNITS } from "./HOLSTER_UNITS";
 
 type Dimension = AutoMovieArchetypeHolster.Dimension;
@@ -51,7 +54,7 @@ const THROAT_LIP: IAutoMovieModelLimit<Dimension> = {
 const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = {
   required: true,
   minimum: 1,
-  maximum: 10000,
+  maximum: null,
   unit: "",
   source: "Authored whole number of arrow slots in the quiver.",
 };
@@ -74,11 +77,39 @@ export function drawHolster(
   params: Partial<Record<Dimension, number>> & {
     model?: AutoMovieArchetypeHolster.Ride;
     blade?: AutoMovieArchetypeHolster.Blade;
+    sizes?: "published" | "specimen";
   },
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   const { midRide, lowRide, highRide } = HOLSTER_MODELS.holster!;
-  const { scabbard } = HOLSTER_BLADES;
+  const { scabbard, sheath } = HOLSTER_BLADES;
+  // The author states the size of the blade's carrier, or its source does.
+  const made = (
+    fit: AutoMovieArchetypeHolster.Fitted,
+    ranges: Readonly<Partial<Record<"length", IAutoMovieModelBand>>> = {},
+  ): IAutoMovieModelOption<Dimension> => {
+    const { length, width } = params;
+    const banded = length === undefined ? ranges.length : undefined;
+    return {
+      limits: {
+        ...(length === undefined && (banded ?? fit.length) !== undefined
+          ? {}
+          : { length: POSITIVE_LENGTH }),
+        ...(width === undefined && fit.width !== undefined
+          ? {}
+          : { width: POSITIVE_LENGTH }),
+      },
+      ...(banded === undefined ? {} : { bands: { length: banded } }),
+      laws: {
+        ...(length === undefined && fit.length !== undefined
+          ? { length: fit.length }
+          : {}),
+        ...(width === undefined && fit.width !== undefined
+          ? { width: fit.width }
+          : {}),
+      },
+    };
+  };
   return {
     family: "holster",
     units: HOLSTER_UNITS,
@@ -90,11 +121,10 @@ export function drawHolster(
       width: params.width,
       thickness: params.thickness,
       diameter: params.diameter,
-      slots:
-        kind === "pouch"
-          ? (params.slots ?? HOLSTER_SLOTS.pouch!.slots)
-          : params.slots,
+      slots: params.slots,
       mass: params.mass,
+      wall: params.wall,
+      exposed: params.exposed,
       loopThickness: params.loopThickness,
       loopHeight: params.loopHeight,
       loopWidth: params.loopWidth,
@@ -112,6 +142,8 @@ export function drawHolster(
               depth: POSITIVE_LENGTH,
               width: POSITIVE_LENGTH,
               thickness: POSITIVE_LENGTH,
+              wall: POSITIVE_LENGTH,
+              exposed: POSITIVE_LENGTH,
               loopThickness: POSITIVE_LENGTH,
               loopHeight: POSITIVE_LENGTH,
               loopWidth: POSITIVE_LENGTH,
@@ -131,6 +163,7 @@ export function drawHolster(
           scabbard: {
             limits: {
               thickness: POSITIVE_LENGTH,
+              wall: POSITIVE_LENGTH,
               throat: THROAT_LENGTH,
               throatLip: THROAT_LIP,
               mass: { ...POSITIVE_MASS, required: undefined },
@@ -139,37 +172,21 @@ export function drawHolster(
               blade: {
                 value: kind === "scabbard" ? params.blade : undefined,
                 options: {
-                  crecy: { bands: scabbard.crecy },
-                  regent: { bands: scabbard.regent },
-                  knight: { bands: scabbard.knight },
-                  poitiers: { bands: scabbard.poitiers },
-                  sabre: {
-                    limits: {
-                      length: POSITIVE_LENGTH,
-                      width: POSITIVE_LENGTH,
-                    },
-                  },
-                  katana: {
-                    limits: {
-                      length: POSITIVE_LENGTH,
-                      width: POSITIVE_LENGTH,
-                    },
-                  },
-                  rapier: {
-                    limits: {
-                      length: POSITIVE_LENGTH,
-                      width: POSITIVE_LENGTH,
-                    },
-                  },
+                  crecy: { laws: scabbard.crecy },
+                  regent: { laws: scabbard.regent },
+                  knight: { laws: scabbard.knight },
+                  poitiers: { laws: scabbard.poitiers },
+                  sabre: made({}, HOLSTER_BLADE_BANDS.sabre),
+                  katana: made({}, HOLSTER_BLADE_BANDS.katana),
+                  rapier: made(scabbard.rapier),
                 },
               },
             },
           },
           sheath: {
             limits: {
-              length: POSITIVE_LENGTH,
-              width: POSITIVE_LENGTH,
               thickness: POSITIVE_LENGTH,
+              wall: POSITIVE_LENGTH,
               throat: THROAT_LENGTH,
               throatLip: THROAT_LIP,
               mass: { ...POSITIVE_MASS, required: undefined },
@@ -178,8 +195,8 @@ export function drawHolster(
               blade: {
                 value: kind === "sheath" ? params.blade : undefined,
                 options: {
-                  dagger: {},
-                  knife: {},
+                  dagger: made(sheath.dagger),
+                  knife: made(sheath.knife),
                 },
               },
             },
@@ -188,16 +205,24 @@ export function drawHolster(
             limits: {
               length: POSITIVE_LENGTH,
               diameter: POSITIVE_LENGTH,
+              wall: POSITIVE_LENGTH,
               slots: QUIVER_SLOTS,
               mass: POSITIVE_MASS,
             },
           },
           pouch: {
-            bands: HOLSTER_BANDS.pouch,
             limits: {
+              wall: POSITIVE_LENGTH,
               flapThickness: POSITIVE_LENGTH,
               flapOpen: FLAP_OPEN,
               mass: POSITIVE_MASS,
+            },
+            choices: {
+              sizes: specimenChoice(
+                params.sizes,
+                HOLSTER_BANDS.pouch,
+                HOLSTER_UNITS,
+              ),
             },
           },
         },

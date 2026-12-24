@@ -7,10 +7,18 @@ import type {
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 
-/** A sprung bed inside a frame of four rails on four legs. */
+/** Authored radius of a spring's coil, metres. */
+const SPRING: number = 0.006;
+
+/**
+ * A bed hung by a row of springs along each side inside a frame of four rails on
+ * four legs.
+ */
 export function declareTrampoline(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeTrampoline.Dimension>,
-  params: Pick<AutoMovieArchetypeTrampoline.IParams, "location" | "id">,
+  params: Pick<AutoMovieArchetypeTrampoline.IParams, "location" | "id"> & {
+    readonly springs: AutoMovieArchetypeTrampoline.ISprings;
+  },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
@@ -37,16 +45,54 @@ export function declareTrampoline(
     { name: "leg-3", x: "max", z: "min", out: { x: 1, z: -1 } },
     { name: "leg-4", x: "min", z: "min", out: { x: -1, z: -1 } },
   ] as const;
+  type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension>;
+  const springs = (
+    [
+      { name: "left", from: { x: "max", z: "min" }, to: { x: "max", z: "max" }, out: { x: 1, z: 0 }, count: params.springs.side },
+      { name: "right", from: { x: "min", z: "min" }, to: { x: "min", z: "max" }, out: { x: -1, z: 0 }, count: params.springs.side },
+      { name: "front", from: { x: "min", z: "max" }, to: { x: "max", z: "max" }, out: { x: 0, z: 1 }, count: params.springs.end },
+      { name: "back", from: { x: "min", z: "min" }, to: { x: "max", z: "min" }, out: { x: 0, z: -1 }, count: params.springs.end },
+    ] as const
+  ).flatMap(({ name, from, to, out, count }) =>
+    Array.from({ length: count }, (_, index): Element => ({
+      id: `spring-${name}-${index + 1}`,
+      color: "#c3c7cc",
+      shape: {
+        type: "strut",
+        radius: SPRING,
+        from: {
+          part: "bed",
+          align: { ...from, y: "max" },
+          spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
+          // Its hook holds the bed's hem, a coil's radius in from the edge.
+          offset: { x: -out.x * SPRING, z: -out.z * SPRING },
+        },
+        to: {
+          part: "bed",
+          align: { ...from, y: "max" },
+          spread: { to: { part: "bed", align: { ...to, y: "max" } }, index, count },
+          offset: {
+            x: { operator: "*", left: out.x, right: inset },
+            z: { operator: "*", left: out.z, right: inset },
+          },
+        },
+      },
+    })),
+  );
   return {
     type: "model", location: params.location, id: params.id ?? "trampoline",
     name: "trampoline",
     draw,
     parts: [
       {
+        // @todo Waits for the engine's sheet held by springs: a stretched cloth
+        // that gives way between elastic holders. Then the bed yields by its
+        // cloth and its springs in place of this stiff plate.
         id: "bed",
         color: "#1d1d1f",
         shape: { type: "box", width, height: bedThickness, depth: length },
       },
+      ...springs,
       ...rails.map(
         ({ name, from, to }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
           id: `rail-${name}`,

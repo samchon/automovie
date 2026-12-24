@@ -2,7 +2,12 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
 import type { IAutoMovieVehicleRower } from "./IAutoMovieVehicleRower";
 
-/** A displacement hull. */
+/**
+ * A displacement hull.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
+ */
 export interface IAutoMovieVehicleHull<Link extends string = string> {
   /** Selects a displacement hull. */
   type: "hull";

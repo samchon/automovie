@@ -29,6 +29,9 @@ import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRot
  * raw object with the source's actual cold solution. This adds no public
  * resolved state: original goals remain authoring demands, and copies or
  * changed solver context receive ordinary resolution.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanPosture {
   /** The rig origin, world metres. */

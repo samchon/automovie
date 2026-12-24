@@ -21,11 +21,11 @@ export namespace AutoMovieArchetypeScenicContainer {
   /**
    * Build the scenic container selected by a saved recipe.
    *
-   * The saved cargo pod exposes its cap `top`. The named CargoPod factory also
-   * supplies a bottom mounting socket.
+   * The named CargoPod factory also supplies a bottom mounting socket, which the
+   * saved cargo pod lacks.
    *
-   * @param params Saved kind, optional scene ID and dimensions admitted by that
-   *   form's bands. The default ID is `scenicContainer`.
+   * @param params Saved kind, optional scene ID, sizes and build of that form.
+   *   The default ID is `scenicContainer`.
    * @param seed Explicit seed for any sourced ranges.
    * @returns The model declaration.
    */
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeScenicContainer {
       AutoMovieArchetypeScenicBasket.Dimension
     >;
 
-    /** The closed plank coffer producer with an upward lid footprint. */
+    /** The plank coffer producer, whose hinged lid carries a footprint. */
     plankCoffer: (
       params: AutoMovieArchetypePlankCoffer.IParams,
       seed?: number,
@@ -135,14 +135,22 @@ export namespace AutoMovieArchetypeScenicContainer {
   ];
 
   /**
-   * Supported `top` on a lid or cap, or supported `inside` at the floor of an
-   * open form.
+   * Supported `top` on a lid or cap and supported `inside` on the floor of the
+   * hollow. `lid` is the hold of a lid and `hatch` that of the pod's hatch,
+   * `hinge` turns the coffer's lid or the hatch and `lift` raises the coil
+   * basket's lid. An open form has `inside` alone.
    */
-  export type Affordance = "top" | "inside";
+  export type Affordance =
+    | "top"
+    | "inside"
+    | "lid"
+    | "hatch"
+    | "hinge"
+    | "lift";
 
   /**
    * Exterior width along X, depth along Z and height along Y in metres, and
-   * estimated mass in kilograms.
+   * mass in kilograms.
    */
   export type Dimension = "width" | "depth" | "height" | "mass";
 
@@ -150,18 +158,22 @@ export namespace AutoMovieArchetypeScenicContainer {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SCENIC_CONTAINER_UNITS;
 
-  /**
-   * Saved shape, optional scene ID and applicable finite dimensions in the
-   * shape's bands.
-   */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Scene ID and outside sizes and mass, common to every form. */
+  export interface IBase extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
-    /** Selects the body shape, measurements and applicable support site. */
-    kind: Kind;
 
     /** Scene object ID, defaulting to `scenicContainer`. */
     id?: string;
   }
+
+  /** A saved shape by its `kind`, with the inputs of the family that makes it. */
+  export type IParams =
+    | AutoMovieArchetypeScenicBasket.IParams
+    | (AutoMovieArchetypePlankCoffer.IParams & { kind: "plankCoffer" })
+    | (Omit<AutoMovieArchetypeMoldedCrate.IParams, "handHolds"> & {
+        kind: "moldedCrate";
+      })
+    | (AutoMovieArchetypeCargoPod.IParams & { kind: "cargoPod" });
 
   /** Measured ranges by shape. Supply dimensions without a measurement. */
   export const BANDS: Readonly<

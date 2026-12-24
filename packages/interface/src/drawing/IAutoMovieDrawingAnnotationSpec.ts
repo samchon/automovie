@@ -4,7 +4,7 @@ import type { IAutoMovieDrawingFeature } from "./IAutoMovieDrawingFeature";
  * A note pinned to one feature of the design, authored on a view.
  *
  * Every derivation re-resolves `target` and copies `id` and `text` verbatim.
- * `AutoMovieCoreDrawing.deriveAutoMovieDrawing` refuses a view in which two
+ * The derivation refuses a view in which two
  * notes share an id.
  */
 export interface IAutoMovieDrawingAnnotationSpec {

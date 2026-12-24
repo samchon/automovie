@@ -13,7 +13,6 @@ function bed(partial: Partial<IAutoMoviePlantingCluster> = {}): IAutoMoviePlanti
     extent: { x: 2, z: 2 },
     seed: -7,
     minSpacing: 0.5,
-    attempts: 4,
     scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1.5, y: 2, z: 1 } },
     yawJitter: 1,
     ...partial,
@@ -32,10 +31,9 @@ test("admits a cluster on its closed bounds", () => {
   assert.deepEqual(
     validatePlantingCluster({
       cluster: bed({
-        count: 10_000,
+        count: 1_000_000,
         extent: { x: 0, z: 0 },
         minSpacing: 0,
-        attempts: 64,
         yawJitter: 0,
         seed: Number.MAX_SAFE_INTEGER,
       }),
@@ -44,17 +42,28 @@ test("admits a cluster on its closed bounds", () => {
   );
 });
 
-test("refuses member and attempt counts outside their integer ranges", () => {
-  assert.deepEqual(refusals(bed({ count: 0, attempts: 65 })), [
-    ["type", "$input.count", "member count must be an integer within [1, 10000]"],
-    ["type", "$input.attempts", "placement attempts must be an integer within [1, 64]"],
-  ]);
-  assert.deepEqual(refusals(bed({ count: 2.5 })), [
-    ["type", "$input.count", "member count must be an integer within [1, 10000]"],
-  ]);
-  assert.deepEqual(refusals(bed({ count: 10_001, attempts: 0 })), [
-    ["type", "$input.count", "member count must be an integer within [1, 10000]"],
-    ["type", "$input.attempts", "placement attempts must be an integer within [1, 64]"],
+test("refuses a member count that is no positive whole number", () => {
+  for (const count of [0, 2.5])
+    assert.deepEqual(refusals(bed({ count })), [
+      ["type", "$input.count", "member count must be an integer within [1, Infinity]"],
+    ]);
+});
+
+test("refuses more members than find a place at the spacing", () => {
+  // Three on a row of 2 m stand 1 m apart at the closest; a fourth never fits.
+  const row = bed({ count: 4, extent: { x: 1, z: 0 }, minSpacing: 1 });
+  const [refusal] = refusals(row);
+  assert.deepEqual(refusal?.slice(0, 2), ["range", "$input.count"]);
+  assert.equal(refusal![2], "the region holds at most 3 members 1 m apart, but 4 are declared");
+  // A square of 2 m holds nine on a lattice, which no random filling finds.
+  const [loose] = refusals(bed({ count: 9, extent: { x: 1, z: 1 }, minSpacing: 1 }));
+  assert.match(loose![2], /^only [3-8] of 9 members find a place 1 m apart in the region$/);
+});
+
+test("refuses more members than a program holds", () => {
+  assert.deepEqual(refusals(bed({ count: 2 ** 23, minSpacing: 0 })), []);
+  assert.deepEqual(refusals(bed({ count: 2 ** 23 + 1, minSpacing: 0 })), [
+    ["range", "$input.count", "8388609 members take 4294967808 bytes, but a program holds 4294967296"],
   ]);
 });
 

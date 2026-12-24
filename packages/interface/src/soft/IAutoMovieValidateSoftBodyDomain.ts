@@ -22,7 +22,7 @@ export namespace IAutoMovieValidateSoftBodyDomain {
    * pairs and all derived arithmetic are not certified by structural-edge
    * checks.
    *
-   * ValidateSoftBodyDomain reads without mutation and returns path-addressed
+   * validateSoftBodyDomain reads without mutation and returns path-addressed
    * violations that can retain authored values. Structurally malformed
    * containers may throw; direct-square magnitude tests retain
    * overflow/underflow limitations. No integration runs as part of admission.

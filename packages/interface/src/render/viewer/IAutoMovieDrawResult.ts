@@ -5,6 +5,7 @@ import type { IAutoMovieInspectionDroppedLabel } from "../inspection/IAutoMovieI
 import type { IAutoMovieInspectionLegendEntry } from "../inspection/IAutoMovieInspectionLegendEntry";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
+import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
 import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
@@ -20,6 +21,9 @@ import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
  * It crosses out of the page as JSON, so the picture is text;
  * `decodeDrawPixels` turns it back into a raster on the host. A production
  * scene can attach its findings and coverage from the same evaluated sample.
+ *
+ * @todo Waits for the engine to tie any declared channel to a sound. Then that
+ *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawResult {
   /** Base64 of `width * height * 4` RGBA bytes, rows from the top. */
@@ -98,11 +102,20 @@ export interface IAutoMovieDrawResult {
   /**
    * For the `mask` shade only: the semantic palette attached to the scene,
    * which `applyRenderMode` painted the mask with, or null when the scene
-   * carries none and the mask is the positional ramp. Absent for every other
+   * carries none and the mask colours each object by its name. Absent for every other
    * shade. The choice is made in the page, so the page reports it for a host
    * that records the mask's convention.
    */
   semanticMask?: IAutoMovieSemanticMask | null;
+
+  /** The subject's landmark set that a pose picture shows; absent without one. */
+  landmarkSet?: IAutoMovieLandmarkSet;
+
+  /**
+   * Paths of the drawn bodies that the pass has no picture of. Absent when it
+   * shows them all, or does not tell.
+   */
+  undrawn?: readonly string[];
 
   /**
    * The dialogue mouths the subject read while it was placed at the call's

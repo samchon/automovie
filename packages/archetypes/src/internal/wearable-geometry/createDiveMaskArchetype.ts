@@ -1,28 +1,28 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
+  IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { DIVE_MASK_REFERENCE } from "./DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeDiveMask.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
 
-function limit(
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> {
-  return {
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit,
-    source,
-  };
-}
-
-/** A diving mask over the eyes and nose, its lens on the origin. */
+/**
+ * A diving mask over the eyes and nose, its lens on the origin: a hollow skirt
+ * behind the lens and a strap from one side of it round the head to the other.
+ *
+ * @todo The strap is stiff and keeps its stated reach. The compiler has no
+ *   elastic band that stretches round a head and pulls; one replaces it with its
+ *   measured stiffness and slack length.
+ */
 export function createDiveMaskArchetype(
   params: AutoMovieArchetypeDiveMask.IParams,
   seed?: number,
@@ -30,49 +30,123 @@ export function createDiveMaskArchetype(
   AutoMovieArchetypeDiveMask.Affordance,
   Dimension
 > {
-  const width = { dimension: "width" } as const;
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const lensDepth = quantity<Dimension>("lensDepth");
+  const skirtDepth = quantity<Dimension>("skirtDepth");
+  const skirt = quantity<Dimension>("skirtThickness");
+  const reach = quantity<Dimension>("strapReach");
+  const strap = quantity<Dimension>("strapThickness");
+  const { location, id, ...stated } = params;
+  const half = scaled(0.5, width);
+  const dark = { color: "#1f2a36" };
+  // Half an ellipse round the head, from one side past the back to the other.
+  const round = (
+    grown: Bind<number>,
+    from: number,
+    to: number,
+  ): Bind<IAutoMovieModelOutlinePoint> => ({
+    center: { x: 0, y: 0 },
+    radii: { x: sum(half, grown), y: sum(reach, grown) },
+    from,
+    to,
+    segments: 24,
+  });
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "diveMask",
+    location,
+    id: id ?? "diveMask",
     name: "a diving mask",
     draw: {
       family: "diveMask",
       units: DIVE_MASK_UNITS,
       seed,
-      fixed: params,
+      fixed: { ...DIVE_MASK_REFERENCE, ...stated },
       limits: {
-        width: limit("m", "Supply dive mask lens width in metres."),
-        height: limit("m", "Supply dive mask lens height in metres."),
-        mass: limit("kg", "Supply dive mask mass in kilograms."),
+        width: authoredLimit("m", "Supply dive mask lens width in metres."),
+        height: authoredLimit("m", "Supply dive mask lens height in metres."),
+        mass: authoredLimit("kg", "Supply dive mask mass in kilograms."),
+        lensDepth: authoredLimit("m", "The lens and its frame have a depth."),
+        skirtDepth: authoredLimit("m", "The skirt stands off the lens round the face."),
+        skirtThickness: authoredLimit("m", "The skirt has a thickness."),
+        strapReach: authoredLimit("m", "The strap goes behind a head."),
+        strapHeight: authoredLimit("m", "The strap has a height."),
+        strapThickness: authoredLimit("m", "The strap has a thickness."),
+        seatDepth: {
+          ...authoredLimit<Dimension>("m", "The face seats inside the skirt."),
+          maximum: "skirtDepth",
+        },
+        noseReach: authoredLimit("m", "The nose stands before the face."),
       },
+      constraints: [
+        {
+          terms: { height: 1, strapHeight: -1 },
+          minimum: 0,
+          reason: "The strap meets the skirt's sides.",
+        },
+        {
+          terms: { height: 0.5, skirtThickness: -1 },
+          minimum: 0,
+          reason: "The skirt is open to the face.",
+        },
+        {
+          terms: { width: 0.5, skirtThickness: -1 },
+          minimum: 0,
+          reason: "The skirt is open to the face from side to side.",
+        },
+      ],
     },
     parts: [
       {
         id: "lens",
-        shape: {
-          type: "box",
-          width,
-          height: { dimension: "height" },
-          depth: 0.03,
-        },
+        shape: { type: "box", width, height, depth: lensDepth },
         color: "#9fd3e8",
       },
+      ...(["top", "bottom"] as const).map((name) => ({
+        id: `skirt-${name}`,
+        shape: { type: "box" as const, width, height: skirt, depth: skirtDepth },
+        ...dark,
+      })),
+      ...(["left", "right"] as const).map((name) => ({
+        id: `skirt-${name}`,
+        shape: {
+          type: "box" as const,
+          width: skirt,
+          height: difference(height, scaled(2, skirt)),
+          depth: skirtDepth,
+        },
+        ...dark,
+      })),
       {
         id: "strap",
         shape: {
-          type: "box",
-          // The strap reaches 0.02 past the lens on each side.
-          width: { operator: "+", left: width, right: 0.04 },
-          height: 0.02,
-          depth: 0.01,
+          type: "extrusion",
+          outer: [round(strap, 0, 180), round(0, 180, 0)],
+          depth: quantity<Dimension>("strapHeight"),
         },
-        color: "#1f2a36",
+        ...dark,
       },
     ],
     connections: [
+      ...(
+        [
+          ["top", { y: "max" }],
+          ["bottom", { y: "min" }],
+          ["left", { x: "max" }],
+          ["right", { x: "min" }],
+        ] as const
+      ).map(([name, edge]) => ({
+        parent: { part: "lens", align: { ...edge, z: "min" as const } },
+        child: { part: `skirt-${name}`, align: { ...edge, z: "max" as const } },
+      })),
       {
-        parent: { part: "lens", offset: { z: -0.06 } },
+        // Its ends lie on the skirt's sides, midway along them.
+        parent: {
+          part: "lens",
+          align: { z: "min" },
+          offset: { z: scaled(-0.5, skirtDepth) },
+          turn: { x: -90 },
+        },
         child: { part: "strap" },
       },
     ],
@@ -82,14 +156,19 @@ export function createDiveMaskArchetype(
         kind: "socket",
         at: {
           part: "lens",
-          offset: { z: -0.02 },
+          align: { z: "min" },
+          offset: { z: scaled(-1, quantity<Dimension>("seatDepth")) },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
       {
         id: "nose",
         kind: "socket",
-        at: { part: "lens", align: { y: "min" }, offset: { z: 0.01 } },
+        at: {
+          part: "lens",
+          align: { y: "min" },
+          offset: { z: quantity<Dimension>("noseReach") },
+        },
       },
     ],
     physics: { mass: { dimension: "mass" }, material: "rubber" },

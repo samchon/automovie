@@ -76,6 +76,12 @@ describe("AutoMovieMotionHumanFrame", () => {
     assert.deepEqual(AutoMovieMotionHumanFrame.of({ target: point, facing: "entry" }), {
       type: "between", a: target, b: target, axes: "root",
     });
+    // Asked for from outside, a person's region names its owner, whoever performs.
+    for (const [subject, region] of [["ana", "chin"], ["ben", "sternum"]] as const)
+      assert.deepEqual(AutoMovieMotionHumanFrame.of({ target: { kind: "person", subject, region } }), {
+        type: "site", entity: subject, site: region,
+      });
+    assert.deepEqual(AutoMovieMotionHumanFrame.of({ target: { kind: "self", region: "chin" } }), { type: "site", site: "chin" });
     const plain = { kind: "point", at: { x: 1, y: 1.6, z: 0 }, frame: "world" } as const;
     assert.deepEqual(AutoMovieMotionHumanFrame.of({ target: plain }), {
       type: "world", transform: { position: plain.at, rotation: { x: 0, y: 0, z: 0, w: 1 } },

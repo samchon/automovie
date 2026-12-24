@@ -105,7 +105,7 @@ const SCANNER_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     reason: "The scan window lies on the flat of the head's front.",
   },
   {
-    terms: { headHeight: 1, headChamfer: -1, windowHeight: -1 },
+    terms: { headHeight: 1, headChamfer: -2, windowHeight: -1 },
     minimum: 0,
     reason: "The scan window lies between the head's chamfers.",
   },

@@ -1,4 +1,9 @@
-/** A cruising speed held until the frame brakes at the path's end. */
+/**
+ * A cruising speed held until the frame brakes at the path's end.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanFormationCruiseSpeed {
   /** Discriminator: a cruising speed. */
   type: "cruise";

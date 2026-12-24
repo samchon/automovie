@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieMark,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawScene,
@@ -11,8 +12,6 @@ import type {
   IAutoMovieViewerInspectorSceneHost,
 } from "../../../index";
 import * as THREE from "three";
-
-import { InspectionScene } from "../render/InspectionScene";
 
 /**
  * Recording doubles for the inspector's scene mount: a host whose frames run
@@ -71,7 +70,7 @@ export namespace InspectorMountRecording {
     }
 
     /** Ignore the pixel ratio. */
-    public setPixelRatio(): void {}
+    public setPixelRatio(_ratio: number): void {}
 
     /** Keep the size. */
     public setSize(width: number, height: number): void {
@@ -133,13 +132,21 @@ export namespace InspectorMountRecording {
     }
   }
 
+  /** The contact every instance supplies on [1, 1.25) seconds. */
+  export const CONTACT: IAutoMovieMark = {
+    path: "hero/contact",
+    kind: "contact",
+    label: "contact",
+    color: 0x00c2a8,
+    shape: { type: "arrows", origins: [-2, 0, 0], vectors: [0, 1, 0] },
+    flagged: false,
+    anchor: null,
+  };
+
   /** Two named quads, a permanent axis and a contact with a half-open lifetime. */
   export class Instance implements IAutoMovieRenderDrawScene {
     /** The scene of the two quads, `hero` and `prop`. */
-    public readonly scene: THREE.Scene = InspectionScene.scene(
-      InspectionScene.quad("hero", -2),
-      InspectionScene.quad("prop", 2),
-    );
+    public readonly scene: THREE.Scene = quads({ hero: -2, prop: 2 });
 
     /** A camera eight metres back on `+Z`. */
     public readonly camera: THREE.PerspectiveCamera =
@@ -186,20 +193,16 @@ export namespace InspectorMountRecording {
     public marks = (
       seconds: number,
     ): ReturnType<NonNullable<IAutoMovieRenderDrawScene["marks"]>> => [
-      InspectionScene.mark("hero/axis", "curve/axis", 0x00a0ff, {
-        type: "polyline",
-        points: [-2, -1, 0, -2, 1, 0],
-        closed: false,
-      }),
-      ...(seconds >= 1 && seconds < 1.25
-        ? [
-            InspectionScene.mark("hero/contact", "contact", 0x00c2a8, {
-              type: "arrows",
-              origins: [-2, 0, 0],
-              vectors: [0, 1, 0],
-            }),
-          ]
-        : []),
+      {
+        path: "hero/axis",
+        kind: "curve/axis",
+        label: "curve/axis",
+        color: 0x00a0ff,
+        shape: { type: "polyline", points: [-2, -1, 0, -2, 1, 0], closed: false },
+        flagged: false,
+        anchor: null,
+      },
+      ...(seconds >= 1 && seconds < 1.25 ? [CONTACT] : []),
     ];
 
     /** Keep the second, and hold the seek while `hold` is set. */
@@ -233,6 +236,9 @@ export namespace InspectorMountRecording {
     /** The instance delivered, once it arrives. */
     public instance: Instance | undefined;
 
+    /** Whether the instance arrives with its seeks held. */
+    public hold: boolean = false;
+
     /** The pending creation's resolver. */
     private settle_: ((instance: Instance) => void) | undefined;
 
@@ -258,6 +264,7 @@ export namespace InspectorMountRecording {
     /** Deliver the instance and let the mount take it. */
     public async arrive(): Promise<void> {
       this.instance = new Instance(this.duration_, this);
+      this.instance.hold = this.hold;
       this.settle_!(this.instance);
       await flush();
     }
@@ -308,6 +315,22 @@ export namespace InspectorMountRecording {
     ): void {
       this.refusals.push([request, message]);
     }
+  }
+
+  /** Two-metre squares facing `+Z`, each named and at its x. */
+  function quads(places: Readonly<Record<string, number>>): THREE.Scene {
+    const scene: THREE.Scene = new THREE.Scene();
+    for (const [name, x] of Object.entries(places)) {
+      const mesh: THREE.Mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide }),
+      );
+      mesh.name = name;
+      mesh.position.x = x;
+      scene.add(mesh);
+    }
+    scene.updateMatrixWorld(true);
+    return scene;
   }
 
   /**

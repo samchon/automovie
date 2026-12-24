@@ -32,10 +32,13 @@ export function realizeBicubicAtlas64(
     patchCoefficients === undefined ? undefined : new Set();
   const triangleParameters: number[] | undefined =
     options.retainTriangleParameters ? [] : undefined;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
   const mesh: IAutoMovieMesh = {
-    positions: [],
-    normals: [],
-    indices: [],
+    positions,
+    normals,
+    indices,
     uvs: null,
     skin: null,
     physicalVertices: { sources: [], vertices: [] },
@@ -160,9 +163,9 @@ export function realizeBicubicAtlas64(
           gridMm: chunk.patchCoefficients,
         });
       }
-      for (const value of chunk.positions) mesh.positions.push(value);
-      for (const value of chunk.normals) mesh.normals!.push(value);
-      for (const value of chunk.indices) mesh.indices!.push(value);
+      for (const value of chunk.positions) positions.push(value);
+      for (const value of chunk.normals) normals.push(value);
+      for (const value of chunk.indices) indices.push(value);
       if (triangleParameters !== undefined)
         for (const value of chunk.triangleParameters!)
           triangleParameters.push(value);
@@ -245,18 +248,18 @@ export function realizeBicubicAtlas64(
       if (remap[old] === 0) {
         remap[old] = retained;
         for (let axis: number = 0; axis < 3; axis++) {
-          mesh.positions[retained * 3 + axis] = mesh.positions[old * 3 + axis]!;
-          mesh.normals![retained * 3 + axis] = mesh.normals![old * 3 + axis]!;
+          positions[retained * 3 + axis] = positions[old * 3 + axis]!;
+          normals[retained * 3 + axis] = normals[old * 3 + axis]!;
         }
         mesh.physicalVertices!.vertices[retained] =
           mesh.physicalVertices!.vertices[old]!;
         retained++;
       }
     if (retained !== vertexCount) {
-      for (let i: number = 0; i < mesh.indices!.length; i++)
-        mesh.indices![i] = remap[mesh.indices![i]!]!;
-      mesh.positions.length = retained * 3;
-      mesh.normals!.length = retained * 3;
+      for (let i: number = 0; i < indices.length; i++)
+        indices[i] = remap[indices[i]!]!;
+      positions.length = retained * 3;
+      normals.length = retained * 3;
       mesh.physicalVertices!.vertices.length = retained;
       remap.fill(-1);
       const sources: NonNullable<

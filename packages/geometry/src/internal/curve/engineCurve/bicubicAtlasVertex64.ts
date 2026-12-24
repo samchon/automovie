@@ -2,10 +2,7 @@ import {
   type AutoMovieBernsteinPolynomial64,
   type AutoMovieVector3Tuple,
   type IAutoMovieBicubicAtlas64,
-  type IAutoMovieBicubicAtlasPlan64,
-  type IAutoMovieBicubicAtlasRegistry64,
   type IAutoMovieBicubicAtlasTessellation64,
-  type IAutoMovieBicubicAtlasVertex64,
   type IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
@@ -14,6 +11,13 @@ import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMa
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import type { IBicubicAtlasVertex64Owner } from "./IBicubicAtlasVertex64Owner";
+import type {
+  IAutoMovieBicubicAtlasRegistry64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
+import type {
+  IAutoMovieBicubicAtlasVertex64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasVertex64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /**
  * Create a patch vertex owner.
@@ -100,9 +104,9 @@ export function bicubicAtlasVertex64(
         fanVertices.get(identity) ?? new Map();
       fanVertices.set(identity, fans);
       const fan: string =
-        declared.legacy === undefined
+        declared.controls === undefined
           ? `explicit:${declared.normalFan}`
-          : `legacy:${declared.legacy}`;
+          : `controls:${declared.controls}`;
       const shared: IAutoMovieBicubicAtlas64.IVertex | undefined = fans.get(
         fan,
       );

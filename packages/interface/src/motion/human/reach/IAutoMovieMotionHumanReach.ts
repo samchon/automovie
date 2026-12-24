@@ -57,6 +57,9 @@ import type {
  *
  * An arm reaches from the shoulder to the wrist, a leg from the hip to the
  * ankle. Its reach is its two segments laid straight.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanReach {
   /** Body recourse and the arm prepared on it. */

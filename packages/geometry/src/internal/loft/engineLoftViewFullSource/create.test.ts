@@ -3,20 +3,16 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieLoftViewFullSource,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { create } from "./create";
+import type { IAutoMovieLoftViewFullSource } from "../../../geometry/loft/IAutoMovieLoftViewFullSource";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 // r(y) = 3 + y + y^2 about the y axis over stations 0..1, with ellipse shoulders.
 const part: IAutoMovieViewPart = Made.source("circle", 64, 40, 0);

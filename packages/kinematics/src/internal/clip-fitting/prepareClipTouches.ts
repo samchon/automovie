@@ -1,0 +1,45 @@
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type { IAutoMovieRigidTransform, IAutoMovieRigSite } from "@automovie/interface";
+
+import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import type { IClipFrame } from "./IClipFrame";
+import type { IClipLink } from "./IClipLink";
+import type { IClipTouch } from "./IClipTouch";
+import { findClipLink } from "./findClipLink";
+import { findRigEnd } from "./findRigEnd";
+import { measureRigChain } from "./measureRigChain";
+import { measureSourceChain } from "./measureSourceChain";
+
+/**
+ * Number the touches of the map and compare the lengths of their chains in the compared pose.
+ *
+ * Where surfaces meet, a relation reads the second one after half a turn about its `+X`,
+ * so both frames that touch are turned so here.
+ *
+ * @param frames The links of the rig in the compared pose.
+ */
+export function prepareClipTouches(
+  { rig, map }: AutoMovieKinematicsClipFitting.IProps,
+  links: readonly IClipLink[],
+  compared: IClipFrame,
+  frames: Float64Array,
+): readonly IClipTouch[] {
+  return map.contacts.map((entry) => {
+    const end: number = findRigEnd(rig, entry.chain);
+    const { site } = rig.ends[end]!;
+    const { on }: IAutoMovieRigSite = rig.rig.sites![site]!;
+    if (on.type !== "link") throw new Error(`Site ${rig.sites[site]!.id} was admitted although it follows loose matter.`);
+    const face = ({ position, rotation }: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
+      position, rotation: entry.meet === "surfaces" ? Q.multiply(rotation, { x: 1, y: 0, z: 0, w: 0 }) : rotation,
+    });
+    const point = { link: findClipLink(links, entry.point.link), at: face(entry.point.at) };
+    return {
+      entry, point,
+      support: { link: findClipLink(links, entry.support.link), at: entry.support.at },
+      site: rig.sites[site]!.id,
+      link: rig.sites[site]!.link,
+      frame: face(on.frame),
+      ratio: measureRigChain(rig, frames, end) / measureSourceChain(links, compared, findClipLink(links, entry.carrier), point).length,
+    };
+  });
+}

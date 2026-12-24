@@ -6,10 +6,12 @@ import type { IGalleryRequest } from "./structures/IGalleryRequest";
  * in the same state.
  *
  * The query carries `subject`, `variant`, `seed`, `affordances=0` when the
- * marks are off, and one `move.<id>` per articulation away from rest.
+ * marks are off, and one `move.<key>` per axis of a joint away from rest. A
+ * joint's first axis has the joint's id as its key, so an address saved when only
+ * that axis could move still reads.
  */
 export namespace GalleryAddress {
-  /** The prefix of an articulation's key. */
+  /** The prefix of an axis's key. */
   const MOVE: string = "move.";
 
   /** A decimal number token, as encode writes one. */

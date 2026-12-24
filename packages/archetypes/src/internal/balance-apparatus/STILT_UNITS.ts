@@ -12,4 +12,12 @@ export const STILT_UNITS: Readonly<
   platform: "m",
   poleDiameter: "m",
   mass: "kg",
+  strapWidth: "m",
+  strapRise: "m",
+  strapThickness: "m",
+  brace: "m",
+  braceDiameter: "m",
+  cuff: "m",
+  cuffHeight: "m",
+  cuffWall: "m",
 };

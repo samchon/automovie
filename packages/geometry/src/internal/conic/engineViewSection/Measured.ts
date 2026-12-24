@@ -1,4 +1,5 @@
-import type { IAutoMovieViewSection } from "@automovie/interface";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+
 
 /**
  * Measured source section.

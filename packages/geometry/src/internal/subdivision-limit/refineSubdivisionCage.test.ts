@@ -67,7 +67,7 @@ function topology(faces: Int32Array): { vertices: number; edges: number; quads: 
 
 describe("refineSubdivisionCage", () => {
   test("matches direct Catmull-Clark limit positions for smooth, sharp and semi-sharp cubes", () => {
-    for (const levels of [1, 2] as const)
+    for (const levels of [1, 2, 3])
       for (const sharpness of [undefined, 2, 2.5, Infinity]) {
         const cage = cube(sharpness);
         const surface = subdivideSurface({ cage, levels });
@@ -287,12 +287,8 @@ describe("refineSubdivisionCage", () => {
     assert.equal(two.semanticFaces!.second![0], 16);
 
     assert.throws(
-      () => refineSubdivisionCage({ cage: cube(), levels: 0 as 1 }),
-      /levels must be 1 or 2/,
-    );
-    assert.throws(
-      () => refineSubdivisionCage({ cage: cube(), levels: 3 as 1 }),
-      /levels must be 1 or 2/,
+      () => refineSubdivisionCage({ cage: cube(), levels: 0 }),
+      /levels must be at least 1/,
     );
     assert.throws(
       () =>

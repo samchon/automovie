@@ -81,14 +81,14 @@ export namespace AutoMovieMotionHumanMeeting {
   }
 
   /**
-   * Close a hand round a partner's same-side hand, as in a handshake.
+   * Close a hand round a partner's hand, as in a handshake.
    *
    * Both performers declare it. Bring the palms together with `share` first.
    *
-   * @param props The partner, the hand and the window.
+   * @param props The partner, the two hands, how their fingers meet and the window.
    */
   export function clasp<Instant extends string>(
-    { partner, ...props }: IAutoMovieMotionHumanMeeting.IClasp<Instant>,
+    { partner, partnerSide, ...props }: IAutoMovieMotionHumanMeeting.IClasp<Instant>,
   ): IAutoMovieMotionHumanPartHandClose<Instant> {
     return {
       type: "handClose",
@@ -97,7 +97,7 @@ export namespace AutoMovieMotionHumanMeeting {
         target: {
           type: "site",
           entity: partner,
-          site: props.side === "left" ? "palmLeft" : "palmRight",
+          site: (partnerSide ?? props.side) === "left" ? "palmLeft" : "palmRight",
         },
       },
     };
@@ -167,6 +167,9 @@ export namespace AutoMovieMotionHumanMeeting {
    * performer declares the same pose with its own `role`.
    *
    * @param props The roles, the frame, the key pose, its contacts and the window.
+   * @todo Waits for contacts between the surfaces of two bodies that both may
+   *   satisfy anywhere in a named region. Then the declaration names those
+   *   contacts, and no pose of the bodies it was made with.
    */
   export function mesh<Instant extends string>(
     props: IAutoMovieMotionHumanPartMeetingPose<Instant>["props"],

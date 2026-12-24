@@ -1,18 +1,28 @@
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 
 /**
- * One authored layout of each brush head and of a dryer for display and for
- * callers without a measured specimen. No product was measured for it; every
- * figure is an authored choice.
+ * One layout of each brush head and of a dryer for display and for callers
+ * without a measured specimen. Makers' figures give the paddle brush's length,
+ * head and width and the round brush's barrel. Handles, thicknesses, bristles
+ * and masses are an authored choice, and so is every figure of the dryer: no
+ * maker's page that divides one into housing, nozzle and handle was found.
+ *
+ * @reference Mason Pearson, Popular Bristle & Nylon Hairbrush BN1,
+ *   https://masonpearson.com/product/popular-bristle-nylon-hairbrush-bn1/:
+ *   length 22.86 cm, width 7.62 cm and head 13 cm; `handleLength` is what the
+ *   head leaves of the length.
+ * @reference Lange, VolumePro Extra-Long Round Brush,
+ *   https://langehair.com/products/volumepro-extra-long-round-brush: the 43 mm
+ *   barrel, one of its four sizes.
  */
 export const HAIR_CARE_REFERENCE: AutoMovieArchetypeHairCare.IReference = {
   hairbrush: {
     head: "paddle",
-    handleLength: 0.12,
+    handleLength: 0.0986,
     handleWidth: 0.032,
     handleThickness: 0.018,
-    headLength: 0.12,
-    headWidth: 0.08,
+    headLength: 0.13,
+    headWidth: 0.0762,
     headThickness: 0.018,
     bristleLength: 0.014,
     mass: 0.12,
@@ -23,7 +33,7 @@ export const HAIR_CARE_REFERENCE: AutoMovieArchetypeHairCare.IReference = {
     handleWidth: 0.028,
     handleThickness: 0.022,
     headLength: 0.12,
-    headWidth: 0.04,
+    headWidth: 0.043,
     bristleLength: 0.012,
     mass: 0.09,
   },

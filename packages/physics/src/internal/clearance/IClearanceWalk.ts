@@ -1,0 +1,17 @@
+import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
+import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import type { IClearanceFinding } from "./IClearanceFinding";
+import type { IClearancePair } from "./IClearancePair";
+import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+
+/** A request in the form in which its domain is walked. */
+export interface IClearanceWalk {
+  readonly props: AutoMoviePhysicsClearanceProof.IProps;
+  readonly links: readonly AutoMoviePhysicsClearancePreparing.ILink[];
+  readonly pairs: readonly IClearancePair[];
+  /** Distances that are 0 in every admitted pose. */
+  readonly closed: readonly IClearancePair[];
+  /** What is known of each pair, in the same order. */
+  readonly findings: readonly IClearanceFinding[];
+  readonly work: IClearanceWorkspace;
+}

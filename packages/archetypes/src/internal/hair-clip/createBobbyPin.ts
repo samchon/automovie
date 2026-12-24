@@ -1,25 +1,35 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
 /**
  * The crimped prong from the bend to its tip: each corner's place along the pin
- * and across it, as shares of the length and the width.
+ * as a share of its length, and how much of the crimp it stands in from the
+ * prong's own line.
  */
 const CRIMPS = [
-  { along: 0.35, across: -0.5 },
-  { along: 0.45, across: -0.2 },
-  { along: 0.55, across: -0.5 },
-  { along: 0.65, across: -0.2 },
-  { along: 0.75, across: -0.5 },
-  { along: 1, across: -0.3 },
+  { along: 0.35, inward: 0 },
+  { along: 0.45, inward: 1 },
+  { along: 0.55, inward: 0 },
+  { along: 0.65, inward: 1 },
+  { along: 0.75, inward: 0 },
+  { along: 1, inward: 2 / 3 },
 ] as const;
 
-/** A bent wire lying flat, its bend at Z zero and its two prongs along `+Z`. */
+/**
+ * A bent wire lying flat, its bend at Z zero and its two prongs along `+Z`.
+ *
+ * @todo Waits for a bar of the engine that bends along a curve (`bends` takes
+ *   one straight, untapered strut). Then the crimped prong gives way to the hair
+ *   it holds and presses back.
+ */
 export function createBobbyPin(
   params: AutoMovieArchetypeHairClip.IBobbyParams,
   seed?: number,
@@ -43,6 +53,12 @@ export function createBobbyPin(
       seed,
       fixed: params,
       choices: { kind: { value: "bobbyPin", options: HAIR_CLIP_LIMITS } },
+      laws: openLaws<AutoMovieArchetypeHairClip.Dimension>(params, {
+        crimp: scaled(0.3, width),
+      }),
+      limits: statedLimits(params, HAIR_CLIP_UNITS, {
+        crimp: "A crimp stands in from its prong.",
+      }),
       constraints: [
         {
           terms: { length: 0.35, width: -0.5 },
@@ -53,6 +69,11 @@ export function createBobbyPin(
           terms: { width: 1, thickness: -2 },
           minimum: 0,
           reason: "The bend leaves room for hair between the prongs.",
+        },
+        {
+          terms: { width: 1, crimp: -1, thickness: -1 },
+          minimum: 0,
+          reason: "A crimp stays off the straight prong.",
         },
       ],
     },
@@ -72,8 +93,8 @@ export function createBobbyPin(
               to: -180,
               segments: 12,
             },
-            ...CRIMPS.map(({ along, across }) => ({
-              x: scaled(across, width),
+            ...CRIMPS.map(({ along, inward }) => ({
+              x: difference(scaled(inward, quantity("crimp")), half),
               y: scaled(along, length),
               z: 0,
             })),

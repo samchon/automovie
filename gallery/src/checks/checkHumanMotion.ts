@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerMotion,
@@ -32,9 +31,7 @@ export namespace checkHumanMotion {
   /** Every take of every playing scene with a performer. */
   export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
     (scene: IScene): boolean =>
-      scene.planned === undefined &&
-      scene.refusedUntil === undefined &&
-      scene.cast.length > 0,
+      scene.planned === undefined && scene.cast.length > 0,
   ).map((scene: IScene): checkSceneTakes.IReader => ({
     scene: scene.id,
     get takes(): readonly number[] {
@@ -99,56 +96,52 @@ export namespace checkHumanMotion {
   /**
    * Hold one played take to the bounds.
    *
-   * @param played The performance, decoded track, and optional composition
+   * @param played The performance, decoded track, session and optional composition
    *   (when present, shapes and mass are requested on demand).
    * @throws AssertionError With every finding when a bound does not hold.
    */
   export function read(
-    played: Pick<checkSceneTakes.IPlayed, "performance" | "baked"> &
+    played: Pick<checkSceneTakes.IPlayed, "performance" | "baked" | "compiler"> &
       Partial<Pick<checkSceneTakes.IPlayed, "composition">>,
   ): void {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    const { compiler } = played;
     const failures: string[] = [];
-    try {
-      let live: IAutoMoviePerformanceReader = played.performance;
-      if (played.composition !== undefined) {
-        const people: string[] = played.composition.performers.map(({ subject }) => subject);
-        const prepared = PlaygroundPerformance.prepare(
-          played.composition,
-          undefined,
-          undefined,
-          false,
-          { keypoints: people, shapes: people, mass: people },
-          compiler,
-        );
-        assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-        live = prepared.value.performance;
+    let live: IAutoMoviePerformanceReader = played.performance;
+    if (played.composition !== undefined) {
+      const people: string[] = played.composition.performers.map(({ subject }) => subject);
+      const prepared = PlaygroundPerformance.prepare(
+        played.composition,
+        undefined,
+        undefined,
+        false,
+        { keypoints: people, shapes: people, mass: people },
+        compiler,
+      );
+      assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+      live = prepared.value.performance;
+    }
+    const decoded: IAutoMovieCompilerMotion.IDisplayedCast = displayedCast(played.baked);
+    for (const [source, display] of [
+      ["performance", undefined],
+      ["decoded", decoded],
+    ] as const) {
+      const audited = readPerformance.humanVerdicts(
+        compiler,
+        live,
+        2 * FILM_FPS,
+        undefined,
+        display,
+      );
+      if (!audited.success) {
+        failures.push(...audited.errors.map(({ reason }) => `${source}: ${reason}`));
+        continue;
       }
-      const decoded: IAutoMovieCompilerMotion.IDisplayedCast = displayedCast(played.baked);
-      for (const [source, display] of [
-        ["performance", undefined],
-        ["decoded", decoded],
-      ] as const) {
-        const audited = readPerformance.humanVerdicts(
-          live,
-          2 * FILM_FPS,
-          undefined,
-          display,
-          compiler,
-        );
-        if (!audited.success) {
-          failures.push(...audited.errors.map(({ reason }) => `${source}: ${reason}`));
-          continue;
-        }
-        const report = audited.value;
-        if (!report.clean)
-          failures.push([
-            `${source}: ${describeHumanVerdicts(report)}`,
-            ...(report.errors ?? []).map(({ reason }): string => `${source}: ${reason}`),
-          ].join("\n"));
-      }
-    } finally {
-      compiler.close();
+      const report = audited.value;
+      if (!report.clean)
+        failures.push([
+          `${source}: ${describeHumanVerdicts(report)}`,
+          ...(report.errors ?? []).map(({ reason }): string => `${source}: ${reason}`),
+        ].join("\n"));
     }
     assert.equal(failures.length, 0, failures.join("\n"));
   }

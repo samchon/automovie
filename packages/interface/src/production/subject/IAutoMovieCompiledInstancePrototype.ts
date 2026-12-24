@@ -2,8 +2,8 @@ import type { IAutoMovieCompiledFormationLod } from "../formation/IAutoMovieComp
 
 /**
  * One engine-compiled reusable prototype in a general instance set. Weight
- * participates in seeded per-slot selection; projectionRadius is an unscaled
- * source-radius estimate rather than a certified geometry bound.
+ * participates in seeded per-slot selection; projectionRadius is the
+ * unscaled reach of its model, stated or measured in the rest pose.
  */
 export interface IAutoMovieCompiledInstancePrototype {
   /** Stable source prototype id. */
@@ -23,9 +23,8 @@ export interface IAutoMovieCompiledInstancePrototype {
   lod: IAutoMovieCompiledFormationLod[];
 
   /**
-   * Supplied or fallback source-radius estimate in metres before slot scaling;
-   * model root offset and complete geometry coverage are separate producer
-   * premises.
+   * Root-centred radius in metres before slot scaling: the largest over the
+   * prototype's levels, stated by the caller or measured on the rest pose.
    */
   projectionRadius: number;
 }

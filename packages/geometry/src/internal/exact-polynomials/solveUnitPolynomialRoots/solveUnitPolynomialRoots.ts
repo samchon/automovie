@@ -24,8 +24,9 @@ import { trim } from "./trim";
  *
  * Closed-form candidates seed narrow intervals, which a square-free Sturm count
  * certifies or replaces with the whole interval. The widest interval then
- * splits. `accept` sees the intervals every eight splits, and the search
- * returns `undefined` after 256 splits.
+ * splits. `accept` sees the intervals every eight splits. The search returns
+ * `undefined` once no interval is wider than the spacing of binary64 values at
+ * its end, because no caller can tell its ends apart.
  *
  * Candidates from FCL ae86ecde788086110f8a4cea54ae1949df8a21d3,
  * `polysolver-inl.h`. Counting from FLINT, Counting and isolating real roots
@@ -74,12 +75,11 @@ export function solveUnitPolynomialRoots<T>(
   )
     intervals = [{ low: MOTION_KEY_ZERO, high: MOTION_KEY_ONE, count: total }];
 
-  for (let splits: number = 0; splits <= 256; ++splits) {
+  for (let splits: number = 0; ; ++splits) {
     if (splits % 8 === 0) {
       const result: T | undefined = accept(intervals);
       if (result !== undefined) return result;
     }
-    if (splits === 256) break;
     let selected: number = 0;
     let width: IMotionKeyFraction = MOTION_KEY_ZERO;
     for (const [index, interval] of intervals.entries()) {
@@ -87,7 +87,10 @@ export function solveUnitPolynomialRoots<T>(
         interval.high,
         interval.low,
       );
-      if (compareMotionKeyFractions(size, width) > 0) {
+      if (
+        compareMotionKeyFractions(size, width) > 0 &&
+        separable(interval.high, size)
+      ) {
         selected = index;
         width = size;
       }
@@ -108,5 +111,18 @@ export function solveUnitPolynomialRoots<T>(
     if (right > 0) next.push({ low: middle, high, count: right });
     intervals.splice(selected, 1, ...next);
   }
-  return undefined;
+}
+
+/** Least positive binary64 value. */
+const LEAST: IMotionKeyFraction = toMotionKeyFraction(Number.MIN_VALUE);
+
+/** Whether an interval is wider than the spacing of binary64 values below `high`. */
+function separable(
+  high: IMotionKeyFraction,
+  size: IMotionKeyFraction,
+): boolean {
+  return (
+    compareMotionKeyFractions(high, LEAST) > 0 &&
+    compareMotionKeyFractions(scaleMotionKeyFraction(size, 1n << 53n, 1n), high) > 0
+  );
 }

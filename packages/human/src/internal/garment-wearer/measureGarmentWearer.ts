@@ -119,7 +119,10 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     return axes.map((axis) => nearest(contours, axis(y), LEVEL));
   };
 
-  /** Keep both sides of the transition. Only the joined side can carry the median tape. */
+  /**
+   * Keep both sides of the highest transition. Thighs may touch below the crotch, so
+   * the levels run down. Only the joined side can carry the median tape.
+   */
   const part = (
     path: string,
     from: number,
@@ -127,16 +130,14 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     ...axes: readonly ((y: number) => IAutoMovieVector3)[]
   ): { separate: number; joined: number } => {
     let last: number | null = null;
-    for (let y: number = from; y < to; y += CLAD.sweep) {
+    for (let y: number = to - CLAD.sweep; y >= from; y -= CLAD.sweep) {
       const found = level(y, ...axes).map(({ contour }) => contour);
-      if (new Set(found).size !== axes.length) {
-        if (last === null) break;
-        return { separate: last, joined: y };
-      }
-      last = y;
+      if (new Set(found).size !== axes.length) last = y;
+      else if (last === null) break;
+      else return { separate: y, joined: last };
     }
-    if (last === null) throw new Missing(path, "The limbs do not stand apart from each other there.");
-    throw new Missing(path, "No joined contour lies between the limb stations.");
+    if (last === null) throw new Missing(path, "No joined contour lies between the limb stations.");
+    throw new Missing(path, "The limbs do not stand apart from each other there.");
   };
   const { separate: crotch, joined: bridge } = part(
     "crotch", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y),
@@ -180,9 +181,12 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     "chest", share(CLAD.ribs), Math.min(armpit, share(CLAD.bust)), girth);
   // The top hip girth of ISO 8559-1 5.3.12, between the waist and the hip.
   const hips: number = (waist + seat) / 2;
-  // `_circumferences.py` `measure_thigh`.
-  const thigh = (y: number): number =>
-    level(y, ...legs).reduce((sum, one) => sum + one.girth / 2, 0);
+  // `_circumferences.py` `measure_thigh`. No tape goes around one of two thighs that
+  // the cut shows as joined.
+  const thigh = (y: number): number => {
+    const [one, other] = level(y, ...legs);
+    return one!.contour === other!.contour ? -Infinity : (one!.girth + other!.girth) / 2;
+  };
   const upperLeg: number = peak(
     "upperLeg", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y), crotch, thigh);
 
@@ -194,12 +198,16 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     return (Math.min(...values) + Math.max(...values)) / 2;
   };
   const centre: IAutoMovieVector3 = trunk(waist);
+  const side: number = centre.x + middle("y");
+  const back = (y: number): number => arcBehind(level(y, trunk)[0]!, side - trunk(y).x);
   return {
-    waist: { x: centre.x + middle("y"), y: waist, z: centre.z - middle("x") },
+    waist: { x: side, y: waist, z: centre.z - middle("x") },
     measures: {
       waist: belt.girth,
+      waistBack: back(waist),
       hips: girth(hips),
       seat: girth(seat),
+      seatBack: back(seat),
       upperLeg: thigh(upperLeg),
       chest: girth(chest),
       neck,
@@ -210,6 +218,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       waistToArmpit: armpit - waist,
       waistToHips: waist - hips,
       waistToSeat: waist - seat,
+      waistToSeatSide: traceSide(trunk, level, waist, seat),
       waistToUpperLeg: waist - upperLeg,
       crossSeam: seam.front + seam.back,
       crossSeamFront: seam.front,
@@ -307,6 +316,10 @@ function acromion(
  * clad-body a2140a7455, `clad_body/measure/_lengths.py` `measure_crotch_length`:
  * the front on the median plane, the back as the mean of both edges of a tape 5
  * cm wide that bridges the cleft, joined at the lowest level above the legs.
+ *
+ * The source joins them midway between the ends of both tapes. The end of the wide
+ * one lies on the buttocks, which would move the fork behind the legs. Both tapes
+ * end here where the skin of the median plane does, in the middle between the legs.
  */
 function traceCrossSeam(
   trunk: (y: number) => IAutoMovieVector3,
@@ -327,13 +340,42 @@ function traceCrossSeam(
         Math.min(...crossings(tape, -CLAD.tape))) / 2,
     };
   });
-  const last = traces[traces.length - 1]!;
-  traces[traces.length - 1] = {
-    y: last.y, front: (last.front + last.back) / 2, back: (last.front + last.back) / 2,
-  };
+  const under: number[] = crossings(level(bridge, trunk)[0]!, 0);
+  const fork: number = trunk(bridge).x + (Math.min(...under) + Math.max(...under)) / 2;
+  traces[traces.length - 1] = { y: bridge, front: fork, back: fork };
   const run = (side: "front" | "back"): number => traces.slice(1).reduce((sum, one, i) =>
     sum + Math.hypot(one[side] - traces[i]![side], one.y - traces[i]!.y), 0);
   return { front: run("front"), back: run("back") };
+}
+
+/** The way down both sides of the trunk as they show from the front, their mean, by the levels of the cross seam. */
+function traceSide(
+  trunk: (y: number) => IAutoMovieVector3,
+  level: (y: number, axis: (y: number) => IAutoMovieVector3) => ITape[],
+  from: number,
+  to: number,
+): number {
+  let length: number = 0;
+  let prior: { y: number; left: number; right: number } | undefined;
+  for (let y: number = from; ; y = Math.max(to, y - CLAD.trace)) {
+    const across: number[] = level(y, trunk)[0]!.flat.map(({ x }) => x - trunk(y).z);
+    const next = { y, left: Math.max(...across), right: Math.min(...across) };
+    if (prior) length += (Math.hypot(next.left - prior.left, next.y - prior.y) +
+      Math.hypot(next.right - prior.right, next.y - prior.y)) / 2;
+    if (y === to) return length;
+    prior = next;
+  }
+}
+
+/** How much of a taut tape lies behind an upright plane across the body. */
+function arcBehind({ flat }: ITape, front: number): number {
+  const hull: IAutoMovieVector2[] = hullOf(flat);
+  return hull.reduce((sum, a, i) => {
+    const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
+    const [low, high]: [number, number] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
+    const share: number = high <= front ? 1 : low >= front ? 0 : (front - low) / (high - low);
+    return sum + share * Math.hypot(b.x - a.x, b.y - a.y);
+  }, 0);
 }
 
 /** Where a contour crosses the upright plane at a distance to the left, towards the front. */
@@ -349,8 +391,9 @@ function crossings({ contour, flat }: ITape, left: number): number[] {
 }
 
 /**
- * The contour whose hull lies nearest a point, as clad-body's
- * `_perpendicular_limb_contour` picks it.
+ * The contour around a point, or else the one whose hull lies nearest, as clad-body's
+ * `_perpendicular_limb_contour` picks it. A joint line runs inside its own limb. Skin
+ * that touches in a fold leaves crumbs, whose centres can lie nearer than the limb's.
  */
 function nearest(
   contours: readonly IHumanSkinContour[],
@@ -367,7 +410,13 @@ function nearest(
     const hull: IAutoMovieVector2[] = hullOf(flat);
     const mean = (axis: "x" | "y"): number =>
       hull.reduce((sum, one) => sum + one[axis], 0) / hull.length;
-    const distance: number = Math.hypot(mean("x"), mean("y"));
+    const turns: number[] = hull.map((a, i): number => {
+      const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
+      return a.x * b.y - a.y * b.x;
+    });
+    const around: boolean = turns.every((turn) => turn > 0) || turns.every((turn) => turn < 0);
+    // Contours that lie one in another are told apart by the outer one's girth.
+    const distance: number = around ? -lengthOf(hull) : Math.hypot(mean("x"), mean("y"));
     if (distance >= least) continue;
     least = distance;
     best = { contour, flat, girth: lengthOf(hull) };

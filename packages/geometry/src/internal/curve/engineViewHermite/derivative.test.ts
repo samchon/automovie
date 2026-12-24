@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewHermite } from "@automovie/interface";
 
 import { derivative } from "./derivative";
+import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 
 describe("derivative", () => {
   const curve: IAutoMovieViewHermite.ICurve = {

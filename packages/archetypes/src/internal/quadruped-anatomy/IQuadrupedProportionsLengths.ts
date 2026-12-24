@@ -11,6 +11,12 @@ export interface IQuadrupedProportionsLengths {
   /** A hind limb's bones. */
   hind?: QuadrupedProportionsLimbValues;
 
-  /** The trunk's span from shoulder to hip. */
+  /** The trunk's span from the hip joints ahead, to the shoulders. */
   trunk: number;
+
+  /**
+   * Whether `trunk` runs on to the point of the breast. The shoulders then lie
+   * the barrel's half depth behind that point.
+   */
+  breast?: true;
 }

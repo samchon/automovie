@@ -40,6 +40,27 @@ describe("createMeshSeparationQuery", () => {
     assert.equal(single.remaining, 0);
   });
 
+  test("leaves a declared contact region out at any clearance and for any feature", () => {
+    // A floor at z = 0 and a shelf 1 m above it; a button of four corners stands on the floor.
+    const mesh: IAutoMovieMesh = {
+      positions: [0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 2, 0, 1, 0, 2, 1],
+      indices: [0, 1, 2, 3, 4, 5], normals: [], uvs: [], skin: null,
+    };
+    const query: IAutoMovieMeshSeparationQuery = successful(createMeshSeparationQuery(mesh));
+    const button: readonly IAutoMovieVector3[] = [p(0.4, 0.4, 0), p(0.6, 0.4, 0), p(0.6, 0.6, 0), p(0.4, 0.6, 0.25)];
+    const read = (clearance: number, contact?: readonly number[]): IAutoMovieMeshSeparationResult =>
+      successful(query(button, { clearance, budget: { remaining: 100 }, contact }));
+    for (const clearance of [0, 0.5]) {
+      assert.equal(read(clearance).certified, false);
+      assert.equal(read(clearance, [0]).certified, true);
+    }
+    // The shelf is still measured: its gap is 0.75 m.
+    const near: IAutoMovieMeshSeparationResult = read(1, [0]);
+    assert.deepEqual([near.certified, near.triangle], [false, 1]);
+    assert.ok(near.lowerBound > 0.75 - 1e-12 && near.lowerBound <= 0.75);
+    refuses(query(button, { clearance: 0, budget: { remaining: 100 }, contact: [2] }), /not resident/);
+  });
+
   test("owns its snapshot and reads a collapsed resident triangle as its point", () => {
     const mesh: IAutoMovieMesh = triangle();
     const query: IAutoMovieMeshSeparationQuery = successful(createMeshSeparationQuery(mesh));
@@ -51,14 +72,15 @@ describe("createMeshSeparationQuery", () => {
   });
 
   test("names the lower original ordinal among tied sheets in a deep hierarchy", () => {
-    const sheets: IAutoMovieMesh = { positions: [], indices: [], normals: [], uvs: [], skin: null };
+    const positions: number[] = [];
+    const indices: number[] = [];
     for (let at: number = 0; at < 14; at++) {
       // Sheets 0 and 13 both lie in z = 0; the rest are 10 m apart.
       const z: number = at === 0 || at === 13 ? 0 : (at - 7) * 10;
-      sheets.positions.push(0, 0, z, 2, 0, z, 0, 2, z);
-      sheets.indices!.push(3 * at, 3 * at + 1, 3 * at + 2);
+      positions.push(0, 0, z, 2, 0, z, 0, 2, z);
+      indices.push(3 * at, 3 * at + 1, 3 * at + 2);
     }
-    const result = successful(successful(createMeshSeparationQuery(sheets))([p(0.25, 0.25, 0.5)], { clearance: 1, budget: { remaining: 100 } }));
+    const result = successful(successful(createMeshSeparationQuery({ positions, indices, normals: [], uvs: [], skin: null }))([p(0.25, 0.25, 0.5)], { clearance: 1, budget: { remaining: 100 } }));
     assert.equal(result.triangle, 0);
     assert.ok(result.lowerBound > 0.5 - 1e-12 && result.lowerBound <= 0.5);
   });

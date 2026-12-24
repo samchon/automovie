@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("createConstructionSeedsMeet", () => {
   test("uses D0 point for Armijo trials, skips out-of-domain reads, and matches jet-only bitwise", (): void => {
@@ -70,10 +65,7 @@ describe("createConstructionSeedsMeet", () => {
         ++partJet2Calls;
         return { success: true, value: evalPart(u, phi) };
       },
-    };
-    solidSurfaceJet1.set(
-      partFast,
-      (
+      jet1: (
         u: number,
         phi: number,
       ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -82,7 +74,7 @@ describe("createConstructionSeedsMeet", () => {
         const j: IAutoMovieSolidSurface.IJet = evalPart(u, phi);
         return { success: true, value: { p: j.p, u: j.u, v: j.v } };
       },
-    );
+    };
 
     const hostFast: IAutoMovieSolidSurface = {
       name: "host-fast",
@@ -104,10 +96,7 @@ describe("createConstructionSeedsMeet", () => {
         ++hostJet2Calls;
         return { success: true, value: evalCurvedHost(y, theta) };
       },
-    };
-    solidSurfaceJet1.set(
-      hostFast,
-      (
+      jet1: (
         y: number,
         theta: number,
       ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -116,7 +105,7 @@ describe("createConstructionSeedsMeet", () => {
         const j: IAutoMovieSolidSurface.IJet = evalCurvedHost(y, theta);
         return { success: true, value: { p: j.p, u: j.u, v: j.v } };
       },
-    );
+    };
 
     const partRef: IAutoMovieSolidSurface = {
       name: "part-ref",

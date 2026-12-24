@@ -2,14 +2,13 @@ import type { AutoMovieArchetypeControl } from "../../models/architecture/interi
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
- * One DIN 6337 row in metres and kilograms, from the sheet's millimetres and
- * grams.
+ * One ball lever in metres and kilograms, from millimetres and grams.
  *
- * @param length The length l1, millimetres.
- * @param knob The knob d5, millimetres.
- * @param arm The arm d6, millimetres.
- * @param hub The hub d3, millimetres.
- * @param bore The hub's length b along the bore, millimetres.
+ * @param length The lever's length, millimetres.
+ * @param knob The knob's diameter, millimetres.
+ * @param arm The arm's diameter, millimetres.
+ * @param hub The hub's diameter, millimetres.
+ * @param bore The hub's length along the bore, millimetres.
  * @param grams The mass, grams.
  * @returns The lever's figures.
  */

@@ -9,8 +9,8 @@ import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
 /**
  * Compact generated formation runtime without a persisted row for every
  * anonymous slot. Bounds and centroid describe placement points;
- * projectionRadius is a separate supplied or fallback estimate used for view
- * tests, not a guaranteed model enclosure.
+ * projectionRadius is the measured or stated reach of one member, used for view
+ * tests.
  */
 export interface IAutoMovieCompiledFormation {
   /** Generated formation format. */
@@ -64,9 +64,9 @@ export interface IAutoMovieCompiledFormation {
   centroid: IAutoMovieVector3;
 
   /**
-   * Unscaled member-radius estimate in metres for LOD projection: maximum
-   * applicable tier estimate, base then 0.5m fallback, with a 0.01m floor. Root
-   * centering and geometry coverage depend on the supplied producer.
+   * Unscaled root-centred member radius in metres for LOD projection: the
+   * largest over the applicable tiers, stated by the caller or measured on the
+   * model's rest pose.
    */
   projectionRadius: number;
 

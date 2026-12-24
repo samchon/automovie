@@ -20,6 +20,7 @@ import { describe, test } from "vitest";
 import { AutoMovieHostFile } from "../../file/AutoMovieHostFile";
 import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
+import { createRenderReport } from "../test/render/createRenderReport";
 import { reviewPublishedFile } from "./reviewPublishedFile";
 
 describe("reviewPublishedFile", () => {
@@ -63,11 +64,8 @@ describe("reviewPublishedFile", () => {
     };
   }
   function publication(digest: string): IPublication {
-    return {
-      subject: "scene",
-      video: "film.mp4",
-      status: "published",
-      source: { sha256: digest },
+    return createRenderReport({
+      source: { file: ".render-fixture/film.mp4", sha256: digest },
       delivery: {
         source: { sha256: digest },
         passed: true,
@@ -86,7 +84,7 @@ describe("reviewPublishedFile", () => {
         row(1, "middle", 2 * frame, 4 * frame, [2, 4]),
         row(2, "repeat", 4 * frame, 6 * frame, [4, 6]),
       ],
-    };
+    });
   }
   const before: [string, string][] = [
     ["file", "film.mp4"],
@@ -342,7 +340,7 @@ describe("reviewPublishedFile", () => {
     });
   });
 
-  test("draws one film cell at the first observed frame for a pick and binds its record to the receipt", async () => {
+  test("draws one cell of the picked view at the first observed frame for a pick and binds its record to the receipt", async () => {
     await withFilm(async ({ root, publish, review }) => {
       await publish("picked");
       // Points left of centre hit the actor until it moves; the others hit the floor.
@@ -355,7 +353,7 @@ describe("reviewPublishedFile", () => {
         const values: Map<string, string> = new Map([
           ["subject", args.subject],
           ["at", String(args.seconds)],
-          ["views", "film"],
+          ["views", args.view],
           ["pick", args.points],
         ]);
         const out: string = args.out!;
@@ -397,11 +395,13 @@ describe("reviewPublishedFile", () => {
                     : [
                         {
                           path: point.u < 0.5 ? "actor/body" : "floor",
-                          node: point.u < 0.5 ? "actor" : "floor",
-                          bone:
-                            point.u < 0.5 ? { name: "hand", weight: 1 } : null,
-                          material: null,
-                          materialType: "MeshBasicMaterial",
+                          attributes:
+                            point.u < 0.5
+                              ? [
+                                  { id: "node", label: "node", value: "actor" },
+                                  { id: "bone", label: "bone", value: "hand" },
+                                ]
+                              : [{ id: "node", label: "node", value: "floor" }],
                           opaque: true,
                           depth: 5,
                           point: { x: 0, y: 0, z: 0 },
@@ -450,6 +450,7 @@ describe("reviewPublishedFile", () => {
           out: path.join(root, "picked", "pick"),
           subject: "scene",
           seconds,
+          view: "film",
           points,
         },
       ]);
@@ -462,8 +463,7 @@ describe("reviewPublishedFile", () => {
           marked.picks?.results.map((result) =>
             result.hits.map((hit) => [
               hit.path,
-              hit.node,
-              hit.bone?.name ?? null,
+              ...hit.attributes.map(({ value }) => value),
             ]),
           ),
         ],
@@ -475,7 +475,7 @@ describe("reviewPublishedFile", () => {
             { u: 0.75, v: 0.9 },
           ],
           "picked/pick/record.json",
-          [[["actor/body", "actor", "hand"]], [["floor", "floor", null]]],
+          [[["actor/body", "actor", "hand"]], [["floor", "floor"]]],
         ],
       );
       assert.equal(
@@ -551,6 +551,7 @@ describe("reviewPublishedFile", () => {
         out: path.join(root, "reproduced"),
         subject: new Map(recorded.request).get("subject")!,
         seconds: Number(new Map(recorded.request).get("at")),
+        view: marked.picks!.view!,
         points: new Map(recorded.request).get("pick")!,
       });
       assert.deepEqual(

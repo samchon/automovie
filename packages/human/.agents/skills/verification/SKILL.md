@@ -23,7 +23,7 @@ Measure the same anatomical sections on the sketch profiles, lofted parts, combi
 
 ## Verify independence
 
-Generate and edit a person from body parameters alone. Inspect both the public import graph and the packed source, declarations and compiled files. Check that every table of measurements records its [basis](../research/SKILL.md#principled-formulas-and-provenance). As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
+Generate and edit a person from body parameters alone. Inspect both the public import graph and the packed source, declarations and compiled files. Check that every table the builders read holds for every person and records its [basis](../research/SKILL.md#principled-formulas-and-provenance). As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
 
 ## Visual debugging and capture
 
@@ -49,7 +49,7 @@ Compare matched views at nominal inputs and at perturbations near each boundary 
 
 Set the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` to `1` before a capture or inspection to profile construction, realization and skin preparation. To profile one part, set `AUTOMOVIE_HUMAN_REALIZATION_PROFILE` or `AUTOMOVIE_HUMAN_SKIN_PROFILE` instead.
 
-Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the `human.skin.cache` line reads `prepared: host`. A reused archive gives no measurement of preparation cost.
+Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the page's last stage of `human.skin` for the shape reads `prepared: host`. A reused archive gives no measurement of preparation cost.
 
 Measure construction, realization, binding, posing, archive size and cold-versus-restored load costs separately under [measurement](../../../../../.agents/skills/optimization/measurement.md) with detail and accuracy held fixed, and pair structural optimizations with [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards).
 
@@ -57,4 +57,4 @@ Measure construction, realization, binding, posing, archive size and cold-versus
 
 Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and joins. Treat differences from a public reference as diagnostic evidence.
 
-Require a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer profiles and points.
+A relation that replaces [hardcoded](../construction/SKILL.md#parameterization-and-formulas) values must keep the accepted form of the reference body in matched views. Require of any other replacement a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer profiles and points.

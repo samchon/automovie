@@ -1,4 +1,4 @@
-import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryMaterial } from "@automovie/geometry";
+import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryMaterial, AutoMovieGeometryProceduralPattern } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
@@ -7,6 +7,7 @@ import type {
   AutoMovieTextureBinding,
   IAutoMovieColor,
   IAutoMovieMaterial,
+  IAutoMovieProceduralPattern,
   IAutoMovieProceduralSurface,
   IAutoMovieSampleProceduralSurface,
   IAutoMovieTextureReference,
@@ -18,6 +19,7 @@ import { hasViolation } from "../test/archetypes/hasViolation";
 import { createModel } from "../test/engine/createModel";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { buildRenderMaterial } from "./buildRenderMaterial";
+import { materialTextureBindings } from "./materialTextureBindings";
 
 describe("buildRenderMaterial", (): void => {
   const material: IAutoMovieMaterial = {
@@ -95,6 +97,58 @@ describe("buildRenderMaterial", (): void => {
       glass.thicknessMap?.dispose();
       glass.dispose();
       plain.dispose();
+    }
+  });
+
+  test("lists every texture it resolves and leaves unstated inputs at the defaults of three", (): void => {
+    const full: IAutoMovieMaterial = {
+      ...material,
+      metallicRoughnessTexture: "metal", occlusionTexture: "ao", thicknessTexture: "depth",
+      specularIntensityTexture: "shine", detailNormalTexture: "weave",
+      anisotropy: { strength: 0.5, rotationDeg: 90, texture: "brush" },
+    };
+    const asked: string[] = [];
+    const drawn: THREE.MeshPhysicalMaterial = buildRenderMaterial(full, ({ asset }: IAutoMovieTextureReference): undefined => {
+      asked.push(asset);
+      return undefined;
+    });
+    const bare: THREE.MeshPhysicalMaterial = buildRenderMaterial({
+      ...material, baseColorTexture: null, normalTexture: null, emissiveTexture: null,
+    });
+    const stock: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ name: material.id });
+    try {
+      assert.deepEqual(asked, materialTextureBindings(full).map((binding) =>
+        typeof binding === "string" ? binding : binding.asset));
+      assert.equal(asked.length, 9);
+      assert.equal(drawn.anisotropyRotation, Math.PI / 2);
+      const { uuid: _a, ...left } = bare.toJSON();
+      const { uuid: _b, ...right } = stock.toJSON();
+      assert.deepEqual(left, right);
+    } finally {
+      drawn.dispose();
+      bare.dispose();
+      stock.dispose();
+    }
+  });
+
+  test("scales the specular strength by the alpha of its linear map", (): void => {
+    const shine: THREE.Texture = new THREE.Texture();
+    const requests: IAutoMovieTextureReference[] = [];
+    const nails: THREE.MeshPhysicalMaterial = buildRenderMaterial({
+      ...material, baseColorTexture: null, normalTexture: null, emissiveTexture: null,
+      specularIntensity: 0.5, specularIntensityTexture: "shine",
+    }, (entry: IAutoMovieTextureReference): THREE.Texture => {
+      requests.push(entry);
+      return shine;
+    });
+    try {
+      assert.deepEqual(requests, [{ asset: "shine", texCoord: 0, colorSpace: "linear" }]);
+      assert.equal(nails.specularIntensity, 0.5);
+      assert.equal(nails.specularIntensityMap, shine);
+      assert.equal(nails.roughnessMap, null);
+    } finally {
+      nails.dispose();
+      shine.dispose();
     }
   });
 
@@ -227,7 +281,7 @@ describe("procedural shaders", (): void => {
   /**
    * A material with a procedural surface compiles one shader patch whose uniforms
    * put each fragment at the sample point of the engine's CPU reference, and
-   * whose program key separates kinds and sheet sampling.
+   * whose program key separates pattern structures and sheet sampling.
    *
    * Scenarios:
    *
@@ -240,8 +294,7 @@ describe("procedural shaders", (): void => {
    *    `AutoMovieGeometryMaterial.proceduralPattern` the same value as
    *    `AutoMovieGeometryMaterial.sampleProceduralSurface` at 64 UV points, within
    *    1e-12.
-   * 3. The axis frame uniforms equal `AutoMovieGeometryMaterial.proceduralFrame`, and
-   *    the colour, roughness and relief uniforms equal the surface's.
+   * 3. The colour, roughness and relief uniforms equal the surface's.
    * 4. Two stone materials with different seeds share a program key, a stone and a
    *    wood material do not, and a piece material's key differs from an
    *    object-space one.
@@ -252,9 +305,11 @@ describe("procedural shaders", (): void => {
    *
    */
   test("compiles one procedural patch whose uniforms match the engine's CPU reference sample points", (): void => {
+    const fractal: IAutoMovieProceduralPattern.IFractal = { layer: 1, octaves: 4, lacunarity: 2, gain: 0.5 };
+    const rings: IAutoMovieProceduralPattern = AutoMovieGeometryProceduralPattern.rings({ ...fractal, axis: { x: 1, y: 0.2, z: 0 }, amplitude: 0.3, wander: 4 });
+    const stones: IAutoMovieProceduralPattern = AutoMovieGeometryProceduralPattern.joints({ ...fractal, share: 0.25 });
     const piece: IAutoMovieSampleProceduralSurface.IPieceSurface = {
-      ...surface("wood", 31),
-      axis: { x: 1, y: 0.2, z: 0 },
+      ...surface(rings, 31),
       piece: {
         sheet: "module",
         tile: { u: 1.2, v: 0.8 },
@@ -318,9 +373,7 @@ describe("procedural shaders", (): void => {
     assert.ok(agree,
     );
 
-    // 3. Frame and the interpolated pairs.
-    const frame: ReturnType<typeof AutoMovieGeometryMaterial.proceduralFrame> =
-      AutoMovieGeometryMaterial.proceduralFrame(piece.axis!);
+    // 3. The interpolated pairs.
     function vector(name: string): number[] {
       return uniforms[name]!.value.toArray();
     }
@@ -328,9 +381,6 @@ describe("procedural shaders", (): void => {
       new THREE.Vector2(0.45, 0.85),
     );
     assert.ok([
-        [vector("uProceduralAlong"), frame.along],
-        [vector("uProceduralAcross"), frame.across],
-        [vector("uProceduralNormal"), frame.normal],
         [vector("uProceduralColor1"), [0.6, 0.42, 0.24]],
       ].every(([a, b]: number[][]): boolean =>
         a!.every((value: number, k: number): boolean =>
@@ -346,11 +396,9 @@ describe("procedural shaders", (): void => {
     function key(one: IAutoMovieProceduralSurface): string {
       return AutoMovieRenderMaterial.build(record(one)).customProgramCacheKey();
     }
-    assert.ok(key(surface("stone", 1)) === key(surface("stone", 2)) &&
-        key(surface("stone", 1)) !==
-          key({ ...surface("wood", 1), axis: { x: 0, y: 1, z: 0 } }) &&
-        key({ ...surface("wood", 1), axis: { x: 0, y: 1, z: 0 } }) !==
-          key({ ...piece, seed: 1 }),
+    assert.ok(key(surface(stones, 1)) === key(surface(stones, 2)) &&
+        key(surface(stones, 1)) !== key(surface(rings, 1)) &&
+        key(surface(rings, 1)) !== key({ ...piece, seed: 1 }),
     );
     material.dispose();
   });
@@ -364,9 +412,9 @@ describe("procedural shaders", (): void => {
     return shader;
   }
 
-  /** A surface of a kind and seed. */
+  /** A surface of a pattern and seed. */
   function surface(
-    kind: IAutoMovieProceduralSurface["kind"],
+    pattern: IAutoMovieProceduralPattern,
     seed: number,
   ): IAutoMovieProceduralSurface {
     function color(value: number): IAutoMovieColor {
@@ -379,7 +427,7 @@ describe("procedural shaders", (): void => {
       };
     }
     return {
-      kind,
+      pattern,
       seed,
       scale: 0.02,
       colors: [color(0.2), color(0.6)],

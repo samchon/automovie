@@ -6,8 +6,10 @@ import type {
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
@@ -47,14 +49,17 @@ export function createIroningBoard(
   const halfWidth = scaled(0.5, width);
   const under = difference<Dimension>(height, thickness);
   const bearing = difference<Dimension>(under, radius);
-  const rear = scaled(-0.44, length);
-  const front = scaled(0.16, length);
-  const middle = scaled(-0.14, length);
+  const rear = scaled(-1, quantity<Dimension>("rearFoot"));
+  const front = quantity<Dimension>("frontFoot");
+  // The frames cross at their middles, so the inner one turns twice as far.
+  const middle = scaled(0.5, sum<Dimension>(front, rear));
   const pin = scaled(0.5, under);
   const shoulder = difference<Dimension>(halfLength, nose);
-  const tip = scaled(0.2, width);
-  const outer = scaled(0.34, width);
-  const inner = scaled(0.24, width);
+  const noseWidth = quantity<Dimension>("noseWidth");
+  const restWidth = quantity<Dimension>("restWidth");
+  const tip = scaled(0.5, noseWidth);
+  const outer = scaled(0.5, quantity<Dimension>("outerFrameWidth"));
+  const inner = scaled(0.5, quantity<Dimension>("innerFrameWidth"));
   const outline = [
     { x: scaled(-1, halfWidth), y: halfLength },
     { x: halfWidth, y: halfLength },
@@ -68,7 +73,7 @@ export function createIroningBoard(
     half: Bind,
     y: Bind,
     z: Bind,
-    color: string = METAL,
+    color: string,
   ): Element => ({
     id: name,
     shape: {
@@ -101,6 +106,22 @@ export function createIroningBoard(
       units: IRONING_SET_UNITS,
       seed,
       fixed,
+      laws: openLaws<Dimension>(fixed, {
+        noseWidth: scaled(0.4, width),
+        restWidth: scaled(0.6, width),
+        rearFoot: scaled(0.44, length),
+        frontFoot: scaled(0.16, length),
+        outerFrameWidth: scaled(0.68, width),
+        innerFrameWidth: scaled(0.48, width),
+      }),
+      limits: statedLimits<Dimension>(fixed, IRONING_SET_UNITS, {
+        noseWidth: "The nose ends in a positive width.",
+        restWidth: "The rest holds an iron.",
+        rearFoot: "The rear feet stand behind the board's middle.",
+        frontFoot: "The front feet stand ahead of the board's middle.",
+        outerFrameWidth: "The outer legs stand apart.",
+        innerFrameWidth: "The inner legs stand apart.",
+      }),
       choices: {
         kind: {
           value: "ironingBoard",
@@ -121,6 +142,7 @@ export function createIroningBoard(
           },
         },
       },
+      // Each row divides the board's length, width or height.
       constraints: [
         {
           terms: { boardLength: 1, noseLength: -1 },
@@ -133,12 +155,35 @@ export function createIroningBoard(
           reason: "The folded frames lie between floor and top.",
         },
         {
-          terms: { boardWidth: 0.1, legDiameter: -1 },
+          terms: { boardWidth: 1, noseWidth: -1 },
           minimum: 0,
-          reason: "The inner frame passes between the outer tubes.",
+          reason: "The nose is no wider than the board.",
+        },
+        {
+          terms: { boardWidth: 1, outerFrameWidth: -1 },
+          minimum: 0,
+          reason: "The frames bear the board from below.",
+        },
+        {
+          terms: { boardLength: 0.5, rearFoot: -1 },
+          minimum: 0,
+          reason: "The frames bear the board from below.",
+        },
+        {
+          terms: { boardLength: 0.5, frontFoot: -1 },
+          minimum: 0,
+          reason: "The frames bear the board from below.",
         },
       ],
     },
+    // The inner frame passes between the outer tubes, standing and folded.
+    relations: [
+      {
+        type: "apart",
+        things: ["innerLegLeft", "innerLegRight"],
+        from: ["outerLegLeft", "outerLegRight"],
+      },
+    ],
     parts: [
       {
         id: "top",
@@ -150,7 +195,7 @@ export function createIroningBoard(
         id: "restPlate",
         shape: {
           type: "box",
-          width: scaled(0.6, width),
+          width: restWidth,
           height: scaled(0.25, thickness),
           depth: rest,
         },
@@ -159,13 +204,13 @@ export function createIroningBoard(
       },
       leg("outerLegLeft", outer, rear, front),
       leg("outerLegRight", scaled(-1, outer), rear, front),
-      bar("outerTop", outer, bearing, front),
+      bar("outerTop", outer, bearing, front, METAL),
       bar("outerFoot", halfWidth, radius, rear, RUBBER),
       leg("innerLegLeft", inner, front, rear),
       leg("innerLegRight", scaled(-1, inner), front, rear),
-      bar("innerTop", inner, bearing, rear),
+      bar("innerTop", inner, bearing, rear, METAL),
       bar("innerFoot", halfWidth, radius, front, RUBBER),
-      bar("crossPin", outer, pin, middle),
+      bar("crossPin", outer, pin, middle, METAL),
     ],
     connections: [
       {
@@ -263,7 +308,7 @@ export function createIroningBoard(
             z: difference(halfLength, scaled(0.5, nose)),
           },
         },
-        width: scaled(0.4, width),
+        width: noseWidth,
         depth: nose,
         rides: "boardHeight",
       },
@@ -271,7 +316,7 @@ export function createIroningBoard(
         id: "ironRest",
         kind: "surface",
         at: { part: "restPlate", align: { y: "max" } },
-        width: scaled(0.6, width),
+        width: restWidth,
         depth: rest,
       },
     ],

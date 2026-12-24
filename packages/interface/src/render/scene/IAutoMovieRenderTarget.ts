@@ -15,9 +15,9 @@ import type { IAutoMovieRenderTargetSettings } from "./IAutoMovieRenderTargetSet
  * rather than as a pass.
  *
  * Identical declared renderer, settings, asset and texture facts produce the
- * same fingerprint across hosts. Fixed-position JSON tuples preserve embedded
- * tabs and newlines, and asset ordering uses UTF-16 code units rather than
- * locale collation.
+ * same fingerprint across hosts. It is taken from the canonical JSON of the
+ * whole record, whose members and assets are ordered by UTF-16 code units rather
+ * than locale collation.
  *
  * Sealing validates supplied facts rather than acquiring a renderer or reading
  * assets; closure completeness and byte provenance belong to the caller. The
@@ -28,7 +28,7 @@ import type { IAutoMovieRenderTargetSettings } from "./IAutoMovieRenderTargetSet
  */
 export interface IAutoMovieRenderTarget {
   /** Versioned fingerprint protocol. */
-  protocol: "automovie.render-target.v2";
+  protocol: "automovie.render-target.v4";
 
   /** Host-decoded upload fact identity. */
   textureDigest: string;

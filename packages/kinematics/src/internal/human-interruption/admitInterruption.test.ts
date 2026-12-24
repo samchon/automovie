@@ -27,7 +27,9 @@ type Schedule = ReturnType<typeof schedulePerformance>;
 const clock: ReturnType<typeof registerPhaseClock> = registerPhaseClock({
   register: (definition) => definition.execute,
 });
-const anytime: Rule = { kind: "inertialize", window: { start: 0, end: 1 }, entry: 0 };
+/** A cut that leaves the seconds in which the movement dies away to the other rule. */
+const silent: Rule = { kind: "inertialize", window: { start: 0, end: 1 }, entry: 0 };
+const anytime: Rule = { ...silent, blend: 0.25 };
 const landing: Rule = { ...anytime, window: { start: "trailContact", end: 1 } };
 const contact: IAutoMovieMotionActionCue = {
   type: "instant", performer: "a", anchor: "cross", calls: [], iterations: [], name: "trailContact",

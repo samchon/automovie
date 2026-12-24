@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint, IAutoMovieViolationAppendSink } from "@automovie/interface";
+import type { IAutoMovieVector2, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
 
 import { appendRegionDefects } from "./appendRegionDefects";
 
-const run = (region: IAutoMoviePlanarPoint[]): unknown[][] => {
+const run = (region: IAutoMovieVector2[]): unknown[][] => {
   const pushed: unknown[][] = [];
   const collector = {
     push: (...args: unknown[]): void => void pushed.push(args.slice(0, 3)),

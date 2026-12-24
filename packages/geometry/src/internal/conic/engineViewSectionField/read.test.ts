@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
@@ -9,6 +8,7 @@ import { create } from "../engineViewConic/create";
 import { value } from "../engineViewConic/value";
 import { prepare } from "../engineViewSectionField/prepare";
 import { read } from "./read";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const extents: number[] = [3, 2, 4, 1];
 const shoulders: number[] = [0.2, 0.4, 0.6, 0.3];

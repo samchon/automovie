@@ -231,7 +231,6 @@ export function deriveRegisteredHumanJaw(
   return {
     pivot: nativePivot ?? V.scale(pivot, 0.001),
     incisor: V.scale(lower, 0.001),
-    facialJaw: V.scale(centre, 0.001),
     headTurn: Math.atan2(forward[1], forward[0]) * (180 / Math.PI),
     reach: metric.reach * 0.001,
     flexionLimit,

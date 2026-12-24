@@ -21,7 +21,7 @@ export function digestHumanSkin(
   options: IPrepareHumanSkinOptions,
 ): string {
   const tongueContact: boolean =
-    mesh.owners.includes("mouth.sac") &&
+    mesh.owners.some((name) => name.startsWith("mouth.")) &&
     options.mouthPieces?.some(
       (
         piece: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>[number],

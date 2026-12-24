@@ -61,10 +61,74 @@ test("fits fixed and independent controls and identifies one unobserved control"
   assert.equal(
     !unseenFit.qualified &&
       unseenFit.unsupportedControls === 1 &&
+      unseenFit.observationRank === 1 &&
+      unseenFit.unresolvedControls.join() === "1" &&
       nclose(unseenFit.rmsMm, 0),
     true,
     "insufficient observed rank remains an unqualified fit while fitting the observed control exactly",
   );
+});
+
+/** A square of patches that share their border controls, without one patch's data. */
+function grid(size: number, blind: number | null): Fit {
+  const width: number = 3 * size + 1;
+  const observations: Fit["observations"][number][] = [];
+  const patches: Fit["patches"][number][] = Array.from({ length: size * size }, (_, at) => {
+    const row: number = Math.floor(at / size),
+      column: number = at % size;
+    if (at !== blind)
+      for (let i: number = 0; i < 25; i++) {
+        const u: number = ((i % 5) + 0.5) / 5,
+          v: number = (Math.floor(i / 5) + 0.5) / 5;
+        // The bilinear map has its controls at the thirds of each patch.
+        observations.push({ patch: at, u, v, pointMm: [column + u, row + v, 0], weight: 1 });
+      }
+    return {
+      controlIds: Array.from(
+        { length: 16 },
+        (_, k) => (3 * row + Math.floor(k / 4)) * width + 3 * column + (k % 4),
+      ),
+    };
+  });
+  return {
+    controls: Array.from({ length: width * width }, () => null),
+    patches,
+    observations,
+    enclosureMm: { lower: [-size, -size, -1], upper: [2 * size, 2 * size, 1] },
+    toleranceMm: 0.01,
+    gradientTolerance: 1e-9,
+    maxIterations: 20000,
+  };
+}
+
+test("qualifies a chart of any number of controls whose rank is full", (): void => {
+  const large = fit(grid(9, null));
+  assert.equal(large.unknownControls, 28 * 28);
+  assert.equal(large.observationRank, large.unknownControls);
+  assert.equal(large.dataRowRank, large.unknownControls);
+  assert.deepEqual(large.unresolvedControls, []);
+  assert.ok(large.conditionRatio > large.rankTolerance);
+  assert.ok(large.qualified, large.diagnostics.join("; "));
+});
+
+test("names the inner controls of the one patch without observations", (): void => {
+  const blind = fit(grid(9, 10));
+  // Patch 10 stands in row 1, column 1. Its border belongs to its neighbours.
+  const inner: number[] = [4, 5].flatMap((row) => [4, 5].map((column) => 28 * row + column));
+  assert.equal(blind.qualified, false);
+  assert.equal(blind.observationRank, blind.unknownControls - 4);
+  assert.deepEqual(blind.unresolvedControls, inner);
+});
+
+test("derives the solver's threshold from the position tolerance", (): void => {
+  for (const toleranceMm of [1e-1, 1e-3, 1e-5]) {
+    const input: Fit = { ...grid(3, null), toleranceMm, gradientTolerance: undefined };
+    const derived = fit(input);
+    assert.ok(derived.qualified, derived.diagnostics.join("; "));
+    assert.ok(derived.projectedGradient <= derived.gradientTolerance);
+    // The data lie on a bicubic surface, so the whole error is the solver's.
+    assert.ok(derived.rmsMm <= toleranceMm, String(derived.rmsMm));
+  }
 });
 
 test("reports validation witnesses in global coordinates without adding their error to the objective", (): void => {
@@ -146,11 +210,6 @@ test("refuses invalid registered controls, observations, budgets and chart patch
       { patches: [{ ...patch, parameterBounds: [0.6, 0.2, 0.3, 0.9] }] },
       "ordered normalized U and V",
     ],
-    [
-      "zero row work cap",
-      { relationBudget: { maxTerms: 1, maxDepth: 0, maxRowTerms: 0 } },
-      "observation-stencil budget",
-    ],
   ];
   for (const [name, edit, reason] of fitRefusals) {
     const result = fitRecoveryChart({ ...sample, ...edit });
@@ -165,7 +224,6 @@ test("preserves the original affine term when a chart relation is cyclic", (): v
     ...sample,
     controls: [null],
     relations: [{ id: 0, terms: [{ id: 0, weight: 1 }] }],
-    relationBudget: { maxTerms: 1, maxDepth: 1 },
   });
   assert.ok(!result.success);
   assert.equal(result.value, null);

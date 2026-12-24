@@ -20,7 +20,8 @@ describe("prepareHingedSwivelBranchStops", () => {
   test("has no stops for an invalid span, a span without geometry or a goal at the root", () => {
     assert.equal(prepareHingedSwivelBranchStops({ valid: false, geometry: GEOMETRY })(1, undefined), null);
     assert.equal(prepareHingedSwivelBranchStops({ valid: true, geometry: null })(1, undefined), null);
-    assert.equal(prepareHingedSwivelBranchStops(SPAN)(1e-7, undefined), null);
+    assert.equal(prepareHingedSwivelBranchStops(SPAN)(2 ** -50, undefined), null);
+    assert.equal(prepareHingedSwivelBranchStops(SPAN)(1e-9, undefined)!.length, 1);
   });
 
   test("gives both bends that reach a distance inside the span", () => {

@@ -29,7 +29,7 @@ describe("growRecoverySceneLandmarks", (): void => {
     requireRecoveryValue(linkRecoveryCameraTracks(fixture.features, fixture.pairs, fixture.input.budget)).tracks;
   const poses: (IAutoMovieRecoveryMapPose | null)[] = fixture.poses.map((pose: IAutoMovieRecoveryMapPose, at: number) => (at < 3 ? pose : null));
   function ledger(): IAutoMovieRecoverySceneWork {
-    return { cameraAttempts: 0, resectionTrials: 0, triangulations: 0, triangulationRefusals: 0, jointFits: 0, jointIterationAttempts: 0, linearWork: 0 };
+    return { cameraAttempts: 0, resectionTrials: 0, triangulations: 0, triangulationRefusals: 0, jointFits: 0, jointIterations: 0 };
   }
   function identity(track: Pick<IAutoMovieRecoveryLinkedTrack, "observations">): number {
     const first = track.observations[0];
@@ -81,6 +81,28 @@ describe("growRecoverySceneLandmarks", (): void => {
     const moved: IAutoMovieRecoveryMapLandmark = { ...accepted, point: [fixture.points[0][0] + 0.5, fixture.points[0][1], fixture.points[0][2]] };
     const kept: IAutoMovieRecoveryMapLandmark = present(grow([moved]).landmarks.find((landmark) => landmark.id === track.id));
     assert.equal(kept.observations.length, 1);
+  });
+
+  test("names the tracks that give no point", (): void => {
+    // The rays of this scene meet at less than 1.5 radians.
+    const growth: IAutoMovieRecoverySceneGrowth = requireRecoveryValue(growRecoverySceneLandmarks(
+      tracks, [], poses, charts, { ...fixture.input.policy, minimumPointParallaxRadians: 1.5 }, fixture.input.budget, ledger(), (): undefined => undefined,
+    ));
+    assert.equal(growth.landmarks.length, 0);
+    assert.equal(growth.refusedTracks.length, 48);
+    assert.ok(growth.refusedTracks.every(({ reasons }): boolean => reasons.join() === "low-point-parallax"));
+  });
+
+  test("ends before the point that a spent total no longer allows", (): void => {
+    for (const [limit, whole] of [[47, false], [48, true]] as const) {
+      const work: IAutoMovieRecoverySceneWork = ledger();
+      const growth: ReturnType<typeof growRecoverySceneLandmarks> = growRecoverySceneLandmarks(
+        tracks, [], poses, charts, fixture.input.policy, { ...fixture.input.budget, maxTriangulations: limit }, work, (): undefined => undefined,
+      );
+      assert.equal(growth.success, whole);
+      assert.equal(work.triangulations, limit);
+      if (!growth.success) assert.deepEqual(growth.errors.map(({ kind }): string => kind), ["scene-budget"]);
+    }
   });
 
   test("refuses duplicate accepted identities and support beyond the admitted limits", (): void => {

@@ -2,25 +2,32 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
-import { type IAutoMovieRenderDrawSubject } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  type IAutoMovieRenderDrawSubject,
+} from "@automovie/render";
 
 import { createInspectorCanvasHost } from "../internal/inspection-ui/createInspectorCanvasHost";
 import { handleInspectorKey } from "../internal/inspection-ui/handleInspectorKey";
 import { mountInspectorPage } from "../internal/inspection-ui/mountInspectorPage";
+import { useInspectorReport } from "../internal/inspection-ui/useInspectorReport";
+import { INSPECTOR_REPORTS } from "../internal/inspection/INSPECTOR_REPORTS";
 import { buildInspectorPathTree } from "../internal/inspection/buildInspectorPathTree";
 import { createInspectorAddressWriter } from "../internal/inspection/createInspectorAddressWriter";
+import { createInspectorSoundReader } from "../internal/inspection/createInspectorSoundReader";
 import { createInspectorState } from "../internal/inspection/createInspectorState";
-import { formatInspectorAddress } from "../internal/inspection/formatInspectorAddress";
 import { formatInspectorCommand } from "../internal/inspection/formatInspectorCommand";
 import { mountInspectorScene } from "../internal/inspection/mountInspectorScene";
 import { readInspectorAddress } from "../internal/inspection/readInspectorAddress";
 import { reduceInspectorState } from "../internal/inspection/reduceInspectorState";
 import { showInspectorFinding } from "../internal/inspection/showInspectorFinding";
 import { stopInspectorTime } from "../internal/inspection/stopInspectorTime";
+import { offerShellCommand } from "../internal/shell/offerShellCommand";
 import type { AutoMovieViewerInspectorPlayhead } from "./AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "./IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorPathNode } from "./IAutoMovieViewerInspectorPathNode";
 import type { IAutoMovieViewerInspectorProps } from "./IAutoMovieViewerInspectorProps";
+import type { IAutoMovieViewerInspectorReports } from "./IAutoMovieViewerInspectorReports";
 import type { IAutoMovieViewerInspectorScene } from "./IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "./IAutoMovieViewerInspectorSceneHost";
 import type { IAutoMovieViewerInspectorState } from "./IAutoMovieViewerInspectorState";
@@ -31,7 +38,7 @@ export namespace AutoMovieViewerInspector {
   export interface IFindingLocationRequest {
     /** The inspection observation whose witness should be shown. */
     observation: IAutoMovieInspectionDiagnostics.IObservation;
-    /** The identity paths drawn by the mounted subject. */
+    /** The inspection paths drawn by the mounted subject. */
     paths: readonly string[];
   }
 
@@ -44,9 +51,10 @@ export namespace AutoMovieViewerInspector {
   }
 
   /**
-   * Host keyboard state for playback shortcuts.
+   * Host keyboard state for the inspector's commands.
    *
-   * Control, Meta and Alt leave the shortcut to the page.
+   * A key held with Meta, or with a modifier no command names, stays with the
+   * page.
    */
   export interface IHandleKeyEvent {
     /** Use `KeyboardEvent.key`. */
@@ -57,9 +65,23 @@ export namespace AutoMovieViewerInspector {
     metaKey: boolean;
     /** Whether Alt is held. */
     altKey: boolean;
+    /** Whether Shift is held; not by default. */
+    shiftKey?: boolean;
+    /** Whether something else answered the press; not by default. */
+    defaultPrevented?: boolean;
+    /** Whether an input method composes text; not by default. */
+    isComposing?: boolean;
     /** Use null for a non-element target. */
     target: IHandleKeyEventTarget | null;
+    /**
+     * The inspector's own element. A control around it takes none of its keys;
+     * without it, every control around the target does.
+     */
+    root?: IHandleKeyEventRoot | null;
   }
+
+  /** The inspector's element in {@link IHandleKeyEvent}. */
+  export type IHandleKeyEventRoot = Pick<Node, "contains">;
 
   /** The target object of {@link IHandleKeyEvent}. */
   export type IHandleKeyEventTarget = {
@@ -70,6 +92,59 @@ export namespace AutoMovieViewerInspector {
      */
     closest(selectors: string): unknown;
   };
+
+  /** A key and the modifiers held with it. */
+  export interface ICommandKey {
+    /** `KeyboardEvent.key`; a letter matches in either case. */
+    readonly key: string;
+    /** Whether Control is held; not by default. */
+    readonly ctrl?: boolean;
+    /** Whether Alt is held; not by default. */
+    readonly alt?: boolean;
+    /** Whether Shift is held; either way by default. */
+    readonly shift?: boolean;
+  }
+
+  /** What a command runs on. */
+  export interface ICommandContext {
+    /** The playhead of the inspected subject. */
+    readonly playhead: AutoMovieViewerInspectorPlayhead;
+    /** The subject's frames per second, or null before a subject is ready. */
+    readonly fps: number | null;
+    /** The mounted scene's cameras; absent before a subject is ready. */
+    readonly cameras?: Pick<
+      IAutoMovieViewerInspectorScene,
+      "holdView" | "frameView"
+    >;
+    /** The request in force; absent where only the playhead is driven. */
+    readonly request?: IAutoMovieCapturePlanRequest;
+    /** Index of the request's view the commands change; the first by default. */
+    readonly view?: number;
+    /** Edit the request. */
+    readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+  }
+
+  /**
+   * One thing the inspector does on a key or a button.
+   *
+   * Its own commands are `playback.toggle`, `playback.back`, `playback.on`,
+   * `playback.start`, `playback.end`, `frame.back`, `frame.on` and
+   * `view.frame`.
+   */
+  export interface ICommand {
+    /** Names the command; a host's command with an own id replaces it. */
+    readonly id: string;
+    /** What it does, for a button's title and the keyboard help. */
+    readonly label: string;
+    /** Short text of its button; a command without one has no button. */
+    readonly symbol?: string;
+    /** The keys that run it. */
+    readonly keys: readonly ICommandKey[];
+    /** Why it is off now, or null; always on by default. */
+    readonly refusal?: (context: ICommandContext) => string | null;
+    /** Do it. */
+    readonly run: (context: ICommandContext) => void;
+  }
 
   /** Whether a key was consumed and the resulting seek second, if any. */
   export interface IHandleKeyResult {
@@ -86,21 +161,21 @@ export namespace AutoMovieViewerInspector {
     history: Pick<History, "replaceState" | "state">;
   }
 
-  /** Inputs the host supplies to mount the complete inspector page. */
-  export interface IPageProps {
+  /**
+   * Inputs the host supplies to mount the complete inspector page: everything
+   * the component takes, with the page's address in place of the first request
+   * and its listener.
+   */
+  export interface IPageProps extends Omit<
+    IAutoMovieViewerInspectorProps,
+    "initialText" | "onRequestChange"
+  > {
     /** The element the page renders into. */
     root: Element;
-    /** Keep each uniquely named subject's identity stable. */
-    subjects: Readonly<Record<string, IAutoMovieRenderDrawSubject>>;
     /** Its query initializes the request. */
     location: Pick<Location, "pathname" | "search" | "hash">;
     /** The page history, whose current entry follows the request. */
     history: Pick<History, "replaceState" | "state">;
-    /**
-     * Executable and fixed arguments for capture from the host's working
-     * directory. Omit when the host only offers an address.
-     */
-    captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];
   }
 
   /** Inputs the React inspector supplies to mount one subject scene. */
@@ -117,6 +192,34 @@ export namespace AutoMovieViewerInspector {
     host: IAutoMovieViewerInspectorSceneHost;
     /** Receives facts, labels, errors, refusals and diagnostics. */
     report: IAutoMovieViewerInspectorScene.IReport;
+    /** Read one production-relative sound file. */
+    readSound?: ((path: string) => Promise<Uint8Array>) | undefined;
+    /**
+     * Pixels a paused picture is drawn with per side of a pixel shown, a whole
+     * number; the delivery's own by default.
+     */
+    supersample?: number | undefined;
+  }
+
+  /** A shell the package writes commands for. */
+  export type CommandShell = "posix" | "fish" | "powershell" | "cmd";
+
+  /** A command as a person pastes it. */
+  export interface ICommandText {
+    /** The command, or null when the shell cannot pass one of its arguments. */
+    readonly text: string | null;
+    /** Why there is none, or what may be read wrongly; otherwise null. */
+    readonly note: string | null;
+  }
+
+  /** One way to write the page's capture command. */
+  export interface ICaptureCommandOffer {
+    /** Names the offer among the others. */
+    readonly id: string;
+    /** Its text in the list. */
+    readonly label: string;
+    /** Write the command with the request's options, one argument each. */
+    readonly format: (options: readonly string[]) => ICommandText;
   }
 
   /** Shell and host arguments for formatting a capture command. */
@@ -124,7 +227,7 @@ export namespace AutoMovieViewerInspector {
     /** Executable and fixed arguments supplied by the capture host. */
     command?: readonly [string, ...string[]];
     /** Shell syntax for the copied text. Defaults to POSIX. */
-    shell?: "posix" | "powershell";
+    shell?: CommandShell;
   }
 
   /** Request options and shell-ready command text. */
@@ -162,6 +265,29 @@ export namespace AutoMovieViewerInspector {
     return createInspectorAddressWriter(props);
   }
 
+  /** Read sound files over HTTP, each path relative to the base address. */
+  export function createSoundReader(
+    base: string,
+  ): (path: string) => Promise<Uint8Array> {
+    return createInspectorSoundReader(base);
+  }
+
+  /**
+   * Read the newest report of one kind in a panel. The panel is drawn again
+   * when that kind changes and for no other.
+   */
+  export function useReport<T>(
+    reports: IAutoMovieViewerInspectorReports,
+    kind: IAutoMovieViewerInspectorReports.IKind<T>,
+  ): T {
+    return useInspectorReport(reports, kind);
+  }
+
+  /** The kinds of report the inspector gives for every subject. */
+  export function ownReports(): IAutoMovieViewerInspectorReports.IOwn {
+    return INSPECTOR_REPORTS;
+  }
+
   /** Use the canvas owner window's frame clock. */
   export function createCanvasHost(
     canvas: HTMLCanvasElement,
@@ -192,19 +318,29 @@ export namespace AutoMovieViewerInspector {
     return createInspectorState(text);
   }
 
-  /** Handle playback shortcuts outside interactive controls and browser modifiers. */
+  /**
+   * Run the command of a key pressed outside the inspector's controls.
+   *
+   * @param event The press.
+   * @param playhead The playhead the commands move.
+   * @param fps The subject's frames per second, or null without a subject.
+   * @param commands A host's commands, joined to the inspector's own.
+   * @returns Whether a command ran and the second it asked to show.
+   * @throws {Error} When two commands answer the same key.
+   */
   export function handleKey(
     event: AutoMovieViewerInspector.IHandleKeyEvent,
     playhead: AutoMovieViewerInspectorPlayhead,
     fps: number | null,
+    commands?: readonly AutoMovieViewerInspector.ICommand[],
   ): AutoMovieViewerInspector.IHandleKeyResult {
-    return handleInspectorKey(event, playhead, fps);
+    return handleInspectorKey(event, playhead, fps, commands);
   }
   /** Format an inspection request as readable address query text. */
   export function formatAddress(
     request: IAutoMovieCapturePlanRequest,
   ): string {
-    return formatInspectorAddress(request);
+    return AutoMovieRenderCapture.formatPlanAddress(request);
   }
 
   /** Read address query text through the capture request grammar. */
@@ -220,6 +356,17 @@ export namespace AutoMovieViewerInspector {
     props: IFormatCommandProps | undefined = undefined,
   ): IFormatCommandResult {
     return formatInspectorCommand(request, props);
+  }
+
+  /**
+   * Offer a capture command in the syntax of every shell the package knows,
+   * the given one first.
+   */
+  export function offerCommand(
+    command: readonly [string, ...string[]],
+    first?: CommandShell,
+  ): ICaptureCommandOffer[] {
+    return offerShellCommand(command, first);
   }
 
   /** Mount the inspector with one React root. */

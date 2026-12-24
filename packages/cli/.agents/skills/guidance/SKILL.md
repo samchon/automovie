@@ -18,6 +18,8 @@ A production has its installed packages and its scaffold, never this repository.
 
 Send a production agent to the declarations and package guides of its own installation, by role and installed path.
 
+When a valid declaration fails, repair the failure at its owner under [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Never ship an instruction that works around the failure or lists the cases that pass.
+
 ## Closed installed trees
 
 Every link in an installed tree resolves inside that tree, every page is reachable from `AGENTS.md`, and the [link direction](../../../../../.agents/skills/prompting/structure.md#link-direction) rules hold.

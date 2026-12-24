@@ -9,7 +9,7 @@ Change `AGENTS.md` or a skill only on the user's explicit order; otherwise propo
 
 Keep a sentence in `AGENTS.md` or a skill only if it passes all three tests:
 
-1. It is the field's standard practice or a recorded decision. A project decision lives only in the project's skill for decisions or in the owning folder's `AGENTS.md`. A policy the user chose for how agents work, such as a team size, an interval, an authorization, push or commit rule, or a language or naming ban, is a recorded decision wherever it lives.
+1. It is the field's standard practice or a recorded decision. A project decision lives only in the place the project's own instructions name for it. A policy the user chose for how agents work, such as a team size, an interval, an authorization, push or commit rule, or a language or naming ban, is a recorded decision wherever it lives.
 2. It holds for every task of its kind, not for one session, campaign or incident.
 3. It states what to do or check.
 

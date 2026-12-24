@@ -1,5 +1,4 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMoviePlanChunkedSequenceRenderProps,
   IAutoMovieRenderChunk,
   IAutoMovieRenderChunkPlan,
@@ -9,12 +8,14 @@ import type {
   IAutoMovieSequenceRenderPlan,
 } from "@automovie/interface";
 
-import { frameName } from "../capture-guides/frameName";
-import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
+import { framePattern } from "../capture-guides/framePattern";
 import { normalizeGuidePasses } from "../capture-guides/normalizeGuidePasses";
+import { passFrames } from "../capture-guides/passFrames";
 import { planGuidePassOutputs } from "../capture-guides/planGuidePassOutputs";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
-import { framePattern } from "../encoded-media/framePattern";
+import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { baseName } from "./baseName";
 import { escapeConcatEntry } from "./escapeConcatEntry";
 import { taggedOutput } from "./taggedOutput";
@@ -53,11 +54,22 @@ export function planChunkedRenderSequence(
     throw new Error(
       `chunkFrames must be a positive integer, but was ${chunkFrames}`,
     );
-  const passes: AutoMovieGuidePass[] | undefined =
-    props.passes === undefined ? undefined : normalizeGuidePasses(props.passes);
+  const passes: string[] | undefined =
+    props.passes === undefined
+      ? undefined
+      : normalizeGuidePasses(props.passes, props.offered);
 
   const chunkCount: number = Math.ceil(plan.frames.length / chunkFrames);
-  const pad: number = String(Math.max(chunkCount - 1, 0)).length;
+  const folders: IAutoMovieRenderFrameSequence = describeFrames({
+    prefix: "chunk_",
+    suffix: "",
+    count: chunkCount,
+  });
+  function filesOf(
+    chunk: Pick<IAutoMovieRenderChunk, "frameDir" | "frameCount">,
+  ): IAutoMovieRenderFrameSequence {
+    return describeFrames({ folder: chunk.frameDir, count: chunk.frameCount });
+  }
 
   const chunks: IAutoMovieRenderChunk[] = Array.from(
     { length: chunkCount },
@@ -71,8 +83,12 @@ export function planChunkedRenderSequence(
         frameStart,
         frameEnd,
       );
-      const label: string = `chunk_${String(index).padStart(pad, "0")}`;
+      const label: string = framePath(folders, index);
       const frameDir: string = `${plan.frameDir}/${label}`;
+      const files: IAutoMovieRenderFrameSequence = filesOf({
+        frameDir,
+        frameCount: slice.length,
+      });
       const frames: IAutoMovieSequenceRenderFrame[] = slice.map(
         (
           frame: IAutoMovieSequenceRenderFrame,
@@ -80,10 +96,10 @@ export function planChunkedRenderSequence(
         ): IAutoMovieSequenceRenderFrame => ({
           ...frame,
           index: local,
-          path: `${frameDir}/${frameName(local)}`,
+          path: framePath(files, local),
         }),
       );
-      const inputPattern: string = `${frameDir}/${framePattern()}`;
+      const inputPattern: string = framePattern(files);
       const outputPath: string = taggedOutput(plan.outputPath, label);
       return {
         index,
@@ -94,11 +110,15 @@ export function planChunkedRenderSequence(
         endSeconds: slice[slice.length - 1]!.timeSeconds,
         frames,
         frameDir,
-        firstFrame: `${frameDir}/${frameName(0)}`,
-        lastFrame: `${frameDir}/${frameName(frames.length - 1)}`,
+        firstFrame: framePath(files, 0),
+        lastFrame: framePath(files, frames.length - 1),
         inputPattern,
         outputPath,
-        ffmpegArgs: ffmpegArgs(spec, inputPattern, outputPath),
+        ffmpegArgs: writeVideoArguments({
+          spec,
+          frames: { type: "files", pattern: inputPattern },
+          outputPath,
+        }),
         ...(passes === undefined
           ? {}
           : {
@@ -106,6 +126,9 @@ export function planChunkedRenderSequence(
                 frameDir,
                 frameCount: frames.length,
                 passes,
+                ...(props.offered === undefined
+                  ? {}
+                  : { offered: props.offered }),
               }),
             }),
       };
@@ -133,14 +156,14 @@ export function planChunkedRenderSequence(
       ? {}
       : {
           passManifests: passes.map(
-            (pass: AutoMovieGuidePass): IAutoMovieRenderPassManifest => ({
+            (pass: string): IAutoMovieRenderPassManifest => ({
               pass,
               chunkFrameDirs: chunks.map(
                 (chunk: IAutoMovieRenderChunk): string => chunk.frameDir,
               ),
               inputPatterns: chunks.map(
                 (chunk: IAutoMovieRenderChunk): string =>
-                  `${chunk.frameDir}/${guidePassFramePattern(pass)}`,
+                  framePattern(passFrames(filesOf(chunk), pass)),
               ),
               frameCount: plan.frames.length,
             }),

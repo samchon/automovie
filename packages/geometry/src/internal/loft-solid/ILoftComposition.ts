@@ -1,19 +1,28 @@
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 
-/** Tree of lofted parts joined by unions, differences and inlays. */
-export type ILoftComposition =
-  | ILoftComposition.IPart
-  | ILoftComposition.IBlend
-  | ILoftComposition.IInlay;
+/** Tree of lofted parts joined by unions and differences. */
+export type ILoftComposition = ILoftComposition.IPart | ILoftComposition.IBlend;
 
 export namespace ILoftComposition {
   export interface IPart {
     readonly type: "part";
+    /** Share that the part keeps in a join, per vertex of the solid. Without it the share is whole. */
+    readonly holds?: Float64Array;
     readonly name: string;
     readonly solid: ILoftSolid;
     /** Reflect the part across the plane x = 0. */
     readonly mirrored: boolean;
+    /**
+     * Node of the solid's hierarchy that holds every triangle in reach. The
+     * whole solid has the root, zero. Null means that the part fills the place.
+     */
+    readonly root: number | null;
+    /**
+     * Middle of the place, before the part's reflection, and the winding number
+     * there. A part that belongs to no place yet has none.
+     */
+    readonly middle?: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
   }
   export interface IBlend {
     /** A difference takes every later child away from the first. */
@@ -22,16 +31,11 @@ export namespace ILoftComposition {
     readonly radius: number;
     readonly children: readonly ILoftComposition[];
   }
-  export interface IInlay {
-    readonly type: "inlay";
-    /** Width of the passage on either side of the region's border. */
-    readonly radius: number;
-    /** The body, the region it gives up and what stands there instead. */
-    readonly children: readonly [body: ILoftComposition, region: ILoftComposition, inlay: ILoftComposition];
-  }
   /** Distance to the whole tree and the parts that shape it there. */
   export interface IReading {
     distance: number;
+    /** Share that the closest skin keeps in a join. */
+    hold: number;
     /** Weights sum to one. A part that is taken away weighs negative. */
     parts: { part: IPart; weight: number; reading: ILoftSolidReading }[];
   }

@@ -5,7 +5,6 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionLeggedFootfallsOutput,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
@@ -13,9 +12,11 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   type IMovementModel,
   movementModel,
+  playMovement,
   playMovementRig,
 } from "../../../internal/test/motions/entity/playMovement";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
@@ -24,11 +25,7 @@ import { AutoMovieMotionQuadrupedGait } from "./AutoMovieMotionQuadrupedGait";
 
 type Kind = "dog" | "cat" | "camel";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts",
-  line: 61,
-  column: 19,
-};
+const location = here();
 
 function course(kind: Kind) {
   const table = walkingTable(kind);
@@ -44,7 +41,7 @@ function course(kind: Kind) {
 }
 
 function dog(id: string): IMovementModel {
-  return movementModel(AutoMovieArchetypeDog.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 46, column: 24 }, id, mass: 22, cohort: "pet", tempo: 0 }));
+  return movementModel(AutoMovieArchetypeDog.create({ location: here(), id, mass: 22, cohort: "pet" }));
 }
 
 /** Footfall timing can run without fitting a pose or asking for a surface. */
@@ -52,8 +49,8 @@ function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOu
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const animal = kind === "dog" ? dog("dog") : kind === "cat"
-    ? movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 54, column: 21 }, id: "cat" }, 3))
-    : movementModel(AutoMovieArchetypeCamel.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 55, column: 21 }, ...AutoMovieArchetypeCamel.REFERENCE, id: "camel" }, 3));
+    ? movementModel(AutoMovieArchetypeCat.create({ location: here(), id: "cat" }, 3))
+    : movementModel(AutoMovieArchetypeCamel.create({ location: here(), ...AutoMovieArchetypeCamel.REFERENCE, id: "camel" }, 3));
   const submitted = compiler.replace([animal.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   const program = compiler.motion.author.program({
@@ -80,7 +77,7 @@ function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOu
 }
 
 function fitted(tempo: number, mismatch: boolean, path = course("dog"), model = dog("dog")) {
-  const other = movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 83, column: 31 }, id: "cat" }, 3));
+  const other = movementModel(AutoMovieArchetypeCat.create({ location: here(), id: "cat" }, 3));
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const submission = compiler.replace([model.declaration, other.declaration]);
@@ -174,10 +171,60 @@ test("a dog's tempo changes the pose of its legged movement", (): void => {
   assert.notDeepEqual(pose(1).links, pose(0).links);
 });
 
+test("a dog's, a cat's and a camel's fore foot lands its measured share of the stride after the hind foot of its side", (): void => {
+  for (const [kind, lag] of [["dog", 0.15], ["cat", 0.1695], ["camel", 0.1429]] as const) {
+    const planned = footfalls(kind, 0);
+    if (!planned.success) assert.fail(planned.errors[0]!.reason);
+    const { stances } = planned.value;
+    const stride: number = strideTime(kind, 0);
+    for (const side of ["left", "right"] as const) {
+      const hinds = stances.filter(({ effector, start }) => effector === `${side}Hind` && start > 0);
+      const steps: number[] = hinds.flatMap((hind) => {
+        const fore = stances.find(({ effector, start }) => effector === `${side}Fore` && start >= hind.start);
+        return fore === undefined ? [] : [(fore.start - hind.start) / stride];
+      });
+      assert.ok(steps.length > 0, `${kind} ${side}`);
+      for (const share of steps) assert.ok(Math.abs(share - lag) < 1e-4, `${kind} ${side}: ${share}`);
+    }
+  }
+});
+
 test("a camel's walk, with no measured spread, keeps its stride time at any tempo", (): void => {
   const usual: number = strideTime("camel", 0);
   assert.equal(strideTime("camel", 1), usual);
   assert.equal(strideTime("camel", -1), usual);
+});
+
+/** Seconds of the first stride of a dog's gait read at a height, one table for both. */
+function sized(table: AutoMovieMotionQuadrupedGait.ITable, withers: number, speed: number): number {
+  const planned = playMovement(AutoMovieMotionLegged.plan({
+    table, body: { withers, hip: 0.6 * withers },
+    trajectory: {
+      start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 6 }],
+      cruise: speed, startSpeed: speed, endSpeed: speed,
+    },
+  }));
+  if (!planned.success) assert.fail(JSON.stringify(planned.errors));
+  const steps: number[] = planned.value.bodies[0]!.instants
+    .filter(({ name }) => name.startsWith("leftForeOn")).map(({ time }) => time);
+  return steps[1]! - steps[0]!;
+}
+
+test("a dog of another height walks and trots at its own clock when the table scales, and at the table's when it does not", (): void => {
+  const pose = {
+    reference: 0.6, bob: 0, nod: { range: 0, timing: "support" as const },
+    lift: { fore: 0.04, hind: 0.04 }, fold: { fore: 45, hind: 30 }, follow: { fore: 0.3, hind: 0.3 },
+  };
+  const phases = { leftFore: 0, rightFore: 0.5, leftHind: 0.85, rightHind: 0.35 };
+  for (const [scaling, terrier] of [["froude", 0.5], ["absolute", 1]] as const) {
+    const trot = AutoMovieMotionQuadrupedGait.dogTrot({ ...pose, scaling });
+    const walk = AutoMovieMotionQuadrupedGait.walk({ ...pose, scaling, phases, rows: AutoMovieMotionQuadrupedGait.WALK.dog });
+    // A quarter of the height halves both the speed and the stride time.
+    assert.ok(Math.abs(sized(trot, 0.6, 2.69) - 0.57) < 1e-6, scaling);
+    assert.ok(Math.abs(sized(trot, 0.15, 2.69 * terrier) - 0.57 * terrier) < 1e-6, scaling);
+    assert.ok(Math.abs(sized(walk, 0.6, 0.75) - 1.11) < 1e-6, scaling);
+    assert.ok(Math.abs(sized(walk, 0.15, 0.75 * terrier) - 1.11 * terrier) < 1e-6, scaling);
+  }
 });
 
 test("dog trot carries diagonal contact times into the posed export interval", (): void => {
@@ -189,6 +236,7 @@ test("dog trot carries diagonal contact times into the posed export interval", (
     const bound = fitted(0, false, {
       table: AutoMovieMotionQuadrupedGait.dogTrot({
         reference: 0.55,
+        scaling: "absolute",
         follow: { fore: 0.3, hind: 0.3 },
         bob: 0,
         nod: { range: 0, timing: "bob" },

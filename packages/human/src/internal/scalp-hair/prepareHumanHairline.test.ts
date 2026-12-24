@@ -3,7 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IHumanScalpTrace } from "../hair-surface/IHumanScalpTrace";
 import type { IHumanHairlineSkin as ISkin } from "./IHumanHairlineSkin";
 import { prepareHumanHairline } from "./prepareHumanHairline";
 
@@ -57,17 +56,32 @@ function head(ears: boolean): ISkin {
 }
 
 /** Where a ray from the head's middle leaves the ellipsoid. */
-const trace: IHumanScalpTrace = (azimuth: number, polar: number): AutoMovieVector3Tuple => {
+function trace(azimuth: number, polar: number): AutoMovieVector3Tuple {
   const ray: AutoMovieVector3Tuple =
     [Math.sin(polar) * Math.cos(azimuth), Math.cos(polar), Math.sin(polar) * Math.sin(azimuth)];
   const reach: number = 1 / Math.hypot(ray[0] / HALF[0], ray[1] / HALF[1], ray[2] / HALF[2]);
   return [0, 1, 2].map((k: number): number => CENTRE[k]! + reach * ray[k]!) as AutoMovieVector3Tuple;
-};
+}
+
+/** First place below the crown where a meridian leaves the hair. */
+function leave(line: ReturnType<typeof prepareHumanHairline>, azimuth: number): AutoMovieVector3Tuple {
+  let inner: number = 0;
+  let outer: number = Math.PI / 180;
+  while (line(trace(azimuth, outer)) >= 0) {
+    inner = outer;
+    outer += Math.PI / 180;
+  }
+  while (outer - inner > 1e-7) {
+    const middle: number = (inner + outer) / 2;
+    if (line(trace(azimuth, middle)) >= 0) inner = middle;
+    else outer = middle;
+  }
+  return trace(azimuth, inner);
+}
 
 /** Height of a line over the middle at an azimuth, in half heights. */
 function height(skin: ISkin, shape: "bellShaped" | "mShaped" | "round", azimuth: number): number {
-  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, shape);
-  return (trace(azimuth, line(azimuth, trace))![1] - CENTRE[1]) / HALF[1];
+  return (leave(prepareHumanHairline(skin, shape), azimuth)[1] - CENTRE[1]) / HALF[1];
 }
 
 /** Azimuth of the surface point at a share of the half depth back and of the half height up. */
@@ -102,9 +116,20 @@ test("the forehead follows the eyes while the ears and nape keep their own level
   const original: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
   for (const shift of [-0.01, 0.01]) {
     const line: typeof original = prepareHumanHairline(skin, "round", CENTRE[1] + shift);
-    assert.ok(nclose(trace(0, line(0, trace))![1] - trace(0, original(0, trace))![1], shift, 1e-6));
+    assert.ok(nclose(leave(line, 0)[1] - leave(original, 0)[1], shift, 1e-6));
     for (const azimuth of [Math.PI / 2, Math.PI])
-      assert.equal(line(azimuth, trace), original(azimuth, trace));
+      assert.deepEqual(leave(line, azimuth), leave(original, azimuth));
+  }
+});
+
+test("a receding line moves up at the forehead and stays at the ears and nape", (): void => {
+  const skin: ISkin = head(true);
+  const original: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
+  for (const raised of [-0.01, 0.02]) {
+    const line: typeof original = prepareHumanHairline(skin, "round", CENTRE[1], raised);
+    assert.ok(nclose(leave(line, 0)[1] - leave(original, 0)[1], raised, 1e-6));
+    for (const azimuth of [Math.PI / 2, Math.PI])
+      assert.deepEqual(leave(line, azimuth), leave(original, azimuth));
   }
 });
 
@@ -125,14 +150,14 @@ test("an M recedes at the temples, and every line is the same on both sides", ()
       assert.ok(nclose(height(skin, shape, -azimuth), height(skin, shape, azimuth), 1e-6));
 });
 
-test("a head without ears takes the source's ear, and a line stops where the head does", (): void => {
+test("a head without ears takes the source's ear, and the field counts metres over the line", (): void => {
   const over: number = 0.25 + 0.008 + RIM;
   assert.ok(nclose(height(head(false), "round", toward(0.2, over)), over, 1e-5));
-  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(head(true), "round");
-  const end: number = line(Math.PI, (azimuth: number, polar: number) => polar > 1.7 ? null : trace(azimuth, polar));
-  assert.ok(end <= 1.7 && end > 1.7 - 1e-5);
   const skin: ISkin = head(true);
+  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
+  // Straight up from the forehead's line, whose floor does not change with height.
+  const [x, y, z]: AutoMovieVector3Tuple = leave(line, 0);
+  for (const up of [-0.004, 0.003, 0.02]) assert.ok(nclose(line([x, y + up, z]), up, 1e-7));
   assert.throws(
     (): unknown => prepareHumanHairline({ ...skin, bodyMesh: { ...skin.bodyMesh, skin: null } }, "round"), /skinned/u);
-  assert.throws((): unknown => prepareHumanHairline(skin, "round")(0, (): null => null), /crown/u);
 });

@@ -32,9 +32,12 @@ export namespace IAutoMovieDraftDrawingLines {
    *
    * The function reads the design synchronously; its index can populate
    * tessellation caches. Keep the environment, view and indexed geometry stable
-   * for the call. AutoMovieCoreDrawing.deriveAutoMovieDrawing validates the
+   * for the call. The derivation of the drawing validates the
    * environment and resolves the frame before supplying these inputs; the
    * lower-level drafter does not repeat those checks.
+   *
+   * @todo Waits for the engine's one root of a scene. Then it takes the
+   *   place of the built environment here.
    */
   export interface IProps {
     /**
@@ -63,8 +66,7 @@ export namespace IAutoMovieDraftDrawingLines {
     design: IAutoMovieDrawingDesignIndex;
 
     /**
-     * Whether the view projection cuts geometry; must agree with the view's
-     * projection as resolved by AutoMovieCoreDrawing.autoMovieDrawingHasCut.
+     * Whether the view's plane cuts geometry; must agree with the view's `cut`.
      */
     cut: boolean;
 
@@ -72,10 +74,7 @@ export namespace IAutoMovieDraftDrawingLines {
      * Synchronous inclusion predicate, called for each element and for boundary
      * spaces until one passes. Null space denotes an unassigned element. Must
      * keep inputs stable; exceptions propagate and the callback is not
-     * retained. The caller implements kind/space selection;
-     * AutoMovieCoreDrawing.draftAutoMovieDrawingLines invokes it
-     * synchronously for elements and candidate boundary spaces without
-     * retaining it.
+     * retained. The caller implements kind/space selection.
      */
     drawn: (kind: string, space: string | null) => boolean;
   }

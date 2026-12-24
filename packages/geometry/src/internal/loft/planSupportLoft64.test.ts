@@ -59,6 +59,28 @@ describe("planSupportLoft64", () => {
     assert.equal(interval.faces.length, 4);
   });
 
+  test("shares a station among planes that meet at once, not between two meetings", () => {
+    // Slanted planes pass the corner (2, 1), 2.2 and 2 from the axis.
+    type Row = [number, number, number, number];
+    const cut = (rows: readonly [readonly [number, number], Row][]): IAutoMovieConvexSupportLoft => ({
+      planes: [prism.planes[0]!, ...rows.map(([normal], i) => ({ id: "cut" + i, normal: [...normal] as [number, number] })), ...prism.planes.slice(1)],
+      spans: [{ interval: { lowerY: 1, upperY: 4 }, offsets: [prism.spans[0]!.offsets[0]!, ...rows.map(([, offsets]) => offsets), ...prism.spans[0]!.offsets.slice(1)] }],
+    });
+    const phases = (loft: IAutoMovieConvexSupportLoft): number[] => {
+      const planned = planSupportLoft64(loft, 1e-6, 1e-3, 4, 1000);
+      assert.ok(planned.success);
+      return planned.value.spans[0]!.stations.map((station): number => station.phase);
+    };
+    const rise = (offset: number): Row => [offset - 0.3, offset - 0.1, offset + 0.1, offset + 0.3];
+    const once = phases(cut([[[0.8, 0.6], rise(2.2)], [[0.6, 0.8], rise(2)]]));
+    assert.equal(once.length, 3);
+    assert.ok(Math.abs(once[1]! - 0.5) < 1e-12);
+    // Out past the corner and back: the same three planes meet twice.
+    const twice = phases(cut([[[0.6, 0.8], [1.9, 2.1, 2.1, 1.9]]]));
+    assert.equal(twice.length, 4);
+    assert.ok(twice[1]! < 0.5 && Math.abs(twice[1]! + twice[2]! - 1) < 1e-12);
+  });
+
   test("refuses a cell budget smaller than the section's boundary curves", () => {
     const rejected = planSupportLoft64(prism, 1e-6, 1e-6, 0, 3);
     assert.ok(!rejected.success);

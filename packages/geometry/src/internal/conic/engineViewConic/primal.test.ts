@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
 import { AD } from "../engineConicFieldJet/AD";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
@@ -8,6 +7,7 @@ import { curvatures } from "../engineConicPreparation/curvatures";
 import { geometry } from "../engineConicPreparation/geometry";
 import { source } from "../engineConicPreparation/source";
 import { primal } from "./primal";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 const extents: number[] = [3, 2, 4, 1];
 const shoulders: number[] = [0.2, 0.4, 0.6, 0.3];

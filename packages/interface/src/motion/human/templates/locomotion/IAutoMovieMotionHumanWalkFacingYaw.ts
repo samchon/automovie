@@ -1,4 +1,9 @@
-/** A heading independent of the direction the walk travels. */
+/**
+ * A heading independent of the direction the walk travels.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanWalkFacingYaw {
   /** Discriminant of the authored heading. */
   type: "yaw";

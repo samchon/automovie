@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { FACE_MASK_BUILD } from "../../../internal/face-mask/FACE_MASK_BUILD";
 import { FACE_MASK_UNITS } from "../../../internal/face-mask/FACE_MASK_UNITS";
 import { createFaceMaskArchetype } from "../../../internal/face-mask/createFaceMaskArchetype";
 
@@ -36,21 +38,22 @@ export namespace AutoMovieArchetypeFaceMask {
    * Places of the mask:
    *
    * - `wear`: the middle of the inner face, seated over nose and mouth.
-   * - `chinRestWear`: the top edge, where a mask pulled down lies under a chin.
+   * - `topEdge`: the middle of the upper edge, facing up; a mask pulled down lies
+   *   with it under the chin.
    * - `earLoopLeft`, `earLoopRight`: the back of each loop, toward `+X`, `-X`.
    * - `noseBridge`: the wire a finger pinches at the top.
    * - `chinEdge`: the bottom edge a hand pulls.
    */
   export type Affordance =
     | "wear"
-    | "chinRestWear"
+    | "topEdge"
     | "earLoopLeft"
     | "earLoopRight"
     | "noseBridge"
     | "chinEdge";
 
   /** Width, height, depth, thickness and loop reach in metres, mass in kg. */
-  export type Dimension =
+  export type AuthoredDimension =
     | "width"
     | "height"
     | "depth"
@@ -58,8 +61,11 @@ export namespace AutoMovieArchetypeFaceMask {
     | "loopReach"
     | "mass";
 
+  /** The dimensions of a model, all authored. */
+  export type Dimension = AuthoredDimension;
+
   /** Kind, source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     /** Selects the form of the mask. */
     kind: Kind;
 
@@ -68,7 +74,44 @@ export namespace AutoMovieArchetypeFaceMask {
 
     /** Scene object ID, defaulting to `faceMask`. */
     id?: string;
+
+    /**
+     * What was measured of the shell's layers together, the warp running from
+     * cheek to cheek. Without it the shell is rigid. With it the shell is limp,
+     * held by its ear loops and nose wire.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** Sizes in place of those of `BUILD`. */
+    build?: Partial<IBuild>;
   }
+
+  /** A mask's cords, wire and pleats. */
+  export interface IBuild {
+    /** An ear loop's radius, metres. */
+    cord: number;
+
+    /** The loops' density beside the shell's and the wire's. */
+    cordDensity: number;
+
+    /** Heights where a loop leaves the mask, shares of its height. */
+    loops: { lower: number; upper: number };
+
+    /** Heights of a surgical mask's three pleats, shares of its height. */
+    pleats: { lower: number; middle: number; upper: number };
+
+    /** Length of the nose wire on a flat mask, a share of its width. */
+    bridge: number;
+
+    /**
+     * A cup's nose wire seen from the middle of its rim, degrees: how far it
+     * leans from straight up toward the front, and how far it runs to each side.
+     */
+    wire: { lean: number; spread: number };
+  }
+
+  /** The stock cords, wire and pleats: all of it is authored. */
+  export const BUILD: Readonly<IBuild> = FACE_MASK_BUILD;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -80,15 +123,35 @@ export namespace AutoMovieArchetypeFaceMask {
   > = { pleatedSurgical: {}, cloth: {}, respirator: {} };
 
   /**
-   * One authored layout for display and for callers without a measured mask.
-   * No product was measured for it.
+   * One authored layout of each kind, for display and for callers without a
+   * measured mask. No product was measured for it.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    width: 0.175,
-    height: 0.095,
-    depth: 0.04,
-    thickness: 0.002,
-    loopReach: 0.06,
-    mass: 0.004,
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<AuthoredDimension, number>>>
+  > = {
+    pleatedSurgical: {
+      width: 0.175,
+      height: 0.095,
+      depth: 0.03,
+      thickness: 0.001,
+      loopReach: 0.06,
+      mass: 0.004,
+    },
+    cloth: {
+      width: 0.19,
+      height: 0.13,
+      depth: 0.05,
+      thickness: 0.002,
+      loopReach: 0.06,
+      mass: 0.012,
+    },
+    respirator: {
+      width: 0.13,
+      height: 0.14,
+      depth: 0.055,
+      thickness: 0.002,
+      loopReach: 0.08,
+      mass: 0.009,
+    },
   };
 }

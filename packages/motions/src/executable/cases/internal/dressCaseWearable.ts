@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { rigidCaptureProp } from "./rigidCaptureProp";
 
 /*
@@ -97,7 +98,7 @@ export function dressCaseWearable(
   return rigidCaptureProp(
     {
       id: "item",
-      location: { file: "packages/motions/src/executable/cases/internal/dressCaseWearable.ts", line: 92, column: 7 },
+      location: here(),
       frame: { position: at, rotation: FACING(spec.facingDegrees) },
       points: {},
     },

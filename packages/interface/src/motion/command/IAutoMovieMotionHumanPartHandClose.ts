@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
-/** Close the digits on a site and optionally open them again. */
+/**
+ * Close the digits on a site and optionally open them again.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartHandClose<
   Instant extends string = string,
 > {

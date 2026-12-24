@@ -1,37 +1,74 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { withReference } from "../authored-measures/withReference";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
 
-/** A straight kayak paddle with two non-feathered blades. */
+type Affordance = AutoMovieArchetypeKayakPaddle.Affordance;
+type Dimension = AutoMovieArchetypeKayakPaddle.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+/** A straight kayak paddle whose two halves turn against each other at a ferrule. */
 export function createKayakPaddleArchetype(
   params: AutoMovieArchetypeKayakPaddle.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeKayakPaddle.Affordance,
-  AutoMovieArchetypeKayakPaddle.Dimension
-> {
-  const draw: IAutoMovieModelDraw<AutoMovieArchetypeKayakPaddle.Dimension> = {
-    family: "kayakPaddle",
-    units: KAYAK_PADDLE_UNITS,
-    seed,
-    fixed: params,
-    bands: KAYAK_PADDLE_BANDS,
-  };
-  const length = { dimension: "length" } as const;
-  // The shaft's 29 mm diameter is authored.
-  const diameter: number = 0.029;
-  const shoulder = {
-    operator: "-",
-    left: { operator: "*", left: 0.5, right: length },
-    right: KAYAK_PADDLE_BANDS.bladeLength.minimum,
-  } as const;
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const own = (name: Dimension): Expr => quantity<Dimension>(name);
+  const { bands, limits } = statedOrPublished<Dimension>(
+    KAYAK_PADDLE_BANDS,
+    KAYAK_PADDLE_UNITS,
+    params,
+  );
+  const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
+    {
+      family: "kayakPaddle",
+      units: KAYAK_PADDLE_UNITS,
+      seed,
+      fixed: params,
+      bands,
+      limits,
+      // @todo The compiler has no check that a grip's extent lies wholly on its
+      // carrier. Once it has, each grip is declared on the shaft and these two
+      // sums go.
+      constraints: [
+        {
+          terms: { length: 1, bladeLength: -2, gripSpacing: -1, gripLength: -1 },
+          minimum: 0,
+          reason: "Both hands hold the shaft between the blades.",
+        },
+        {
+          terms: { gripSpacing: 1, gripLength: -1, ferruleLength: -1 },
+          minimum: 0,
+          reason: "Each hand holds its own half of the shaft beside the ferrule.",
+        },
+        {
+          terms: { bladeWidth: 0.47, shaftDiameter: -0.75 },
+          minimum: 0,
+          reason: "The blade is wider than the shaft it grows out of.",
+        },
+      ],
+    },
+    KAYAK_PADDLE_REFERENCE,
+  );
+  const length: Expr = own("length");
+  const diameter: Expr = own("shaftDiameter");
+  const shoulder: Expr = difference(scaled(0.5, length), own("bladeLength"));
+  const at = (x: Expr): Anchor => ({ part: null, offset: { x } });
   const sides = [
     ["left", 1],
     ["right", -1],
@@ -43,40 +80,67 @@ export function createKayakPaddleArchetype(
     name: "kayak paddle",
     draw,
     parts: [
-      {
-        id: "shaft",
-        shape: {
-          type: "strut",
-          radius: diameter / 2,
-          from: { part: null, offset: { x: { operator: "*", left: -1, right: shoulder } } },
-          to: { part: null, offset: { x: shoulder } },
+      ...sides.flatMap(([side, sign]): Part[] => [
+        {
+          // From the middle out to the blade.
+          id: `${side}-shaft`,
+          shape: {
+            type: "strut",
+            radius: scaled(0.5, diameter),
+            from: at(0),
+            to: at(scaled(sign, shoulder)),
+          },
+          color: "#353b40",
         },
-        color: "#353b40",
-      },
-      ...sides.flatMap(([side, sign]) =>
-        declarePaddleBlade<AutoMovieArchetypeKayakPaddle.Dimension>({
+        ...declarePaddleBlade<Dimension>({
           id: `${side}-blade`,
-          shoulder: { operator: "*", left: sign, right: shoulder },
+          shoulder: scaled(sign, shoulder),
           direction: sign,
-          length: KAYAK_PADDLE_BANDS.bladeLength.minimum,
-          width: KAYAK_PADDLE_BANDS.bladeWidth.minimum,
-          ridge: 0.011,
+          length: own("bladeLength"),
+          width: own("bladeWidth"),
+          thickness: own("bladeThickness"),
+          shaft: diameter,
+          ridge: own("bladeRidge"),
           color: "#e3af2b",
         }),
-      ),
+      ]),
+      {
+        // The sleeve on the left half that the right half turns in.
+        id: "ferrule",
+        shape: {
+          type: "strut",
+          radius: scaled(0.58, diameter),
+          from: at(scaled(-0.5, own("ferruleLength"))),
+          to: at(scaled(0.5, own("ferruleLength"))),
+        },
+        color: "#1d2023",
+      },
+    ],
+    joints: [
+      {
+        // The right half's turn about the shaft, which feathers its blade.
+        id: "feather",
+        kind: "hinge",
+        at: { part: "right-shaft", align: { y: "min" } },
+        reverse: own("featherTurn"),
+        travel: own("featherTurn"),
+        carries: ["right-shaft", "right-blade-left", "right-blade-right"],
+      },
     ],
     sites: sides.flatMap(
-      ([
-        side,
-        sign,
-      ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeKayakPaddle.Affordance>, AutoMovieArchetypeKayakPaddle.Dimension>[] => [
+      ([side, sign]): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelSite<Affordance>,
+        Dimension
+      >[] => [
         {
           id: `${side}Grip`,
           kind: "handle",
           symmetry: "round",
           at: {
-            part: null,
-            offset: { x: sign * 0.27 },
+            part: `${side}-shaft`,
+            align: { y: "min" },
+            axes: "model",
+            offset: { x: scaled(0.5 * sign, own("gripSpacing")) },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: -sign, y: 0, z: 0 },
@@ -84,24 +148,26 @@ export function createKayakPaddleArchetype(
           },
           grip: "power",
           aperture: diameter,
-          length: 0.15,
+          length: own("gripLength"),
         },
         {
           id: `${side}Tip`,
           kind: "surface",
           at: {
-            part: null,
-            offset: { x: { operator: "*", left: 0.5 * sign, right: length } },
+            part: `${side}-shaft`,
+            align: { y: "min" },
+            axes: "model",
+            offset: { x: scaled(0.5 * sign, length) },
             facing: {
               out: { x: sign, y: 0, z: 0 },
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          width: 0.66 * KAYAK_PADDLE_BANDS.bladeWidth.minimum,
-          depth: 0.009,
+          width: scaled(0.66, own("bladeWidth")),
+          depth: own("bladeThickness"),
         },
       ],
     ),
-    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "plastic" },
+    physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }

@@ -14,6 +14,8 @@ import type {
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Fine work on small surfaces and held objects. */
 export namespace AutoMovieMotionHumanFingerActs {
@@ -78,15 +80,12 @@ export namespace AutoMovieMotionHumanFingerActs {
         { name: "pageHeld", length: p.turn, fixed: true },
         { name: "pageTurned", length: p.recover, fixed: true },
       ],
-    }, [{
-      type: "gripDrive",
-      props: {
-        target: { type: "site", entity: p.book, site: "page-edge" },
-        effector: { type: "hand", side: p.side, surface: "grip" },
-        mechanism: { type: "swing", angle: p.angle, toward: "hinge" },
-        time: "pageHeld", holdEnd: "pageTurned", release: "pageTurned", end: "end",
-      },
-    }], "pageTurned", p.blend);
+    }, [AutoMovieMotionHumanGrip.drive({
+      target: { type: "site", entity: p.book, site: "page-edge" },
+      effector: { type: "hand", side: p.side, surface: "grip" },
+      mechanism: { type: "swing", angle: p.angle, toward: "hinge" },
+      time: "pageHeld", holdEnd: "pageTurned", release: "pageTurned", end: "end",
+    })], "pageTurned", p.blend);
   }
 
   /** Land an already pinched card on its mark, release it and return empty. */
@@ -135,13 +134,13 @@ export namespace AutoMovieMotionHumanFingerActs {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
         policy: { decisive },
       },
       binding: {
         timing, groups: { work: parts },
-        ...(transition === undefined ? {} : { interrupts: { stand: [transition], walk: [transition] } }),
+        ...(transition === undefined ? {} : { interrupts: { any: [transition] } }),
       },
     };
   }

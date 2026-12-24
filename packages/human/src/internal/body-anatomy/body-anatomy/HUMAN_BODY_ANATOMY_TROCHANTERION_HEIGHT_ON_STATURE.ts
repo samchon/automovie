@@ -1,9 +1,9 @@
 import type { IAutoMovieAffineCoefficients } from "@automovie/interface";
 
 /**
- * Trochanterion height on stature, mm; ANSUR II, R2 0.74 and 0.72
- * (`docs/sources/ansur-ii.md`): the lower end of the span the natural waist
- * height is read on.
+ * Trochanterion height on stature, mm; ANSUR II (Gordon et al. 2014,
+ * NATICK/TR-15/007), R2 0.74 and 0.72: the lower end of the span the natural
+ * waist height is read on.
  */
 export const HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE: readonly [
   IAutoMovieAffineCoefficients,

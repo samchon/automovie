@@ -6,12 +6,12 @@ import type {
 
 import { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
+import { describeMotionTakeSubjects } from "./describeMotionTakeSubjects";
 
 /**
  * Dispatch a motion-take operation for the production.
  *
- * A refusal names the first argument its mode's form does not admit, then
- * prints every form.
+ * A refusal names the first argument its mode's form does not admit.
  */
 export async function runMotionTakeCommand(props: {
   root: string;
@@ -33,7 +33,7 @@ export async function runMotionTakeCommand(props: {
     ...rest
   ]: readonly string[] = props.args;
   const form: string | undefined = MOTION_TAKE_FORMS.find(
-    (line: string): boolean => line.split(" ")[2] === mode,
+    (line: string): boolean => line.split(" ")[1] === mode,
   );
   if (form === undefined)
     refuse(
@@ -41,8 +41,8 @@ export async function runMotionTakeCommand(props: {
         ? "motion-take needs one of save, open or branch."
         : `motion-take needs one of save, open or branch, not ${JSON.stringify(mode)}.`,
     );
-  // The operands after `automovie motion-take <mode>`, as the form writes them.
-  const operands: readonly string[] = form.split(" ").slice(3);
+  // The operands after `motion-take <mode>`, as the form writes them.
+  const operands: readonly string[] = form.split(" ").slice(2);
   const needs: string = `motion-take ${mode} needs ${list(
     operands.filter((operand: string): boolean => operand.startsWith("<")),
   )}.`;
@@ -92,17 +92,20 @@ export async function runMotionTakeCommand(props: {
   const { take, replay }: AutoMovieHostMotionTake.IOpenResult = opened.value;
   if (mode !== "open") return { ...opened, value: JSON.stringify(take) };
 
-  const value: string = JSON.stringify({
-    take,
-    poses: Object.fromEntries(
-      replay.sample.performers.map(({ id, motion }) => [id, motion?.pose ?? null]),
-    ),
-  });
-  return { ...opened, value };
+  return {
+    ...opened,
+    value: JSON.stringify({
+      take,
+      poses: Object.fromEntries(
+        replay.sample.performers.map(({ id, motion }) => [id, motion?.pose ?? null]),
+      ),
+      ...describeMotionTakeSubjects(take.anchor, replay),
+    }),
+  };
 }
 
 function refuse(reason: string): never {
-  throw new Error([reason, "Usage:", ...MOTION_TAKE_FORMS].join("\n"));
+  throw new Error(`${reason}\nSee automovie motion-take --help.`);
 }
 
 // Every form has at least two operands: "a and b", "a, b and c".

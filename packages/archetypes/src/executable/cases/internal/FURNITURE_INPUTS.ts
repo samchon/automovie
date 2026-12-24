@@ -6,9 +6,9 @@ export const FURNITURE_INPUTS = {
     armchair: { mass: 20, seatWidth: 0.48 },
     stool: { mass: 3, seatHeight: 0.45, seatWidth: 0.32 },
     barStool: { mass: 6, seatHeight: 0.78, seatWidth: 0.32, footrestDrop: 0.45 },
-    bench: { mass: 9 },
-    backlessBench: { mass: 9 },
-    sofa: { mass: 20, seatDepth: 0.55, backHeight: 0.4, armHeight: 0.25 },
+    bench: { places: 2, mass: 9 },
+    backlessBench: { places: 2, mass: 9 },
+    sofa: { places: 2, mass: 20, seatDepth: 0.55, backHeight: 0.4, armHeight: 0.25 },
   },
   bed: {
     single: { mass: 40, thickness: 0.2 },

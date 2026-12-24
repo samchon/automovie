@@ -32,7 +32,8 @@ export default function ObjectsPage(): ReactElement {
     const producers: Set<string> = new Set(
       (scene.composition?.objects ?? []).map(
         (o: IPlaygroundComposition.IObject): string => {
-          const variant: unknown = o.kind ?? o.params?.kind ?? o.params?.frame;
+          const key: string = GalleryCatalogue.producer(o.producer)?.variant.key || "kind";
+          const variant: unknown = o.kind ?? o.params?.[key];
           return GalleryAddress.canonical(
             catalogue,
             o.producer,

@@ -4,10 +4,12 @@ import type { IAutoMovieQuaternion, IAutoMovieResolvedCamera } from "@automovie/
 import type { IPlacement } from "./IPlacement";
 import { aimRotation } from "./aimRotation";
 import { fitGroup } from "./fitGroup";
+import { fitPair } from "./fitPair";
 import { fitSingle } from "./fitSingle";
 
 export function placeCamera(input: IPlacement): IAutoMovieResolvedCamera | null {
   if (input.type === "single") return fitSingle(input, input.gate);
+  if (input.type === "pair") return fitPair(input);
   const { parent, origin, aim, group } = input;
   const frame: IAutoMovieResolvedCamera = parent ? {
     position: AutoMovieGeometryVector3.add(parent.position,

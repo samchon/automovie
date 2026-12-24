@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+
 
 /** Values and slopes of a layer's section coefficients. */
 export function sectionArrays(

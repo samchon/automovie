@@ -15,7 +15,7 @@ import { measureRenderModel } from "./measureRenderModel";
 export function memoizeRenderModelCost(
   model: IAutoMovieModel,
   cache: Map<string, IAutoMovieRenderModelCost>,
-  tier: "hero" | "near" | "far" | null,
+  tier: string | null,
 ): IAutoMovieRenderModelCost {
   const cached: IAutoMovieRenderModelCost | undefined = cache.get(model.id);
   if (cached === undefined) {

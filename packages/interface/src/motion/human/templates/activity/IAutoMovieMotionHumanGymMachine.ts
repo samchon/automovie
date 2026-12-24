@@ -3,7 +3,12 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
-/** Equipment exercises using fitted body support and real moving material. */
+/**
+ * Equipment exercises using fitted body support and real moving material.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanGymMachine {
   /** A bench set with an already held barbell. */
   export interface IBenchPress {

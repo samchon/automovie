@@ -33,6 +33,9 @@ export function projectMotionDiagnostics(
       paths: location?.subject === undefined ? [] : [location.subject],
       category: finding.severity,
       confidence: "confirmed",
+      hold: true,
+      // A pace is a matter of taste, so it never stops a delivery.
+      ...(finding.domain === "rhythm" ? { blocks: false } : { fill: true }),
       message: `${finding.reason}. ${finding.fix}`,
       witness: {
         ...(second === undefined ? {} : { time: { filmTime: second } }),

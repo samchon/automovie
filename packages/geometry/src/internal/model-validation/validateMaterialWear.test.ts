@@ -7,7 +7,7 @@ import { validateMaterialWear } from "./validateMaterialWear";
 
 const paths = (wear: object | undefined): string[] => {
   const out = new AutoMovieGeometryViolationCollector();
-  validateMaterialWear(wear as IAutoMovieMaterialWear | undefined, "$w", out);
+  validateMaterialWear(wear && { angle: 30, ...wear } as IAutoMovieMaterialWear | undefined, "$w", out);
   return out.items.map((item) => item.path);
 };
 
@@ -24,6 +24,10 @@ describe("validateMaterialWear", (): void => {
   test("the seed is a 32-bit unsigned value", (): void => {
     assert.deepEqual(paths({ seed: -1, edge: layer }), ["$w.seed"]);
     assert.deepEqual(paths({ seed: 4294967296, edge: layer }), ["$w.seed"]);
+  });
+
+  test("the angle of a worn edge lies between a flat and a folded surface", (): void => {
+    assert.deepEqual([0, 0.5, 179, 180].map((angle) => paths({ seed: 0, angle, edge: layer })), [["$w.angle"], [], [], ["$w.angle"]]);
   });
 
   test("wear needs at least one layer", (): void => {

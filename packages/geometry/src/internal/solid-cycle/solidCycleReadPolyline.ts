@@ -1,10 +1,10 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import { solidCycleShift } from "./solidCycleShift";
 import { solidCycleSpan } from "./solidCycleSpan";
 import { solidCycleWindingCrossings } from "./solidCycleWindingCrossings";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /** Read a polygonal cycle, including winding cycles on a periodic face. */
 export function solidCycleReadPolyline(

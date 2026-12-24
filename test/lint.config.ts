@@ -1,3 +1,3 @@
 import { createLintConfig } from "@automovie/config";
 
-export default createLintConfig({ documented: true });
+export default createLintConfig(__dirname, { documented: true });

@@ -14,6 +14,17 @@ import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRe
  */
 export interface IAutoMovieRenderInspectionHandle {
   /**
+   * What the inspection changed in the scene, as bits of
+   * `AutoMovieRenderInspectionEffect` combined over the operations that really
+   * did something. A pattern that matched nothing and marks that are absent at
+   * this second have none, and a restored inspection has none.
+   *
+   * Whoever reads the scene as placed compares them with the bits that disturb
+   * its reading, and restores the inspection first when they meet.
+   */
+  readonly effects: number;
+
+  /**
    * One entry per colour of the marks in the picture, with the number of marks,
    * then the surface colours of the faces shade.
    */

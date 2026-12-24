@@ -1,97 +1,80 @@
 import type {
+  AutoMovieAcousticMaterial,
+  IAutoMovieModelChoice,
   IAutoMovieModelConnection,
+  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelJoint,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
+import { sheetOf } from "../yielding-parts/sheetOf";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { BAG_BUILDS } from "./BAG_BUILDS";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_MODELS } from "./BAG_MODELS";
 import { BAG_PULLS } from "./BAG_PULLS";
 import { BAG_UNITS } from "./BAG_UNITS";
-import { BAG_WALL } from "./BAG_WALL";
+import type { IBagFittings } from "./IBagFittings";
+import { declareBagShell } from "./declareBagShell";
+import { declareBagWheels } from "./declareBagWheels";
+import { declareBagZip } from "./declareBagZip";
+import { declareTotePocket } from "./declareTotePocket";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
-/** What a bag has besides its body. */
-type Fittings = Required<
-  Pick<
-    IAutoMovieModelDeclaration<AutoMovieArchetypeBag.Affordance, Dimension>,
-    "parts" | "connections" | "joints" | "sites"
-  >
->;
+type Quantity = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const WEBBING: string = "#5a4630";
 const SIDES = [
   { id: "left", out: 1 },
   { id: "right", out: -1 },
 ] as const;
-const COLORS: Readonly<Record<AutoMovieArchetypeBag.Kind, string>> = {
-  tote: "#b08d57",
-  backpack: "#b08d57",
-  suitcase: "#3d4a5c",
-  briefcase: "#3d4a5c",
-  toolbox: "#c8a020",
-  handbag: "#b08d57",
-  duffel: "#b08d57",
+
+/** What each kind of bag looks and sounds like. */
+const COVERS: Readonly<
+  Record<
+    AutoMovieArchetypeBag.Kind,
+    { color: string; acoustic: AutoMovieAcousticMaterial }
+  >
+> = {
+  tote: { color: "#b08d57", acoustic: "soft" },
+  backpack: { color: "#b08d57", acoustic: "soft" },
+  suitcase: { color: "#3d4a5c", acoustic: "plastic" },
+  briefcase: { color: "#3d4a5c", acoustic: "soft" },
+  toolbox: { color: "#c8a020", acoustic: "metal" },
+  handbag: { color: "#b08d57", acoustic: "soft" },
+  duffel: { color: "#b08d57", acoustic: "soft" },
 };
 
-/** A retracted pull bar above a suitcase's top, and in from its back, metres. */
-const PULL_RISE: number = 0.02;
-const PULL_INSET: number = 0.03;
+/**
+ * Length and clearance of the handle a bag has when its author gives none. A
+ * backpack's is a short webbing loop, authored.
+ */
+const HANDLES: Readonly<
+  Record<
+    Exclude<AutoMovieArchetypeBag.Kind, "tote">,
+    { length: number; clearance?: number }
+  >
+> = {
+  backpack: { length: 0.08, clearance: 0.03 },
+  suitcase: BAG_HANDLE,
+  briefcase: BAG_HANDLE,
+  toolbox: BAG_HANDLE,
+  duffel: BAG_HANDLE,
+  handbag: { length: BAG_HANDLE.length },
+};
 
-const dim = (
-  dimension: Dimension,
-): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
-
-const scaled = (
-  value: Quantity,
-  factor: number,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "*",
-  left: value,
-  right: factor,
-});
-
-const added = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "+",
-  left,
-  right,
-});
-
-const subtracted = (
-  left: Quantity,
-  right: Quantity,
-): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-  operator: "-",
-  left,
-  right,
-});
-
-const positiveLimit = (
-  unit: "m" | "kg",
-  source: string,
-): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  required: true,
-  unit,
-  source,
-});
+const dim = quantity<Dimension>;
 
 /** A bag, case or toolbox with the handles and straps it is carried by. */
 export function createBagArchetype(
@@ -99,61 +82,105 @@ export function createBagArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBag.Affordance, Dimension> {
   const { kind } = params;
-  const zip = "zip" in params ? params.zip : undefined;
-  const fittings: Fittings = join(
-    declareFittings(kind),
+  const { zip } = params;
+  const build = { ...BAG_BUILDS[kind], ...params.build };
+  const shell =
+    kind === "tote"
+      ? undefined
+      : declareBagShell(kind, build, COVERS[kind].color);
+  const fittings: IBagFittings = join(
+    ...(shell === undefined ? [] : [shell]),
+    declareFittings(params, build),
     ...(params.kind === "suitcase" && params.hoist === true
       ? [declareBagHoist()]
       : []),
     ...(params.kind === "suitcase" && params.wheels !== undefined
-      ? [declareBagWheels()]
+      ? [declareBagWheels(build.fork)]
       : []),
-    ...(zip === undefined ? [] : [declareBagZip()]),
-    ...(params.kind === "backpack" && params.wear === true
+    ...(zip === undefined
+      ? []
+      : [
+          shell === undefined
+            ? declareTotePocket(build)
+            : declareBagZip(build, shell.fast * build.zip.radius),
+        ]),
+    ...(params.kind === "backpack" && params.wear !== undefined
       ? [declareBagWear()]
       : []),
   );
+  // A tote's bottom, on which its load lies.
+  const bottom = {
+    type: "box",
+    width: dim("width"),
+    height: build.wall,
+    depth: dim("depth"),
+  } as const;
+  const loaded: boolean = params.load !== undefined;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? kind,
     name: kind,
-    draw: drawBag(params, seed),
+    draw: drawBag(params, build, seed),
     parts: [
-      {
-        id: "body",
-        shape: {
-          type: "box",
-          width: dim("width"),
-          height: kind === "tote" ? BAG_WALL : dim("height"),
-          depth: dim("depth"),
-        },
-        color: COLORS[kind],
-      },
+      ...(shell === undefined
+        ? [{ id: "body", shape: bottom, color: COVERS[kind].color }]
+        : []),
+      // What the bag holds fills a closed bag and lies on a tote's bottom.
+      ...(loaded
+        ? [
+            {
+              id: "contents",
+              shape: shell?.room.shape ?? bottom,
+              mass: dim("load"),
+              opacity: 0,
+            },
+          ]
+        : []),
       ...fittings.parts,
     ],
     connections: [
-      { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
+      ...(shell === undefined
+        ? [
+            {
+              parent: { part: null },
+              child: { part: "body", align: { y: "min" as const } },
+            },
+          ]
+        : []),
+      ...(loaded
+        ? [
+            shell?.room.place ?? {
+              parent: { part: "body" },
+              child: { part: "contents" },
+            },
+          ]
+        : []),
       ...fittings.connections,
     ],
     joints: fittings.joints,
     sites: fittings.sites,
     physics: {
-      mass: added(dim("mass"), dim("load")),
+      mass: loaded ? sum(dim("mass"), dim("load")) : dim("mass"),
       material: "composite",
-      acoustic:
-        kind === "toolbox" ? "metal" : kind === "suitcase" ? "plastic" : "soft",
+      acoustic: COVERS[kind].acoustic,
     },
   };
 }
 
 function drawBag(
   params: AutoMovieArchetypeBag.IParams,
+  build: AutoMovieArchetypeBag.IBuild,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const fixed: Partial<Record<Dimension, number>> = {
-    load: params.load ?? 0,
-  };
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.load !== undefined) fixed.load = params.load;
+  if (params.grossLimit !== undefined) fixed.grossLimit = params.grossLimit;
+  const handle = params.kind === "tote" ? undefined : HANDLES[params.kind];
+  const handleLength = params.handleLength ?? handle?.length;
+  const handleClearance = params.handleClearance ?? handle?.clearance;
+  if (handleLength !== undefined) fixed.handleLength = handleLength;
+  if (handleClearance !== undefined) fixed.handleClearance = handleClearance;
   if (params.width !== undefined) fixed.width = params.width;
   if (params.height !== undefined) fixed.height = params.height;
   if (params.depth !== undefined) fixed.depth = params.depth;
@@ -168,7 +195,9 @@ function drawBag(
     fixed.wheelDiameter = wheels.diameter;
     fixed.wheelWidth = wheels.width;
   }
-  const zip = "zip" in params ? params.zip : undefined;
+  const wear = params.kind === "backpack" ? params.wear : undefined;
+  if (wear !== undefined) fixed.strapClearance = wear.strapClearance;
+  const { zip } = params;
   if (zip !== undefined) fixed.zipPullLength = zip.pullLength;
 
   const option = (
@@ -176,29 +205,45 @@ function drawBag(
   ): IAutoMovieModelOption<Dimension> => {
     const models = BAG_MODELS[kind];
     const pulls = BAG_PULLS[kind];
-    const choices: Record<
-      string,
-      {
-        value: string | undefined;
-        options: Record<string, { figures: AutoMovieArchetypeBag.Figures }>;
-      }
-    > = {};
-    if (models !== undefined) {
-      choices.model = {
-        value: params.model ?? (seed === undefined ? "lufthansa" : undefined),
-        options: Object.fromEntries(
-          Object.entries(models).map(([model, figures]) => [
-            model,
-            { figures },
-          ]),
-        ),
-      };
-    } else if (params.model !== undefined) {
+    const choices: Record<string, IAutoMovieModelChoice<Dimension>> = {};
+    const published = BAG_BANDS[kind];
+    if (
+      models !== undefined ||
+      Object.keys(published).length > 0 ||
+      params.sizes !== undefined
+    )
+      choices.sizes = specimenChoice<Dimension>(
+        params.sizes,
+        published,
+        BAG_UNITS,
+        undefined,
+        models === undefined
+          ? undefined
+          : {
+              choices: {
+                model: {
+                  value: params.model,
+                  options: Object.fromEntries(
+                    Object.entries(models).map(([model, figures]) => [
+                      model,
+                      { figures },
+                    ]),
+                  ),
+                },
+              },
+              fixes: ["width", "height", "depth"],
+            },
+      );
+    if (models === undefined && params.model !== undefined) {
       choices.model = { value: params.model, options: {} };
     }
-    if (pulls !== undefined) {
+    const raised: boolean =
+      pulls !== undefined &&
+      params.pull === undefined &&
+      params.pullHeight !== undefined;
+    if (pulls !== undefined && !raised) {
       choices.pull = {
-        value: params.pull ?? (seed === undefined ? "pull100" : undefined),
+        value: params.pull,
         options: Object.fromEntries(
           Object.entries(pulls).map(([pull, figures]) => [pull, { figures }]),
         ),
@@ -208,36 +253,57 @@ function drawBag(
     }
 
     const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-      handleDiameter: positiveLimit("m", `Author-supplied ${kind} handle diameter`),
-      mass: positiveLimit("kg", `Author-supplied ${kind} empty mass`),
+      handleDiameter: authoredLimit("m", `Author-supplied ${kind} handle diameter`),
+      mass: authoredLimit("kg", `Author-supplied ${kind} empty mass`),
+      load: {
+        minimum: 0,
+        maximum: null,
+        unit: "kg",
+        source: "A bag holds nothing or something.",
+      },
+      grossLimit: {
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "kg",
+        source: "A gross limit admits some mass.",
+      },
     };
+    if (kind !== "tote")
+      limits.handleLength = authoredLimit("m", `${kind} handle length`);
+    if (kind !== "tote" && kind !== "handbag")
+      limits.handleClearance = authoredLimit("m", `${kind} handle clearance`);
     if (
       kind === "tote" ||
       kind === "backpack" ||
       kind === "briefcase" ||
       kind === "duffel"
     ) {
-      limits.width = positiveLimit("m", `Author-supplied ${kind} width`);
-      limits.height = positiveLimit("m", `Author-supplied ${kind} height`);
-      limits.depth = positiveLimit("m", `Author-supplied ${kind} depth`);
+      limits.width = authoredLimit("m", `Author-supplied ${kind} width`);
+      limits.height = authoredLimit("m", `Author-supplied ${kind} height`);
+      limits.depth = authoredLimit("m", `Author-supplied ${kind} depth`);
     }
     if (kind === "tote" || kind === "handbag") {
-      limits.handleDrop = positiveLimit("m", `Author-supplied ${kind} handle drop`);
+      limits.handleDrop = authoredLimit("m", `Author-supplied ${kind} handle drop`);
     }
     if (kind === "tote") {
-      limits.strapDrop = positiveLimit("m", "Author-supplied tote strap drop");
+      limits.strapDrop = authoredLimit("m", "Author-supplied tote strap drop");
     }
 
+    if (raised)
+      limits.pullHeight = authoredLimit("m", "Author-supplied pull height");
     if (wheels !== undefined) {
-      limits.wheelDiameter = positiveLimit("m", "Author-supplied wheel diameter");
-      limits.wheelWidth = positiveLimit("m", "Author-supplied wheel width");
+      limits.wheelDiameter = authoredLimit("m", "Author-supplied wheel diameter");
+      limits.wheelWidth = authoredLimit("m", "Author-supplied wheel width");
+    }
+    if (wear !== undefined) {
+      limits.strapClearance = authoredLimit("m", "Author-supplied strap clearance");
     }
     if (zip !== undefined) {
-      limits.zipPullLength = positiveLimit("m", "Author-supplied pull length");
+      limits.zipPullLength = authoredLimit("m", "Author-supplied pull length");
     }
 
     return {
-      bands: BAG_BANDS[kind],
       limits,
       ...(Object.keys(choices).length > 0 ? { choices } : {}),
     };
@@ -248,17 +314,7 @@ function drawBag(
     units: BAG_UNITS,
     seed,
     fixed,
-    ...(wheels === undefined
-      ? {}
-      : {
-          constraints: [
-            {
-              terms: { width: 1, wheelWidth: -3 },
-              minimum: 0,
-              reason: "The two wheels stand apart under the case's back.",
-            },
-          ],
-        }),
+    constraints: constrainBag(params, build),
     choices: {
       kind: {
         value: params.kind,
@@ -276,61 +332,142 @@ function drawBag(
   };
 }
 
-function declareFittings(kind: AutoMovieArchetypeBag.Kind): Fittings {
-  const bar: Quantity = scaled(dim("handleDiameter"), 0.5);
-  const grip: Fittings = declareCarry(
+/** What a bag's walls, a case's wheels, a zip's pull and a gross limit leave. */
+function constrainBag(
+  params: AutoMovieArchetypeBag.IParams,
+  build: AutoMovieArchetypeBag.IBuild,
+): IAutoMovieModelConstraint<Dimension>[] {
+  const constraints: IAutoMovieModelConstraint<Dimension>[] = [];
+  if (params.grossLimit !== undefined)
+    constraints.push({
+      terms: {
+        grossLimit: 1,
+        mass: -1,
+        ...(params.load === undefined ? {} : { load: -1 }),
+      },
+      minimum: 0,
+      reason: "The packed bag stays within its gross limit.",
+    });
+  if (params.kind === "tote")
+    constraints.push(
+      {
+        terms: { height: 1 },
+        minimum: 2 * build.wall,
+        reason: "The tote's walls rise above its bottom.",
+      },
+      {
+        terms: { width: 1 },
+        minimum: 4 * build.wall,
+        reason: "The tote's side walls stand apart.",
+      },
+      {
+        terms: { depth: 1 },
+        minimum: 4 * build.wall,
+        reason: "The tote's front and back walls stand apart.",
+      },
+    );
+  else
+    constraints.push(
+      ...(["width", "height"] as const).map((side) => ({
+        terms: { [side]: 1 },
+        minimum: 4 * build.wall,
+        reason: "The bag's walls stand apart around its hollow.",
+      })),
+      {
+        terms: { depth: build.seam },
+        minimum:
+          params.kind === "suitcase"
+            ? build.pull.inset + 2 * build.pull.post
+            : 2 * build.wall,
+        reason: "The bag has a hollow behind its seam.",
+      },
+      {
+        terms: { depth: 1 - build.seam },
+        minimum: 2 * build.wall,
+        reason: "The bag's walls fit before its seam.",
+      },
+    );
+  if (params.kind === "suitcase" && params.wheels !== undefined)
+    constraints.push({
+      // Each wheel's middle stands one width in from the case's side, and its
+      // fork reaches further in.
+      terms: { width: 1, wheelWidth: -2 * (1 + build.fork.gap + build.fork.arm) },
+      minimum: 0.01,
+      reason: "The two wheels stand apart under the case's back.",
+    });
+  if (params.zip !== undefined)
+    constraints.push(
+      params.kind === "tote"
+        ? {
+            terms: { height: build.pocket.height, zipPullLength: -1 },
+            minimum: 0,
+            reason: "The pull tab hangs on the pocket.",
+          }
+        : {
+            terms: { depth: 1 - build.seam, zipPullLength: -1 },
+            minimum: 0,
+            reason: "The pull tab lies on the bag's top.",
+          },
+    );
+  return constraints;
+}
+
+function declareFittings(
+  params: AutoMovieArchetypeBag.IParams,
+  build: AutoMovieArchetypeBag.IBuild,
+): IBagFittings {
+  const bar: Quantity = scaled(0.5, dim("handleDiameter"));
+  const grip: IBagFittings = declareCarry(
     "handle",
-    added(BAG_HANDLE.clearance, bar),
-    BAG_HANDLE.length,
+    sum(dim("handleClearance"), bar),
+    dim("handleLength"),
     bar,
   );
-  switch (kind) {
+  switch (params.kind) {
     case "tote":
       return join(
-        declareToteWalls(),
-        declareCarry("handle", dim("handleDrop"), scaled(dim("width"), 0.4), bar),
-        declareCarry("strap", dim("strapDrop"), scaled(dim("width"), 0.3), bar),
+        declareToteWalls(params.sheet, build.wall),
+        declareCarry("handle", dim("handleDrop"), scaled(build.loops.handle, dim("width")), bar),
+        declareCarry("strap", dim("strapDrop"), scaled(build.loops.strap, dim("width")), bar),
       );
     case "backpack":
       return join(
-        declareCarry("handle", 0.03, 0.08, bar),
-        declareShoulderStraps(bar),
+        declareCarry("handle", dim("handleClearance"), dim("handleLength"), bar),
+        declareShoulderStraps(
+          build.straps,
+          bar,
+          params.wear === undefined ? undefined : dim("strapClearance"),
+        ),
       );
     case "handbag":
       return declareCarry(
         "handle",
-        subtracted(dim("handleDrop"), bar),
-        BAG_HANDLE.length,
+        difference(dim("handleDrop"), bar),
+        dim("handleLength"),
         bar,
       );
     case "suitcase":
-      return join(grip, declarePull(bar));
+      return join(grip, declarePull(build.pull, bar));
     case "briefcase":
     case "duffel":
     case "toolbox":
-    default:
       return grip;
   }
 }
 
 /**
- * A suitcase's two hoisting handles: the top one, where the carry handle is,
- * and a second bar standing off the left (`+X`) face.
+ * A suitcase's second handle, a bar standing off the left (`+X`) face, by which
+ * and the top one two hands hoist it.
  */
-function declareBagHoist(): Fittings {
-  const radius: Quantity = scaled(dim("handleDiameter"), 0.5);
-  const stand: Quantity = added(
-    scaled(dim("width"), 0.5),
-    added(BAG_HANDLE.clearance, radius),
+function declareBagHoist(): IBagFittings {
+  const radius: Quantity = scaled(0.5, dim("handleDiameter"));
+  const stand: Quantity = sum(
+    scaled(0.5, dim("width")),
+    sum(dim("handleClearance"), radius),
   );
-  const low: Quantity = subtracted(
-    scaled(dim("height"), 0.5),
-    BAG_HANDLE.length / 2,
-  );
-  const high: Quantity = added(
-    scaled(dim("height"), 0.5),
-    BAG_HANDLE.length / 2,
-  );
+  const half: Quantity = scaled(0.5, dim("handleLength"));
+  const low: Quantity = difference(scaled(0.5, dim("height")), half);
+  const high: Quantity = sum(scaled(0.5, dim("height")), half);
   return {
     parts: [
       {
@@ -356,10 +493,10 @@ function declareBagHoist(): Fittings {
           id: `side-handle-riser-${end.id}`,
           shape: {
             type: "strut",
-            radius: scaled(radius, 0.5),
+            radius: scaled(0.5, radius),
             from: {
               part: null,
-              offset: { x: scaled(dim("width"), 0.5), y: end.y },
+              offset: { x: scaled(0.5, dim("width")), y: end.y },
             },
             to: { part: null, offset: { x: stand, y: end.y } },
           },
@@ -371,19 +508,6 @@ function declareBagHoist(): Fittings {
     joints: [],
     sites: [
       {
-        id: "topHandle",
-        kind: "handle",
-        symmetry: "round",
-        at: {
-          part: "handle",
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        grip: "power",
-        aperture: dim("handleDiameter"),
-        length: BAG_HANDLE.length,
-      },
-      {
         id: "sideHandle",
         kind: "handle",
         symmetry: "round",
@@ -394,181 +518,32 @@ function declareBagHoist(): Fittings {
         },
         grip: "power",
         aperture: dim("handleDiameter"),
-        length: BAG_HANDLE.length,
-      },
-    ],
-  };
-}
-
-/** Two wheels standing behind the back face, each spinning on its axle. */
-function declareBagWheels(): Fittings {
-  const radius: Quantity = scaled(dim("wheelDiameter"), 0.5);
-  const width: Quantity = dim("wheelWidth");
-  const back: Quantity = scaled(dim("depth"), -0.5);
-  const z: Quantity = subtracted(back, radius);
-  const wheels = [
-    { id: "wheel-left", joint: "wheelSpinLeft", sign: 1 },
-    { id: "wheel-right", joint: "wheelSpinRight", sign: -1 },
-  ] as const;
-  const center = (sign: number): Quantity =>
-    scaled(subtracted(scaled(dim("width"), 0.5), width), sign);
-  return {
-    parts: wheels.flatMap(
-      (
-        wheel,
-      ): IAutoMovieModelDeclaration.INode<
-        IAutoMovieModelElement,
-        Dimension
-      >[] => [
-        {
-          id: wheel.id,
-          shape: {
-            type: "strut",
-            radius,
-            from: {
-              part: null,
-              offset: {
-                x: subtracted(center(wheel.sign), scaled(width, 0.5)),
-                y: radius,
-                z,
-              },
-            },
-            to: {
-              part: null,
-              offset: {
-                x: added(center(wheel.sign), scaled(width, 0.5)),
-                y: radius,
-                z,
-              },
-            },
-          },
-          color: "#22262b",
-        },
-        {
-          id: `${wheel.id}-axle`,
-          shape: {
-            type: "strut",
-            radius: 0.004,
-            from: {
-              part: null,
-              offset: { x: center(wheel.sign), y: radius, z: back },
-            },
-            to: {
-              part: null,
-              offset: { x: center(wheel.sign), y: radius, z },
-            },
-          },
-          color: "#8a8d91",
-        },
-      ],
-    ),
-    connections: [],
-    joints: wheels.map(
-      (
-        wheel,
-      ): IAutoMovieModelDeclaration.INode<
-        IAutoMovieModelJoint<AutoMovieArchetypeBag.Affordance>,
-        Dimension
-      > => ({
-        id: wheel.joint,
-        kind: "wheel",
-        at: {
-          part: null,
-          offset: { x: center(wheel.sign), y: radius, z },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        travel: 360,
-        carries: [wheel.id],
-        rides: null,
-      }),
-    ),
-    sites: [],
-  };
-}
-
-/** A zip track along the top, its pull sliding from one end to the other. */
-function declareBagZip(): Fittings {
-  const radius: number = 0.003;
-  const end: Quantity = scaled(dim("width"), 0.4);
-  const start: Quantity = scaled(end, -1);
-  const y: Quantity = dim("height");
-  const z: Quantity = scaled(dim("depth"), 0.3);
-  const lift: Quantity = added(y, 2 * radius);
-  return {
-    parts: [
-      {
-        id: "zip-track",
-        shape: {
-          type: "strut",
-          radius,
-          from: { part: null, offset: { x: start, y, z } },
-          to: { part: null, offset: { x: end, y, z } },
-        },
-        color: "#22262b",
-      },
-      {
-        id: "zip-pull",
-        shape: {
-          type: "strut",
-          radius,
-          from: { part: null, offset: { x: start, y: lift, z } },
-          to: {
-            part: null,
-            offset: { x: start, y: lift, z: added(z, dim("zipPullLength")) },
-          },
-        },
-        color: "#8a8d91",
-      },
-    ],
-    connections: [],
-    joints: [
-      {
-        id: "zipSlide",
-        kind: "slider",
-        at: {
-          part: null,
-          offset: { x: start, y: lift, z },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        travel: scaled(dim("width"), 0.8),
-        carries: ["zip-pull"],
-        rides: null,
-      },
-    ],
-    sites: [
-      {
-        id: "zipTrack",
-        kind: "bar",
-        symmetry: "none",
-        at: { part: null, offset: { x: start, y, z } },
-        to: { part: null, offset: { x: end, y, z } },
-        rides: null,
-      },
-      {
-        id: "zipPull",
-        kind: "handle",
-        symmetry: "none",
-        at: {
-          part: "zip-pull",
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        grip: "precision",
-        aperture: 2 * radius,
-        length: dim("zipPullLength"),
+        length: dim("handleLength"),
       },
     ],
   };
 }
 
 /**
- * The places a backpack is worn at: the back panel and a loop at the top of
- * each shoulder strap, the wearer facing `-Z`.
+ * The places a backpack is worn at: the back panel, a loop at the top of each
+ * shoulder strap and the opening an arm passes between the strap and the panel,
+ * the wearer facing `-Z`. An arm goes through each opening away from the bag's
+ * middle.
  */
-function declareBagWear(): Fittings {
-  const radius: Quantity = scaled(dim("handleDiameter"), 0.5);
-  const high: Quantity = scaled(dim("height"), 0.95);
-  const behind: Quantity = scaled(radius, -1);
+function declareBagWear(): IBagFittings {
+  const radius: Quantity = scaled(0.5, dim("handleDiameter"));
+  const clearance: Quantity = dim("strapClearance");
+  // The joins at a strap's two ends, whose facing sides bound the opening.
+  const join = (
+    strap: "strap-left" | "strap-right",
+    end: "low" | "high",
+    inward: 1 | -1,
+  ) =>
+    ({
+      part: `${strap}-join-${end}`,
+      axes: "model",
+      offset: { y: scaled(0.5 * inward, radius) },
+    }) as const;
   return {
     parts: [],
     connections: [],
@@ -578,7 +553,7 @@ function declareBagWear(): Fittings {
         id: "wearBack",
         kind: "surface",
         at: {
-          part: "body",
+          part: "back",
           align: { z: "min" },
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
@@ -587,8 +562,8 @@ function declareBagWear(): Fittings {
         depth: dim("height"),
       },
       ...[
-        { id: "leftShoulderLoop" as const, x: scaled(dim("width"), -0.25) },
-        { id: "rightShoulderLoop" as const, x: scaled(dim("width"), 0.25) },
+        { id: "leftShoulderLoop" as const, strap: "strap-left" },
+        { id: "rightShoulderLoop" as const, strap: "strap-right" },
       ].map(
         (
           loop,
@@ -600,20 +575,50 @@ function declareBagWear(): Fittings {
           kind: "hook",
           symmetry: "none",
           at: {
-            part: "body",
-            align: { y: "min", z: "min" },
-            offset: { x: loop.x, y: high, z: behind },
+            part: loop.strap,
+            align: { y: "max" },
             axes: "model",
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
           },
           aperture: dim("handleDiameter"),
         }),
       ),
+      ...([
+        { id: "leftStrapOpening", strap: "strap-left", up: 1 },
+        { id: "rightStrapOpening", strap: "strap-right", up: -1 },
+      ] as const).map(
+        (
+          opening,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeBag.Affordance>,
+          Dimension
+        > => ({
+          id: opening.id,
+          kind: "aperture",
+          at: {
+            // Midway between the strap and the panel.
+            part: opening.strap,
+            axes: "model",
+            offset: { z: sum(radius, scaled(0.5, clearance)) },
+            facing: {
+              out: { x: 0, y: 0, z: -1 },
+              along: { x: 0, y: opening.up, z: 0 },
+            },
+          },
+          width: {
+            between: [
+              join(opening.strap, "low", 1),
+              join(opening.strap, "high", -1),
+            ],
+          },
+          height: clearance,
+        }),
+      ),
     ],
   };
 }
 
-function join(...fittings: readonly Fittings[]): Fittings {
+function join(...fittings: readonly IBagFittings[]): IBagFittings {
   return {
     parts: fittings.flatMap((each) => each.parts),
     connections: fittings.flatMap((each) => each.connections),
@@ -622,15 +627,20 @@ function join(...fittings: readonly Fittings[]): Fittings {
   };
 }
 
-/** A bar across the top, `rise` above it, on a riser at each end. */
+/**
+ * A bar across the top, `rise` above it, on a riser at each end.
+ *
+ * @todo No engine function lets a strap bend and fall slack. A webbing strap is
+ *   this stiff bar until one does, and hangs from its two feet then.
+ */
 function declareCarry(
   id: "handle" | "strap",
   rise: Quantity,
   span: Quantity,
   radius: Quantity,
-): Fittings {
-  const top: Quantity = added(dim("height"), rise);
-  const half: Quantity = scaled(span, 0.5);
+): IBagFittings {
+  const top: Quantity = sum(dim("height"), rise);
+  const half: Quantity = scaled(0.5, span);
   return {
     parts: [
       {
@@ -638,7 +648,7 @@ function declareCarry(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: scaled(half, -1), y: top } },
+          from: { part: null, offset: { x: scaled(-1, half), y: top } },
           to: { part: null, offset: { x: half, y: top } },
         },
         color: WEBBING,
@@ -653,14 +663,14 @@ function declareCarry(
           id: `${id}-riser-${side.id}`,
           shape: {
             type: "strut",
-            radius: scaled(radius, 0.5),
+            radius: scaled(0.5, radius),
             from: {
               part: null,
-              offset: { x: scaled(half, side.out), y: dim("height") },
+              offset: { x: scaled(side.out, half), y: dim("height") },
             },
             to: {
               part: null,
-              offset: { x: scaled(half, side.out), y: top },
+              offset: { x: scaled(side.out, half), y: top },
             },
           },
           color: WEBBING,
@@ -687,44 +697,53 @@ function declareCarry(
   };
 }
 
-/** An open tote's four walls on its bottom, its opening and its inside. */
-function declareToteWalls(): Fittings {
+/**
+ * An open tote's four walls on its bottom, its opening and its inside.
+ *
+ * Walls of a measured cloth are limp between the bottom they are sewn to and
+ * the webbing they hang from.
+ */
+function declareToteWalls(
+  sheet: AutoMovieArchetypeBag.IToteParams["sheet"],
+  wall: number,
+): IBagFittings {
   const walls = [
     { id: "wall-front", edge: { z: "max" } },
     { id: "wall-back", edge: { z: "min" } },
     { id: "wall-left", edge: { x: "max" } },
     { id: "wall-right", edge: { x: "min" } },
   ] as const;
-  const tall: Quantity = subtracted(dim("height"), BAG_WALL);
-  const span: Quantity = subtracted(dim("width"), 2 * BAG_WALL);
-  const reach: Quantity = subtracted(dim("depth"), 2 * BAG_WALL);
+  const tall: Quantity = difference(dim("height"), wall);
+  const span: Quantity = difference(dim("width"), 2 * wall);
+  const reach: Quantity = difference(dim("depth"), 2 * wall);
   return {
     parts: walls.map(
       (
-        wall,
+        side,
       ): IAutoMovieModelDeclaration.INode<
         IAutoMovieModelElement,
         Dimension
       > => ({
-        id: wall.id,
+        id: side.id,
         shape: {
           type: "box",
-          width: "z" in wall.edge ? dim("width") : BAG_WALL,
+          width: "z" in side.edge ? dim("width") : wall,
           height: tall,
-          depth: "z" in wall.edge ? BAG_WALL : reach,
+          depth: "z" in side.edge ? wall : reach,
         },
-        color: COLORS.tote,
+        color: COVERS.tote.color,
+        ...sheetOf(sheet, "y", ["handle", "strap", "inside"]),
       }),
     ),
     connections: walls.map(
       (
-        wall,
+        side,
       ): IAutoMovieModelDeclaration.INode<
         IAutoMovieModelConnection,
         Dimension
       > => ({
-        parent: { part: "body", align: { ...wall.edge, y: "max" } },
-        child: { part: wall.id, align: { ...wall.edge, y: "min" } },
+        parent: { part: "body", align: { ...side.edge, y: "max" } },
+        child: { part: side.id, align: { ...side.edge, y: "min" } },
       }),
     ),
     joints: [],
@@ -753,45 +772,69 @@ function declareToteWalls(): Fittings {
 
 /**
  * A backpack's two straps up its back. The wearer faces `-Z`, so the wearer's
- * left is `-X`.
+ * left is `-X`. Straps given a clearance stand that far off the back panel on a
+ * join at each end; straps without one lie flat on it.
+ *
+ * @todo No engine function lets a strap bend round a shoulder. Each is this
+ *   stiff bar until one does.
  */
-function declareShoulderStraps(radius: Quantity): Fittings {
+function declareShoulderStraps(
+  shares: AutoMovieArchetypeBag.IStraps,
+  radius: Quantity,
+  clearance: Quantity | undefined,
+): IBagFittings {
   const straps = [
-    { id: "strap-left", site: "leftStrap", x: scaled(dim("width"), -0.25) },
-    { id: "strap-right", site: "rightStrap", x: scaled(dim("width"), 0.25) },
+    { id: "strap-left", site: "leftStrap", x: scaled(-shares.apart / 2, dim("width")) },
+    { id: "strap-right", site: "rightStrap", x: scaled(shares.apart / 2, dim("width")) },
   ] as const;
-  const low: Quantity = scaled(dim("height"), 0.15);
-  const high: Quantity = scaled(dim("height"), 0.95);
-  const behind: Quantity = scaled(radius, -1);
+  const low: Quantity = scaled(shares.low, dim("height"));
+  const high: Quantity = scaled(shares.high, dim("height"));
+  const face: Quantity = scaled(-0.5, dim("depth"));
+  const behind: Quantity = difference(
+    face,
+    clearance === undefined ? radius : sum(clearance, radius),
+  );
+  const back = { part: null } as const;
+  const ends = [
+    { id: "low", y: low },
+    { id: "high", y: high },
+  ] as const;
   return {
-    parts: straps.map(
+    parts: straps.flatMap(
       (
         strap,
       ): IAutoMovieModelDeclaration.INode<
         IAutoMovieModelElement,
         Dimension
-      > => {
-        const back = {
-          part: "body",
-          align: { y: "min", z: "min" },
-        } as const;
-        return {
+      >[] => [
+        {
           id: strap.id,
           shape: {
             type: "strut",
             radius,
-            from: {
-              ...back,
-              offset: { x: strap.x, y: low, z: behind },
-            },
-            to: {
-              ...back,
-              offset: { x: strap.x, y: high, z: behind },
-            },
+            from: { ...back, offset: { x: strap.x, y: low, z: behind } },
+            to: { ...back, offset: { x: strap.x, y: high, z: behind } },
           },
           color: WEBBING,
-        };
-      },
+        },
+        ...(clearance === undefined ? [] : ends).map(
+          (
+            end,
+          ): IAutoMovieModelDeclaration.INode<
+            IAutoMovieModelElement,
+            Dimension
+          > => ({
+            id: `${strap.id}-join-${end.id}`,
+            shape: {
+              type: "strut",
+              radius: scaled(0.5, radius),
+              from: { ...back, offset: { x: strap.x, y: end.y, z: face } },
+              to: { ...back, offset: { x: strap.x, y: end.y, z: behind } },
+            },
+            color: WEBBING,
+          }),
+        ),
+      ],
     ),
     connections: [],
     joints: [],
@@ -812,22 +855,24 @@ function declareShoulderStraps(radius: Quantity): Fittings {
         },
         grip: "hook",
         aperture: dim("handleDiameter"),
-        length: scaled(dim("height"), 0.8),
+        length: scaled(shares.high - shares.low, dim("height")),
       }),
     ),
   };
 }
 
 /** A suitcase's pull bar on two posts that slide up out of its back. */
-function declarePull(radius: Quantity): Fittings {
-  const back = { part: "body", align: { y: "max", z: "min" } } as const;
-  const travel: Quantity = subtracted(
-    dim("pullHeight"),
-    added(dim("height"), PULL_RISE),
-  );
-  const offset = { y: PULL_RISE, z: PULL_INSET };
-  const half: Quantity = scaled(dim("width"), 0.2);
-  const foot: Quantity = subtracted(PULL_RISE, travel);
+function declarePull(
+  pull: AutoMovieArchetypeBag.IPull,
+  radius: Quantity,
+): IBagFittings {
+  const back = { part: null } as const;
+  const top: Quantity = sum(dim("height"), pull.rise);
+  const travel: Quantity = difference(dim("pullHeight"), top);
+  const z: Quantity = sum(scaled(-0.5, dim("depth")), pull.inset);
+  const offset = { y: top, z };
+  const half: Quantity = scaled(pull.reach / 2, dim("width"));
+  const foot: Quantity = difference(top, travel);
   return {
     parts: [
       {
@@ -835,7 +880,7 @@ function declarePull(radius: Quantity): Fittings {
         shape: {
           type: "strut",
           radius,
-          from: { ...back, offset: { ...offset, x: scaled(half, -1) } },
+          from: { ...back, offset: { ...offset, x: scaled(-1, half) } },
           to: { ...back, offset: { ...offset, x: half } },
         },
         color: "#22262b",
@@ -850,18 +895,18 @@ function declarePull(radius: Quantity): Fittings {
           id: `pull-post-${side.id}`,
           shape: {
             type: "strut",
-            radius: 0.008,
+            radius: pull.post,
             from: {
               ...back,
               offset: {
-                x: scaled(half, side.out),
+                x: scaled(side.out, half),
                 y: foot,
-                z: PULL_INSET,
+                z,
               },
             },
             to: {
               ...back,
-              offset: { ...offset, x: scaled(half, side.out) },
+              offset: { ...offset, x: scaled(side.out, half) },
             },
           },
           color: "#8a8d91",
@@ -879,6 +924,7 @@ function declarePull(radius: Quantity): Fittings {
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel,
+        rides: null,
         carries: ["pull", "pull-post-left", "pull-post-right"],
       },
     ],
@@ -894,7 +940,7 @@ function declarePull(radius: Quantity): Fittings {
         },
         grip: "power",
         aperture: dim("handleDiameter"),
-        length: scaled(dim("width"), 0.4),
+        length: scaled(pull.reach, dim("width")),
       },
     ],
   };

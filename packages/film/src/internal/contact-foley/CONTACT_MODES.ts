@@ -28,6 +28,10 @@ import type { IContactModes } from "./IContactModes";
  * approximates the Hertz contact duration of a decimetre body struck at about
  * 1 m/s; the struck pair's contact lasts as long as its softest participant's.
  *
+ * A named class is a shortcut for such data. A body of any other substance
+ * declares its own (`IAutoMovieAcousticSubstance`), and `slenderness` serves the
+ * bodies that declare none.
+ *
  * `soft` has no ringing body: flesh, cloth and rubber damp their own waves
  * within a period, so they sound as the contact pulse and a low thud whatever
  * their size. Its row keeps the engine's earlier fixed contact voice, a 115 Hz
@@ -35,12 +39,19 @@ import type { IContactModes } from "./IContactModes";
  * that declares no acoustic class keeps the sound it had.
  *
  * `referenceSizeMeters` stands in for an unmeasured size, `referenceSpeed` is
- * the impact speed of unit level, and modes below `audibleHz` or at or above
+ * the impact speed of unit level, `referenceImpulse` the impulse of unit level,
+ * and modes below `audibleHz` or at or above
  * the mix's Nyquist frequency are not synthesized.
+ *
+ * @todo Every body rings as a bar unless it declares the modes of its own shape
+ * (`IAutoMovieAcousticModes`). Once the engine has a function that solves the
+ * modes of a compiled shape at the struck point, `contactParticipants` fills
+ * them and the bar goes.
  */
 export const CONTACT_MODES: Readonly<IContactModes> = {
   referenceSizeMeters: 0.3,
   referenceSpeed: 1,
+  referenceImpulse: 1,
   audibleHz: 20,
   noiseShare: 0.45,
   slenderness: 0.05,
@@ -48,9 +59,8 @@ export const CONTACT_MODES: Readonly<IContactModes> = {
   beamGains: [0.48, 0.24, 0.16, 0.12],
   materials: {
     soft: {
-      kind: "thud",
-      hz: 115,
-      decaySeconds: 0.044,
+      kind: "modes",
+      modes: [{ hz: 115, decaySeconds: 0.044, gain: 1 }],
       contactSeconds: 0.044,
     },
     wood: {

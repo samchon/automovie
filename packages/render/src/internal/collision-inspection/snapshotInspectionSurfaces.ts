@@ -5,11 +5,12 @@ import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
-import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { IInspectionSurface } from "./IInspectionSurface";
 import type { ISnapshotInspectionSurfacesChosen } from "./ISnapshotInspectionSurfacesChosen";
 import type { ISnapshotInspectionSurfacesProps } from "./ISnapshotInspectionSurfacesProps";
@@ -80,9 +81,12 @@ export function snapshotInspectionSurfaces(
     );
     const coverage: IDrawnMaterialRange[] = admit === undefined ? ranges : drawn;
     if (coverage.length === 0) return;
-    // Turning leaves stay within their declared reach, by which their bounds
-    // were grown when they were prepared, but no reader follows them.
-    if (readBoundLeafFlutter(object) !== null) {
+    // No reader follows such a deformation, but the bounds hold every vertex.
+    if (
+      readVertexDeformations(object).some(
+        (deformation: IVertexDeformation): boolean => deformation.bounded,
+      )
+    ) {
       if (admit !== undefined) {
         const local: THREE.Box3 | null = collisionMeshBox(object);
         if (local === null || local.isEmpty()) return;

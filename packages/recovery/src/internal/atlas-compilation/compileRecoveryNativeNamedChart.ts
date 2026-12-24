@@ -14,10 +14,13 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
+import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { compileRecoveryEventDomain } from "./compileRecoveryEventDomain";
 
 /**
@@ -34,10 +37,7 @@ export function compileRecoveryNativeNamedChart(
     | IAutoMovieRecoveryChartPatchBudgetFailure
     | IAutoMovieRecoveryEventDomainCompilation = compileRecoveryEventDomain(
       input,
-      {
-        ...policy,
-        nativeParentBindings: true,
-      },
+      policy,
     );
   if (!result.complete) return result;
   const recipe: IAutoMovieBicubicAtlasGeometry = result.recipe;
@@ -66,7 +66,8 @@ export function compileRecoveryNativeNamedChart(
             sameRecoveryCurvePoint(point, prior[i]!),
         )
       )
-        throw new Error(
+        throw new RecoveryRefusal(
+          "conflict",
           "One native cubic authority has distinct raw coefficients",
         );
       parents.set(p.source.authority, readRecoveryFullParentControls(p.source));
@@ -74,20 +75,16 @@ export function compileRecoveryNativeNamedChart(
   const owners: Map<string, IAutoMovieRecoveryNativeCurveOwner> = new Map();
   const endpoints: Map<string, IAutoMovieRecoveryNativeEndpoint> = new Map();
   function join(a: number, b: number): void {
-    a = findRecoveryComponentRoot(parent, a);
-    b = findRecoveryComponentRoot(parent, b);
-    if (a === b) return;
     const x: IAutoMovieBicubicAtlasGeometry["controls"][number] =
         recipe.controls[a]!,
       y: IAutoMovieBicubicAtlasGeometry["controls"][number] =
         recipe.controls[b]!;
     if (x.x !== y.x || x.y !== y.y || x.z !== y.z)
-      throw new Error(
+      throw new RecoveryRefusal(
+        "conflict",
         "Native endpoint values differ from their declared chart corner",
       );
-    if (rank[a]! < rank[b]!) [a, b] = [b, a];
-    parent[b] = a;
-    if (rank[a] === rank[b]) rank[a] = rank[a]! + 1;
+    joinRecoveryComponents(parent, rank, a, b);
   }
   function add(point: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;
@@ -106,7 +103,8 @@ export function compileRecoveryNativeNamedChart(
     const nativeNet: AutoMovieCubicBezierControls3 =
       readRecoveryFullParentControls(source);
     if (!source.authority.trim())
-      throw new Error(
+      throw new RecoveryRefusal(
+        "invalid-input",
         "A native cubic needs a name, four controls and two endpoint names",
       );
     if (
@@ -116,7 +114,8 @@ export function compileRecoveryNativeNamedChart(
       source.end > 1 ||
       source.start === source.end
     )
-      throw new Error(
+      throw new RecoveryRefusal(
+        "invalid-input",
         "A native occurrence needs a nonempty oriented interval within zero and one",
       );
     let owner: IAutoMovieRecoveryNativeCurveOwner | undefined = owners.get(
@@ -136,18 +135,25 @@ export function compileRecoveryNativeNamedChart(
           sameRecoveryCurvePoint(point, owner!.net[i]!),
       )
     )
-      throw new Error("One native cubic authority has distinct coefficients");
+      throw new RecoveryRefusal(
+        "conflict",
+        "One native cubic authority has distinct coefficients",
+      );
     for (const [k, name] of [
       [0, source.endpointAuthorities[0]],
       [3, source.endpointAuthorities[1]],
     ] as const) {
       if (!name.trim())
-        throw new Error("A native endpoint requires an explicit name");
+        throw new RecoveryRefusal(
+          "invalid-input",
+          "A native endpoint requires an explicit name",
+        );
       const prior: IAutoMovieRecoveryNativeEndpoint | undefined =
         endpoints.get(name);
       if (prior) {
         if (!sameRecoveryCurvePoint(prior.position, nativeNet[k]))
-          throw new Error(
+          throw new RecoveryRefusal(
+            "conflict",
             "One native endpoint authority has distinct raw coefficients",
           );
         join(prior.controlId, owner.controlIds[k]);
@@ -159,12 +165,6 @@ export function compileRecoveryNativeNamedChart(
     }
     return owner;
   }
-  const slots: number[][] = [
-    [0, 1, 2, 3],
-    [3, 7, 11, 15],
-    [12, 13, 14, 15],
-    [0, 4, 8, 12],
-  ];
   const bindings: NonNullable<
     IAutoMovieBicubicAtlasGeometry["boundaryBindings"]
   > = [];
@@ -172,33 +172,30 @@ export function compileRecoveryNativeNamedChart(
     const patch: IAutoMovieBicubicAtlasGeometry["patches"][number] =
         recipe.patches[i]!,
       row: (typeof result.sourcePieces)[number] = result.sourcePieces[i]!;
-    const [a, b, c, d]: [number, number, number, number] = row.chart;
-    const sides: [0 | 1 | 2 | 3, boolean][] = [
-      [0, c === 0],
-      [2, d === 1],
-      [3, a === 0],
-      [1, b === 1],
-    ];
-    for (const [originalSide, external] of sides) {
-      if (!external) continue;
+    for (const originalSide of RecoveryTensorSide.ALL) {
+      const outer: boolean =
+        row.chart[RecoveryTensorSide.bound(originalSide)] ===
+        RecoveryTensorSide.line(originalSide);
+      if (!outer) continue;
       const occurrence: IAutoMovieRecoveryEventCurveSource =
         row.boundaryCoefficientSources[originalSide]!;
       const net: AutoMovieCubicBezierControls3 | undefined = parents.get(
         occurrence.authority,
       );
       if (!net)
-        throw new Error(
+        throw new RecoveryRefusal(
+          "internal",
           "A compiled boundary interval has no original native parent",
         );
       const source: IAutoMovieRecoveryEventCurveSource = occurrence;
       const owner: IAutoMovieRecoveryNativeCurveOwner = native(source);
-      let side: 0 | 1 | 2 | 3 = originalSide,
-        start: number = source.start,
-        end: number = source.end;
-      if (input.winding === -1) {
-        if (side === 0 || side === 2) [start, end] = [end, start];
-        else side = side === 1 ? 3 : 1;
-      }
+      const authored: RecoveryTensorSide.IInterval = {
+        side: originalSide,
+        start: source.start,
+        end: source.end,
+      };
+      const { side, start, end }: RecoveryTensorSide.IInterval =
+        input.winding === -1 ? RecoveryTensorSide.mirror(authored) : authored;
       bindings.push({
         patch: patch.id,
         side,
@@ -213,7 +210,7 @@ export function compileRecoveryNativeNamedChart(
       ] as const)
         if (phase === 0 || phase === 1)
           join(
-            patch.controlIds[slots[side]![k]!]!,
+            patch.controlIds[RecoveryTensorSide.control(side, 4, 4, k)]!,
             owner.controlIds[phase === 0 ? 0 : 3],
           );
     }
@@ -264,7 +261,6 @@ export function compileRecoveryNativeNamedChart(
     ...result,
     recipe,
     endpointControlOwners,
-    representation: "native-parent-local-partial-bindings-v1",
     chartDirectionU: input.winding === -1 ? -1 : 1,
   };
 }

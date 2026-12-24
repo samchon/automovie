@@ -1,9 +1,9 @@
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionSourceBinding,
-} from "@automovie/interface";
 
 import { same } from "./same";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Tell whether a layer still matches its source binding.

@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -27,36 +28,26 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 type GolfBallParams = Omit<AutoMovieArchetypeBall.IParams, "location" | "kind">;
 type GolfClubParams = Omit<AutoMovieArchetypeGolfClub.IParams, "location" | "kind"> & { seed?: number };
 
-interface IGolfStage {
-  ball?: { params: GolfBallParams; radius: number; seed?: number };
-  teeDensity?: number;
-  driver?: GolfClubParams;
-  putter?: GolfClubParams;
-  addressLift?: number;
-  driveFollowSeconds?: number;
-  puttFollowSeconds?: number;
-}
-
 /**
  * A club taken up and addressed strikes the ball at the named impact, and the
  * ball leaves with the stroke. Placements and strokes are the gallery's golf
  * scene's, on a level floor.
  */
-export function golfFeatures(stage: IGolfStage = {}): readonly IMotionFeatureCase[] {
-  return [drive(stage), putt(stage)];
+export function golfFeatures(): readonly IMotionFeatureCase[] {
+  return [drive(), putt()];
 }
 
 /** A driver from a tee. */
-function drive(stage: IGolfStage): IMotionFeatureCase {
+function drive(): IMotionFeatureCase {
   const tee: IAutoMovieVector3 = { x: -0.92, y: 0.0214, z: 0.62 };
-  const ballSpec = stage.ball ?? DEFAULT_BALL;
+  const ballSpec = BALL;
   const ball = AutoMovieArchetypeBall.create(
-    { ...ballSpec.params, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 40, column: 48 }, kind: "golf" },
+    { ...ballSpec.params, location: here(), kind: "golf" },
     ballSpec.seed,
   );
   const radius: number = ballSpec.radius;
-  const teeDensity = stage.teeDensity ?? 600;
-  const followSeconds = stage.driveFollowSeconds ?? 0.1;
+  const teeDensity = 600;
+  const followSeconds = 0.1;
   return hit({
     name: "sport-golf-drive",
     body: "m-average",
@@ -65,15 +56,15 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
       prop: "driver",
       kind: "driver",
       at: { x: -1.35, y: 0, z: 0.25 },
-      spec: stage.driver ?? DEFAULT_DRIVER,
+      spec: DRIVER,
     },
     ball: { prop: "golfBall", at: tee, model: ball },
     extra: [
       AutoMovieMotionHumanObject.prop({
         id: "tee",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 55, column: 9 },
+        location: here(),
         subject: AutoMovieArchetypeGolfTee.create({
-          location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 56, column: 53 },
+          location: here(),
           height: tee.y,
           density: teeDensity,
         }),
@@ -82,7 +73,7 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
       }),
     ],
     hold: 0.8,
-    addressLift: stage.addressLift ?? 0.06,
+    addressLift: 0.06,
     stroke: {
       kind: "golfDrive",
       tool: "driver",
@@ -104,21 +95,21 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
       follow: 0.3,
       velocity: { x: 58, y: 13, z: 0 },
       windup: {},
-      turn: { backswing: -48, finish: 52, finishAfter: 0.4 },
+      turn: { backswing: -45, finish: 45, finishAfter: 0.4 },
     },
   });
 }
 
 /** A putt along the floor. */
-function putt(stage: IGolfStage): IMotionFeatureCase {
+function putt(): IMotionFeatureCase {
   const place: IAutoMovieVector3 = { x: 2.4, y: 0, z: 1.5 };
-  const ballSpec = stage.ball ?? DEFAULT_BALL;
+  const ballSpec = BALL;
   const ball = AutoMovieArchetypeBall.create(
-    { ...ballSpec.params, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 90, column: 48 }, kind: "golf" },
+    { ...ballSpec.params, location: here(), kind: "golf" },
     ballSpec.seed,
   );
   const radius: number = ballSpec.radius;
-  const followSeconds = stage.puttFollowSeconds ?? 0.35;
+  const followSeconds = 0.35;
   return hit({
     name: "sport-golf-putt",
     body: "f-average",
@@ -127,12 +118,12 @@ function putt(stage: IGolfStage): IMotionFeatureCase {
       prop: "putter",
       kind: "putter",
       at: { x: 2.05, y: 0, z: 1.2 },
-      spec: stage.putter ?? DEFAULT_PUTTER,
+      spec: PUTTER,
     },
     ball: { prop: "puttBall", at: place, model: ball },
     extra: [],
     hold: 0.6,
-    addressLift: stage.addressLift ?? 0.06,
+    addressLift: 0.06,
     stroke: {
       kind: "golfPutt",
       tool: "putter",
@@ -187,21 +178,21 @@ function hit(props: {
   };
   return {
     name: props.name,
-    location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 156, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: props.body, at: props.at }],
     props: [
       AutoMovieMotionHumanObject.prop({
         id: props.club.prop,
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 161, column: 9 },
+        location: here(),
         subject: AutoMovieArchetypeGolfClub.create(
-          { ...clubParams, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 162, column: 54 }, kind: props.club.kind },
+          { ...clubParams, location: here(), kind: props.club.kind },
           seed,
         ),
         frame: { position: props.club.at, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
       AutoMovieMotionHumanObject.prop({
         id: props.ball.prop,
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 167, column: 9 },
+        location: here(),
         subject: props.ball.model,
         frame: { position: props.ball.at, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
@@ -210,7 +201,7 @@ function hit(props: {
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 176, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanHandling.pickUp({
           prop: props.club.prop,
           hand: "right",
@@ -225,15 +216,26 @@ function hit(props: {
       })
       .play({
         id: "racket",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 187, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.racket(address(props.club.prop, props.hold, props.addressLift)),
       })
       .play({
         id: "implementHit",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 192, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.implementHit(props.stroke),
       }),
     promises: [
+      {
+        type: "order",
+        instants: ["ready", "impact", "through"].map((event): IMotionFeatureCase.IEvent => ({
+          type: "event", subject: "a", event, action: "implementHit",
+        })),
+      },
+      // The other hand is on its own place of the grip as the club meets the ball.
+      {
+        type: "meet", a: { type: "socket", subject: "a", socket: "gripLeft" },
+        b: { type: "site", prop: props.club.prop, site: SUPPORT.site }, during: { type: "at", instants: [impact] },
+      },
       {
         type: "travel",
         point: { type: "site", prop: props.ball.prop, site: "grip" },
@@ -350,13 +352,13 @@ const SUPPORT: AutoMovieMotionHumanSport.IImplementImpact["support"] = {
   freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
 };
 
-const DEFAULT_BALL: NonNullable<IGolfStage["ball"]> = {
+const BALL: { params: GolfBallParams; radius: number; seed?: number } = {
   params: { grip: "power" },
   radius: 0.02135,
   seed: 1,
 };
 
-const DEFAULT_DRIVER: GolfClubParams = {
+const DRIVER: GolfClubParams = {
   headDensity: 2,
   shaftDiameter: 0.013,
   headHeight: 0.06,
@@ -368,7 +370,7 @@ const DEFAULT_DRIVER: GolfClubParams = {
   seed: 1,
 };
 
-const DEFAULT_PUTTER: GolfClubParams = {
+const PUTTER: GolfClubParams = {
   headDensity: 2,
   shaftDiameter: 0.013,
   headHeight: 0.03,

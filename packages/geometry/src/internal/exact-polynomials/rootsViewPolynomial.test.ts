@@ -21,10 +21,25 @@ describe("rootsViewPolynomial", () => {
     assert.deepEqual(rootsViewPolynomial([4, 0]), []);
   });
 
-  test("rejects a degree above nine", () => {
-    assert.throws(
-      () => rootsViewPolynomial(new Array<number>(11).fill(1)),
-      RangeError,
-    );
+  test("finds the roots of a degree above nine", () => {
+    // The Chebyshev polynomial of degree twelve, by its recurrence, read at 2t - 1.
+    let before: number[] = [1];
+    let last: number[] = [-1, 2];
+    for (let degree: number = 2; degree <= 12; degree++) {
+      const next: number[] = new Array<number>(degree + 1).fill(0);
+      last.forEach((value: number, i: number): void => {
+        next[i]! -= 2 * value;
+        next[i + 1]! += 4 * value;
+      });
+      before.forEach((value: number, i: number): void => {
+        next[i]! -= value;
+      });
+      before = last;
+      last = next;
+    }
+    const roots: number[] = rootsViewPolynomial(last);
+    assert.equal(roots.length, 12);
+    for (const [k, root] of roots.entries())
+      assert.ok(Math.abs(root - (1 - Math.cos(((2 * k + 1) * Math.PI) / 24)) / 2) <= 1e-7);
   });
 });

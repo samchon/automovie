@@ -1,5 +1,8 @@
 import type { AutoMovieModelMaterial } from "./AutoMovieModelMaterial";
+import type { IAutoMovieModelFriction } from "./IAutoMovieModelFriction";
+import type { IAutoMovieModelMassRate } from "./IAutoMovieModelMassRate";
 import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
+import type { IAutoMovieModelYield } from "./IAutoMovieModelYield";
 
 /**
  * One declared part: its shape in its own frame, its look and its weight beside
@@ -30,7 +33,27 @@ export interface IAutoMovieModelElement {
   drawn?: true;
 
   /**
-   * Flat sRGB swatch; a mid grey when absent.
+   * Gives the part a place and a size for others to be measured from, and keeps
+   * it out of the compiled model: nothing draws, weighs or collides with it, and
+   * no joint, site or line may be on it. It states no mass.
+   *
+   * An `assembly` of this kind fits a model to the one it is used with. A
+   * wrench places the wheel whose bolt it turns, mating their sites by a
+   * connection, and ends its bar a hand's width off that wheel's tyre.
+   *
+   * @example
+   *   // The wheel sits on the bolt this wrench holds, and is not part of the wrench.
+   *   parts: [{ id: "wheel", envelope: true, shape: { type: "assembly", model: wheel } }],
+   *   connections: [
+   *     { parent: { part: null }, child: { part: "wheel", contact: "bolt" } },
+   *   ],
+   */
+  envelope?: true;
+
+  /**
+   * Flat sRGB swatch; its surface material's when absent. When that states none,
+   * a part with a `texture` shows the image in its own colours, and any other
+   * part is a mid grey.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$
    */
@@ -46,7 +69,8 @@ export interface IAutoMovieModelElement {
   opacity?: number;
 
   /**
-   * Microfacet roughness of the surface; 0.8 when absent.
+   * Microfacet roughness of the surface; its surface material's when absent, and
+   * 0.8 when that states none.
    *
    * @minimum 0
    * @maximum 1
@@ -72,6 +96,23 @@ export interface IAutoMovieModelElement {
   mass?: number;
 
   /**
+   * Mass of this part measured per metre or per square metre of itself, in place
+   * of `mass`, `density` and `share`: a flag of 0.12 kg a square metre is `{
+   * squareMetre: 0.12, across: "y" }`.
+   */
+  massPer?: IAutoMovieModelMassRate;
+
+  /**
+   * Least density of what the part is made of, kilograms per cubic metre. A
+   * declaration that leaves the part less mass than this density times its
+   * volume is refused: a hickory handle weighs at least 800 kg a cubic metre. It
+   * gives the part no mass.
+   *
+   * @exclusiveMinimum 0
+   */
+  leastDensity?: number;
+
+  /**
    * Measured share of the total mass, in place of volume times density. A model
    * that states one states it for every part without a `mass` of its own.
    *
@@ -80,15 +121,29 @@ export interface IAutoMovieModelElement {
   share?: number;
 
   /**
-   * All its mass lies on its surface, as an inflated ball's does: a thin shell,
-   * whose moment of inertia is larger than a solid's. Absent, the mass fills the
-   * shape. Beside other parts it states its own `mass` or `share`, since its
-   * volume weighs nothing. Only a `sphere` takes it.
+   * The part is a closed shell whose wall is this many metres thick, measured
+   * square to its surface, so its moment of inertia is larger than a solid's. Its
+   * mass, its density and its center of mass are those of the wall. The part is one
+   * convex solid. Absent, the mass fills the shape.
+   *
+   * `true` is a wall too thin to count, for a `sphere` whose wall nobody measured,
+   * such as an inflated ball's. Beside other parts it states its own `mass` or
+   * `share`, since such a wall has no volume.
    */
-  hollow?: true;
+  hollow?: true | number;
 
   /** What the surface is made of, for a part something touches. */
   surface?: AutoMovieModelMaterial;
+
+  /**
+   * Measured friction of this part in its own condition, each material once.
+   * Absent, or against a material not listed, the pair is the one that `surface`
+   * or the other material states.
+   */
+  friction?: readonly IAutoMovieModelFriction[];
+
+  /** How the part gives way under load. Rigid when absent. */
+  yields?: IAutoMovieModelYield;
 
   /**
    * An image its faces sample over their texture coordinates, multiplied by

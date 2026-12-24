@@ -3,9 +3,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieNaturalCubicSpline,
   IAutoMovieResult,
-  IAutoMovieViewHermite,
-  IAutoMovieViewOutline,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
@@ -17,6 +14,9 @@ import { at as atViewParameter } from "../engineViewParameter/at";
 import { contains as containsViewParameter } from "../engineViewParameter/contains";
 import { prepare as prepareViewParameter } from "../engineViewParameter/prepare";
 import { readViewOutlineError } from "./readViewOutlineError";
+import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 /**
  * Prepare an outline from copied knots with authored derivatives.

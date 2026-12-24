@@ -5,6 +5,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
@@ -18,7 +19,8 @@ export function createRubberStamp(
   params: AutoMovieArchetypeDeskTools.IStampParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build: made, ...fixed } = params;
+  const build = { ...DESK_TOOLS_BUILDS.rubberStamp, ...made };
   const width = quantity<Dimension>("faceWidth");
   const depth = quantity<Dimension>("faceDepth");
   const base = quantity<Dimension>("baseHeight");
@@ -57,7 +59,7 @@ export function createRubberStamp(
       },
       constraints: [
         {
-          terms: { faceDepth: 1, handleDiameter: -0.8 },
+          terms: { faceDepth: 1, handleDiameter: -build.handle[0]!.radius },
           minimum: 0,
           reason: "The handle's foot stands on the mount.",
         },
@@ -66,13 +68,18 @@ export function createRubberStamp(
     parts: [
       {
         id: "die",
-        shape: { type: "box", width, height: scaled(0.15, base), depth },
+        shape: { type: "box", width, height: scaled(build.die, base), depth },
         color: "#a34a3c",
         surface: "rubber",
       },
       {
         id: "mount",
-        shape: { type: "box", width, height: scaled(0.85, base), depth },
+        shape: {
+          type: "box",
+          width,
+          height: scaled(1 - build.die, base),
+          depth,
+        },
         color: "#8a5a33",
         surface: "wood",
       },
@@ -81,15 +88,10 @@ export function createRubberStamp(
         shape: {
           type: "tube",
           segments: 32,
-          stations: [
-            { y: 0, outer: scaled(0.8, radius) },
-            { y: scaled(0.1, handle), outer: scaled(0.75, radius) },
-            { y: scaled(0.35, handle), outer: scaled(0.5, radius) },
-            { y: scaled(0.6, handle), outer: scaled(0.85, radius) },
-            { y: scaled(0.78, handle), outer: radius },
-            { y: scaled(0.93, handle), outer: scaled(0.8, radius) },
-            { y: handle, outer: scaled(0.4, radius) },
-          ],
+          stations: build.handle.map((row) => ({
+            y: scaled(row.at, handle),
+            outer: scaled(row.radius, radius),
+          })),
         },
         color: "#24272c",
         surface: "wood",

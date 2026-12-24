@@ -5,12 +5,14 @@ import type {
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IHandCustody } from "./IHandCustody";
 import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 /**
  * Film identity, production inspection sources, prepared geometry queries, the
- * run's verdict reader and the one settled draw sample.
+ * mount's collision state, the run's verdict reader and the one settled draw
+ * sample.
  */
 export interface IInspectFilmProductionProps {
   /** The film's name, the scope of its automatic collision layer. */
@@ -21,6 +23,9 @@ export interface IInspectFilmProductionProps {
 
   /** The prepared contact query. */
   geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;
+
+  /** The mount's collision state, updated by each inspection. */
+  collisions: IFilmProductionCollisionCache;
 
   /**
    * Output frame rate, which locates the preceding output instant; motion
@@ -45,6 +50,15 @@ export interface IInspectFilmProductionProps {
 
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
+
+  /**
+   * Milliseconds that the checks of a viewer sample may take, a quarter of a
+   * 60 Hz frame when absent. A capture or delivery has no limit.
+   */
+  milliseconds?: number;
+
+  /** Milliseconds of a steady clock, `performance.now` when absent. */
+  now?: () => number;
 
   /** The one settled draw sample. */
   sample: IAutoMovieRenderDrawScene.IPlacedSample;

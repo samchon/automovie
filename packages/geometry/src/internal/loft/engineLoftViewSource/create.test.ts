@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
 
 import { create } from "./create";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 const outline = (values: number[], stations: number[] = [0, 1, 2]): IAutoMovieViewPart.IOutline => ({
   knots: stations.map((station: number, i: number): IAutoMovieViewPart.IKnot => ({ site: `k${i}`, station, value: values[i]! })),

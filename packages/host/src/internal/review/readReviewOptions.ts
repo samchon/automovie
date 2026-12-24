@@ -1,4 +1,11 @@
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
+import type { IHostOption } from "../command/IHostOption";
+import { assertHostMode } from "../command/assertHostMode";
+import { isTableKey } from "../command/isTableKey";
+import { readPageTimeout } from "../page/readPageTimeout";
+import { REVIEW_ACTIVITIES } from "./REVIEW_ACTIVITIES";
+import { REVIEW_DECISIONS } from "./REVIEW_DECISIONS";
+import { REVIEW_MODES } from "./REVIEW_MODES";
 import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 
 /** Admit a production review operation and its host options. */
@@ -6,22 +13,24 @@ export function readReviewOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieHostReview.IOptions {
   for (const [key, value] of values) {
-    if (!REVIEW_OPTIONS.includes(key))
+    if (
+      !REVIEW_OPTIONS.some((option: IHostOption): boolean => option.name === key)
+    )
       throw new Error(
-        `Review takes no option --${key}; it takes ${REVIEW_OPTIONS.map((option: string): string => `--${option}`).join(", ")}`,
+        `Review takes no option --${key}; it takes ${REVIEW_OPTIONS.map((option: IHostOption): string => `--${option.name}`).join(", ")}`,
       );
     if (value.trim() === "")
       throw new Error(`Review option --${key} needs a value`);
   }
-  return values.has("file") || values.has("mark")
-    ? fileOptions(values)
-    : inspectorOptions(values);
+  const film: boolean = values.has("file") || values.has("mark");
+  assertHostMode(
+    "Review",
+    film ? REVIEW_MODES.film : REVIEW_MODES.inspector,
+    REVIEW_OPTIONS,
+    values.keys(),
+  );
+  return film ? fileOptions(values) : inspectorOptions(values);
 }
-
-/**
- * The longest inspector recording in wall-clock seconds, one day.
- */
-const LONGEST: number = 86_400;
 
 /**
  * Record only a loopback HTTP inspector for a finite wall-clock duration.
@@ -35,9 +44,6 @@ function inspectorOptions(
     throw new Error(
       "Review needs --url <inspector address> and --seconds <s>, or --file / --mark",
     );
-  for (const key of values.keys())
-    if (key !== "url" && key !== "seconds" && key !== "out")
-      throw new Error(`Review option --${key} needs --file or --mark`);
   let address: URL;
   try {
     address = new URL(url);
@@ -54,15 +60,19 @@ function inspectorOptions(
       `Review --url "${url}" is not an HTTP page on this machine`,
     );
   const seconds: number | null = decimal(text);
-  if (seconds === null || seconds <= 0 || seconds > LONGEST)
+  if (seconds === null || seconds <= 0 || seconds === Infinity)
     throw new Error(
-      `Review --seconds "${text}" is not a number of seconds above 0 and at most ${LONGEST}`,
+      `Review --seconds "${text}" is not a number of seconds above 0`,
     );
+  const timeout: string | undefined = values.get("timeout-ms");
   return {
     type: "inspector",
     url: address.href,
     seconds,
     out: values.get("out") ?? null,
+    ...(timeout === undefined
+      ? {}
+      : { timeout: readPageTimeout(timeout, "Review") }),
   };
 }
 
@@ -72,10 +82,6 @@ function inspectorOptions(
 function fileOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieHostReview.IFileOperation {
-  if (values.has("url") || values.has("seconds"))
-    throw new Error(
-      "Review --url and --seconds apply only to inspector recording",
-    );
   const file: string | null = values.get("file") ?? null;
   const mark: string | null = values.get("mark") ?? null;
   const note: string | null = values.get("note") ?? null;
@@ -98,19 +104,14 @@ function fileOptions(
   const reviewer: string | null = values.get("reviewer") ?? null;
   const decision: string | null = values.get("decision") ?? null;
   const viewed: string | null = values.get("viewed") ?? null;
-  if (
-    decision !== null &&
-    decision !== "accepted" &&
-    decision !== "needs-repair"
-  )
-    throw new Error("Review --decision takes accepted or needs-repair");
-  if (
-    viewed !== null &&
-    viewed !== "still" &&
-    viewed !== "playback" &&
-    viewed !== "listening"
-  )
-    throw new Error("Review --viewed takes still, playback or listening");
+  if (decision !== null && !isTableKey(REVIEW_DECISIONS, decision))
+    throw new Error(
+      `Review --decision takes one of ${Object.keys(REVIEW_DECISIONS).join(", ")}`,
+    );
+  if (viewed !== null && !isTableKey(REVIEW_ACTIVITIES, viewed))
+    throw new Error(
+      `Review --viewed takes one of ${Object.keys(REVIEW_ACTIVITIES).join(", ")}`,
+    );
   if (
     (reviewer === null) !== (decision === null) ||
     (decision === null) !== (viewed === null)
@@ -120,17 +121,20 @@ function fileOptions(
     throw new Error(
       "Add a note or decision at an explicit position with --file",
     );
-  if (viewed === "still" && at === null)
-    throw new Error("Still review needs --at to select one frame");
-  if (
-    (requested === null || requested.to === null) &&
-    (viewed === "playback" || viewed === "listening")
-  )
-    throw new Error("Playback and listening review need --from and --to");
+  if (viewed !== null) {
+    const { span } = REVIEW_ACTIVITIES[viewed];
+    if (span === "frame" && at === null)
+      throw new Error(
+        `Review --viewed ${viewed} needs --at to select one frame`,
+      );
+    if (span === "interval" && (requested === null || requested.to === null))
+      throw new Error(`Review --viewed ${viewed} needs --from and --to`);
+  }
   const out: string | null = values.get("out") ?? null;
 
   // A pick draws one instant of a subject module.
   const pick: string | undefined = values.get("pick");
+  const view: string | undefined = values.get("view");
   const module: string | undefined = values.get("module");
   const props: string | undefined = values.get("props");
   if (pick !== undefined && requested !== null && requested.to !== null)
@@ -145,19 +149,22 @@ function fileOptions(
     throw new Error(
       "Review --pick draws the subject; name its module with --module",
     );
-  if (
-    module !== undefined &&
-    pick === undefined &&
-    (mark === null || requested === null)
-  )
-    throw new Error(
-      "Review --module draws a pick; add --pick, or rebind a picked mark",
-    );
+  if (pick === undefined && (mark === null || requested === null)) {
+    if (module !== undefined)
+      throw new Error(
+        "Review --module draws a pick; add --pick, or rebind a picked mark",
+      );
+    if (view !== undefined)
+      throw new Error(
+        "Review --view places a pick; add --pick, or rebind a picked mark",
+      );
+  }
   const picked: Pick<
     AutoMovieHostReview.IFileOptions,
-    "pick" | "module" | "props"
+    "pick" | "view" | "module" | "props"
   > = {
     ...(pick === undefined ? {} : { pick }),
+    ...(view === undefined ? {} : { view }),
     ...(module === undefined ? {} : { module }),
     ...(props === undefined ? {} : { props }),
   };

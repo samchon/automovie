@@ -3,11 +3,14 @@ import type { StationeryDrawFigures } from "./StationeryDrawFigures";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 
 /**
- * Whole board dimensions and mass for the two Esselte clipboards. Both bodies
- * share a 232 by 349 millimetre face and 3 millimetre thickness.
+ * Two Esselte clipboards of one size and their masses.
  *
- * @see https://docs.rs-online.com/6055/A700000015150044.pdf
- * @see https://docs.rs-online.com/86b9/A700000015142764.pdf
+ * @reference Esselte 56055 data sheet,
+ *   https://docs.rs-online.com/6055/A700000015150044.pdf: 232 x 3 x 349 mm and
+ *   168 g.
+ * @reference Esselte 604037 data sheet,
+ *   https://docs.rs-online.com/86b9/A700000015142764.pdf: 232 x 3 x 349 mm and
+ *   190 g.
  */
 export const STATIONERY_DRAW_MODELS: Readonly<{
   [K in StationeryDrawKind]?: Readonly<Record<IStationeryDrawKindModels[K], StationeryDrawFigures>>;

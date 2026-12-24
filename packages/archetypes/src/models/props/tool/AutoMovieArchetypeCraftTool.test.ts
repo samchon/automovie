@@ -3,7 +3,10 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { OWN_CRAFT_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_CRAFT_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { AutoMovieArchetypeCraftTool } from "./AutoMovieArchetypeCraftTool";
 
 const location = {
@@ -35,9 +38,9 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
       const radius: number | undefined = tool.dimensions.radius;
       const mass: number | undefined = tool.dimensions.mass;
       assert.ok(radius !== undefined && mass !== undefined, kind);
-      assert.equal(
-        archetypeExtent(reader, "z", ["shaft"]).low,
-        0,
+      // A sewing needle's butt is its eye.
+      assert.ok(
+        Math.abs(archetypeExtent(reader, "z").low) <= 1e-12,
         `${kind} butt on the origin`,
       );
       assert.ok(
@@ -75,8 +78,12 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
         `${kind} grip runs from the butt`,
       );
       const tip = tool.affordances.find(({ id }) => id === "tip")!;
+      // A loop tool cuts with its thin wire, the others with their narrowed end.
+      const touch: number | undefined =
+        tool.dimensions[kind === "loopTool" ? "wire" : "tipRadius"];
+      assert.ok(touch !== undefined && touch < radius, `${kind} narrows`);
       assert.ok(
-        tip.radius !== undefined && Math.abs(tip.radius - radius) <= 1e-12,
+        tip.radius !== undefined && Math.abs(tip.radius - touch) <= 1e-12,
         `${kind} tip disc`,
       );
     }
@@ -92,6 +99,99 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
       );
       assert.equal(tool.material, kind === "needle" ? "steel" : "wood", kind);
     }
+  });
+
+  test("builds each tool at its author's sizes from the butt to the tip", (): void => {
+    for (const kind of AutoMovieArchetypeCraftTool.KINDS)
+      for (const own of [{}, OWN_CRAFT_TOOL_INPUTS[kind]]) {
+        const { model, reader } = build({ kind, ...own });
+        const size = model.dimensions;
+        for (const [name, value] of Object.entries(own))
+          assert.equal(size[name], value, `${kind} ${name}`);
+        const same = (actual: number, expected: number, label: string): void =>
+          assert.ok(Math.abs(actual - expected) <= 1e-9, `${kind} ${label}: ${actual}, not ${expected}`);
+        const part = (axis: "x" | "z", id: string) => archetypeExtent(reader, axis, [id]);
+        same(archetypeExtent(reader, "z").low, 0, "butt");
+        same(archetypeExtent(reader, "z").high, size.length!, "tip");
+        same(part("x", "shaft").size, 2 * size.radius!, "shaft");
+        same(Object.values(model.masses).reduce((sum, mass) => sum + mass, 0), size.mass!, "mass");
+        if (kind === "loopTool") {
+          same(part("x", "loop").size, 2 * (size.loop! + size.wire!), "loop");
+          same(part("z", "shaft").high, size.length! - 2 * size.loop! - size.wire!, "shaft into the wire");
+          continue;
+        }
+        const end: string = kind === "paintbrush" ? "hairs" : "point";
+        same(part("z", end).size, size.tipLength!, "tip's length");
+        if (kind === "paintbrush") {
+          same(part("z", "ferrule").high, size.length! - size.tipLength!, "ferrule to the hairs");
+          same(part("z", "ferrule").size, size.ferrule!, "ferrule");
+        }
+        if (kind === "knittingNeedle" || "knob" in own) {
+          same(part("x", "knob").size, 2 * size.knob!, "knob");
+          same(part("z", "knob").size, size.knobLength!, "knob's length");
+        }
+        const grip = model.affordances.find(({ id }) => id === "grip")!;
+        same(grip.length!, size.grip!, "held run");
+        same(
+          grip.aperture!,
+          2 * (kind === "baton" && size.knob !== undefined ? size.knob : size.radius!),
+          "held thickness",
+        );
+      }
+  });
+
+  test("pierces only the sewing needle, with an eye a thread passes", (): void => {
+    for (const own of [{}, OWN_CRAFT_TOOL_INPUTS.needle]) {
+      const needle = AutoMovieArchetypeCraftTool.create({ location, kind: "needle", ...own });
+      const { model } = build({ kind: "needle", ...own });
+      const eye = model.affordances.find(({ id }) => id === "eye")!;
+      const { radius } = model.dimensions;
+      const crossed = crossedFaces(needle);
+      const through = (x: number): number => {
+        const at = { x, z: eye.frame.translation.z };
+        return crossed(["eye", "shaft"], { ...at, y: 0.01 }, { ...at, y: -0.01 });
+      };
+      assert.equal(through(0), 0, "the thread passes");
+      assert.equal(through(0.75 * radius!), 2, "beside the eye");
+    }
+    for (const kind of AutoMovieArchetypeCraftTool.KINDS)
+      assert.equal(
+        build({ kind }).model.affordances.some(({ id }): boolean => id === "eye"),
+        kind === "needle",
+        kind,
+      );
+  });
+
+  test("refuses sizes that leave no tool to hold and sizes of another kind", (): void => {
+    for (const [kind, change, reason] of [
+      ["paintbrush", { ferrule: 0.13 }, "The hand holds the shaft behind its ferrule."],
+      ["baton", { tipRadius: 0.004 }, "The tip is no thicker than its shaft."],
+      ["baton", { tipLength: 0.32 }, "The hand holds the shaft behind its tip."],
+      ["needle", { eye: 0.05 }, "The needle has a shaft between its eye and its point."],
+      ["knittingNeedle", { stitch: 0.01 }, "A stitch sits behind the point."],
+      ["loopTool", { loop: 0.04 }, "The hand holds the shaft behind the loop."],
+      ["loopTool", { wire: 0.03 }, "The wire stands round an open loop."],
+    ] as const)
+      refusedReason(
+        AutoMovieArchetypeCraftTool.create({
+          location,
+          kind,
+          ...OWN_CRAFT_TOOL_INPUTS[kind],
+          ...change,
+        }),
+        reason,
+      );
+    for (const [kind, size, label] of [
+      ["baton", { eye: 0.004 }, "a baton has no eye"],
+      ["baton", { knobLength: 0.04 }, "a plain baton has no bulb"],
+      ["needle", { ferrule: 0.02 }, "a needle has no ferrule"],
+    ] as const)
+      assert.ok(
+        !compiler.model.compile(
+          AutoMovieArchetypeCraftTool.create({ location, kind, ...size }),
+        ).success,
+        label,
+      );
   });
 
   test("takes the kind as its id unless a scene id is given", (): void => {

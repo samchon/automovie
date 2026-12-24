@@ -14,7 +14,8 @@ export interface IAutoMovieRenderDetachedGpuBytes {
   /**
    * Mutable CSR sparse morph entry texture bytes (`RGBA32F` position entries
    * plus optional `RGBA16F` normal entries) owned exclusively by this instance.
-   * Immutable offset textures shared with the prepared template are excluded.
+   * Offset textures shared with the prepared template are excluded; those of a
+   * layout that grew are this instance's own and are included.
    */
   readonly morphEntryBytes: number;
 

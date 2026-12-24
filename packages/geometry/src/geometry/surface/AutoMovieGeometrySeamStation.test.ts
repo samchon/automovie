@@ -4,11 +4,11 @@ import { AutoMovieGeometryStationHermite } from "../curve/AutoMovieGeometryStati
 import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { continueSeamStations } from "../../internal/seam-station/continueSeamStations";
 import { readMissingGeometryRefusal } from "../../internal/test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 
 describe("AutoMovieGeometrySeamStation", (): void => {
   /**

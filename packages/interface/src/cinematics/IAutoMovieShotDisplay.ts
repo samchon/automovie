@@ -9,7 +9,12 @@ import type { IAutoMoviePracticalSurfaceTrack } from "./IAutoMoviePracticalSurfa
 import type { IAutoMovieShotPerformance } from "./IAutoMovieShotPerformance";
 import type { IAutoMovieSurfaceGraphicTrack } from "./IAutoMovieSurfaceGraphicTrack";
 
-/** Detached shot on its local clock, before a cut chooses visible spans. */
+/**
+ * Detached shot on its local clock, before a cut chooses visible spans.
+ *
+ * @todo Waits for the compiler to compile a shot from one declaration into one
+ *   record. Then that declaration or that record replaces this type.
+ */
 export interface IAutoMovieShotDisplay {
   id: string;
   name: string | null;

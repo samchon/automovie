@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { trackResidual } from "./trackResidual";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
 
@@ -42,7 +43,7 @@ export function shareDeliveryRefinement(
     );
     const width: number = track.width;
     const estimate: number[] = new Array<number>(width);
-    const isRotation: boolean = track.channel.path === "rotation";
+    const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure === "turn";
     const aFround: Float64Array | null = isRotation ? null : new Float64Array(width);
     const dFround: Float64Array | null = isRotation ? null : new Float64Array(width);
     const trackPath: IDeliveryTrack["channel"]["path"] = track.channel.path;

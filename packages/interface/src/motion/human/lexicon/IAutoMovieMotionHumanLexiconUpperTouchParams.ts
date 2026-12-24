@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanTuckHairParams } from "../templates/interacti
 /**
  * Open parameters of the upperTouch lexicon family, keyed by each runtime
  * export name.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconUpperTouchParams {
   /** `touch` of kind `tap`. */

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import { recoveryReasons } from "../test/recoveryReasons";
 import { createForeignRecoveryPixelBuffer } from "../test/recovery/createForeignRecoveryPixelBuffer";
+import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { estimateRecoveryCameraPair } from "./estimateRecoveryCameraPair";
 
 test("completes singleton observations with explicit camera refusal and no fabricated pose", (): void => {
@@ -16,7 +17,7 @@ test("completes singleton observations with explicit camera refusal and no fabri
     },
   });
 
-  // A singleton has no corners to describe or correspondences to solve.
+  // A singleton has no blobs to describe or correspondences to solve.
   assert.ok(outcome.success && outcome.type === "partial" && outcome.value !== null);
   assert.equal(outcome.value.success, false);
   assert.equal(outcome.value.pose, null);
@@ -35,7 +36,7 @@ test("publishes owned view metadata, policy and budgets across caller mutations"
   const outcome = estimateRecoveryCameraPair(input, {
     onProgress: (): void => {
       input.objectId = "caller-changed";
-      input.policy.minimumCornerResponse = 99;
+      input.policy.descriptorDistanceRatio = 0.99;
       input.views[0]!.camera.focalPx[0] = 123;
       input.budget.maxPixels = 100;
     },
@@ -44,7 +45,7 @@ test("publishes owned view metadata, policy and budgets across caller mutations"
 
   assert.ok(outcome.success && outcome.type === "partial" && outcome.value !== null);
   assert.equal(outcome.value.objectId, "analytic-singletons");
-  assert.equal(outcome.value.policy.minimumCornerResponse, 10);
+  assert.equal(outcome.value.policy.descriptorDistanceRatio, 0.7);
   assert.equal(outcome.value.budget.maxPixels, 2);
   assert.deepStrictEqual(outcome.value.sources[0]!.camera.focalPx, [300, 310]);
   assert.equal(outcome.value.sources[0]!.id, "first");
@@ -215,13 +216,36 @@ test("admits borrowed cross-realm RGB bytes under exact low positive limits", ()
   assert.equal(outcome.value.features.length, 2);
 });
 
+test("estimates the pose from the features of a supplied extractor", (): void => {
+  const { input, features } = createRecoveryMapNumericalFixture();
+  const views = input.views.slice(0, 2);
+  const outcome = estimateRecoveryCameraPair(
+    {
+      ...singletons(),
+      views,
+      policy: input.seedPolicy,
+      budget: input.seedBudget,
+    },
+    {
+      extractor: {
+        id: "analytic-identities",
+        length: 128,
+        extract: (view) => ({ success: true, value: features[views.findIndex(({ id }): boolean => id === view.id)]! }),
+      },
+    },
+  );
+  assert.ok(outcome.success && outcome.value !== null);
+  assert.deepEqual(outcome.value.features.map(({ extractor }): string => extractor), ["analytic-identities", "analytic-identities"]);
+  assert.equal(outcome.value.matches.length, features[0]!.points.length);
+  assert.ok(outcome.value.success, outcome.value.refusalReasons.join(", "));
+});
+
 /** Two constant singleton views with admitted intrinsics and exact pixel storage. */
 function singletons(): IAutoMovieRecoveryCameraPairInput {
   return {
     schema: "automovie-recovery-camera-pair-v1",
     objectId: "analytic-singletons",
     rigidity: "asserted-fixed-scene",
-    cohort: "analytic",
     views: ["first", "second"].map(
       (id: string): IAutoMovieRecoveryCameraPairInput["views"][number] => ({
         id,
@@ -242,8 +266,6 @@ function singletons(): IAutoMovieRecoveryCameraPairInput {
       }),
     ),
     policy: {
-      family: "harris-gradient-calibrated-eight-point",
-      minimumCornerResponse: 10,
       suppressionRobustness: 0.9,
       descriptorDistanceRatio: 0.7,
       maximumSampsonErrorPx: 2,
@@ -264,7 +286,6 @@ function singletons(): IAutoMovieRecoveryCameraPairInput {
       maxPixels: 2,
       maxCandidates: 5000,
       maxFeatures: 64,
-      maxPyramidLevels: 1,
       maxDescriptorPairs: 4096,
       maxRansacTrials: 128,
       minimumRansacTrials: 32,

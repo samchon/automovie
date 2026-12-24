@@ -7,7 +7,8 @@ export function wetZone(
   return {
     id: "zone",
     space: "bath",
-    grade: "dry",
+    water: 0,
+    tanked: false,
     membrane: [],
     upturn: 0,
     slope: 0,

@@ -15,6 +15,9 @@ import type { IAutoMovieSoftSolver } from "../../../../soft/IAutoMovieSoftSolver
  * One prop lays one panel. A pair of curtains is the rod with its rings as one
  * rigid prop and a panel prop for each side, whose anchors bind to the rings'
  * sites.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSoftTextile {
   /** The variant. */

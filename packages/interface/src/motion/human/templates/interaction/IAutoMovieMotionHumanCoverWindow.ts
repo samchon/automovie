@@ -1,4 +1,9 @@
-/** Pass along a wall under a window, the head below its sill. */
+/**
+ * Pass along a wall under a window, the head below its sill.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanCoverWindow {
   /** Discriminant: a window passage. */
   kind: "window";

@@ -3,6 +3,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 /**
  * A walk on stilts: each foot strapped on a stilt's platform, the stilts' tips
  * the only floor contacts, short steps on a wide base.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStiltWalk {
   /** The stilts worn. */

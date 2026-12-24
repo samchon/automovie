@@ -10,6 +10,7 @@ import { mkdir, realpath, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
+import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import { importProductionModule } from "../production/imports/importProductionModule";
 
 /** Write a physical playback archive and its descriptive manifest. */
@@ -40,7 +41,7 @@ export async function runProductionPhysics(
     archive = compiler.motion.physics.encodeSimulation(
       input.performance,
       input.window,
-      maximumBytes ?? 268_435_456,
+      maximumBytes ?? MEMORY_BUDGET_BYTES,
     );
     if (!archive.success) return archive;
   } finally {

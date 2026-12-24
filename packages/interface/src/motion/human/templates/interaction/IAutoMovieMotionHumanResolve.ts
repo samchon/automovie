@@ -17,6 +17,9 @@ import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTar
  * distance into the nudge that states it. Metres are in the performer's floor
  * frame: the origin on the floor under the root, `x` to the performer's left,
  * `y` up, `z` forward.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanResolve {
   /**

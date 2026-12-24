@@ -5,19 +5,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
-import { DEFAULT_NEAR_SURFACE } from "./DEFAULT_NEAR_SURFACE";
 import type { IReportNearSurfaceProps } from "./IReportNearSurfaceProps";
 import type { IRow } from "./IRow";
+import { NOT_REACHED } from "./NOT_REACHED";
 import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
 
 /**
  * Measure the frame's near non-subject surfaces, push a finding when they cover
  * more than the limit, and return the check's coverage row.
  *
- * An authored limit makes the row required and a breach an error; the default
- * limit leaves the row optional and a breach a warning. An authored limit
- * outside its domain, or a scene whose materials an override hides, leaves the
- * row unsupported; a budget stop leaves it deferred. Meshes the measure had to
+ * The row is required and a breach an error. A limit outside its domain, one
+ * relative to a subject no camera depth is known of, or a scene whose materials
+ * an override hides leaves the row unsupported; one the time did not
+ * reach leaves it deferred. Meshes the measure had to
  * skip inside the distance leave the row unsupported, naming them, and make a
  * breach the measured surfaces still show a candidate.
  */
@@ -28,29 +28,47 @@ export function reportNearSurface(
   const {
     sample,
     subjects,
-    authored,
+    subjectDepth,
+    limit,
     triangleBudget,
   }: IReportNearSurfaceProps = props;
-  const limit: AutoMovieRenderInspectionCamera.INearSurfaceLimit =
-    authored ?? DEFAULT_NEAR_SURFACE;
   const row: IRow = {
     check: "camera-near-surface",
     key: "frame",
-    required: authored !== undefined,
+    required: true,
   };
-  if (limit.distance <= 0 || limit.maxCoverage < 0 || limit.maxCoverage > 1)
+  const stated: number =
+    "distance" in limit ? limit.distance : limit.subjectDistanceRatio;
+  if (stated <= 0 || limit.maxCoverage < 0 || limit.maxCoverage > 1)
     return {
       ...row,
       success: false,
       type: "unsupported",
+      code: "limit-out-of-range",
       reason:
         "The authored near-surface distance must be positive and its maximum coverage in [0, 1].",
+    };
+  const distance: number | undefined =
+    "distance" in limit
+      ? limit.distance
+      : subjectDepth === undefined
+        ? undefined
+        : limit.subjectDistanceRatio * subjectDepth;
+  if (distance === undefined)
+    return {
+      ...row,
+      success: false,
+      type: "unsupported",
+      code: "subject-bounds-unavailable",
+      reason:
+        "The near-surface distance is a part of the subject's, and no required subject has measured bounds in front of the camera.",
     };
   if (sample.scene.overrideMaterial !== null)
     return {
       ...row,
       success: false,
       type: "unsupported",
+      code: "material-override",
       reason: "An override material hides which surfaces draw opaque.",
     };
   const measured: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearSurface, IAutoMovieNearSurfaceError, null> =
@@ -58,22 +76,17 @@ export function reportNearSurface(
       scene: sample.scene,
       camera: sample.camera,
       subjects,
-      distance: limit.distance,
+      distance,
       triangleBudget,
     });
-  if (!measured.success)
-    return {
-      ...row,
-      success: false,
-      type: "deferred",
-      reason: measured.errors[0]!.reason,
-    };
+  if (!measured.success) return { ...row, success: false, ...NOT_REACHED };
   const {
     fraction,
     nodes,
     rays,
     skipped,
   }: AutoMovieRenderInspectionCamera.INearSurface = measured.value!;
+  const metres: number = Number(distance.toPrecision(4));
   if (fraction > limit.maxCoverage && nodes.length !== 0)
     findings.push({
       check: row.check,
@@ -83,9 +96,9 @@ export function reportNearSurface(
         (node: AutoMovieRenderInspectionCamera.INearSurfaceNode): string =>
           node.path,
       ),
-      category: authored === undefined ? "warning" : "error",
+      category: "error",
       confidence: skipped.length === 0 ? "confirmed" : "candidate",
-      message: `Surfaces nearer than ${limit.distance} m that are no required subject cover ${(fraction * 100).toFixed(1)}% of the delivery frame, most of it ${nodes[0]!.path}.`,
+      message: `Surfaces nearer than ${metres} m that are no required subject cover ${(fraction * 100).toFixed(1)}% of the delivery frame, most of it ${nodes[0]!.path}.`,
       witness: {
         point: nodes[0]!.point,
         rank: fraction,
@@ -98,7 +111,7 @@ export function reportNearSurface(
           },
           {
             name: "near-surface-distance",
-            value: limit.distance,
+            value: distance,
             unit: "metres",
           },
           { name: "near-surface-rays", value: rays, unit: "rays" },
@@ -113,6 +126,7 @@ export function reportNearSurface(
         ...row,
         success: false,
         type: "unsupported",
-        reason: `Instanced, batched or GPU-displaced meshes inside ${limit.distance} m cannot be read on the CPU: ${skipped.join(", ")}.`,
+        code: "unreadable-geometry",
+        reason: `Instanced, batched or GPU-displaced meshes inside ${metres} m cannot be read on the CPU: ${skipped.join(", ")}.`,
       };
 }

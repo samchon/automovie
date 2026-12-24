@@ -1,11 +1,11 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { hashFile } from "../file/hashFile";
-import { parseJsonFile } from "../file/parseJsonFile";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
+import type { IRenderReportReading } from "../render/IRenderReportReading";
+import { readRenderReport } from "../render/readRenderReport";
 
 /**
  * Identify the presented file. A render report binds the file it published
@@ -32,16 +32,20 @@ export async function readCandidateFile(
     };
   }
   const reportPath: string = inside(root, source.report);
-  const report: IRenderReport = parseJsonFile(
-    await readFile(reportPath, "utf8"),
+  const reading: IRenderReportReading = await readRenderReport(
+    reportPath,
     source.report,
-  ) as IRenderReport;
-  if (report.status !== "published" || report.video === null)
+  );
+  if (!reading.success) throw new Error(`${reading.reason}.`);
+  const { report }: IRenderReportReading.ISuccess = reading;
+  if (
+    report.status !== "published" ||
+    report.subject === null ||
+    report.video === null
+  )
     throw new Error(
       `${source.report} describes a ${report.status} render, not a presented file.`,
     );
-  if (report.video !== path.basename(report.video))
-    throw new Error(`${source.report} must name a video beside the report.`);
   const file: string = inside(
     root,
     path.join(path.dirname(reportPath), report.video),
@@ -57,20 +61,6 @@ export async function readCandidateFile(
     sha256,
     revision: report.revision,
   };
-}
-
-/** The published report fields used to record a presented artifact. */
-interface IRenderReport {
-  readonly subject: string;
-  readonly revision: string;
-  readonly status: "published" | "blocked" | "failed";
-  readonly video: string | null;
-  readonly source: IRenderReportSource | null;
-}
-
-/** The video's digest at publication. */
-interface IRenderReportSource {
-  readonly sha256: string;
 }
 
 function inside(root: string, reference: string): string {

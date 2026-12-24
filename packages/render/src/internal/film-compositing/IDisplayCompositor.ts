@@ -6,8 +6,8 @@ import type * as THREE from "three";
  * lifecycle.
  *
  * {@link createDisplayCompositor} opens one, {@link resizeDisplayCompositor}
- * resizes its copies, {@link renderDisplayComposite} draws a fade or a
- * dissolve and {@link disposeDisplayCompositor} closes it.
+ * resizes its copies, {@link renderDisplayComposite} mixes pictures and colours
+ * and {@link disposeDisplayCompositor} closes it.
  */
 export interface IDisplayCompositor {
   /** The copies' width in drawing-buffer pixels. */
@@ -16,7 +16,7 @@ export interface IDisplayCompositor {
   /** The copies' height in drawing-buffer pixels. */
   height: number;
 
-  /** The outgoing and incoming sources' copies. */
+  /** The copies of the mean so far and of the source that joins it. */
   readonly sources: readonly [THREE.FramebufferTexture, THREE.FramebufferTexture];
 
   /** The saved canvas picture, restored after a failed composite. */

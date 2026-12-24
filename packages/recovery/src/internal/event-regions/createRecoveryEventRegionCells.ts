@@ -35,7 +35,6 @@ export function createRecoveryEventRegionCells(
     coverage: {
       candidateFaces: query.candidates.length,
       outsideCandidates: 0,
-      completeness: "caller-premise",
     },
     nodes: [],
     aliases: [],

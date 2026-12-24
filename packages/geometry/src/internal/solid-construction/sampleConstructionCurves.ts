@@ -1,33 +1,37 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionCurve,
-  IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSampleConstructionCurves,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { sampleConstructionCurvesSampleChain } from "./sampleConstructionCurvesSampleChain";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type {
+  IAutoMovieSampleConstructionCurves,
+} from "../../geometry/construction/IAutoMovieSampleConstructionCurves";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function sampleConstructionCurves(
   realization: Pick<
-    IAutoMovieConstructionRealization.IRealization,
+    IAutoMovieGeometryRealization.IRealization,
     "chains" | "surfaces" | "diagnostics"
   >,
-  options?: IAutoMovieSampleConstructionCurves.IOptions,
+  options: IAutoMovieSampleConstructionCurves.IOptions,
 ): IAutoMovieResult<IAutoMovieConstructionCurve[], IAutoMovieGeometryError> {
   /*
    * Samples per ring.
    */
-  const phases: number = options?.phases ?? 48;
+  const phases: number = options.phases;
 
   /*
    * Subdivisions of each station interval along a guide and the axis.
    */
-  const steps: number = options?.steps ?? 8;
+  const steps: number = options.steps;
   const curves: IAutoMovieConstructionCurve[] = [];
   function refuse(
     reason: string,

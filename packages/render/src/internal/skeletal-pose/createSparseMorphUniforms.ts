@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-import { SPARSE_MORPH_MAX_TARGETS } from "../scene-assembly/SPARSE_MORPH_MAX_TARGETS";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import { SPARSE_MORPH_SENTINEL_TEXTURES } from "./SPARSE_MORPH_SENTINEL_TEXTURES";
+import { SPARSE_MORPH_UNIFORM_TARGETS } from "./SPARSE_MORPH_UNIFORM_TARGETS";
 
 /** Allocate a fresh sparse morph uniform set bound initially to inactive sentinels. */
 export function createSparseMorphUniforms(): ISparseMorphUniforms {
@@ -25,8 +25,13 @@ export function createSparseMorphUniforms(): ISparseMorphUniforms {
     automovieMorphNormEntrySize: { value: new THREE.Vector2(1, 1) },
     automovieMorphHasPos: { value: 0 },
     automovieMorphHasNorm: { value: 0 },
+    automovieMorphNormByPattern: { value: 0 },
     automovieMorphInfluences: {
-      value: new Float32Array(SPARSE_MORPH_MAX_TARGETS),
+      value: new Float32Array(SPARSE_MORPH_UNIFORM_TARGETS),
     },
+    automovieMorphInfluenceTable: {
+      value: SPARSE_MORPH_SENTINEL_TEXTURES.posEntries,
+    },
+    automovieMorphInfluenceTableSize: { value: new THREE.Vector2(0, 0) },
   };
 }

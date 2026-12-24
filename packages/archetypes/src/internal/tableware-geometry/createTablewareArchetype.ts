@@ -1,40 +1,85 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
-  IAutoMovieModelOption,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
-import { TABLEWARE_BANDS } from "./TABLEWARE_BANDS";
-import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
-import { TABLEWARE_UNITS } from "./TABLEWARE_UNITS";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { drawTableware } from "./drawTableware";
 
-interface IChoices {
-  kind: AutoMovieArchetypeTableware.Kind;
-  model?: AutoMovieArchetypeTableware.Model;
+type Dimension = AutoMovieArchetypeTableware.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Half of a level outline along X and along Z. */
+interface IHalf {
+  x: Length;
+  z: Length;
 }
+
+/** Flat sides of a round piece. */
+const SIDES: number = 48;
+
+const PORCELAIN: string = "#f2efe8";
 
 const RIMS = [
   { id: "leftRim", edge: "max", along: 1 },
   { id: "rightRim", edge: "min", along: -1 },
 ] as const;
 
-/** A level ceramic plate, platter or saucer. */
+const dim = quantity<Dimension>;
+
+/**
+ * A plate, a platter or a saucer: a floor and a wall that flares from the foot to
+ * the rim, as thick upright as the floor. Floor and wall lean alike, so another
+ * piece of the same size lies on the floor without meeting the wall.
+ */
 export function createTablewareArchetype(
   params: AutoMovieArchetypeTableware.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTableware.Affordance,
-  AutoMovieArchetypeTableware.Dimension
+  Dimension
 > {
   const { kind, location, id } = params;
   const platter: boolean = kind === "platter";
-  const diameter = { dimension: "diameter" } as const;
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const height = dim("height");
+  const thickness = dim("thickness");
+  const footLength = dim(platter ? "footLength" : "foot");
+  const footWidth = dim(platter ? "footWidth" : "foot");
+  const foot: IHalf = {
+    x: scaled(0.5, footLength),
+    z: scaled(0.5, footWidth),
+  };
+  const rim: IHalf = {
+    x: scaled(0.5, dim(platter ? "length" : "diameter")),
+    z: scaled(0.5, dim(platter ? "width" : "diameter")),
+  };
+  /** How far the wall leans out while it rises by the floor's thickness. */
+  const lean = (axis: "x" | "z"): Length => ({
+    operator: "/",
+    left: {
+      operator: "*",
+      left: difference(rim[axis], foot[axis]),
+      right: thickness,
+    },
+    right: height,
+  });
+  /** The wall seen from above; a steep one is still as thick as the floor. */
+  const wall = (axis: "x" | "z"): Length => ({
+    operator: "max",
+    left: lean(axis),
+    right: thickness,
+  });
+  const within = (outer: IHalf): IHalf => ({
+    x: difference(outer.x, wall("x")),
+    z: difference(outer.z, wall("z")),
+  });
+  const inside: IHalf = within(foot);
+  const section = (y: Length, half: IHalf) =>
+    platter
+      ? chamferedSection<Dimension>("xz", y, half.x, half.z, dim("corner"))
+      : { y, radius: half.x, segments: SIDES };
   return {
     type: "model",
     location,
@@ -43,94 +88,71 @@ export function createTablewareArchetype(
     draw: drawTableware(params, seed),
     parts: [
       {
+        id: "well",
+        shape: {
+          type: "loft",
+          outer: [
+            section(0, inside),
+            section(thickness, {
+              x: sum(inside.x, lean("x")),
+              z: sum(inside.z, lean("z")),
+            }),
+          ],
+        },
+        color: PORCELAIN,
+      },
+      {
         id: "plate",
-        shape: platter
-          ? { type: "box", width: length, height, depth: width }
-          : { type: "cylinder", radius, height },
-        color: "#f2efe8",
+        shape: {
+          type: "loft",
+          closed: true,
+          outer: [section(0, foot), section(height, rim)],
+          inner: [section(0, inside), section(height, within(rim))],
+        },
+        color: PORCELAIN,
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "plate", align: { y: "min" } } },
+      { parent: { part: null }, child: { part: "well", align: { y: "min" } } },
+      {
+        parent: { part: "well", align: { y: "min" } },
+        child: { part: "plate", align: { y: "min" } },
+      },
     ],
     sites: [
       {
         id: "top",
         kind: "stack-top",
-        at: { part: "plate", align: { y: "max" } },
+        at: { part: "well", align: { y: "max" } },
       },
-      ...RIMS.map((rim) => ({
-        id: rim.id,
+      ...RIMS.map((end) => ({
+        id: end.id,
         kind: "handle" as const,
         symmetry: "half" as const,
         at: {
           part: "plate",
-          align: { x: rim.edge },
+          align: { x: end.edge, y: "max" as const },
+          offset: { y: scaled(-0.5, thickness) },
           facing: {
             out: { x: 0, y: 1, z: 0 },
-            along: { x: 0, y: 0, z: rim.along },
+            along: { x: 0, y: 0, z: end.along },
           },
         },
         grip: "precision" as const,
-        aperture: height,
+        aperture: thickness,
       })),
       {
         id: "underside",
         kind: "surface",
         at: {
-          part: "plate",
+          part: "well",
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: platter ? length : diameter,
-        depth: platter ? width : diameter,
+        width: footLength,
+        depth: footWidth,
       },
     ],
-    physics: { mass, material: "ceramic" },
-  };
-}
-
-function drawTableware(
-  params: AutoMovieArchetypeTableware.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeTableware.Dimension, IChoices> {
-  const { kind, model, id: _id, location: _location, ...fixed } = params;
-  const option = (
-    of: AutoMovieArchetypeTableware.Kind,
-  ): IAutoMovieModelOption<AutoMovieArchetypeTableware.Dimension> => {
-    const entries = Object.entries<AutoMovieArchetypeTableware.Figures>(
-      TABLEWARE_MODELS[of] ?? {},
-    );
-    return {
-      bands: TABLEWARE_BANDS[of],
-      ...(entries.length === 0
-        ? {}
-        : {
-            choices: {
-              model: {
-                value: model,
-                options: Object.fromEntries(
-                  entries.map(([name, figures]) => [name, { figures }]),
-                ),
-              },
-            },
-          }),
-    };
-  };
-  return {
-    family: "tableware",
-    units: TABLEWARE_UNITS,
-    seed,
-    fixed,
-    choices: {
-      kind: {
-        value: kind,
-        options: {
-          plate: option("plate"),
-          platter: option("platter"),
-          saucer: option("saucer"),
-        },
-      },
-    },
+    physics: { mass: dim("mass"), material: "ceramic" },
   };
 }

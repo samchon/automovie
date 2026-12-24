@@ -1,127 +1,132 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IViewerTransportState } from "./IViewerTransportState";
-import type { IViewerTransportView } from "./IViewerTransportView";
+import {
+  driveViewerTransport,
+  type IDrivenViewerTransport,
+} from "../test/playback/driveViewerTransport";
+import { playViewerTransport } from "./playViewerTransport";
+import { seekViewerTransport } from "./seekViewerTransport";
+import { setViewerTransport } from "./setViewerTransport";
 import { tickViewerTransport } from "./tickViewerTransport";
 
 describe("tickViewerTransport", (): void => {
-  /** A transport's timing state, public fields, clock and producer record. */
-  interface IDriven {
-    state: IViewerTransportState;
-    transport: IViewerTransportView;
-    placed: number[];
-    elapse(milliseconds: number): void;
-  }
+  test("moves the film by the rate times the wall time at every positive rate", async (): Promise<void> => {
+    for (const rate of [0.05, 0.3, 1, 3, 16]) {
+      const driven: IDrivenViewerTransport = driveViewerTransport({
+        available: { start: 0, end: 100 },
+        settings: { grid: null, rate },
+      });
+      await playViewerTransport(driven.state);
+      // Uneven ticks reach the same second as one step.
+      for (const wall of [0.1, 0.7, 0.016, 1.184]) {
+        driven.elapse(wall);
+        tickViewerTransport(driven.state);
+      }
+      assert.ok(Math.abs(driven.state.snapshot.seconds - 2 * rate) <= 1e-9);
+    }
+  });
 
-  /**
-   * A transport at 10 fps over [0, 4], playing from `origin` at `rate` since
-   * wall time 0.
-   */
-  function drive(origin: number, rate: number): IDriven {
-    let wall: number = 0;
-    const placed: number[] = [];
-    return {
-      placed,
-      elapse: (milliseconds: number): void => {
-        wall += milliseconds;
+  test("holds the frame between grid boundaries and places nothing twice", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    await playViewerTransport(driven.state);
+    driven.elapse(0.05);
+    assert.equal(tickViewerTransport(driven.state), false);
+    driven.elapse(0.06);
+    assert.equal(tickViewerTransport(driven.state), true);
+    driven.elapse(0.04);
+    assert.equal(tickViewerTransport(driven.state), false);
+    assert.deepEqual(driven.placed, [{ second: 0.1, side: undefined }]);
+  });
+
+  test("places the frames of a grid whose origin is not zero", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      settings: { grid: { rate: { numerator: 30, denominator: 1 }, origin: 0.5 } },
+    });
+    seekViewerTransport(driven.state, 0.5);
+    await playViewerTransport(driven.state);
+    driven.elapse(0.05);
+    tickViewerTransport(driven.state);
+    assert.ok(Math.abs(driven.state.snapshot.seconds - (0.5 + 1 / 30)) <= 1e-12);
+  });
+
+  test("keeps fractional frame rates exact far into a film", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      available: { start: 0, end: 4000 },
+      frameRate: { numerator: 24000, denominator: 1001 },
+    });
+    seekViewerTransport(driven.state, 3603);
+    await playViewerTransport(driven.state);
+    driven.elapse(0.62);
+    tickViewerTransport(driven.state);
+    // Frame 86400 of 24000/1001 frames per second.
+    assert.equal(driven.state.snapshot.seconds, 3603.6);
+  });
+
+  test("never places a second before the one playback started from", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    seekViewerTransport(driven.state, 0.25);
+    await playViewerTransport(driven.state);
+    driven.elapse(0.03);
+    assert.equal(tickViewerTransport(driven.state), false);
+    assert.equal(driven.state.snapshot.seconds, 0.25);
+  });
+
+  test("places the left limit of the exact end once and stops", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      settings: { interval: [0, 2.25] },
+    });
+    await playViewerTransport(driven.state);
+    driven.elapse(20);
+    assert.equal(tickViewerTransport(driven.state), true);
+    assert.deepEqual(driven.placed, [{ second: 2.25, side: "left" }]);
+    assert.equal(driven.state.snapshot.playing, false);
+    assert.equal(driven.state.snapshot.side, "left");
+    driven.elapse(1);
+    assert.equal(tickViewerTransport(driven.state), false);
+  });
+
+  test("repeats an interval in phase, also after a tick longer than a cycle", async (): Promise<void> => {
+    for (const ticks of [[5], [0.7, 1.1, 0.9, 2.3]]) {
+      const driven: IDrivenViewerTransport = driveViewerTransport({
+        settings: { interval: [1, 3], mode: "loop", grid: null },
+      });
+      await playViewerTransport(driven.state);
+      for (const wall of ticks) {
+        driven.elapse(wall);
+        tickViewerTransport(driven.state);
+      }
+      assert.ok(Math.abs(driven.state.snapshot.seconds - 2) <= 1e-9);
+      assert.equal(driven.state.snapshot.playing, true);
+      // Every wrap a reader could see is a discontinuity.
+      assert.equal(driven.state.snapshot.jump, ticks.length === 1 ? 1 : 2);
+    }
+  });
+
+  test("keeps the last displayed second, stops and rethrows a refusal", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      place: (second: number): void => {
+        if (second > 1) throw new Error("unplaceable");
       },
-      state: {
-        options: {
-          place: (seconds: number): void => {
-            placed.push(seconds);
-          },
-          available: { start: 0, end: 4 },
-          frameRate: { numerator: 10, denominator: 1 },
-          now: (): number => wall,
-        },
-        rate,
-        wall: 0,
-        origin,
-        generation: 0,
-      },
-      transport: {
-        seconds: origin,
-        playing: true,
-        sound: true,
-        error: null,
-        interval: { start: 0, end: 4 },
-        available: { start: 0, end: 4 },
-      },
-    };
-  }
-
-  test("places the latest whole frame the scaled wall time reaches", (): void => {
-    const normal: IDriven = drive(0, 1);
-    normal.elapse(1500);
-    assert.equal(tickViewerTransport(normal.state, normal.transport), true);
-    assert.deepEqual(normal.placed, [1.5]);
-    // Half speed: 1.5 s of wall time reaches 0.75 s, whose frame is 0.7 s.
-    const slowed: IDriven = drive(0, 0.5);
-    slowed.elapse(1500);
-    assert.equal(tickViewerTransport(slowed.state, slowed.transport), true);
-    assert.equal(slowed.transport.seconds, 0.7);
-    assert.equal(slowed.transport.playing, true);
-  });
-
-  test("places nothing while the same frame is due or the clock is stopped", (): void => {
-    const driven: IDriven = drive(1, 1);
-    driven.elapse(50);
-    assert.equal(tickViewerTransport(driven.state, driven.transport), false);
-    driven.transport.playing = false;
-    driven.elapse(1000);
-    assert.equal(tickViewerTransport(driven.state, driven.transport), false);
-    assert.deepEqual(driven.placed, []);
-  });
-
-  test("never snaps below an origin off the frame grid", (): void => {
-    // 0.25 s + 30 ms is 0.28 s, whose grid frame 0.2 s precedes the origin.
-    const driven: IDriven = drive(0.25, 1);
-    driven.elapse(30);
-    assert.equal(tickViewerTransport(driven.state, driven.transport), false);
-    assert.equal(driven.transport.seconds, 0.25);
-  });
-
-  test("places the exact interval end and pauses past it", (): void => {
-    const driven: IDriven = drive(0, 1);
-    driven.transport.interval = { start: 0, end: 2.25 };
-    driven.elapse(20_000);
-    assert.equal(tickViewerTransport(driven.state, driven.transport), true);
-    assert.deepEqual(driven.placed, [2.25]);
-    assert.equal(driven.transport.playing, false);
-    assert.equal(driven.state.generation, 1);
-  });
-
-  test("holds a fractional-rate frame until the exact off-grid end", (): void => {
-    const driven: IDriven = drive(0, 1);
-    driven.state.options.frameRate = { numerator: 24000, denominator: 1001 };
-    driven.transport.interval = { start: 0, end: 1.02 };
-    driven.elapse(1010);
-    assert(tickViewerTransport(driven.state, driven.transport));
-    assert.equal(driven.transport.seconds, 1.001);
-    driven.elapse(10);
-    assert(tickViewerTransport(driven.state, driven.transport));
-    assert.equal(driven.transport.seconds, 1.02);
-    assert.equal(driven.transport.playing, false);
-  });
-
-  test("records a producer refusal, pauses and rethrows", (): void => {
-    const driven: IDriven = drive(0, 1);
-    driven.state = {
-      ...driven.state,
-      options: {
-        ...driven.state.options,
-        place: (): void => {
-          throw new Error("unplaceable");
-        },
-      },
-    };
-    driven.elapse(1000);
+    });
+    await playViewerTransport(driven.state);
+    driven.elapse(1);
+    tickViewerTransport(driven.state);
+    driven.elapse(1);
     assert.throws(
-      (): boolean => tickViewerTransport(driven.state, driven.transport),
+      (): boolean => tickViewerTransport(driven.state),
       /unplaceable/u,
     );
-    assert.equal(driven.transport.error, "unplaceable");
-    assert.equal(driven.transport.playing, false);
-    assert.equal(driven.transport.seconds, 0);
+    const { seconds, wanted, playing, error } = driven.state.snapshot;
+    assert.deepEqual([seconds, wanted, playing, error], [1, 1, false, "unplaceable"]);
+  });
+
+  test("stops on a step the film clock refuses", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    setViewerTransport(driven.state, { rate: Number.MAX_VALUE });
+    await playViewerTransport(driven.state);
+    driven.elapse(10);
+    assert.throws((): boolean => tickViewerTransport(driven.state), /overflowed/u);
+    assert.equal(driven.state.snapshot.playing, false);
+    assert.equal(driven.state.snapshot.seconds, 0);
   });
 });

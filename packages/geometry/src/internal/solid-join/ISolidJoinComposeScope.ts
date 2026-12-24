@@ -1,14 +1,11 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidHost,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCache";
+import type { IAutoMovieSolidHost } from "../../geometry/solid/IAutoMovieSolidHost";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Construction-scoped transient caches shared across clamp retries and band
@@ -17,7 +14,7 @@ import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCach
 export interface ISolidJoinComposeScope {
   active: boolean;
   part?: IAutoMovieSolidSurface;
-  host?: IAutoMovieSolidHost.IInput;
+  host?: IAutoMovieSolidHost;
   curve?: IAutoMovieSolidIntersection.ICurve;
   keep?: IAutoMovieSolidRail.Keep;
   toward?: IAutoMovieSolidJoin.IInput["toward"];

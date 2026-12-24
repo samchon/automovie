@@ -108,6 +108,30 @@ describe("SceneTrack.prepare", () => {
     }
   });
 
+  test("a part on a turning deck stays in its place on it between two frames", () => {
+    const S: number = SceneTrack.ROTATION_SCALE;
+    const quarter: number = Math.round(Math.SQRT1_2 * S);
+    // The deck turns a quarter about +Y, seen in the exchanged axes of the figure
+    // as a turn the other way. The foot stands a metre along the deck's own X.
+    const first: number[] = [0, 0, 0, 0, 0, 0, S, 0, 0, 1000, 0, 0, 0, S, 0, 0, 0, 0, 0, 0, S];
+    const last: number[] = [-1000, 0, -1000, 0, 0, 0, S, -1000, 0, 0, 0, 0, 0, S, 0, 0, 0, 0, quarter, 0, quarter];
+    const track: SceneTrack.ITrack = {
+      fps: 1, frames: 2, orders: [["hips", "leftFoot"], ["frame"]],
+      figures: [{
+        bones: [{ bone: "hips", parent: null }, { bone: "leftFoot", parent: "hips" }],
+        plants: [{ bone: "leftFoot", start: 0, end: 1, carrier: { group: 1, bone: "frame" } }],
+      }],
+      values: Int16Array.from([...first, ...last]),
+    };
+    const foot: SceneTrack.IPlacement = SceneTrack.sample(track, 0.5)[0]![1]!;
+    assert.ok(Math.abs(Math.hypot(foot.position.x, foot.position.z) - 1) < 1e-3);
+    assert.ok(Math.abs(foot.position.x + Math.SQRT1_2) < 1e-3);
+    assert.ok(Math.abs(foot.position.z - Math.SQRT1_2) < 1e-3);
+    assert.throws(() => SceneTrack.prepare({
+      ...track, figures: [{ ...track.figures![0]!, plants: [{ bone: "leftFoot", start: 0, end: 1, carrier: { group: 1, bone: "deck" } }] }],
+    }));
+  });
+
   test("direct and prepared seeks propagate the same locked parent through an auxiliary joint", () => {
     const row = [
       0, 0, 0, 0, 0, 0, 32767,

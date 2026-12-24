@@ -1,8 +1,8 @@
 import type {
   IAutoMovieConstructionSplitCompose,
-  IAutoMovieLoftChain,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /*
  * One child's face as the split admits it: realized after the checkpoint, its

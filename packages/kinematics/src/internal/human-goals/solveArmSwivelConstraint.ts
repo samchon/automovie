@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryChainFitOperations as Fit,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
@@ -29,16 +30,19 @@ import type { IArmSwivelConstraintResult } from "./IArmSwivelConstraintResult";
 import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
 import { rotateSwivelPole } from "./rotateSwivelPole";
 
-const CIRCLE_PROBE_DEGREES: readonly number[] = [
-  30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180,
-];
+/** Descartes' redundancy sampling of a free turn, degrees. */
+const SAMPLE_DEGREES = 15;
 
 interface IKeyEval {
   readonly admitted: boolean;
   readonly positionMiss: number;
   readonly rotationMissRad: number;
   readonly romExcessDeg: number;
+  /** Every joint axis against its ends, which a descent keeps. */
   readonly romSignedAxes: readonly number[];
+  /** The turn the fit took from the common pole to keep this key's joints in range. */
+  readonly ownSwivel: number;
+  readonly key: Fit.IArmSwivelKey | null;
   readonly worstRomJoint: string;
   readonly selfDepth: number;
   readonly selfWhere: string;
@@ -78,13 +82,20 @@ function makeArmBones(side: "left" | "right"): Set<string> {
 }
 
 /**
- * Unified elbow-pole & contact-end swivel constraint law (ozz-animation@744eb9d
- * `ik_two_bone_job.cc:231-279`, Tolani/Goswami/Badler 2000, Ceres projected LM).
+ * One elbow swivel for every key of an arm.
  *
- * Parameterizes the true 1D swivel circle about the shoulder-to-wrist chord
- * anchored at `enteredLimbPole` (phi = 0), runs a zero-Jacobian Stage A fast
- * path, and solves coupled `(phi, extra)` inequalities via projected LM when
- * ROM, self-collision, or counterpart clearance is violated.
+ * The admitted swivels of each key are exact arcs about the
+ * shoulder-to-wrist chord (Tolani, Goswami and Badler 2000, Graphical Models
+ * 62:353, sections 3.2.3 and 3.2.4; Shimizu et al. 2008, IEEE T-RO 24:1131).
+ * Their intersection holds the swivels common to all keys, and an empty one
+ * proves that no swivel fits. Collisions have no closed arc, so the common
+ * arcs are sampled outward from the pole.
+ *
+ * Extra coordinates move the shoulder or the wrist. They descend together with
+ * the swivel, whose exact arcs settle it wherever a descent ends, and the result
+ * draws back toward its seed as far as every key allows. Where the seed's own
+ * descent ends outside, the ends of each coordinate's travel start others, and
+ * the least departure from the seed wins.
  */
 export function solveArmSwivelConstraint(
   props: IArmSwivelConstraintProps,
@@ -161,7 +172,8 @@ export function solveArmSwivelConstraint(
       break;
     }
   }
-  const romInequalities = prepareArmRomInequalities(rig.skeleton, side, lever);
+
+  const romInequalities = extra ? prepareArmRomInequalities(rig.skeleton, side, lever) : undefined;
 
   // Validate wrists and poles once when extra is absent; re-evaluate wrists when extra moves them.
   const fixedWrists: { readonly position: Frame["position"]; readonly rotation?: Frame["rotation"] }[] = [];
@@ -259,6 +271,7 @@ export function solveArmSwivelConstraint(
       let romExcessDeg = 0;
       let poleDriftDeg = 0;
       const romSignedAxes: number[] = [];
+      let ownSwivel = 0;
       let worstRomJoint = `${side}Arm`;
       let selfDepth = 0;
       let selfWhere = "";
@@ -270,6 +283,7 @@ export function solveArmSwivelConstraint(
       if (payload) {
         const obs = payload.observation;
         positionMiss = obs.positionErrorMetres;
+        ownSwivel = obs.swivel;
         if (fixedPoleAnchors[k] !== undefined) {
           poleDriftDeg = Math.abs(obs.swivel);
         }
@@ -284,7 +298,7 @@ export function solveArmSwivelConstraint(
             worstRomJoint = `${lim.joint}.${lim.axis}`;
           }
         }
-        romInequalities.append(payload.pose, payload.bones, romSignedAxes);
+        romInequalities?.append(payload.pose, payload.bones, romSignedAxes);
         let frames: Map<string, Frame> | undefined;
         if (selfPairs || counterpartPairs[k]) {
           frames = new Map<string, Frame>();
@@ -320,7 +334,7 @@ export function solveArmSwivelConstraint(
           && counterpartDepth <= clearanceLimit;
       } else {
         positionMiss = lever;
-        romInequalities.appendPenalty(romSignedAxes);
+        romInequalities?.appendPenalty(romSignedAxes);
       }
 
       const posViol = Math.max(0, positionMiss - Film.FILM_REFINEMENT);
@@ -360,6 +374,8 @@ export function solveArmSwivelConstraint(
         rotationMissRad,
         romExcessDeg,
         romSignedAxes,
+        ownSwivel,
+        key: payload?.key ?? null,
         worstRomJoint,
         selfDepth,
         selfWhere,
@@ -383,21 +399,77 @@ export function solveArmSwivelConstraint(
   }
 
   const seedExtra = extra ? extra.project([...extra.seed]) : [];
+  type Failure = IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding>;
+  interface ISolved { readonly swivel: number; readonly extra: readonly number[]; readonly summary: IEvalSummary }
 
-  // Stage A: closed-form fast path at phi = 0, extra = seed (0 LM iterations, 0 Jacobians).
-  const initial = evaluateAll(0, seedExtra);
+  /** The best common swivel at fixed extra coordinates. */
+  function solveAt(extraVals: readonly number[]): ISolved | Failure {
+    const summary = evaluateAll(0, extraVals);
+    if ("success" in summary) return summary;
+    let best: ISolved = { swivel: 0, extra: extraVals, summary };
+    const parted = keys.length > 1 && summary.keys.some((key) => key.ownSwivel !== summary.keys[0]!.ownSwivel);
+    if (explicitPole || (summary.allAdmitted && !parted)) return best;
+    const read = summary.keys.flatMap(({ key }) => key ? [fit!.swivels(key)] : []);
+    const common = Fit.intersectArmSwivelArcs(read);
+    const turns: number[] = [];
+    const inside = 2 * Rom.ROM_TOLERANCE;
+    if (common.type === "feasible" || common.type === "undecided") {
+      for (const { from, to, middle } of common.arcs) {
+        const step = Math.min(inside, (to - from) / 2);
+        turns.push(from + step, to - step, middle);
+        for (let at = Math.ceil((from + step) / SAMPLE_DEGREES) * SAMPLE_DEGREES; at < to - step; at += SAMPLE_DEGREES)
+          turns.push(at);
+      }
+    } else if (common.type === "empty") {
+      for (const arcs of read) if (arcs.type === "empty") turns.push(arcs.witness.swivel);
+    }
+    const ordered = turns.map(MathOps.shortestDegrees).sort((x, y) => Math.abs(x) - Math.abs(y) || y - x);
+    // Without a common swivel the keys may still each hold their own.
+    if (summary.allAdmitted && !ordered.length) return best;
+    let prior = 0;
+    for (const swivel of ordered) {
+      if (swivel === 0 || swivel === prior) continue;
+      prior = swivel;
+      const trial = evaluateAll(swivel, extraVals);
+      if ("success" in trial) return trial;
+      if (trial.allAdmitted) return { swivel, extra: extraVals, summary: trial };
+      if (trial.totalViolation < best.summary.totalViolation) best = { swivel, extra: extraVals, summary: trial };
+    }
+    return best;
+  }
+
+  const initial = solveAt(seedExtra);
   if ("success" in initial) return initial;
-  if (initial.allAdmitted) {
+
+  function result(solved: ISolved, iterations: number): IAutoMovieResult.ISuccess<IArmSwivelConstraintResult, IAutoMovieCompilerFinding> {
     return {
       success: true,
       value: {
-        swivelDegrees: 0,
-        extra: seedExtra,
-        keyPoses: initial.keys.map((k) => k.fitted!),
-        poleAt: (owner, wristPosition) => rotateSwivelPole(owner, side, wristPosition, 0, fixedPoleAnchors[0]),
-        lmIterations: 0,
+        swivelDegrees: solved.swivel,
+        extra: solved.extra,
+        keyPoses: solved.summary.keys.map((k) => k.fitted!),
+        poleAt: (owner, wristPosition) => rotateSwivelPole(owner, side, wristPosition, solved.swivel, fixedPoleAnchors[0]),
+        lmIterations: iterations,
       },
     };
+  }
+  /** Draw a collision-free swivel back toward the pole, as far as the obstacle allows. */
+  function settle(solved: ISolved): ISolved | Failure {
+    let high = solved;
+    if (solved.swivel === 0 || solved.extra.length) return high;
+    let low = 0;
+    for (let step = 0; step < 8; ++step) {
+      const swivel = (low + high.swivel) / 2;
+      const summary = evaluateAll(swivel, solved.extra);
+      if ("success" in summary) return summary;
+      if (summary.allAdmitted) high = { ...high, swivel, summary };
+      else low = swivel;
+    }
+    return high;
+  }
+  if (initial.summary.allAdmitted) {
+    const settled = settle(initial);
+    return "success" in settled ? settled : result(settled, 0);
   }
 
   // Proven triangle-inequality infeasibility when no extra DOFs can move the shoulder.
@@ -435,222 +507,114 @@ export function solveArmSwivelConstraint(
     }
   }
 
-  // Stage B: coupled G1 projected LM over (phi, ...extra).
-  const hasFreeSwivel = !explicitPole;
-  const n = (hasFreeSwivel ? 1 : 0) + seedExtra.length;
-  const extraScale = extra?.scale ?? lever * Q.DEG2RAD;
-
-  if (n === 0) {
-    const worstKey = keys[initial.worstKeyIndex]!;
-    return motionFailure(
-      "motion.reach",
-      initial.worstCause === "rom" ? "range" : "reach",
-      initial.worstMeasured,
-      `an admissible arm pose within ${initial.worstBound} ${initial.worstUnit}`,
-      `Fixed pole arm constraint failed on ${initial.worstLabel}.`,
-      [action, side],
-      {
-        termination: "infeasible",
-        witness: {
-          filmSecond: worstKey.instant.filmSecond,
-          task: `armSwivel:${side}:${initial.worstCause}:${initial.worstLabel}`,
-          ...(initial.worstCause === "rom" ? { romExcessDegrees: initial.worstMeasured } : {}),
-          ...(initial.worstCause === "reach" ? { positionMetres: initial.worstMeasured } : {}),
-          measured: initial.worstMeasured,
-          bound: initial.worstBound,
-          unit: initial.worstUnit,
-          signedSlack: initial.worstBound - initial.worstMeasured,
-          iterations: 0,
-        },
-      },
-    );
-  }
-
-  const project = (values: readonly number[]): number[] => {
-    if (!hasFreeSwivel) return extra!.project(values);
-    const phi = Math.max(-360, Math.min(360, values[0]!));
-    if (!extra) return [phi];
-    return [phi, ...extra.project(values.slice(1))];
-  };
-
-  const descend = K.prepareDescendDigitTasks(n, project);
+  let best = initial;
   let totalIterations = 0;
-  let lastTermination: AutoMovieSolverTermination = "stalled";
+  let lastTermination: AutoMovieSolverTermination = "infeasible";
   let lastGainRatio: number | null = null;
-  let bestSummary: IEvalSummary = initial;
-
-  let admittedBest: {
-    readonly swivelDegrees: number;
-    readonly extra: number[];
-    readonly summary: IEvalSummary;
-    readonly cost: number;
-  } | undefined;
-
-  function considerAdmitted(swivelDeg: number, extraVals: readonly number[], summary: IEvalSummary): void {
-    if (!summary.allAdmitted) return;
-    const normalized = MathOps.shortestDegrees(swivelDeg);
-    let cost = Math.abs(normalized) * Q.DEG2RAD * lever;
-    for (let i = 0; i < extraVals.length; ++i) {
-      cost += Math.abs(extraVals[i]! - seedExtra[i]!) * extraScale;
-    }
-    if (!admittedBest || cost < admittedBest.cost - 1e-9 ||
-        (Math.abs(cost - admittedBest.cost) <= 1e-9 && normalized >= 0 && admittedBest.swivelDegrees < 0)) {
-      admittedBest = { swivelDegrees: normalized, extra: [...extraVals], summary, cost };
-    }
-  }
-
-  function runLmFrom(startSwivel: number, startExtra: readonly number[]): IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> | null {
-    const start = hasFreeSwivel ? [startSwivel, ...startExtra] : [...startExtra];
-    let fatal: IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> | null = null;
-    let lastAllAdmitted = false;
-    // Ceres EvaluationCallback (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause,
-    // `include/ceres/evaluation_callback.h:61-80`): reuse accepted trial-step FK
-    // when promoted to the next linearization point (`isNewPoint === false`).
-    let preparedAt: readonly number[] | undefined;
-    let preparedEval: IEvalSummary | IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> | undefined;
-    const samePoint = (a: readonly number[] | undefined, b: readonly number[]): boolean =>
-      a !== undefined && a.length === b.length && a.every((v, idx) => v === b[idx]);
-    const evalAt = (at: readonly number[]): IEvalSummary | IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> => {
-      if (preparedEval !== undefined && samePoint(preparedAt, at)) return preparedEval;
-      const phi = hasFreeSwivel ? at[0]! : 0;
-      const ext = hasFreeSwivel ? at.slice(1) : at;
-      preparedEval = evaluateAll(phi, ext);
-      preparedAt = at.slice();
-      return preparedEval;
+  if (extra) {
+    let fatal: Failure | undefined;
+    const known: { readonly at: readonly number[]; readonly solved: ISolved }[] = [{ at: seedExtra, solved: initial }];
+    const readAt = (at: readonly number[]): ISolved => {
+      const found = known.find((row) => row.at.every((value, i) => value === at[i]));
+      if (found) return found.solved;
+      const solved = solveAt([...at]);
+      if ("success" in solved) {
+        fatal ??= solved;
+        return initial;
+      }
+      known.push({ at: [...at], solved });
+      if (solved.summary.totalViolation < best.summary.totalViolation || (solved.summary.allAdmitted && !best.summary.allAdmitted))
+        best = solved;
+      return solved;
     };
-    const result = descend({
-      start,
-      maxIterations: 32,
-      secondaryAfterPrimary: true,
-      relativeStepSize: 1e-5,
-      stopAtTolerance: true,
-      skipFinalJacobian: true,
-      admitted: () => lastAllAdmitted,
-      tolerance: () => 1e-6,
-      prepare(x, _needJacobian, isNewPoint) {
-        if (!isNewPoint && preparedEval !== undefined && samePoint(preparedAt, x)) return;
-        evalAt(x);
-      },
-      read(at) {
-        const phi = hasFreeSwivel ? at[0]! : 0;
-        const ext = hasFreeSwivel ? at.slice(1) : at;
-        const evaluated = evalAt(at);
-        if ("success" in evaluated) {
-          fatal = evaluated;
-          lastAllAdmitted = false;
-          return { primary: [lever], secondary: [], inequalities: [] };
-        }
-        lastAllAdmitted = evaluated.allAdmitted;
-        const primary: number[] = [];
-        const inequalities: number[] = [];
-        for (let k = 0; k < evaluated.keys.length; ++k) {
-          const item = evaluated.keys[k]!;
-          primary.push(Math.max(0, item.positionMiss - Film.FILM_REFINEMENT * 0.5));
-          primary.push(Math.max(0, item.rotationMissRad - Film.FILM_REFINEMENT_ANGLE * 0.5 * Q.DEG2RAD) * lever);
-          primary.push(Math.max(0, item.romExcessDeg - Rom.ROM_TOLERANCE * 0.5) * Q.DEG2RAD * lever);
-          for (const axisSlack of item.romSignedAxes) inequalities.push(axisSlack);
-          if (selfPairs) {
-            primary.push(Math.max(0, item.selfDepth - clearanceLimit * 0.95));
-            inequalities.push(item.selfDepth - clearanceLimit);
-          }
-          if (counterpartPairs[k]) {
-            primary.push(Math.max(0, item.counterpartDepth - clearanceLimit * 0.95));
-            inequalities.push(item.counterpartDepth - clearanceLimit);
-          }
-        }
-        const secondary: number[] = [];
-        if (hasFreeSwivel) secondary.push(phi * Q.DEG2RAD * lever);
-        for (let i = 0; i < ext.length; ++i) {
-          secondary.push((ext[i]! - seedExtra[i]!) * extraScale);
-        }
-        return { primary, secondary, inequalities };
-      },
-    });
+    const scale = extra.scale ?? lever * Q.DEG2RAD;
+    const turns = explicitPole ? 0 : 1;
+    const descend = K.prepareDescendDigitTasks(seedExtra.length + turns, (at) =>
+      [...at.slice(0, turns), ...extra.project(at.slice(turns))]);
+    const candidates: ISolved[] = [];
+    const departure = (solved: ISolved): number => Math.abs(solved.swivel) * Q.DEG2RAD * lever +
+      solved.extra.reduce((sum, value, i) => sum + Math.abs(value - seedExtra[i]!) * scale, 0);
+    const descendFrom = (start: readonly number[]): void => {
+      let admitted = false;
+      const run = descend({
+        start: [...[readAt(start).swivel].slice(0, turns), ...start],
+        maxIterations: 32,
+        secondaryAfterPrimary: true,
+        relativeStepSize: 1e-5,
+        stopAtTolerance: true,
+        skipFinalJacobian: true,
+        admitted: () => admitted,
+        tolerance: () => 1e-6,
+        read(at) {
+          const read = evaluateAll(turns ? at[0]! : 0, at.slice(turns));
+          if ("success" in read) fatal ??= read;
+          const summary = "success" in read ? initial.summary : read;
+          admitted = summary.allAdmitted;
+          return {
+            primary: summary.keys.flatMap((item) => [
+              Math.max(0, item.positionMiss - Film.FILM_REFINEMENT * 0.5),
+              Math.max(0, item.rotationMissRad - Film.FILM_REFINEMENT_ANGLE * 0.5 * Q.DEG2RAD) * lever,
+              Math.max(0, item.romExcessDeg - Rom.ROM_TOLERANCE * 0.5) * Q.DEG2RAD * lever,
+              Math.max(0, item.selfDepth - clearanceLimit * 0.95),
+              Math.max(0, item.counterpartDepth - clearanceLimit * 0.95),
+            ]),
+            secondary: at.map((value, i) => i < turns ? value * Q.DEG2RAD * lever : (value - seedExtra[i - turns]!) * scale),
+            inequalities: summary.keys.flatMap((item, k) => [
+              ...item.romSignedAxes,
+              ...(selfPairs ? [item.selfDepth - clearanceLimit] : []),
+              ...(counterpartPairs[k] ? [item.counterpartDepth - clearanceLimit] : []),
+            ]),
+          };
+        },
+      });
+      totalIterations += run.metrics.iterations;
+      lastTermination = mapTermination(run.termination);
+      lastGainRatio = run.metrics.finalGainRatio;
+      const ended = readAt(run.values.slice(turns));
+      if (ended.summary.allAdmitted) candidates.push(ended);
+    };
+    descendFrom(seedExtra);
     if (fatal) return fatal;
-    totalIterations += result.metrics.iterations;
-    lastTermination = mapTermination(result.termination);
-    lastGainRatio = result.metrics.finalGainRatio;
-    const finalPhi = hasFreeSwivel ? result.values[0]! : 0;
-    const finalExtra = hasFreeSwivel ? result.values.slice(1) : result.values;
-    const verified = evaluateAll(finalPhi, finalExtra);
-    if ("success" in verified) return verified;
-    if (verified.totalViolation < bestSummary.totalViolation) bestSummary = verified;
-    considerAdmitted(finalPhi, finalExtra, verified);
-    return null;
-  }
-
-  // First try Stage B LM from (phi = 0, seed).
-  const firstFail = runLmFrom(0, seedExtra);
-  if (firstFail) return firstFail;
-
-  // Non-convex collision obstacles around the torso can trap phi = 0 on the
-  // blocked side of the swivel circle. Probe deterministic symmetric circle
-  // angles ordered by |phi| and refine the best basins with G1 LM.
-  if (hasFreeSwivel && !admittedBest) {
-    const probes: { readonly angle: number; readonly summary: IEvalSummary }[] = [];
-    for (const angle of CIRCLE_PROBE_DEGREES) {
-      const probe = evaluateAll(angle, seedExtra);
-      if ("success" in probe) return probe;
-      if (probe.totalViolation < bestSummary.totalViolation) bestSummary = probe;
-      if (probe.allAdmitted) considerAdmitted(angle, seedExtra, probe);
-      probes.push({ angle, summary: probe });
+    if (!best.summary.allAdmitted) {
+      // One coordinate at a time to the ends and the middles of its travel,
+      // then descend from the two best of those places.
+      const low = extra.project(seedExtra.map(() => -1e6)), high = extra.project(seedExtra.map(() => 1e6));
+      const places: { readonly at: number[]; readonly violation: number }[] = [];
+      for (let i = 0; i < seedExtra.length; ++i)
+        for (const end of [low[i]!, high[i]!]) {
+          if (end === seedExtra[i]) continue;
+          const count = Math.min(4, Math.max(2, Math.ceil(Math.abs(end - seedExtra[i]!) / 45)));
+          for (let step = 1; step <= count; ++step) {
+            const at = seedExtra.map((value, j) => j === i ? value + (end - value) * step / count : value);
+            places.push({ at, violation: readAt(at).summary.totalViolation });
+          }
+        }
+      if (fatal) return fatal;
+      for (const { at } of places.sort((x, y) => x.violation - y.violation).slice(0, 2)) {
+        descendFrom(at);
+        if (fatal) return fatal;
+      }
+      for (const { solved } of known) if (solved.summary.allAdmitted) candidates.push(solved);
     }
-    const admittedAngles = probes.filter((p) => p.summary.allAdmitted);
-    if (admittedAngles.length > 0) {
-      // Refine the smallest-|phi| admitted angle (and its mirror sign if admitted) to minimize |phi|.
-      const first = admittedAngles[0]!;
-      const refineTargets = [first.angle];
-      const mirror = admittedAngles.find((p) => p.angle === -first.angle);
-      if (mirror) refineTargets.push(mirror.angle);
-      for (const angle of refineTargets) {
-        const fail = runLmFrom(angle, seedExtra);
-        if (fail) return fail;
+    if (candidates.length) best = candidates.reduce((x, y) => departure(y) < departure(x) ? y : x);
+    // The least departure from the seed on the way back to it.
+    if (best.summary.allAdmitted) {
+      let low = 0, high = 1;
+      const far = best.extra;
+      for (let step = 0; step < 6; ++step) {
+        const share = (low + high) / 2;
+        const solved = solveAt(extra.project(seedExtra.map((value, i) => value + (far[i]! - value) * share)));
+        if ("success" in solved) return solved;
+        if (solved.summary.allAdmitted) {
+          best = solved;
+          high = share;
+        } else low = share;
       }
-    } else {
-      // Refine the two lowest-violation basins on S^1.
-      const ranked = [...probes].sort((a, b) =>
-        a.summary.totalViolation - b.summary.totalViolation || Math.abs(a.angle) - Math.abs(b.angle),
-      );
-      for (const candidate of ranked.slice(0, 2)) {
-        const fail = runLmFrom(candidate.angle, seedExtra);
-        if (fail) return fail;
-        if (admittedBest) break;
-      }
+      return result(best, totalIterations);
     }
   }
 
-  // Bisect back toward phi = 0 when a coarse probe or early-stopping LM landed
-  // inside an admissible interval away from the reference/authored pole.
-  if (admittedBest && hasFreeSwivel && !extra && Math.abs(admittedBest.swivelDegrees) > 0.5) {
-    let lo = 0;
-    let hi = admittedBest.swivelDegrees;
-    for (let step = 0; step < 8; ++step) {
-      const mid = (lo + hi) * 0.5;
-      const ev = evaluateAll(mid, seedExtra);
-      if ("success" in ev) return ev;
-      if (ev.allAdmitted) {
-        considerAdmitted(mid, seedExtra, ev);
-        hi = mid;
-      } else {
-        lo = mid;
-      }
-    }
-  }
-
-  if (admittedBest) {
-    const finalSwivel = admittedBest.swivelDegrees;
-    return {
-      success: true,
-      value: {
-        swivelDegrees: finalSwivel,
-        extra: admittedBest.extra,
-        keyPoses: admittedBest.summary.keys.map((k) => k.fitted!),
-        poleAt: (owner, wristPosition) => rotateSwivelPole(owner, side, wristPosition, finalSwivel),
-        lmIterations: totalIterations,
-      },
-    };
-  }
-
+  const bestSummary = best.summary;
   const worstKey = keys[bestSummary.worstKeyIndex]!;
   const witness: IAutoMovieSolverWitness = {
     filmSecond: worstKey.instant.filmSecond,

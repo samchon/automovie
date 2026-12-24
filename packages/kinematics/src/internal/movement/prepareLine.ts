@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHitch } from "./prepareHitch";
+import { timeHitchPasses } from "./timeHitchPasses";
 
 /** Connect consecutive guides exactly, then hang unused rope down world Y. */
 export function prepareLine(
@@ -24,7 +25,8 @@ export function prepareLine(
   if (!id || !(radius > 0 && Number.isFinite(radius)) || !/^#[0-9a-f]{6}$/i.test(color) ||
       (length !== undefined && !(length > 0 && Number.isFinite(length)))) return null;
   const targets = movement.type === "line" ? movement.through : [movement.from, movement.to];
-  const hitch = movement.type === "hitch" ? prepareHitch(movement,
+  const passes = movement.type === "hitch" ? timeHitchPasses(movement.passes) : null;
+  const hitch = movement.type === "hitch" ? prepareHitch(movement, passes!,
     movement.from.type === "world" && movement.to.type === "world"
       ? [movement.from.transform.position, movement.to.transform] : undefined) : null;
   if (targets.length < 2 || (movement.type === "hitch" && !hitch)) return null;
@@ -73,7 +75,7 @@ export function prepareLine(
   }
   const fixed: boolean = targets.every((target) => target.type === "world");
   const initial = at(performance?.interval.start ?? 0);
-  if (!initial || (hitch && movement.type === "hitch" && !at(movement.passes.at(-1)!.end))) return null;
+  if (!initial || (hitch && !at(passes!.at(-1)!.end))) return null;
   const constant = fixed && !hitch ? initial : null;
   return { id, radius, color, points(time) {
     if (!Number.isFinite(time)) return null;

@@ -43,6 +43,12 @@ test("frame placement follows the instance reader while finite budgets keep batc
     const pick: ReturnType<typeof pickInspection> = pickInspection({ scene, camera, point });
     assert.deepEqual(pick.skipped, []);
     assert.deepEqual(pick.hits.map(({ point }) => point.x), [3, 3, 3]);
+    assert.deepEqual(
+      pick.hits.map(({ path, attributes }) => [
+        path.includes(`/slot/${attributes.find(({ id }) => id === "instance")?.value}/`),
+      ]),
+      [[true], [true], [true]],
+    );
     for (const triangleBudget of [0, Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER]) {
       const result: ReturnType<typeof AutoMovieRenderInspection.prepareRayQuery> =
         AutoMovieRenderInspection.prepareRayQuery({ scene, camera, triangleBudget, opaqueOnly: false });

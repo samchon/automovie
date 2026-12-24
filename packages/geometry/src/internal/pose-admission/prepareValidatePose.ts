@@ -5,6 +5,8 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
+import type { IJointSumFault } from "../joint-rom/IJointSumFault";
+import { prepareJointSumLimits } from "../joint-rom/prepareJointSumLimits";
 import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
@@ -35,6 +37,7 @@ export function prepareValidatePose(
     }
   }
   const validateHelpers = prepareValidateHelperPoses(skeleton);
+  const shared = prepareJointSumLimits(skeleton);
   function read<Sink extends IAutoMovieViolationAppendRotationSink>(
     props: IPreparedPoseInput & { collector: Sink },
   ): Sink;
@@ -89,6 +92,17 @@ export function prepareValidatePose(
       seen.add(joint.bone);
       validate?.(joint, jointPath, collector);
     });
+    shared.scan(
+      props.pose.joints,
+      ({ limit, actual, bound, excess }: IJointSumFault): void =>
+        collector.push(
+          "rom",
+          `${path}.joints`,
+          `the joints of shared limit ${limit} must together stay within ${bound}°, but reach ${actual.toFixed(1)}° (${excess.toFixed(1)}° past it)`,
+          actual,
+          excess,
+        ),
+    );
     if (props.pose.helpers !== undefined)
       validateHelpers(props.pose.helpers, `${path}.helpers`, collector);
 

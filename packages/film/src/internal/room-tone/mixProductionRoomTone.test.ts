@@ -149,9 +149,10 @@ describe("mixProductionRoomTone", (): void => {
       });
       return num / den;
     };
-    const dark: number = slope(-4.5);
-    const bright: number = slope(1.5);
-    assert.ok(Math.abs(dark + 4.5) <= 1 && Math.abs(bright - 1.5) <= 1, `slopes ${dark}, ${bright} dB per octave`);
+    for (const tilt of [-9, -6, -4.5, 1.5]) {
+      const measured: number = slope(tilt);
+      assert.ok(Math.abs(measured - tilt) <= 1, `${tilt} asked, ${measured} dB per octave measured`);
+    }
   });
 
   test("crossfades beds that meet on one frame without a larger step or a silent gap", (): void => {
@@ -177,6 +178,39 @@ describe("mixProductionRoomTone", (): void => {
     assert.ok(quietest > 0.001, `quietest ${quietest}`);
   });
 
+  test("fades a free edge over the bed's declared length", (): void => {
+    const level = (pcm: Float32Array, from: number, to: number): number => {
+      let sum: number = 0;
+      for (let at: number = from; at < to; ++at) sum += pcm[2 * at]! ** 2;
+      return Math.sqrt(sum / (to - from));
+    };
+    const alone: IAutoMovieProductionRoomTone = bed({ endFrame: LONG_FRAMES, tiltDbPerOctave: 0 });
+    const slow: Float32Array = mix([{ ...alone, crossfadeSeconds: 1 }], LONG_FRAMES);
+    const plain: Float32Array = mix([alone], LONG_FRAMES);
+    // Halfway through a fade of one second the bed has sin(pi / 4) of its level.
+    const middle: [number, number] = [RATE / 2 - 480, RATE / 2 + 480];
+    assert.ok(Math.abs(level(slow, ...middle) / level(plain, ...middle) - Math.SQRT1_2) < 0.01);
+  });
+
+  test("hears a bed past a meeting for half of the longer declared crossfade", (): void => {
+    const heardPast = (first: number | undefined, second: number | undefined): number => {
+      const pair = (levelDbfs: number): Float32Array => mix([
+        bed({ endFrame: 6, levelDbfs, ...(first === undefined ? {} : { crossfadeSeconds: first }) }),
+        bed({ id: "b", startFrame: 6, seed: 2, ...(second === undefined ? {} : { crossfadeSeconds: second }) }),
+      ]);
+      // Only the first bed's level differs, so the mixes agree where it is silent.
+      const loud: Float32Array = pair(-20);
+      const quiet: Float32Array = pair(-60);
+      let last: number = 0;
+      loud.forEach((value: number, at: number): void => { if (value !== quiet[at]) last = at; });
+      return Math.floor(last / 2) / RATE - 0.25;
+    };
+    for (const [first, second, half] of [
+      [undefined, undefined, 0.05], [0.2, undefined, 0.1], [undefined, 0.2, 0.1], [0.2, 0.1, 0.1], [0.02, 0.04, 0.02],
+    ] as const)
+      assert.ok(Math.abs(heardPast(first, second) - half) < 1e-3, `${first} and ${second}`);
+  });
+
   test("a different seed realizes a different bed", (): void => {
     assert.notDeepEqual(mix([bed({ seed: 2 })]), mix([bed({ seed: 1 })]));
   });
@@ -187,7 +221,21 @@ describe("mixProductionRoomTone", (): void => {
       [bed({ endFrame: 6 }), bed({ startFrame: 6, endFrame: 9 })],
       [bed({ startFrame: 4, endFrame: 4 })],
       [bed({ startFrame: 6, endFrame: FRAMES + 1 })],
+      [bed({ crossfadeSeconds: -0.1 })],
     ])
-      assert.throws((): void => mixProductionRoomTone(new Float32Array(RATE), plan(beds)), /Room tone "[ab]"/);
+      assert.throws((): void => { mixProductionRoomTone(new Float32Array(RATE), plan(beds)); }, /Room tone "[ab]"/);
+  });
+
+  test("mixes a tilt the filters cannot hold and reports the bed with the error", (): void => {
+    const pcm: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
+    const beds: IAutoMovieProductionRoomTone[] = [
+      bed({ startFrame: 6, tiltDbPerOctave: -24 }),
+      bed({ id: "b", endFrame: 6 }),
+    ];
+    const warnings = mixProductionRoomTone(pcm, plan(beds));
+    assert.deepEqual(warnings.map(({ path, severity }) => [path, severity]), [["$input.plan.roomTone[0].tiltDbPerOctave", "warning"]]);
+    assert.match(warnings[0]!.reason, /"a" asks for -24 dB per octave, but the closest filters miss an octave by [0-9.]+ dB/u);
+    assert.ok(pcm.every(Number.isFinite));
+    assert.notEqual(pcm[2 * 18_000], 0);
   });
 });

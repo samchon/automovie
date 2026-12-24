@@ -2,12 +2,13 @@ import type {
   AutoMovieSkinJoint,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
+  IAutoMovieHelperFloor,
   IAutoMovieHumanTongueMotion,
 } from "@automovie/interface";
 
-/** A Human's tongue helpers, their motions and their weights. */
+/** A Human's tongue helpers, their motions, their floor and their weights. */
 export interface IHumanTongueRig {
-  /** The tongue helpers under `jaw`, each after its parent. */
+  /** The tongue helpers under `jaw`, each after its parent, `tongueBase` first. */
   helpers: IAutoMovieHelperBone[];
 
   /** Each tongue pose field's motions of the helpers. */
@@ -15,6 +16,9 @@ export interface IHumanTongueRig {
 
   /** ARKit `tongueOut`'s motions of the helpers. */
   expressionJoints: IAutoMovieExpressionJoint[];
+
+  /** The floor of the mouth, which stops every pose of the helpers. */
+  floor: IAutoMovieHelperFloor;
 
   /**
    * The weights a rest point of the tongue carries.

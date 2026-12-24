@@ -14,6 +14,10 @@ import { recoveryFinding } from "../operation-results/recoveryFinding";
 /**
  * Transport the phase of a closed observed contour through at least three
  * uniquely ordered persistent anchors.
+ *
+ * The order of anchors says which points correspond on the two contours. It
+ * does not say how the material moved between them, and no guide curve along
+ * the surface is read.
  */
 export function transportRecoveryChart(
   previous: IAutoMovieRecoveryObservationChartSeed,
@@ -338,8 +342,6 @@ export function transportRecoveryChart(
         (entry: IAutoMovieRecoveryObservationEntry): boolean =>
           entry.provenance.kind === "observed-point",
       ).length === n,
-    materialCorrespondenceQualified: false,
-    sourceGuideQualified: false,
   };
   return { success: true, value };
 }

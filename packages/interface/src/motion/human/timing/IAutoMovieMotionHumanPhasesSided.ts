@@ -16,6 +16,9 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  *     left: { type: "transport", reach: { type: "effector", limb: "leftArm", side: "left", target } },
  *     right: { type: "transport", reach: { type: "effector", limb: "rightArm", side: "right", target } },
  *   };
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPhasesSided {
   /** The variant's tag. */

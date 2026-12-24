@@ -1,11 +1,12 @@
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
   IAutoMovieCaptureSubject,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
+  IAutoMovieDrawDepthResult,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnPicture,
@@ -13,6 +14,7 @@ import type {
 
 import type { IDrawSession } from "../internal/draw-session/IDrawSession";
 import { closeDrawSession } from "../internal/draw-session/closeDrawSession";
+import { depthDrawSession } from "../internal/draw-session/depthDrawSession";
 import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
 import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
 import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
@@ -153,15 +155,15 @@ export class AutoMovieRenderDrawSession {
    * camera, at its raster, one draw call per pass in the order given. With
    * `background` `transparent` the page draws over a transparent background and
    * returns straight alpha. When `diagnosticPass` is given, only that pass
-   * collects diagnostics. `options` set the guide passes' presets and ask the
+   * collects diagnostics. `options` give the passes' settings and ask the
    * first pass for picks and tracked points.
    */
   public frame(
     seconds: number,
-    passes: readonly AutoMovieInspectionShade[],
+    passes: readonly string[],
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
-    diagnosticPass?: AutoMovieInspectionShade,
+    diagnosticPass?: string,
     options?: IAutoMovieRenderDrawFrameOptions,
   ): Promise<IAutoMovieDrawnPass[]> {
     return drawSessionFrame(
@@ -187,6 +189,19 @@ export class AutoMovieRenderDrawSession {
     return flowDrawSession(this.session_, call, what);
   }
 
+  /**
+   * Measure the nearest and the farthest surface the film picture at
+   * `call.seconds` shows through the subject's own camera at the call's
+   * raster, with the shot it shows. A film's depth channel joins them into one
+   * range for each shot. It rejects naming `what`.
+   */
+  public depth(
+    call: IAutoMovieDrawDepthCall,
+    what: string,
+  ): Promise<IAutoMovieDrawDepthResult> {
+    return depthDrawSession(this.session_, call, what);
+  }
+
   /** Close the page. */
   public close(): Promise<void> {
     return closeDrawSession(this.session_);
@@ -208,8 +223,18 @@ export namespace AutoMovieRenderDrawSession {
     /** The host's selected backend and browser description. */
     backend: string;
 
-    /** Per-call budget in milliseconds. */
+    /**
+     * Budget of each page call in milliseconds. With `progress` it is the
+     * longest silence of the page inside a call, and no call has a total.
+     */
     timeout: number;
+
+    /**
+     * Listens to the page's reports, such as the events of its
+     * `__automovieMotionProgress`: calls the listener at each one until the
+     * returned function is called.
+     */
+    progress?: (listener: () => void) => () => void;
 
     /** Receive requests and acknowledged completions during the session. */
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;

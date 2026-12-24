@@ -7,7 +7,7 @@ import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import type { IInspectorPlayhead } from "./IInspectorPlayhead";
 import { completeInspectorDiagnosticEpisode } from "./completeInspectorDiagnosticEpisode";
 import { linkInspectorDiagnosticSample } from "./linkInspectorDiagnosticSample";
-import { rememberInspectorDiagnosticSample } from "./rememberInspectorDiagnosticSample";
+import { rememberInspectorFinding } from "./rememberInspectorFinding";
 
 /**
  * Read the confirmed findings of one successfully painted pose, with the
@@ -19,8 +19,9 @@ import { rememberInspectorDiagnosticSample } from "./rememberInspectorDiagnostic
  * one uninterrupted playback, forward in time with no seek or restart between
  * them, make a `playback` span: its first, worst and last are the painted
  * samples, and the film between them was not checked frame by frame. Sparse,
- * reversed and skipped samples may show individual findings, and a bounded
- * recent history prevents replay from reporting the same evidence again.
+ * reversed and skipped samples may show individual findings. Where each finding
+ * was seen is kept for the life of the mount, so a replay reports none of it
+ * again.
  */
 export function observeInspectorDiagnostics(
   log: IInspectorDiagnosticLog,
@@ -51,11 +52,13 @@ export function observeInspectorDiagnostics(
       finding.paths,
     );
     const old: IInspectorDiagnosticEpisode | undefined = log.active.get(key);
-    const fresh: boolean = rememberInspectorDiagnosticSample(
-      log.recent,
+    const memory: "known" | "extended" | "new" = rememberInspectorFinding(
+      log.seen,
       key,
       time,
+      old === undefined || link === undefined ? undefined : previous?.time,
     );
+    const fresh: boolean = memory !== "known";
     const observation: IAutoMovieInspectionDiagnostics.IObservation = {
       time: finding.witness.time ?? time,
       finding,
@@ -83,7 +86,7 @@ export function observeInspectorDiagnostics(
       if (old !== undefined)
         completeInspectorDiagnosticEpisode(log.report, old);
       if (
-        fresh &&
+        memory === "new" &&
         (old === undefined || (!playhead.playing && link === undefined))
       )
         log.report.diagnosticIncident({ kind: "first", observation });

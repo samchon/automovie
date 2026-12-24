@@ -6,14 +6,14 @@ import type { IAutoMovieMesh } from "@automovie/interface";
  * The physical cache/deformation/merge/refusal entries use this constructor to vary actual input buffers and source metadata rather than expected results. O(P+I+S) copying/record work returns fresh geometry and source arrays; input mutation is isolated and no mesh or source cache survives the call.
  */
 export function createPhysicalMesh(
-  positions: number[],
-  indices: number[] | null,
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number> | null,
   ids?: number[],
   domain: string = "fixture-instance",
 ): IAutoMovieMesh {
   return {
-    positions: positions.slice(),
-    indices: indices?.slice() ?? null,
+    positions: Array.from(positions),
+    indices: indices && Array.from(indices),
     normals: null,
     uvs: null,
     skin: null,

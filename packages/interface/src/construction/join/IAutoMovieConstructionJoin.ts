@@ -1,16 +1,16 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { AutoMovieConstructionContinuity } from "../assembly/AutoMovieConstructionContinuity";
 import type { IAutoMovieConstructionNode } from "../assembly/IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionParameter } from "../assembly/IAutoMovieConstructionParameter";
 import type { IAutoMovieConstructionSeed } from "../assembly/IAutoMovieConstructionSeed";
 import type { IAutoMovieConstructionWidth } from "../assembly/IAutoMovieConstructionWidth";
+import type { IAutoMovieConstructionPatch } from "../patch/IAutoMovieConstructionPatch";
 import type { IAutoMovieConstructionPortLoop } from "../port/IAutoMovieConstructionPortLoop";
 import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 
 /**
  * A part joined onto a host: a merge (the union of the two solids) or a diff
  * (the part cut from the host), along the curve where their surfaces meet, with
- * a blend of declared continuity between a rail on each.
+ * a blend between a rail on each that keeps a declared order of continuity there.
  *
  * The host is everything its subtree builds, as faces that share their
  * boundaries; the part is its own subtree, of which one face (`seed.partFace`)
@@ -27,17 +27,16 @@ import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinK
  * A mixed join declares `loop`: the contact is then that closed curve on
  * `seed.hostFace`'s chart, the boundary both surfaces share by one owner, and
  * nothing is traced. Round it the part may run on from the host where the two
- * are tangent (a mound's upper pole, a shoulder cap, an ear's root) and cross
- * it elsewhere (the fold under a mound, the cleft under an arm, the groove
- * round a nostril's wing). No arc is declared: at each point of the loop the
+ * are tangent (the upper pole of a hanging mound) and cross it elsewhere (the
+ * fold under that mound). No arc is declared: at each point of the loop the
  * turn `beta` between the two surfaces' outward normals is read from the
  * surfaces, a `fold` width with a `reach` gives each rail its chord
  * `hypot(reach, radius tan(beta / 2))`, and the kept sides come from the
  * normals where the surfaces cross by more than `grazing` and from the loop
  * where they do not (the host outside the loop, the part running on from the
  * host across it). The fold's width therefore runs out to the reach as the
- * crossing closes, with the blend G2 to both surfaces along both rails all
- * round; a changed part size or a turned part frame moves every arc with the
+ * crossing closes, with the blend at its declared orders to both surfaces
+ * all round; a changed part size or a turned part frame moves every arc with the
  * surfaces.
  *
  * Engine admission: `seed.partFace` a view part of the part's subtree and
@@ -77,10 +76,11 @@ export interface IAutoMovieConstructionJoin {
   seed: IAutoMovieConstructionSeed;
 
   /**
-   * The curve's parameter: how one turn of the loop is measured. Not read with
-   * `loop`, whose clock measures the turn.
+   * The curve's parameter: how one turn of a traced contact is measured. A
+   * traced join needs it; with `loop`, whose clock measures the turn, it is
+   * refused.
    */
-  parameter: IAutoMovieConstructionParameter;
+  parameter?: IAutoMovieConstructionParameter;
 
   /**
    * The contact as a declared closed curve on `seed.hostFace`'s chart, in place
@@ -102,8 +102,8 @@ export interface IAutoMovieConstructionJoin {
   /** Chord from the curve to the host's rail; a `station` width is refused here. */
   hostWidth: IAutoMovieConstructionWidth;
 
-  /** The continuity the blend keeps across both rails. */
-  continuity: AutoMovieConstructionContinuity;
+  /** How the blend continues each surface across its rail. */
+  continuity: IAutoMovieConstructionJoin.IContinuity;
 
   /**
    * Points of the trace per turn and columns of the published blend, at uniform
@@ -140,19 +140,23 @@ export interface IAutoMovieConstructionJoin {
   grazing: number;
 
   /**
-   * Whether the widths give way where they do not fit, as a bevel's clamped
-   * overlap does: where a rail cannot be placed or crosses itself, or the blend
-   * folds, both chords shrink about that place by one smooth factor round the
-   * loop, until the blend stands or the factor falls under a tenth. Absent or
-   * false, a width that does not fit is refused.
+   * Least share of the declared widths that is accepted where they do not fit,
+   * as a bevel's clamped overlap does: where a rail cannot be placed or crosses
+   * itself, or the blend folds, both chords shrink about that place by one
+   * smooth factor round the loop, until the blend stands or the factor falls
+   * under this share. Absent, a width that does not fit is refused.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 1
    */
-  clamp?: boolean;
+  clamp?: number;
 
   /**
    * Clearance in metres for a port derived from a refused arclength merge.
    * This applies to a part attached by its first end when a single-face
    * contact turns back in the part's phase. The port must enclose the traced
-   * contact on both original charts and pass the ordinary port checks.
+   * contact on both original charts and pass the ordinary port checks. The
+   * port keeps the curvature of both sides, so the join must state it for both.
    */
   contactPort?: number;
 
@@ -168,16 +172,35 @@ export interface IAutoMovieConstructionJoin {
    * blend's own vertices is shorter than it, the blend's included, moves to the
    * thin-plate fill its two outer rings hold, G1 to the skin round it (Botsch
    * and Kobbelt 2004). A blend only as wide as the narrow seam it spans leaves
-   * a notch wherever the trace turns tightly, as at a thumb's root beside the
-   * web. Positive and finite; absent, the blend stays as drawn.
+   * a notch wherever the trace turns tightly. Positive and finite; absent, the
+   * blend stays as drawn.
    *
    * @exclusiveMinimum 0
    */
   fair?: number;
 }
 
-/** The interior guide of a join. */
+/** The continuity and the interior guide of a join. */
 export namespace IAutoMovieConstructionJoin {
+  /**
+   * The order of continuity at each rail, held exactly at the blend's columns
+   * and to its interpolation between them.
+   *
+   * Across its rails the blend is the polynomial of least degree through what
+   * both sides keep: straight between two positions, a cubic between two
+   * tangents, a quintic between two curvatures. Two positions make a chamfer,
+   * and a position on one side alone a crease there. Curvature is the highest
+   * order, because the surfaces themselves are only twice continuously
+   * differentiable.
+   */
+  export interface IContinuity {
+    /** How the blend continues the part. */
+    part: IAutoMovieConstructionPatch.Keep;
+
+    /** How the blend continues the host. */
+    host: IAutoMovieConstructionPatch.Keep;
+  }
+
   /** An interior floor measured along a direction in the tree frame. */
   export interface IInteriorGuide {
     /** Direction from the lowest part of the contact into the desired recess. */

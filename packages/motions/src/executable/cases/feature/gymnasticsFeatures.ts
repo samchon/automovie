@@ -1,8 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGymnastics } from "../../../templates/activity/sport/AutoMovieMotionHumanGymnastics";
 import { AutoMovieMotionHumanAerial } from "../../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
+import { actPromises as See } from "../internal/actPromises";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
@@ -18,13 +20,13 @@ export function gymnasticsFeatures(stage: {
   return [
     {
       name: "gymnastics-handstand",
-      location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 20, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         if (!stage.handstand) throw new MissingMotionFeatureInput("Handstand needs fold posture, fold and inversion seconds.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "gymnastics",
-          location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 26, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanGymnastics.handstand({ ...stage.handstand, hold: 2 }),
         });
       },
@@ -49,14 +51,14 @@ export function gymnasticsFeatures(stage: {
     ).map(
       ([way, somersaults, spot]): IMotionFeatureCase => ({
         name: `gymnastics-salto-${way}`,
-        location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 51, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         get composition() {
           if (!stage.tuck) throw new MissingMotionFeatureInput("Salto needs the contracted tuck shape.");
           return AutoMovieMotionHumanChain.subject("a")
             .play({
               id: "salto",
-              location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 58, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanAerial.salto({
                 apex: 0.7,
                 push: 0.5,
@@ -71,12 +73,21 @@ export function gymnasticsFeatures(stage: {
             })
             .play({
               id: "land",
-              location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 73, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanAerial.land({ recover: 0.6 }),
             });
         },
         promises: [
-          { type: "order", instants: ["takeoff", "touchdown"] },
+          { type: "order", instants: ["takeoff", "closed", "opened", "touchdown"] },
+          // Once over, head first the way it is asked, tucked in between.
+          {
+            type: "circles", point: { type: "region", region: "crown" }, about: See.joint("a", "hips"),
+            along: { x: 1, y: 0, z: 0 }, count: 1, during: { type: "between", from: "takeoff", to: "touchdown" },
+          },
+          See.past(["a", "crown"], See.joint("a", "hips"), { x: 0, y: 0, z: somersaults }, {
+            type: "at", instants: [{ type: "share", from: "takeoff", to: "touchdown", share: 0.25 }],
+          }),
+          ...See.crouches("a", stage.tuck?.both?.knee ?? 0, { type: "at", instants: ["closed"] }),
           {
             type: "meet",
             a: { type: "joint", bone: "hips" },
@@ -85,19 +96,20 @@ export function gymnasticsFeatures(stage: {
             on: "floor",
             within: 0.015,
           },
+          { type: "end", base: "standing" },
         ],
       }),
     ),
     {
       name: "gymnastics-platform-dive",
-      location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 92, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average", at: { x: 0, y: PLATFORM, z: 0 } },
       ],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "dive",
-          location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 99, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAerial.dive({
             support: { kind: "ground", height: PLATFORM },
             water: WATER,
@@ -124,6 +136,19 @@ export function gymnasticsFeatures(stage: {
       },
       promises: [
         { type: "order", instants: ["takeoff", "lined", "waterEntry"] },
+        // It rises from the platform first, and enters hands first with the whole body above them.
+        {
+          type: "travel", point: See.root("a"), measure: "height", from: "takeoff", to: "apex", minimum: 0.55, maximum: 0.65,
+        },
+        ...(["palmLeft", "palmRight"] as const).map((palm): IMotionFeatureCase["promises"][number] => ({
+          type: "past", point: { type: "region", region: palm }, of: See.world(0, WATER, 0), along: See.UP,
+          during: { type: "at", instants: ["waterEntry"] }, minimum: -0.1, maximum: 0.1,
+        })),
+        See.past(["a", "crown"], ["a", "palmLeft"], See.UP, { type: "at", instants: ["waterEntry"] }),
+        See.past(See.joint("a", "hips"), ["a", "crown"], See.UP, { type: "at", instants: ["lined", "waterEntry"] }),
+        See.past(See.joint("a", "leftFoot"), See.joint("a", "hips"), See.UP, { type: "at", instants: ["lined", "waterEntry"] }),
+        // The water stops it below its surface.
+        See.past(See.world(0, WATER, 0), See.joint("a", "hips"), See.UP, { type: "at", instants: [{ type: "film", bound: "end" }] }),
       ],
     },
   ];

@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuate
 import type { IAutoMovieSwivelSeed } from "./IAutoMovieSwivelSeed";
 
 /**
- * The articulation `AutoMovieCoreKinematics.prepareHingedArmArticulation`
+ * The articulation `AutoMovieGeometryChainFitOperations.prepareHingedArmArticulation`
  * chose for an arm reach, with its range-of-motion cost.
  *
  * Every candidate the solver scores lands the hand on the reachable shell
@@ -11,6 +11,10 @@ import type { IAutoMovieSwivelSeed } from "./IAutoMovieSwivelSeed";
  * `upper` and `lower` into clinical angles for the shoulder and elbow. Its
  * branch and swivel are the seed a fit of a nearby target continues from
  * (`IAutoMovieSwivelNear`).
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export interface IAutoMovieHingedArticulation extends IAutoMovieSwivelSeed {
   /** Bone-local articulation delta for the chain-root joint (the shoulder). */
@@ -31,7 +35,7 @@ export interface IAutoMovieHingedArticulation extends IAutoMovieSwivelSeed {
    * it were clean.
    *
    * `Infinity` when the scorer found a violation with no measurable overshoot,
-   * which {@link AutoMovieCoreKinematics.prepareJointRomOvershoot} reserves
+   * which {@link AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot} reserves
    * for a non-finite angle: unusable rather than free, so a malformed candidate
    * can never win the selection.
    */

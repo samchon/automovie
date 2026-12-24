@@ -30,7 +30,7 @@ export function declareEnvironmentPassage(
     form: declareForm(props),
     width: props.width,
     ...(props.clearHeight === undefined ? {} : { headroom: props.clearHeight }),
-    finish: { color: props.color ?? STONE, roughness: 1 },
+    finish: { color: props.color, metallic: 0, roughness: 1 },
   };
 }
 
@@ -67,6 +67,3 @@ function declareForm(
       };
   }
 }
-
-/** Neutral stone. */
-const STONE: string = "#aaa398";

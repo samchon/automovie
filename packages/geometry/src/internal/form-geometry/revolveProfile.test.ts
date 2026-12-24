@@ -1,10 +1,10 @@
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { revolveProfile } from "./revolveProfile";
 
-const profile: IAutoMovieProfilePoint[] = [
+const profile: IAutoMovieVector2[] = [
   { x: 0, y: -1 },
   { x: 1, y: 0 },
   { x: 1, y: 2 },
@@ -55,7 +55,7 @@ describe("revolveProfile", () => {
     const counted = profile.slice();
     // The terminal point has no successor to read it as the previous row.
     Object.defineProperty(counted, 3, {
-      get(): IAutoMovieProfilePoint {
+      get(): IAutoMovieVector2 {
         ++reads;
         return profile[3]!;
       },

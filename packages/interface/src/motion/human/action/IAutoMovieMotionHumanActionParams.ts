@@ -80,6 +80,10 @@ import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IA
  *
  * What only planning finds, such as an unreachable target, the law refuses as
  * its own type states.
+ *
+ * @todo Waits for the engine to compile a declaration by its contents and never
+ *   by its name. Then an identifier and the declaration's own typed parameters
+ *   replace this type.
  */
 export interface IAutoMovieMotionHumanActionParams {
   /** Quiet standing. */

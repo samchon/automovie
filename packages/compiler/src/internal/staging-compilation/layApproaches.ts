@@ -1,0 +1,232 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import type { AutoMovieKinematicsApproachLaying, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
+
+import type { IApproachPlan } from "./IApproachPlan";
+import type { IMovement } from "./IMovement";
+import type { IPosedTarget } from "./IPosedTarget";
+import type { ITimed } from "./ITimed";
+import { overwriteCurve } from "./overwriteCurve";
+import { placeStarts } from "./placeStarts";
+import { playMovement } from "./playMovement";
+import { readPose } from "./readPose";
+import { rootSections } from "./rootSections";
+import { standCurve } from "./standCurve";
+import { takeOver } from "./takeOver";
+import { toleranceOf } from "./toleranceOf";
+
+/** The movement with the ways between its targets. */
+interface ILaid {
+  readonly movement: IMovement;
+
+  /** Coordinates that go further than they were asked. */
+  readonly beyond: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
+}
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/**
+ * Lay the way of each freedom through the poses of its targets.
+ *
+ * Freedoms of one body that meet the same targets from the same second on are laid by one
+ * call. The curves are written into what the bases state, so nobody later has to know which
+ * of both a curve is from. A freedom without a further target stays where its last one has
+ * left it.
+ *
+ * @param start The movement without the ways of these targets.
+ * @param targets In order of time.
+ */
+export function layApproaches(
+  timed: ITimed,
+  start: IMovement,
+  targets: readonly IPosedTarget[],
+  plans: readonly IApproachPlan[],
+): IAutoMovieStagingResult<ILaid> {
+  const { passes, staging, schedule } = timed;
+  const { tolerance } = staging.staging;
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({ passes, staging });
+  if (!starts.success) return starts;
+  const stated: IAutoMovieResolvedPieces[] = [...start.stated];
+  const led: IMovement.ILed[] = [...start.led];
+  const beyond: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
+  const sections: ReturnType<typeof rootSections> = rootSections(timed, true);
+
+  for (const group of groupPlans(plans)) {
+    const { body, start: begin, stands, meets } = group[0]!;
+    const { from, to, rig } = staging.bodies[body]!;
+    const life: IAutoMovieMotionInterval = { start: schedule.seconds[from]!, end: schedule.seconds[to]! };
+    const root: IApproachPlan | undefined = group.find(({ freedom }) => freedom === "root");
+    const coordinates: readonly number[] = group.flatMap(({ freedom }) => (freedom === "root" ? [] : [freedom]));
+    const state: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody> = stateAt(body, begin, stands, life);
+    if (!state.success) return state;
+    const now: IAutoMovieResolvedPose.IBody = state.value;
+
+    let laid: IAutoMovieResolvedPieces | null = null;
+    if (meets.length > 0) {
+      const answer: IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid> = passes.layApproach(
+        `${staging.staging.id}/${staging.bodies[body]!.id}/${begin}/${coordinates[0] ?? "root"}`,
+        {
+          from: { bodies: [now] },
+          over: null,
+          start: begin,
+          targets: meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
+            second: targets[target]!.second,
+            pose: { bodies: targets[target]!.knot.pose.bodies.filter((one) => one.body === body) },
+            half: null,
+            time: root?.meets[k]!.time ?? time,
+            own: group.flatMap(({ freedom, meets: own }) =>
+              freedom === "root" ? [] : [{ body, coordinate: freedom, ...own[k]!.time }],
+            ),
+            beside: group.flatMap(({ freedom, meets: own }) =>
+              freedom === "root" ? [] : own[k]!.beside.map((one) => ({ body, coordinate: freedom, ...one })),
+            ),
+          })),
+          unknowns: [
+            {
+              body,
+              root: root !== undefined,
+              coordinates: Int32Array.from(coordinates),
+              tolerances: Float64Array.from(coordinates, (coordinate) => toleranceOf(rig, coordinate, tolerance)),
+            },
+          ],
+          tolerance,
+        },
+      );
+      if (!answer.success) return answer;
+      laid = answer.value.pieces[0]!;
+      for (const one of answer.value.beyond) {
+        const freedom: "root" | number = typeof one.coordinate === "number" ? one.coordinate : "root";
+        const own: IApproachPlan = group.find((plan) => plan.freedom === freedom)!;
+        const named = freedom === "root" ? null : rig.coordinates[freedom]!;
+        beyond.push({
+          statement: own.meets[Math.max(0, one.target)]!.statement,
+          what: {
+            type: "beyond",
+            body: staging.bodies[body]!.id,
+            coordinate: named === null ? null : { of: named.of, ...(named.axis === null ? {} : { axis: named.axis }) },
+            most: { value: one.amount, unit: named?.unit ?? (one.coordinate === "place" ? "m" : "deg") },
+            second: one.second,
+          },
+        });
+      }
+    }
+
+    const index: number = stated.findIndex((one) => one.body === body);
+    let entry: IAutoMovieResolvedPieces = stated[index]!;
+    for (const plan of group) {
+      const time: IAutoMovieMotionInterval = { start: begin, end: Math.max(begin, plan.until) };
+      const write = (
+        kind: IAutoMovieStagedCurve["kind"],
+        before: IAutoMovieStagedCurve | null,
+        curve: IAutoMovieStagedCurve | null,
+        values: Float64Array,
+      ): IAutoMovieStagedCurve => overwriteCurve({ kind, before, curve, values, time, life });
+      if (plan.freedom === "root") {
+        const { position, rotation } = now.root;
+        entry = {
+          ...entry,
+          place: write("place", entry.place, laid?.place ?? null, Float64Array.of(position.x, position.y, position.z)),
+          attitude: write("attitude", entry.attitude, laid?.attitude ?? null, Float64Array.of(rotation.x, rotation.y, rotation.z, rotation.w)),
+        };
+        led.push(
+          ...sections.filter((one) => one.body === body && one.by === "rest" && begin <= one.interval.start && one.interval.end <= time.end),
+        );
+      } else {
+        const { freedom } = plan;
+        const curve: IAutoMovieStagedCurve = write(
+          "scalar", entry.coordinates[freedom]!, laid?.coordinates[freedom] ?? null, now.values.slice(freedom, freedom + 1),
+        );
+        entry = { ...entry, coordinates: entry.coordinates.map((one, coordinate) => (coordinate === freedom ? curve : one)) };
+      }
+      // A later list goes on from here, and only the last one meets the base.
+      const isFollowed: boolean = plans.some(
+        (one) => one.body === body && one.freedom === plan.freedom && begin < one.start && one.start < plan.until,
+      );
+      if (isFollowed) continue;
+      const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver({
+        passes, staging, pieces: entry, freedom: plan.freedom, second: plan.until, ramp: rampAt(timed, body, plan.until),
+      });
+      if (!over.success) return over;
+      entry = over.value;
+    }
+    stated[index] = entry;
+  }
+
+  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...start, stated, led });
+  return played.success ? { success: true, value: { movement: played.value, beyond } } : played;
+
+  /** The state from which a list sets off. */
+  function stateAt(
+    body: number,
+    second: number,
+    stands: boolean,
+    life: IAutoMovieMotionInterval,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody> {
+    const first: IPosedTarget | undefined = targets.find((one) => one.second === second);
+    const posed: IAutoMovieResolvedPose.IBody | undefined = first?.knot.pose.bodies.find((one) => one.body === body);
+    const read = (pieces: readonly IAutoMovieResolvedPieces[]): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
+      readPose({ passes, staging, pieces, bodies: [body], second, side: second === life.start ? "right" : "left" });
+    const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(start.pieces);
+    if (!before.success) return before;
+    const entry: IAutoMovieResolvedPieces = stated.find((one) => one.body === body)!;
+    // The root has curves of its own here only behind a target that has placed it.
+    const isPlaced: boolean = entry.place !== null && led.some((one) => one.body === body && one.interval.start < second && second <= one.interval.end);
+    const now: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read([
+      {
+        ...entry,
+        holder: -1,
+        place: entry.place ?? standCurve("place", [0, 0, 0], life),
+        attitude: entry.attitude ?? standCurve("attitude", [0, 0, 0, 1], life),
+      },
+    ]);
+    if (!now.success) return now;
+    const own: IAutoMovieResolvedPose.IBody = now.value.bodies[0]!;
+    const rooted: IAutoMovieResolvedPose.IBody = isPlaced ? own : before.value.bodies[0]!;
+    const values: Float64Array = own.values.slice();
+    // Before its first target a body has no way that could have led it to this pose.
+    if (posed !== undefined && second === life.start)
+      for (const { body: other, coordinates } of first!.laid)
+        if (other === body) for (const coordinate of coordinates) values[coordinate] = posed.values[coordinate]!;
+    const isRootPosed: boolean =
+      posed !== undefined && second === life.start && first!.laid.some((one) => one.body === body && one.root);
+    // At its first second a body moves as its start says.
+    const begun: IAutoMovieResolvedPose.IBody | null =
+      second === life.start ? (starts.value!.bodies.find((one) => one.body === body) ?? null) : null;
+    return {
+      success: true,
+      value: {
+        body,
+        root: isRootPosed ? posed!.root : rooted.root,
+        values,
+        velocity: stands ? { linear: ZERO, angular: ZERO } : (begun ?? rooted).velocity,
+        rates: stands ? new Float64Array(values.length) : (begun ?? own).rates,
+      },
+    };
+  }
+}
+
+/** The seconds over which the base that begins at a second takes over, or 0. */
+function rampAt({ staging, schedule }: ITimed, body: number, second: number): number {
+  return Math.max(
+    0,
+    ...staging.statements.flatMap(({ statement, bodies, from }) =>
+      statement.type === "base" && bodies[0] === body && schedule.seconds[from] === second ? [statement.ramp ?? 0] : [],
+    ),
+  );
+}
+
+/** Plans of one body with the same begin and the same targets, in order of time. */
+function groupPlans(plans: readonly IApproachPlan[]): readonly (readonly IApproachPlan[])[] {
+  const groups: Map<string, IApproachPlan[]> = new Map();
+  for (const plan of plans) {
+    const key: string = `${plan.body}/${plan.start}/${plan.stands}/${plan.meets.map(({ target }) => target).join(",")}`;
+    groups.set(key, [...(groups.get(key) ?? []), plan]);
+  }
+  return [...groups.values()].sort((a, b) => a[0]!.start - b[0]!.start);
+}

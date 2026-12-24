@@ -88,7 +88,7 @@ describe("reconstructRecoveryModel", (): void => {
   test("refuses a bundle without interval incidence", (): void => {
     const input: prism.Input = prism.makeInput(false);
     const { intervals: _intervals, ...loft } = input.loft;
-    const refused = reconstructWithoutChanging({ ...input, loft });
+    const refused = reconstructWithoutChanging({ ...input, loft: loft as prism.Input["loft"] });
     assert.deepEqual(
       [refused.operator, refused.success, refused.type, refused.value, recoveryReasons(refused)],
       ["contour-v1", false, "refused", null, ["A saved cubic bundle with explicit interval incidence is required"]],

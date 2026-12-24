@@ -10,6 +10,7 @@ import { deliveryDecodeRecordingFilter } from "../test/cli/deliveryDecodeRecordi
 import { deliveryDecodeRecordings } from "../test/cli/deliveryDecodeRecordings";
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { decodeDelivery } from "./decodeDelivery";
 import { runDeliveryReferenceDecode } from "./runDeliveryReferenceDecode";
 
@@ -124,15 +125,19 @@ describe("decodeDelivery", () => {
       const invocations: (readonly string[])[] = [];
       const decoded = await decode(file, audioListed, invocations);
       assert.equal(invocations.length, 2);
-      const [videoArgs, audioArgs] = invocations as [readonly string[], readonly string[]];
-      assert.deepEqual(videoArgs.slice(3, 11), ["-xerror", "-copyts", "-i", file, "-map", "0:v:0", "-an", "-vf"]);
+      for (const args of invocations)
+        assert.deepEqual(args.slice(0, FFMPEG_LOG_OPTIONS.length), FFMPEG_LOG_OPTIONS);
+      const [videoArgs, audioArgs] = invocations.map(
+        (args: readonly string[]): readonly string[] => args.slice(FFMPEG_LOG_OPTIONS.length),
+      ) as [readonly string[], readonly string[]];
+      assert.deepEqual(videoArgs.slice(0, 10), ["-nostdin", "-nostats", "-xerror", "-copyts", "-i", file, "-map", "0:v:0", "-an", "-vf"]);
       // The freeze detector starts one frame early so a final frame can qualify.
       assert.equal(
-        videoArgs[11],
+        videoArgs[10],
         "showinfo=checksum=0,blackdetect=d=0:pic_th=0.98:pix_th=0.1,freezedetect=n=0.001:d=66632us,metadata=mode=print",
       );
       assert.deepEqual(videoArgs.slice(-5), ["-fps_mode", "passthrough", "-f", "null", "-"]);
-      assert.deepEqual(audioArgs.slice(7), [
+      assert.deepEqual(audioArgs.slice(6), [
         "-map", "0:a:0", "-vn", "-af", "aformat=sample_fmts=flt,ashowinfo", "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1",
       ]);
       assert.deepEqual(decoded.audio, {
@@ -242,10 +247,6 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
     if (log === undefined) throw new Error(`No recording for ${args.join(" ")}`);
     return log;
   };
-  const encoder = (source: string): string[] => [
-    "-v", "warning", "-y", "-framerate", "10", "-i", `src-${source}/frame_%05d.png`,
-    "-c:v", "libx264", "-frames:v", "12", "-map", "0:v:0", "-an", "-t", "1.2", "film.mp4",
-  ];
   async function deliver(
     file: string,
     source: string,
@@ -257,7 +258,7 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
       expected: { ...expected, audioRequired: false, contentRequired: false, ...policy },
       thresholds,
       streams: await decodeDelivery("ffmpeg", file, expected, thresholds, replay),
-      reference: await runDeliveryReferenceDecode("ffmpeg", encoder(source), expected, thresholds, reference),
+      reference: await runDeliveryReferenceDecode("ffmpeg", { picture: `src-${source}/frame_%05d.png`, soundtrack: null }, expected, thresholds, reference),
     });
   }
   const mp4 = (frame: number): IAutoMovieDeliveryContentAudit.ITimestamp => ({ ticks: frame * 1024, timeBase: [1, 10_240] });

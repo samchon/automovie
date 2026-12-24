@@ -49,9 +49,10 @@ test("raises the StradaPAL's 475 by 226 by 379 mm head on a 90 mm spacer over it
   near(spacer.size, 0.09, "spacer height");
   const head = archetypeExtent(reader, "y", ["head"]);
   near(head.low, spacer.high, "head on the spacer");
-  near(archetypeExtent(reader, "x", ["head"]).size, 0.475, "head width");
+  const top = ["head", "head-front"] as const;
+  near(archetypeExtent(reader, "x", top).size, 0.475, "head width");
   near(head.size, 0.226, "head height");
-  near(archetypeExtent(reader, "z", ["head"]).size, 0.379, "head depth");
+  near(archetypeExtent(reader, "z", top).size, 0.379, "head depth");
 });
 
 test("faces the body's front and side, not the head's", (): void => {

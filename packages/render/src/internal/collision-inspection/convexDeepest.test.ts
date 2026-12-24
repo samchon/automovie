@@ -3,7 +3,6 @@ import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { COLLISION_DEEPEST } from "./COLLISION_DEEPEST";
 import type { IDeepestPoint } from "./IDeepestPoint";
 import { convexDeepest } from "./convexDeepest";
 
@@ -18,14 +17,14 @@ function distance(from: IAutoMovieVector3, to: IAutoMovieVector3): number {
 }
 
 test("finds the deepest point of a segment whose bound is below the limit", () => {
-  const deepest: IDeepestPoint | null = convexDeepest(distance, new THREE.Vector3(0, 2, 0), new THREE.Vector3(3, 2, 0), 0);
+  const deepest: IDeepestPoint | null = convexDeepest(distance, new THREE.Vector3(0, 2, 0), new THREE.Vector3(3, 2, 0), 0, 1e-5);
   assert.ok(deepest !== null);
-  assert.ok(Math.abs(deepest.point.x - 1) <= COLLISION_DEEPEST);
+  assert.ok(Math.abs(deepest.point.x - 1) <= 1e-5);
   assert.equal(deepest.point.y, 2);
   assert.equal(deepest.separation, separation(deepest.point));
   assert.ok(deepest.separation < -0.25 + 1e-8);
 });
 
 test("skips a segment whose bound reaches the limit", () => {
-  assert.equal(convexDeepest(distance, new THREE.Vector3(2, 0, 0), new THREE.Vector3(3, 0, 0), 0), null);
+  assert.equal(convexDeepest(distance, new THREE.Vector3(2, 0, 0), new THREE.Vector3(3, 0, 0), 0, 1e-5), null);
 });

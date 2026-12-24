@@ -24,6 +24,14 @@ const CLEARS_BASE: IArchetypePromise = {
   least: 0.03,
 };
 
+/** The corners of a seat site, as shares of its width and depth. */
+const SITE_CORNERS = [
+  { name: "front right", u: 0, v: 0 },
+  { name: "front left", u: 1, v: 0 },
+  { name: "rear right", u: 0, v: 1 },
+  { name: "rear left", u: 1, v: 1 },
+] as const;
+
 /**
  * The two corner seats turn out of the rear corners and lie on the seat, and
  * the back's top takes an arm over its whole width.
@@ -38,18 +46,21 @@ const CORNERS: readonly IArchetypePromise[] = [
       ["rightCornerSeat", "z", "min"],
       ["rightCornerSeat", "z", "max"],
     ] as const
-  ).map(
-    ([site, along, end]): IArchetypePromise => {
-      const edge: IArchetypePromise.Bound = {
-        read: { type: "extent", parts: ["seat"], along, end },
-      };
-      return {
-        name: `the ${site} stays on the seat toward its ${along} ${end} edge`,
-        read: { type: "siteExtent", site, along, end },
-        ...(end === "max" ? { most: edge } : { least: edge }),
-      };
-    },
-  ),
+  ).flatMap(([site, along, end]): IArchetypePromise[] => {
+    const edge: IArchetypePromise.Bound = {
+      read: { type: "extent", parts: ["seat"], along, end },
+    };
+    return SITE_CORNERS.map(({ name, u, v }) => ({
+      name: `the ${site}'s ${name} corner stays on the seat toward its ${along} ${end} edge`,
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { site, u, v },
+        along,
+      },
+      ...(end === "max" ? { most: edge } : { least: edge }),
+    }));
+  }),
   ...(["leftCornerSeat", "rightCornerSeat"] as const).flatMap(
     (site): IArchetypePromise[] => [
       {
@@ -116,10 +127,10 @@ export const seatArticulationCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the recline turns about the seat's rear upper edge",
+        name: "the recline turns on the pin at the middle of the seat's rear",
         read: {
           type: "distance",
-          from: { parts: ["seat"], align: { y: "max", z: "min" } },
+          from: { parts: ["seat"], align: { y: "center", z: "min" } },
           to: { site: "recline" },
         },
         equals: 0,

@@ -14,5 +14,8 @@ import type { IAutoMovieMotionHumanPhasesPaced } from "./IAutoMovieMotionHumanPh
  * @example
  *   // Travel at the pace of 0.4 m in half a second.
  *   const reach: IAutoMovieMotionHumanReachTiming = { amount: 0.4, seconds: 0.5 };
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export type IAutoMovieMotionHumanReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;

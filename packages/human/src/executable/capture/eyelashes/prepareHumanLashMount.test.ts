@@ -194,7 +194,7 @@ test("mounted lashes follow the skinned lids of a turned head and release on dis
       const exact: IHumanLashShafts = drawn.set.sample(skin.bodyMesh.positions);
       for (let i: number = 0; i < exact.points.length; ++i)
         assert.ok(Math.abs(drawn.shafts.points[i]! - exact.points[i]!) <= 1e-7);
-      return { points: drawn.shafts.points.slice(), planes: drawn.shafts.planes.slice() };
+      return { points: drawn.shafts.points.slice() };
     });
     const corners: Float32Array[] = lashes(instance).map(
       (mesh: THREE.Mesh): Float32Array => Float32Array.from(mesh.geometry.getAttribute("position").array),
@@ -248,6 +248,46 @@ test("mounted lashes follow the skinned lids of a turned head and release on dis
     assert.equal(released, 3);
     assert.equal(lashes(instance).length, 0);
     assert.throws((): void => mount.update(), /disposed/u);
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+test("mounted lash cards follow a turned head and own the surface that shows their picture", (): void => {
+  const subject: IFigure = figure();
+  const { skin, template, instance, head, body }: IFigure = subject;
+  try {
+    const mount: IHumanLashMount = prepareHumanLashMount(skin, instance);
+    assert.ok(mount.apply(pair(10, 10), "card").success);
+    mount.update();
+    const [left, right]: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = lashes(instance);
+    assert.deepEqual([left!.name, right!.name], ["lashes.left.card", "lashes.right.card"]);
+    const rest: Float32Array = Float32Array.from(left!.geometry.getAttribute("position").array);
+    const before: THREE.Matrix4 = head.matrixWorld.clone();
+    turn(subject, 0.3, 0.6, -0.2);
+    mount.update();
+    const motion: THREE.Matrix4 = body.matrixWorld.clone().invert()
+      .multiply(head.matrixWorld).multiply(before.invert()).multiply(body.matrixWorld);
+    const drawn: ArrayLike<number> = left!.geometry.getAttribute("position").array;
+    for (let i: number = 0; i < rest.length; i += 3)
+      assert.ok(new THREE.Vector3().fromArray(rest, i).applyMatrix4(motion)
+        .distanceTo(new THREE.Vector3(drawn[i], drawn[i + 1], drawn[i + 2])) <= 1e-7);
+
+    // A dye redraws the picture of its side and keeps the cards.
+    let released: number = 0;
+    const [geometry, dyed, kept]: [THREE.BufferGeometry, THREE.Material, THREE.Material] =
+      [left!.geometry, left!.material, right!.material];
+    for (const material of [dyed, kept]) material.addEventListener("dispose", (): void => { ++released; });
+    mount.apply({ left: { color: "red", length: 10 }, right: { color: "black", length: 10 } }, "card");
+    assert.equal(lashes(instance)[0], left);
+    assert.equal(left!.geometry, geometry);
+    assert.notEqual(left!.material, dyed);
+    assert.equal(right!.material, kept);
+    assert.equal(released, 1);
+    mount.dispose();
+    assert.equal(released, 2);
+    assert.equal(lashes(instance).length, 0);
   } finally {
     instance.dispose();
     template.dispose();

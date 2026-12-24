@@ -8,20 +8,16 @@ export namespace AutoMovieCliCommand {
    * Parse command tokens after the executable and script.
    *
    * An empty list requests help. A version flag must stand alone. A help
-   * flag stands alone or follows a command name as its only argument.
-   * `create` accepts one directory and `add` accepts one `shorts/` or
-   * `series/` target. Options may precede or follow the target and may occur
-   * once each. A name must be nonblank and cannot start with `-`.
+   * flag stands alone or follows `create` or `add` as its only argument.
+   * `create` and `add` accept one folder. Options may precede or follow it.
    *
-   * The scaffold validates the chosen name during execution. Production
-   * commands receive the remaining tokens in order. `check --preflight`
-   * routes to `doctor`, which loads subjects in Node. The production host
-   * reads `export` options and loads the selected delivery module.
+   * The names are checked during execution. Any other first token makes a
+   * production request, which keeps every token in order for the production's
+   * host.
    *
    * @param args Command tokens without the executable and script.
    * @returns A request discriminated by its command.
-   * @throws For an unknown command, excess standalone flags or invalid
-   * scaffold arguments.
+   * @throws For excess standalone flags or invalid scaffold arguments.
    */
   export function readArguments(args: readonly string[]): IAutoMovieCommand {
     return readCliArguments(args);
@@ -32,9 +28,9 @@ export namespace AutoMovieCliCommand {
    *
    * Create and add resolve their targets from the working directory. A failed
    * write can leave earlier files and catalog changes in place. With
-   * `--force`, the installed instructions replace `AGENTS.md` and `.agents/`,
-   * whose files this version no longer ships are removed, and every other
-   * existing file stays.
+   * `--force`, the instructions AutoMovie wrote are brought to this version.
+   * Those the project changed or added stay, and so does every other existing
+   * file.
    *
    * @param argv Full process vector starting with the executable and script.
    * @returns 0 on success and 1 on a reported command failure.
@@ -42,6 +38,6 @@ export namespace AutoMovieCliCommand {
    *   promise rejects.
    */
   export async function run(argv: readonly string[]): Promise<number> {
-    return runCliCommand(argv, __dirname, process.cwd());
+    return runCliCommand(argv, process.cwd());
   }
 }

@@ -13,6 +13,7 @@ export const DJ_UNITS: Readonly<
   platterHeight: "m",
   faderTravel: "m",
   knobDiameter: "m",
+  knobTravel: "degrees",
   buttonSize: "m",
   buttonTravel: "m",
   mass: "kg",

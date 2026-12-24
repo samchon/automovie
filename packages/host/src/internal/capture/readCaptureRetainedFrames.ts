@@ -16,18 +16,20 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
 /** Read a recorded capture using its retained documents. */
 export async function readCaptureRetainedFrames(
   props: AutoMovieHostCapture.IReadRetainedFramesProps,
-): Promise<AutoMovieHostCapture.IRetainedFrames> {
+): Promise<
+  readonly IAutoMovieResult<
+    AutoMovieHostCapture.IRetainedFrameValue,
+    IAutoMovieRetainedFrameError
+  >[]
+> {
   const { AutoMovieGeometryCaptureRecord } = await import("@automovie/geometry");
   const {
     fromFrame,
     endFrame,
     source,
   }: AutoMovieHostCapture.IReadRetainedFramesProps = props;
-  const limit: number = props.limit ?? 32;
-  if (fromFrame < 0 || endFrame <= fromFrame || limit < 1 || limit > 256)
-    throw new Error(
-      "Retained capture needs a nonempty native frame range and a limit from 1 through 256.",
-    );
+  if (fromFrame < 0 || endFrame <= fromFrame)
+    throw new Error("Retained capture needs a nonempty native frame range.");
   if (source.type === "drawn") {
     if (source.projectionKey.length === 0)
       throw new Error(
@@ -74,7 +76,6 @@ export async function readCaptureRetainedFrames(
     render?.AutoMovieRenderInspectionCamera ?? null;
   const inspection: string =
     render === null ? "" : recordedInspection(render, value, recordFile);
-  const stop: number = fromFrame + Math.min(limit, endFrame - fromFrame);
   const byFrame: Map<number, AutoMovieGeometryCaptureRecord.IRetainedStill[]> =
     new Map();
   for (const row of stored.stills) {
@@ -82,7 +83,7 @@ export async function readCaptureRetainedFrames(
     if (
       index === null ||
       index < fromFrame ||
-      index >= stop ||
+      index >= endFrame ||
       row.view !== props.view ||
       row.pass !== props.pass
     )
@@ -103,7 +104,7 @@ export async function readCaptureRetainedFrames(
     IAutoMovieRetainedFrameError
   >[] = [];
   const directory: string = path.dirname(recordFile);
-  for (let frame: number = fromFrame; frame < stop; ++frame)
+  for (let frame: number = fromFrame; frame < endFrame; ++frame)
     frames.push(
       await readPicture(
         directory,
@@ -113,11 +114,7 @@ export async function readCaptureRetainedFrames(
         inspection,
       ),
     );
-  return {
-    requested: endFrame - fromFrame,
-    truncated: stop < endFrame,
-    frames,
-  };
+  return frames;
 }
 
 function videoClock(
@@ -145,8 +142,8 @@ function videoClock(
 }
 
 /**
- * Report the inspection that changed the still's pixels. Delivery-mode and
- * decoded frames return empty text.
+ * Report the inspection that changed the still's pixels besides its pass, as
+ * Render writes it. A delivery-mode draw returns empty text.
  */
 function recordedInspection(
   render: AutoMovieHostCapture.IRetainedRender,
@@ -175,9 +172,7 @@ function recordedInspection(
       new URLSearchParams(pairs as string[][]),
     );
   return new URLSearchParams(
-    render.AutoMovieRenderInspectionRequest.formatRequest(
-      request.inspection,
-    ).filter(([key]: [string, string]): boolean => key !== "shade"),
+    render.AutoMovieRenderCapture.formatPlanInspection(request),
   ).toString();
 }
 
@@ -257,7 +252,6 @@ async function readPicture(
       picture: {
         file,
         fileSha256: row.fileSha256,
-        bytes,
         inspection,
         ...(presentation === undefined ? {} : { presentation }),
       },

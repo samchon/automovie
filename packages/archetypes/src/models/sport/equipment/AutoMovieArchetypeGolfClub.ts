@@ -7,6 +7,7 @@ import type {
 
 import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BANDS";
 import { GOLF_CLUB_KINDS } from "../../../internal/sport-implements/GOLF_CLUB_KINDS";
+import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
 
@@ -27,7 +28,8 @@ export namespace AutoMovieArchetypeGolfClub {
    * - `grip`: the grip, taken from `-Z`, its length along the shaft.
    * - `primaryGrip`, `supportGrip`: the adjacent single-hand halves, nearest
    *   the clubhead and butt respectively.
-   * - `face`: the striking face toward `+Z`, its `+X` toward the toe.
+   * - `face`: the striking face toward `+Z`, its `+X` toward the heel, on the
+   *   player's side.
    * - `head`: the head's centre, its `+Y` down the shaft's line out of the club.
    */
   export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "face" | "head";
@@ -35,24 +37,62 @@ export namespace AutoMovieArchetypeGolfClub {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `length`: from the sole to the grip's end.
    * - `headWidth`: the head from heel to toe.
-   * - `headDepth`: the head from the face to the back.
-   * - `gripDiameter`: the grip's.
+   * - `headDepth`: the head from the face to the back, at half its height.
+   * - `headHeight`: the head from the sole to the top.
+   * - `shaftDiameter`: the shaft's.
+   * - `gripDiameter`, `gripLength`: the grip's.
    * - `mass`: kilograms.
+   * - a {@link Shape} or what is {@link Derived} from them.
    */
   export type Dimension =
-    | "length"
+    | Shape
+    | Derived
     | "headWidth"
     | "headDepth"
+    | "headHeight"
+    | "shaftDiameter"
     | "gripDiameter"
+    | "gripLength"
     | "mass";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The figures the author may leave out, metres unless stated:
+   *
+   * - `length`: from the heel's foot to the grip's end. A driver's and a putter's
+   *   is drawn, and an iron's is the reference's.
+   * - `loft`: how far the face leans back from upright, degrees.
+   * - `lie`: the angle between the shaft and the sole on the player's side,
+   *   degrees; 90 stands the shaft square to the sole.
+   * - `hoselDiameter`, `hoselLength`: the socket on the head that takes the shaft,
+   *   and how far it rises over the head.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export type Shape =
+    | "length"
+    | "loft"
+    | "lie"
+    | "hoselDiameter"
+    | "hoselLength";
+
+  /**
+   * What follows: how far the sole turns from square to the shaft and the loft
+   * from flat, degrees, and how far the face climbs and falls back.
+   */
+  export type Derived =
+    | "lean"
+    | "loftRest"
+    | "faceRise"
+    | "faceRun"
+    | "setback";
+
+  /** What such a figure is, by kind, where the author states none. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Shape, number>>>>
+  > = GOLF_CLUB_REFERENCE;
+
+  /** The parameters: the kind, its measured head, shaft and grip, and its angles. */
+  export interface IParams
+    extends Partial<Record<Exclude<Dimension, Derived>, number>> {
     location: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
     headDensity: number;
@@ -66,6 +106,9 @@ export namespace AutoMovieArchetypeGolfClub {
     /** Which club. */
     kind: Kind;
 
+    /** Whose club, by the hand that is lower on the grip; `right` when absent. */
+    hand?: "right" | "left";
+
     /** The model's id, unique in a scene; `golfClub` when absent. */
     id?: string;
   }
@@ -73,12 +116,15 @@ export namespace AutoMovieArchetypeGolfClub {
   /**
    * A golf club: a driver, an iron or a putter.
    *
-   * It stands on its head's sole at the origin, the shaft straight up along
-   * `+Y` to the grip's end, the head's toe toward `+X` and its face toward
-   * `+Z`. `grip` is the grip both hands close on; `face` the striking face, its
-   * `+Y` out of it; `head` the head's centre, its `+Y` running out of the club
-   * down the shaft's line: a swing carries `head` through the ball as its
-   * working point (`tip`) with `face` leading as its edge (`edge`).
+   * It stands on its head at the origin, the shaft straight up along `+Y` to the
+   * grip's end, its face toward `+Z` and the head's toe toward `-X`, or `+X` for
+   * a left-handed club. A club of a stated lie stands on its toe so, and its sole
+   * lies flat once the shaft leans toward the player by what the lie leaves of a
+   * right angle. `grip` is the grip both hands close on; `face` the striking
+   * face, its `+Y` out of it and up by the loft; `head` the head's centre, its
+   * `+Y` running out of the club down the shaft's line: a swing carries `head`
+   * through the ball as its working point (`tip`) with `face` leading as its edge
+   * (`edge`).
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.

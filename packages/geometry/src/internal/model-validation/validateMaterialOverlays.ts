@@ -3,11 +3,9 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { MAXIMUM_OVERLAYS } from "./MAXIMUM_OVERLAYS";
-
 /**
- * Admit optional overlay lists: their count, strength and optional numeric
- * factors.
+ * Admit optional overlay lists: their strength and optional numeric factors. How
+ * many images one draw samples depends on the device, so the renderer judges it.
  */
 export function validateMaterialOverlays(
   overlays: readonly IAutoMovieMaterialOverlay[] | undefined,
@@ -15,13 +13,6 @@ export function validateMaterialOverlays(
   collector: IAutoMovieViolationAppendRangeSink,
 ): void {
   if (overlays === undefined) return;
-  if (overlays.length > MAXIMUM_OVERLAYS)
-    collector.push(
-      "range",
-      path,
-      `a material carries at most ${MAXIMUM_OVERLAYS} overlays, but has ${overlays.length}`,
-      overlays.length,
-    );
   overlays.forEach(
     (overlay: IAutoMovieMaterialOverlay, index: number): void => {
       const at: string = `${path}[${index}]`;

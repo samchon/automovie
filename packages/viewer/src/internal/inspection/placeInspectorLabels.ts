@@ -9,16 +9,16 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 
 /**
- * Place a paused picture's labels and convert them to CSS pixels of the canvas.
+ * Place a paused picture's labels and convert them to CSS pixels from its corner.
  *
- * The inspection places labels on the subject's raster. Positions and the line
- * height scale by the ratio of the canvas's size to that raster, and the
- * stamp's font pixel stays at least one CSS pixel, as a capture keeps it at
- * least one sheet pixel.
+ * The inspection places labels on the subject's raster, and the renderer gives
+ * the box each is stamped in. Both scale by the ratio of the canvas's size to
+ * that raster, and the stamp's font pixel stays at least one CSS pixel, as a
+ * capture keeps it at least one sheet pixel.
  *
  * @param props The applied inspection, the camera drawn through, the subject's
  *   raster and the canvas size shown.
- * @returns The kept labels, their line height and the number dropped.
+ * @returns The kept labels with their boxes, and the ones dropped.
  */
 export function placeInspectorLabels(
   props: IPlaceInspectorLabelsProps,
@@ -26,8 +26,10 @@ export function placeInspectorLabels(
   const { width, height } = props.raster;
   const { shown } = props;
   if (shown.width <= 0 || shown.height <= 0)
-    return { labels: [], lineHeight: 0, dropped: 0, droppedLabels: [] };
+    return { labels: [], dropped: 0, droppedLabels: [] };
   const scale: number = Math.max(1, Math.ceil(height / shown.height));
+  const across: number = shown.width / width;
+  const down: number = shown.height / height;
   const placed: ReturnType<IAutoMovieRenderInspectionHandle["labels"]> =
     props.inspection.labels(props.camera, width, height, scale);
   return {
@@ -45,14 +47,19 @@ export function placeInspectorLabels(
         return {
           path: label.path,
           text: label.text,
-          left: (box.left * shown.width) / width,
-          top: (box.top * shown.height) / height,
-          width: (box.width * shown.width) / width,
+          left: box.left * across,
+          top: box.top * down,
+          width: box.width * across,
+          height: box.height * down,
+          glyphs: {
+            left: box.glyphs.left * across,
+            top: box.glyphs.top * down,
+            width: box.glyphs.width * across,
+            height: box.glyphs.height * down,
+          },
         };
       },
     ),
-    // The stamp's box is nine font pixels high.
-    lineHeight: (Math.min(height, 9 * scale) * shown.height) / height,
     dropped: placed.dropped.length,
     droppedLabels: placed.dropped,
   };
@@ -80,7 +87,7 @@ interface IPlaceInspectorLabelsProps {
   raster: IPlaceInspectorLabelsPropsRaster;
 
   /**
-   * The canvas as laid out.
+   * The picture as laid out on the canvas.
    */
-  shown: IAutoMovieViewerInspectorSceneHost.ISize;
+  shown: Pick<IAutoMovieViewerInspectorSceneHost.ISize, "width" | "height">;
 }

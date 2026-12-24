@@ -7,6 +7,10 @@ import type { IAutoMovieMotion } from "./IAutoMovieMotion";
  * action and actor, or null when unsupported. Optional verified previous beat
  * state lets the implementation resume authored simulation facts. A thrown
  * synthesis error propagates to the caller.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export type IAutoMovieActionSynthesizer = (
   action: IAutoMovieActionCall,

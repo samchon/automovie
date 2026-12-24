@@ -10,7 +10,7 @@ export namespace AutoMovieArchetypeMattress {
    * @param params Optional catalogue `size`, scene ID, thickness and mass. The
    *   ID defaults to `bed`.
    * @param seed Numeric seed for an omitted catalogue size and band values.
-   *   Omit it for the 0.90 by 1.90 metre single and 0.20 metre thickness.
+   *   Without it an omitted size or value is refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -40,15 +40,28 @@ export namespace AutoMovieArchetypeMattress {
    *   outward where a person sits on the edge. Each frame sits at the edge's
    *   middle with `+Y` up; the seat runs the `length` and reaches half the
    *   `width` in.
+   *
+   * It has no lift grips: it lies flat on the floor, so no finger gets under it,
+   * and it is too thick for a hand to close round. Two people who carry it tip it
+   * up first by the edge at `leftSide` or `rightSide`.
    */
   export type Affordance = "leftSide" | "rightSide" | "surface";
 
   /**
-   * Optional ID, UK catalogue size, fixed thickness in metres and mass in
-   * kilograms.
+   * Optional ID, thickness in metres, mass in kilograms, how it gives, and a UK
+   * catalogue size or a specimen's own width and length.
    */
   export type IParams = Pick<
-    AutoMovieArchetypeBed.IParams,
-    "location" | "id" | "size" | "thickness" | "mass"
+    AutoMovieArchetypeBed.IMattressParams,
+    | "location"
+    | "id"
+    | "size"
+    | "sizes"
+    | "width"
+    | "length"
+    | "thickness"
+    | "mass"
+    | "squeeze"
+    | "color"
   >;
 }

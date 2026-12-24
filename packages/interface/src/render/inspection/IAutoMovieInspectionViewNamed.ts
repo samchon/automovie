@@ -15,6 +15,13 @@ export interface IAutoMovieInspectionViewNamed {
   name: string;
 
   /**
+   * Where the name is looked up: `scene` among the subject's own views and
+   * `viewpoint` among the built-in viewpoints. Omit it to take the subject's
+   * view first and the viewpoint when the subject has none of that name.
+   */
+  from?: "scene" | "viewpoint";
+
+  /**
    * Whether the fitted camera is orthographic, which draws lengths true to
    * scale across the picture.
    */

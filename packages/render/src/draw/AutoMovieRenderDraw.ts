@@ -1,12 +1,13 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureSubject,
   IAutoMovieCaptureTime,
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
+  IAutoMovieFilmColorLayer,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
   IAutoMoviePlaybackLayer,
@@ -20,17 +21,23 @@ import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPl
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
 import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";
+import { blendsTransition as blendsTransitionInternal } from "../internal/draw-session/blendsTransition";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
+import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
 import { installDraw } from "../internal/draw-session/installDraw";
-import { isPlainBeautyRequest } from "../internal/draw-session/isPlainBeautyRequest";
 import { observePlacedInspection } from "../internal/draw-session/observePlacedInspection";
 import { placeDrawLayer } from "../internal/draw-session/placeDrawLayer";
 import { planDrawCall } from "../internal/draw-session/planDrawCall";
 import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
 import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
+import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
+import { readMixedSources } from "../internal/draw-session/readMixedSources";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
+import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
+import { BEAUTY_PASS } from "../internal/render-passes/BEAUTY_PASS";
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { AutoMovieRenderDrawSubjects } from "./AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawGlobal } from "./IAutoMovieRenderDrawGlobal";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
@@ -69,15 +76,19 @@ export namespace AutoMovieRenderDraw {
     layout: Pick<IAutoMovieCaptureLayout, "cell">;
   }
 
-  /** Admit control passes in requested order. */
+  /**
+   * Admit the passes to draw beside a film, in requested order. `offered` are
+   * the passes of the subject, the built-in ones when absent.
+   */
   export function admitControlPasses(
     passes: readonly string[],
+    offered?: readonly IAutoMovieInspectionPass[],
   ): IAutoMovieResult<
-    Exclude<AutoMovieGuidePass, "beauty">[],
+    IAutoMovieInspectionPass[],
     IAutoMovieVideoEncodingError,
     null
   > {
-    return admitDrawControlPasses(passes);
+    return admitDrawControlPasses(passes, offered);
   }
 
   /**
@@ -150,8 +161,8 @@ export namespace AutoMovieRenderDraw {
   export interface ICompositeLayer {
     /** The planned playback layer. */
     layer: IAutoMoviePlaybackLayer;
-    /** Held display slot: 1 for the live layer, 0 for the outgoing one. */
-    slot: 0 | 1;
+    /** Held display slot: 1 for the live layer, 0, 2, 3 and on for the others. */
+    slot: number;
     /**
      * Blend weight in (0, 1].
      *
@@ -169,19 +180,37 @@ export namespace AutoMovieRenderDraw {
     beforeShown: readonly ICompositeLayer[];
     /** The shown layer when it has positive weight, otherwise null. */
     shown: ICompositeLayer | null;
+    /**
+     * The colour of a gap that shows through the layers, in a pass whose traits
+     * show a gap's colour. Omitted: black, or nothing in a transparent picture.
+     */
+    backdrop?: IAutoMovieFilmColorLayer;
+  }
+
+  /**
+   * The sources that a transition picture is mixed from in a pass: its held
+   * layers and, where the pass shows it, the colour behind them. Empty for a
+   * cleared picture.
+   */
+  export function mixedSources(
+    composition: ILayerComposition,
+    pass: Pick<IAutoMovieRenderPass, "traits" | "transparent">,
+  ): (ICompositeLayer | IAutoMovieFilmColorLayer)[] {
+    return readMixedSources(composition, pass);
   }
 
   /**
    * Compose positive-weight transition layers in plan order.
    *
-   * Use slot 0 for the outgoing layer and 1 for live. Place the shown layer last.
+   * Use slot 1 for live and 0, 2, 3 and on for the others. Place the shown layer last.
    * Return null outside a transition.
    */
   export function composeLayers(
     layers: readonly IAutoMoviePlaybackLayer[] | null,
     shown: IAutoMoviePlaybackLayer | null,
+    backdrop?: IAutoMovieFilmColorLayer,
   ): AutoMovieRenderDraw.ILayerComposition | null {
-    return composeDrawLayers(layers, shown);
+    return composeDrawLayers(layers, shown, backdrop);
   }
 
   /**
@@ -190,10 +219,10 @@ export namespace AutoMovieRenderDraw {
    * declared playback breaks and missing samples separate segments. An object
    * or ancestor change also starts a segment unless the producer authorizes the
    * same supported origin within that occurrence. Positions are sampled world
-   * metres. Stationary segments describe only sampled positions. With
-   * `inspectMotionTrail`, each sample can also carry the source route, exact
-   * shot clock, placed forward, delivery-camera projection and selected support
-   * observation. Changes in route or support identity split segments.
+   * metres. Stationary segments describe only sampled positions. Each sample
+   * carries its exact shot clock and its delivery-camera projection. With
+   * `motionTrails`, a trail also carries every channel registered for its path,
+   * and changes in what the object does or in its support split segments.
    *
    * An empty trail request takes no placements. Invalid time or more than 16
    * patterns rejects before placement, and more than 64 selected paths rejects
@@ -235,19 +264,21 @@ export namespace AutoMovieRenderDraw {
    * is created on the first call, with one WebGL renderer on a canvas that is
    * never attached to the document, without antialiasing. A draw then:
    *
-   * 1. Admits the background: `transparent` only for `beauty`; the `graphics`
-   *    plate is always drawn over a transparent background, so its alpha is the
-   *    graphics' coverage. Before each layer is drawn the canvas is sized to
-   *    the drawn raster, the call's raster or for the `beauty` shade twice each
-   *    side, and cleared to alpha 0 for a transparent picture or 1 otherwise;
+   * 1. Reads the background: over a `transparent` one every pass keeps its
+   *    coverage as alpha, and the `graphics` plate is always drawn so.
+   *    Before each layer is drawn the canvas is sized to
+   *    the drawn raster, the call's raster or for a pass that averages samples
+   *    twice each side, and cleared to alpha 0 for a transparent picture or 1
+   *    otherwise;
    * 2. For a fitted view, places and inspects each framing second through
    *    `AutoMovieRenderDrawPlacement`, as the shot that second's picture shows,
    *    and frames the union of what the inspection leaves drawn, or its focus,
    *    measured once per view and selection;
    * 3. Plans the second through `AutoMovieRenderDrawFilm`: the shot it shows,
    *    `playbackShownLayer` of the layers `AutoMovieRenderDraw.planLayers`
-   *    gives, and, for the film picture, a delivered or plain `beauty` picture
-   *    or `graphics` plate, a transition's layers. Every layer of positive
+   *    gives, and, in a pass that mixes shots, for a delivered picture or one
+   *    whose request changes nothing else, a transition's layers. Every layer
+   *    of positive
    *    weight but the shown one is placed on its own entry's clock, drawn and
    *    held, and a sampled film's shutter and lens samples of the shown layer
    *    are accumulated, each on that layer's own clock;
@@ -274,8 +305,10 @@ export namespace AutoMovieRenderDraw {
    *    diagnostics over the composite at full strength;
    * 6. Reads the picture back and assembles the result by `readDrawResultParts`.
    *
-   * It reads the renderer's own canvas back in the same task. Without optics
-   * the scene is drawn straight to the canvas, so colour conversion and tone
+   * It reads the renderer's own canvas back in the same task. Beauty geometry
+   * is multisampled in a frame of its own, while identity, depth and guide
+   * passes keep one sample per texel. Without optics that frame is
+   * display-encoded and copied to the canvas, so colour conversion and tone
    * mapping are the ones the interactive page applies to its canvas; with
    * optics the stage's final pass writes the canvas, so the response is the
    * film's whatever the renderer's own curve and exposure. The film camera's
@@ -308,14 +341,30 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Recognize beauty requests without inspection changes.
+   * Whether the picture of a request mixes the shots of a transition as the
+   * delivered film does. Any other picture shows the shot of the most weight
+   * alone.
+   *
+   * @param passes The passes the subject adds.
+   */
+  export function blendsTransition(
+    request: IAutoMovieInspectionRequest,
+    passes?: readonly IAutoMovieRenderPass[],
+  ): boolean {
+    return blendsTransitionInternal(request, passes);
+  }
+
+  /**
+   * Recognize requests for the film's own picture without inspection changes.
    *
    * Plain beauty uses the delivery frame's draw path.
    */
   export function isAutoMoviePlainBeautyRequest(
     request: IAutoMovieInspectionRequest,
   ): boolean {
-    return isPlainBeautyRequest(request);
+    return (
+      request.shade === BEAUTY_PASS.id && readRequestEffects(request) === 0
+    );
   }
 
   /**
@@ -323,7 +372,9 @@ export namespace AutoMovieRenderDraw {
    *
    * Call after seek and before inspection. Capture and delivery may supply a
    * raster audit context. Outgoing `seekShot` samples have no film-clock `place`.
-   * Refuse diagnostics whose time or frame does not match the sample.
+   * Refuse diagnostics whose time or frame does not match the sample. Every
+   * `observe` step of the subject runs in order, and their findings are joined
+   * under the first one's scope.
    *
    * @param subject Subject whose placement has completed.
    * @param seconds Film second at which the subject was placed.
@@ -344,6 +395,50 @@ export namespace AutoMovieRenderDraw {
     byShot: boolean = false,
   ): IAutoMovieInspectionDiagnostics | undefined {
     return observePlacedInspection(subject, seconds, mode, auditRaster, byShot);
+  }
+
+  /**
+   * Whether an inspection with these effects would make one of the subject's
+   * steps on its placed scene read something else.
+   *
+   * Restore such an inspection before placing the subject, run the steps, and
+   * install it again. A subject without steps is never disturbed.
+   *
+   * @param subject Subject whose steps are asked.
+   * @param effects The `effects` of the inspection in force.
+   */
+  export function disturbsPlacedSteps<TRenderer>(
+    subject: Pick<
+      IAutoMovieRenderDrawScene<TRenderer>,
+      "inspectPlaced" | "beforeDraw" | "placedSteps"
+    >,
+    effects: number,
+  ): boolean {
+    return disturbsPlacedStepsInternal(subject, effects);
+  }
+
+  /**
+   * Run the subject's drawing work on its placed scene, after its observations
+   * and before any inspection or pass changes it.
+   *
+   * The renderer's target, viewport and scissor are put back after each step.
+   *
+   * @param subject Subject whose placement has completed.
+   * @param renderer The renderer to draw with, or null when there is none.
+   * @param seconds Film second at which the subject was placed.
+   * @returns The ids of the steps left out for want of a renderer.
+   */
+  export function preparePlacedScene<
+    TRenderer extends IAutoMovieRenderDrawScene.IStepRenderer,
+  >(
+    subject: Pick<
+      IAutoMovieRenderDrawScene<TRenderer>,
+      "inspectPlaced" | "beforeDraw" | "placedSteps"
+    >,
+    renderer: TRenderer | null,
+    seconds: number,
+  ): readonly string[] {
+    return preparePlacedSceneInternal(subject, renderer, seconds);
   }
 
   /**

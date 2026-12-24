@@ -18,6 +18,8 @@ import { deskBoomMicCases } from "../../cases/deskBoomMicCases";
 import { selfieStickCases } from "../../cases/selfieStickCases";
 import { deskMonitorCases } from "../../cases/deskMonitorCases";
 import { gamepadCases } from "../../cases/gamepadCases";
+import { keyboardCases } from "../../cases/keyboardCases";
+import { ownDeviceCases } from "../../cases/ownDeviceCases";
 import { paymentHardwareCases } from "../../cases/paymentHardwareCases";
 import { presentationToolsCases } from "../../cases/presentationToolsCases";
 import { productionGearCases } from "../../cases/productionGearCases";
@@ -76,7 +78,17 @@ export const devicesTopicCaptures: Readonly<
           height: [affordances.find(({ id }) => id === "height")!.travel!],
         }),
       },
+      boomStandTilted: {
+        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 79, column: 22 }, ...MICROPHONE_INPUTS.boomStand }, 1),
+        state: { tilt: [MICROPHONE_INPUTS.boomStand.tilt] },
+      },
       lavalier: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 60, column: 17 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+      lavalierOpen: {
+        declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 84, column: 22 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+        state: (affordances) => ({
+          jaw: [affordances.find(({ id }) => id === "jaw")!.travel!],
+        }),
+      },
       deskStand: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 61, column: 18 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
       deskStandMuted: {
         declaration: AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 63, column: 24 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
@@ -164,11 +176,10 @@ export const devicesTopicCaptures: Readonly<
     });
   },
   "presentation-tools": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
-    const marker = presentationToolsCases["presentationTools-marker"]!.create();
     const pointer = presentationToolsCases["presentationTools-pointer"]!.create();
     return createStillArchetypeCaptureSubject(compiler, {
-      marker,
-      uncapped: atTravelEnd(marker, "cap"),
+      marker: presentationToolsCases["presentationTools-marker"]!.create(),
+      markerCap: presentationToolsCases["presentationTools-marker-cap"]!.create(),
       eraser: presentationToolsCases["presentationTools-eraser"]!.create(),
       pointer,
       pointerPressed: atTravelEnd(pointer, "thumbButton"),
@@ -215,7 +226,7 @@ export const devicesTopicCaptures: Readonly<
       stethoscope: clinicalMedicalCases["clinicalMedical-stethoscope"]!.create(),
       syringe,
       drawn: atTravelEnd(syringe, "plunger"),
-      uncapped: atTravelEnd(syringe, "cap"),
+      needleCap: clinicalMedicalCases["clinicalMedical-needle-cap"]!.create(),
       thermometer,
       thermometerPressed: atTravelEnd(thermometer, "button"),
       bandage: clinicalMedicalCases["clinicalMedical-bandage"]!.create(),
@@ -256,6 +267,31 @@ export const devicesTopicCaptures: Readonly<
         }),
       },
     }),
+  "own-devices": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const camera = ownDeviceCases["device-camera-of-an-own-size"]!.create();
+    const tablet = ownDeviceCases["device-tablet-of-an-own-size"]!.create();
+    const remote = ownDeviceCases["device-remote-of-an-own-size"]!.create();
+    const radio = ownDeviceCases["device-radio-of-an-own-size"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      phone: ownDeviceCases["device-phone-of-an-own-size"]!.create(),
+      camera,
+      shutterPressed: atTravelEnd(camera, "button"),
+      tablet,
+      tabletPressed: atTravelEnd(tablet, "topButton"),
+      remote,
+      remotePressed: atTravelEnd(remote, "button"),
+      radio,
+      talking: atTravelEnd(radio, "talk"),
+      turnedUp: atTravelEnd(radio, "volume"),
+    });
+  },
+  "own-keyboard": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const keyboard = keyboardCases["keyboard-desktop-of-an-own-size"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      keyboard,
+      pressed: atTravelEnd(keyboard, "spacePress"),
+    });
+  },
   stylus: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       stylus: AutoMovieArchetypeStylus.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 59, column: 15 }, ...AutoMovieArchetypeStylus.REFERENCE }, 1),

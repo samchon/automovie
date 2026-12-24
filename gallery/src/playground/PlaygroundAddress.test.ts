@@ -113,6 +113,11 @@ describe("PlaygroundAddress", (): void => {
   });
 
   test("round-trips tagged cuts through nested overlays and refuses untagged cut shapes", (): void => {
+    const proximity = {
+      effector: "palmRight",
+      target: { kind: "point", at: { x: 0, y: 1, z: 2 }, frame: "world" },
+      distance: 0,
+    } as const;
     const action: IPlaygroundComposition.IAction = firstAction(saved(composition(3, [
       {
         name: "walk",
@@ -121,6 +126,7 @@ describe("PlaygroundAddress", (): void => {
         over: [
           { name: "stand", params: { hold: 2 }, until: { type: "event", event: "impact" } },
           { name: "stand", params: { hold: 1 }, until: { type: "anchor-event", of: "ana", event: "contact" } },
+          { name: "stand", params: { hold: 3 }, until: { type: "proximity", proximity } },
         ],
       },
     ])));
@@ -128,16 +134,28 @@ describe("PlaygroundAddress", (): void => {
     assert.deepEqual(action.over!.map((over) => [over.params, over.until]), [
       [{ hold: 2 }, AutoMovieKinematicsScheduleCut.normalize({ type: "event", event: "impact" })],
       [{ hold: 1 }, AutoMovieKinematicsScheduleCut.normalize({ type: "anchor-event", of: "ana", event: "contact" })],
+      [{ hold: 3 }, { type: "proximity", proximity }],
     ]);
     for (const untagged of [
       { share: 0.5 },
       { event: "impact" },
       { of: "ana", event: "contact" },
+      { proximity },
       { type: "share", share: 0.25 },
+      { type: "unknown", value: 1 },
     ])
       assert.throws(
         (): unknown => PlaygroundAddress.decode(saved(composition(3, [{ name: "walk", params: {}, until: untagged }]))),
       );
+  });
+
+  test("opens an address saved under an earlier gesture name with the present one", (): void => {
+    const { name, params, over }: IPlaygroundComposition.IAction = firstAction(saved(composition(3, [
+      { name: "gestureBow", params: { depth: 20 }, over: [{ name: "gestureNod", params: {} }] },
+    ])));
+    assert.equal(name, "bow");
+    assert.equal(params.degrees, 20);
+    assert.equal(over![0]!.name, "nod");
   });
 
   test("round-trips tagged authored impulses and refuses untagged, damaged or unowned ones", (): void => {

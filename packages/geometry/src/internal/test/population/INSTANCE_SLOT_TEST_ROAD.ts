@@ -11,5 +11,5 @@ export const INSTANCE_SLOT_TEST_ROAD: IAutoMovieWorldRoute = {
     { x: 10, z: 10 },
     { x: 0, z: 10 },
   ],
-  allowedFormationWidth: 4,
+  width: 4,
 };

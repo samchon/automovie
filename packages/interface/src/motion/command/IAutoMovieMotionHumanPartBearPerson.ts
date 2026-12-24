@@ -6,6 +6,10 @@ import type { IAutoMovieMotionHumanBearing } from "../human/templates/interactio
  *
  * Every performer of the group names its own role and the same keys, so the
  * group is fitted once and each role reads that one fit.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartBearPerson<
   Instant extends string = string,

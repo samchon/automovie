@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -27,18 +29,6 @@ type ShipAnchor = IAutoMovieModelDeclaration.IBind<
 type ShipBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
 type ShipBarRow = IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>;
 
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
-
-const add = (left: Expr, right: Expr): Expr => ({
-  operator: "+",
-  left,
-  right,
-});
-
 /**
  * An oared ship's benches, inside the walkways, and its fixed oars, which start
  * outside them and hang clear of the water.
@@ -56,7 +46,7 @@ export function declareShipOars(): {
 } {
   const bench = SCENIC_SHIP_BENCH;
   const { width, rail, radius } = SCENIC_SHIP_PASSAGE;
-  const half: Expr = scale(0.5, { dimension: "beam" });
+  const half: Expr = scaled(0.5, { dimension: "beam" });
   const freeboard: Expr = { dimension: "freeboard" };
   const length: Expr = { dimension: "length" };
   const wood = { color: "#ad7d4e" };
@@ -67,7 +57,7 @@ export function declareShipOars(): {
         ["starboard", -1],
       ] as const
     ).map(([label, side]) => {
-      const z: Expr = scale([-0.19, -0.09, 0.09, 0.19][index]!, length);
+      const z: Expr = scaled([-0.19, -0.09, 0.09, 0.19][index]!, length);
       const place = (
         x: Expr,
         y: Expr,
@@ -75,7 +65,7 @@ export function declareShipOars(): {
       ): ShipAnchor => ({
         part: null,
         offset: {
-          x: scale(side, x),
+          x: scaled(side, x),
           y,
           z: aft === 0 ? z : { operator: "-", left: z, right: aft },
         },
@@ -84,13 +74,13 @@ export function declareShipOars(): {
         id: `rower-${label}-${index}` as const,
         seat: place(
           { operator: "-", left: half, right: width + bench.width / 2 },
-          add(freeboard, bench.height),
+          sum(freeboard, bench.height),
         ),
         // The oar rests on its stanchion's middle.
         lock: { part: `oar-stanchion-rower-${label}-${index}` } as ShipAnchor,
-        blade: place(add(half, 1.2), 0.16, 0.25),
+        blade: place(sum(half, 1.2), 0.16, 0.25),
         foot: place(half, freeboard),
-        head: place(half, add(freeboard, rail)),
+        head: place(half, sum(freeboard, rail)),
       };
     }),
   );

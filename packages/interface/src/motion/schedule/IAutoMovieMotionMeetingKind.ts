@@ -11,6 +11,10 @@ import type { IAutoMovieMotionMeetingTiming } from "./IAutoMovieMotionMeetingTim
  * A reusable meeting law declaring roles, contact targets and timing, with
  * optional placement and coupling capabilities. The engine resolves
  * it against the participating performers.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieMotionMeetingKind {
   /** The kind's name (`handshake`, `handover`, `strike`). */

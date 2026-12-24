@@ -90,6 +90,18 @@ describe("prepare", (): void => {
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, false]);
   });
 
+  test("refuses a feed longer than the renderer's textures and admits one that fits", async (): Promise<void> => {
+    // The face is 2 by 1, so 32 pixels of height are 64 of width.
+    const [props] = setup([{ time: 0, graphic: fed }]);
+    const refused: Awaited<ReturnType<typeof prepare>> = await prepare({ ...props, capabilities: { textureEdge: 63 } });
+    assert(!refused.success);
+    assert.deepEqual(
+      refused.errors.map((error): unknown => error.path),
+      ["$input.shot.surfaceGraphics[0].keys[0].graphic.layers[0].pixels"],
+    );
+    await mounted({ ...props, capabilities: { textureEdge: 64 } });
+  });
+
   test("mounts a surface riding an articulation on its carrier part, so it turns with the part", async (): Promise<void> => {
     // A leaf hinged at x = 1 carries a face 0.5 m further out, just above it.
     const folding: IAutoMovieModel = {

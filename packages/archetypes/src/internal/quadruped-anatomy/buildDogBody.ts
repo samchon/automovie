@@ -6,6 +6,7 @@ import { DOG_TORSO } from "./DOG_TORSO";
 import type { DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { IDogSkeletonSites } from "./IDogSkeletonSites";
+import { quantity } from "../authored-measures/quantity";
 
 /**
  * A coarse Husky from one whole cohort's mean measures.
@@ -24,7 +25,8 @@ export function buildDogBody(
   const s: Readonly<IDogSkeletonSites> = DOG_SKELETON_SITES;
   const h: number = m.withers;
   const over = (value: number): number => value / h;
-  const radius: number = m.foreCircumference / (2 * Math.PI * h);
+  // One radius, of the forefoot's circumference, for every bar of a limb.
+  const radius = quantity("boneRadius");
   const back: number = over(m.tailBase);
   const trunk: number = over(m.body) + s.shoulderAhead + s.hipBehind;
 
@@ -51,7 +53,7 @@ export function buildDogBody(
     withers: 1 - back,
     neck: {
       root: s.neckRoot,
-      radius: m.neck / (2 * Math.PI * h),
+      radius: quantity("neckRadius"),
     },
     head: {
       poll: { rise: s.pollRise, ahead: s.pollAhead },

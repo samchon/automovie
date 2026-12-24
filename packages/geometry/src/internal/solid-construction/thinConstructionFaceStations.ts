@@ -1,14 +1,12 @@
 import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionRealization,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { constructionProbeIndex } from "./constructionProbeIndex";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
@@ -30,7 +28,7 @@ export function thinConstructionFaceStations(
   surface: IAutoMovieSolidSurface,
   stations: readonly number[],
   phases: readonly number[],
-  spec: IAutoMovieConstructionRealization.IFaceGrid,
+  spec: IAutoMovieGeometryRealization.IFaceGrid,
   cachedRings?: ReadonlyMap<number, readonly AutoMovieVector3Tuple[]>,
   columns?: ReadonlyMap<number, Float64Array>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
@@ -65,7 +63,7 @@ export function thinConstructionFaceStations(
     readonly maxStepMm: number;
   }[] = (spec.windows ?? []).map(
     (
-      w: IAutoMovieConstructionRealization.IFaceGridWindow,
+      w: IAutoMovieGeometryRealization.IFaceGridWindow,
     ): {
       readonly startMm: number;
       readonly endMm: number;

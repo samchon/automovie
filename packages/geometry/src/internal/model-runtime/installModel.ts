@@ -13,7 +13,11 @@ import type { IModelDraw } from "../model-draw/IModelDraw";
 import { drawModel } from "../model-draw/drawModel";
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
+import { checkModelRelations } from "../model-relation/checkModelRelations";
 import { modelTangents } from "../model-tangents/modelTangents";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { ownerPath } from "../path-tree/ownerPath";
+import { pathNode } from "../path-tree/pathNode";
 import { prepareSkinContact } from "../skinning/prepareSkinContact";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
 import type { IModelInput } from "./IModelInput";
@@ -104,6 +108,7 @@ export function installModel(
           issues.take(form(context, { type: "content", input: { shape, physical } }),
             ["parts", index, "shape"]), (value: unknown): string => context.digest(value), issues);
         modelState(record)({});
+        checkModelRelations(record, input.relations ?? [], input.repeats ?? [], issues);
         return record;
       });
     },
@@ -115,15 +120,16 @@ export function installModel(
     name: "model.bind", keying: "content",
     execute(context, { input }): Relative<IModelInput | Asset> {
       const { tag, id, scope, fallback, mount, seed } = input;
-      const active = new Set<string>();
+      /** The declarations being bound, by family, id and scope. */
+      const active: IPathTree<string, boolean> = { next: new Map() };
       return bindAt(context, tag, id, scope, fallback, mount);
 
       function bindAt(
         context: IAutoMovieCompilerQueryContext, tag: "model" | "supplied-model", id: string,
         scope: readonly IAutoMovieCompilerOwner[], fallback: boolean = false, mount?: IModelMount,
       ): Relative<IModelInput | Asset> {
-        const key = JSON.stringify([scope.map((item) => [item.type, item.id]), tag, id]);
-        if (active.has(key)) return { success: false, value: null, errors: [
+        const current = pathNode(active, [tag, id, ...ownerPath(scope)]);
+        if (current.value) return { success: false, value: null, errors: [
           familyFinding("model.assembly", "cycle", [], id, "Cyclic nested assembly.", "Remove the recursive member."),
         ] };
         const member = tag === "model" && context.member("model", id, scope);
@@ -154,7 +160,7 @@ export function installModel(
                 if (use.scope) chain = use.scope;
                 else while (chain.length && !context.member(target, use.id, chain)) chain = chain.slice(0, -1);
               }
-              active.add(key);
+              current.value = true;
               try {
                 children[ordinal] = issues.take(build(context, bindAt(context, target, use.id, chain)),
                   ["parts", ordinal, "shape", "model"]);
@@ -162,7 +168,7 @@ export function installModel(
                 issues.blocked.add(part.id);
                 issues.collect(error, "model.assembly", ["parts", ordinal, "shape", "model"]);
               } finally {
-                active.delete(key);
+                current.value = false;
               }
             }
             const data = Object.keys(children).length ? { ...bound, assemblies: children } : bound;
@@ -252,8 +258,8 @@ export function installModel(
         if (tag === "human" && demand.type === "solids") return people().product(...args);
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
           ["scene", "anthropometry", "tailorMeasurements", "bodySections", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
-            "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
-            "section", "layers", "fit", "dressed", "appearance"]
+            "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "wearerSkin",
+            "garmentMeasurements", "section", "layers", "fit", "dressed", "appearance", "rig"]
             .includes(demand.type)) return people().product(...args);
       }
       return read(source, (context, target) => {
@@ -276,14 +282,16 @@ export function installModel(
       });
     }
 
-    function resolve(source: Source | IAutoMovieModelPublication, seed?: number, mounts: readonly string[] = []): Result<IModelRecord> {
+    function resolve(
+      source: Source | IAutoMovieModelPublication, seed?: number, mounts: readonly (readonly string[])[] = [],
+    ): Result<IModelRecord> {
       return read(source, load, seed, mounts);
     }
 
     function read<Value>(
       source: Source | IAutoMovieModelPublication,
       select: (context: IAutoMovieCompilerQueryContext, target: Target) => Relative<Value>,
-      seed?: number, mounts: readonly string[] = [],
+      seed?: number, mounts: readonly (readonly string[])[] = [],
     ): Result<Value> {
       if (typeof source !== "string" && "key" in source) {
         const record = publications.get(source);
@@ -322,8 +330,8 @@ export function installModel(
       if (!initial.success) return initial;
       if ("output" in initial.value) return { ...initial, value: initial.value.output };
       const plan = initial.value;
-      const key = JSON.stringify([scope.map((item) => [item.type, item.id]), id]);
-      if (mounts.includes(key)) return request.run<Value, Finding>(site, () => ({
+      const own: readonly string[] = [id, ...ownerPath(scope)];
+      if (mounts.some((mount) => mount.length === own.length && mount.every((step, i) => step === own[i]))) return request.run<Value, Finding>(site, () => ({
         success: false, value: null, errors: [familyFinding("model.attachment", "cycle", ["attachment"], id,
           "Cyclic wearer reference.", "Remove the recursive attachment.")],
       }));
@@ -336,7 +344,7 @@ export function installModel(
         const { wearer } = plan;
         const measured: Partial<IAutoMovieBodyMeasure> = {};
         if (wearer.target !== "human") {
-          const carrier = resolve(wearer, seed, [...mounts, key]);
+          const carrier = resolve(wearer, seed, [...mounts, own]);
           if (!carrier.success) return carrier;
           const { scene, joints, model } = carrier.value;
           const bones = scene.skeleton?.bones ?? scene.entity?.rig.bones ?? joints;

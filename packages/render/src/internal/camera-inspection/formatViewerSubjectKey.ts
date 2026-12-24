@@ -1,14 +1,16 @@
 import type { IAutoMovieRenderViewerSubject } from "../../scene/viewer/IAutoMovieRenderViewerSubject";
+import { escapeInspectionText } from "../inspection-identity/escapeInspectionText";
 
 /**
- * Format a caller-supplied subject as kind:id or kind:id@revision without
- * escaping. Round-trip requires a nonempty id, a nonempty revision without @
- * when present, and an id without @ when revision is null.
+ * Format a subject as `kind:id` or `kind:id@revision`. A character that would
+ * end a part early is written as its percent code, so
+ * `parseViewerSubjectKey` reads every key back to the same subject.
  */
 export function formatViewerSubjectKey(
   subject: IAutoMovieRenderViewerSubject,
 ): string {
+  const key: string = `${escapeInspectionText(subject.kind, "%:")}:${escapeInspectionText(subject.id, "%@")}`;
   return subject.revision === null
-    ? `${subject.kind}:${subject.id}`
-    : `${subject.kind}:${subject.id}@${subject.revision}`;
+    ? key
+    : `${key}@${escapeInspectionText(subject.revision, "%@")}`;
 }

@@ -19,7 +19,7 @@ describe("planChunkedRenderSequence", (): void => {
     const frames: IAutoMovieSequenceRenderFrame[] = Array.from({ length: 10 }, (_: unknown, index: number) => ({
       index,
       timeSeconds: index / 4,
-      path: `plan/frame_${String(index).padStart(5, "0")}.png`,
+      path: `plan/frame_${String(index).padStart(2, "0")}.png`,
       shot: index < 4 ? "shot:a" : "shot:b",
       shotTimeSeconds: index / 4,
       blend: null,
@@ -37,7 +37,7 @@ describe("planChunkedRenderSequence", (): void => {
       frameDir: "plan",
       firstFrame: frames[0]?.path,
       lastFrame: frames[9]?.path,
-      inputPattern: "plan/frame_%05d.png",
+      inputPattern: "plan/frame_%02d.png",
       outputPath,
       ffmpegArgs: [],
     };
@@ -58,13 +58,13 @@ describe("planChunkedRenderSequence", (): void => {
     assert.ok(last !== undefined);
     assert.deepEqual(
       [last.frameDir, last.firstFrame, last.lastFrame, last.inputPattern, last.outputPath],
-      ["plan/chunk_2", "plan/chunk_2/frame_00000.png", "plan/chunk_2/frame_00001.png", "plan/chunk_2/frame_%05d.png", "out.v2/it's.chunk_2.mp4"],
+      ["plan/chunk_2", "plan/chunk_2/frame_0.png", "plan/chunk_2/frame_1.png", "plan/chunk_2/frame_%01d.png", "out.v2/it's.chunk_2.mp4"],
     );
     assert.deepEqual(
       last.frames.map((frame) => [frame.index, frame.path, frame.shot, frame.timeSeconds]),
       [
-        [0, "plan/chunk_2/frame_00000.png", "shot:b", 2],
-        [1, "plan/chunk_2/frame_00001.png", "shot:b", 2.25],
+        [0, "plan/chunk_2/frame_0.png", "shot:b", 2],
+        [1, "plan/chunk_2/frame_1.png", "shot:b", 2.25],
       ],
     );
     // The whole plan's frames are not renumbered in place.
@@ -97,7 +97,7 @@ describe("planChunkedRenderSequence", (): void => {
     );
     assert.deepEqual(
       chunked.chunks.map((chunk: IAutoMovieRenderChunk): string | undefined => chunk.passOutputs?.[0]?.lastFrame),
-      ["plan/chunk_0/frame_00003.depth.png", "plan/chunk_1/frame_00003.depth.png", "plan/chunk_2/frame_00001.depth.png"],
+      ["plan/chunk_0/frame_3.depth.png", "plan/chunk_1/frame_3.depth.png", "plan/chunk_2/frame_1.depth.png"],
     );
   });
 

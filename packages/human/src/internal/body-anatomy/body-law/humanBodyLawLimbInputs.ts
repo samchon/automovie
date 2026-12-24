@@ -68,6 +68,9 @@ export function humanBodyLawLimbInputs(
       palm: given.palmLength * legs.scale,
       breadth: given.handBreadth * legs.scale,
       thumb: given.thumbLength * legs.scale,
+      ...(given.indexFingerLength !== undefined && { index: given.indexFingerLength * legs.scale }),
+      ...(given.ringFingerLength !== undefined && { ring: given.ringFingerLength * legs.scale }),
+      ...(given.littleFingerLength !== undefined && { little: given.littleFingerLength * legs.scale }),
     };
   }
 }

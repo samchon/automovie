@@ -30,12 +30,6 @@ export namespace IAutoMovieRecoveryChartFitPrepare {
     slots: Int32Array;
 
     /**
-     * Maximum reduced observation stencil size under the admitted relation
-     * policy.
-     */
-    maximumRowBudget: number;
-
-    /**
      * Prepared fixed and independent affine expressions in original registry
      * order.
      */

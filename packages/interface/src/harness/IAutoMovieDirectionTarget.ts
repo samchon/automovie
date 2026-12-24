@@ -5,7 +5,11 @@
  *
  * No engine path resolves the heading yet: a `locomote` toward a direction
  * target steps in place, and every other verb refuses it because it names no
- * place. `resolveTargetPoint` answers `null` for it.
+ * place.
+ *
+ * @todo Waits for an engine goal over a region of space, reached by its nearest
+ *   admissible point. This target is then a ray or a sector in the frame of a
+ *   named body, and a request that no motion reaches fails.
  */
 export interface IAutoMovieDirectionTarget {
   /** Selects an actor-relative heading as the target representation. */

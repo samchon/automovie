@@ -1,17 +1,18 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import { execFileSync } from "node:child_process";
-import { existsSync, type Dirent } from "node:fs";
-import * as fs from "node:fs/promises";
+import { existsSync } from "node:fs";
 import * as path from "node:path";
 
-import { hashPresentFile } from "../../file/hashPresentFile";
+import { hashInstalledFile } from "../../file/hashInstalledFile";
 import { hashText } from "../../file/hashText";
-import { readErrorCode } from "../../file/readErrorCode";
 import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
+import { hashPackageFiles } from "./hashPackageFiles";
+import { isPackageRuntimeFile } from "./isPackageRuntimeFile";
 import { readProductionSdkPackages } from "./readProductionSdkPackages";
 
 /**
- * Identify the resolved SDK's runtime bytes and linked workspace sources.
+ * Identify the runtime bytes and linked sources of every package the program
+ * can load, the SDK's and other authors' alike.
  * Use process lookup for draw hosts that load SDK packages from the enclosing
  * workspace. Production validation receipts start with declared dependencies.
  */
@@ -56,7 +57,7 @@ export async function readProductionSdkIdentity(
         ),
       ),
       await Promise.all(
-        unversioned.map((folder: string) => readFiles(folder, "")),
+        unversioned.map((folder: string) => hashPackageFiles(folder, "")),
       ),
     ]),
   );
@@ -75,7 +76,7 @@ async function readRuntimeArtifacts(
   }
   extensions.add(".json");
   const admitted: ReadonlySet<string> = new Set(
-    hashed.map(([file]): string => path.normalize(file)),
+    hashed.map(([file]): string => file),
   );
   const directories: string[] = [
     ...new Set(entries.map(path.posix.dirname)),
@@ -93,11 +94,11 @@ async function readRuntimeArtifacts(
   return (
     await Promise.all(
       roots.map((directory: string) =>
-        readFiles(
+        hashPackageFiles(
           folder,
           directory,
           (file: string): boolean =>
-            extensions.has(path.extname(file)) && !admitted.has(file),
+            extensions.has(path.posix.extname(file)) && !admitted.has(file),
         ),
       ),
     )
@@ -128,7 +129,9 @@ async function readCheckout(
       "unrecorded",
       (
         await Promise.all(
-          selected.map((folder: string) => readFiles(checkout, folder)),
+          selected.map((folder: string) =>
+            hashPackageFiles(checkout, folder),
+          ),
         )
       ).flat(),
     ];
@@ -144,7 +147,8 @@ async function readCheckout(
     .split("\0")
     .filter(
       (record: string): boolean =>
-        record !== "" && isRuntimeFile(record.slice(record.indexOf("\t") + 1)),
+        record !== "" &&
+        isPackageRuntimeFile(record.slice(record.indexOf("\t") + 1)),
     )
     .join("\0");
   const changed: string[] = [
@@ -168,65 +172,27 @@ async function readCheckout(
       ]).split("\0"),
     ]),
   ]
-    .filter((file: string): boolean => file !== "" && isRuntimeFile(file))
+    .filter(
+      (file: string): boolean => file !== "" && isPackageRuntimeFile(file),
+    )
     .sort(AutoMovieGeometryText.compareCodeUnits);
   return [
     trees,
     await Promise.all(
       changed.map(
         async (file: string) =>
-          [file, await hashPresentFile(path.join(checkout, file))] as const,
+          [file, await hashInstalledFile(path.join(checkout, file))] as const,
       ),
     ),
   ];
-}
-
-/** Hash a package tree's regular files, optionally only of the runtime formats. */
-async function readFiles(
-  root: string,
-  folder: string,
-  accepts?: (file: string) => boolean,
-): Promise<readonly (readonly [string, string | null])[]> {
-  let files: Dirent[];
-  try {
-    files = await fs.readdir(path.join(root, folder), { withFileTypes: true });
-  } catch (error) {
-    if (readErrorCode(error) === "ENOENT") return [];
-    throw error;
-  }
-  files.sort((a: Dirent, b: Dirent): number =>
-    AutoMovieGeometryText.compareCodeUnits(a.name, b.name),
-  );
-  const rows: (readonly [string, string | null])[] = [];
-  for (const file of files) {
-    if (file.name === ".git" || file.name === "node_modules") continue;
-    const relative: string = path.join(folder, file.name);
-    if (file.isDirectory())
-      rows.push(...(await readFiles(root, relative, accepts)));
-    else if (
-      file.isFile() &&
-      isRuntimeFile(relative) &&
-      (accepts === undefined || accepts(relative))
-    )
-      rows.push([relative, await hashPresentFile(path.join(root, relative))]);
-  }
-  return rows;
-}
-
-/** The package source and emitted trees omit unit tests and internal test fixtures. */
-function isRuntimeFile(file: string): boolean {
-  const relative: string = file.split(path.sep).join("/");
-  return (
-    !/\.test\.[cm]?[jt]sx?$/u.test(relative) &&
-    !/(?:^|\/)(?:src|lib)\/internal\/test\//u.test(relative)
-  );
 }
 
 /** Read Git's root-relative data without shell path interpolation. */
 function git(checkout: string, args: readonly string[]): string {
   return execFileSync("git", ["--literal-pathspecs", "-C", checkout, ...args], {
     encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
+    // The identity needs the whole listing, whatever the checkout's size.
+    maxBuffer: Number.POSITIVE_INFINITY,
     stdio: ["ignore", "pipe", "ignore"],
     windowsHide: true,
   });

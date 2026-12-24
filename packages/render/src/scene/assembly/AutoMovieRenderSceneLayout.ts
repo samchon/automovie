@@ -5,6 +5,8 @@ import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
+  IAutoMovieSubjectBox,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -72,6 +74,37 @@ export namespace AutoMovieRenderSceneLayout {
     farMeters: number;
   }
 
+  /** A picture to scale of a scene seen from any direction. */
+  export interface IMetricViewProps {
+    /** Picture width in pixels, at least one. */
+    width: number;
+    /** Picture height in pixels, at least one. */
+    height: number;
+    /** Metres for each pixel, above zero. */
+    pixelPitchMeters: number;
+    /**
+     * Pixel at which the centre is drawn, from the top left corner; the middle
+     * of the picture when absent.
+     */
+    principalPointPx?: IAutoMovieRenderPixelPoint;
+    /** World point drawn at the principal point, metres. */
+    centerMeters: IAutoMovieVector3;
+    /** World direction the camera looks along, of any length above zero. */
+    direction: IAutoMovieVector3;
+    /**
+     * World direction that points up in the picture; +Y when absent. One along
+     * `direction` gives way to the world axis with the smallest share in it.
+     */
+    up?: IAutoMovieVector3;
+    /** World box of the scene, which the drawn depth encloses, metres. */
+    bounds: IAutoMovieSubjectBox;
+    /**
+     * Move the centre by at most half a pixel each way, so that world lines at
+     * whole multiples of the pitch fall on the edges between pixels.
+     */
+    alignPixels?: boolean;
+  }
+
   /** Inputs for capturing the supplied scene through an explicit camera. */
   export interface ICaptureMetricFrameProps {
     /** Borrowed renderer whose dimensions, framebuffer and raster are restored. */
@@ -99,17 +132,21 @@ export namespace AutoMovieRenderSceneLayout {
   }
 
   /**
-   * Construct a native camera for a supplied horizontal metric pixel chart.
-   * Pixel centres use column+0.5,row+0.5. Image U projects cos(a) X + sin(a) Z;
-   * image V projects negative Y, with pitch in metres per pixel and principal
-   * point in pixel-edge coordinates. No image distortion, pose estimation or
-   * resizing is performed. Distance and near/far only select orthographic depth
-   * admission; image scale is supplied independently by pitch. Native
-   * projection and inverse matrices must remain finite and nonsingular at the
-   * supplied gauge.
+   * Construct a native camera that draws a scene to scale.
+   *
+   * Pixel centres use column+0.5,row+0.5, with pitch in metres per pixel and the
+   * principal point in pixel-edge coordinates. A side view through the origin
+   * names its azimuth `a`: image U projects cos(a) X + sin(a) Z and image V
+   * negative Y, and distance and near/far only select what depth is drawn. A
+   * plan, a view along a slope or of a thing far from the origin names its
+   * direction, centre and the box of the scene (`IMetricViewProps`). No image
+   * distortion, pose estimation or resizing is performed. Native projection and
+   * inverse matrices must remain finite and nonsingular at the supplied gauge.
    */
   export function createMetricOrthographicCamera(
-    input: AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps,
+    input:
+      | AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps
+      | AutoMovieRenderSceneLayout.IMetricViewProps,
   ): THREE.OrthographicCamera {
     return createMetricOrthographicCameraInternal(input);
   }
@@ -158,13 +195,15 @@ export namespace AutoMovieRenderSceneLayout {
 
   /**
    * Mount evaluated world-space cloth and cord frames in an existing scene.
-   * A subject keeps its mesh when it appears in consecutive updates. Dispose
-   * the projection when the scene stops using it.
+   * A subject keeps its mesh when it appears in consecutive updates, and the
+   * resolver lends the textures of the materials that the frames declare.
+   * Dispose the projection when the scene stops using it.
    */
   export function buildSoftProps(
     scene: THREE.Scene,
+    resolveTexture?: AutoMovieRenderTextureResolver,
   ): IAutoMovieRenderSceneSoftProps {
-    return buildSceneSoftProps(scene);
+    return buildSceneSoftProps(scene, resolveTexture);
   }
 
   /**
@@ -225,9 +264,9 @@ export namespace AutoMovieRenderSceneLayout {
    * leaf renders frozen at its model's origin while every other part of the
    * frame looks right, and nothing downstream would report it.
    *
-   * A prop drawing an imported appearance has no addressable parts (see
-   * {@link AutoMovieRenderImportedModel.create}), so a joint of one may name no
-   * `mesh`; its frame is still built and still turns whatever it holds.
+   * A prop drawing an imported appearance names a node of its file by path (see
+   * {@link IAutoMovieRenderModelObject.importedNodes}), and a joint that names no
+   * `mesh` still turns whatever its frame holds.
    *
    * What this does NOT do is run a prop profile's drivers. A profile's limits
    * and drivers are resolved by `resolveFrame`, which is the engine's frame
@@ -275,7 +314,7 @@ export namespace AutoMovieRenderSceneLayout {
     getModelObject: (
       modelId: string,
     ) => IAutoMovieRenderModelObject | undefined;
-    /** Optional image environment assigned to the built scene. */
+    /** The loaded environment image; required when the scene names one. */
     environmentTexture?: THREE.Texture;
     /** Optional initial soft-prop frame, including an empty opt-in frame. */
     softFrame?: readonly IAutoMovieRenderSoftPropFrame[];
@@ -293,13 +332,8 @@ export namespace AutoMovieRenderSceneLayout {
    * Cameras and the four light kinds (point, area, directional and spot) map
    * onto their `three.js` equivalents.
    *
-   * **The first `scene.nodes.length` top-level children ARE the designed nodes,
-   * in design order.** Both mask passes read that: the index ramp colours the
-   * Nth child with the Nth colour, and the stable semantic palette resolves a
-   * designed node to `root.children[index]` (see
-   * `AutoMovieRenderSemanticMask.apply`). Anything this function adds of its
-   * own goes after them, and a host that prepends a child of its own breaks the
-   * second one exactly as it always broke the first.
+   * Each node's group is named and bound to its node, so a mask finds it in any
+   * order of the scene's children (see `AutoMovieRenderSemanticMask.bindNode`).
    *
    * A scene carrying a `space` also gets its structural ground (#1173): the
    * standable surfaces become real meshes under one
@@ -307,9 +341,8 @@ export namespace AutoMovieRenderSceneLayout {
    * {@link AutoMovieRenderSceneSpace.buildObject}), so guide passes describe a
    * world instead of actors floating in a void. Their ordinary material writes
    * no beauty colour or depth, because a semantic support declaration is not
-   * evidence that physical floor geometry exists. The group follows the nodes
-   * and lights so the whole ground reads as one mask colour rather than one per
-   * surface.
+   * evidence that physical floor geometry exists. The whole ground
+   * reads as one mask colour rather than one per surface.
    *
    * An optional frame of soft props follows the designed scene objects. Its
    * returned handle updates plain surfaces at later times and releases the
@@ -415,12 +448,10 @@ export namespace AutoMovieRenderSceneLayout {
    * including objects not yet attached to the group; successful return
    * transfers them to the caller. Texture wrappers stay with the resolver's
    * owner. A nested producer retires its own failed allocation. An anisotropic
-   * rigid mesh without morph targets or normal maps receives native computed
-   * tangents when its indexed normal/UV geometry supports them. Mapped and
-   * deforming meshes retain their derivative frame: a rest tangent cannot
-   * follow a morph or replace a transformed normal-map frame. This changes no
-   * source arrays or material coefficients, is not a MikkTSpace bake guarantee
-   * and leaves degenerate UVs on their existing fallback. Fully transparent,
+   * highlight runs along the first texture coordinates of the surface as it is
+   * drawn, skinned and morphed; where they give no direction it is the plain
+   * one, and a part without any is reported in `geometryFindings`. Fully
+   * transparent,
    * non-transmissive parts stay hidden when a guide swaps materials. A part
    * whose material declares `wear` gets its own material instance and is drawn
    * non-indexed with its bind-pose feature edges, by

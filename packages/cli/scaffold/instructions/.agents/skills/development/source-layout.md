@@ -25,7 +25,7 @@ Create folders only for modules the production uses.
 
 ### Entities
 
-`<kind>` is `cast`, `crowds`, `props`, `sets`, `cameras` or `lights`. Keep the public `<Subject>.ts` class and its fragments in the subject's folder.
+`<kind>` is `cast`, `crowds`, `props`, `sets`, `cameras` or `lights`. `cast` holds every subject that acts, whatever its body. Keep the public `<Subject>.ts` class and its fragments in the subject's folder.
 
 ### Scenes and films
 

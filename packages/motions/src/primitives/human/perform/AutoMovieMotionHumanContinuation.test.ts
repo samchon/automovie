@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   heldPose,
   humanPerformer,
@@ -12,11 +12,7 @@ import {
   readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanContinuation.test.ts",
-  line: 20,
-  column: 3,
-};
+const location = here();
 
 function sourceTake(): IAutoMovieMotionPerformance {
   return {

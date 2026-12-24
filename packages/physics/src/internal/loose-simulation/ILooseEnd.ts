@@ -1,0 +1,17 @@
+/** One end of a hold: some points with weights, or a frame on something that is led or on a rigid body. */
+export interface ILooseEnd {
+  /** Numbers of the points among all points. Empty for a frame. */
+  readonly points: readonly number[];
+
+  /** Their weights. */
+  readonly weights: readonly number[];
+
+  /** Number of the mover that carries the frame, or -1. */
+  readonly mover: number;
+
+  /** Number of the rigid body that carries the frame, or -1. */
+  readonly rigid: number;
+
+  /** The frame in its link as a frame that stands, or `null` for points. */
+  readonly own: Float64Array | null;
+}

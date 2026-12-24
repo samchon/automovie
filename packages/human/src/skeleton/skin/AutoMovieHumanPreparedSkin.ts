@@ -146,7 +146,8 @@ export namespace AutoMovieHumanPreparedSkin {
    *
    * @param prepared Prepared skin, before or after its archive.
    * @param author Authored pigmentation and appearance. Either one left out
-   *   keeps its prepared look and adds no part, material or image.
+   *   keeps its prepared look and adds no part, material or image. The head
+   *   gives the size of the iris and the pupil.
    * @param size Edge of the skin images in pixels. A smaller image gives the
    *   face coarser relief and marks.
    * @default 4096
@@ -155,7 +156,7 @@ export namespace AutoMovieHumanPreparedSkin {
    */
   export function dress(
     prepared: IAutoMovieHumanPreparedSkin,
-    author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+    author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> & Partial<Pick<IAutoMovieHumanParameters, "head">>,
     size?: number,
   ): IDressedModel {
     return dressHumanSkin(prepared, author, size);

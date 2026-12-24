@@ -1,50 +1,84 @@
-import type { IAutoMovieFontSegment } from "@automovie/interface";
-
 import { formatCount } from "../text/formatCount";
+import type { IGlyphComponent } from "./IGlyphComponent";
+import type { IGlyphOutline } from "./IGlyphOutline";
 import type {
   IReadTrueTypeGlyphOutlineProps,
 } from "./IReadTrueTypeGlyphOutlineProps";
 import type { ISpan } from "./ISpan";
-import { MAX_COMPONENT_DEPTH } from "./MAX_COMPONENT_DEPTH";
 import { at } from "./at";
-import { composite } from "./composite";
+import { components } from "./components";
+import { place } from "./place";
 import { simple } from "./simple";
 
 /**
- * Read one glyph with the component stack above it.
+ * Read the points of a glyph and of all glyphs that it is composed of. A list of open
+ * glyphs stands in place of recursion, so any depth of nesting without a loop is read.
  */
 export function read(
   props: IReadTrueTypeGlyphOutlineProps,
-  glyph: number,
-  stack: readonly number[],
-): IAutoMovieFontSegment[][] {
-  const cached: IAutoMovieFontSegment[][] | undefined = props.cache.get(glyph);
-  if (cached !== undefined) return cached;
-  if (stack.includes(glyph))
-    throw new Error(
-      `TrueType composite glyph ${stack[0]} contains itself through glyph ${glyph}`,
+  root: number,
+): IGlyphOutline {
+  const open: Map<number, IOpenGlyph> = new Map();
+  const stack: IOpenGlyph[] = [];
+  enter(root);
+  while (stack.length > 0) {
+    const top: IOpenGlyph = stack[stack.length - 1]!;
+    const component: IGlyphComponent | undefined = top.components[top.next];
+    if (component === undefined) {
+      props.outlines.set(top.glyph, top.outline);
+      open.delete(top.glyph);
+      stack.pop();
+      continue;
+    }
+    const source: IGlyphOutline | undefined = props.outlines.get(
+      component.glyph,
     );
-  if (stack.length > MAX_COMPONENT_DEPTH)
-    throw new Error(
-      `TrueType composite glyph ${stack[0]} nests components deeper than ${MAX_COMPONENT_DEPTH} levels`,
-    );
-  if (glyph < 0 || glyph + 1 >= props.loca.length)
-    throw new Error(
-      `TrueType glyph ${glyph} is past the font's ${formatCount(props.loca.length - 1, "glyph")}`,
-    );
+    if (source === undefined) enter(component.glyph);
+    else {
+      place(top.glyph, top.outline, component, source, props.maxCompositePoints);
+      ++top.next;
+    }
+  }
+  return props.outlines.get(root)!;
 
-  const start: number = props.glyf + props.loca[glyph]!;
-  const end: number = props.glyf + props.loca[glyph + 1]!;
-  let contours: IAutoMovieFontSegment[][];
-  if (end === start) contours = [];
-  else {
+  function enter(glyph: number): void {
+    if (props.outlines.has(glyph)) return;
+    if (open.has(glyph))
+      throw new Error(
+        `TrueType composite glyph ${root} contains itself through glyph ${glyph}`,
+      );
+    if (glyph < 0 || glyph + 1 >= props.loca.length)
+      throw new Error(
+        `TrueType glyph ${glyph} is past the font's ${formatCount(props.loca.length - 1, "glyph")}`,
+      );
+    const start: number = props.glyf + props.loca[glyph]!;
+    const end: number = props.glyf + props.loca[glyph + 1]!;
+    if (end === start) {
+      props.outlines.set(glyph, { points: [], ends: [], depth: 0 });
+      return;
+    }
     const span: ISpan = { reader: props.reader, end, glyph };
     const count: number = at(span, start, 2, "i16");
-    contours =
-      count >= 0
-        ? simple(span, start + 10, count)
-        : composite(props, span, start + 10, [...stack, glyph], read);
+    if (count >= 0) {
+      props.outlines.set(glyph, simple(span, start + 10, count));
+      return;
+    }
+    const entry: IOpenGlyph = {
+      glyph,
+      components: components(span, start + 10),
+      next: 0,
+      outline: { points: [], ends: [], depth: 0 },
+    };
+    open.set(glyph, entry);
+    stack.push(entry);
   }
-  props.cache.set(glyph, contours);
-  return contours;
+}
+
+/** A composite glyph whose components are still being placed. */
+interface IOpenGlyph {
+  readonly glyph: number;
+  readonly components: readonly IGlyphComponent[];
+  readonly outline: IGlyphOutline;
+  /** Index of the component to place next. */
+  next: number;
 }

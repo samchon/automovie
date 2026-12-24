@@ -24,14 +24,15 @@ export function mountInspectorPage(
       location: props.location,
       history: props.history,
     });
-  const root: Root = createRoot(props.root);
+  const { root: element, location, history: _history, ...page }: typeof props =
+    props;
+  const root: Root = createRoot(element);
   root.render(
     <StrictMode>
       <InspectorPage
-        subjects={props.subjects}
-        initialText={props.location.search}
+        {...page}
+        initialText={location.search}
         onRequestChange={onRequestChange}
-        captureCommand={props.captureCommand}
       />
     </StrictMode>,
   );

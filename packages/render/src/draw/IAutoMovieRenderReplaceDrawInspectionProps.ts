@@ -17,6 +17,8 @@ export interface IAutoMovieRenderReplaceDrawInspectionProps {
   markKinds?: IAutoMovieRenderApplyInspectionProps["markKinds"];
   /** Reference images the subject supplies for an underlay. */
   references?: IAutoMovieRenderApplyInspectionProps["references"];
+  /** Passes the subject adds, which the request's `shade` can name. */
+  passes?: IAutoMovieRenderApplyInspectionProps["passes"];
   /** Place the subject and return its current marks. */
   place: () => Promise<readonly IAutoMovieMark[]>;
 }

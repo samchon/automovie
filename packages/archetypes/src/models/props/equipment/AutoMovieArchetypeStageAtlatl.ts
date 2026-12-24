@@ -27,19 +27,21 @@ export namespace AutoMovieArchetypeStageAtlatl {
    * origin:
    *
    * - `grip`: the handle at the butt, the `gripSetback` from the butt, a handle
-   *   one hand holds in a power grip across the 12 mm shaft, framed at its
-   *   middle with `+X` up the shaft and `+Y` toward `-Z`; the grasp exists at
-   *   one turn only.
-   * - `spur`: the hook the `spurSetback` short of the far end, on the shaft's
-   *   `+Z` face, a socket whose groove takes the dart's butt. Its `+Y` points
-   *   back along the shaft toward the butt.
+   *   one hand holds in a power grip across the shaft's `thickness`, framed at
+   *   its middle with `+X` up the shaft and `+Y` toward `-Z`; the grasp exists
+   *   at one turn only.
+   * - `spur`: the point of the hook `spurSetback` short of the far end, `spurRise`
+   *   above the shaft's `+Z` face, a socket that enters the dart's butt. Its
+   *   `+Y` points back along the shaft toward the butt.
    */
   export type Affordance = "grip" | "spur";
 
   /**
    * The dimensions, metres and `mass` in kilograms: the overall `length`, the
-   * `width` at the spur end, the spur's setback from the far end and the length
-   * of the handle from the butt.
+   * shaft's `width` and `thickness`, the spur's setback from the far end and the
+   * length of the handle from the butt. The author's own values take the place
+   * of the published specimen's. `spurRise`, `spurLength` and `spurWidth` are
+   * the spur's height over the face, its length along the shaft and its width.
    */
   export type Dimension =
     | "thickness"
@@ -47,6 +49,9 @@ export namespace AutoMovieArchetypeStageAtlatl {
     | "length"
     | "mass"
     | "spurSetback"
+    | "spurRise"
+    | "spurLength"
+    | "spurWidth"
     | "width";
 
   /** The scene id and the dimensions to fix. */

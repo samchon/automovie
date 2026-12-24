@@ -12,9 +12,13 @@ import { spatialPathTable } from "../spatial-path/spatialPathTable";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { meshForm } from "./meshForm";
+import { trackSegments } from "./trackSegments";
 
 /** Equal arc runs in each authored span, retaining the exact span endpoints and bank. */
-export function trackForm({ path, section, segments }: IAutoMovieModelShapeTrack): IModelForm {
+export function trackForm({ path, section, segments: stated }: IAutoMovieModelShapeTrack): IModelForm {
+  const track = spatialPathTable(path);
+  if (!track) throw new RangeError("Invalid spatial path or banking guide");
+  const segments: number = stated ?? trackSegments(track, section);
   if (!(Number.isSafeInteger(segments) && segments > 0)) throw new RangeError("Invalid rail subdivisions");
   const width = section.length;
   const ends = path.closed ? 0 : 2;
@@ -24,8 +28,6 @@ export function trackForm({ path, section, segments }: IAutoMovieModelShapeTrack
   if (failure) throw new FormFailure("model.track", failure.errors);
   const region = triangulateRegion(section, [], "track");
   if (!region.success) throw new FormFailure("model.track", region.errors);
-  const track = spatialPathTable(path);
-  if (!track) throw new RangeError("Invalid spatial path or banking guide");
   const { triangles, ...plan } = region.value;
   const rings: ISweepMeshRing[] = [];
   let start = 0;

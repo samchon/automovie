@@ -2,7 +2,12 @@ import type { IAutoMoviePlantingCluster } from "../../soft/IAutoMoviePlantingClu
 import type { IAutoMoviePlantingDomain } from "../../soft/IAutoMoviePlantingDomain";
 import type { IAutoMovieRenderPrototypeCost } from "./IAutoMovieRenderPrototypeCost";
 
-/** One planting cluster drawn as an instanced wood and an instanced leaf batch. */
+/**
+ * One planting cluster drawn as an instanced wood and an instanced leaf batch.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
+ */
 export interface IAutoMovieRenderPlanting {
   /** The recipe every member of the cluster instances. */
   domain: IAutoMoviePlantingDomain;

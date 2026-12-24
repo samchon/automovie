@@ -4,6 +4,7 @@ import type { IFilmSampleSum } from "./IFilmSampleSum";
 import type { IFilmSampleSumPrior } from "./IFilmSampleSumPrior";
 import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
 import { collectFilmOverlays } from "./collectFilmOverlays";
+import { drawBeautyScene } from "./drawBeautyScene";
 import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
 
 /**
@@ -48,7 +49,7 @@ export function addFilmSample(
     renderer.toneMappingExposure = 1;
     renderer.autoClear = true;
     renderer.setRenderTarget(linear);
-    renderer.render(props.scene, props.camera);
+    drawBeautyScene(renderer, props.scene, props.camera);
     props.march?.();
 
     // Sample k reads sum target k mod 2 and writes the other.

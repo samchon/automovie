@@ -8,5 +8,10 @@ export const HAMMER_THROW_UNITS: Readonly<
 > = {
   length: "m",
   diameter: "m",
+  handleDiameter: "m",
+  handleWidth: "m",
+  handleDepth: "m",
+  braceDiameter: "m",
+  wireDiameter: "m",
   mass: "kg",
 };

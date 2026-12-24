@@ -10,6 +10,7 @@ export const BOARD_UNITS: Readonly<
   height: "m",
   depth: "m",
   tray: "m",
+  trayHeight: "m",
   mount: "m",
   mass: "kg",
 };

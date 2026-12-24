@@ -3,8 +3,11 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IGltfCoordinates } from "./IGltfCoordinates";
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfMorphPlan } from "./IGltfMorphPlan";
+import type { IGltfTangents } from "./IGltfTangents";
+import type { IGltfUvSet } from "./IGltfUvSet";
 
 /** One realized attribute set may back meshes with different materials. */
 export interface IGltfGeometry {
@@ -18,11 +21,14 @@ export interface IGltfGeometry {
   /** Normal directions consumed by tangent-space bindings. */
   readonly normals: Float32Array;
 
-  /** The packed UV stream, when present. */
-  readonly uvs: Float32Array | null;
+  /** Coordinate sets of the source by number, without those it lacks. */
+  readonly uvs: ReadonlyMap<number, IGltfUvSet>;
 
-  /** Shared tangent accessor for surfaces that require a tangent frame. */
-  tangent?: number;
+  /** Mapped coordinate sets by their binding, shared by the materials that name them. */
+  readonly coordinates: Map<string, IGltfCoordinates>;
+
+  /** Tangent frames by the binding of the coordinates they follow. */
+  readonly tangents: Map<string, IGltfTangents>;
 
   /** Topology proof evaluated once if a volume consumes it. */
   closed?: boolean;
@@ -34,7 +40,10 @@ export interface IGltfGeometry {
   /** One stable target order shared by every instance of this mesh. */
   readonly morphs?: IGltfMorphPlan;
 
-  /** Attribute semantics and accessor indices. */
+  /**
+   * Attribute semantics and accessor indices, without the coordinate sets, whose
+   * numbers depend on the material.
+   */
   readonly attributes: Record<string, number>;
 
   /** Index accessor for indexed geometry. */

@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -416,6 +416,106 @@ test("an assembly moves its joints, collision and measured mass without parsing 
   assert.ok(Math.abs(posed.value.affordances.find((a) => a.id === "edge")!.frame.translation.z + 2) < 1e-12);
 });
 
+test("a bar ends off the model it is used with, which the compiled bar does not contain", (): void => {
+  const reference = { type: "reference", target: "model",
+    location: { file: "assembleModel.test.ts", line: 1, column: 1 } } as const;
+  const wheel = compile({ ...panel, id: "wheel", joints: [],
+    parts: [{ id: "tyre", shape: { type: "cylinder", height: 0.2, radius: 0.3 } }],
+    connections: [{ parent: { part: null }, child: { part: "tyre", align: { y: "min" } } }],
+    sites: [{ id: "bolt", kind: "socket", at: { part: null, offset: { y: 0.05, z: 0.1 } } }],
+  });
+  const tool: IModelInput = {
+    ...panel, id: "tool", stands: true, joints: [], sites: [], assemblies: { 0: wheel },
+    parts: [
+      { id: "wheel", envelope: true, shape: { type: "assembly", model: { ...reference, id: "wheel" } } },
+      { id: "bar", shape: { type: "strut", radius: 0.01, from: { part: null }, to: { part: null, cast: {
+        from: { part: null }, stop: { plane: { part: { path: ["wheel", "tyre"] }, align: { y: "max" }, offset: { y: 0.045 } } },
+      } } } },
+    ],
+    connections: [{ parent: { part: null }, child: { part: "wheel", contact: "bolt" } }],
+    physics: { material: "steel", mass: 1.5 },
+  };
+  const record = compile(tool);
+  assert.deepEqual(record.model.parts.map((part) => part.name), ["bar"]);
+  assert.deepEqual(record.features.map(({ source }) => source.path), [["bar"]]);
+  assert.equal(record.model.properties?.mass, 1.5);
+  assert.deepEqual(Object.keys(record.solids), ["bar"]);
+  const bar = record.model.parts[0]!;
+  assert.ok(bar.geometry.type === "primitive" && "height" in bar.geometry.shape);
+  // The tyre's face is 0.15 m from the bolt, and the bar goes 45 mm past it.
+  assert.ok(nclose(bar.geometry.shape.height, 0.195, 1e-12));
+  // The model stands on its own lowest point, not on the wheel's.
+  assert.ok(nclose(bar.transform!.translation.y, 0.0975, 1e-12));
+
+  // An opposed mate turns the other model over about the contact.
+  const opposed = compile({ ...tool, stands: false, connections: [{
+    parent: { part: null, turn: { x: 180 } }, child: { part: "wheel", contact: "bolt" },
+  }], parts: [tool.parts[0]!, { id: "bar", shape: { type: "strut", radius: 0.01, from: { part: null },
+    to: { part: { path: ["wheel", "tyre"] }, align: { y: "min" } } } }] });
+  const end = opposed.model.parts[0]!;
+  assert.ok(end.geometry.type === "primitive" && "height" in end.geometry.shape);
+  assert.ok(nclose(end.geometry.shape.height, Math.hypot(0.05, 0.1), 1e-12));
+  assert.ok(nclose(end.transform!.translation.y, 0.025, 1e-12) && nclose(end.transform!.translation.z, 0.05, 1e-12));
+
+  assert.throws(() => compile({ ...tool, parts: [{ ...tool.parts[0]!, mass: 1 }, tool.parts[1]!] }));
+  assert.throws(() => compile({ ...tool, connections: [{ parent: { part: null }, child: { part: "wheel", contact: "nut" } }] }));
+  assert.throws(() => compile({ ...tool, joints: [{ id: "turn", kind: "crank", at: { part: null }, carries: ["wheel"] }] }));
+});
+
+test("a part's own friction and give reach the product through a nested model, under its placed names", (): void => {
+  const against = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
+  const sheet = { type: "sheet", along: "y", held: ["pull"], source: "test",
+    fabric: { warp: 100, weft: 100, shear: 10, bending: 1e-5, damping: 0 } } as const;
+  const limp: IModelInput = { ...panel, parts: [{ ...panel.parts[0]!, surface: "concrete", friction: [against], yields: sheet }] };
+  const child = compile(limp);
+  assert.deepEqual(modelProduct(child, { type: "friction", part: "leaf", against: "rubber" }),
+    { static: 0.7, kinetic: 0.5, source: "wet" });
+  const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [],
+    physics: { material: "wood" }, parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
+      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+    sites: [{ id: "pull", kind: "handle", at: { part: "unit" } }] });
+  const id = model.features.find((f) => f.source.path.length === 2)!.partId;
+  assert.deepEqual(modelProduct(model, { type: "friction", part: id, against: "rubber" }),
+    { static: 0.7, kinetic: 0.5, source: "wet" });
+  const give = model.model.yields[id]!;
+  assert.ok(give.type === "sheet");
+  assert.notEqual(give.held[0], "pull");
+  assert.ok(model.model.affordances.some((site) => site.id === give.held[0]));
+  assert.deepEqual(modelProduct(compile(panel), { type: "yields" }), {});
+});
+
+test("a friction pair or a give that no test could measure is refused at its own field", (): void => {
+  const leaf = panel.parts[0]!;
+  const pair = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
+  const seat = { type: "squeeze", area: 0.03, greatest: 0.1, source: "test",
+    readings: [{ load: 100, depth: 0.02 }, { load: 300, depth: 0.05 }] } as const;
+  assert.deepEqual(compile({ ...panel, parts: [{ ...leaf, yields: seat }] }).model.yields, { leaf: seat });
+  // Bending alone declares a sheet that keeps its lengths and angles.
+  const film = { type: "sheet", along: "y", held: ["pull"], source: "test", fabric: { bending: 1e-5 } } as const;
+  assert.ok(compile({ ...panel, parts: [{ ...leaf, yields: film }] }).model.yields.leaf);
+  const cases: readonly (readonly [Partial<IModelInput["parts"][number]>, readonly (string | number)[]])[] = [
+    [{ yields: { ...film, fabric: { bending: 0 } } }, ["yields", "fabric", "bending"]],
+    [{ yields: { ...film, fabric: { bending: 1e-5, shear: 0 } } }, ["yields", "fabric", "shear"]],
+    [{ friction: [pair, pair] }, ["friction", 1, "against"]],
+    [{ friction: [{ ...pair, kinetic: 0.8 }] }, ["friction", 0, "kinetic"]],
+    [{ drawn: true, friction: [pair] }, ["friction"]],
+    [{ yields: { ...seat, area: 0 } }, ["yields", "area"]],
+    [{ yields: { ...seat, readings: [] } }, ["yields", "readings"]],
+    [{ yields: { ...seat, readings: [seat.readings[1], seat.readings[0]] } }, ["yields", "readings", 1, "load"]],
+    [{ yields: { ...seat, readings: [seat.readings[0], { load: 100, depth: 0.02 }] } }, ["yields", "readings", 1, "depth"]],
+    [{ yields: { ...seat, greatest: 0.04 } }, ["yields", "greatest"]],
+    [{ yields: { type: "sheet", along: "x", held: ["nowhere"], source: "test",
+      fabric: { warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 } } }, ["yields", "held", 0]],
+  ];
+  for (const [change, path] of cases) {
+    const result = modelAttempt("model.assembly", (issues) =>
+      assembleModel({ ...panel, parts: [{ ...leaf, ...change }] }, (shape, physical, index) =>
+        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["parts", 0, ...path]);
+  }
+});
+
 test("independent failed forms keep each authored slot and block dependent placement only", (): void => {
   const invalid: IModelInput = {
     ...panel,
@@ -741,6 +841,43 @@ test("the weight borne on a support while the model hangs on an axis divides its
   } } } }), /Balance plane cannot separate/);
 });
 
+test("a flag on its staff weighs its own area, and a thin rim counts as fully as the middle", (): void => {
+  const staff: IModelInput["parts"][number] = { id: "staff", mass: 0.5, shape: { type: "box", width: 0.1, height: 3, depth: 0.1 } };
+  const sheet = (shape: IModelInput["parts"][number]["shape"], across: "y" | "z" = "y"): IModelInput => ({
+    ...panel, joints: [], sites: [], connections: [], physics: { material: "fabric" },
+    parts: [staff, { id: "flag", shape, massPer: { squareMetre: 0.2, across } }] });
+  const flat = compile(sheet({ type: "box", width: 2, height: 0.01, depth: 3 })).model;
+  assert.ok(nclose(flat.masses.flag!, 1.2, 1e-15));
+  assert.ok(nclose(flat.properties!.mass, 1.7, 1e-15));
+  // The rim is a tenth as thick as the middle. The outline stays 2 by 3.
+  const points = [[1, 1.5, 0.001], [0.9, 1.4, 0.01]].flatMap(([x, z, y]) => [-1, 1].flatMap((i) =>
+    [-1, 1].flatMap((j) => [-1, 1].map((k) => ({ x: i * x!, y: j * y!, z: k * z! })))));
+  assert.ok(nclose(compile(sheet({ type: "convex", points })).model.masses.flag!, 1.2, 1e-14));
+  // A hole of 1 by 1 leaves 5 of 6 square metres, spread over the cells around it.
+  const holed = compile(sheet({ type: "extrusion", depth: 0.01,
+    outer: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 3 }, { x: 0, y: 3 }],
+    holes: [[{ x: 0.5, y: 1 }, { x: 1.5, y: 1 }, { x: 1.5, y: 2 }, { x: 0.5, y: 2 }]],
+  }, "z"));
+  assert.ok(nclose(holed.model.properties!.mass, 1.5, 1e-14), `${holed.model.properties!.mass}`);
+  const rail = compile({ ...panel, joints: [], sites: [], connections: [], physics: { material: "steel" },
+    parts: [{ id: "rail", shape: { type: "box", width: 4, height: 0.1, depth: 0.1 }, massPer: { metre: 3, along: "x" } }] });
+  assert.ok(nclose(rail.model.masses.rail!, 12, 1e-15));
+  assert.throws(() => compile(sheet({ type: "sphere", radius: 1 })), /sheet, a box or a disc/);
+  assert.throws(() => compile({ ...panel, joints: [], sites: [], connections: [], physics: { material: "fabric" },
+    parts: [{ ...staff, massPer: { metre: 1, along: "y" } }] }), /Conflicting mass/);
+});
+
+test("a handle left lighter than its wood is refused by its own volume", (): void => {
+  const tool = (mass: number): IModelInput => ({ ...panel, joints: [], sites: [], connections: [],
+    physics: { mass, material: "steel" }, parts: [
+      { id: "head", mass: 4, shape: { type: "box", width: 0.1, height: 0.1, depth: 0.2 } },
+      // 1.6 kg of wood at 800 kg a cubic metre.
+      { id: "handle", leastDensity: 800, shape: { type: "box", width: 0.05, height: 0.8, depth: 0.05 } },
+    ] });
+  assert.ok(nclose(compile(tool(5.7)).model.masses.handle!, 1.7, 1e-14));
+  assert.throws(() => compile(tool(5.5)), /handle weighs .* less than 800 kg\/m3/);
+});
+
 test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
   assert.throws(() => compile({ ...panel, physics: {
     material: "wood", mass: 12, shares: [{ parts: ["leaf", "absent"], mass: 12 }],
@@ -774,6 +911,52 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   assert.ok(motion.success && model.success);
   assert.ok(Math.abs(motion.value.parts[0]!.transform!.translation.z + 0.75) < 1e-12);
   assert.deepEqual(motion.value.parts[0]!.transform, model.value.parts[0]!.transform);
+});
+
+test("a stated site stands on the link that carries its part, and on the root elsewhere", (): void => {
+  const site = (id: string, at: IAutoMovieModelRig.ISite["at"]): IAutoMovieModelRig.ISite =>
+    ({ id, at, surface: { type: "point" } });
+  const stated = (sites: readonly IAutoMovieModelRig.ISite[]): IModelInput => ({ ...panel, sites: [],
+    joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 }, turn: { z: 90 } }, carries: ["leaf"], travel: 90 }],
+    entity: { effectors: [], rig: { sites } } });
+  const edge = site("edge", { part: "leaf", align: { x: "max" } });
+  const sill = site("sill", { part: null, offset: { x: 1, z: 3 } });
+  const record = compile(stated([edge, sill]));
+  const rig = modelProduct(record, { type: "statedRig" }) as IAutoMovieModelProducts["statedRig"];
+  const [moved, fixed] = rig!.sites!;
+  assert.ok(moved!.on.type === "link" && fixed!.on.type === "link");
+  assert.equal(moved!.on.id, "hinge");
+  // The leaf ends at 2 m, which is 1.75 m from the hinge along the hinge's turned axes.
+  const { x, y, z } = moved!.on.frame.position;
+  assert.ok(Math.hypot(x, y + 1.75, z) < 1e-12);
+  assert.equal(fixed!.on.id, "root");
+  const at = fixed!.on.frame.position;
+  assert.ok(Math.hypot(at.x - 1, at.y, at.z - 3) < 1e-12);
+  assert.notEqual(compile(stated([edge])).key, record.key);
+  assert.equal(modelProduct(compile(panel), { type: "statedRig" }), null);
+  const twice = modelAttempt("model.assembly", () => compile(stated([edge, edge])));
+  assert.ok(!twice.success);
+  assert.deepEqual(twice.errors.map((error) => error.segments), [["entity", "rig", "sites", 1, "id"]]);
+  const lost = modelAttempt("model.assembly", () => compile(stated([sill, site("lost", { part: "absent" })])));
+  assert.ok(!lost.success);
+  assert.deepEqual(lost.errors[0]!.segments, ["entity", "rig", "sites", 1, "at"]);
+});
+
+test("a model of parts makes no whole rig of its own", (): void => {
+  assert.throws(() => modelProduct(compile(panel), { type: "rig" } as Parameters<typeof modelProduct>[1]), /No evidence for rig/);
+});
+
+test("every named material answers with its record, and a part's own friction stays apart from it", (): void => {
+  const felt: IAutoMovieModelSubstance = { id: "felt pad", friction: [{ against: "wood", static: 0.4, kinetic: 0.3, source: "test" }] };
+  const pair = { against: "wood", static: 0.9, kinetic: 0.8, source: "worn" } as const;
+  const leaf = panel.parts[0]!;
+  const record = compile({ ...panel, parts: [{ ...leaf, surface: "rubber", friction: [pair] }, { ...leaf, id: "pad", surface: felt }] });
+  const substances = modelProduct(record, { type: "substances" }) as IAutoMovieModelProducts["substances"];
+  assert.deepEqual(Object.keys(substances).sort(compareCodeUnits), ["felt pad", "rubber"]);
+  assert.deepEqual(substances["felt pad"], felt);
+  assert.equal(substances.rubber!.id, "rubber");
+  assert.ok(substances.rubber!.friction!.length > 0);
+  assert.deepEqual(modelProduct(record, { type: "frictions" }), { leaf: [pair] });
 });
 
 test("a transfer tests the full convex path, even when both endpoints miss a closing door", (): void => {
@@ -886,6 +1069,23 @@ test("an open line omits the final rail, retains its last post and resolves per-
   assert.ok(Math.abs(record.model.properties!.mass - 9) < 1e-12);
 });
 
+test("copies stand on a list of places and fill its first ones where fewer are asked for", (): void => {
+  const filled = (count?: number): IModelRecord => compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "block", shape: { type: "box", width: 4, height: 1, depth: 4 } }], sites: [],
+    repeats: [{ first: 1, ...(count !== undefined && { count }), sites: [{ id: "slot", kind: "socket", at: { part: null, offset: { y: 0.5 } } }],
+      course: { type: "places", places: [
+        { part: "block", align: { y: "max" }, offset: { x: -1 } }, { part: null, offset: { y: 3 }, turn: { z: 90 } }, { part: null },
+      ] } }] });
+  const slots = filled(2).model.affordances;
+  assert.deepEqual(slots.map((site) => site.id), ["slot1", "slot2"]);
+  assert.deepEqual(slots[0]!.frame.translation, { x: -1, y: 1, z: 0 });
+  // The second place lies on its side, so half a metre up it is half a metre toward -X.
+  const { x, y, z } = slots[1]!.frame.translation;
+  assert.ok(Math.hypot(x + 0.5, y - 3, z) < 1e-12);
+  assert.equal(filled().model.affordances.length, 3);
+  assert.throws(() => filled(4), /4 copies need as many places, not 3/);
+});
+
 test("a coat declared before its carrier shares the bind and has no independent mass or joint", (): void => {
   const input: IModelInput = {
     ...panel, connections: [], sites: [], joints: [], parts: [
@@ -975,6 +1175,52 @@ test("a rib sets its runner's travel and a passing lip stays closed to the cross
   assert.ok(middle.success && middle.value.state.lip![0] === 30);
 });
 
+test("a rising bar picks up each hanging slat in turn, and the last slat's stop limits the whole stack", (): void => {
+  const slat = (id: string, y: number): IModelInput["connections"][number] =>
+    ({ parent: { part: null, offset: { y } }, child: { part: id } });
+  const rise = { y: 0, z: 90 };
+  const blind = (top: object, lift: object = {}): IModelInput => ({ ...panel, sites: [],
+    parts: ["bar", "low", "high"].map((id) => ({ id, shape: { type: "box", width: 1, depth: 0.1, height: 0.02 } })),
+    connections: [slat("bar", 1), slat("low", 1.5), slat("high", 2)],
+    joints: [
+      { id: "lift", kind: "slider", at: { part: "bar", turn: rise }, carries: ["bar"], rides: null, ...lift },
+      { id: "cord", kind: "slider", at: { part: null }, carries: [],
+        follows: { type: "ratio", id: "lift", ratio: 1, reversible: true } },
+      { id: "lowLift", kind: "slider", at: { part: "low", turn: rise }, carries: [], rides: null,
+        follows: { type: "pickup", id: "lift", point: { part: "bar" }, against: { part: "low" }, gap: 0.1 } },
+      // The slat itself hangs from a hinge on the sliding joint.
+      { id: "tilt", kind: "hinge", at: { part: "low" }, carries: ["low"], rides: "lowLift", travel: 80 },
+      { id: "highLift", kind: "slider", at: { part: "high", turn: rise }, carries: ["high"], rides: null,
+        follows: { type: "pickup", id: "lowLift", point: { part: "low" }, against: { part: "high" }, gap: 0.1 }, ...top },
+    ] });
+  const stop = { travel: { point: { part: "high" }, plane: { part: null, offset: { y: 2.4 } } } };
+  const record = compile(blind(stop));
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const travels = (lift: number): number[] => {
+    const read = reader.read({ type: "state", state: { lift: [lift] } });
+    assert.ok(read.success);
+    return ["cord", "lowLift", "highLift"].map((id) => read.value.state[id]![0]!);
+  };
+  const near = (actual: readonly number[], expected: readonly number[]): void => {
+    for (const [i, value] of expected.entries()) assert.ok(Math.abs(actual[i]! - value) < 1e-12);
+  };
+  // Each gap of 0.5 m closes to 0.1 m, and the last slat rises 0.4 m to its stop.
+  near(record.joints[0]!.axes[0]!.range!, [0, 1.2]);
+  near(travels(0.3), [0.3, 0, 0]);
+  near(travels(0.6), [0.6, 0.2, 0]);
+  near(travels(1.2), [1.2, 0.8, 0.4]);
+  // A bar stopped before the second slat leaves that one hanging.
+  const short = modelReader(compile(blind({}, { travel: 0.6 })), { tables: ["state"], sites: [] })
+    .read({ type: "state", state: { lift: [0.6] } });
+  assert.ok(short.success);
+  near([short.value.state.lowLift![0]!, short.value.state.highLift![0]!], [0.2, 0]);
+  assert.throws(() => compile(blind({})), /Missing travel at either end of the stack/);
+  assert.throws(() => compile(blind({ ...stop, at: { part: "high" } })), /must slide in one direction|slides away/);
+  assert.throws(() => compile(blind({ follows: { type: "pickup", id: "lowLift", point: { part: "low" },
+    against: { part: "high" }, gap: 0.6 }, ...stop })), /rests past the place/);
+  assert.throws(() => compile(blind({ ...stop, rides: "lowLift" })), /must ride its own joint/);
+});
+
 test("a turn follows from the arc of a point, and a follower goes its stated way within that stroke", (): void => {
   const gun = (follows: object, travel?: number): IModelInput => ({ ...panel, joints: [
     // A point 0.05 m off the axis goes a quarter of its circle.
@@ -995,6 +1241,25 @@ test("a turn follows from the arc of a point, and a follower goes its stated way
   assert.throws(() => compile({ ...panel, joints: [
     { id: "bolt", kind: "slider", at: { part: null }, carries: ["leaf"], travel: { arc: 0.1, radius: 0.05 } },
   ] }), /has no arc/);
+});
+
+test("a joint ends the other way where a point it moves meets a plane", (): void => {
+  const range = (joint: object): readonly [number, number] => compile({ ...panel, joints: [
+    { id: "way", kind: "hinge", at: { part: null }, carries: ["leaf"], ...joint },
+  ] }).joints[0]!.axes[0]!.range!;
+  const wall = (x: number) => ({ part: null, offset: { x }, turn: { z: -90 } });
+  // The leaf reaches from 0 to 2 m along X.
+  const [back, forth] = range({ kind: "slider", travel: { point: { part: "leaf", align: { x: "max" } }, plane: wall(5) },
+    reverse: { point: { part: "leaf", align: { x: "min" } }, plane: wall(-1) } });
+  assert.ok(Math.abs(back + 1) < 1e-12 && Math.abs(forth - 3) < 1e-12);
+  const tip = { part: "leaf", align: { x: "max" } };
+  const [down, up] = range({ kind: "hinge", at: { part: null, turn: { x: 90 } },
+    travel: { point: tip, plane: { part: null, offset: { y: 1 } } },
+    reverse: { point: tip, plane: { part: null, offset: { y: -Math.SQRT2 } } } });
+  assert.ok(Math.abs(down + 45) < 1e-12 && Math.abs(up - 30) < 1e-12);
+  // The same turn back, measured along the way its tip goes.
+  assert.ok(Math.abs(range({ kind: "hinge", travel: 10, reverse: { arc: Math.PI / 2, radius: 2 } })[0] + 45) < 1e-12);
+  assert.throws(() => range({ kind: "slider", travel: 1, reverse: { point: { part: null }, plane: wall(-1) } }), /must move the point/);
 });
 
 test("a screw inherits its range from the arm resting on the rising head", (): void => {
@@ -1091,6 +1356,18 @@ test("nested images cannot silently replace a project texture", (): void => {
   assert.throws(() => compile({ ...panel, parts: [...panel.parts, {
     id: "copy", shape: panel.parts[0]!.shape, material: "leaf",
   }] }), /Missing material/);
+});
+
+test("a part's image keeps its own colours unless the part states one", (): void => {
+  const image = { id: "leaves", mimeType: "image/png" as const,
+    data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" };
+  const card = (color?: string): IModelInput => ({ ...panel, images: [image], parts: [
+    { ...panel.parts[0]!, ...(color === undefined ? {} : { color }), texture: { image: "leaves" } },
+  ] });
+  const drawn = (color?: string) => compile(card(color)).model.materials[0]!;
+  assert.equal(drawn().baseColorTexture, "leaves");
+  assert.deepEqual([drawn().baseColor.r, drawn().baseColor.g, drawn().baseColor.b], [1, 1, 1]);
+  assert.deepEqual([drawn("#ff0000").baseColor.r, drawn("#ff0000").baseColor.g], [1, 0]);
 });
 
 test("a rotated wearer moves local parts and both forms of site exactly once", (): void => {
@@ -1210,6 +1487,80 @@ test("a hollow ball turns as a shell of the same mass, and only a sphere is a sh
   assert.throws(() => compile(at({ type: "box", width: 1, depth: 1, height: 1 }, physics)), /hollow part ball/);
   assert.throws(() => compile(at({ type: "sphere", radius: 0.12 }, { density: 80, material: "composite" })),
     /needs its own mass or share/);
+});
+
+test("a hollow part weighs and turns as its wall, whatever convex solid it is", (): void => {
+  const at = (shape: IModelInput["parts"][number]["shape"], hollow: number, mass?: number): IModelInput =>
+    ({ ...panel, joints: [], sites: [], connections: [], parts: [{ id: "ball", shape, hollow }],
+      physics: { material: "composite", ...(mass === undefined ? { density: 1000 } : { mass }) } });
+  const close = (actual: number, expected: number): void => assert.ok(Math.abs(actual - expected) < 1e-9 * Math.max(1, expected), `${actual} is not ${expected}`);
+  // A box less the box a wall smaller on each side.
+  const outer: number = 1 * 0.6 * 0.4;
+  const inner: number = 0.9 * 0.5 * 0.3;
+  const about = (a: number, b: number): number =>
+    1000 * (outer * (a * a + b * b) - inner * ((a - 0.1) ** 2 + (b - 0.1) ** 2)) / 12;
+  for (const shape of [
+    { type: "box", width: 1, height: 0.6, depth: 0.4 },
+    { type: "extrusion", outer: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0.6 }, { x: 0, y: 0.6 }], depth: 0.4 },
+  ] satisfies IModelInput["parts"][number]["shape"][]) {
+    const { mass, inertia } = compile(at(shape, 0.05)).model.properties!;
+    close(mass, 1000 * (outer - inner));
+    close(inertia.xx, about(0.6, 0.4));
+    close(inertia.yy, about(1, 0.4));
+    close(inertia.zz, about(1, 0.6));
+  }
+  // A ball whose wall is nearly half its radius: 2/5 of the mass times (r^5 - s^5) / (r^3 - s^3).
+  const ball = compile(at({ type: "sphere", radius: 0.02 }, 0.0095, 0.024)).model.properties!;
+  const moment: number = 0.4 * 0.024 * (0.02 ** 5 - 0.0105 ** 5) / (0.02 ** 3 - 0.0105 ** 3);
+  for (const value of [ball.inertia.xx, ball.inertia.yy, ball.inertia.zz]) assert.ok(Math.abs(value - moment) < 1e-15);
+  assert.throws(() => compile(at({ type: "sphere", radius: 0.02 }, 0.02)), /fills the hollow part ball/);
+  assert.throws(() => compile(at({ type: "sphere", radius: 0.02 }, 0)), /needs a positive wall/);
+  const bent = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0.2 }, { x: 0.2, y: 0.2 }, { x: 0.2, y: 1 }, { x: 0, y: 1 }];
+  assert.throws(() => compile(at({ type: "extrusion", outer: bent, depth: 0.4 }, 0.01)), /no single convex solid/);
+});
+
+test("a stated material weighs, sounds, rubs and looks as its record says", (): void => {
+  const cork: IAutoMovieModelSubstance = {
+    id: "cork", density: { value: 200, source: "test" }, acoustic: "wood",
+    friction: [{ against: "glass", static: 0.6, kinetic: 0.5, source: "test" }],
+    appearance: { color: "#ff0000", metallic: 0.25, roughness: 0.9, source: "test" },
+  };
+  const block: IModelInput = { ...panel, joints: [], sites: [], connections: [],
+    parts: [{ id: "block", shape: { type: "box", width: 1, depth: 1, height: 0.5 } }],
+    physics: { material: cork, rests: "glass" } };
+  const record = compile(block);
+  assert.ok(Math.abs(record.model.properties!.mass - 100) < 1e-12);
+  assert.equal(record.model.acoustic, "wood");
+  // A solid and its surface name the material, and the model keeps the record.
+  assert.deepEqual([record.model.material, record.model.surfaces.block, record.model.substances], ["cork", "cork", { cork }]);
+  assert.deepEqual(modelProduct(record, { type: "surface", part: "block" }), cork);
+  assert.deepEqual(record.model.materials.map(({ metallic, roughness, baseColor }) => [metallic, roughness, baseColor.r]),
+    [[0.25, 0.9, 1]]);
+  const pair = { static: 0.6, kinetic: 0.5, source: "test" };
+  // Either side of the pair may state it.
+  assert.deepEqual(modelProduct(record, { type: "friction", part: "block", against: "glass" }), pair);
+  assert.deepEqual(modelProduct(record, { type: "friction", part: null, against: cork }), pair);
+  // A shape carries the name of a material that another model states.
+  const glass = compile({ ...block, physics: { material: "glass", mass: 1,
+    rests: { id: "ice cream", friction: [{ against: "cork", static: 0.2, kinetic: 0.1, source: "test" }] } } });
+  assert.deepEqual(modelProduct(glass, { type: "friction", part: null, against: "cork" }), { static: 0.2, kinetic: 0.1, source: "test" });
+  assert.throws(() => modelProduct(glass, { type: "friction", part: null, against: "steel" }), /No measured friction for ice cream against steel/);
+  // A mass the model states comes before the density.
+  assert.equal(compile({ ...block, physics: { material: cork, mass: 3 } }).model.properties!.mass, 3);
+  // One identifier means one material.
+  const other = modelAttempt("model.product", () => compile({ ...block, physics: { material: cork, rests: { ...cork, acoustic: "stone" } } }));
+  assert.ok(!other.success);
+  assert.match(other.errors[0]!.reason, /Two materials are named "cork"/);
+  for (const [material, path, reason] of [
+    ["corck", ["physics", "material"], /Unknown material "corck"/],
+    [{ id: "steel" }, ["physics", "material"], /"steel" is a common material/],
+    [{ ...cork, density: { value: 0, source: "test" } }, ["physics", "material", "density", "value"], /positive density/],
+  ] as const) {
+    const refused = modelAttempt("model.product", () => compile({ ...block, physics: { material } }));
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map((error) => error.segments), [path]);
+    assert.match(refused.errors[0]!.reason, reason);
+  }
 });
 
 test("a ball distinguishes the actual support from the bulk and declared ground", (): void => {

@@ -1,4 +1,9 @@
-/** An instrument whose notes are pressed: piano, organ or accordion keys. */
+/**
+ * An instrument whose notes are pressed: piano, organ or accordion keys.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandVoiceKeys {
   /** The variant's tag. */
   type: "keys";

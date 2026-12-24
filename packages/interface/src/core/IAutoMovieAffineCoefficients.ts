@@ -1,10 +1,9 @@
 /**
  * Coefficients of the scalar affine function `a + b * x`.
  *
- * The using field names the predictor and output measure. Human anthropometric
- * regressions, for example, predict millimetre lengths from a named millimetre
- * measurement; other predictors can carry different units. Coefficients do not
- * describe a spatial transform or a multivariate regression.
+ * The using field names the predictor, the output measure and the unit of each.
+ * Coefficients do not describe a spatial transform or a multivariate
+ * regression.
  *
  * These are caller-owned mutable data. A reader applies the stated formula; it
  * supplies no fitted range, clamping or validation. The coefficient producer

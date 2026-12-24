@@ -1,19 +1,16 @@
-import type { IAutoMovieFontSegment } from "@automovie/interface";
-
-import type { IOutlinePoint } from "./IOutlinePoint";
+import type { IGlyphOutline } from "./IGlyphOutline";
 import type { ISpan } from "./ISpan";
 import { at } from "./at";
-import { quadratics } from "./quadratics";
 
 /**
- * Decode a simple glyph's contours.
+ * Decode the numbered points of a simple glyph.
  */
 export function simple(
   span: ISpan,
   offset: number,
   count: number,
-): IAutoMovieFontSegment[][] {
-  if (count === 0) return [];
+): IGlyphOutline {
+  if (count === 0) return { points: [], ends: [], depth: 0 };
   const ends: number[] = [];
   for (let contour: number = 0; contour < count; ++contour) {
     const last: number = at(span, offset + contour * 2, 2, "u16");
@@ -58,19 +55,12 @@ export function simple(
   }
   const xs: number[] = axis(0x02, 0x10);
   const ys: number[] = axis(0x04, 0x20);
-
-  const contours: IAutoMovieFontSegment[][] = [];
-  let first: number = 0;
-  for (const last of ends) {
-    const ring: IOutlinePoint[] = [];
-    for (let index: number = first; index <= last; ++index)
-      ring.push({
-        point: [xs[index]!, ys[index]!],
-        on: (flags[index]! & 1) !== 0,
-      });
-    first = last + 1;
-    const segments: IAutoMovieFontSegment[] = quadratics(ring);
-    if (segments.length > 0) contours.push(segments);
-  }
-  return contours;
+  return {
+    points: xs.map((x: number, index: number): IGlyphOutline["points"][number] => ({
+      point: [x, ys[index]!],
+      on: (flags[index]! & 1) !== 0,
+    })),
+    ends,
+    depth: 0,
+  };
 }

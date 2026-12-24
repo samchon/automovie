@@ -10,8 +10,7 @@ export interface IAutoMovieEnvironmentFinish {
   color: string;
 
   /**
-   * Metallic factor; 0 when absent, as the Model compiler paints a flat
-   * material.
+   * Metallic factor; its material's when absent, and 0 when that states none.
    *
    * @minimum 0
    * @maximum 1
@@ -19,7 +18,8 @@ export interface IAutoMovieEnvironmentFinish {
   metallic?: number;
 
   /**
-   * Microfacet roughness; 0.8 when absent, as for a model's part.
+   * Microfacet roughness; its material's when absent, and 0.8 when that states
+   * none, as for a model's part.
    *
    * @minimum 0
    * @maximum 1
@@ -27,7 +27,7 @@ export interface IAutoMovieEnvironmentFinish {
   roughness?: number;
 
   /**
-   * What it is made of, which selects friction and the struck sound. Absent,
+   * What it is made of, which gives friction and the struck sound. Absent,
    * neither is known.
    */
   material?: AutoMovieModelMaterial;

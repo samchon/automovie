@@ -6,6 +6,9 @@ import type { AutoMovieBuiltPlacementBasis } from "./AutoMovieBuiltPlacementBasi
  * Both bases travel with the verdict, so a caller can tell a `floating` answer
  * about a drawn underside from one about an `element-origin-point` subject,
  * whose gap is measured from its stated origin.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltSupportResult {
   /**

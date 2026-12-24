@@ -26,8 +26,9 @@ function find(
   led: readonly ILedGaze[],
   yaw: (second: number, left: boolean) => number,
   coupled: boolean = true,
+  held: number = 0,
 ): readonly IGazeShift[] {
-  const window: IFaceSource.IEyes = { index: 0, start: 0, end: 10, coupled };
+  const window: IFaceSource.IEyes = { index: 0, start: 0, end: 10, coupled, doubled: 0, held };
   return findGazeShifts({ eyes: [window], led }, { start: 0, end: 10 },
     ({ filmSecond, side }) => eyes(yaw(filmSecond, side === "left")));
 }
@@ -47,7 +48,9 @@ describe("findGazeShifts", () => {
 
   test("a target that follows at once takes the shift over from the one before it", () => {
     const shifts = find([{ start: 2, end: 4 }, { start: 4, end: 6 }],
-      (second, left) => second < 2 || second > 6 || (second === 6 && !left) ? 0 : second < 4 || (second === 4 && left) ? 40 : -10);
+      // Each target is taken as its look starts, so the incoming side still sees the one before.
+      (second, left) => second < 2 || (second === 2 && left) || second > 6 || (second === 6 && !left) ? 0
+        : second < 4 || (second === 4 && left) ? 40 : -10);
     assert.deepEqual(shifts.map(({ degrees }) => Math.round(degrees)), [40, 50, 10]);
     assert.deepEqual(shifts.slice(0, 2).map(({ onset }) => onset), [2, 4]);
   });
@@ -59,5 +62,6 @@ describe("findGazeShifts", () => {
 
   test("a performer whose blinks follow no shift is not read", () => {
     assert.deepEqual(find([{ start: 2, end: 6 }], () => assert.fail("The performer was read."), false), []);
+    assert.equal(find([{ start: 2, end: 6 }], look, false, 0.2).length, 2);
   });
 });

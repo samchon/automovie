@@ -1,16 +1,14 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionRealization,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refineConstructionFacePhases } from "./refineConstructionFacePhases";
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -329,7 +327,7 @@ describe("thinConstructionFaceStations", (): void => {
       );
       cachedRings.set(u, ring);
     }
-    const spec: IAutoMovieConstructionRealization.IFaceGrid = {
+    const spec: IAutoMovieGeometryRealization.IFaceGrid = {
       stationChord: 0.001,
       minStationStep: 0.004,
       maxStationStep: 0.02,

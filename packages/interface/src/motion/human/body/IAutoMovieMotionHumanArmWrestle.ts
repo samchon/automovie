@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** The authored table, timing and outcome of a seated arm-wrestling scene. */
+/**
+ * The authored table, timing and outcome of a seated arm-wrestling scene.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export namespace IAutoMovieMotionHumanArmWrestle {
   /** One role of a contest, sharing the contest geometry with its partner. */
   export interface IParams extends IContest {

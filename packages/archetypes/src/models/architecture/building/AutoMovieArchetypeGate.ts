@@ -5,15 +5,16 @@ import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";
+import { GATE_BUILD } from "../../../internal/building-openings/GATE_BUILD";
 import { GATE_PASSAGES } from "../../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../../internal/building-openings/GATE_UNITS";
 import { createGateArchetype } from "../../../internal/building-openings/createGateArchetype";
 
-/** Constructs a static turnstile or speed-gate proxy with an alignment aperture. */
+/** Constructs a turnstile or a speed gate beside the lane it closes. */
 export namespace AutoMovieArchetypeGate {
   /**
-   * Build a turnstile with one cabinet and an arm, or a speed gate with opposed
-   * cabinets and two wings.
+   * Build a turnstile with one cabinet and a hub of three arms, or a speed gate
+   * with opposed cabinets and two wings.
    *
    * The floor-level `passage` records the nominal lane span. The `top` surface
    * occupies the `-X` cabinet at its measured height.
@@ -51,8 +52,26 @@ export namespace AutoMovieArchetypeGate {
     Record<Kind, Readonly<Record<string, IAutoMovieModelOption<Dimension>>>>
   > = GATE_PASSAGES;
 
-  /** Floor-level nominal `passage` aperture and `top` of the cabinet at `-X`. */
-  export type Affordance = "passage" | "top";
+  /**
+   * The affordance ids. A person walks through the lane along `Z`:
+   *
+   * - `passage`: the floor-level nominal lane, an aperture.
+   * - `top`: the top of the cabinet at `-X`, a surface.
+   * - `barrierArm`: a turnstile's hub, a hinge whose `+Y` points out of the
+   *   cabinet and down. A third of a turn puts the next arm across the lane.
+   * - `armBar`: the outer half of the level arm, a round bar along `+X` a hand
+   *   or a hip pushes; it rides `barrierArm`.
+   * - `leftWing`, `rightWing`: the hinges of a speed gate's wings on the `+X` and
+   *   the `-X` cabinet. A positive turn swings either toward `+Z` and a
+   *   negative one toward `-Z`, by the build's `swing`.
+   */
+  export type Affordance =
+    | "passage"
+    | "top"
+    | "barrierArm"
+    | "armBar"
+    | "leftWing"
+    | "rightWing";
 
   /**
    * Lane span, cabinet width, height and length, barrier height and turnstile
@@ -77,9 +96,7 @@ export namespace AutoMovieArchetypeGate {
    * Required gate kind, optional lane and scene ID, and dimensions applicable
    * to that kind.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "passage">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     mass: number;
 
@@ -91,7 +108,54 @@ export namespace AutoMovieArchetypeGate {
 
     /** Scene object ID, defaulting to `gate`. */
     id?: string;
+
+    /**
+     * Whether the sizes are the catalogue's or a specimen's of the author's own,
+     * who then states every one, the `passage` in place of a lane; the
+     * catalogue's when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What the gate is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a gate is made to, metres unless stated. */
+  export interface IBuild {
+    /**
+     * A turnstile's hub: how far its head stands out of the cabinet, its radius,
+     * and the degrees it turns.
+     */
+    hub: {
+      reach: number;
+      radius: number;
+      turn: number;
+    };
+
+    /**
+     * A speed gate's wings: their lower edge above the floor, the diameter of the
+     * post each turns on, what stays free between the two, and the degrees each
+     * swings either way.
+     */
+    wing: {
+      foot: number;
+      post: number;
+      gap: number;
+      swing: number;
+    };
+
+    /** Colour of the cabinets, as `#rrggbb`. */
+    cabinetColor: string;
+
+    /** Colour of the arms, the hub and the posts, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of a speed gate's wings, as `#rrggbb`. */
+    wingColor: string;
+  }
+
+  /** The build a gate takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = GATE_BUILD;
 
   /**
    * Free dimensions by gate kind. The lane width comes from the catalogue

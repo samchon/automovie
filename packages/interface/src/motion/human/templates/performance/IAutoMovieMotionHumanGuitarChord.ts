@@ -3,6 +3,9 @@
  * stops string 3 at fret 4 and the middle stops string 2 at fret 5. The right
  * index sweeps both adjacent strings. The law admits the clock and the rigid
  * guitar affordances before planning either arm.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanGuitarChord {
   /** Subject id of the independently supported guitar. */

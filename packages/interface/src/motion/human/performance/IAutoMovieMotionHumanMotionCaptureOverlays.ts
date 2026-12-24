@@ -8,6 +8,10 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  *
  * `markMotionCaptureCase` turns them into inspection marks; the capture
  * harness's cases fill them.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanMotionCaptureOverlays {
   /** Polylines in world metres, each in its colour. */

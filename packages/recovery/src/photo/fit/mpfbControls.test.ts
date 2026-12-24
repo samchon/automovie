@@ -33,3 +33,9 @@ test("incomplete, invalid or unbounded settings cannot become slider rows", () =
   for (const error of [-1])
     assert.equal(mpfbControls(six, [error, ...six.slice(1)]), null);
 });
+
+test("another document names its own sliders and character", () => {
+  const rows: IControl[] | null = mpfbControls([0.5], [0.25], ["torso/Girth"]);
+  assert.ok(rows);
+  assert.equal(mpfbDocument(rows, "Second\nbody"), "version v1.2.0\nname Second body\nmodifier torso/Girth 0.5\n");
+});

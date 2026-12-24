@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
+import { AutoMovieMotionJet } from "./AutoMovieMotionJet";
+
 /** Jet swimming for a squid mantle. */
 export namespace AutoMovieMotionSquid {
   /** The mantle and funnel dimensions, pulse timing and initial world course. */
@@ -19,6 +21,6 @@ export namespace AutoMovieMotionSquid {
    * @see {@link https://doi.org/10.1093/icb/icn043 | Bartol et al., arms-first and tail-first jetting}
    */
   export function jet(props: IJet): IAutoMovieMotionMovementEntity {
-    return { type: "entity", course: { type: "jet", ...props } };
+    return AutoMovieMotionJet.swim(props);
   }
 }

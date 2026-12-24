@@ -14,6 +14,8 @@ import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
+import { humanFacialSkinOwner } from "./humanFacialSkinOwner";
+import { meetHumanLidMargins } from "./meetHumanLidMargins";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidExterior } from "./prepareHumanLidExterior";
 import { prepareHumanLidSeam } from "./prepareHumanLidSeam";
@@ -55,11 +57,13 @@ export function prepareHumanLidSurface(
   const lining: Set<number> = new Set();
   const liningMask: Uint8Array = new Uint8Array(coincident.length);
   const face: Map<number, AutoMovieVector3Tuple> = new Map();
+  const outside: Map<number, IHumanLidPoint> = new Map();
   const skin: Uint8Array = new Uint8Array(coincident.length);
   const strip: Set<string> = new Set([
     humanEyelidPortBand("eye.pocket"),
     humanEyelidPortBand("eye.pocket.mirror"),
   ]);
+  const facialOwners: readonly boolean[] = owners.map(humanFacialSkinOwner);
   const rim = new Set([...margins[0], ...margins[1]]);
   side.vertices.forEach((v: number, i: number): void => {
     const owner: string = owners[coordinates[3 * v]!]!;
@@ -67,7 +71,7 @@ export function prepareHumanLidSurface(
     // The generated chart is continuous. The exposed strip and its two
     // boundary cycles were identified before entering the weight solve.
     const continuous: boolean = owner === "eye.left" || owner === "eye.right";
-    const facial: boolean = owner === "trunk" || owner === "head.mass";
+    const facial: boolean = facialOwners[coordinates[3 * v]!]!;
     if (owner === "eye.pocket" || owner === "eye.pocket.mirror" ||
         (continuous && (rim.has(v) || !boundary.has(v)))) {
       lining.add(v);
@@ -84,13 +88,15 @@ export function prepareHumanLidSurface(
     const z: number = positions[3 * v + 2]! - side.centre[2];
     const latitude: number = Math.atan2(z, Math.hypot(x, y));
     const elevation: number = Math.atan2(y, x);
+    const point: IHumanLidPoint = {
+      rest: [x, y, z], gap, latitude, elevation,
+      spread: 0, turn: 0, roll: 0, lift: 0,
+    };
+    if (facial) outside.set(v, point);
     if (facial && !host.has(v)) {
       face.set(v, [latitude, elevation, gap]);
       skin[coincident[v]!] = 1;
-    } else points.set(v, {
-      rest: [x, y, z], gap, latitude, elevation,
-      spread: 0, turn: 0, roll: 0, lift: 0,
-    });
+    } else points.set(v, point);
   });
   const matched: Map<number, number> = new Map();
   const splits: [number, number, number, number][] = [];
@@ -234,6 +240,26 @@ export function prepareHumanLidSurface(
   // Keep one tear film between the two shelf margin paths. Each
   // face carries half its thickness, the same as the return-row inset.
   const inset: number = shelf ? humanEyelidRule.gap / 2000 : error;
+  // The blink brings the back edges together. The margins' skin before them
+  // then takes what it still lacks to meet that of the other lid.
+  const meeting: Map<number, AutoMovieVector3Tuple> = new Map();
+  if (outside.size > 0) {
+    const samples: Map<number, IHumanLidSample> = new Map([...points.keys(), ...outside.keys()].map(
+      (v: number): [number, IHumanLidSample] => {
+        const point: AutoMovieVector3Tuple = [0, 1, 2].map((k) => positions[3 * v + k]! - side.centre[k]!) as AutoMovieVector3Tuple;
+        return [v, { posed: point, point: [...point], gap: 0, upper: 0, lower: 0, conform: 0 }];
+      }));
+    project(samples, side.radius, 1, blinkPitch, new Map());
+    const closed: Map<number, AutoMovieVector3Tuple> = new Map(
+      [...samples].map(([v, { point }]): [number, AutoMovieVector3Tuple] => [v, point]));
+    const nodes: Map<number, AutoMovieVector3Tuple> = new Map();
+    for (const [v, shift] of meetHumanLidMargins(mesh, indices, outside, closed, side.radius, blink))
+      nodes.set(coincident[v]!, shift);
+    for (const v of face.keys()) {
+      const shift: AutoMovieVector3Tuple | undefined = nodes.get(coincident[v]!);
+      if (shift !== undefined) meeting.set(v, shift);
+    }
+  }
   function project(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: (x: number, y: number, z: number) => number,
@@ -330,6 +356,12 @@ export function prepareHumanLidSurface(
       }
     chords(samples, radius);
     outer?.project(samples, radius, carried);
+    // Lids that are still apart press nothing, so the shift comes late.
+    if (close > 0)
+      for (const [v, shift] of meeting) {
+        const p: AutoMovieVector3Tuple = samples.get(v)!.point;
+        for (let k: number = 0; k < 3; ++k) p[k]! += close * close * shift[k]!;
+      }
   }
   function extend(
     carried: ReadonlyMap<number, AutoMovieVector3Tuple>,

@@ -9,7 +9,7 @@ const horse = {
   location: { file: "src/executable/cases/internal/EQUID_INPUTS.ts", line: 8, column: 15 },
   body: AutoMovieArchetypeHorse.BODY,
   tack: "bare",
-  withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45, tempo: 0,
+  withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45,
 } as const;
 
 const bridle = { leadGrip: 0.3, reinGrip: 0.2, reinWidth: 0.015875 };

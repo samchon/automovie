@@ -2,7 +2,6 @@ import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
-  IAutoMovieContourLoftCurves64,
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
@@ -13,6 +12,7 @@ import { sub } from "../../curve/engineCurveMath64/sub";
 import { controls } from "./controls";
 import { hasArea } from "./hasArea";
 import { partition } from "./partition";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /**
  * Tessellate a closed cubic Bézier contour into phase-tagged knots.

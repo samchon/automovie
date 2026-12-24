@@ -4,12 +4,15 @@ import type {
 } from "@automovie/render";
 import type * as THREE from "three";
 
+import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
+
 /**
  * What the inspector's scene mount takes from the page: a renderer, the
  * animation-frame clock and the canvas size.
  *
  * `AutoMovieViewerInspector.createCanvasHost` gives the browser's: a `WebGLRenderer`
- * on the canvas, `requestAnimationFrame` and the canvas's layout size. A unit
+ * whose finished pictures are copied to the canvas, `requestAnimationFrame` and
+ * the canvas's layout size. A unit
  * test gives recording doubles, so the mount's lifecycle runs without a
  * browser.
  */
@@ -28,6 +31,12 @@ export interface IAutoMovieViewerInspectorSceneHost {
 
   /** Cancel a pending frame so its callback never runs. */
   cancelFrame(handle: number): void;
+
+  /**
+   * Open an audio device; the mount closes it when it ends. A host without one
+   * gives a silent inspector.
+   */
+  openAudio?(): AudioContext;
 
   /**
    * The size to draw at now: CSS pixels of the drawing area and the device
@@ -49,6 +58,35 @@ export namespace IAutoMovieViewerInspectorSceneHost {
      * its native targets.
      */
     compositor: THREE.WebGLRenderer | null;
+
+    /**
+     * Where finished pictures are shown, for a renderer with a canvas of its
+     * own. Without it the renderer's canvas is the one on the page, which shows
+     * every picture as it is drawn: the first of the request alone, and with one
+     * sample a side of a pixel.
+     */
+    page?: IPage;
+  }
+
+  /** The place on a page that finished pictures are copied to. */
+  export interface IPage {
+    /** Give it a size in device pixels, and clear it. */
+    open(size: AutoMovieViewerDisplay.IDrawingExtent): void;
+
+    /**
+     * Copy the picture in the lower left corner of the renderer's canvas to an
+     * area, in the task that drew it.
+     */
+    place(area: IArea): void;
+  }
+
+  /** A rectangle of a page in device pixels, from its upper left corner. */
+  export interface IArea extends AutoMovieViewerDisplay.IDrawingExtent {
+    /** Pixels from the left edge. */
+    readonly x: number;
+
+    /** Pixels from the top edge. */
+    readonly y: number;
   }
 
   /**
@@ -89,5 +127,11 @@ export namespace IAutoMovieViewerInspectorSceneHost {
 
     /** Device pixels per CSS pixel. */
     pixelRatio: number;
+
+    /**
+     * Height the page's caption under a picture takes when it shows several, CSS
+     * pixels; 0 by default.
+     */
+    caption?: number;
   }
 }

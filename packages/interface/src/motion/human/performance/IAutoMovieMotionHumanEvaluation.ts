@@ -9,6 +9,10 @@ import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
  * A plan or primitive that reads another plan or primitive at the same
  * evaluation passes it on unchanged, as it passes the resolution and the
  * projection. Absent, the evaluation borrows nothing.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanEvaluation {
   /** Prepared goal-family writers from the composed plan. */

@@ -54,7 +54,7 @@ const HAND = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/;
 const CLOCK: number = 1e-9;
 
 /** Read the two catches on the displayed ball, each carry, and the ball left lying for the cheer. */
-export function checkBallYard({ composition, performance, baked }: checkSceneTakes.IPlayed): void {
+export function checkBallYard({ composition, performance, baked, compiler }: checkSceneTakes.IPlayed): void {
   const object = composition.objects?.find(({ subject }) => subject === "handball");
   assert(object, "missing handball");
   const { frame, aperture } = SceneArchetype.model(object).affordance("grip");
@@ -75,7 +75,7 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
       if (name === "decoded") decoded.seek(time);
       return atGrip(prop(time)).position;
     });
-  const cheers = readPerformance.actions(performance, "ki", false).filter(({ program }) => program === "gestureCheer");
+  const cheers = readPerformance.actions(performance, "ki", false).filter(({ program }) => program === "cheer");
   assert.equal(cheers.length, 1, "the kicker cheers once");
   const { start: cheer, end: cheered } = cheers[0]!.interval;
   for (const { name, prop } of sources)
@@ -86,9 +86,9 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
   for (const hold of holds) {
     const actions = readPerformance.actions(performance, hold.subject, false);
     const body = readPerformance.bodyOf(composition, hold.subject);
-    const segments = readPerformance.colliderSegments(body, hold.subject);
-    const skeleton = readPerformance.skeleton(body, hold.subject);
-    const place = readPerformance.prepareColliderPlacement(body, hold.subject, segments);
+    const segments = readPerformance.colliderSegments(compiler, body, hold.subject);
+    const skeleton = readPerformance.skeleton(compiler, body, hold.subject);
+    const place = readPerformance.prepareColliderPlacement(compiler, body, hold.subject, segments);
     const demand = new Set(segments.map(({ bone }) => bone).filter((bone) => HAND.test(bone)));
     demand.add("rightHand");
     if (hold.caught) demand.add("leftHand");

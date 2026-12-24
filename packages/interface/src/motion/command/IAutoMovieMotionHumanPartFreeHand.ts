@@ -15,6 +15,9 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
  *     side: "right",
  *     operation: { type: "reachArm", props: guard },
  *   };
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartFreeHand<
   Instant extends string = string,

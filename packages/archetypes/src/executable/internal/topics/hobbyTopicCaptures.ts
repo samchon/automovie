@@ -1,12 +1,16 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeClayWorkpiece } from "../../../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { AutoMovieArchetypeRitualProps } from "../../../models/props/household/AutoMovieArchetypeRitualProps";
 import { AutoMovieArchetypeTabletopSocialProps } from "../../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { AutoMovieArchetypeGardenTool } from "../../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { AutoMovieArchetypePackingTools } from "../../../models/props/tool/AutoMovieArchetypePackingTools";
 import { AutoMovieArchetypeWoodworkingTool } from "../../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { clayWorkpieceCases } from "../../cases/clayWorkpieceCases";
+import { instrumentAccessoryCases } from "../../cases/instrumentAccessoryCases";
+import { sculptingStandCases } from "../../cases/sculptingStandCases";
+import { tabletopSocialPropsCases } from "../../cases/tabletopSocialPropsCases";
+import { woodStockCases } from "../../cases/woodStockCases";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "../capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "../capture-subjects/createStillArchetypeCaptureSubject";
@@ -14,7 +18,6 @@ import { createStillArchetypeCaptureSubject } from "../capture-subjects/createSt
 const PACKING = AutoMovieArchetypePackingTools.REFERENCE;
 const WOODWORKING = AutoMovieArchetypeWoodworkingTool.REFERENCE;
 const GARDEN = AutoMovieArchetypeGardenTool.REFERENCE;
-const CLAY = AutoMovieArchetypeClayWorkpiece.REFERENCE;
 const RITUAL = AutoMovieArchetypeRitualProps.REFERENCE;
 const TABLETOP = AutoMovieArchetypeTabletopSocialProps.REFERENCE;
 const FILE = "src/executable/internal/topics/hobbyTopicCaptures.ts";
@@ -155,6 +158,30 @@ export const hobbyTopicCaptures: Readonly<
       },
       chisel: chisel(),
     }),
+  "wood-stock": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      board: woodStockCases["wood-stock-board"]!.create(),
+      sawhorse: woodStockCases["wood-stock-sawhorse"]!.create(),
+    }),
+  "sculpting-stand": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      rest: sculptingStandCases["sculpting-stand-rest"]!.create(),
+    }),
+  "instrument-accessories": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      guitarStrap:
+        instrumentAccessoryCases["instrument-accessory-guitar-strap"]!.create(),
+      saxophoneStrap:
+        instrumentAccessoryCases[
+          "instrument-accessory-saxophone-strap"
+        ]!.create(),
+      plectrum:
+        instrumentAccessoryCases["instrument-accessory-plectrum"]!.create(),
+    }),
   "garden-tools": (
     compiler: AutoMovieCompilerModel,
   ): IArchetypeCaptureSubject =>
@@ -173,16 +200,10 @@ export const hobbyTopicCaptures: Readonly<
     compiler: AutoMovieCompilerModel,
   ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      mound: AutoMovieArchetypeClayWorkpiece.create({
-        location: { file: FILE, line: 176, column: 14 },
-        kind: "mound",
-        ...CLAY.mound,
-      }),
-      vessel: AutoMovieArchetypeClayWorkpiece.create({
-        location: { file: FILE, line: 181, column: 15 },
-        kind: "vessel",
-        ...CLAY.vessel,
-      }),
+      mound: clayWorkpieceCases["clay-workpiece-mound"]!.create(),
+      opened: clayWorkpieceCases["clay-workpiece-opened"]!.create(),
+      cylinder: clayWorkpieceCases["clay-workpiece-cylinder"]!.create(),
+      vessel: clayWorkpieceCases["clay-workpiece-vessel"]!.create(),
     }),
   "ritual-props": (
     compiler: AutoMovieCompilerModel,
@@ -213,6 +234,10 @@ export const hobbyTopicCaptures: Readonly<
     compiler: AutoMovieCompilerModel,
   ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
+      cardHandFanned:
+        tabletopSocialPropsCases["tabletop-social-props-card-hand-fanned"]!.create(),
+      singleCard:
+        tabletopSocialPropsCases["tabletop-social-props-single-card"]!.create(),
       cardDeck: cardDeck(),
       cardDeckCut: {
         declaration: cardDeck(),

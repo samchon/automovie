@@ -263,10 +263,37 @@ describe("prepareImplicitContact", () => {
     }
   });
 
-  test("one plane projection samples each posed field once through the depth and Newton steps", (): void => {
+  test("a deepening contact moves every vertex evenly", (): void => {
+    // Two tubes without caps, as a skin cut at its joints. The upper one sinks
+    // across the lower one. A vertex's push may outrun the tube, since the
+    // crease turns, but it never leaps as it crosses the other's skin.
+    const SINK: number = 5e-5;
+    const ends: number[] = [0, 1].flatMap((r: number): number[] => [0, 1].map((end: number): number => r * (RINGS * AROUND + 2) + RINGS * AROUND + end));
+    const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
+      ...apart,
+      indices: apart.indices.filter((_: number, i: number): boolean =>
+        [0, 1, 2].every((k: number): boolean => !ends.includes(apart.indices[i - (i % 3) + k]!))),
+      carriers: [0, 1],
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    let before: Float64Array | undefined;
+    let worst: number = 0;
+    for (let i: number = 0; i <= 160; ++i) {
+      const posed: IAutoMovieResolvedBone[] = apart.pose(5e-4 - i * SINK, 0.35 * Math.PI);
+      const skin: Float64Array = apart.skin(posed);
+      const pushed: Float64Array = apply(new Float64Array(skin.length), project(posed, skin));
+      if (before !== undefined)
+        for (let o: number = 0; o < pushed.length; o += 3)
+          worst = Math.max(worst, Math.hypot(pushed[o]! - before[o]!, pushed[o + 1]! - before[o + 1]!, pushed[o + 2]! - before[o + 2]!));
+      before = pushed;
+    }
+    assert.ok(worst < 2.5 * SINK, `a push leapt ${worst / SINK} times as far as the tube sank`);
+  });
+
+  test("a vertex moves exactly onto the crease of two plane fields, and only from the invaded side", (): void => {
     // f0 = 1/2, f1 = 1/2 + x. The crease is x = 0 and the open
     // surface supplies exactly the distance needed to reach it.
-    const reads: number[] = [0, 0];
     let refits: number = 0;
     let distances: number = 0;
     const surface: IRegionSurfaceQuery = {
@@ -278,6 +305,7 @@ describe("prepareImplicitContact", () => {
         ++distances;
         return -x;
       },
+      clears: (): boolean => false,
     };
     const index: IImplicitRegionIndex = {
       gridOf: (r: number): ((
@@ -285,7 +313,6 @@ describe("prepareImplicitContact", () => {
       ) => number) => (
         x: number, _y: number, _z: number, gradient?: Float64Array,
       ): number => {
-        if (x > 0) reads[r] = reads[r]! + 1;
         if (gradient !== undefined) {
           gradient.fill(0);
           gradient[0] = r;
@@ -316,17 +343,14 @@ describe("prepareImplicitContact", () => {
     }, index).instantiate();
     assert.equal(projector.place([fixed, fixed]), true);
     for (const x of [0.125, 0.0625]) {
-      reads.fill(0);
       const result: IProjected = projector.project([x, 0, 0]);
       assert.deepEqual(result.vertices, Int32Array.of(0));
       assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
-      assert.deepEqual(reads, [1, 1]);
     }
 
     // Move self's field down by 1/4 without changing either gradient.
     // The crease now admits x = -1/8, but the partner's field budget
     // excludes it. Positive x still needs the posed and rest distances.
-    let links: number = 0;
     const seam: IImplicitRegionIndex = {
       ...index,
       gridOf: (r: number): ((
@@ -337,10 +361,7 @@ describe("prepareImplicitContact", () => {
             return 0.25;
           }
         : index.gridOf(r),
-      geodesicToPartner: (): Map<number, number> => {
-        ++links;
-        return new Map([[0, 0.25]]);
-      },
+      geodesicToPartner: (): Map<number, number> => new Map([[0, 0.25]]),
     };
     const connected: IImplicitProjector = prepareImplicitRegions({
       regions: [field, field],
@@ -365,12 +386,33 @@ describe("prepareImplicitContact", () => {
       assert.deepEqual(result.vertices, Int32Array.of(0));
       assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
     }
-    assert.equal(refits, 2);
-    assert.equal(distances, 3);
-    assert.equal(links, 1);
+
+    // At rest the vertex lay 1/2 inside the partner's field, deeper than any
+    // pose below, so no pose moves it.
+    const deep: IImplicitProjector = prepareImplicitRegions({
+      regions: [field, field],
+      carriers: [0, 1],
+      restBones: [fixed, fixed],
+      restPositions: [0.5, 0, 0],
+      vertexRegions: [0],
+      pairs: [[0, 1]],
+      clearance: 0,
+    }, {
+      ...seam,
+      gridOf: (r: number): ReturnType<IImplicitRegionIndex["gridOf"]> => r === 0
+        ? (x: number, _y: number, _z: number, out?: Float64Array): number => {
+            out?.fill(0);
+            return x < 0.25 ? 0.25 : 2;
+          }
+        : index.gridOf(r),
+    }).instantiate();
+    for (const x of [0.125, 0.0625]) {
+      assert.equal(deep.place([fixed, fixed]), true);
+      assert.equal(deep.project([x, 0, 0]).vertices.length, 0);
+    }
   });
 
-  test("a winding query reads one direction per vertex of a tetrahedron", (): void => {
+  test("a surface query gives the signed distance to a tetrahedron", (): void => {
     const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
     const prepare: (() => IRegionSurfaceQuery) | null = prepareRegionSurface(
       positions,
@@ -386,20 +428,11 @@ describe("prepareImplicitContact", () => {
     assert.ok(prepare);
     const surface: IRegionSurfaceQuery = prepare();
     surface.refit(positions);
-    let reads: number = 0;
-    const counted: number[] = new Proxy(positions, {
-      get(values: number[], key: string | symbol): unknown {
-        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
-        return Reflect.get(values, key);
-      },
-    });
+    // The nearest face lies in x = 0 on both sides of it. The slanted face is
+    // 0.625 / sqrt(3) = 0.36 away from the inner point.
     for (const x of [0.125, -0.125, 0.125]) {
-      reads = 0;
-      const distance: number = surface.signedDistance(x, 0.125, 0.125, counted);
-      assert.equal(Math.sign(distance), -Math.sign(x));
-      // Four nearby triangles read nine coordinates each for distance.
-      // The winding sum needs only four new three-coordinate directions.
-      assert.equal(reads, 4 * 9 + 4 * 3);
+      const distance: number = surface.signedDistance(x, 0.125, 0.125, positions);
+      assert.ok(Math.abs(distance + x) <= 1e-15, `${distance} at ${x}`);
     }
   });
 
@@ -664,8 +697,14 @@ describe("prepareImplicitContact", () => {
     const joined = fixture(2 * RADIUS - 0.005);
     const project = joined.prepare();
     assert.equal(project(joined.restBones, joined.restPositions).vertices.length, 0);
-    const posed: IAutoMovieResolvedBone[] = joined.pose(-0.0051, 0);
-    assert.ok(largest(project(posed, joined.skin(posed))) < 1e-3);
+    // Two equal parallel tubes meet in the plane midway between their axes. It
+    // follows the upper one by half of its way, and no vertex goes farther than
+    // the upper tube itself.
+    for (const sink of [1e-4, 5e-5, 2.5e-5]) {
+      const posed: IAutoMovieResolvedBone[] = joined.pose(-0.005 - sink, 0);
+      const push: number = largest(project(posed, joined.skin(posed)));
+      assert.ok(push <= sink, `${push} for ${sink}`);
+    }
   });
 
   test("bakes in-betweens that interpolation reproduces within a millimetre", () => {
@@ -962,7 +1001,9 @@ describe("prepareImplicitContact", () => {
   });
 
   test("order-2 Fast Winding Number matches exact signed distance on a closed sphere and stays continuous across a taco-folded open cut rim", (): void => {
-    // 1. Closed sphere of radius R = 0.08 m: signedDistance must agree with |q| - R within 1%.
+    // 1. Closed sphere of radius R = 0.08 m. Its flat faces lie between R c^2 and R
+    // from the centre, c being the cosine of half a step along and across. So the
+    // signed distance exceeds |q| - R by at most R (1 - c^2), 0.77 mm here.
     const R: number = 0.08;
     const rings: number = 16;
     const segs: number = 32;
@@ -1006,7 +1047,7 @@ describe("prepareImplicitContact", () => {
     ] as const) {
       const sd: number = closedSurf.signedDistance(qx, qy, qz, sPos);
       assert.ok(
-        Math.abs(sd - exact) <= 0.002,
+        sd - exact >= -1e-15 && sd - exact <= R * Math.sin(Math.PI / rings / 2) ** 2 + 1e-15,
         `sphere (${qx},${qy},${qz}): sd=${sd}, exact=${exact}`,
       );
     }
@@ -1040,6 +1081,9 @@ describe("prepareImplicitContact", () => {
     openSurf.refit(cPos);
     assert.ok(openSurf.signedDistance(0, 0.08, 0, cPos) < -0.02, "deep inside taco cylinder must be negative");
     assert.ok(openSurf.signedDistance(0, -0.02, 0, cPos) > 0.02, "outside taco cylinder must be positive");
+    assert.equal(openSurf.clears(0, -0.1, 0, 0.02, cPos, 0.001), true, "a ball far below the cylinder is free");
+    assert.equal(openSurf.clears(0, 0.1, 0, 0.002, cPos, 0.001), false, "a ball within the cylinder is not");
+    assert.equal(openSurf.clears(0, 0.1, 0, 0.2, cPos, 0.001), false, "nor is one that holds it");
     // Traverse straight through the folded cut rim in 2 mm steps: signedDistance must be
     // C0-continuous with zero sign-flip cliff (bounded well below 5 mm per 2 mm step).
     let prev: number = openSurf.signedDistance(0, -0.02, 0, cPos);
@@ -1051,10 +1095,20 @@ describe("prepareImplicitContact", () => {
         `discontinuity across folded cut rim at y=${y.toFixed(3)}: prev=${prev}, cur=${cur}`,
       );
       prev = cur;
+      // A limit keeps every result below it and lets any other only stay above.
+      for (const limit of [0, 0.001, 0.02, 1]) {
+        const within: number = openSurf.signedDistance(0, y, 0, cPos, undefined, limit);
+        assert.ok(cur < limit ? Object.is(within, cur) : within >= limit, `limit ${limit}: ${within} of ${cur}`);
+      }
+      // A certified ball holds no point below the limit, and the free side has such balls.
+      for (const radius of [0, 0.002, 0.01])
+        if (openSurf.clears(0, y, 0, radius, cPos, 0.001))
+          for (const [dx, dy, dz] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const)
+            assert.ok(openSurf.signedDistance(radius * dx, y + radius * dy, radius * dz, cPos) >= 0.001);
     }
   });
 
-  test("separates paired regions strictly past 2 * clearance but retains exact 2 * clearance touches", (): void => {
+  test("moves no vertex of two skins that stand twice the clearance apart or farther", (): void => {
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
     const lower: IAutoMovieImplicitRegion = {
       centres: [0, 0, 0],
@@ -1071,10 +1125,8 @@ describe("prepareImplicitContact", () => {
       bounds: [-0.2, -0.1, -0.2, 0.2, 0.3, 0.2],
     };
     const gap: number = 2 * CLEARANCE;
-    for (const [delta, expectedReads] of [
-      [0, 3],
-      [1e-6, 1],
-    ] as const) {
+    // The pose is the rest pose, which moves nothing however near the skins stand.
+    for (const delta of [0, 1e-6]) {
       const points: number[] = [0, 0, 0, 0, gap + delta, 0];
       const project: ReturnType<typeof prepareImplicitContact> =
         prepareImplicitContact({
@@ -1086,21 +1138,11 @@ describe("prepareImplicitContact", () => {
           pairs: [[0, 1]],
           clearance: CLEARANCE,
         });
-      let reads: number = 0;
-      const observed: ArrayLike<number> = {
-        ...points,
-        length: points.length,
-        get 0(): number {
-          ++reads;
-          return points[0]!;
-        },
-      };
       const projected: IProjected = project(
         [fixed, bone([0, 0.1, 0], fixed.worldRotation)],
-        observed,
+        points,
       );
-      assert.equal(projected.vertices.length, 0);
-      assert.equal(reads, expectedReads);
+      assert.equal(projected.vertices.length, 0, `${delta} m past the gap`);
     }
   });
 });

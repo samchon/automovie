@@ -45,14 +45,11 @@ export function weighHumanSkinSites(
     throw new Error("Skin marks need a surface with normals.");
   const count: number = positions.length / 3;
   const bare: Float32Array = new Float32Array(count).fill(1);
-  const lip: Float32Array = new Float32Array(count);
   const lipVertices: Uint32Array = regions.lip.vertices;
   const lipWeights: Float32Array = regions.lip.weights;
   for (let i: number = 0; i < lipVertices.length; ++i) {
     const v: number = lipVertices[i]!;
-    const w: number = lipWeights[i]!;
-    lip[v] = w;
-    bare[v] = bare[v]! * (1 - w);
+    bare[v] = bare[v]! * (1 - lipWeights[i]!);
   }
   const palmVertices: Uint32Array = regions.palm.vertices;
   const palmWeights: Float32Array = regions.palm.weights;
@@ -81,12 +78,11 @@ export function weighHumanSkinSites(
     freckle: new Float32Array(count),
     mole: bare,
     acne: new Float32Array(count),
-    lip,
     face: new Float32Array(count),
   };
   for (let v: number = 0; v < count; ++v) {
     const bareWeight: number = bare[v]!;
-    if (bareWeight === 0 && lip[v] === 0) continue;
+    if (bareWeight === 0) continue;
     let chest: number = 0;
     let shoulder: number = 0;
     if (boneIndices !== undefined && boneWeights !== undefined) {

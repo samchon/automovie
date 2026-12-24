@@ -17,7 +17,7 @@ export function rigidReader(
   root: (time: number) => IAutoMovieRigidTransform,
   rate: Moved.IBody["rate"] = () => null,
 ): Moved.IBody | null {
-  const rig = entity ? prepareEntityRig(structuredClone(entity), new Set()) : null;
+  const rig = entity ? prepareEntityRig(entity, new Set()) : null;
   function pose(time: number): IAutoMovieMotionPose {
     return { root: root(time), travels: {}, links: {} };
   }

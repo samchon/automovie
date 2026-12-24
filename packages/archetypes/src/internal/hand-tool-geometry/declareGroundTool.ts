@@ -1,54 +1,59 @@
 import type {
-  IAutoMovieModelConnection,
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { LongImplementDrawDimension as Dimension } from "./LongImplementDrawDimension";
 
-/** Bind the bare grip to the shaft above the head and below any crossbar. */
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/**
+ * The round shaft of a tool that stands on its working end, held in two hands
+ * over its whole length, and the working face on the ground.
+ *
+ * @param face The middle of the working face, on the part that carries it.
+ * @param foot Where the shaft starts, above the ground.
+ * @param end Where it ends, below any crossbar.
+ * @param density The density of its material beside the other parts.
+ */
 export function declareGroundTool(
-  head: { height: number; depth: number; color: string; density: number },
-  drop = 0,
+  face: Pick<IAutoMovieModelAnchor, "part" | "align">,
+  foot: Bind,
+  end: Bind,
+  density: number,
 ): {
-  parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
-  connections: readonly IAutoMovieModelConnection[];
+  part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
   sites: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"face" | "shaft">, Dimension>[];
 } {
-  const { height, depth, color, density } = head;
-  const width = { dimension: "width" } as const;
-  const shaftDiameter = { dimension: "shaftDiameter" } as const;
-  const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
-  const top = { operator: "-", left: { dimension: "length" }, right: drop } as const;
+  const shaftDiameter = quantity<Dimension>("shaftDiameter");
   return {
-    parts: [
-      { id: "head", shape: { type: "box", width, height, depth }, color, density },
-      {
-        id: "shaft",
-        shape: {
-          type: "strut",
-          radius,
-          from: { part: "head", align: { y: "max" } },
-          to: { part: null, offset: { y: top } },
-        },
-        color: "#b98d5b",
+    part: {
+      id: "shaft",
+      shape: {
+        type: "strut",
+        radius: scaled(0.5, shaftDiameter),
+        from: { part: null, offset: { y: foot } },
+        to: { part: null, offset: { y: end } },
       },
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "head", align: { y: "min" } } },
-    ],
+      color: "#b98d5b",
+      density,
+    },
     sites: [
       {
         id: "face",
         kind: "surface",
         direction: "normal",
         at: {
-          part: "head",
-          align: { y: "min" },
+          ...face,
           facing: { out: { x: 0, y: -1, z: 0 } },
+          axes: "model",
         },
-        width,
+        width: quantity("width"),
       },
       {
         id: "shaft",
@@ -60,7 +65,7 @@ export function declareGroundTool(
         },
         grip: "two-hand",
         aperture: shaftDiameter,
-        length: { operator: "-", left: top, right: height },
+        length: difference(end, foot),
       },
     ],
   };

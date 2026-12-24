@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypePlatformBed {
    *
    * @param params Single or double kind, optional ID and fixed dimensions in
    *   its bands. The ID defaults to `bed`.
-   * @param seed Numeric seed for omitted values. Without it the mattress top is
-   *   0.51 metres high.
+   * @param seed Numeric seed for omitted values. Without it an omitted value is
+   *   refused.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -58,7 +58,9 @@ export namespace AutoMovieArchetypePlatformBed {
    * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: with a
    *   `footHeight`, hook grips on the lower edges of the side boards near the
    *   corners, `+Y` down and `+X` along `+Z`, to carry the bed between people;
-   *   left is `+X`, front `+Z`.
+   *   left is `+X`, front `+Z`. Without one the base stands on the floor and
+   *   leaves no edge a finger gets under: state a `footHeight` for a bed that is
+   *   carried.
    */
   export type Affordance =
     | "frontLeftLift"
@@ -72,10 +74,13 @@ export namespace AutoMovieArchetypePlatformBed {
   /** Required bed size and optional scene ID and fixed band dimensions. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
-    "location" | "id" | Dimension
+    "location" | "id" | "sizes" | Dimension
   > {
     /** Selects the single or double platform width and mass interval. */
     kind: Kind;
+
+    /** What it is made to, over `AutoMovieArchetypeBed.BUILD`'s of its kind. */
+    build?: Partial<AutoMovieArchetypeBed.IPlatformBuild>;
   }
 
   /** Platform size selectors admitted by `create`. */

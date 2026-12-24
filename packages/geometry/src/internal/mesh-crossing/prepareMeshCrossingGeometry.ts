@@ -15,7 +15,7 @@ import { readMeshCrossingTriangles } from "./readMeshCrossingTriangles";
 export function prepareMeshCrossingGeometry(
   mesh: IAutoMovieMesh,
 ): IMeshCrossingSnapshot {
-  const indices: readonly number[] = triangleIndicesOf(
+  const indices: ArrayLike<number> = triangleIndicesOf(
     mesh,
     "Mesh crossings (complete triangle buffers)",
   ).slice();

@@ -9,6 +9,7 @@ import type { IAutoMovieSceneDisplay } from "../../scene/IAutoMovieSceneDisplay"
 import type { IAutoMovieFontSource } from "../../typography/IAutoMovieFontSource";
 import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRenderTextureResidency";
 import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
+import type { IAutoMovieRenderDrawable } from "./IAutoMovieRenderDrawable";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
 import type { IAutoMovieRenderPlanting } from "./IAutoMovieRenderPlanting";
 import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
@@ -23,6 +24,9 @@ import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
  * own way would drift the first time one of them learned about a new kind of
  * drawable, and the report's owner ids would stop resolving in the mask without
  * anything going red.
+ *
+ * Film reads the lists by kind as one list of drawables, of which each states its
+ * name, owner, objects and cost. A new kind adds its record to `drawables`.
  */
 export interface IAutoMovieRenderSubject {
   /** Staged scene: ordinary nodes, lights, and the render environment. */
@@ -96,6 +100,13 @@ export interface IAutoMovieRenderSubject {
    * unique, so the id is unique within the subject.
    */
   flames?: readonly IAutoMovieFlameCue[];
+
+  /**
+   * Anything else the frame draws, whatever it is: hair, smoke, a crowd of
+   * another program. The mask paints each in its own colour and the inventory
+   * counts what each costs, without knowing its kind.
+   */
+  drawables?: readonly IAutoMovieRenderDrawable[];
 
   /** Font sources the surface graphics' text layers name; omitted means none. */
   fonts?: readonly IAutoMovieFontSource[];

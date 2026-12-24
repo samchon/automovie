@@ -110,7 +110,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
   });
   assert.equal(contact, null);
   assert.ok(targets.length > 0);
-  // The tubes each cover less than 24 sampling cells.
+  // As many centres as preparation asks for. A sparser fit is another surface.
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const field: IAutoMovieImplicitRegion | null =
@@ -123,7 +123,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
           ),
           [0, r * length, 0, 0, (r + 1) * length, 0],
           [r === 1, r === 0],
-          24,
+          150,
         );
       assert.ok(field);
       return field;
@@ -216,7 +216,7 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
     const weights: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
       AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     for (const target of targets) {
-      const peak = target.driver?.curve.points.find((point): boolean => point.output === 1);
+      const peak = target.driver?.factors[0]?.curve.points.find((point): boolean => point.output === 1);
       assert.ok(peak);
       const pose: IAutoMoviePose = follow({
         skeleton: skeleton.id,
@@ -346,7 +346,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
     for (let j: number = 0; j < slices; ++j) {
       const a: number = i * slices + j;
       const b: number = i * slices + ((j + 1) % slices);
-      indices.push(a, a + slices, b, b, a + slices, b + slices);
+      indices.push(a, b, a + slices, b, b + slices, a + slices);
     }
   const chestStart: number = positions.length / 3;
   for (let k: number = 0; k < 2; ++k)

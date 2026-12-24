@@ -7,7 +7,6 @@ import type { IAutoMovieMotionHumanFoot } from "../foot/IAutoMovieMotionHumanFoo
 import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPersonSupport } from "./IAutoMovieMotionHumanContactWindowPersonSupport";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
-import type { IAutoMovieMotionHumanContactWindowSavedSocketPoint } from "./IAutoMovieMotionHumanContactWindowSavedSocketPoint";
 import type { IAutoMovieMotionHumanContactWindowSocketSelection } from "./IAutoMovieMotionHumanContactWindowSocketSelection";
 
 /**
@@ -23,6 +22,9 @@ import type { IAutoMovieMotionHumanContactWindowSocketSelection } from "./IAutoM
  * ground, a prop or another person. A moving support carries its contacts, as a
  * platform carries a character standing on it, so slip and penetration are
  * measured in that frame.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanContactWindow {
   /**
@@ -150,8 +152,7 @@ export namespace IAutoMovieMotionHumanContactWindow {
    */
   export type Socket =
     | IAutoMovieMotionHumanContactWindowSocketSelection
-    | IAutoMovieMotionHumanFoot.Socket
-    | IAutoMovieMotionHumanContactWindowSavedSocketPoint;
+    | IAutoMovieMotionHumanFoot.Socket;
 
   /**
    * The frame a contact bears on: the ground, a prop subject, a person's

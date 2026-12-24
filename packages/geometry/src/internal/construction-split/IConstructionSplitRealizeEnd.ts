@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+
 
 /*
  * One side's exact cycle reader, absent where the cycle reads its chord.

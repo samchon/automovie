@@ -1,50 +1,88 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelRelation,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { declarePoleVaultBox } from "./declarePoleVaultBox";
 
+type Dimension = AutoMovieArchetypeHighJump.Dimension;
+type Affordance = AutoMovieArchetypeHighJump.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Flat sides round an end piece's half circle. */
+const SIDES: number = 12;
+
+const STEEL: string = "#d8d2c4";
+
+const HANDS = [
+  { name: "left", side: 1 },
+  { name: "right", side: -1 },
+] as const;
+
 /**
- * Two uprights and the crossbar across them. A high jump's uprights carry the
- * bar's ends; a pole vault's stand clear of them and reach in with arms to the
- * pegs, over the box sunk in the runway.
+ * Two uprights on feet and a loose crossbar with flat end pieces. A high jump's
+ * uprights hold a flat support under each end; a pole vault's stand clear of
+ * them and reach in with arms to the pegs, over the box sunk in the runway.
+ *
+ * The bar is a piece of its own: it lies on its supports and leaves when it is
+ * knocked off.
+ *
+ * @reference World Athletics Competition and Technical Rules, 2020 edition,
+ * https://athletics.lv/file/download/61151, Technical Rules 26.7, 27.6, 27.8 and
+ * 28.10 with their figures.
  */
 export function declareHighJump(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeHighJump.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeHighJump.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHighJump.Affordance,
-  AutoMovieArchetypeHighJump.Dimension
-> {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const setback = { dimension: "setback" } as const;
-  const mass = { dimension: "mass" } as const;
-  const vault: boolean = (params.kind) === "poleVault";
-  const upright: number = params.uprightDiameter;
-  const steel: string = "#d8d2c4";
-  const z = vault ? setback : 0;
-  // A vault's uprights stand a full upright outside the bar's ends.
-  const standing = (side: number) =>
-    vault
-      ? ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: side * 0.5 }, right: side * upright } as const)
-      : ({ operator: "*", left: { dimension: "span" }, right: side * 0.5 } as const);
-  const end = (side: number) => ({ operator: "*", left: { dimension: "length" }, right: side * 0.5 } as const);
-  const radius = ({ operator: "*", left: { dimension: "diameter" }, right: 0.5 } as const);
-  const bar = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "diameter" }, right: -0.5 } } as const);
-  const peg = ({ operator: "+", left: { operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "diameter" }, right: -1 } }, right: -upright / 4 } as const);
-  const top = ({ operator: "+", left: { dimension: "height" }, right: AutoMovieArchetypeHighJump.ABOVE } as const);
-  // Only a vault has arms, and only a vault draws the span they reach in to.
-  const inner = (side: number) =>
-    vault ? ({ operator: "*", left: { dimension: "span" }, right: side * 0.5 } as const) : 0;
-  const sides = [
-    { name: "left", x: standing(1), reach: inner(1) },
-    { name: "right", x: standing(-1), reach: inner(-1) },
-  ] as const;
-  const box = vault ? declarePoleVaultBox(params.plateThickness) : undefined;
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const vault: boolean = params.kind === "poleVault";
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("diameter");
+  const height = quantity<Dimension>("height");
+  const upright = quantity<Dimension>("uprightDiameter");
+  const baseHeight = quantity<Dimension>("baseHeight");
+  const endLength = quantity<Dimension>("endLength");
+  const endHalf = scaled(0.5, quantity<Dimension>("endWidth"));
+  const span = scaled(0.5, quantity<Dimension>("span"));
+  const z: Measure = vault ? quantity<Dimension>("setback") : 0;
+  // An end piece is flat at the middle of the bar, and lies on that face.
+  const flat = difference(height, scaled(0.5, diameter));
+  // A high jump's span lies between its uprights, a pole vault's between its
+  // pegs, whose uprights stand further out.
+  const standing = sum(
+    vault ? scaled(0.5, quantity<Dimension>("uprightSpan")) : span,
+    scaled(0.5, upright),
+  );
+  const peg = scaled(0.5, vault ? quantity<Dimension>("pegDiameter") : 0);
+  const arm = scaled(0.5, vault ? quantity<Dimension>("armDiameter") : 0);
+  // The peg's backing stands behind the bar, its face against the end piece.
+  const behind = difference(difference(z, endHalf), peg);
+  const post = vault ? behind : z;
+  const pegged = sum(span, peg);
+  const box = vault ? declarePoleVaultBox() : undefined;
+  const bar = ["crossbar", "barEnd-left", "barEnd-right"] as const;
+  const held = vault
+    ? HANDS.flatMap(({ name }) => [`peg-${name}`, `backing-${name}`])
+    : HANDS.map(({ name }) => `support-${name}`);
+  const relations: Node<IAutoMovieModelRelation<Affordance>>[] = [
+    // The rule's figure keeps the bar's ends 10 mm from the uprights.
+    {
+      type: "apart",
+      things: bar,
+      from: HANDS.map(({ name }) => `upright-${name}`),
+      distance: vault || params.sizes === "specimen" ? 0 : 0.01,
+    },
+    { type: "apart", things: bar, from: held },
+  ];
   return {
     type: "model",
     location: params.location,
@@ -52,44 +90,161 @@ export function declareHighJump(
     name: vault ? "pole vault" : "high jump",
     draw,
     parts: [
-      ...sides.map(
-        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHighJump.Dimension> => ({
+      ...HANDS.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
+        {
+          id: `base-${name}`,
+          color: STEEL,
+          density: params.uprightDensity,
+          shape: {
+            type: "box",
+            width: quantity<Dimension>("baseWidth"),
+            height: baseHeight,
+            depth: quantity<Dimension>("baseLength"),
+          },
+        },
+        {
           id: `upright-${name}`,
-          color: steel,
+          color: STEEL,
           density: params.uprightDensity,
           shape: {
             type: "strut",
-            radius: upright / 2,
-            from: { part: null, offset: { x, z } },
-            to: { part: null, offset: { x, y: top, z } },
+            radius: scaled(0.5, upright),
+            from: { part: null, offset: { x: scaled(side, standing), y: baseHeight, z: post } },
+            to: {
+              part: null,
+              offset: {
+                x: scaled(side, standing),
+                y: sum(height, quantity<Dimension>("above")),
+                z: post,
+              },
+            },
           },
-        }),
-      ),
-      ...(vault ? sides : []).map(
-        ({ name, x, reach }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHighJump.Dimension> => ({
-          id: `arm-${name}`,
-          color: steel,
+        },
+        ...(vault
+          ? ([
+              {
+                id: `arm-${name}`,
+                color: STEEL,
+                shape: {
+                  type: "strut",
+                  radius: arm,
+                  from: { part: null, offset: { x: scaled(side, standing), y: difference(flat, arm), z: post } },
+                  to: { part: null, offset: { x: scaled(side, span), y: difference(flat, arm), z: post } },
+                },
+              },
+              {
+                id: `peg-${name}`,
+                color: STEEL,
+                shape: {
+                  type: "strut",
+                  radius: peg,
+                  from: { part: null, offset: { x: scaled(side, pegged), y: difference(flat, peg), z: behind } },
+                  to: {
+                    part: null,
+                    offset: {
+                      x: scaled(side, pegged),
+                      y: difference(flat, peg),
+                      z: sum(difference(z, endHalf), quantity<Dimension>("pegLength")),
+                    },
+                  },
+                },
+              },
+              {
+                id: `backing-${name}`,
+                color: STEEL,
+                shape: {
+                  type: "strut",
+                  radius: peg,
+                  from: { part: null, offset: { x: scaled(side, pegged), y: flat, z: behind } },
+                  to: {
+                    part: null,
+                    offset: {
+                      x: scaled(side, pegged),
+                      y: sum(flat, quantity<Dimension>("pegBacking")),
+                      z: behind,
+                    },
+                  },
+                },
+              },
+            ] satisfies Node<IAutoMovieModelElement>[])
+          : ([
+              {
+                id: `support-${name}`,
+                color: STEEL,
+                shape: {
+                  type: "box",
+                  width: quantity<Dimension>("supportLength"),
+                  height: quantity<Dimension>("supportThickness"),
+                  depth: quantity<Dimension>("supportWidth"),
+                },
+              },
+            ] satisfies Node<IAutoMovieModelElement>[])),
+        {
+          id: `barEnd-${name}`,
+          color: "#2c2f33",
+          density: params.barDensity,
           shape: {
-            type: "strut",
-            radius: upright / 4,
-            from: { part: null, offset: { x, y: peg, z } },
-            to: { part: null, offset: { x: reach, y: peg, z } },
+            type: "extrusion",
+            outer: [
+              {
+                center: { x: 0, y: 0 },
+                radii: { x: endHalf, y: endHalf },
+                from: 0,
+                to: 180,
+                segments: SIDES,
+              },
+            ],
+            depth: endLength,
           },
-        }),
-      ),
+        },
+      ]),
       {
         id: "crossbar",
         color: "#e8c547",
         density: params.barDensity,
         shape: {
           type: "strut",
-          radius,
-          from: { part: null, offset: { x: end(-1), y: bar, z } },
-          to: { part: null, offset: { x: end(1), y: bar, z } },
+          radius: scaled(0.5, diameter),
+          from: { part: null, offset: { x: difference(endLength, scaled(0.5, length)), y: flat, z } },
+          to: { part: null, offset: { x: difference(scaled(0.5, length), endLength), y: flat, z } },
         },
       },
       ...(box?.parts ?? []),
     ],
+    connections: HANDS.flatMap(({ name, side }): Node<IAutoMovieModelConnection>[] => [
+      {
+        parent: { part: null, offset: { x: scaled(side, standing), z: post } },
+        child: { part: `base-${name}`, align: { y: "min" } },
+      },
+      ...(vault
+        ? []
+        : [
+            {
+              parent: {
+                part: null,
+                offset: {
+                  x: scaled(side, difference(span, scaled(0.5, quantity<Dimension>("supportLength")))),
+                  y: flat,
+                },
+              },
+              child: { part: `support-${name}`, align: { y: "max" as const } },
+            },
+          ]),
+      {
+        parent: {
+          part: null,
+          offset: {
+            x: scaled(side * 0.5, difference(length, endLength)),
+            y: flat,
+            z,
+          },
+          turn: { y: 90 },
+        },
+        child: { part: `barEnd-${name}`, align: { y: "min" } },
+      },
+    ]),
+    relations,
+    fragments: [{ id: "barOff", parts: bar, sites: ["bar"] }],
     sites: [
       {
         id: "bar",
@@ -105,6 +260,11 @@ export function declareHighJump(
       },
       ...(box?.sites ?? []),
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+      ...(params.dislodge === undefined ? {} : { outcome: { fracture: params.dislodge } }),
+    },
   };
 }

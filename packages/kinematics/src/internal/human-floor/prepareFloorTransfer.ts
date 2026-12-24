@@ -16,7 +16,17 @@ import { prepareFloorCurve } from "./prepareFloorCurve";
 /** Interpolate the pelvis, since the root origin may be a stature away after a turn. */
 export function prepareFloorTransfer(
   start: number, end: number, from: ITravelPose, to: ITravelPose, hip: Vector,
-  clearance?: { readonly rig: IRig; readonly floor: number },
+  clearance?: {
+    readonly rig: IRig;
+    readonly floor: number;
+    /** Bones that bear at a place of their own. Their solids do not lift the pelvis. */
+    readonly borne?: ReadonlySet<Bone>;
+    /**
+     * Keep the lowest solid at the depth that it has at both ends, so the body goes down on
+     * what touches the floor. Only a solid below the floor lifts the pelvis when absent.
+     */
+    readonly borneThrough?: boolean;
+  },
 ) {
   const turn = Q.prepareSlerp(from.root.rotation, to.root.rotation);
   const a = Rigid.preparePoint(from.root)(hip);
@@ -41,7 +51,7 @@ export function prepareFloorTransfer(
   // Evaluate the lowest point of each posed solid, including the toes,
   // instead of lifting the pelvis on a fixed progress schedule.
   const solids = geometry?.segments.flatMap((segment) =>
-    segment.shapes.map((shape) => ({
+    clearance?.borne?.has(segment.bone as Bone) ? [] : segment.shapes.map((shape) => ({
       index: Index[segment.bone as Bone],
       lowest: Physics.preparePhysicalShapeBoundsLowest(shape),
     })));
@@ -53,18 +63,22 @@ export function prepareFloorTransfer(
     return { position, rotation, pose };
   }
   const resolve = rig?.resolve, skeleton = rig?.skeleton?.id;
-  const lift = clearance && solids?.length && resolve && skeleton
-    ? prepareFloorCurve((u) => {
-      const { position, rotation, pose } = interpolate(u);
-      const bones = resolve({ skeleton, root: null, joints: pose });
-      const world = Rigid.prepareCompose({ position, rotation });
-      let lowest = Infinity;
-      for (const solid of solids) {
-        const bone = bones[solid.index];
-        if (bone) lowest = Math.min(lowest, solid.lowest(world(Rigid.bone(bone))));
-      }
-      return { height: Math.max(0, clearance.floor - lowest), angle: 0 };
-    }) : undefined;
+  function depth(u: number, floor: number): number {
+    const { position, rotation, pose } = interpolate(u);
+    const bones = resolve!({ skeleton: skeleton!, root: null, joints: pose });
+    const world = Rigid.prepareCompose({ position, rotation });
+    let lowest = Infinity;
+    for (const solid of solids!) {
+      const bone = bones[solid.index];
+      if (bone) lowest = Math.min(lowest, solid.lowest(world(Rigid.bone(bone))));
+    }
+    return lowest < Infinity ? floor - lowest : 0;
+  }
+  const lifted = clearance && solids?.length && resolve && skeleton ? clearance : undefined;
+  const ends = lifted?.borneThrough ? [depth(0, lifted.floor), depth(1, lifted.floor)] as const : undefined;
+  const lift = lifted && prepareFloorCurve((u) => ({
+    height: ends ? depth(u, lifted.floor) - ends[0] * (1 - u) - ends[1] * u : Math.max(0, depth(u, lifted.floor)),
+    angle: 0 }));
   return (second: number): ITravelPose => {
     if (second <= start) return from;
     if (second >= end) return to;

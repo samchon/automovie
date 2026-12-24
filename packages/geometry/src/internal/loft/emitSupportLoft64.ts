@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionPolyline,
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -7,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type {
@@ -16,13 +18,19 @@ import type {
   IAutoMovieSupportLoftSpanPlan64,
 } from "./IAutoMovieSupportLoftPlan64";
 import type { IEmittedSupportLoftVertex } from "./IEmittedSupportLoftVertex";
+import type { ISectionPlace } from "./ISectionPlace";
+import type { ISectionSpan } from "./ISectionSpan";
 import { incidenceRepresentative } from "./incidenceRepresentative";
+import { placeSectionPoint } from "./placeSectionPoint";
+import { straightSectionSpan } from "./straightSectionSpan";
 
 /**
  * Tessellate planned ruled support faces with their analytic normals.
  *
- * A face `nx X + nz Z = h(Y)` has outward normal `(nx, -dh/dY, nz)`, defined
- * even at a vanishing edge endpoint. Plane-pair identity and event incidence
+ * A face `nx x + nz z = h` runs along the section direction `(-nz, nx)`. Its
+ * outward normal is the cross of the point's motion along the loft, with the
+ * offset's own growth, and that direction, both in the section's place. It is
+ * defined even at a vanishing edge endpoint. Plane-pair identity and event incidence
  * own shared positions; distinct faces keep their own normals. Exactly
  * collapsed triangles are omitted. Endpoint roundoff is checked apart from the
  * chord tolerance.
@@ -31,15 +39,21 @@ export function emitSupportLoft64(
   plan: IAutoMovieSupportLoftPlan64,
   topologyDomain: string,
   maxVertices: number,
+  sections: readonly ISectionSpan[] = plan.spans.map(
+    (span): ISectionSpan => straightSectionSpan(span.field.interval),
+  ),
 ): IAutoMovieResult<
   IAutoMovieRealizeConvexSupportLoft.IResult,
   IAutoMovieGeometryError,
   IAutoMovieRealizeConvexSupportLoft.IResult | null
 > {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
   const mesh: IAutoMovieMesh = {
-    positions: [],
-    normals: [],
-    indices: [],
+    positions,
+    normals,
+    indices,
     uvs: null,
     skin: null,
     physicalVertices: { sources: [], vertices: [] },
@@ -65,6 +79,7 @@ export function emitSupportLoft64(
   }
   for (let spanIndex: number = 0; spanIndex < plan.spans.length; spanIndex++) {
     const span: IAutoMovieSupportLoftSpanPlan64 = plan.spans[spanIndex];
+    const section: ISectionSpan = sections[spanIndex]!;
     const offsetScale: number = Math.max(
       ...span.field.offsets.flat().map(Math.abs),
     );
@@ -128,19 +143,13 @@ export function emitSupportLoft64(
         : pair;
       const key: string = `${station}/${representative}`;
       const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(pair)!;
-      const own: [number, number, number] = [
-        AutoMovieGeometryBernsteinAlgebra64.scalar(curve.x, phase),
-        phase === 0
-          ? span.field.interval.lowerY
-          : phase === 1
-            ? span.field.interval.upperY
-            : span.field.interval.lowerY +
-              phase * (span.field.interval.upperY - span.field.interval.lowerY),
-        AutoMovieGeometryBernsteinAlgebra64.scalar(curve.z, phase),
-      ];
+      const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.x, phase);
+      const z: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.z, phase);
+      const place: ISectionPlace = section.place(phase);
+      const own: AutoMovieVector3Tuple = placeSectionPoint(place, x, z);
       const sine: number = Math.abs(curve.determinant);
       const roundoff: number =
-        (2048 * Number.EPSILON * Math.max(...own.map(Math.abs), offsetScale)) /
+        (2048 * Number.EPSILON * Math.max(...place.origin.map(Math.abs), ...own.map(Math.abs), offsetScale)) /
         sine;
       const previous: IEmittedSupportLoftVertex | undefined = points.get(key);
       if (previous) {
@@ -163,7 +172,12 @@ export function emitSupportLoft64(
       }
       const id: number = mesh.physicalVertices!.sources.length;
       mesh.physicalVertices!.sources.push({ domain: topologyDomain, id });
-      const result: IEmittedSupportLoftVertex = { point: own, id, roundoff };
+      const result: IEmittedSupportLoftVertex = {
+        point: own,
+        section: [x, z],
+        id,
+        roundoff,
+      };
       points.set(key, result);
       return result;
     }
@@ -189,6 +203,7 @@ export function emitSupportLoft64(
           { path: "$input.maxVertices", value: maxVertices },
         ));
       const rows: IEmittedSupportLoftVertex[][] = [];
+      let behind: AutoMovieVector3Tuple | undefined;
       for (let row: number = 0; row <= interval.segments; row++) {
         const phase: number =
           row === 0
@@ -223,11 +238,30 @@ export function emitSupportLoft64(
             "unsupported-support-collapse: complete section degenerates at a boundary event",
             { path: `$input.loft.spans[${spanIndex}].offsets`, value: phase },
           ));
-        if (rows.length && rows.at(-1)![0].point[1] >= ring[0].point[1])
-          return reject(refuseGeometry("surface",
-            "unresolved-support-stations: physical Y increments are unrepresentable",
-            { path: `$input.loft.spans[${spanIndex}].interval`, value: ring[0]!.point[1] },
-          ));
+        // Every corner must move ahead of both rows it joins; a bend sharper
+        // than the section is wide folds the surface into itself.
+        const { u, v }: ISectionPlace = section.place(phase);
+        const ahead: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+          v,
+          u,
+        );
+        const earlier: IEmittedSupportLoftVertex[] | undefined = rows.at(-1);
+        if (earlier !== undefined && behind !== undefined)
+          for (const [corner, vertex] of ring.entries()) {
+            const step: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+              vertex.point,
+              earlier[corner]!.point,
+            );
+            if (
+              AutoMovieGeometrySolidVector.dot(step, ahead) <= 0 ||
+              AutoMovieGeometrySolidVector.dot(step, behind) <= 0
+            )
+              return reject(refuseGeometry("surface",
+                "unresolved-support-stations: a section does not advance over the one before it",
+                { path: `$input.loft.spans[${spanIndex}]`, value: phase },
+              ));
+          }
+        behind = ahead;
         rows.push(ring);
       }
       for (let edge: number = 0; edge < interval.pairs.length; edge++) {
@@ -235,7 +269,6 @@ export function emitSupportLoft64(
         const normal: readonly [number, number] = plan.normals[face];
         const derivative: number[] = AutoMovieGeometryBernsteinAlgebra64.dScalar(
           span.field.offsets[face],
-          1 / (span.field.interval.upperY - span.field.interval.lowerY),
         );
         const base: number = mesh.positions.length / 3;
         for (let row: number = 0; row <= interval.segments; row++) {
@@ -245,21 +278,42 @@ export function emitSupportLoft64(
               : row === interval.segments
                 ? after
                 : before + ((after - before) * row) / interval.segments;
-          const dy: number = AutoMovieGeometryBernsteinAlgebra64.scalar(
+          const growth: number = AutoMovieGeometryBernsteinAlgebra64.scalar(
             derivative,
             phase,
           );
-          const length: number = Math.hypot(normal[0], dy, normal[1]);
-          if (length <= 0) throw new Error("zero-support-normal");
+          const place: ISectionPlace = section.place(phase);
+          const rate: ISectionPlace = section.rate(phase);
+          const edgewise: AutoMovieVector3Tuple = placeSectionPoint(
+            { ...place, origin: [0, 0, 0] },
+            -normal[1],
+            normal[0],
+          );
           for (const vertex of [
             rows[row][edge],
             rows[row][(edge + 1) % interval.pairs.length],
           ]) {
-            mesh.positions.push(...vertex.point);
-            mesh.normals!.push(
-              normal[0] / length,
-              -dy / length,
-              normal[1] / length,
+            const along: AutoMovieVector3Tuple = placeSectionPoint(
+              {
+                ...place,
+                origin: placeSectionPoint(rate, ...vertex.section),
+              },
+              normal[0] * growth,
+              normal[1] * growth,
+            );
+            const outward: AutoMovieVector3Tuple =
+              AutoMovieGeometrySolidVector.cross(along, edgewise);
+            const length: number = AutoMovieGeometrySolidVector.norm(outward);
+            if (length <= 0)
+              return reject(refuseGeometry("surface",
+                "unresolved-support-normal: a corner stands still while its section turns",
+                { path: `$input.loft.spans[${spanIndex}]`, value: phase },
+              ));
+            positions.push(...vertex.point);
+            normals.push(
+              outward[0] / length,
+              outward[1] / length,
+              outward[2] / length,
             );
             mesh.physicalVertices!.vertices.push(vertex.id);
           }
@@ -276,7 +330,7 @@ export function emitSupportLoft64(
               omittedCollapsedTriangles++;
               continue;
             }
-            mesh.indices!.push(...triangle);
+            indices.push(...triangle);
           }
       }
       for (let edge: number = 0; edge < interval.pairs.length; edge++)

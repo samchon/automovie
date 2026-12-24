@@ -7,8 +7,9 @@
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "rootDir": "..",
-    "outDir": "./node_modules/.cache/tsc",
+    "outDir": "lib",
     "incremental": true,
     "esModuleInterop": true,
     "module": "esnext",
@@ -23,5 +24,5 @@
     ]
   },
   "include": ["**/*.ts", "**/*.tsx", "next-env.d.ts", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "public", "build", "out"]
+  "exclude": ["node_modules", "public", "scripts", "out"]
 }

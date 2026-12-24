@@ -15,6 +15,10 @@
  * - `element-count`, `opening-count` (`count`): elements per element kind and
  *   openings per opening kind.
  * - `model-occurrence-count` (`count`): elements per cited model id.
+ *
+ * @todo Waits for the engine's one root of a scene. Then a quantity is a
+ *   measure (count, length, area or volume), a selection of its nodes and a
+ *   grouping key, and this list goes.
  */
 export type AutoMovieQuantitySubject =
   | "space-floor-area"

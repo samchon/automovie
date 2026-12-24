@@ -1,7 +1,10 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "../../geometry";
 
-/** Two-region request. Refuse until a supported toric fit is available. */
+/**
+ * A camera that puts two regions on two picture points, seen from a stated
+ * direction. Refused when no distance does so with the shot's lens.
+ */
 export interface IAutoMovieShotPair {
   readonly type: "pair";
   readonly location: IAutoMovieCompilerLocation;

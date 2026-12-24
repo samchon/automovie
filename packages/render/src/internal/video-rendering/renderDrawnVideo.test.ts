@@ -170,9 +170,9 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
       "frame 0.25 beauty delivery undefined beauty",
-      "write frames/frame_00000.png",
+      "write frames/frame_0.png",
       "written 0",
-      "write frames/frame_00001.png",
+      "write frames/frame_1.png",
       "written 1",
       "encode out.mp4 2",
     ]);
@@ -185,21 +185,21 @@ describe("renderDrawnVideo", (): void => {
         ],
       ),
       [
-        [0, 0, "frames/frame_00000.png"],
-        [1, 0.25, "frames/frame_00001.png"],
+        [0, 0, "frames/frame_0.png"],
+        [1, 0.25, "frames/frame_1.png"],
       ],
     );
     // One picture drawn twice hashes the same.
     assert.equal(result.frames[0]?.hash, result.frames[1]?.hash);
     assert.deepEqual(result.frameRate, { numerator: 4, denominator: 1 });
     assert.equal(result.args.at(-1), "out.mp4");
-    assert.equal(result.args[result.args.indexOf("-i") + 1], "frames/frame_%05d.png");
+    assert.equal(result.args[result.args.indexOf("-i") + 1], "frames/frame_%01d.png");
     assert.equal("diagnostics" in result, false);
     assert.equal("sound" in result, false);
     assert.equal("cut" in result, false);
     assert.equal("controls" in result, false);
     // The opaque film drops alpha: an 8-bit RGB PNG, colour type 2.
-    const png: Uint8Array | undefined = files.get("frames/frame_00000.png");
+    const png: Uint8Array | undefined = files.get("frames/frame_0.png");
     assert.ok(png !== undefined, "the first frame is written");
     assert.deepEqual([...png.subarray(0, 8)], PNG_SIGNATURE);
     assert.equal(png[COLOUR_TYPE_OFFSET], 2);
@@ -255,6 +255,23 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(await freezes("aaaaabaaaaa"), []);
   });
 
+  test("refuses a host without an encoder before it draws", async (): Promise<void> => {
+    const { events, props }: IHost = host(SUBJECT, {});
+    const { encode: _encode, ...bare }: IAutoMovieRenderDrawnVideoProps = props;
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare);
+    assert.equal(result.success, false);
+    assert.equal(result.errors[0]?.kind, "encode");
+    assert.deepEqual(events, []);
+  });
+
+  test("encodes a silent film without the soundtrack its production supplies", async (): Promise<void> => {
+    for (const [silent, sounds] of [[false, true], [true, false]] as const) {
+      const { props }: IHost = host(SUBJECT, { audio: "score.wav", silent });
+      const { args }: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+      assert.equal(args.includes("score.wav"), sounds);
+    }
+  });
+
   test("reports the sound host failure before drawing a transparent layer",async (): Promise<void> => {
     const cause: Error = new Error("Dialogue track rejected by the draw host");
     const { events, props }: IHost = host({
@@ -287,21 +304,35 @@ describe("renderDrawnVideo", (): void => {
         "frame 0",
         "frame 0.25",
         "frame 0.5",
-        "write frames/frame_00000.png",
+        "write frames/frame_0.png",
         "written 0",
         "frame 0.75",
-        "write frames/frame_00001.png",
+        "write frames/frame_1.png",
         "written 1",
         "frame 1",
-        "write frames/frame_00002.png",
+        "write frames/frame_2.png",
         "written 2",
-        "write frames/frame_00003.png",
+        "write frames/frame_3.png",
         "written 3",
-        "write frames/frame_00004.png",
+        "write frames/frame_4.png",
         "written 4",
         "encode out.mp4",
       ],
     );
+  });
+
+  test("writes the same files whatever memory the frames ahead may take", async (): Promise<void> => {
+    const subject: IAutoMovieCaptureSubject = { ...SUBJECT, durationSeconds: 25 };
+    const runs: [string, Uint8Array][][] = [];
+    for (const aheadBytes of [1, 32, 1_024]) {
+      const { events, files, props }: IHost = host(subject, { aheadBytes });
+      await renderDrawnVideo(props);
+      assert.equal(events.at(-1), "encode out.mp4");
+      if (aheadBytes === 1) assert.deepEqual(events.slice(0, 3).map((event: string): string => event.split(" ")[0]!), ["frame", "frame", "write"]);
+      runs.push([...files]);
+    }
+    assert.deepEqual(runs[1], runs[0]);
+    assert.deepEqual(runs[2], runs[0]);
   });
 
   test("settles the frames in flight before it reports a failed write", async (): Promise<void> => {
@@ -330,7 +361,7 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(result.errors[0]?.path, "$input.write");
     assert.equal(result.errors[0]?.reason, "disk full");
     events.push("reported");
-    assert.deepEqual(events.slice(-4), ["write frames/frame_00000.png", "settled 0.25", "settled 0.5", "reported"]);
+    assert.deepEqual(events.slice(-4), ["write frames/frame_0.png", "settled 0.25", "settled 0.5", "reported"]);
   });
 
   test("wraps a transparent layer's straight-alpha frames as they are", async (): Promise<void> => {
@@ -342,16 +373,16 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, [
       "frame 0 beauty delivery transparent beauty",
       "frame 0.25 beauty delivery transparent beauty",
-      "write frames/frame_00000.png",
+      "write frames/frame_0.png",
       "written 0",
-      "write frames/frame_00001.png",
+      "write frames/frame_1.png",
       "written 1",
       "encode out.mov 2",
     ]);
     assert.deepEqual(result.args, [
       "-y", "-v", "error",
       "-framerate", "4/1",
-      "-i", "frames/frame_%05d.png",
+      "-i", "frames/frame_%01d.png",
       "-frames:v", "2",
       "-map", "0:v:0",
       "-c:v", "copy",
@@ -362,7 +393,7 @@ describe("renderDrawnVideo", (): void => {
       "out.mov",
     ]);
     // Straight alpha survives: an 8-bit RGBA PNG, colour type 6.
-    assert.equal(files.get("frames/frame_00001.png")?.[COLOUR_TYPE_OFFSET], 6);
+    assert.equal(files.get("frames/frame_1.png")?.[COLOUR_TYPE_OFFSET], 6);
   });
 
   test("streams opaque raw RGBA frames straight to streamEncode with zero disk PNG writes", async (): Promise<void> => {
@@ -554,19 +585,15 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, []);
   });
 
-  test("refuses control passes over a transparent background before any effect", async (): Promise<void> => {
-    const { events, props }: IHost = host(SUBJECT, {
+  test("keeps the coverage of control passes drawn over a transparent background", async (): Promise<void> => {
+    const { files, props }: IHost = host(SUBJECT, {
       background: "transparent",
-      controls: { passes: ["depth"], frameDir: "controls" },
+      controls: { passes: ["normal"], frameDir: "controls" },
     });
-    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
-    assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "controls");
-    assert.equal(result.errors[0]?.reason,
-        'Subject "clip" cannot draw control passes over a transparent background; guide passes keep their own black background',
-    );
-    assert.deepEqual(events, []);
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+    assert.equal(result.controls?.[0]?.alpha, "coverage");
+    // Colour type 6 is RGBA.
+    assert.equal(files.get("controls/frame_0.normal.png")?.[25], 6);
   });
 
   test("records every frame's cameras beside the control channels it draws", async (): Promise<void> => {
@@ -614,6 +641,60 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(silent.files.size, 0);
   });
 
+  test("draws a whole shot's depth over one range measured before its first frame", async (): Promise<void> => {
+    const asked: unknown[] = [];
+    async function render(
+      depth: "linear" | "inverse" | "relative" | { law: "linear"; near: number; far: number } | undefined,
+      measures: boolean,
+    ): Promise<unknown> {
+      asked.length = 0;
+      const { props }: IHost = host(SUBJECT, {
+        controls: { passes: ["depth"], frameDir: "controls", ...(depth === undefined ? {} : { depth }) },
+      });
+      const result: IAutoMovieDrawnVideoResult = requireVideoValue(
+        await renderDrawnVideo({
+          ...props,
+          session: {
+            ...props.session,
+            ...(measures
+              ? {
+                  // A thing 2 m away recedes to 3 m within the one shot.
+                  depth: async ({ seconds }: { seconds: number }) => {
+                    asked.push(seconds);
+                    return { shot: null, extent: { near: 2, far: 2 + seconds * 4 } };
+                  },
+                }
+              : {}),
+            frame: async (seconds, passes, _diagnostics, _background, _pass, options): Promise<IAutoMovieDrawnPass[]> => {
+              asked.push(options?.settings?.depth);
+              return passes.map((pass): IAutoMovieDrawnPass => ({
+                pass: pass as IAutoMovieDrawnPass["pass"],
+                picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
+                ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
+              }));
+            },
+          },
+        }),
+      );
+      return result.controls?.[0]?.convention;
+    }
+    for (const law of ["linear", "inverse"] as const) {
+      assert.deepEqual(await render(law === "linear" ? undefined : law, true), {
+        pass: "depth", kind: law, ranges: [{ frame: 0, nearMetres: 2, farMetres: 3 }],
+      });
+      assert.deepEqual(asked, [0, 0.25, `${law}:2,3`, `${law}:2,3`]);
+    }
+    assert.deepEqual(await render({ law: "linear", near: 1, far: 9 }, true), {
+      pass: "depth", kind: "linear", ranges: [{ frame: 0, nearMetres: 1, farMetres: 9 }],
+    });
+    assert.deepEqual(asked, ["linear:1,9", "linear:1,9"]);
+    assert.deepEqual(await render("relative", true), { pass: "depth", kind: "relative-inverse", near: "bright" });
+    assert.deepEqual(asked, ["relative", "relative"]);
+    assert.deepEqual(await render(undefined, false), {
+      pass: "depth", kind: "linear", ranges: [{ frame: 0, nearMetres: 0, farMetres: 20 }],
+    });
+  });
+
   test("records each track beside the channels and ends it at the cut", async (): Promise<void> => {
     const surface: IAutoMovieDrawnSurfacePoint = {
       path: "ball", topology: "sha256:ball", corner: 6, barycentric: [0.5, 0.25, 0.25],
@@ -643,8 +724,7 @@ describe("renderDrawnVideo", (): void => {
                   picks: options.pick.map((point) => ({
                     point,
                     hits: [{
-                      path: "ball", node: "ball", bone: null, material: null,
-                      materialType: "MeshStandardMaterial", opaque: true, depth: 2,
+                      path: "ball", attributes: [], opaque: true, depth: 2,
                       point: { x: 0, y: 0, z: -2 }, surface,
                     }],
                     skipped: [],
@@ -774,6 +854,37 @@ describe("renderDrawnVideo", (): void => {
     }
   });
 
+  test("draws the passes at their settings and refuses one that is not drawn or takes no such value", async (): Promise<void> => {
+    const { props }: IHost = host(SUBJECT, {
+      controls: { passes: ["outline"], frameDir: "controls", settings: { outline: "0.005" } },
+    });
+    const given: (Readonly<Record<string, string>> | undefined)[] = [];
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo({
+      ...props,
+      session: {
+        ...props.session,
+        frame: async (...args): Promise<IAutoMovieDrawnPass[]> => {
+          given.push(args[5]?.settings);
+          return props.session.frame(...args);
+        },
+      },
+    }));
+    assert.deepEqual(given, [{ outline: "0.005" }, { outline: "0.005" }]);
+    assert.deepEqual(result.controls?.[0]?.convention, { pass: "outline", kind: "inverted-hull", edgeWidth: 0.005 });
+    const wrong: readonly Readonly<Record<string, string>>[] = [
+      { outline: "wide" },
+      { normal: "1" },
+      { depth: "linear:0,5" },
+    ];
+    for (const settings of wrong) {
+      const bare: IHost = host(SUBJECT, { controls: { passes: ["outline", "depth"], frameDir: "controls", settings } });
+      const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
+      assert.equal(refused.success, false);
+      assert.equal(refused.errors[0]?.path, `$input.controls.settings.${Object.keys(settings)[0]}`);
+      assert.deepEqual(bare.events, []);
+    }
+  });
+
   test("writes each frame's flow to the next beside the channels and digests it", async (): Promise<void> => {
     const { events, files, props }: IHost = host(SUBJECT, {
       controls: { passes: ["depth"], frameDir: "controls", flow: true },
@@ -799,17 +910,17 @@ describe("renderDrawnVideo", (): void => {
     view.setInt32(8, 2, true);
     [1, 2, 1e10, 1e10, 1e10, 1e10, 1e10, 1e10].forEach((value: number, at: number): void =>
       view.setFloat32(12 + at * 4, value, true));
-    assert.deepEqual(files.get("controls/frame_00000.flow.flo"), flo);
+    assert.deepEqual(files.get("controls/frame_0.flow.flo"), flo);
     for (const name of ["flow-valid.png", "flow.png"])
-      assert.ok(files.has(`controls/frame_00000.${name}`), name);
-    assert.equal([...files.keys()].some((path: string): boolean => path.includes("frame_00001.flow")), false);
+      assert.ok(files.has(`controls/frame_0.${name}`), name);
+    assert.equal([...files.keys()].some((path: string): boolean => path.includes("frame_1.flow")), false);
 
     const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
     const flow = result.flow!;
     assert.deepEqual(flow.inputPattern, {
-      flow: "frame_%05d.flow.flo",
-      valid: "frame_%05d.flow-valid.png",
-      color: "frame_%05d.flow.png",
+      flow: "frame_%01d.flow.flo",
+      valid: "frame_%01d.flow-valid.png",
+      color: "frame_%01d.flow.png",
     });
     assert.equal(flow.frameCount, 1);
     assert.deepEqual(flow.frames, [{
@@ -819,8 +930,8 @@ describe("renderDrawnVideo", (): void => {
       known: 1,
       sha256: {
         flow: sha256(flo),
-        valid: sha256(files.get("controls/frame_00000.flow-valid.png")!),
-        color: sha256(files.get("controls/frame_00000.flow.png")!),
+        valid: sha256(files.get("controls/frame_0.flow-valid.png")!),
+        color: sha256(files.get("controls/frame_0.flow.png")!),
       },
     }]);
     assert.equal(flow.sequenceSha256, sha256(new TextEncoder().encode(`${sha256(flo)}\n`)));
@@ -842,7 +953,7 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
       "frame 0.25 beauty delivery undefined beauty",
-      "write frames/frame_00000.png",
+      "write frames/frame_0.png",
       "written 0",
     ]);
   });
@@ -876,9 +987,9 @@ describe("renderDrawnVideo", (): void => {
         "frame 0",
         "frame 0.25",
         "frame 0.5",
-        "write frames/frame_00000.png",
+        "write frames/frame_0.png",
         "written 0",
-        "write frames/frame_00001.png",
+        "write frames/frame_1.png",
         "written 1",
       ],
     );

@@ -111,6 +111,50 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.ok(grip.frame.translation.y > rise.low && grip.frame.translation.y < rise.high);
   });
 
+  test("clamps the wheel under a flange wider than its bore", (): void => {
+    const location = { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 113, column: 5 };
+    const { boreRadius, seatRadius, seatThickness, clampRadius } = AutoMovieArchetypeWheelService.REFERENCE;
+    const fastener = build(AutoMovieArchetypeWheelService.createFastener({ location, mass: 0.24 }));
+    const hub = build(AutoMovieArchetypeWheelService.createHub({ location, mass: 5 }));
+    const wheel = build(AutoMovieArchetypeWheelService.createWheel({ location, mass: 18 }));
+    const clamp = archetypeExtent(fastener.reader, "y", ["clamp"]);
+    assert.ok(Math.abs(clamp.size - 2 * clampRadius) <= 1e-6, `${clamp.size}`);
+    assert.ok(clampRadius > boreRadius);
+    // The flange's face, seated on the pilot, lies on the wheel's seat.
+    const seat = archetypeExtent(wheel.reader, "x", ["seat"]);
+    assert.ok(Math.abs(seat.high - seatThickness) <= 1e-9);
+    assert.ok(stationerySite(hub.model, "fastenerMount").frame.translation.x <= seat.high + 1e-9);
+
+    const refused = (declaration: IAutoMovieModelDeclaration): void => {
+      assert.ok(!compiler.model.compile(declaration).success);
+    };
+    refused(AutoMovieArchetypeWheelService.createFastener({ location, mass: 0.24, sizes: { clampRadius: boreRadius } }));
+    refused(AutoMovieArchetypeWheelService.createFastener({ location, mass: 0.24, sizes: { clampRadius: seatRadius + 0.001 } }));
+    refused(AutoMovieArchetypeWheelService.createHub({ location, mass: 5, sizes: { pilotRadius: boreRadius + 0.001 } }));
+    refused(AutoMovieArchetypeWheelService.createHub({ location, mass: 5, sizes: { pilotLength: seatThickness + 0.001 } }));
+    refused(AutoMovieArchetypeWheelService.createWheel({ location, mass: 18, sizes: { boreRadius: seatRadius } }));
+    refused(AutoMovieArchetypeWheelService.createWrench({ location, mass: 1.1, sizes: { socketOuterRadius: 0.024 } }));
+    refused(AutoMovieArchetypeWheelService.createJack({ location, mass: 4.8, sizes: { rackWidth: 0.05 } }));
+  });
+
+  test("builds every component to a smaller wheel's sizes", (): void => {
+    const location = { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 140, column: 5 };
+    const sizes = { radius: 0.28, width: 0.15, rimRadius: 0.17 };
+    const wheel = build(AutoMovieArchetypeWheelService.createWheel({ location, mass: 14, sizes }));
+    const hub = build(AutoMovieArchetypeWheelService.createHub({ location, mass: 5, sizes }));
+    const wrench = build(AutoMovieArchetypeWheelService.createWrench({ location, mass: 1.1, sizes }));
+    const jack = build(AutoMovieArchetypeWheelService.createJack({ location, mass: 4.8, sizes }));
+    assert.ok(Math.abs(archetypeExtent(wheel.reader, "y").size - 2 * sizes.radius) <= 1e-6);
+    assert.ok(Math.abs(stationerySite(hub.model, "mount").frame.translation.y - sizes.radius) <= 1e-9);
+    assert.ok(stationerySite(wrench.model, "grip").frame.translation.x > 0);
+    assert.ok(
+      Math.abs(
+        stationerySite(jack.model, "saddle").frame.translation.y -
+          stationerySite(hub.model, "liftPoint").frame.translation.y,
+      ) <= 1e-9,
+    );
+  });
+
   test("lifts a jack saddle from the hub underside through one crank turn", (): void => {
     const jack = build(AutoMovieArchetypeWheelService.createJack({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 115, column: 24 },  mass: 4.8 }));
     const hub = build(AutoMovieArchetypeWheelService.createHub({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 116, column: 23 },  mass: 5 }));

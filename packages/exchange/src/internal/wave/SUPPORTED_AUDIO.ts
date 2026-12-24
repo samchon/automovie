@@ -1,5 +1,3 @@
-/**
- * Current deterministic source subset accepted by the production decoder.
- */
+/** What the WAVE reader takes, for its refusals. */
 export const SUPPORTED_AUDIO: string =
-  'Supported audio assets are RIFF/WAVE ("*.wav") containers carrying 16-bit PCM or 32-bit IEEE float samples, mono front-center or stereo front-left/front-right.';
+  "Supported audio assets are RIFF, RF64 or BW64 WAVE files of whole-number samples up to 32 bits or of 32-bit or 64-bit float samples.";

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { center } from "./center";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const spline: IAutoMovieLoftChain = { name: "column", basis: "spline", order: 4, rule: "polar", samples: 4, layers: [] };
 

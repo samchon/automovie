@@ -1,16 +1,18 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieExport } from "@automovie/exchange";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieCompilerFinding,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieResult,
   IAutoMovieExportOutcome,
-  IAutoMovieExportSource,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { deliverExport } from "./internal/deliverExport";
 import { exportSedan } from "./internal/exportSedan";
+import { modelExport } from "./internal/modelExport";
 
 /** Check the installed construction and delivery packages against the same wheel centres. */
 export async function test_sdk_export_vehicle(): Promise<void> {
@@ -26,61 +28,17 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   if (!gear.success) assert.fail(JSON.stringify(gear.errors));
   const model: IAutoMovieModel = scene.value;
   const chassis: IAutoMovieModelProducts["runningGear"] = gear.value;
-  assert.equal(chassis.type, "ackermann");
+  assert.ok(chassis.type === "ackermann");
   let releases: number = 0;
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
-    {
-      request: {
-        type: "model",
-        model: model.id,
-        revision: "sedan",
-        evaluation: { type: "rest" },
-        target: {
-          format: "gltf",
-          recipient: "glTF 2.0",
-          influences: 4,
-          extensions: [],
-        },
-        required: ["geometry", "material"],
-        allow: [{ feature: "geometry", loss: "approximated", source: null }],
-        budgets: [
-          {
-            feature: "geometry",
-            metric: "position-m",
-            maximum: 1e-6,
-            coverage: "sampled",
-          },
-        ],
-        limits: { outputBytes: 1024 * 1024, captureBytes: 4096, samples: 1 },
-      },
-      source: {
-        acquire(): IAutoMovieExportSource.IGeneration {
-          return {
-            revision: "sedan",
-            basis: "right-handed-y-up",
-            metersPerUnit: 1,
-            captureBytes: 0,
-            models: [model],
-            scenes: [],
-            production: null,
-            clips: [],
-            resources: [],
-            outcomes: [],
-            release(): void {
-              ++releases;
-            },
-          };
-        },
+  const { files, report } = await deliverExport(modelExport({
+    model, format: "gltf", recipient: "glTF 2.0",
+    generation: {
+      release(): void {
+        ++releases;
       },
     },
-  );
-  assert.ok(admitted.success);
-  const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-  assert.ok(plan.success, JSON.stringify(plan));
-  const result: ReturnType<typeof plan.value.write> = plan.value.write();
-  assert.ok(result.success && !result.value.cleanupError);
+  }));
   assert.equal(releases, 1);
-  const { files, report } = result.value;
   assert.equal(files[0]!.name, "scene.gltf");
   const doc: IVehicleDocument = JSON.parse(
     new TextDecoder().decode(files[0]!.bytes),
@@ -89,40 +47,43 @@ export async function test_sdk_export_vehicle(): Promise<void> {
     (item: IAutoMovieExportOutcome): boolean => item.feature === "geometry",
   );
   assert.equal(geometry.length, model.parts.length);
-  for (const axle of ["front", "rear"]) {
-    for (const side of ["left", "right"]) {
-      const id: string = `wheel-${axle}-${side}`;
+  const centres: IAutoMovieVector3[] = [];
+  for (const { spin, radius } of chassis.wheels) {
+    const joint: IAutoMovieAffordance | undefined = built.value.model.affordances.find(({ id }): boolean => id === spin);
+    if (joint === undefined) assert.fail(spin);
+    const parts: readonly string[] = joint.parts ?? [];
+    assert.ok(parts.length > 0, spin);
+    const centre: IAutoMovieVector3 = joint.frame.translation;
+    // The wheel stands on the ground that the model is declared on.
+    assert.equal(Math.fround(centre.y), Math.fround(radius), spin);
+    centres.push(centre);
+    for (const id of parts) {
       const binding: IAutoMovieExportOutcome | undefined = geometry.find(
         (item: IAutoMovieExportOutcome): boolean => item.source.at(-1) === id,
       );
-      assert.ok(binding?.destination);
       const match: RegExpExecArray | null = /^\/nodes\/(\d+)$/u.exec(
-        binding.destination.pointer,
+        binding?.destination?.pointer ?? "",
       );
-      assert.ok(match);
-      const node: IVehicleDocument["nodes"][number] | undefined = doc.nodes[Number(
-        match[1],
-      )];
-      assert.ok(node?.matrix && node.mesh !== undefined);
-      // The authored origin bisects both the track and the wheelbase. The
-      // recipient may round each translation to binary32 before drawing.
-      assert.equal(
-        Math.fround(node.matrix[12]!),
-        Math.fround(chassis.track * (side === "left" ? 0.5 : -0.5)),
-        id,
-      );
-      assert.equal(
-        Math.fround(node.matrix[13]!),
-        Math.fround(chassis.wheels[0]!.radius),
-        id,
-      );
-      assert.equal(
-        Math.fround(node.matrix[14]!),
-        Math.fround(chassis.wheelbase * (axle === "front" ? 0.5 : -0.5)),
-        id,
-      );
+      assert.ok(match, id);
+      const node: IVehicleDocument["nodes"][number] | undefined = doc.nodes[Number(match[1])];
+      assert.ok(node?.matrix && node.mesh !== undefined, id);
+      // The recipient may round each translation to binary32 before drawing.
+      const { x, y, z }: IAutoMovieVector3 = model.parts.find((part) => part.id === id)!.transform!.translation;
+      assert.deepEqual(node.matrix.slice(12, 15).map(Math.fround), [x, y, z].map(Math.fround), id);
+      // Every part that spins has its origin on the axle, which runs across the car.
+      assert.equal(Math.fround(y), Math.fround(centre.y), id);
+      assert.equal(Math.fround(z), Math.fround(centre.z), id);
     }
   }
+  // The spread of the wheels needs no origin in the middle of the car. Its two
+  // places and their difference round a few units of the last place.
+  assert.ok(Math.abs(spread(centres.map(({ x }): number => x)) - chassis.track) <= 4 * Number.EPSILON);
+  assert.ok(Math.abs(spread(centres.map(({ z }): number => z)) - chassis.wheelbase) <= 4 * Number.EPSILON);
+}
+
+/** The distance between the ends of a set of coordinates. */
+function spread(values: readonly number[]): number {
+  return Math.max(...values) - Math.min(...values);
 }
 
 interface IVehicleDocument {

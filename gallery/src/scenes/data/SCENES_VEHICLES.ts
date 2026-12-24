@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
+import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
@@ -50,9 +51,6 @@ interface ICarRider {
   /** The heading of the approach, degrees. */
   approach: number;
 
-  /** Film seconds by which its door stands open at 45°. */
-  open: number;
-
   /** The heading at the door before getting in, degrees. */
   enter: number;
 
@@ -70,16 +68,9 @@ interface ICarRider {
 }
 
 /**
- * Film seconds by which each car door stands open: its swing starts as its
- * rider's hand closes on the handle and reaches 45° by 4.6 s. Each rider stands
- * in the leaf's sweep, the handle passing behind them at 45°, so each walks
- * round with it, the stance kept within the walk's fastest pace with about 10%
- * to spare. Over this swing the stance is asked at most 0.490 of that pace for
- * the driver (the third take, other bodies) and 0.529 for the passenger (the
- * first), read per tick by the leaf walk's own pace check. The share does not
- * scale with the swing's length: over a swing to 3.8 s the driver's third take
- * is asked 1.116 and loses the handle, and the passenger's clock scaled down to
- * 2.94 s loses it just after the grip in three takes.
+ * Seconds a rider takes to open a car door to 45°, from the first reach. The
+ * rider stands in the leaf's sweep and walks round with it, so a shorter time
+ * asks more than the fastest walk of some bodies and the hand loses the handle.
  */
 const DOOR_OPEN: number = 4.6;
 
@@ -117,16 +108,14 @@ function carRide(): IScene {
       }),
     );
   }
-  // The door stays shut until its swing starts and stands open at 45° by its
-  // rider's `open`.
-  function door(
-    swing: IPlaygroundComposition.Seconds,
-    open: number,
-  ): IPlaygroundComposition.IJointKey[] {
+  // Each door swings once its rider's hand has closed on the handle, and stands
+  // open at 45° as that rider's opening ends, however late a slower grip closes.
+  function door(subject: string): IPlaygroundComposition.IJointKey[] {
+    const of: string = `${subject}:openDoor`;
     return [
       { seconds: 0, value: 0 },
-      { seconds: swing, value: 0 },
-      { seconds: open, value: 45 },
+      { seconds: [{ of, event: "gripClosed" }], value: 0 },
+      { seconds: [{ of, event: "end" }], value: 45 },
       { seconds: inside(0), value: 45 },
       { seconds: inside(DOOR_CLOSE), value: 0 },
     ];
@@ -134,18 +123,8 @@ function carRide(): IScene {
   const car: IPlaygroundComposition.IObject = {
     ...SceneBuild.car("car", "sedan", 0, 0),
     joints: {
-      // Each door swings once its rider's hand has closed on its handle
-      // (`gripClosed`), as the doors shut once both are in; a slower
-      // performer's grip closes later, so a door keyed at a fixed second
-      // would leave before the hand holds it.
-      driverDoor: door(
-        [{ of: "drv:openDoor", event: "gripClosed" }],
-        DOOR_OPEN,
-      ),
-      passengerDoor: door(
-        [{ of: "pas:openDoor", event: "gripClosed" }],
-        DOOR_OPEN,
-      ),
+      driverDoor: door("drv"),
+      passengerDoor: door("pas"),
     },
     trajectory: {
       ...TWO_WHEELS,
@@ -170,7 +149,6 @@ function carRide(): IScene {
       start: { x: 1.37, z: -0.08 },
       approach: 270,
       enter: 90,
-      open: DOOR_OPEN,
       hand: "right",
       controls: { hands: { right: "rightSteeringGrip" }, approach: 0.4 },
       feet: { left: "driverLeftRest", right: "accelerator" },
@@ -189,7 +167,6 @@ function carRide(): IScene {
       start: { x: -1.37, z: -0.08 },
       approach: 90,
       enter: 270,
-      open: DOOR_OPEN,
       hand: "left",
       feet: { left: "passengerLeftRest", right: "passengerRightRest" },
     },
@@ -214,7 +191,6 @@ function carRide(): IScene {
         start,
         approach,
         enter,
-        open,
         hand,
         controls,
         feet,
@@ -236,7 +212,7 @@ function carRide(): IScene {
             {
               door: "car",
               handle: role + "DoorHandle",
-              duration: open,
+              duration: DOOR_OPEN,
               hand,
               reach: 0.4,
             },
@@ -253,6 +229,7 @@ function carRide(): IScene {
               swing: 0.65,
               hold: 0.25,
               through: { type: "aperture", entity: "car", id: role + "Aperture" },
+              first: "foot",
               gap: 0.03,
             },
             { anchor: `${subject}:getIn` },
@@ -400,16 +377,14 @@ export const SCENES_VEHICLES: readonly IScene[] = [
           steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           reach: 0.45,
         }),
-        // The empty trolley's 23 kg, the middle of its mass band, rolling at
-        // a coefficient of 0.02 (provisional); shopper and trolley both go
-        // 0.35 m on.
+        // Shopper and empty trolley both go 0.35 m on.
         act("pushCart", {
           carrier: "cart",
           handles: [
             { side: "left", site: "leftHandle" },
             { side: "right", site: "rightHandle" },
           ],
-          resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: 0 },
           steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },
@@ -427,15 +402,14 @@ export const SCENES_VEHICLES: readonly IScene[] = [
     producer: "createBicycle",
     seat: "saddle",
     at: 5.6,
-    // A saddle that lets both casts maintain sole contact at bottom dead center,
-    // and a bar wide enough that a forearm on its grip clears the thigh as the
-    // knee comes up: seeded narrower, m1's right thigh, raised 1 mm on the pedal
-    // by the corrected sole, met the forearm 1.1 mm deep.
+    // A low saddle keeps both soles on the pedals through the bottom of the
+    // stroke, and a wide bar leaves room for the knees between the forearms.
     params: {
       wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
       crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
       reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
       chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
+      gears: [{ chainring: 34, sprocket: 17 }],
     },
     id: "a-bicycle-ride",
     title: "A bicycle ride",

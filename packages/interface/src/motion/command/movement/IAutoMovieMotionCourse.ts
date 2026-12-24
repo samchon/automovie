@@ -11,7 +11,13 @@ import type { IAutoMovieMotionCourseStates } from "./IAutoMovieMotionCourseState
 import type { IAutoMovieMotionCourseTrajectory } from "./IAutoMovieMotionCourseTrajectory";
 import type { IAutoMovieMotionCourseTranslation } from "./IAutoMovieMotionCourseTranslation";
 
-/** What a moving root follows. */
+/**
+ * What a moving root follows.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export type IAutoMovieMotionCourse =
   | IAutoMovieMotionCourseAscent
   | IAutoMovieMotionCourseFlight

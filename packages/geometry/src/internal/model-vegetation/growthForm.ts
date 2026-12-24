@@ -6,14 +6,16 @@ import { radialDirections } from "../model-form/radialDirections";
 import { facing, of } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { growthBranches } from "./growthBranches";
+import { growthSides } from "./growthSides";
 import { growthPlan } from "./growthPlan";
 import { plantForm } from "./plantForm";
 
 /** Fit centreline distances to the specified envelope without dilating the measured trunk radius. */
 export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
-  growthPlan(shape);
+  const sides: readonly number[] = growthSides(shape);
+  growthPlan(shape, sides);
   const wood = growthBranches(shape);
-  const rings = shape.levels.map(({ sides }) => radialDirections(sides));
+  const rings = sides.map((count) => radialDirections(count));
   const thickness: number = shape.radius / shape.levels[0]!.radius;
   const positions: number[] = [];
   const indices: number[] = [];

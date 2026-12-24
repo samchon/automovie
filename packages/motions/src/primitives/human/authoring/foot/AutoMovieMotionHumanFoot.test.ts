@@ -1,10 +1,8 @@
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -18,13 +16,10 @@ import {
   AutoMovieMotionHumanBase as Base,
   AutoMovieMotionHumanFoot as Foot,
 } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts",
-  line: 19,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -267,11 +262,9 @@ describe("AutoMovieMotionHumanFoot", () => {
       start: "start",
       end: "end",
     });
-    assert.equal(bounce.type, "footBounce");
-    const bouncePerformance = admit(bounce, hold);
-    assert.equal(motionSession().motion.author.prepare(bouncePerformance).success, false);
-
-    assert.equal(Foot.BEARING, 0.006);
-    assert.ok(AutoMovieGeometryBoneIndex.leftFoot >= 0);
+    assert.deepEqual(bounce, {
+      type: "footBounce", props: { side: "left", count: 2, angle: 10, start: "start", end: "end" },
+    });
+    admit(bounce, hold);
   });
 });

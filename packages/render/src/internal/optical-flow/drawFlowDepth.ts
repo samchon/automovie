@@ -8,7 +8,7 @@ import type { IFlowDepthTarget } from "./IFlowDepthTarget";
 
 /**
  * Draw the scene's reciprocal camera-space depth into the float target, as
- * the depth pass's `relative` preset draws it before normalizing, with alpha
+ * the depth pass's `relative` range draws it before normalizing, with alpha
  * zero on the meshes named `unreadable`, and read it back bottom-up.
  *
  * Every mesh the depth pass draws is drawn, so a surface the CPU cannot
@@ -27,7 +27,7 @@ export function drawFlowDepth(
 ): Float32Array {
   if (renderer.getContext().getExtension("EXT_color_buffer_float") === null)
     throw new Error(
-      "Forward flow needs EXT_color_buffer_float, which this WebGL2 context does not offer.",
+      "Reading depth back needs EXT_color_buffer_float, which this WebGL2 context does not offer.",
     );
   if (
     holder.target === undefined ||
@@ -51,7 +51,7 @@ export function drawFlowDepth(
   const mode: ReturnType<typeof applyRenderMode> = applyRenderMode(
     scene,
     "depth",
-    { depthPreset: "relative" },
+    { values: { range: "relative" } },
   );
   const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);
   const autoClear: boolean = renderer.autoClear;

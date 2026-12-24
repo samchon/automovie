@@ -1,48 +1,56 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
+
+type Dimension = AutoMovieArchetypeFireTorch.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** A period torch standing upright, its wick head mounted above the gripped shaft. */
 export function createFireTorchArchetype(
   params: AutoMovieArchetypeFireTorch.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeFireTorch.Affordance,
-  AutoMovieArchetypeFireTorch.Dimension
-> {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const headDiameter = { dimension: "headDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  // The wick head is as tall as it is wide, leaving the shaft clear below it.
-  const held = { operator: "-", left: length, right: headDiameter } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeFireTorch.Affordance, Dimension> {
+  const length: Bind = quantity("length");
+  const diameter: Bind = quantity("diameter");
+  const held: Bind = difference(length, quantity("headLength"));
+  const colors: Readonly<Record<AutoMovieArchetypeFireTorch.Colored, string>> =
+    { ...LIGHT_COLORS.fireTorch, ...params.colors };
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "light",
     name: "fire torch",
-    draw: drawLight("fireTorch", params, seed),
+    draw: drawLight(
+      "fireTorch",
+      // A head whose author states no length is as tall as it is wide.
+      { ...params, headLength: params.headLength ?? params.headDiameter },
+      seed,
+    ),
     parts: [
       {
         id: "shaft",
         shape: {
           type: "strut",
-          radius: { operator: "*", left: 0.5, right: diameter },
+          radius: scaled(0.5, diameter),
           from: { part: null },
           to: { part: null, offset: { y: held } },
         },
-        color: "#6b4a2b",
+        color: colors.shaft,
       },
       {
         id: "head",
         shape: {
           type: "strut",
-          radius: { operator: "*", left: 0.5, right: headDiameter },
+          radius: scaled(0.5, quantity("headDiameter")),
           from: { part: "shaft", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },
-        color: "#3a3330",
+        color: colors.head,
       },
     ],
     sites: [
@@ -65,6 +73,6 @@ export function createFireTorchArchetype(
         at: { part: "head", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

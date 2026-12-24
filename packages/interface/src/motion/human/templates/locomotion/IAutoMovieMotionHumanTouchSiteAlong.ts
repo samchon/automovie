@@ -1,4 +1,9 @@
-/** A site along a prop contact that has a length: a handle, a bar, a ledge. */
+/**
+ * A site along a prop contact that has a length: a handle, a bar, a ledge.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanTouchSiteAlong {
   /** Discriminant of the share along the contact. */
   type: "along";

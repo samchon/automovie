@@ -5,6 +5,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * figure in turn is reached over its transfer and held: the hippodrome stand, a
  * side drag with the foot in a strap, a back drag over the croup and a pickup
  * from the ground; the act ends back in the seat.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanTrick {
   /** The carrier's subject id, wearing a trick saddle. */

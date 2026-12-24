@@ -98,6 +98,8 @@ export function prepareGarmentDescent(props: {
      * `gate`.
      */
     travelling?: boolean;
+    /** Newton steps of this one, by default as many as any. */
+    limit?: number;
   }) => boolean | null;
 } {
   const { potential, contacts, masses, held, activation, offset, interval, steps } = props;
@@ -114,7 +116,7 @@ export function prepareGarmentDescent(props: {
   const { clear, add, solve, reuseSolve } = system;
   const increment = prepareGarmentIncrement({ potential, cloth, masses, still, interval, add });
   const travel = prepareGarmentRelaxation({
-    increment, system, contacts, potential, still, activation, interval,
+    increment, system, contacts, potential, masses, still, activation, interval,
   });
   const { free } = increment;
   const before: Float64Array = new Float64Array(size);
@@ -168,14 +170,14 @@ export function prepareGarmentDescent(props: {
     refresh: (): void => {
       pairs = contacts.collect();
     },
-    descend: ({ terms, rest, gate, relaxing = false, travelling = false }): boolean | null => {
+    descend: ({ terms, rest, gate, relaxing = false, travelling = false, limit = steps }): boolean | null => {
       if (travelling) {
         // Within contact range of its goal the barrier sees the same pairs.
         const result = travel.solve(terms, (from, to) => {
           let sum: number = 0;
           for (let i: number = 0; i < size; ++i) sum += (to[i]! - from[i]!) ** 2;
           return sum <= (count - held.size) * activation * activation;
-        }, steps);
+        }, limit);
         progress.iterations += result.iterations;
         progress.speed = result.speed;
         progress.share = result.share;
@@ -214,7 +216,7 @@ export function prepareGarmentDescent(props: {
       let lbfgsCount: number = 0;
       let lbfgsHead: number = 0;
       for (let iteration: number = 0; ; ++iteration) {
-        if (iteration === steps || !slope(terms)) return false;
+        if (iteration === limit || !slope(terms)) return false;
         if (iteration === 0) energy = total() ?? NaN;
         for (let i: number = 0; i < size; ++i) gradient[i]! += (stiffness?.value ?? 0) * push[i]!;
         if (iteration === 0 && rest) {

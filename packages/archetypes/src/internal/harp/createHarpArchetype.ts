@@ -1,0 +1,253 @@
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { boxPart } from "../device-parts/boxPart";
+import { placeAt } from "../device-parts/placeAt";
+import { rodPart } from "../device-parts/rodPart";
+import { HARP_BUILD } from "./HARP_BUILD";
+import { HARP_UNITS } from "./HARP_UNITS";
+
+type Dimension = AutoMovieArchetypeHarp.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+const WOOD: string = "#8a5a32";
+const SPRUCE: string = "#c99a5b";
+const NYLON: string = "#e9e4d4";
+const STEEL: string = "#b9bdc2";
+
+/**
+ * A foot, a leaning hollow sound box, a pillar, a neck and its row of strings,
+ * which stand on the soundboard and pass the neck at its side.
+ */
+export function createHarpArchetype(
+  params: AutoMovieArchetypeHarp.IParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeHarp.Affordance, Dimension> {
+  const { location, id, build: stated, ...fixed } = params;
+  const build: AutoMovieArchetypeHarp.IBuild = { ...HARP_BUILD, ...stated };
+  const { pitches, row, pins } = build;
+  const height = quantity<Dimension>("height");
+  const depth = quantity<Dimension>("depth");
+  const shoulderHeight = quantity<Dimension>("shoulderHeight");
+  const footHeight = quantity<Dimension>("footHeight");
+  const boxWidth = quantity<Dimension>("boxWidth");
+  const boxThickness = quantity<Dimension>("boxThickness");
+  const neckWidth = quantity<Dimension>("neckWidth");
+  const stringDiameter = quantity<Dimension>("stringDiameter");
+  const neckEnd = sum<Dimension>(shoulderHeight, quantity<Dimension>("neckRise"));
+  const board = scaled<Dimension>(build.board, boxThickness);
+  /** Middle of the soundboard and of the back from the box's, square to them. */
+  const face = scaled<Dimension>(0.5, difference(boxThickness, board));
+  const flank = scaled<Dimension>(0.5, difference(boxWidth, board));
+  const cavity = difference<Dimension>(boxThickness, scaled(2, board));
+  /** The strings hang in the harp's middle, and the neck stands beside them. */
+  const neckX = scaled<Dimension>(-0.5 - pins.aside, neckWidth);
+  const low = { y: footHeight, z: depth } as const;
+  const high = { y: shoulderHeight } as const;
+  /**
+   * A point of the box off the middle of one of its ends: out of the soundboard,
+   * toward `+X` and in from the end.
+   */
+  const corner = (end: "low" | "high", out: Bind, side: Bind, inward: Bind = 0): Anchor => ({
+    part: null,
+    offset: end === "low" ? low : high,
+    facing: {
+      out: { x: 0, y: 1, z: 1 },
+      along: { to: { part: null, offset: end === "low" ? high : low } },
+    },
+    reach: { x: inward, y: out, z: end === "low" ? side : scaled(-1, side) },
+  });
+  const plank = (
+    part: string,
+    width: Bind,
+    thick: Bind,
+    from: Anchor,
+    to: Anchor,
+    color: string,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id: part,
+    color,
+    shape: { type: "strut", section: { width, depth: thick }, from, to },
+  });
+  const along = (part: string, width: Bind, thick: Bind, out: Bind, side: Bind, color: string) =>
+    plank(part, width, thick, corner("low", out, side), corner("high", out, side), color);
+  const end = (part: string, which: "low" | "high") =>
+    plank(
+      part,
+      difference(boxWidth, scaled(2, board)),
+      cavity,
+      corner(which, 0, 0),
+      corner(which, 0, 0, board),
+      WOOD,
+    );
+  /** Where a string leaves its pin beside the neck. */
+  const pin = (index: number, aside: Bind = scaled(-1, neckX)): Anchor => ({
+    part: "neck",
+    align: { y: { share: row.from } },
+    spread: {
+      index,
+      count: pitches.length,
+      to: { part: "neck", align: { y: { share: row.to } } },
+    },
+    offset: { x: aside },
+    axes: "model",
+  });
+  const strings = pitches.map((pitch, index) => ({
+    id: `string${pitch}` as const,
+    index,
+    diameter: scaled<Dimension>(
+      1 - (1 - build.highest) * (index / Math.max(1, pitches.length - 1)),
+      stringDiameter,
+    ),
+  }));
+  const ids = strings.map((string) => string.id);
+  return {
+    type: "model",
+    location,
+    id: id ?? "harp",
+    name: "harp",
+    draw: {
+      family: "harp",
+      units: HARP_UNITS,
+      seed,
+      fixed,
+      limits: authoredLimits(HARP_UNITS, {
+        height: "The pillar stands in front of the strings.",
+        depth: "The strings stand side by side.",
+        shoulderHeight: "The box leans on a shoulder.",
+        neckRise: "The shortest string has a length.",
+        footHeight: "The harp stands on a foot.",
+        boxWidth: "The box is hollow wood.",
+        boxThickness: "The box is hollow wood.",
+        pillarDiameter: "The pillar bears the strings' pull.",
+        neckWidth: "The neck holds the pins.",
+        stringDiameter: "A string is round.",
+        mass: "The harp weighs something.",
+      }),
+      constraints: [
+        {
+          terms: { height: 1, shoulderHeight: -1, neckRise: -1 },
+          minimum: 0,
+          reason: "The neck does not climb toward the player.",
+        },
+        {
+          terms: { shoulderHeight: 1, footHeight: -1 },
+          minimum: 0,
+          reason: "The box rises from its foot.",
+        },
+      ],
+    },
+    parts: [
+      boxPart<Dimension>("foot", boxWidth, footHeight, depth, WOOD),
+      along("soundBoard", boxWidth, board, face, 0, SPRUCE),
+      along("boxBack", boxWidth, board, scaled(-1, face), 0, WOOD),
+      along("boxRight", board, cavity, 0, flank, WOOD),
+      along("boxLeft", board, cavity, 0, scaled(-1, flank), WOOD),
+      end("boxFoot", "low"),
+      end("boxTop", "high"),
+      rodPart<Dimension>(
+        "pillar",
+        scaled(0.5, quantity<Dimension>("pillarDiameter")),
+        { y: footHeight, z: depth },
+        { y: height, z: depth },
+        WOOD,
+        false,
+      ),
+      plank(
+        "neck",
+        neckWidth,
+        neckWidth,
+        { part: null, offset: { x: neckX, y: height, z: depth } },
+        { part: null, offset: { x: neckX, y: neckEnd } },
+        WOOD,
+      ),
+      plank(
+        "neckBlock",
+        neckWidth,
+        neckWidth,
+        { part: null, offset: { y: shoulderHeight } },
+        { part: null, offset: { y: neckEnd } },
+        WOOD,
+      ),
+      ...strings.flatMap((string): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] => [
+        {
+          id: string.id,
+          color: NYLON,
+          shape: {
+            type: "strut",
+            radius: scaled<Dimension>(0.5, string.diameter),
+            // Each string hangs plumb from its pin to the soundboard.
+            from: {
+              part: "soundBoard",
+              cast: { from: pin(string.index), toward: { x: 0, y: -1, z: 0 } },
+            },
+            to: pin(string.index),
+          },
+        },
+        {
+          id: `${string.id}Pin`,
+          color: STEEL,
+          shape: {
+            type: "strut",
+            radius: scaled<Dimension>(pins.thick / 2, neckWidth),
+            from: pin(string.index, scaled(-0.5 - pins.out, neckWidth)),
+            to: pin(string.index, scaled(0.5 + 2 * pins.aside, neckWidth)),
+          },
+        },
+      ]),
+    ],
+    connections: [
+      placeAt<Dimension>(
+        "foot",
+        { z: sum<Dimension>(depth, boxThickness) },
+        { y: "min", z: "max" },
+      ),
+    ],
+    relations: [
+      { type: "apart", things: ids, from: ids },
+      { type: "apart", things: ids, from: ["neck", "neckBlock", "pillar"] },
+    ],
+    sites: [
+      ...strings.map(
+        (string) =>
+          ({
+            id: string.id,
+            kind: "bar",
+            symmetry: "none",
+            at: {
+              part: string.id,
+              axes: "model",
+              facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+            },
+            grip: "precision",
+            aperture: scaled<Dimension>(2, string.diameter),
+            length: { part: string.id },
+          }) as const,
+      ),
+      {
+        id: "shoulder",
+        kind: "surface",
+        direction: "normal",
+        materialPart: "boxTop",
+        at: {
+          part: null,
+          offset: { y: shoulderHeight },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: boxWidth,
+        depth: boxThickness,
+      },
+    ],
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
+  };
+}

@@ -15,27 +15,35 @@ const DOUBT: number = 0.25;
  *
  * Each vertex gets a box around its whole way, and two features whose boxes stay
  * apart cannot meet while every vertex remains in its box. The list therefore serves
- * all queries of one step. Each query narrows it: a pair closes by no more than its
- * vertices move beside each other, however far they move together. libuipc 60ff5bae
- * (Apache-2.0), `src/backends/cuda/utils/distance/swept_lower_bound.h`, rejects a
- * moving pair by the same relative motion, and
- * `apps/tests/backends/cuda/swept_lower_bound_f32_certain.cu` tests it.
+ * all queries of one step. A few cloth vertices that leave their boxes get new ones, and
+ * only their pairs are listed again. Each query narrows the list: a pair closes by no more
+ * than its vertices move beside each other, however far they move together.
+ *
+ * @reference libuipc 60ff5bae (Apache-2.0), `src/backends/cuda/utils/distance/swept_lower_bound.h`,
+ *   tested by `apps/tests/backends/cuda/swept_lower_bound_f32_certain.cu`: a moving pair is
+ *   rejected by the motion of its vertices beside each other.
  */
 export function prepareGarmentMovingPairs(props: {
   positions: Float64Array;
   steps: Float64Array;
   activation: number;
-  /** Visit every pair of features whose vertices' boxes meet within contact range. */
-  enumerate: (accept: GarmentPairVisitor, low: Float64Array, high: Float64Array) => void;
+  /** Vertices of the cloth, which come first. The others belong to the surfaces. */
+  count: number;
+  /**
+   * Visit every pair of features whose vertices' boxes meet within contact range. With
+   * `strays`, which marks some vertices of the cloth, only the boxes of those have changed
+   * since the last call, and pairs without one of them may be left out.
+   */
+  enumerate: (accept: GarmentPairVisitor, low: Float64Array, high: Float64Array, strays?: Uint8Array) => void;
 }): {
   /** Visit every pair that can enter contact range at `positions` or along `steps`. */
   visit: (accept: GarmentPairVisitor) => void;
 } {
-  const { positions, steps, activation, enumerate } = props;
+  const { positions, steps, activation, count, enumerate } = props;
   const size: number = positions.length;
   const low: Float64Array = new Float64Array(size);
   const high: Float64Array = new Float64Array(size);
-  /** Where the vertices stood when the pairs were listed. */
+  /** Where each vertex stood when its box was drawn. */
   const origin: Float64Array = new Float64Array(size);
   /** How far each vertex has come from there at both ends of the way. */
   const start: Float64Array = new Float64Array(size);
@@ -49,6 +57,10 @@ export function prepareGarmentMovingPairs(props: {
   let gaps: Float64Array = new Float64Array(capacity);
   let length: number = 0;
   let listed: boolean = false;
+  /** Marks the cloth vertices whose ways leave their boxes with 1. */
+  const strays: Uint8Array = new Uint8Array(count);
+  /** Whether only pairs with a stray are listed. */
+  let partial: boolean = false;
   const pair: [number, number, number, number] = [0, 0, 0, 0];
   const pose: Float64Array = new Float64Array(9);
 
@@ -91,12 +103,15 @@ export function prepareGarmentMovingPairs(props: {
     if (!edges) return Math.max(second, far(b, a)) >= room * room;
     return Math.sqrt(second) + Math.sqrt(far(b, a)) >= room;
   };
+  const strayed = (a: number, b: number, c: number, d: number): boolean =>
+    strays[a] === 1 || strays[b] === 1 || strays[c] === 1 || strays[d] === 1;
   const keep: GarmentPairVisitor = (edges, a, b, c, d, offset, parallel) => {
+    if (partial && !strayed(a, b, c, d)) return;
     pair[0] = a;
     pair[1] = b;
     pair[2] = c;
     pair[3] = d;
-    readGarmentPair(edges, pair, positions, pose);
+    readGarmentPair(edges, pair, origin, pose);
     const gap: number = Math.sqrt(measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose)) -
       offset - activation;
     if (!closes(drift, edges, a, b, c, d, gap)) return;
@@ -111,31 +126,61 @@ export function prepareGarmentMovingPairs(props: {
     parallels[length] = parallel;
     gaps[length++] = gap;
   };
-  /** Whether the whole way of every vertex stays in its box. */
-  const covers = (): boolean => {
-    for (let i: number = 0; i < size; ++i) {
+  /** Whether the way of a coordinate leaves its box. */
+  const leaves = (i: number): boolean => {
+    const from: number = positions[i]!;
+    const to: number = from + steps[i]!;
+    return from < low[i]! || from > high[i]! || to < low[i]! || to > high[i]!;
+  };
+  /** Draw a box around the way of a vertex. */
+  const enclose = (vertex: number): void => {
+    for (let i: number = 3 * vertex; i < 3 * vertex + 3; ++i) {
       const from: number = positions[i]!;
       const to: number = from + steps[i]!;
-      if (from < low[i]! || from > high[i]! || to < low[i]! || to > high[i]!) return false;
+      const room: number = MARGIN + DOUBT * Math.abs(steps[i]!);
+      low[i] = Math.min(from, to) - room;
+      high[i] = Math.max(from, to) + room;
+      origin[i] = from;
     }
-    return true;
+  };
+  const list = (): void => {
+    let whole: boolean = !listed;
+    for (let i: number = 3 * count; !whole && i < size; ++i) whole = leaves(i);
+    if (whole) {
+      for (let v: number = 0; v < size / 3; ++v) enclose(v);
+      length = 0;
+      listed = true;
+      enumerate(keep, low, high);
+      return;
+    }
+    let some: boolean = false;
+    for (let v: number = 0; v < count; ++v) {
+      const stray: boolean = leaves(3 * v) || leaves(3 * v + 1) || leaves(3 * v + 2);
+      strays[v] = stray ? 1 : 0;
+      if (!stray) continue;
+      some = true;
+      enclose(v);
+    }
+    if (!some) return;
+    let kept: number = 0;
+    for (let i: number = 0; i < length; ++i) {
+      const at: number = 4 * i;
+      if (strayed(vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, vertices[at + 3]!)) continue;
+      vertices.copyWithin(4 * kept, at, at + 4);
+      kinds[kept] = kinds[i]!;
+      offsets[kept] = offsets[i]!;
+      parallels[kept] = parallels[i]!;
+      gaps[kept++] = gaps[i]!;
+    }
+    length = kept;
+    partial = true;
+    enumerate(keep, low, high, strays);
+    partial = false;
   };
 
   return {
     visit: (accept): void => {
-      if (!listed || !covers()) {
-        for (let i: number = 0; i < size; ++i) {
-          const from: number = positions[i]!;
-          const to: number = from + steps[i]!;
-          const room: number = MARGIN + DOUBT * Math.abs(steps[i]!);
-          low[i] = Math.min(from, to) - room;
-          high[i] = Math.max(from, to) + room;
-        }
-        origin.set(positions);
-        length = 0;
-        listed = true;
-        enumerate(keep, low, high);
-      }
+      list();
       for (let i: number = 0; i < size; ++i) {
         start[i] = positions[i]! - origin[i]!;
         end[i] = start[i]! + steps[i]!;

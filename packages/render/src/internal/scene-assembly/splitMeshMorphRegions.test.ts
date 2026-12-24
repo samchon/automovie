@@ -124,6 +124,19 @@ function drawn(
 }
 
 describe("splitMeshMorphRegions", (): void => {
+  test("keeps every coordinate set of each vertex", (): void => {
+    const mesh: IAutoMovieMesh = strip([
+      { name: "lift", driver: null, indices: [0], positions: [0, 0, 1], normals: null } as unknown as IAutoMovieMeshMorphTarget,
+    ]);
+    mesh.moreUvs = [mesh.uvs!.map((value: number): number => 1 - value), mesh.uvs!.map((value: number): number => 2 * value)];
+    const pieces: ReturnType<typeof splitMeshMorphRegions> = splitMeshMorphRegions(mesh);
+    assert.equal(pieces.length, 2);
+    for (const piece of pieces) {
+      assert.deepEqual(piece.moreUvs![0], piece.uvs!.map((value: number): number => 1 - value));
+      assert.deepEqual(piece.moreUvs![1], piece.uvs!.map((value: number): number => 2 * value));
+    }
+  });
+
   test("adding sparse regions does not rescan unrelated targets", (): void => {
     function reads(count: number): number {
       const first: IAutoMovieMeshMorphTarget = {
@@ -313,7 +326,7 @@ describe("splitMeshMorphRegions", (): void => {
     assert.deepEqual(
       pieces.slice(1).map((piece: IAutoMovieMesh): number[] => {
         const source: number[] = sourcesOf(piece);
-        return piece.indices!.map((i: number): number => source[i]!);
+        return Array.from(piece.indices!, (i: number): number => source[i]!);
       }),
       [
         [0, 6, 1],

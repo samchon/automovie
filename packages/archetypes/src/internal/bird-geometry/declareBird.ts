@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -9,14 +10,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
-import { BIRD_BANDS } from "./BIRD_BANDS";
+import { BIRD_BUILD } from "./BIRD_BUILD";
 
 type Dim = AutoMovieArchetypeBird.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
 
 /**
  * A standing pigeon with its wings spread level on four hinges. Each leg has
- * three free ball joints and a sole under the base of its toes.
+ * three ball joints and a sole under the base of its toes. The body hides the
+ * femur, so the joint at the body stands for hip and knee together.
  */
 export function declareBird(
   draw: IAutoMovieModelDraw<Dim>,
@@ -25,7 +27,8 @@ export function declareBird(
   const length = { dimension: "length" } as const;
   const span = { dimension: "span" } as const;
   const mass = { dimension: "mass" } as const;
-  const { minimum, maximum } = BIRD_BANDS.length;
+  const build: AutoMovieArchetypeBird.IBuild = { ...BIRD_BUILD, ...params.build };
+  const { colors } = build;
   const lengthOf = (factor: number): Bind<number> => ({
     operator: "*",
     left: factor,
@@ -37,81 +40,81 @@ export function declareBird(
     right: span,
   });
 
-  // The bones are Johnston's at the middle of the length band.
-  const BONE: number = 2 / (minimum + maximum);
-  const arm: Bind<number> = lengthOf((HUMERUS + ULNA) * BONE);
+  // A longer bird keeps the shares its bones have of the measured one: authored.
+  const BONE: number = 1 / build.boneLength;
+  const arm: Bind<number> = lengthOf((build.humerus + build.ulna) * BONE);
 
-  const radius: Bind<number> = lengthOf(TRUNK_RADIUS);
-  const head: Bind<number> = lengthOf(HEAD_RADIUS);
-  const AHEAD: number = NECK_REACH + BILL + HEAD_RADIUS;
+  const radius: Bind<number> = lengthOf(build.trunkRadius);
+  const head: Bind<number> = lengthOf(build.headRadius);
+  const AHEAD: number = build.neckReach + build.bill + build.headRadius;
 
-  const CHORD: number = 1 / ASPECT_RATIO;
-  const armChord: Bind<number> = spanOf(ARM_CHORD * CHORD);
-  const LEAD: number = LEAD_SHARE * ARM_CHORD * CHORD;
+  const CHORD: number = 1 / build.aspectRatio;
+  const armChord: Bind<number> = spanOf(build.armChord * CHORD);
+  const LEAD: number = build.leadShare * build.armChord * CHORD;
   const lead: Bind<number> = spanOf(LEAD);
-  const thickness: Bind<number> = lengthOf(WING_THICKNESS);
+  const thickness: Bind<number> = lengthOf(build.wingThickness);
   const hand = (x: number): Bind<number> => ({
     operator: "+",
     left: spanOf(0.5 * x),
-    right: lengthOf(-x * (SHOULDER_INSET * TRUNK_RADIUS + (HUMERUS + ULNA) * BONE)),
+    right: lengthOf(-x * (build.shoulderInset * build.trunkRadius + (build.humerus + build.ulna) * BONE)),
   });
-  const leg: Bind<number> = lengthOf(LEG_RADIUS);
+  const leg: Bind<number> = lengthOf(build.legRadius);
 
   const parts: Bind<IAutoMovieModelElement>[] = [
     {
       id: "trunk",
-      color: PLUMAGE,
+      color: colors.plumage,
       shape: {
         type: "cylinder",
         radius,
-        height: lengthOf(2 * TRUNK_REACH),
+        height: lengthOf(2 * build.trunkReach),
       },
     },
-    { id: "breast", color: PLUMAGE, shape: { type: "sphere", radius } },
-    { id: "rump", color: PLUMAGE, shape: { type: "sphere", radius } },
+    { id: "breast", color: colors.plumage, shape: { type: "sphere", radius } },
+    { id: "rump", color: colors.plumage, shape: { type: "sphere", radius } },
     {
       id: "neck",
-      color: HOOD,
+      color: colors.hood,
       shape: {
         type: "strut",
-        radius: lengthOf(NECK_RADIUS),
+        radius: lengthOf(build.neckRadius),
         from: {
           part: "breast",
           axes: "model",
-          offset: { y: lengthOf(0.5 * TRUNK_RADIUS) },
+          offset: { y: lengthOf(build.neckRoot * build.trunkRadius) },
         },
         to: { part: "head" },
       },
     },
-    { id: "head", color: HOOD, shape: { type: "sphere", radius: head } },
+    { id: "head", color: colors.hood, shape: { type: "sphere", radius: head } },
     {
       id: "bill",
-      color: HORN,
+      color: colors.bill,
       shape: {
         type: "strut",
-        radius: lengthOf(BILL_RADIUS),
+        radius: lengthOf(build.billRadius),
         from: {
           part: "head",
           axes: "model",
-          offset: { z: lengthOf(0.8 * HEAD_RADIUS) },
+          offset: { z: lengthOf(build.billRoot * build.headRadius) },
         },
         to: {
           part: "head",
           align: { z: "max" },
           axes: "model",
-          offset: { z: lengthOf(BILL) },
+          offset: { z: lengthOf(build.bill) },
         },
       },
     },
     {
       id: "tail",
-      color: PLUMAGE,
+      color: colors.plumage,
       shape: {
         type: "box",
-        width: lengthOf(TAIL_WIDTH),
+        width: lengthOf(build.tailWidth),
         height: thickness,
         // The tail ends where the bill's tip lies one length ahead.
-        depth: lengthOf(1 - AHEAD - 2 * TRUNK_REACH - 0.5 * TRUNK_RADIUS),
+        depth: lengthOf(1 - AHEAD - 2 * build.trunkReach - build.tailRoot * build.trunkRadius),
       },
     },
   ];
@@ -127,8 +130,8 @@ export function declareBird(
         align: { y: "max" },
         axes: "model",
         offset: {
-          y: lengthOf(NECK_RISE),
-          z: lengthOf(NECK_REACH),
+          y: lengthOf(build.neckRise),
+          z: lengthOf(build.neckReach),
         },
       },
       child: { part: "head" },
@@ -137,7 +140,7 @@ export function declareBird(
       parent: {
         ...rump,
         axes: "model",
-        offset: { z: lengthOf(-0.5 * TRUNK_RADIUS) },
+        offset: { z: lengthOf(-build.tailRoot * build.trunkRadius) },
       },
       child: { part: "tail", align: { z: "max" } },
     },
@@ -153,33 +156,33 @@ export function declareBird(
       part: "trunk",
       axes: "model",
       offset: {
-        x: lengthOf(x * LEG_INSET * TRUNK_RADIUS),
-        y: lengthOf(-TRUNK_RADIUS),
+        x: lengthOf(x * build.legInset * build.trunkRadius),
+        y: lengthOf(-build.trunkRadius),
       },
     };
     parts.push(
       {
         id: tibia,
-        color: SKIN,
+        color: colors.legs,
         shape: {
           type: "strut",
           radius: leg,
-          // Half the tibiotarsus shows below the belly, above the bare tarsus.
+          // The rest of the tibiotarsus shows below the belly, above the bare tarsus.
           from: {
             ...belly,
-            turn: { x: TIBIA_SLOPE },
-            reach: { y: lengthOf(0.5 * TIBIOTARSUS * BONE) },
+            turn: { x: build.tibiaSlope },
+            reach: { y: lengthOf(build.tibiaHidden * build.tibiotarsus * BONE) },
           },
           to: {
             ...belly,
-            turn: { x: TIBIA_SLOPE },
-            reach: { y: lengthOf(-0.5 * TIBIOTARSUS * BONE) },
+            turn: { x: build.tibiaSlope },
+            reach: { y: lengthOf((build.tibiaHidden - 1) * build.tibiotarsus * BONE) },
           },
         },
       },
       {
         id: shank,
-        color: SKIN,
+        color: colors.legs,
         shape: {
           type: "strut",
           radius: leg,
@@ -187,20 +190,20 @@ export function declareBird(
             part: tibia,
             align: { y: "max" },
             axes: "model",
-            turn: { x: -TARSUS_SLOPE },
-            reach: { y: lengthOf(-TARSOMETATARSUS * BONE) },
+            turn: { x: -build.tarsusSlope },
+            reach: { y: lengthOf(-build.tarsometatarsus * BONE) },
           },
           to: { part: tibia, align: { y: "max" } },
         },
       },
       {
         id: toes,
-        color: SKIN,
+        color: colors.legs,
         shape: {
           type: "box",
-          width: lengthOf(2 * LEG_RADIUS),
+          width: lengthOf(2 * build.legRadius),
           height: leg,
-          depth: lengthOf(MIDDLE_TOE * BONE),
+          depth: lengthOf(build.middleToe * BONE),
         },
       },
     );
@@ -215,6 +218,9 @@ export function declareBird(
         kind: "ball",
         at: { part: tibia, align: { y: "min" } },
         lateral,
+        flexion: either(build.kneeFlexion / 2),
+        abduction: either(build.kneeAbduction / 2),
+        twist: either(build.kneeTwist / 2),
         rides: null,
         carries: [tibia],
       },
@@ -223,6 +229,14 @@ export function declareBird(
         kind: "ball",
         at: { part: tibia, align: { y: "max" } },
         lateral,
+        // From the straight leg, which lies both slopes from rest.
+        flexion: {
+          min: build.tibiaSlope + build.tarsusSlope - build.hockFlexion,
+          max: build.tibiaSlope + build.tarsusSlope,
+        },
+        // No sideways travel of a bird's ankle was found in numbers: locked.
+        abduction: either(0),
+        twist: either(build.hockTwist / 2),
         carries: [shank],
       },
       {
@@ -230,6 +244,10 @@ export function declareBird(
         kind: "ball",
         at: { part: shank, align: { y: "min" } },
         lateral,
+        // A hinge: no measured range of a bird's toes was found.
+        flexion: either(build.toeTurn),
+        abduction: either(0),
+        twist: either(0),
         carries: [toes],
       },
     );
@@ -252,28 +270,28 @@ export function declareBird(
       part: "trunk",
       axes: "model" as const,
       offset: {
-        x: lengthOf(x * SHOULDER_INSET * TRUNK_RADIUS),
-        y: lengthOf(0.5 * TRUNK_RADIUS),
-        z: lengthOf(SHOULDER_AHEAD),
+        x: lengthOf(x * build.shoulderInset * build.trunkRadius),
+        y: lengthOf(build.shoulderRise * build.trunkRadius),
+        z: lengthOf(build.shoulderAhead),
       },
     };
     const out = { x, y: 0, z: 0 };
     parts.push(
       {
         id: armWing,
-        color: PLUMAGE,
+        color: colors.plumage,
         shape: { type: "box", width: arm, height: thickness, depth: armChord },
       },
       {
         id: handWing,
-        color: PRIMARIES,
+        color: colors.primaries,
         shape: {
           type: "extrusion",
           outer: [
             { x: 0, y: lead },
             { x: hand(x), y: 0 },
-            { x: hand(x), y: spanOf(-TIP_CHORD * CHORD) },
-            { x: 0, y: spanOf(LEAD - ARM_CHORD * CHORD) },
+            { x: hand(x), y: spanOf(-build.tipChord * CHORD) },
+            { x: 0, y: spanOf(LEAD - build.armChord * CHORD) },
           ],
           holes: [],
           depth: thickness,
@@ -294,7 +312,7 @@ export function declareBird(
           part: armWing,
           align: { x: outer, z: "max" },
           offset: {
-            y: lengthOf(-WING_THICKNESS),
+            y: lengthOf(-build.wingThickness),
             z: spanOf(-LEAD),
           },
           turn: { x: 90 },
@@ -307,8 +325,8 @@ export function declareBird(
         id: `${side}Shoulder`,
         kind: "hinge",
         at: { ...shoulder, facing: { out: { x: 0, y: 0, z: x }, along: out } },
-        travel: STROKE,
-        reverse: STROKE,
+        travel: build.stroke,
+        reverse: build.stroke,
         carries: [armWing],
       },
       {
@@ -320,7 +338,7 @@ export function declareBird(
           offset: { z: spanOf(-LEAD) },
           facing: { out: { x: 0, y: x, z: 0 }, along: out },
         },
-        travel: TUCK,
+        travel: build.tuck,
         carries: [handWing],
       },
     );
@@ -340,66 +358,13 @@ export function declareBird(
   };
 }
 
+/** As far one way from rest as the other, degrees. */
+function either(degrees: number): IAutoMovieAngleRange {
+  return { min: -degrees, max: degrees };
+}
+
 /** Each side, its sense along X and the ends of its arm wing. */
 const SIDES = [
   ["left", 1, "min", "max"],
   ["right", -1, "max", "min"],
 ] as const;
-
-/**
- * Mean adult male rock pigeon bone lengths, metres: Johnston (1990), Variation
- * in size and shape in pigeons, Columba livia, Wilson Bulletin 102:213-225,
- * table 2 (105 males)
- * (https://sora.unm.edu/sites/default/files/journals/wilson/v102n02/p0213-p0225.pdf).
- */
-const HUMERUS: number = 0.0454;
-const ULNA: number = 0.0549;
-const TIBIOTARSUS: number = 0.0581;
-const TARSOMETATARSUS: number = 0.0317;
-
-/**
- * Middle toe, metres. The midpoint of the two Archangel pigeons in Cole
- * and Hollander (1950), The American Naturalist 84:275-307, table IV
- * (https://www.jstor.org/stable/2458113).
- */
-const MIDDLE_TOE: number = 0.029;
-
-const TARSUS_SLOPE: number = 22.5;
-const TIBIA_SLOPE: number = 30;
-
-/**
- * The rock pigeon's aspect ratio, span squared over wing area: 0.647 m and
- * 0.064 m^2 in Pennycuick (1990), Predicting wingbeat frequency and
- * wavelength of birds, J. Exp. Biol. 150:171-185 (DOI
- * 10.1242/jeb.150.1.171).
- */
-const ASPECT_RATIO: number = (0.647 * 0.647) / 0.064;
-
-const TRUNK_RADIUS: number = 0.1;
-const TRUNK_REACH: number = 0.21;
-const NECK_RISE: number = 0.1;
-const NECK_REACH: number = 0.08;
-const NECK_RADIUS: number = 0.045;
-const HEAD_RADIUS: number = 0.07;
-const BILL: number = 0.07;
-const BILL_RADIUS: number = 0.012;
-const TAIL_WIDTH: number = 0.22;
-const WING_THICKNESS: number = 0.012;
-const SHOULDER_AHEAD: number = 0.12;
-const LEG_RADIUS: number = 0.012;
-
-const SHOULDER_INSET: number = 0.7;
-const LEG_INSET: number = 0.25;
-
-const ARM_CHORD: number = 1.15;
-const TIP_CHORD: number = 0.45;
-const LEAD_SHARE: number = 0.15;
-
-const STROKE: number = 90;
-const TUCK: number = 90;
-
-const PLUMAGE: string = "#8f949e";
-const HOOD: string = "#5f6774";
-const PRIMARIES: string = "#4a4f58";
-const HORN: string = "#3b3936";
-const SKIN: string = "#b5605a";

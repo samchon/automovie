@@ -13,7 +13,7 @@ export interface IAutoMoviePlanVideoEncodingProps {
   /** Running time in seconds. */
   durationSeconds: number;
 
-  /** Folder of the frame files, named by `AutoMovieRenderMedia.frameName`. */
+  /** Folder of the files `AutoMovieRenderMedia.describeFrames` names for the frame count. */
   frameDir: string;
 
   /** The video file FFmpeg writes. */

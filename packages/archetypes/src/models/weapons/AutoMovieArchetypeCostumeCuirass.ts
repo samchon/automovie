@@ -41,13 +41,16 @@ export namespace AutoMovieArchetypeCostumeCuirass {
    * The affordance id `wear`: the centre of the torso the cuirass covers, an
    * unrotated socket at the model's origin with `+Y` up the torso, where the
    * piece rides the torso's bone.
+   *
+   * `open` swings the breast from the left side. A cuirass has none of the
+   * family's other ids.
    */
-  export type Affordance = "wear";
+  export type Affordance = AutoMovieArchetypeArmour.Affordance;
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance"
+    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance" | "build"
   > {
     /** A model from this form's catalogue. */
     model?: Model;

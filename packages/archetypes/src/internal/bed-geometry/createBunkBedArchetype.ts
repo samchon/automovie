@@ -2,40 +2,22 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
-import { BED_BANDS } from "./BED_BANDS";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
+import { BED_BUILD } from "./BED_BUILD";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
-const PINE: string = "#c8a77a";
-
-/**
- * A corner post's side, a guardrail's diameter and the depth of the frame under
- * a mattress, estimates, metres.
- */
-const POST: number = 0.05;
-const BAR: number = 0.03;
-const BASE: number = 0.03;
-
-/**
- * The least height of a guardrail above its mattress, metres: 16 CFR
- * 1513.3(a)(6), 5 in (130 mm).
- */
-const GUARD: number = 0.13;
-
-/**
- * The widest gap the shorter guardrail may leave to a bed end, metres: 16 CFR
- * 1513.3(a)(3), 15 in (380 mm).
- */
-const GUARD_GAP: number = 0.38;
-
 /**
  * A bunk bed with a guardrail along each long side of the upper bed. The `+X`
- * one stops short of the foot end, where the bed is climbed.
+ * one ends at the stile of a ladder, whose rungs reach to the foot's post.
  */
 export function createBunkBedArchetype(
   params: AutoMovieArchetypeBunkBed.IParams,
@@ -53,11 +35,16 @@ export function createBunkBedArchetype(
   const gap = { dimension: "gap" } as const;
   const clearance = { dimension: "clearance" } as const;
   const mass = { dimension: "mass" } as const;
+  const build: AutoMovieArchetypeBed.IBunkBuild = {
+    ...BED_BUILD.bunk,
+    ...params.build,
+  };
+  const { post: POST, bar: BAR, base: BASE, rung: RUNG } = build;
   // Guard height must clear the thickest mattress the frame admits.
   const guard = {
     operator: "+",
     left: { operator: "+", left: clearance, right: gap },
-    right: BED_BANDS.bunk.thickness!.maximum + GUARD - BAR / 2,
+    right: build.guardMattress + build.guardRise - BAR / 2,
   } as const;
   const rail = { operator: "-", left: overallLength, right: POST } as const;
   const guardrail = (
@@ -77,9 +64,44 @@ export function createBunkBedArchetype(
         offset: { y: guard, z: -short },
       },
     },
-    color: PINE,
+    color: build.frameColor,
     surface: "wood",
   });
+
+  // The ladder is flush with the posts' outer faces, clear of both bases.
+  const stile = (
+    y: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dimension>,
+  ) => ({
+    part: "post-1",
+    align: { y: "min" } as const,
+    offset: { x: (POST - RUNG) / 2, y, z: -build.guardGap },
+  });
+  const rungs: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension> = {
+    parts: ["rung"],
+    sites: [
+      {
+        id: "rung",
+        kind: "bar",
+        symmetry: "round",
+        at: {
+          part: "rung",
+          axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power",
+        length: build.guardGap - POST / 2,
+      },
+    ],
+    at: stile(0),
+    course: {
+      type: "line",
+      along: "y",
+      align: "min",
+      length: sum(clearance, gap),
+      space: "around",
+    },
+    spacing: { most: build.rungSpacing },
+  };
 
   return {
     type: "model",
@@ -92,7 +114,7 @@ export function createBunkBedArchetype(
         ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
-          color: PINE,
+          color: build.frameColor,
           surface: "wood",
         }),
       ),
@@ -100,19 +122,42 @@ export function createBunkBedArchetype(
         {
           id: `base-${level}`,
           shape: { type: "box", width, height: BASE, depth: length },
-          color: PINE,
+          color: build.frameColor,
           surface: "wood",
         },
         {
           id: `mattress-${level}`,
           shape: { type: "box", width, height: thickness, depth: length },
-          color: "#e7e3da",
-          density: 0.3,
+          color: build.mattressColor,
+          density: build.mattressDensity,
         },
       ]),
       guardrail("guard-left", "post-4", "post-2", 0),
-      guardrail("guard-right", "post-3", "post-1", GUARD_GAP),
+      guardrail("guard-right", "post-3", "post-1", build.guardGap),
+      {
+        id: "ladder",
+        shape: {
+          type: "strut",
+          radius: RUNG / 2,
+          from: stile(0),
+          to: stile(guard),
+        },
+        color: build.frameColor,
+        surface: "wood",
+      },
+      {
+        id: "rung",
+        shape: {
+          type: "strut",
+          radius: RUNG / 2,
+          from: { part: null },
+          to: { part: null, offset: { z: build.guardGap - POST / 2 } },
+        },
+        color: build.frameColor,
+        surface: "wood",
+      },
     ],
+    repeats: [rungs],
     connections: [
       ...BED_CORNERS.map(
         ([k, sx, x, sz, z]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
@@ -155,6 +200,17 @@ export function createBunkBedArchetype(
         length: rail,
       },
       {
+        id: "ladder",
+        kind: "bar",
+        symmetry: "round",
+        at: {
+          ...stile(scaled(0.5, guard)),
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        length: guard,
+      },
+      {
         id: "upper",
         kind: "surface",
         at: { part: "mattress-upper", align: { y: "max" } },
@@ -162,6 +218,18 @@ export function createBunkBedArchetype(
         depth: length,
       },
       ...declareBedSites("mattress-lower", width, length),
+      ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
+        parts: {
+          frontLeftLift: "base-lower",
+          frontRightLift: "base-lower",
+          rearLeftLift: "base-lower",
+          rearRightLift: "base-lower",
+        },
+        along: "z",
+        x: build.gripSide,
+        z: build.gripEnd,
+        aperture: BASE,
+      }),
     ],
     physics: {
       mass,

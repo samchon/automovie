@@ -3,7 +3,7 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import type { ICollisionMotionPoint } from "./ICollisionMotionPoint";
 
 /**
- * A part's features, world box and thickness at one instant.
+ * A part's features and world box at one instant.
  */
 export interface ICollisionMotionPose {
   /**
@@ -14,8 +14,4 @@ export interface ICollisionMotionPose {
    * World bounds at the instant.
    */
   readonly box: IAutoMovieSubjectBox;
-  /**
-   * Smallest full extent in metres.
-   */
-  readonly thickness: number;
 }

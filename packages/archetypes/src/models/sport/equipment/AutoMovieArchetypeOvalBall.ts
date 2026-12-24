@@ -8,7 +8,7 @@ export namespace AutoMovieArchetypeOvalBall {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "length" | "mass";
+  export type Dimension = "diameter" | "length" | "mass" | "wall";
 
   /**
    * The affordance ids:
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeOvalBall {
   /**
    * The sport profile:
    *
-   * - `rugby`: a rugby ball; the default.
+   * - `rugby`: a rugby ball.
    * - `americanFootball`: an American football.
    */
   export type Kind = "rugby" | "americanFootball";
@@ -35,13 +35,13 @@ export namespace AutoMovieArchetypeOvalBall {
   /** The identifier, dimensions and choices of this shape. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBall.IParams,
-    "id" | "diameter" | "length" | "mass"
+    "id" | "diameter" | "length" | "mass" | "wall" | "sizes" | "color"
   > {
     location: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */
     grip: "power" | "two-hand";
-    /** The sport profile. Omission selects rugby. */
-    kind?: Kind;
+    /** The sport profile. */
+    kind: Kind;
   }
 
   /**
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeOvalBall {
    * highest point at top.
    *
    * @param params The sport profile, identifier and dimensions fixed within
-   *   their bands. Omission selects rugby.
+   *   their bands or stated of a specimen.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeOvalBall {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeOvalBall.Affordance,
-    AutoMovieArchetypeOvalBall.Dimension
+    AutoMovieArchetypeOvalBall.Dimension | "rebound"
   > {
     return createOvalBallArchetype(params, seed);
   }

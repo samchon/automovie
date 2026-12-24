@@ -1,6 +1,8 @@
-import type { IAutoMovieConstructionSkinCut } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 
 /*
  * A child's native station and its first two phase derivatives: the cut's, or

@@ -32,10 +32,11 @@ const FINE: IAutoMoviePlantingDetail = {
 };
 
 const LEVELS: IAutoMovieRenderBuildPlantingObjectProps["levels"] = [
-  { tier: "hero", maxDistance: 10, detail: FINE },
+  { tier: "close", minimumPixels: 100, deadband: 0.1, detail: FINE },
   {
     tier: "far",
-    maxDistance: null,
+    minimumPixels: 0,
+    deadband: 0,
     detail: { ...FINE, tolerance: 0.01, leafShare: 0.5, maxLeafGrowth: 2 },
   },
 ];
@@ -221,7 +222,7 @@ describe("buildScenePlantingObject", () => {
     const refused = object.edit({
       plant,
       arrangement: arrange({ seed: 99 }),
-      levels: [{ tier: "hero", maxDistance: null, detail: { ...FINE, tolerance: 0 } }],
+      levels: [{ tier: "close", minimumPixels: 0, deadband: 0, detail: { ...FINE, tolerance: 0 } }],
     });
     assert.equal(refused.success, false);
     assert.equal(object.levels, before);

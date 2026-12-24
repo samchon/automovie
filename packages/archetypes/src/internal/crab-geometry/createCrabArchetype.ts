@@ -1,0 +1,43 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { CRAB_BUILD } from "./CRAB_BUILD";
+import { CRAB_UNITS } from "./CRAB_UNITS";
+
+/** A shell on jointed legs, with raised claws. */
+export function createCrabArchetype(
+  params: AutoMovieArchetypeCrab.IParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeCrab.Affordance,
+  AutoMovieArchetypeCrab.Dimension
+> {
+  const { location, id, build, ...fixed } = params;
+  return {
+    type: "model",
+    location,
+    id: id ?? "crab",
+    name: "crab",
+    draw: {
+      family: "crab",
+      units: CRAB_UNITS,
+      seed,
+      fixed,
+      limits: authoredLimits(CRAB_UNITS, {
+        width: "The shell is broad.",
+        mass: "The crab weighs something.",
+      }),
+    },
+    ...declareJointedBuild<
+      AutoMovieArchetypeCrab.Dimension,
+      AutoMovieArchetypeCrab.Affordance
+    >({ ...CRAB_BUILD, ...build }, { dimension: "width" }),
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "plastic",
+    },
+  };
+}

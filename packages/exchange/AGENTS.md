@@ -2,6 +2,8 @@
 
 `@automovie/exchange` is AutoMovie's portable format boundary. It decodes external media and writes portable files in memory, owning format syntax, byte representation, loss reports and recipient qualification. Shared contracts belong to `@automovie/interface`, mesh recovery to `@automovie/recovery`, and geometry, motion, retargeting, timing and loss evaluation to the [compiler](../../.agents/skills/project/SKILL.md#compiler-ownership). The caller owns file and URL access.
 
+Keep every conversion as independent of actions and bodies as the [general engine](../../.agents/skills/project/SKILL.md#general-engine). Base it on the format, the request and the supplied data's structure and units.
+
 | Task | Skill |
 | --- | --- |
 | Decode media observations, interpret source conventions or map audio time | [Ingest](.agents/skills/ingest/SKILL.md) |

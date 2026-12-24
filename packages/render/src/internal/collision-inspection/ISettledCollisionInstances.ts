@@ -6,7 +6,7 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
  */
 export interface ISettledCollisionInstances {
   readonly identity: string;
-  readonly allowance: number | undefined;
+  readonly allowance: number | null | undefined;
   readonly parts: readonly IAutoMovieSceneCollision.IPart[];
   readonly truncated: boolean;
 }

@@ -5,6 +5,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMoviePolylineFit,
+  IAutoMoviePolylineFitInput,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySectionObservation,
@@ -13,13 +14,17 @@ import type {
 } from "@automovie/interface";
 
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
+import { fitRecoveryLevelCurve } from "../level-sections/fitRecoveryLevelCurve";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
+import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
+import { findRecoveryPathCorners } from "../polyline-fitting/findRecoveryPathCorners";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 
 /** Observe every contour on one fixed registered millimetre plane. */
 export function observeRecoverySection(
   input: IAutoMovieRecoverySectionObservation.IInput,
-): IAutoMovieResult<IAutoMovieRecoverySectionObservation.IResult, IAutoMovieRecoveryError.IInterruption, null> {
+): IAutoMovieResult<IAutoMovieRecoverySectionObservation.IResult, IAutoMovieRecoveryError.ICancelled, null> {
   let interrupted: AutoMovieRecoveryBudgetCallback.ICheckpointStatus;
   const {
     coordinateMm,
@@ -32,9 +37,6 @@ export function observeRecoverySection(
   }: typeof input = input;
   let observations: number = 0,
     spans: number = 0;
-  function edgeKey(a: number, b: number): string {
-    return a < b ? `${a},${b}` : `${b},${a}`;
-  }
   const loops: IAutoMovieContourLoft64.ISection["loops"][number][] = [];
   const section: IAutoMovieContourLoft64.ISection = { coordinateMm, loops };
   const report: IAutoMovieRecoveryMeshSections["reports"][number] = {
@@ -50,12 +52,9 @@ export function observeRecoverySection(
   for (let ci: number = 0; ci < contours.length; ci++) {
     if (interrupted?.success === false) return interrupted;
     const contour: (typeof contours)[number] = contours[ci]!;
-    const faceSupport: Set<number> = collectRecoveryContourFaceSupport(
-      contour.pts,
-      vertexFaces,
-      faceEdges,
-      edgeKey,
-    );
+    const faceSupport: Set<number> = input.level === undefined
+      ? collectRecoveryContourFaceSupport(contour.pts, vertexFaces, faceEdges)
+      : new Set(input.level.faces[ci]);
     let publication: IAutoMovieRecoverySourceLineage["publication"] | undefined;
 
     /**
@@ -90,43 +89,34 @@ export function observeRecoverySection(
         );
         if (area < 0) {
           points.reverse();
+          // Every curve along the same border starts at the same point.
+          if (input.level !== undefined) points.unshift(points.pop()!);
           reversed = true;
         }
       }
-      const corners: number[] = [];
-      for (
-        let i: number = contour.closed ? 0 : 1;
-        i < points.length - (contour.closed ? 0 : 1);
-        i++
-      ) {
-        const a: Readonly<AutoMovieVector3Tuple> =
-            points[(i + points.length - 1) % points.length]!,
-          b: Readonly<AutoMovieVector3Tuple> = points[i]!,
-          c: Readonly<AutoMovieVector3Tuple> = points[(i + 1) % points.length]!;
-        const u: number[] = b.map((x: number, k: number): number => x - a[k]!),
-          v: number[] = c.map((x: number, k: number): number => x - b[k]!);
-        const cosine: number =
-          u.reduce(
-            (s: number, x: number, k: number): number => s + x * v[k]!,
-            0,
-          ) /
-          (Math.hypot(...u) * Math.hypot(...v));
-        if (
-          (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI >=
-          policy.cornerDegrees
-        )
-          corners.push(i);
-      }
-      const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
-        {
-          name: `${input.name ?? "section"}.${coordinateMm}.contour.${ci}`,
-          pointsMm: points,
-          closed: contour.closed,
-          corners,
-          toleranceMm: policy.toleranceMm,
-          maxSpans: policy.maxSpans,
-          parameterization: "chord",
-        },
+      const { corners }: IRecoveryPathCorners = findRecoveryPathCorners(
+        points,
+        contour.closed,
+        policy.cornerDegrees,
+      );
+      const path: IAutoMoviePolylineFitInput = {
+        name: `${input.name ?? "section"}.${coordinateMm}.contour.${ci}`,
+        pointsMm: points,
+        closed: contour.closed,
+        corners,
+        toleranceMm: policy.toleranceMm,
+        maxSpans: policy.maxSpans,
+        parameterization: "chord",
+      };
+      const breaks: readonly number[] = contour.closed
+        ? (input.level?.breaks[ci] ?? []).map((at: number): number =>
+            reversed ? (points.length - at) % points.length : at,
+          )
+        : [];
+      const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = breaks.length > 0
+        ? fitRecoveryLevelCurve(path, reversed ? [...breaks].reverse() : breaks)
+        : fitRecoveryBezierPolyline(
+        path,
         input.onAcceptedFit === undefined
           ? undefined
           : (
@@ -147,7 +137,7 @@ export function observeRecoverySection(
         const findings: IAutoMovieRecoveryError[] = fitted.errors.map(
           (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
             ...finding,
-            path: finding.path.replace(/^\$input/, `$input.contours[${ci}]`),
+            path: relocateRecoveryPath(finding.path, { $input: `$input.contours[${ci}]` }),
           }),
         );
         (report.findings ??= []).push(...findings);
@@ -223,7 +213,7 @@ export function observeRecoverySection(
       interrupted = input.onSourceLineage?.({
         coordinateMm,
         contourIndex: ci,
-        sourceTriangleIds: [...faceSupport],
+        sourceTriangleIds: input.level === undefined ? [...faceSupport] : [...contour.exactSourceTriangleIds!],
         ...(contour.exactSourceTriangleIds === undefined
           ? {}
           : { exactSourceTriangleIds: [...contour.exactSourceTriangleIds] }),

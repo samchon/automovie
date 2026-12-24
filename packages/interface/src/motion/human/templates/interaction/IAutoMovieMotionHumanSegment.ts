@@ -31,6 +31,9 @@ import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerf
  * One scheduled and planned human action with its law, context, film placement
  * and optional transition from another segment. Performance evaluation and
  * motion audits share this identity.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSegment {
   /** Order within the person's actions. */

@@ -5,6 +5,7 @@ import type { IAutoMoviePlaybackEvent } from "../../production/timeline/IAutoMov
 import type { IAutoMoviePlaybackTimeline } from "../../production/timeline/IAutoMoviePlaybackTimeline";
 import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
 import type { IAutoMovieInspectionDrawable } from "../inspection/IAutoMovieInspectionDrawable";
+import type { IAutoMovieInspectionPass } from "../inspection/IAutoMovieInspectionPass";
 import type { IAutoMovieCaptureInstant } from "./IAutoMovieCaptureInstant";
 import type { IAutoMovieMixFilmSound } from "./IAutoMovieMixFilmSound";
 
@@ -74,6 +75,13 @@ export interface IAutoMovieCaptureSubject
    * `curve/section`; a `marks` pattern must match one.
    */
   marks: string[];
+
+  /**
+   * Every pass the subject can be drawn in, its own among them; a request's
+   * `passes` must name one. Absent when the subject adds none to the
+   * renderer's own.
+   */
+  passes?: IAutoMovieInspectionPass[];
 
   /**
    * Instants the subject names, such as a motion case's beats. A cell drawn at

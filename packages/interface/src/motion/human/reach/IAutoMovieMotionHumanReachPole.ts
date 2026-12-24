@@ -5,6 +5,9 @@ import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFr
  *
  * It states a preference. The limb takes the turn nearest it among those that
  * its goal, its joint ranges and its clearance admit, and no refusal names it.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanReachPole {
   /** The variant's tag: `pole`. */

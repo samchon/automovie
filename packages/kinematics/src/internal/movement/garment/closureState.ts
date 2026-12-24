@@ -32,13 +32,12 @@ export function closureState(
     duration: number,
     command: Closures.ICommand,
   ): IAutoMovieResult<Closures.IFrame, IAutoMovieConstraintError, null> {
-    if (!(duration > 0 && Number.isFinite(duration)))
-      return closureError("duration", duration, "a finite positive step in seconds");
-    if (input.length !== size)
-      return closureError("positions", input.length, `${size} physical coordinates`);
+    if (duration <= 0)
+      return closureError("duration", duration, "a positive step in seconds");
+    // Particles that a cut made come after those of the sewn cloth, and no closure holds one.
+    if (input.length < size)
+      return closureError("positions", input.length, `${size} physical coordinates or more`);
     const positions: Float64Array = Float64Array.from(input);
-    if (!positions.every(Number.isFinite))
-      return closureError("positions", input, "finite world coordinates");
     function point(index: number, rows: ArrayLike<number> = positions): IAutoMovieVector3 {
       return V.create(
         rows[3 * index]!,
@@ -121,10 +120,6 @@ export function closureState(
         correction,
         pair.mass / duration,
       );
-      if (
-        ![joint.x, joint.y, joint.z, impulse.x, impulse.y, impulse.z].every(Number.isFinite)
-      )
-        return closureError("projection", pair.id, "finite reactions and particle positions");
       for (const index of [pair.left, pair.right])
         positions.set([joint.x, joint.y, joint.z], 3 * index);
       reactions.push({ id: pair.id, impulse });
@@ -132,11 +127,6 @@ export function closureState(
     const location: IAutoMovieVector3 | null = mechanism.type === "zipper"
       ? slider(target)
       : null;
-    if (
-      location &&
-      ![location.x, location.y, location.z].every(Number.isFinite)
-    )
-      return closureError("slider", target, "a finite slider position");
     return {
       success: true,
       value: {

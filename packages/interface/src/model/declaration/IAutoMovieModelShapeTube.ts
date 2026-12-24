@@ -19,12 +19,14 @@ export interface IAutoMovieModelShapeTube {
   stations: readonly IAutoMovieModelShapeTube.IStation[];
 
   /**
-   * Flat sectors around the axis, over `arc`.
+   * Flat sectors around the axis, over `arc`. Absent, the fewest that stay within a
+   * millimetre of the widest station and turn at most 20 degrees from one to the
+   * next.
    *
    * @type uint32
    * @minimum 3
    */
-  segments: number;
+  segments?: number;
 
   /** Part of the circle the wall covers; the whole circle from `+X` when absent. */
   arc?: IAutoMovieModelShapeTube.IArc;
@@ -56,6 +58,34 @@ export namespace IAutoMovieModelShapeTube {
      * @minimum 0
      */
     inner?: number;
+
+    /**
+     * Rounds the outer edge of the wall at this station; sharp when absent.
+     *
+     * The arc touches both faces that meet at the edge. At the first and last
+     * station one of them is the wall's flat end. The inner wall keeps its
+     * shape.
+     */
+    round?: IRound;
+  }
+
+  /** A circular arc that takes the place of an outer edge. */
+  export interface IRound {
+    /**
+     * Radius of the arc, metres. It must fit on both faces beside the edge,
+     * together with the arcs at their other ends.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * Flat rows along the arc; chosen as the tube's own `segments` are when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    segments?: number;
   }
 
   /** An angular interval from `+X` toward `+Z`. */

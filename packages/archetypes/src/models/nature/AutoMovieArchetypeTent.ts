@@ -6,15 +6,20 @@ import type {
 } from "@automovie/interface";
 
 import { TENT_BANDS } from "../../internal/outdoor-structures/TENT_BANDS";
-import { TENT_SLAB } from "../../internal/outdoor-structures/TENT_SLAB";
+
 import { TENT_UNITS } from "../../internal/outdoor-structures/TENT_UNITS";
 import { createTentArchetype } from "../../internal/outdoor-structures/createTentArchetype";
 
 /** Constructs the tent archetype from its recipe. */
 export namespace AutoMovieArchetypeTent {
   /**
-   * A relief family tent: UNHCR's eco-design family tent, a ridge tent with a
-   * vestibule at each end.
+   * A relief family tent: UNHCR's family tent, a hollow ridge tent of cloth with
+   * a vestibule at each end and an inner tent, whose doors stand open.
+   *
+   * A performer walks in through an outer door and an inner one. The poles, guy
+   * lines, door flaps and windows are not drawn; the mass is the packed tent's
+   * and includes them. A `specimen` is a tent of the same form in its author's
+   * sizes.
    *
    * @param params Source location, kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band.
@@ -37,14 +42,8 @@ export namespace AutoMovieArchetypeTent {
   export const KINDS: readonly Kind[] = ["reliefFamily"];
 
   /**
-   * A roof slab's thickness as a share of the frame's width: a construction
-   * detail no act reads.
-   */
-  export const SLAB: number = TENT_SLAB;
-
-  /**
    * The affordance ids: outer vestibule doors (`frontDoor`, `backDoor`) and
-   * inner frame doors (`frontInnerDoor`, `backInnerDoor`).
+   * the inner tent's doors (`frontInnerDoor`, `backInnerDoor`).
    */
   export type Affordance =
     | "frontDoor"
@@ -52,7 +51,15 @@ export namespace AutoMovieArchetypeTent {
     | "frontInnerDoor"
     | "backInnerDoor";
 
-  /** The free dimensions, metres unless stated (`mass` in kg). */
+  /**
+   * The free dimensions, metres unless stated (`mass` in kg).
+   *
+   * `width`, `ridge`, `centre` and `wall` size the outer tent between its
+   * vestibules, `base` its length over both and `endWidth` their far ends. The
+   * outer doors are `doorWidth` by `door`. The `cabin` sizes are the inner
+   * tent's, `innerWidth` and `innerHeight` its doors', and `canvas` is the
+   * thickness of every sheet.
+   */
   export type Dimension =
     | "width"
     | "ridge"
@@ -62,21 +69,38 @@ export namespace AutoMovieArchetypeTent {
     | "endWidth"
     | "door"
     | "doorWidth"
+    | "cabinWidth"
+    | "cabinLength"
+    | "cabinCentre"
+    | "cabinWall"
     | "innerWidth"
     | "innerHeight"
+    | "canvas"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TENT_UNITS;
 
-  /** Source location, kind and any free dimension fixed inside its band. */
+  /**
+   * Where a tent's sizes come from: `published` draws them from UNHCR's drawing,
+   * `specimen` takes the author's own and requires each.
+   */
+  export type Source = "published" | "specimen";
+
+  /**
+   * Source location, kind, source and any free dimension, inside its band where
+   * the source is published.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
 
     /** Which tent. */
     kind: Kind;
+
+    /** Where its sizes come from; `published` when absent. */
+    source?: Source;
 
     /** The model's id, unique in a scene; `tent` when absent. */
     id?: string;

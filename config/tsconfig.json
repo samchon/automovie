@@ -6,7 +6,7 @@
     "module": "commonjs",
     "resolveJsonModule": true,
     "declaration": true,
-    "outDir": "./node_modules/.cache/tsc",
+    "outDir": "lib",
     "sourceMap": true,
     "stripInternal": true,
     "esModuleInterop": true,
@@ -23,7 +23,11 @@
     "../packages/motions/src/executable/**",
     "../packages/*/src/**/*.test.ts",
     "../packages/*/src/**/*.test.tsx",
+    "../packages/*/src/**/*.test.mts",
+    "../packages/*/src/**/*.test.cts",
     "../packages/*/src/internal/test/**/*.ts",
-    "../packages/*/src/internal/test/**/*.tsx"
+    "../packages/*/src/internal/test/**/*.tsx",
+    "../packages/*/src/internal/test/**/*.mts",
+    "../packages/*/src/internal/test/**/*.cts"
   ]
 }

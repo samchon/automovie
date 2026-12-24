@@ -16,9 +16,16 @@ import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentF
  *
  * The conventions are those of Wu et al. (2002, 2005). The joint centres are
  * the bind's own. The knuckles supply the forearm's radial direction in place
- * of the styloids, and the foot's heading supplies the malleolar line.
+ * of the styloids. The shin's lateral axis follows the malleoli. The knee bends
+ * square to the foot's heading.
+ *
+ * @param malleoli Each foot's line from the medial to the lateral malleolus,
+ *   along and across its heading (`humanMalleolarLine`).
  */
-export function registerHumanSkinFrames(bind: readonly IAutoMovieHumanSharedSkeleton.ILine[]): {
+export function registerHumanSkinFrames(
+  bind: readonly IAutoMovieHumanSharedSkeleton.ILine[],
+  malleoli: Readonly<Record<"left" | "right", readonly [ahead: number, outward: number]>>,
+): {
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
   leftFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
 } {
@@ -70,7 +77,12 @@ export function registerHumanSkinFrames(bind: readonly IAutoMovieHumanSharedSkel
     const floor: IAutoMovieHumanSegmentFrame = ahead(ankle, [0, 1, 0], V.sub(point(`${side}Toe2Proximal`), ankle));
     // The standing femur faces forward.
     result.set("femur", ahead(hip, V.sub(hip, knee), [1, 0, 0]));
-    result.set("tibia", humanSegmentFrameFromYZ(knee, V.sub(knee, ankle), floor.axes[2]));
+    const [forward, outward] = malleoli[side];
+    const shin: AutoMovieVector3Tuple = V.sub(knee, ankle);
+    result.set("tibia", humanSegmentFrameFromYZ(
+      knee, shin, V.combine([[sign * forward, floor.axes[0]], [outward, floor.axes[2]]]),
+    ));
+    result.set("knee", humanSegmentFrameFromYZ(knee, shin, floor.axes[2]));
     result.set("foot", floor);
     for (const [name, role] of [
       ["Hallux", "bigtoe"], ["Toe2", "indextoe"], ["Toe3", "middletoe"], ["Toe4", "ringtoe"], ["Toe5", "littletoe"],
@@ -93,7 +105,7 @@ function read(
   table: ReadonlyMap<AutoMovieHumanJointName, AutoMovieVector3Tuple>, joint: AutoMovieHumanJointName,
 ): AutoMovieVector3Tuple {
   const value: AutoMovieVector3Tuple | undefined = table.get(joint);
-  if (!value) throw new Error(`Missing bind station: ${joint}`);
+  if (!value) throw new RangeError(`Missing bind station: ${joint}`);
   return value;
 }
 

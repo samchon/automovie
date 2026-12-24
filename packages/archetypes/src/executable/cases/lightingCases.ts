@@ -5,6 +5,8 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
 import { TORCH_INPUTS } from "./internal/TORCH_INPUTS";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
 
@@ -178,6 +180,70 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "mass" },
         equals: 2 * POUND,
         within: 1e-9,
+      },
+    ],
+  },
+  "lighting-lantern-lifted": {
+    // A larger lantern in its author's own sizes, its globe raised to light it.
+    create: () =>
+      AutoMovieArchetypeLight.create(
+        {
+          location: {
+            file: "src/executable/cases/lightingCases.ts",
+            line: 188,
+            column: 7,
+          },
+          kind: "lantern",
+          size: "specimen",
+          overall: 0.36,
+          bail: 0.5,
+          base: 0.17,
+          height: 0.18,
+          shade: 0.1,
+          crown: 0.07,
+          wall: 0.003,
+          fount: 0.09,
+          wire: 0.004,
+          mass: 1.4,
+          tube: 0.016,
+          lift: 0.03,
+        },
+        0,
+      ),
+    state: travelEndState("lift"),
+    promises: [
+      travelPromise("lift"),
+      {
+        name: "the globe stands off the burner by its lift",
+        read: {
+          type: "distance",
+          from: { parts: ["fount"], align: { y: "max" } },
+          to: { parts: ["globe"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.03,
+        within: 1e-9,
+      },
+      {
+        name: "the raised globe carries its cap",
+        read: {
+          type: "distance",
+          from: { parts: ["globe"], align: { y: "max" } },
+          to: { parts: ["cap"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the raised cap passes under the bail",
+        read: {
+          type: "distance",
+          from: { parts: ["cap"], align: { y: "max" } },
+          to: { parts: ["bail"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0,
       },
     ],
   },

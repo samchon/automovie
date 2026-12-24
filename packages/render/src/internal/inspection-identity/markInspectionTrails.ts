@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { NOW } from "./NOW";
-import { ROUTE } from "./ROUTE";
+
 import { TRAIL_KIND } from "./TRAIL_KIND";
 
 /**
@@ -17,8 +17,7 @@ import { TRAIL_KIND } from "./TRAIL_KIND";
  * tick per sample, and a points mark of kind `trail/now` while `seconds` lies
  * in the sampled segment. Inside a segment the closest sample is highlighted,
  * favoring the earlier one on a tie. A stationary sample sequence has one
- * tick. The marks use world metres. At the exact drawn sample, its optional
- * authored route is a separate `trail/route` polyline.
+ * tick. The marks use world metres.
  *
  * | Kind        | Label                       | Colour               |
  * | ----------- | --------------------------- | -------------------- |
@@ -28,8 +27,8 @@ import { TRAIL_KIND } from "./TRAIL_KIND";
  * @param trails The trails, as `AutoMovieRenderInspection.sampleTrails`
  *   returns them.
  * @param seconds The drawn film second.
- * @returns Each available authored route for the drawn sample, its observed
- *   line and ticks, and the emphasized current tick.
+ * @returns Each trail's observed line and ticks, and the emphasized current
+ *   tick.
  */
 export function markInspectionTrails(
   trails: readonly IAutoMovieInspectionTrail[],
@@ -43,21 +42,7 @@ export function markInspectionTrails(
       if (Math.abs(time - seconds) < Math.abs(trail.times[nearest]! - seconds))
         nearest = i;
     });
-    const route = trail.motion?.route;
-    if (route !== undefined && trail.times[nearest] === seconds)
-      marks.push({
-        path: path + "/route",
-        kind: "trail/route",
-        label: ROUTE.label,
-        color: ROUTE.color,
-        shape: {
-          type: "polyline",
-          points: route.points.flatMap(({ x, y, z }) => [x, y, z]),
-          closed: false,
-        },
-        flagged: false,
-        anchor: null,
-      });
+
     if (!trail.stationary)
       marks.push({
         path,

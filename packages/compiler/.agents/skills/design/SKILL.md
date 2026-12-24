@@ -5,13 +5,15 @@ description: Defines compiler query results, failures and prepared readers.
 
 # Compiler design
 
+## Return a result
+
 A headless request returns the same applicable findings as the corresponding inspected result.
+
+When a query derives a value from a declaration, keep the [location of the authored node](../../../../interface/.agents/skills/domains/SKILL.md#identity) with it. Report a failure on the derived value as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections) on that node.
 
 ## Bind a reader
 
 Bind the prepared result to the inputs it used. A reader retained across an edit keeps its original meaning. A new request observes the accepted edit.
-
-A sequential cursor may accelerate a seek only if a cold seek returns the same result.
 
 ## Trace a declaration
 

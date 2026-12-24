@@ -9,4 +9,9 @@ export const MEDAL_UNITS: Readonly<
   diameter: "m",
   ribbon: "m",
   mass: "kg",
+  ribbonWidth: "m",
+  ribbonThickness: "m",
+  slack: "m",
+  thickness: "m",
+  holdHeight: "m",
 };

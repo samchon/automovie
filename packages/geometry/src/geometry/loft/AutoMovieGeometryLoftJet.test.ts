@@ -8,22 +8,20 @@ import { AutoMovieGeometryViewSection } from "../surface/AutoMovieGeometryViewSe
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieLoftViewFullSource,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import {
   ConstructionNativeContinuation as Made,
 } from "../../internal/test/engine/construction/ConstructionNativeContinuation";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewFullSource } from "./IAutoMovieLoftViewFullSource";
+import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftSurfaceJet } from "./IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewAxisJet } from "./IAutoMovieViewAxisJet";
+import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
 function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

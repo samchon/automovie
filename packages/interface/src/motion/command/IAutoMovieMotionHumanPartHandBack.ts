@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
 
-/** Rest the back of an open hand on a body site. */
+/**
+ * Rest the back of an open hand on a body site.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartHandBack<
   Instant extends string = string,
 > {

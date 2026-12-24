@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelEllipticArc } from "./IAutoMovieModelEllipticArc";
 
@@ -8,6 +8,6 @@ import type { IAutoMovieModelEllipticArc } from "./IAutoMovieModelEllipticArc";
  * part's frame.
  */
 export type IAutoMovieModelOutlinePoint =
-  | IAutoMovieProfilePoint
+  | IAutoMovieVector2
   | IAutoMovieModelEllipticArc
   | IAutoMovieModelAnchor;

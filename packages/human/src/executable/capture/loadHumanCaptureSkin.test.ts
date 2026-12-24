@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin, IAutoMoviePreparationHost } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -47,25 +47,19 @@ describe("loadHumanCaptureSkin", (): void => {
   /** Serve one browser transport without changing other capture sessions. */
   async function withHost(
     handle: IHumanCaptureSkinHost["fetch"],
-    run: (logs: string[], host: IHumanCaptureSkinHost) => Promise<void>,
+    run: (stages: string[], host: IHumanCaptureSkinHost) => Promise<void>,
   ): Promise<void> {
-    const logs: string[] = [];
-    await run(logs, {
+    const stages: string[] = [];
+    await run(stages, {
       location: { hostname: "127.0.0.1" },
       fetch: handle,
-      console: { info(message: string): void { logs.push(message); } },
+      __automovieMotionProgress(event: IAutoMoviePreparationHost.IEvent): void {
+        assert.ok(event.type === "stage");
+        assert.equal(event.producer, "human.skin");
+        assert.equal(event.subject, spec.revision);
+        stages.push(event.stage);
+      },
     });
-  }
-
-  function cacheReport(logs: readonly string[]): Record<string, unknown> {
-    const line: string | undefined = logs.find((entry: string): boolean =>
-      entry.startsWith("human.skin.cache "),
-    );
-    assert.ok(line !== undefined);
-    return JSON.parse(line.slice("human.skin.cache ".length)) as Record<
-      string,
-      unknown
-    >;
   }
 
   test("returns a warm archive hit with zero realization or preparation and exact mouth provenance", async (): Promise<void> => {
@@ -83,7 +77,7 @@ describe("loadHumanCaptureSkin", (): void => {
           },
         });
       },
-      async (logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+      async (stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
         const loaded: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
           spec,
           {
@@ -97,10 +91,7 @@ describe("loadHumanCaptureSkin", (): void => {
           prepared.constructionDiagnostics,
         );
         assert.deepEqual(loaded.pieceDiagnostics, prepared.pieceDiagnostics);
-        const report: Record<string, unknown> = cacheReport(logs);
-        assert.equal(report.status, "hit");
-        assert.equal(report.realizeCalls, 0);
-        assert.equal(report.prepareCalls, 0);
+        assert.deepEqual(stages, ["hash", "lookup", "decode", "hit"]);
       },
     );
   });
@@ -129,7 +120,7 @@ describe("loadHumanCaptureSkin", (): void => {
           },
         });
       },
-      async (logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+      async (stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
         const loaded: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
           spec,
           {
@@ -138,10 +129,7 @@ describe("loadHumanCaptureSkin", (): void => {
           host,
         );
         assert.deepEqual(loaded.mouth, prepared.mouth);
-        const report: Record<string, unknown> = cacheReport(logs);
-        assert.equal(report.status, "prepared: host");
-        assert.equal(report.realizeCalls, 0);
-        assert.equal(report.prepareCalls, 0);
+        assert.deepEqual(stages, ["hash", "lookup", "prepare-host", "decode", "prepared: host"]);
       },
     );
   });
@@ -152,15 +140,34 @@ describe("loadHumanCaptureSkin", (): void => {
         if (init?.method === "POST") return new Response(null, { status: 503 });
         return new Response(null, { status: 204 });
       },
-      async (logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+      async (stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
         await assert.rejects(
           loadHumanCaptureSkin(spec, { entry: "synthetic" }, host),
           /host refused: HTTP 503/,
         );
-        const report: Record<string, unknown> = cacheReport(logs);
-        assert.equal(report.status, "host refused: HTTP 503");
-        assert.equal(report.realizeCalls, 0);
-        assert.equal(report.prepareCalls, 0);
+        assert.deepEqual(stages, ["hash", "lookup", "prepare-host"]);
+      },
+    );
+  });
+
+  test("states the subject, the failed stage and the message of the host", async (): Promise<void> => {
+    await withHost(
+      async (_url: string, init?: RequestInit): Promise<Response> => {
+        if (init?.method !== "POST") return new Response(null, { status: 204 });
+        const { subject } = JSON.parse(String(init.body)) as { subject: string };
+        assert.equal(subject, spec.revision);
+        return new Response(
+          JSON.stringify({ subject, stage: "build", error: "No matching export" }),
+          { status: 501, headers: { "Content-Type": "application/json" } },
+        );
+      },
+      async (_stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+        await assert.rejects(
+          loadHumanCaptureSkin(spec, { entry: "synthetic" }, host),
+          (error: Error): boolean =>
+            error.message.includes(`skin unavailable for ${spec.revision} `) &&
+            error.message.endsWith("HTTP 501, its build failed: No matching export"),
+        );
       },
     );
   });
@@ -204,14 +211,12 @@ describe("loadHumanCaptureSkin", (): void => {
           },
         });
       },
-      async (logs: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+      async (stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
         await loadHumanCaptureSkin(spec, {
           entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
         }, host);
         assert.equal(sawReplace, true);
-        const report: Record<string, unknown> = cacheReport(logs);
-        assert.equal(report.status, "prepared: host");
-        assert.equal(report.realizeCalls, 0);
+        assert.deepEqual(stages, ["hash", "lookup", "decode", "prepare-host", "decode", "prepared: host"]);
       },
     );
   });

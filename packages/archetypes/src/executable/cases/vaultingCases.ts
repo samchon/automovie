@@ -1,4 +1,10 @@
+import { LANDING_MAT_HIGH_SOURCE } from "../../internal/track-apparatus/LANDING_MAT_HIGH_SOURCE";
+import { LANDING_MAT_POLE_SOURCE } from "../../internal/track-apparatus/LANDING_MAT_POLE_SOURCE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
 import { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
@@ -6,6 +12,38 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
+
+const location = {
+  file: "src/executable/cases/vaultingCases.ts",
+  line: 1,
+  column: 1,
+} as const;
+
+const highJumpMat = (
+  change: Partial<AutoMovieArchetypeLandingMat.IParams>,
+) =>
+  AutoMovieArchetypeLandingMat.create(
+    { location, ...SPORT_INPUTS.landingMat, kind: "highJump", ...change },
+    2,
+  );
+
+const paddedMat = (change: Partial<AutoMovieArchetypeLandingMat.IParams>) =>
+  AutoMovieArchetypeLandingMat.create(
+    {
+      location,
+      ...SPORT_INPUTS.landingMat,
+      kind: "poleVault",
+      layout: "with front pads",
+      ...change,
+    },
+    2,
+  );
+
+const menTable = (change: Partial<AutoMovieArchetypeVaultingTable.IParams>) =>
+  AutoMovieArchetypeVaultingTable.create(
+    { location, ...SPORT_INPUTS.vaultingTable, kind: "men", height: 1.35, length: 1.2, width: 0.9, ...change },
+    1,
+  );
 
 /** The pole, the table and the mat of the vaults and jumps. */
 export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -55,6 +93,81 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 6,
         within: 1e-9,
       },
+      {
+        name: "the landing surface leaves the pads out",
+        read: { type: "size", site: "surface", of: "depth" },
+        equals: 6,
+        within: 1e-9,
+      },
+      partReaches("bed", "z", "min", -2),
+      partReaches("bed", "z", "max", 4),
+      partReaches("leftPad", "z", "min", -4),
+      partReaches("leftPad", "z", "max", -2),
+      partReaches("leftPad", "x", "min", 0.45),
+      partReaches("leftPad", "x", "max", 3),
+      partReaches("rightPad", "x", "max", -0.45),
+    ],
+  },
+  "vaulting-landing-mat-wide": {
+    create: () => highJumpMat({ length: 5, width: 8, height: 0.9 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("bed", "z", "max", 2.5),
+      partReaches("bed", "x", "min", -4),
+      ...placedAt("surface", { x: 0, y: 0.9, z: 0 }),
+    ],
+  },
+  "vaulting-landing-mat-long-pads": {
+    create: () =>
+      paddedMat({ length: 9.5, width: 7, height: 0.85, padLength: 2.5, boxGap: 1.2 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("bed", "z", "min", -2.25),
+      partReaches("bed", "z", "max", 4.75),
+      partReaches("rightPad", "x", "max", -0.6),
+      partReaches("rightPad", "z", "min", -4.75),
+      ...placedAt("surface", { x: 0, y: 0.85, z: 1.25 }),
+    ],
+  },
+  ...refusalCases(highJumpMat, {
+    "vaulting-landing-mat-too-short": [
+      { length: 3 },
+      `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
+    ],
+    "vaulting-landing-mat-too-low": [
+      { height: 0.6 },
+      `Value outside ${LANDING_MAT_HIGH_SOURCE}`,
+    ],
+  }),
+  ...refusalCases(paddedMat, {
+    "vaulting-landing-mat-pads-eat-bed": [
+      { padLength: 3 },
+      `${LANDING_MAT_POLE_SOURCE}: 6 m of it behind the box`,
+    ],
+    "vaulting-landing-mat-gap-too-wide": [
+      { boxGap: 6.5 },
+      "The front pads stand on both sides of the box.",
+    ],
+  }),
+  "vaulting-pole-235-own-bend": {
+    create: () =>
+      AutoMovieArchetypeVaultingPole.create(
+        {
+          location,
+          ...SPORT_INPUTS.vaultingPole,
+          series: "235",
+          hold: 0.15,
+          diameter: 0.028,
+          bend: { shortest: 0.8, longest: 0.5 },
+        },
+        1,
+      ),
+    // What bends is 92 in less the hold, halved three times.
+    promises: [
+      RESTING_PROMISE,
+      partReaches("link", "y", "max", 92 * INCH),
+      ...placedAt("bend1", { x: 0, y: (92 * INCH - 0.15) / 8, z: 0 }),
+      ...placedAt("bend7", { y: ((92 * INCH - 0.15) * 7) / 8 }),
     ],
   },
   "vaulting-pole-305": {
@@ -79,10 +192,53 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "vaulting-table-men": {
+    create: () => menTable({}),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("top", "y", "max", 1.35),
+      partReaches("top", "z", "min", -0.6),
+      partReaches("top", "z", "max", 0.6),
+      partReaches("top", "x", "max", 0.45),
+      // The level part starts 0.3 m in from the run.
+      ...placedAt("surface", { x: 0, y: 1.35, z: 0.15 }),
+      {
+        name: "the hands have the level 0.9 m",
+        read: { type: "size", site: "surface", of: "depth" },
+        equals: 0.9,
+        within: 1e-9,
+      },
+    ],
+  },
+  "vaulting-table-men-long-nose": {
+    create: () =>
+      menTable({ noseLength: 0.5, noseDrop: 0.2, topThickness: 0.3, baseThickness: 0.08, columnDiameter: 0.2 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("top", "y", "min", 1.05),
+      partReaches("column", "y", "min", 0.08),
+      partReaches("column", "x", "max", 0.1, 1e-3),
+      ...placedAt("surface", { y: 1.35, z: 0.25 }),
+    ],
+  },
+  ...refusalCases(menTable, {
+    "vaulting-table-nose-below-top": [
+      { noseDrop: 0.3 },
+      "The nose curves down within the top.",
+    ],
+    "vaulting-table-all-nose": [
+      { noseLength: 0.8 },
+      "The hands come down on a level half at least.",
+    ],
+    "vaulting-table-top-on-base": [
+      { topThickness: 1.32 },
+      "The column stands between the base and the top.",
+    ],
+  }),
   "vaulting-table-women-at-men-height": {
     create: () =>
       AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 84, column: 7 },  ...SPORT_INPUTS.vaultingTable, kind: "women", height: 1.35 }, 1),
-    refused: true,
+    refused: "Value outside the vaulting table of the FIG apparatus norms",
   },
   "vaulting-table-women": {
     create: () => AutoMovieArchetypeVaultingTable.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 88, column: 19 },  ...SPORT_INPUTS.vaultingTable, kind: "women" }, 2),

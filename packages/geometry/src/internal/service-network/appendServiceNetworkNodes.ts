@@ -10,7 +10,6 @@ import {
   appendServiceInsideSpace,
 } from "../service-crossings/appendServiceInsideSpace";
 import { DIRECTIONS } from "./DIRECTIONS";
-import { NODE_KINDS } from "./NODE_KINDS";
 
 /** Admit service nodes and their declared ports in order. */
 export function appendServiceNetworkNodes(
@@ -32,13 +31,6 @@ export function appendServiceNetworkNodes(
   }: typeof props = props;
   network.nodes.forEach((node: IAutoMovieServiceNode, index: number): void => {
     const path: string = `${root}.nodes[${index}]`;
-    if (!NODE_KINDS.includes(node.kind))
-      out.push(
-        "type",
-        `${path}.kind`,
-        `unknown service node kind "${String(node.kind)}"`,
-        node.kind,
-      );
     if (!spaceIds.has(node.space))
       out.push(
         "type",

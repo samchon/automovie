@@ -1,26 +1,32 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { SAFE_BANDS } from "../../internal/storage-mechanisms/SAFE_BANDS";
+import { SAFE_REFERENCE } from "../../internal/storage-mechanisms/SAFE_REFERENCE";
 import { SAFE_UNITS } from "../../internal/storage-mechanisms/SAFE_UNITS";
 import { createSafeArchetype } from "../../internal/storage-mechanisms/createSafeArchetype";
 
-/** Constructs a closed steel safe with a fixed front-door hinge frame. */
+/** Constructs a hollow steel safe with a door, a lever and a dial. */
 export namespace AutoMovieArchetypeSafe {
   /**
-   * Build a closed steel safe with its back at model Z zero.
+   * Build a steel safe with its back at model Z zero.
    *
    * The body is centred in X and rests on the floor. The front door fills the
-   * opening between the two stiles and two horizontal rails.
+   * opening between the two stiles and two horizontal rails, and behind it the
+   * safe is hollow. The lever and the dial ride the door.
    *
-   * @param params Optional hinge side, scene object ID and dimensions equal to
-   *   their recorded band values.
-   * @param seed Numeric seed for omitted dimensions. This model's bands have
-   *   equal endpoints.
+   * @example
+   *   const safe = AutoMovieArchetypeSafe.create({
+   *     location,
+   *     hinge: "right",
+   *     shelves: 3,
+   *   });
+   *
+   * @param params The hinge side, and optionally the object's ID, any size and
+   *   a count of shelves. A size left out is that of `REFERENCE`.
+   * @param seed Accepted as every family accepts one. No size is drawn.
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
@@ -34,14 +40,44 @@ export namespace AutoMovieArchetypeSafe {
   }
 
   /**
-   * `door` names the resting hinge frame on the selected side. The frame has no
-   * authored travel.
+   * The affordance ids. The safe faces `+Z`:
+   *
+   * - `door`: the door's hinge on the chosen side of the opening, at the front
+   *   and half way up. It opens toward `+Z` up to `swing`.
+   * - `handle`: the lever, which lies level toward the hinge and goes down by
+   *   `handleTurn` about its spindle.
+   * - `dial`: the combination dial, which turns `dialTurn` either way.
+   * - `floor`: the bottom inside, where things are put.
+   * - `shelf1` onward: the shelves from the lowest, where the author asks for
+   *   some.
+   * - `top`: the roof's upper face between the sides.
    */
-  export type Affordance = "door";
+  export type Affordance =
+    | "door"
+    | "handle"
+    | "dial"
+    | "floor"
+    | "top"
+    | `shelf${number}`;
 
   /**
-   * Outside height, width and depth, door opening height and width and slab
-   * thickness in metres. `mass` is in kilograms.
+   * The sizes of a safe, metres unless stated otherwise:
+   *
+   * - `height`, `width`, `depth`: the outside.
+   * - `clearHeight`, `clearWidth`: the opening that the door fills.
+   * - `door`: the door's thickness, which is also its frame's.
+   * - `wall`: the thickness of the body's sides, back, bottom and roof.
+   * - `shelfThickness`: of each shelf.
+   * - `swing`: how far the door opens, degrees.
+   * - `handleHeight`, `dialHeight`: the lever's and the dial's axes over the
+   *   floor.
+   * - `handleInset`: both axes from the door's free edge.
+   * - `handleLength`, `handleDiameter`, `handleClearance`: the lever from its
+   *   axis to its end, its thickness and its room before the door.
+   * - `handleTurn`: how far the lever goes down, degrees.
+   * - `dialDiameter`, `dialDepth`: the dial's own sizes.
+   * - `dialTurn`: how far the dial turns either way, degrees.
+   * - `mass`: the empty safe, kilograms.
    */
   export type Dimension =
     | "height"
@@ -50,28 +86,47 @@ export namespace AutoMovieArchetypeSafe {
     | "clearHeight"
     | "clearWidth"
     | "door"
+    | "wall"
+    | "shelfThickness"
+    | "swing"
+    | "handleHeight"
+    | "handleInset"
+    | "handleLength"
+    | "handleDiameter"
+    | "handleClearance"
+    | "handleTurn"
+    | "dialHeight"
+    | "dialDiameter"
+    | "dialDepth"
+    | "dialTurn"
     | "mass";
 
-  /** Metres for body and door geometry, kilograms for body mass. */
+  /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SAFE_UNITS;
 
-  /** Source location, optional scene object ID, hinge side and values equal to the model's bands. */
+  /** Source location, the hinge side, and what the author states otherwise. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
-    /** `left` places the hinge on `-X` and `right` on `+X`. Defaults to `right`. */
-    hinge?: "left" | "right";
+    /** `left` places the hinge on `-X` and `right` on `+X`. */
+    hinge: "left" | "right";
+
+    /**
+     * Shelves inside, which share the height evenly.
+     *
+     * @default 0
+     */
+    shelves?: number;
 
     /** Scene object ID, defaulting to `safe`. */
     id?: string;
   }
 
   /**
-   * Fixed outside dimensions, door opening, slab thickness and mass from the
-   * BFX6030 catalogue record.
+   * The sizes until an author states others: AMSEC's BFX6030 outside, its
+   * opening, door and weight, and authored sizes for the rest.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SAFE_BANDS;
+  export const REFERENCE: Readonly<Record<Dimension, number>> = SAFE_REFERENCE;
 }

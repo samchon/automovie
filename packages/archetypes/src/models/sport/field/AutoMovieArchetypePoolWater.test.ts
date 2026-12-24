@@ -50,7 +50,7 @@ describe("AutoMovieArchetypePoolWater", (): void => {
       [1, 0, 0],
       [2, -12.5, 12.5],
     ] as const) {
-      const values: number[] = positions.filter((_, i: number): boolean => i % 3 === axis);
+      const values: number[] = Array.from(positions).filter((_, i: number): boolean => i % 3 === axis);
       const [from, to] = [Math.min(...values), Math.max(...values)];
       assert.ok(Math.abs(from - low) <= 1e-12 && Math.abs(to - high) <= 1e-12, `axis ${axis}: ${from} to ${to}`);
     }
@@ -77,8 +77,8 @@ describe("AutoMovieArchetypePoolWater", (): void => {
     assert.ok(material.opacity < 1, "translucent");
   });
 
-  test("refuses a water span outside its band", (): void => {
-    for (const change of [{ width: 0 }, { length: 100 }]) {
+  test("refuses a water span that is not positive", (): void => {
+    for (const change of [{ width: 0 }, { length: -1 }]) {
       const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 82, column: 108 }, ...change }, 1));
       assert.ok(!built.success, JSON.stringify(change));
     }

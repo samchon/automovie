@@ -1,9 +1,9 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 export function planarCross(
-  origin: IAutoMoviePlanarPoint,
-  from: IAutoMoviePlanarPoint,
-  to: IAutoMoviePlanarPoint,
+  origin: IAutoMovieVector2,
+  from: IAutoMovieVector2,
+  to: IAutoMovieVector2,
 ): number {
   return (
     (from.x - origin.x) * (to.y - origin.y) -

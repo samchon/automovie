@@ -4,9 +4,11 @@ import type {
   IAutoMovieRigidTransform, IAutoMovieSurface, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { pathNode } from "../path-tree/pathNode";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { identity } from "../rigid-transforms/transform/identity";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -19,7 +21,9 @@ import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
 import { environmentSpan } from "./environmentSpan";
 import { openingFill } from "./openingFill";
+import type { IRoomFace } from "./IRoomFace";
 import { roomCells } from "./roomCells";
+import { roomWallFaces } from "./roomWallFaces";
 import { routeLink } from "./routeLink";
 
 // Pascal Editor d1a23f1d packages/core/src/building/wall-openings.ts:413-459
@@ -30,7 +34,9 @@ export function environmentBuilding(
   type Path = IAutoMovieEnvironmentAnchor["path"];
   type V = IAutoMovieVector3;
   type Portal = IAutoMovieEnvironmentRouteGraph.IPortal;
-  interface ICut { left: number; right: number; bottom: number; top: number; name: string }
+  interface ICut {
+    left: number; right: number; bottom: number; top: number; name: string; placement: string | null;
+  }
   const { state, publish, qualify } = builder;
   const owner: string = qualify([id]);
   const record: IAutoMovieBuiltEnvironment = buildingRecord(owner);
@@ -81,7 +87,7 @@ export function environmentBuilding(
         ({ x: p.x - center.x, y: 0, z: p.z - center.z }))));
       builder.landings.set(roomId, roomId);
       const floor = body.floor ?? body.finish;
-      const support = environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", anchor: center,
+      const support = environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", height: { kind: "constant", value: center.y },
         polygon: inside[0]!, holes, material: floor.material }, frame, true);
       const rows: IEnvironmentState.IPatch[] = [{ ...support, headroom: level.height }];
       patches.set(room, rows);
@@ -90,7 +96,7 @@ export function environmentBuilding(
         builder.space(roomId, key, rows);
         for (const row of rows) {
           const s = row.support;
-          const surface: IAutoMovieSurface = { id: s.surfaceId, kind: "floor", anchor: s.boundary[0]!,
+          const surface: IAutoMovieSurface = { id: s.surfaceId, kind: "floor", height: { kind: "constant", value: s.boundary[0]!.y },
             polygon: [...s.boundary], holes: s.holes.map((h) => [...h]), ...(s.material ? { material: s.material } : {}) };
           record.surfaces.push({ space: local, surface });
           if (row.walkable) record.walkable.push(surface.id);
@@ -101,6 +107,42 @@ export function environmentBuilding(
         solid([...key, side], side, local, world(environmentFrame({ x: 0, y: side === "floor" ? y - slab : y + level.height, z: 0 })),
           { type: "polygon", vertices: rings[0]!, holes }, slab, side === "floor" ? floor : body.finish);
       }
+    }
+    // The faces toward the room, whose outer rings run against the clock from above.
+    function enclose(room: string, rings: V[][]): IRoomFace[] {
+      const name: string = level.id + "/" + room;
+      const space = (to: string | null): string | null => to === null ? null : qualify([id, level.id, to]);
+      const inner: V[][] = rings.map((ring) => plan.inset(room, ring).map((p) => ({ ...p, y })));
+      const slabFace = (kind: "floor" | "ceiling"): IRoomFace => {
+        const up: boolean = kind === "floor";
+        const laid = (ring: readonly V[], turned: boolean): V[] => {
+          const row: V[] = ring.map((p) => ({ x: p.x, y: up ? y : y + level.height, z: p.z }));
+          return turned ? row.reverse() : row;
+        };
+        return {
+          id: name + "/" + kind, kind, normal: { x: 0, y: up ? 1 : -1, z: 0 }, behind: null,
+          material: (up ? body.floor ?? body.finish : body.finish).material ?? null,
+          outline: laid(inner[0]!, !up), holes: inner.slice(1).map((ring) => laid(ring, !up)),
+          // A flight's own ring runs with the clock from above.
+          openings: flights.filter((f) => (up ? f.to : f.from) === name).map((f) =>
+            ({ id: f.id, outline: laid(f.cut, up), to: up ? f.spaces.from : f.spaces.to, placement: null })),
+        };
+      };
+      const walls: IRoomFace[] = rings.flatMap((ring, k) => ring.flatMap((p, i) => {
+        const next: number = (i + 1) % ring.length;
+        return roomWallFaces([p, ring[next]!], [inner[k]![i]!, inner[k]![next]!], level.height,
+          plan.along(room, p, ring[next]!).map((wall) => {
+            const behind: string | null = space(wall.from === room ? wall.to : wall.from);
+            return { id: level.id + "/walls/" + plan.walls.indexOf(wall), a: wall.a, b: wall.b, behind,
+              material: wall.finish.material ?? null,
+              openings: cuts.get(wall)!.map(({ name: opening, ...cut }) => ({ ...cut, id: opening, to: behind })) };
+          }));
+      }));
+      return [slabFace("floor"), slabFace("ceiling"), ...walls].map((face) => ({
+        ...face, normal: rotateVector(frame.rotation, face.normal),
+        outline: face.outline.map(point), holes: face.holes.map((ring) => ring.map(point)),
+        openings: face.openings.map((opening) => ({ ...opening, outline: opening.outline.map(point) })),
+      }));
     }
     for (const [index, wall] of plan.walls.entries()) {
       const name: string = level.id + "/walls/" + index;
@@ -147,11 +189,11 @@ export function environmentBuilding(
         const depth = Math.min(right - other.left, other.right - left, top - other.bottom, other.top - bottom);
         if (depth > 0) throw new EnvironmentFault(at, "Overlap with " + other.name + " by " + depth + " m");
       }
-      group.push({ left, right, bottom, top, name });
-      const base = prepareCompose({ position: face.origin, rotation: face.rotation })(
-        environmentFrame({ x, y: bottom, z: 0 }, reverse ? 180 : 0));
       const path: Path = [id, level.id, opening.id];
       const key = qualify(path);
+      group.push({ left, right, bottom, top, name, placement: model ? key : null });
+      const base = prepareCompose({ position: face.origin, rotation: face.rotation })(
+        environmentFrame({ x, y: bottom, z: 0 }, reverse ? 180 : 0));
       const local = prepareCompose(base);
       const from = level.id + "/" + opening.wall.from;
       const spaceId = qualify([id, level.id, opening.wall.from]);
@@ -189,8 +231,8 @@ export function environmentBuilding(
       }
       record.openings.push({ id: name, kind: opening.kind, boundary: boundary.id, fill: model ? name : null,
         profile: { outline: rect(left, right, bottom, top) }, ...(operation ? { operation } : {}) });
-      state.fixtures.set(JSON.stringify(path), { id: key, kind: "opening", entryId: key, frame: base,
-        jointIds: operation?.panels.map((p) => p.id) ?? [], stops: [] });
+      pathNode(state.fixtures, path).value = { id: key, kind: "opening", entryId: key, frame: base,
+        jointIds: operation?.panels.map((p) => p.id) ?? [], stops: [] };
       if (!clear) continue;
       for (const side of ["left", "right", "head"] as const)
         publish([...path, "clear", side], local(environmentFrame({
@@ -209,7 +251,7 @@ export function environmentBuilding(
         const ring = rect(clear.z - clear.x / 2, clear.z + clear.x / 2, -half, half)
           .map((p) => ({ x: p.x, y: 0, z: p.y }));
         patches.get(opening.wall.from)!.push({ ...environmentPatch(owner, spaceId, { id: name + "/threshold",
-          kind: "floor", polygon: ring, anchor: ring[0]!, material: floor.material }, base, true), headroom: clear.y });
+          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, base, true), headroom: clear.y });
       }
       const other = opening.wall.to;
       if (!other) {
@@ -222,6 +264,10 @@ export function environmentBuilding(
         width: clear.x, clearHeight: clear.y, bidirectional: true, route: [...route], elements: model ? [name] : [] });
       emit.push(() => routeLink(state, key, a, b, [{ kind: "level", points: route, width: clear.x, height: clear.y,
         spaceId, surfaceId: fill.passable ? key + "/threshold" : null, availableStart: null }], "both", operation ? key : null));
+    }
+    for (const [room, rings] of plan.rooms) {
+      const faces: IRoomFace[] = enclose(room, rings);
+      emit.push(() => state.rooms.push({ spaceId: qualify([id, level.id, room]), faces }));
     }
     for (const [index, wall] of plan.walls.entries()) {
       const boundary = record.boundaries.find((b) => b.id === level.id + "/walls/" + index)!;

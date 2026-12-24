@@ -1,15 +1,13 @@
 import type {
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import {
-  BUILT_PLANAR_EPSILON,
-} from "../built-environment-limits/BUILT_PLANAR_EPSILON";
+import { planarRounding } from "../planar-area/planarRounding";
 import { polygonShortestEdge } from "../planar-outline/polygonShortestEdge";
 
 export function outlineIsClosed(
-  outline: readonly IAutoMoviePlanarPoint[],
+  outline: readonly IAutoMovieVector2[],
   least: number,
   path: string,
   label: string,
@@ -25,7 +23,7 @@ export function outlineIsClosed(
     return false;
   }
 
-  if (polygonShortestEdge(outline) <= BUILT_PLANAR_EPSILON) {
+  if (polygonShortestEdge(outline) <= planarRounding(outline, "x", "y")) {
     collector.push(
       "range",
       path,

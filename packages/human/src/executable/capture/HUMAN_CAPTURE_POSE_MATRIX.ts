@@ -21,6 +21,9 @@ function j(
  * + plantarflexion/dorsiflexion/toes, spine forward bend & twist, spine back
  * extension arch + neck look-up, left hand tight fist + right hand wide splay
  * & thumb opposition, jaw opening + eye gaze, and dynamic athletic sprint.
+ *
+ * An arm states where it points. The girdle's abduction stays open, so that it
+ * follows the arm (`prepareHumanCapturePose`).
  */
 export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
   {
@@ -30,10 +33,8 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
   {
     name: "t-pose",
     joints: [
-      j("leftShoulder", 0, 10, 0),
-      j("rightShoulder", 0, 10, 0),
-      j("leftUpperArm", 0, 82, 0),
-      j("rightUpperArm", 0, 82, 0),
+      j("leftUpperArm", 0, 92, 0),
+      j("rightUpperArm", 0, 92, 0),
       j("leftLowerArm", 5, 0, 0),
       j("rightLowerArm", 5, 0, 0),
     ],
@@ -41,10 +42,8 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
   {
     name: "overhead-reach-180",
     joints: [
-      j("leftShoulder", 0, 30, 0),
-      j("rightShoulder", 0, 30, 0),
-      j("leftUpperArm", 10, 142, -25),
-      j("rightUpperArm", 10, 142, -25),
+      j("leftUpperArm", 10, 172, -25),
+      j("rightUpperArm", 10, 172, -25),
       j("leftLowerArm", 15, 0, 0),
       j("rightLowerArm", 15, 0, 0),
     ],
@@ -63,9 +62,9 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
   {
     name: "shoulder-flexion-twist-compound",
     joints: [
-      j("leftShoulder", 10, 14, 0),
-      j("rightShoulder", 10, 14, 0),
-      j("leftUpperArm", 115, 28, 55),
+      j("leftShoulder", 10, null, 0),
+      j("rightShoulder", 10, null, 0),
+      j("leftUpperArm", 115, 28, 48),
       j("rightUpperArm", 115, 28, -55),
       j("leftLowerArm", 55, 0, 0),
       j("rightLowerArm", 55, 0, 0),
@@ -128,10 +127,8 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
       j("rightUpperLeg", 20, 48, -32),
       j("leftLowerLeg", 30, 0, 0),
       j("rightLowerLeg", 30, 0, 0),
-      j("leftShoulder", 0, 10, 0),
-      j("rightShoulder", 0, 10, 0),
-      j("leftUpperArm", 0, 82, 0),
-      j("rightUpperArm", 0, 82, 0),
+      j("leftUpperArm", 0, 92, 0),
+      j("rightUpperArm", 0, 92, 0),
       j("leftLowerArm", 12, 0, 0),
       j("rightLowerArm", 12, 0, 0),
     ],
@@ -221,10 +218,10 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
       j("chest", 10, -4, 15),
       j("neck", -8, 4, -15),
       j("head", -4, 0, -12),
-      j("leftShoulder", 8, 10, 0),
+      j("leftShoulder", 8, null, 0),
       j("leftUpperArm", 75, 18, 15),
       j("leftLowerArm", 95, 0, 25),
-      j("rightShoulder", -8, 5, 0),
+      j("rightShoulder", -8, null, 0),
       j("rightUpperArm", -35, 18, -15),
       j("rightLowerArm", 80, 0, -20),
       j("leftUpperLeg", 85, 10, -10),

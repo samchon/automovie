@@ -5,7 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Affordance = AutoMovieArchetypeSeat.Affordance;
@@ -19,18 +22,8 @@ type Site = IAutoMovieModelDeclaration.INode<
   Dimension
 >;
 
-/** Largest recline of an office chair's backrest, degrees: an authored constant. */
-const RECLINE: number = 25;
-
-/** Half-turn each way of the office chair's swivel, degrees: the two ends meet. */
+/** Half a turn each way, degrees: the two ends meet, so the seat turns freely. */
 const SWIVEL: number = 180;
-
-/**
- * A corner seat's width and depth, and the distance of its front edge from the
- * rear corner along the diagonal, as authored shares of the square between arm
- * and back. With these the turned rectangle stays inside that square.
- */
-const CORNER = { size: 0.7, front: 1.06 } as const;
 
 /**
  * Adds the office chair's swivel and recline joints and the sofa's and
@@ -71,6 +64,7 @@ function declareOfficeJoints(): readonly Joint[] {
         "arm-right",
         "arm-post-left",
         "arm-post-right",
+        "back-pin",
       ],
       rides: null,
     },
@@ -79,10 +73,10 @@ function declareOfficeJoints(): readonly Joint[] {
       kind: "hinge",
       at: {
         part: "seat",
-        align: { x: "center", y: "max", z: "min" },
+        align: { x: "center", y: "center", z: "min" },
         facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
-      travel: RECLINE,
+      travel: quantity<Dimension>("recline"),
       carries: ["back"],
       rides: "swivel",
     },
@@ -91,11 +85,9 @@ function declareOfficeJoints(): readonly Joint[] {
 
 /** The two seats turned out of the rear corners and the top of the back. */
 function declareSoftSites(): readonly Site[] {
-  const square: Value = {
-    operator: "min",
-    left: { dimension: "seatDepth" },
-    right: { dimension: "seatWidth" },
-  };
+  const side = quantity<Dimension>("cornerSide");
+  // The largest square that fits turned into the one between arm and back.
+  const size: Value = difference(side, quantity<Dimension>("cornerGap"));
   return [
     ...(
       [
@@ -110,10 +102,11 @@ function declareSoftSites(): readonly Site[] {
           part: "seat",
           align: { x, y: "max", z: "min" },
           turn: { y: turn },
-          reach: { z: scaled(CORNER.front, square) },
+          // The turned square's middle lies its own side from the rear corner.
+          reach: { z: sum(side, scaled(0.5, size)) },
         },
-        width: scaled(CORNER.size, square),
-        depth: scaled(CORNER.size, square),
+        width: size,
+        depth: size,
         back: { dimension: "backHeight" },
       }),
     ),

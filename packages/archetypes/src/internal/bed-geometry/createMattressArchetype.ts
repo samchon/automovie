@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
+import { MATTRESS_COLOR } from "./MATTRESS_COLOR";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
@@ -27,8 +28,8 @@ export function createMattressArchetype(
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#e7e3da",
-        density: 0.3,
+        color: params.color ?? MATTRESS_COLOR,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
     connections: [

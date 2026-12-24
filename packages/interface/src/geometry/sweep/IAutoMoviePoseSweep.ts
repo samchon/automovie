@@ -2,7 +2,12 @@ import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieSweep } from "./IAutoMovieSweep";
 import type { IAutoMovieSweepBinding } from "./IAutoMovieSweepBinding";
 
-/** Authored sweep and resolved pose inputs for bone-driven regeneration. */
+/**
+ * Authored sweep and resolved pose inputs for bone-driven regeneration.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers. Then that skin
+ *   replaces the bones here.
+ */
 export namespace IAutoMoviePoseSweep {
   /**
    * Rest sweep, authored bone binding and two resolved poses for rebuilding a

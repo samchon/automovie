@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieControlRecord,
-  IAutoMovieSemanticMask,
-} from "@automovie/interface";
+import type { IAutoMovieControlRecord } from "@automovie/interface";
 
+import type { IControlChannelReport } from "./IControlChannelReport";
 import type { IControlChannelWriterProps } from "./IControlChannelWriterProps";
 
 /**
@@ -20,9 +18,6 @@ export interface IControlChannelWriter extends Readonly<IControlChannelWriterPro
    */
   readonly frames: IAutoMovieControlRecord.IFrame[][];
 
-  /**
-   * The mask palette the first mask frame reported, null for the positional
-   * ramp, undefined before any mask frame.
-   */
-  mask: IAutoMovieSemanticMask | null | undefined;
+  /** What the page reported of each pass so far, parallel to `passes`. */
+  readonly reports: IControlChannelReport[];
 }

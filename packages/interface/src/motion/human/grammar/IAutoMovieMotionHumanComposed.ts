@@ -9,6 +9,10 @@ import type { IAutoMovieMotionHumanResolveHumanPosture } from "../templates/inte
 /**
  * What a person's film span shows, ready to be read at any second: the action's
  * motion with the person's layers, and the reader of everything laid on it.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanComposed {
   /** The action's motion and the person's layers, on film seconds. */

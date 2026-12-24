@@ -18,6 +18,9 @@ import type { IAutoMovieMotionHumanTreeClimbSit } from "./IAutoMovieMotionHumanT
  *
  * Each hand or foot move takes 0.6 s (provisional), the support-climbing beat
  * of {@link IAutoMovieMotionHumanLadder}.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTreeClimb {
   /** Parameters: a climb, a sit or a descent. */

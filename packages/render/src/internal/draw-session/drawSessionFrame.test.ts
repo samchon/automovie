@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieDrawCall,
   IAutoMovieDrawResult,
   IAutoMovieDrawnPass,
@@ -23,7 +22,7 @@ describe("drawSessionFrame", (): void => {
         drawSessionFrame(session(), 1.5, ["beauty", "depth"], "delivery", "transparent", "beauty"),
     );
     assert.deepEqual(
-      calls.map((call: IAutoMovieDrawCall): [AutoMovieInspectionShade, string, number, number, readonly number[], number] => [
+      calls.map((call: IAutoMovieDrawCall): [string, string, number, number, readonly number[], number] => [
         call.request.shade,
         call.view,
         call.width,
@@ -48,7 +47,7 @@ describe("drawSessionFrame", (): void => {
       ],
     );
     assert.deepEqual(
-      passes.map((pass: IAutoMovieDrawnPass): [AutoMovieInspectionShade, number[], boolean] => [
+      passes.map((pass: IAutoMovieDrawnPass): [string, number[], boolean] => [
         pass.pass,
         [...pass.picture.pixels],
         pass.mouths !== undefined,
@@ -77,11 +76,11 @@ describe("drawSessionFrame", (): void => {
       },
       (): Promise<IAutoMovieDrawnPass[]> =>
         drawSessionFrame(session(), 0, ["beauty", "depth"], "delivery", undefined, "beauty", {
-          depth: "relative", pick: [point], track: [surface],
+          settings: { depth: "relative" }, pick: [point], track: [surface],
         }),
     );
     assert.deepEqual(
-      calls.map((call: IAutoMovieDrawCall) => [call.request.pick, call.track, call.request.depth]),
+      calls.map((call: IAutoMovieDrawCall) => [call.request.pick, call.track, call.request.settings.depth]),
       [[[point], [surface], "relative"], [[], undefined, "relative"]],
     );
     assert.deepEqual(

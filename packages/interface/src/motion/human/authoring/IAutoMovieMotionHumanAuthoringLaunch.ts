@@ -7,6 +7,10 @@ import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrim
  * point and velocity are the held prop's at the release second, which exist
  * only once the act's posture is composed, so the part gives a resolver the
  * act calls once, after composing.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanAuthoringLaunch {
   /** The variant's tag. */

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
@@ -14,8 +15,9 @@ export function surfaceGraphicMesh(
 ): ISurfaceGraphicMesh {
   owned.push(geometry, material);
   const result: ISurfaceGraphicMesh = new THREE.Mesh(geometry, material);
-  result.castShadow = false;
-  result.receiveShadow =
-    isMeshLambertMaterial(material);
+  fixShadowRole(result, {
+    cast: false,
+    receive: isMeshLambertMaterial(material),
+  });
   return result;
 }

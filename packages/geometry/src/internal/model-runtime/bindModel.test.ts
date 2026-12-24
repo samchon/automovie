@@ -1,0 +1,112 @@
+import type { IAutoMovieCompilerQueryContext, IAutoMovieModelDeclaration } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IModelDraw } from "../model-draw/IModelDraw";
+import type { IModelInput } from "./IModelInput";
+import { ModelIssues } from "./ModelIssues";
+import { bindModel } from "./bindModel";
+
+type Member = IAutoMovieCompilerQueryContext.IMember<IAutoMovieModelDeclaration>;
+type Part = IAutoMovieModelDeclaration["parts"][number];
+
+const DRAW: IModelDraw = {
+  dimensions: { rise: 0.2, half: 0.5, weight: 3 },
+  provenance: { models: {}, bands: {}, figures: {}, units: { rise: "m", half: "", weight: "kg" } },
+};
+const rise = { dimension: "rise" };
+const half = { dimension: "half" };
+const weight = { dimension: "weight" };
+
+function bind(declared: object): { input: IModelInput; issues: ModelIssues } {
+  const fields: Record<string, unknown> = { name: "thing", draw: { family: "thing" }, parts: [], ...declared };
+  const member = {
+    id: "thing",
+    field: (name: string): unknown => Object.hasOwn(fields, name) ? { value: fields[name] } : undefined,
+  } as unknown as Member;
+  const issues = new ModelIssues();
+  const input = bindModel({} as IAutoMovieCompilerQueryContext, member, [], DRAW,
+    (): never => assert.fail("no other model is read"), issues);
+  return { input, issues };
+}
+
+function refusal(declared: object): { at: string; reason: string } {
+  const { errors } = bind(declared).issues;
+  assert.equal(errors.length, 1);
+  return { at: errors[0]!.segments.join("."), reason: errors[0]!.reason };
+}
+
+const bar = (shape: object): { parts: Part[] } => ({
+  parts: [{ id: "bar", shape: { type: "bar", length: 1, width: rise, depth: rise, ...shape } } as Part],
+});
+
+/**
+ * 1. An expression takes its number where its unit is the field's own.
+ * 2. A field whose name says nothing about its unit, such as `taper` or `gap`,
+ *    is checked like a width.
+ */
+test("checks an expression against the unit of its field's type", (): void => {
+  const { input, issues } = bind(bar({ taper: half }));
+  assert.deepEqual(issues.errors, []);
+  assert.deepEqual(input.parts[0]!.shape, { type: "bar", length: 1, width: 0.2, depth: 0.2, taper: 0.5 });
+  assert.deepEqual(refusal(bar({ taper: rise })),
+    { at: "parts.0.shape.taper", reason: "Expected a ratio, but was given m" });
+  assert.deepEqual(refusal(bar({ width: weight })),
+    { at: "parts.0.shape.width", reason: "Expected m, but was given kg" });
+  const gap = { parent: { part: null }, child: { part: "bar" }, clear: { parts: ["wall"], toward: { x: 1, y: 0, z: 0 }, gap: weight } };
+  assert.equal(refusal({ connections: [gap] }).at, "connections.0.clear.gap");
+});
+
+/**
+ * 1. A direction may be any vector, so a rise in metres over a run of one is
+ *    taken.
+ * 2. A literal times a ratio may be a rate, so half of 180 degrees is an angle.
+ * 3. The same product with a length is no angle.
+ */
+test("takes a direction of any length and a rate over a ratio", (): void => {
+  const at = (angle: object): object => ({ sites: [{ id: "edge", kind: "surface", at: {
+    part: "bar", station: { at: 0.5, angle }, facing: { out: { x: 0, y: rise, z: 1 } } } }] });
+  const { input, issues } = bind(at({ operator: "*", left: 180, right: half }));
+  assert.deepEqual(issues.errors, []);
+  assert.deepEqual(input.sites[0]!.at,
+    { part: "bar", station: { at: 0.5, angle: 90 }, facing: { out: { x: 0, y: 0.2, z: 1 } } });
+  assert.deepEqual(refusal(at({ operator: "*", left: 180, right: rise })),
+    { at: "sites.0.at.station.angle", reason: "Expected degrees, but was given m" });
+});
+
+/**
+ * 1. The element of a pattern is read by the table of shapes, and its rule by its
+ *    own.
+ * 2. Both refuse a wrong unit at its place.
+ */
+test("reads the element and the rule of a pattern", (): void => {
+  const pattern = (width: object, step: object): object => ({ parts: [{ id: "wall", shape: {
+    type: "pattern", element: { type: "box", width, height: 0.1, depth: 0.1 },
+    rule: { type: "lattice", step: { x: step, y: 0, z: 0 }, row: { x: 0, y: 0.1, z: 0 },
+      shifts: [0, half], fill: { columns: 4, rows: 2 } } } }] });
+  const { input, issues } = bind(pattern(rise, rise));
+  assert.deepEqual(issues.errors, []);
+  assert.deepEqual(input.parts[0]!.shape, {
+    type: "pattern", element: { type: "box", width: 0.2, height: 0.1, depth: 0.1 },
+    rule: { type: "lattice", step: { x: 0.2, y: 0, z: 0 }, row: { x: 0, y: 0.1, z: 0 },
+      shifts: [0, 0.5], fill: { columns: 4, rows: 2 } } });
+  assert.equal(refusal(pattern(weight, rise)).at, "parts.0.shape.element.width");
+  assert.equal(refusal(pattern(rise, weight)).at, "parts.0.shape.rule.step.x");
+});
+
+/**
+ * 1. A field no table names is refused at its own place.
+ * 2. A shape no table names is refused.
+ * 3. A nested declaration is handed on untouched, with its own expressions.
+ */
+test("refuses what no declaration has and leaves a nested one whole", (): void => {
+  assert.deepEqual(refusal(bar({ bore: 0.1 })),
+    { at: "parts.0.shape.bore", reason: "The declaration has no field bore." });
+  assert.equal(refusal({ parts: [{ id: "x", shape: { type: "blob", radius: 1 } }] }).at, "parts.0.shape");
+  const model = { type: "model", id: "inner", parts: [{ id: "a", shape: { type: "sphere", radius: weight } }] };
+  const { input, issues } = bind({ parts: [{ id: "x", shape: { type: "assembly", model } }] });
+  assert.deepEqual(issues.errors, []);
+  const { shape } = input.parts[0]!;
+  assert.ok(shape.type === "assembly");
+  assert.equal(shape.model, model);
+});

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
@@ -10,18 +9,16 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanVariation as Variation } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts",
-  line: 14,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const SOURCE: IAutoMovieMotionHumanDefault.ISource = {
-  type: "provisional",
-  missing: "a measured test quantity",
+  type: "derived",
+  formula: "the amounts that this test states",
+  from: [],
 };
 
 function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
@@ -69,7 +66,7 @@ describe("AutoMovieMotionHumanVariation", () => {
     for (const length of lengths) admitLength(length);
   });
 
-  test("strike and offset declare scattered frame targets and refuse frame resolution as service until variation scatter is bound", () => {
+  test("strike and offset miss the centre within their bound, alike for one key and apart for two", () => {
     const centre = world(0, 1, 0.4);
     const struck = Variation.strike(centre, { key: "hit", radius: 0.2, scatter: 0.05, manner: { variation: 1 } });
     assert.deepEqual(struck, {
@@ -93,10 +90,20 @@ describe("AutoMovieMotionHumanVariation", () => {
       performers: [humanPerformer(location, "a", [heldPose("stand", 0.5)])],
     });
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    for (const target of [struck, missed]) {
+    const landed = (target: IAutoMovieMotionFrameTarget) => {
       const resolved = compiler.motion.query.frame(prepared.value, "a", target, { filmSecond: 0 });
-      assert.equal(resolved.success, false);
-      assert.ok(resolved.errors.some((error) => error.kind === "service"));
+      if (!resolved.success) assert.fail(JSON.stringify(resolved.errors));
+      return resolved.value.position;
+    };
+    for (const [target, bound, other] of [
+      [struck, 0.2, Variation.strike(centre, { key: "second hit", radius: 0.2, scatter: 0.05, manner: { variation: 1 } })],
+      [missed, 0.03, Variation.offset(centre, { key: "second miss", deviation: 0.05, bound: 0.03, dimensions: 3 })],
+    ] as const) {
+      const place = landed(target);
+      const off = Math.hypot(place.x, place.y - 1, place.z - 0.4);
+      assert.ok(off > 0 && off <= bound, `the place lies ${off} m from its centre`);
+      assert.deepEqual(landed(target), place);
+      assert.notDeepEqual(landed(other), place);
     }
   });
 

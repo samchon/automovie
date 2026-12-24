@@ -11,6 +11,10 @@ import type {
  * Construct composition trees while preserving the supplied intent and node
  * references. These helpers do not resolve timing or validate anchor names.
  * Alignment offsets are seconds in the containing composition's clock.
+ *
+ * @todo Waits for a compiler service that plays a tree of intents: parts one after another,
+ *   together, or tied to an instant of an earlier part. None reads these nodes today, so an
+ *   author who wants a film uses `AutoMovieMotionHumanChain`.
  */
 export namespace AutoMovieMotionComposition {
   /**

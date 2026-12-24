@@ -34,7 +34,7 @@ export function test_sdk_underwear_wear(): void {
       dressing.location,
       {
         fit: "close",
-        measures: taken.value.measures,
+        measures: { ...taken.value.measures, waistToUnderbust: "block" },
         support: {
           // A knit of the garment tests, not a measured material. The close leg
           // opening is cut for 25 % stretch.

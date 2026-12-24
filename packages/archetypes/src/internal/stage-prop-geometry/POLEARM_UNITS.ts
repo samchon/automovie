@@ -12,4 +12,12 @@ export const POLEARM_UNITS: Readonly<
   headMass: "kg",
   diameter: "m",
   mass: "kg",
+  headThickness: "m",
+  socketLength: "m",
+  socketShare: "",
+  neckWidth: "m",
+  bladeWidest: "m",
+  pointWidth: "m",
+  gripHeight: "m",
+  gripLength: "m",
 };

@@ -47,10 +47,11 @@ export interface IAutoMovieModelShapeBar {
   taper?: number;
 
   /**
-   * Boxes along it.
+   * Boxes along it. Absent, the fewest whose faces stay within a millimetre of the
+   * bent and tapered bar and turn at most 20 degrees from one to the next.
    *
    * @type uint32
    * @minimum 1
    */
-  segments: number;
+  segments?: number;
 }

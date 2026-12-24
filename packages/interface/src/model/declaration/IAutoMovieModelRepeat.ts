@@ -4,6 +4,7 @@ import type { IAutoMovieModelCourseHelix } from "./IAutoMovieModelCourseHelix";
 import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
 import type { IAutoMovieModelCourseOffset } from "./IAutoMovieModelCourseOffset";
 import type { IAutoMovieModelCourseOval } from "./IAutoMovieModelCourseOval";
+import type { IAutoMovieModelCoursePlaces } from "./IAutoMovieModelCoursePlaces";
 import type { IAutoMovieModelCourseSpan } from "./IAutoMovieModelCourseSpan";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
@@ -62,11 +63,13 @@ export interface IAutoMovieModelRepeat {
     | IAutoMovieModelCourseHelix
     | IAutoMovieModelCourseOffset
     | IAutoMovieModelCourseLine
+    | IAutoMovieModelCoursePlaces
     | IAutoMovieModelCourseSpan;
 
   /**
    * How many copies the repeat makes. A `line` with a `length` may leave it to its
-   * `spacing`, and an `oval` always does; every other course asks for it.
+   * `spacing`, `places` to the length of their list, and an `oval` always does;
+   * every other course asks for it.
    *
    * @type uint32
    * @minimum 1

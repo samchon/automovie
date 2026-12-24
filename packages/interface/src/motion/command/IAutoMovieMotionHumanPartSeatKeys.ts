@@ -7,6 +7,10 @@ import type { IAutoMovieMotionHumanSeatOffset } from "./IAutoMovieMotionHumanSea
  * The body moves between consecutive keys from rest to rest and follows its
  * carrier throughout. It rests on its seat before the first key and after the
  * last, with its feet on their rests and its hands on their grips.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartSeatKeys {
   /** Operation requested by a reached input. */

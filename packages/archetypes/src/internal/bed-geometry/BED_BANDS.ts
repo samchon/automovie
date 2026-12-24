@@ -28,7 +28,11 @@ export const BED_BANDS: Readonly<
   single: {
     width: AutoMovieArchetypeBand.metres(0.9, 0.9, BED_SIZES),
     length: AutoMovieArchetypeBand.metres(1.9, 1.9, BED_SIZES),
-    height: AutoMovieArchetypeBand.metres(0.39, 0.63, BED_HEIGHT),
+    height: AutoMovieArchetypeBand.metres(
+      18 * AutoMovieArchetypeUnits.INCH,
+      36 * AutoMovieArchetypeUnits.INCH,
+      BED_HEIGHT,
+    ),
     thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -41,7 +45,11 @@ export const BED_BANDS: Readonly<
   double: {
     width: AutoMovieArchetypeBand.metres(1.35, 1.35, BED_SIZES),
     length: AutoMovieArchetypeBand.metres(1.9, 1.9, BED_SIZES),
-    height: AutoMovieArchetypeBand.metres(0.39, 0.63, BED_HEIGHT),
+    height: AutoMovieArchetypeBand.metres(
+      18 * AutoMovieArchetypeUnits.INCH,
+      36 * AutoMovieArchetypeUnits.INCH,
+      BED_HEIGHT,
+    ),
     thickness: AutoMovieArchetypeBand.metres(0.15, 0.25, BED_MATTRESS, true),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -169,7 +177,7 @@ export const BED_BANDS: Readonly<
     thickness: AutoMovieArchetypeBand.metres(
       0.1,
       0.19,
-      `${BED_MYDAL}: the mattress at most 19 cm; the least is a thin mattress's, not read at a source`,
+      `${BED_MYDAL}: the mattress at most 19 cm; the least is authored`,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

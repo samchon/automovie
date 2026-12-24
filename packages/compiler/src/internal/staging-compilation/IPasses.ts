@@ -1,0 +1,72 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsBaseChecking,
+  AutoMovieKinematicsBaseLaying,
+  AutoMovieKinematicsContactPlacing,
+  AutoMovieKinematicsContactReading,
+  AutoMovieKinematicsEasedStep,
+  AutoMovieKinematicsFrameReading,
+  AutoMovieKinematicsHolderReading,
+  AutoMovieKinematicsMassMovement,
+  AutoMovieKinematicsMassProof,
+  AutoMovieKinematicsMassSupport,
+  AutoMovieKinematicsMomentTimes,
+  AutoMovieKinematicsMotionFolding,
+  AutoMovieKinematicsMotionWriting,
+  AutoMovieKinematicsPathLaying,
+  AutoMovieKinematicsPathPlaying,
+  AutoMovieKinematicsPathTiming,
+  AutoMovieKinematicsPhaseCut,
+  AutoMovieKinematicsPoseJoining,
+  AutoMovieKinematicsPoseSolve,
+  AutoMovieKinematicsRigAdmission,
+  AutoMovieKinematicsSolveOrder,
+  AutoMovieKinematicsStagingReading,
+  AutoMovieKinematicsStagingReporting,
+  AutoMovieKinematicsStatementReads,
+  AutoMovieKinematicsStretchOrder,
+  AutoMovieKinematicsTreeSweep,
+} from "@automovie/kinematics";
+
+/**
+ * The services that one compilation calls, bound to its request.
+ *
+ * Those with a unit are recorded, and the unit names the thing whose answer this is, so
+ * that an edit replaces it. The others cost less than a record.
+ */
+export interface IPasses {
+  readonly admitRig: IPasses.IRecorded<typeof AutoMovieKinematicsRigAdmission.admit>;
+  readonly readStaging: IPasses.IRecorded<typeof AutoMovieKinematicsStagingReading.read>;
+  readonly findReads: IPasses.IRecorded<typeof AutoMovieKinematicsStatementReads.find>;
+  readonly layWay: IPasses.IRecorded<typeof AutoMovieKinematicsPathLaying.lay>;
+  readonly timeWay: IPasses.IRecorded<typeof AutoMovieKinematicsPathTiming.time>;
+  readonly playWay: IPasses.IRecorded<typeof AutoMovieKinematicsPathPlaying.play>;
+  readonly solveTimes: IPasses.IRecorded<typeof AutoMovieKinematicsMomentTimes.solve>;
+  readonly layBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseLaying.lay>;
+  readonly placeContacts: IPasses.IRecorded<typeof AutoMovieKinematicsContactPlacing.place>;
+  readonly solvePose: IPasses.IRecorded<typeof AutoMovieKinematicsPoseSolve.solve>;
+  readonly layApproach: IPasses.IRecorded<typeof AutoMovieKinematicsApproachLaying.lay>;
+  readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;
+  readonly proveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassProof.prove>;
+  readonly checkBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseChecking.check>;
+  readonly writeMotion: IPasses.IRecorded<typeof AutoMovieKinematicsMotionWriting.write>;
+  readonly reportStaging: IPasses.IRecorded<typeof AutoMovieKinematicsStagingReporting.report>;
+  readonly cutPhases: typeof AutoMovieKinematicsPhaseCut.cut;
+  readonly readHolders: typeof AutoMovieKinematicsHolderReading.read;
+  readonly orderStretches: typeof AutoMovieKinematicsStretchOrder.order;
+  readonly orderSolve: typeof AutoMovieKinematicsSolveOrder.order;
+  readonly readContacts: typeof AutoMovieKinematicsContactReading.read;
+  readonly measureSupport: typeof AutoMovieKinematicsMassSupport.measure;
+  readonly shapeStep: typeof AutoMovieKinematicsEasedStep.shape;
+  readonly joinPoses: typeof AutoMovieKinematicsPoseJoining.join;
+  readonly foldMotion: typeof AutoMovieKinematicsMotionFolding.fold;
+  readonly sweepTree: typeof AutoMovieKinematicsTreeSweep.sweep;
+  readonly placeFrames: typeof AutoMovieKinematicsFrameReading.place;
+}
+export namespace IPasses {
+  /** A service whose answers are kept, each under the name of what it belongs to. */
+  export type IRecorded<Service> = Service extends (props: infer Props) => IAutoMovieStagingResult<infer Value>
+    ? (unit: string, props: Props) => IAutoMovieStagingResult<Value>
+    : never;
+}

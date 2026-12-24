@@ -26,6 +26,8 @@ function params(
       length: 0.62,
       cuff: 0.24,
       passage: 0.22,
+      lowered: 0,
+      forward: 0,
     },
     chest: quarters(1.0 / 4),
     chestEase: quarters(0.02),
@@ -36,6 +38,7 @@ function params(
     density: 0.12,
     torso: 0.7,
     depth: 0.2,
+    slope: 13,
     halfNeck: 0.08,
     frontDrop: 0.08,
     backDrop: 0.02,
@@ -59,7 +62,47 @@ describe("AutoMovieArchetypeShirt", (): void => {
       params({ chest: quarters(1.2 / 4), hip: quarters(1.12 / 4) }),
     ));
     assert.ok(small.success && large.success);
-    assert.notDeepEqual(small.value, large.value);
+    // Each quarter is measured outward from its centre line, so its underarm lies at its width.
+    const girth = ({ pattern: { panels } }: typeof small.value): number =>
+      ["left.front", "left.back", "right.front", "right.back"].reduce((sum, id) => {
+        const { points } = panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "armhole")!;
+        return sum + Math.max(...points.map(({ x }) => Math.abs(x)));
+      }, 0);
+    // The chest and four times 20 mm of ease.
+    assert.ok(Math.abs(girth(small.value) - 1.08) < 1e-9, `${girth(small.value)}`);
+    assert.ok(Math.abs(girth(large.value) - 1.28) < 1e-9, `${girth(large.value)}`);
+  });
+
+  it("meshes a collar as finely as its author states", (): void => {
+    const collar = { standHeight: 0.03, leafWidth: 0.05 };
+    const particles = (spacing?: number): number =>
+      cutShirt({ spacing: 0.05, collar: { ...collar, ...(spacing === undefined ? {} : { spacing }) } })
+        .topology!.panels.filter((panel) => panel === "stand" || panel === "leaf").length;
+    assert.ok(particles(0.01) > particles());
+    const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 84, column: 28 }, params({ collar: { ...collar, spacing: 0 } })));
+    assert.ok(!cut.success);
+    assert.ok(cut.errors.some(({ path }) => path === "$.collar.spacing"), JSON.stringify(cut.errors));
+  });
+
+  it("cuts the shoulder at the measured slope", (): void => {
+    // The steepest shoulder turns the neckline tighter than an allowance of 10 mm.
+    const allowance = { ...params().allowance, neck: 0.006 };
+    for (const slope of [0, 13, 25]) {
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 71, column: 30 }, params({ slope, allowance })));
+      assert.ok(cut.success, JSON.stringify(cut));
+      assert.equal(cut.value.solution.slopeTurn, 180 - slope);
+    }
+  });
+
+  it("cuts the front as deep as the stated length of the neckline takes", (): void => {
+    for (const neckline of [0.36, 0.4]) {
+      const { pattern: { panels } } = cutShirt({ frontDrop: { neckline } });
+      const runs = panels.flatMap(({ edges }) => edges.filter(({ id }) => id === "neck"));
+      const length: number = runs.flatMap(({ points }) => points.slice(1).map((b, i) => Math.hypot(b.x - points[i]!.x, b.y - points[i]!.y)))
+        .reduce((sum, part) => sum + part, 0);
+      assert.equal(runs.length, 6);
+      assert.ok(Math.abs(length - neckline) < 1e-6, `${length}`);
+    }
   });
 
   it("repeats the same cut for the same measures", (): void => {
@@ -84,6 +127,64 @@ describe("AutoMovieArchetypeShirt", (): void => {
     );
   });
 
+  it("names where hands take its cuffs, and its collar and pocket if it has them", (): void => {
+    const cuffs: string[] = ["leftCuffButton", "leftCuffEdge", "rightCuffButton", "rightCuffEdge"];
+    const sites = (change: Partial<AutoMovieArchetypeShirt.IParams>): string[] => {
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 90, column: 30 }, params(change)));
+      assert.ok(cut.success, JSON.stringify(cut));
+      return cut.value.sites.map(({ id }) => id).sort();
+    };
+    assert.deepEqual(sites({}), cuffs);
+    assert.deepEqual(
+      sites({ collar: { standHeight: 0.03, leafWidth: 0.05 }, breastPocket: true }),
+      [...cuffs, "collarBack", "collarLeft", "collarRight", "pocketOpeningLeft", "topButton"].sort(),
+    );
+  });
+
+  /** Cut a shirt that has to be cut. */
+  function cutShirt(change: Partial<AutoMovieArchetypeShirt.IParams>) {
+    const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 115, column: 28 }, params(change)));
+    assert.ok(cut.success, JSON.stringify(cut));
+    return cut.value;
+  }
+
+  it("turns the collar's leaf down along its whole stand", (): void => {
+    const { topology } = cutShirt({ collar: { standHeight: 0.03, leafWidth: 0.05 } });
+    const { folds, particles } = topology!;
+    assert.ok(folds!.length > 0 && folds!.every(({ degrees }) => degrees === 180));
+    const uses: Map<number, number> = new Map();
+    for (const corner of folds!.flatMap(({ edges }) => edges.flat()).map((v) => particles[v]!))
+      uses.set(corner, (uses.get(corner) ?? 0) + 1);
+    assert.deepEqual([...uses.values()].filter((count) => count !== 2), [1, 1]);
+  });
+
+  it("sews the chest pocket on by three sides", (): void => {
+    const { overlays, topology } = cutShirt({ breastPocket: true });
+    assert.deepEqual(overlays.map(({ panel, side, runs }) => [panel, side, runs.length]), [["left.front", "outer", 3]]);
+    assert.equal(topology!.rims.filter(({ names }) => names.includes("breastPocket")).length, 1);
+  });
+
+  it("folds a sleeve that is rolled up on the cuff, on its seam or on the sleeve, all the way round", (): void => {
+    const { left, band } = params();
+    for (const [rolled, part] of [[band / 2, "cuff"], [band, "cuff"], [3 * band, "sleeve"]] as const) {
+      const { folds, sites, topology } = cutShirt({ left: { ...left, rolled } });
+      assert.equal(folds.length, 4);
+      assert.ok(folds.every(({ panel, degrees }) => panel.endsWith(`.${part}`) && degrees === 180), `${rolled}`);
+      assert.ok(sites.filter(({ id }) => id.includes("Cuff")).every(({ side }) => side === "inner"));
+      // Both halves of a sleeve share one closed fold.
+      const { particles } = topology!;
+      const uses: Map<number, number> = new Map();
+      for (const corner of topology!.folds!.flatMap(({ edges }) => edges.flat()).map((v) => particles[v]!))
+        uses.set(corner, (uses.get(corner) ?? 0) + 1);
+      assert.ok([...uses.values()].every((count) => count === 2), `${rolled}`);
+    }
+    for (const rolled of [0, left.length]) {
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 157, column: 30 }, params({ left: { ...left, rolled } })));
+      assert.ok(!cut.success);
+      assert.ok(cut.errors.some(({ path }) => path === "$.left.rolled"), JSON.stringify(cut.errors));
+    }
+  });
+
   it("refuses measures that cannot be a shirt", (): void => {
     const refused: [string, Partial<AutoMovieArchetypeShirt.IParams>][] = [
       ["a negative torso", { torso: -0.7 }],
@@ -93,7 +194,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
       ["a single segment", { segments: 1 }],
     ];
     for (const [name, change] of refused) {
-      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 96, column: 30 }, params(change)));
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 111, column: 30 }, params(change)));
       assert.ok(!cut.success, name);
     }
   });

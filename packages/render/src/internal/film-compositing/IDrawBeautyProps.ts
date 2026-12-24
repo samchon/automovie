@@ -26,6 +26,10 @@ export interface IDrawBeautyProps {
    */
   height: number;
   /**
+   * Drawn pixels per side of an output pixel; one when absent.
+   */
+  supersample?: number;
+  /**
    * The optics `sample` accumulated with, or undefined for one sample.
    */
   sampled: IAutoMovieFilmOptics | undefined;

@@ -35,8 +35,8 @@ describe("hulls of one published size", (): void => {
       near(kayak.dimensions.beam!, 0.74, "kayak beam", 1e-12);
       near(kayak.dimensions.cockpitWidth!, 0.56, "cockpit", 1e-12);
       assert.deepEqual(
-        kayak.affordances.map(({ id }) => id),
-        ["seat", "leftFoot", "rightFoot"],
+        new Set(kayak.affordances.map(({ id }) => id)),
+        new Set(["seat", "leftFoot", "rightFoot", "leftFootSlide", "rightFootSlide"]),
       );
       assert.deepEqual(kayak.affordances.find(({ id }) => id === "seat")!.footrests, {
         left: "leftFoot",
@@ -77,7 +77,7 @@ describe("hulls of one published size", (): void => {
 describe("a kayak paddle", (): void => {
   test("turns its tips away from the shaft and its thumbs toward the middle", (): void => {
     const publication = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 64, column: 30 }, length: 2.4 }, 1)),
+      compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 80, column: 30 }, length: 2.4, gripSpacing: 0.54 }, 1)),
     );
     const paddle = publication.model;
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
@@ -104,7 +104,7 @@ describe("a kayak paddle", (): void => {
     }
     for (const seed of [1, 2, 3]) {
       const length: number = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 82, column: 32 }, }, seed)),
+        compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 107, column: 32 }, gripSpacing: 0.54 }, seed)),
       ).model.dimensions.length!;
       assert.ok(length >= 2.2 && length <= 2.6, `${length}`);
     }
@@ -143,7 +143,7 @@ describe("a scenic ship", (): void => {
 
 describe("a wheelchair", (): void => {
   const chair = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 109, column: 28 }, model: "ergo3-410-7" }, 1)),
+    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 109, column: 28 }, kind: "selfPropelled", model: "ergo3-410-7" }, 1)),
   ).model;
 
   test("builds its read row whole, feet on the footplates and arms at the seat's sides", (): void => {

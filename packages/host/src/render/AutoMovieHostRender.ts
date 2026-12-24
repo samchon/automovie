@@ -1,13 +1,15 @@
 import type {
-  AutoMovieInspectionPosePreset,
-  AutoMovieInspectionShade,
   IAutoMovieAssertProductionVideoProfileProps,
+  IAutoMovieAuditEncodedPresentationExpected,
+  IAutoMovieAuditEncodedPresentationProbe,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSubject,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
+  IAutoMovieDrawDepthResult,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
@@ -15,11 +17,14 @@ import type {
   IAutoMovieInspectionViewError,
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionAudioProbe,
+  IAutoMovieProductionProfileFinding,
   IAutoMovieProductionVideoProfile,
+  IAutoMovieRenderSpec,
   IAutoMovieResolveProductionVideoProfileProps,
   IAutoMovieResult,
   IAutoMovieTrackSeed,
   IAutoMovieVideoEncodingError,
+  IAutoMovieVideoEncodingPlan,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import type {
@@ -50,14 +55,21 @@ export namespace AutoMovieHostRender {
     /** The graphics backend Chromium draws with. */
     backend: AutoMovieHostCaptureBackend;
 
-    /** Milliseconds per readiness, subject or draw operation. */
+    /** Longest silence of the page in one operation, milliseconds. */
     timeout: number;
 
-    /** Native beauty samples per side, defaulting to two. */
-    supersample?: 1 | 2;
+    /** Beauty samples per side of a pixel, a whole number; two when absent. */
+    supersample?: number;
 
     /** `scene` for the film, `transparent` for a straight-alpha layer. */
     background: "scene" | "transparent";
+
+    /**
+     * The delivery to write in place of `background`: `film`, `layer`, or one
+     * the production declares under `automovie.deliveries` in its
+     * `package.json`.
+     */
+    delivery?: string;
 
     /** Directory and source identity for retaining native render frames. */
     checkpoint: ICheckpointRequest | null;
@@ -70,8 +82,14 @@ export namespace AutoMovieHostRender {
     /** Points followed through the film beside the guide passes. */
     tracks?: readonly IAutoMovieTrackSeed[];
 
-    /** What the pose pass draws; `coco18` when absent. */
-    pose?: AutoMovieInspectionPosePreset;
+    /**
+     * The settings of the pose pass, which name what it draws, a landmark set
+     * that the subject adds for its own bodies among it; `coco18` when absent.
+     *
+     * @todo Waits for a compiled rig to carry its landmark sets. Then `human`
+     *   holds the two COCO sets as such data, and `landmarks` leaves.
+     */
+    pose?: string;
 
     /**
      * Figure surface points the `coco-wholebody` pose pass draws as feet and
@@ -88,11 +106,11 @@ export namespace AutoMovieHostRender {
 
   /** A draft's raster and playback settings. */
   export interface IDraftRequest {
-    /** Even output width in pixels. */
-    width: number;
+    /** Output size, or null for the subject's own. */
+    size: IDraftSize | null;
 
-    /** Even output height in pixels. */
-    height: number;
+    /** Source samples per second, or null for the subject's own rate. */
+    fps: number | null;
 
     /**
      * Playback speed above zero and at most one.
@@ -106,12 +124,30 @@ export namespace AutoMovieHostRender {
     overlay: boolean;
   }
 
-  /** The command-line part of a render checkpoint's identity. */
+  /** The pixel size of a draft. */
+  export interface IDraftSize {
+    /** Even output width in pixels. */
+    width: number;
+
+    /** Even output height in pixels. */
+    height: number;
+  }
+
+  /** The command-line part of a render checkpoint. */
   export interface ICheckpointRequest {
-    /** Directory relative to the production root or absolute. */
+    /**
+     * Directory relative to the production root or absolute. With a given
+     * identity it holds the frames of that one. Otherwise each set of inputs
+     * has its own folder below it.
+     */
     directory: string;
-    /** SHA-256 of the source inputs, dependencies and assets. */
-    identity: string;
+    /**
+     * SHA-256 of the source inputs, dependencies and assets.
+     *
+     * @default read by the host from the production's files, the browser, the
+     *   packages and the request
+     */
+    identity?: string;
   }
 
   /** Inputs to the `automovie render` command operation. */
@@ -124,6 +160,43 @@ export namespace AutoMovieHostRender {
 
     /** Environment read for `CHROME_PATH` and `FFMPEG_PATH`. */
     env: Readonly<Record<string, string | undefined>>;
+  }
+
+  /** How one kind of delivery is drawn, encoded, named and checked. */
+  export interface IDeliveryProfile {
+    /** The name a render asks for. */
+    readonly name: string;
+
+    /** What follows `film` in the file's name, ending in its container. */
+    readonly suffix: string;
+
+    /** The folder of this delivery inside the film's own. */
+    readonly folder: string;
+
+    /**
+     * `scene` encodes the picture. `transparent` keeps each drawn frame with
+     * straight alpha and has no sound, because the film it is composited into
+     * keeps it. Its guide passes keep in alpha where they drew something.
+     */
+    readonly background: "scene" | "transparent";
+
+    /**
+     * Whether a `scene` delivery carries the film's sound. The figures speak in
+     * the picture either way.
+     *
+     * @default "film"
+     */
+    readonly audio?: "film" | "none";
+
+    /**
+     * How a `scene` delivery is encoded. With its `delivery` the file has that
+     * container, codec, pixel format and sound, and is checked against them;
+     * without it, it is H.264 with AAC.
+     */
+    readonly encoding: Omit<IAutoMovieRenderSpec, "frameFormat">;
+
+    /** The content detectors whose findings block the delivery. */
+    readonly checks: readonly IAutoMovieDeliveryContentAudit.Detector[];
   }
 
   /** Input for rendering one subject through its opened draw host. */
@@ -151,10 +224,10 @@ export namespace AutoMovieHostRender {
      */
     tracks?: readonly IAutoMovieTrackSeed[];
     /**
-     * What the `pose` pass draws, written to its channel's convention record;
-     * `coco18` when absent.
+     * The settings of the `pose` pass, which name what it draws, written to its
+     * channel's convention record; `coco18` when absent.
      */
-    pose?: AutoMovieInspectionPosePreset;
+    pose?: string;
     /**
      * Figure surface points the `coco-wholebody` pose pass draws as feet and
      * inner-face keypoints. Each landmark's drawn, hidden, unavailable and
@@ -169,11 +242,12 @@ export namespace AutoMovieHostRender {
      */
     flow?: boolean;
     /**
-     * `transparent` renders a straight-alpha layer as `film.mov` with no audio,
-     * into `media/automovie/<film>/transparent` by default; absent or `scene`
-     * renders the film.
+     * `transparent` renders a straight-alpha layer with no audio into its own
+     * folder; absent or `scene` renders the film. Not read with `delivery`.
      */
     background?: "scene" | "transparent";
+    /** The delivery to write, for one other than `background` names. */
+    delivery?: IDeliveryProfile;
     /** Receive host progress as requests and completed operations occur. */
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;
     /** Retain verified native draw data and reuse it on matching attempts. */
@@ -237,20 +311,26 @@ export namespace AutoMovieHostRender {
      *   returns straight alpha.
      * @param diagnosticPass Collect diagnostics in this pass. Omit to collect
      *   them in every pass.
-     * @param options Guide presets, and the points the first pass answers.
+     * @param options The passes' settings, and the points the first pass
+     *   answers.
      * @returns The drawn passes, in the order given.
      */
     frame(
       seconds: number,
-      passes: readonly AutoMovieInspectionShade[],
+      passes: readonly string[],
       inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
       background?: IAutoMovieDrawCall["background"],
-      diagnosticPass?: AutoMovieInspectionShade,
+      diagnosticPass?: string,
       options?: IAutoMovieRenderDrawFrameOptions,
     ): Promise<IAutoMovieDrawnPass[]>;
 
     /**
      * Provide the dialogue mouths before the first draw.
+     *
+     * @todo Waits for `film` to return the parameters a sound moves as
+     *   ordinary channels, and for `render` to open a session with them. Then
+     *   anything can move with a sound, and this method, the plan in
+     *   `capturePreparedSession` and the held track of the checkpoint go.
      *
      * @param track The dialogue mouth track.
      * @returns When the subject has taken the track.
@@ -268,6 +348,20 @@ export namespace AutoMovieHostRender {
      *   `1e10` in both where unknown.
      */
     flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array>;
+
+    /**
+     * Measure the nearest and the farthest surface the film picture at
+     * `call.seconds` shows, from which a depth channel takes one range for
+     * each shot. Without it the channel keeps the range of a single picture.
+     *
+     * @param call The second and the raster.
+     * @param what What a refusal names.
+     * @returns The two distances in metres and the shot shown.
+     */
+    depth?(
+      call: IAutoMovieDrawDepthCall,
+      what: string,
+    ): Promise<IAutoMovieDrawDepthResult>;
   }
 
   /** The render package's operations a render reads from its draw host. */
@@ -323,20 +417,24 @@ export namespace AutoMovieHostRender {
   /** The delivery profile operations of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoProfilePolicy {
     /**
-     * Refuse an audio track outside the production AAC profile.
+     * List how an audio track differs from the production AAC profile.
      *
      * @param actual The probed audio track.
+     * @returns The differing fields, empty for a conforming track.
      */
-    assertAacProfile(actual: IAutoMovieProductionAudioProbe): void;
+    compareAacProfile(
+      actual: IAutoMovieProductionAudioProbe,
+    ): IAutoMovieProductionProfileFinding[];
 
     /**
-     * Refuse a track that differs from its expected delivery profile.
+     * List how a track differs from its expected delivery profile.
      *
      * @param props The probed track and its expected profile.
+     * @returns The differing fields, empty for a conforming track.
      */
-    assertVideoProfile(
+    compareVideoProfile(
       props: IAutoMovieAssertProductionVideoProfileProps,
-    ): void;
+    ): IAutoMovieProductionProfileFinding[];
 
     /**
      * Resolve the fixed H.264-in-MP4 delivery profile.
@@ -361,6 +459,32 @@ export namespace AutoMovieHostRender {
     auditContent(
       props: IAutoMovieDeliveryContentAudit.IProps,
     ): IAutoMovieDeliveryContentAudit.IResult;
+
+    /**
+     * State what the file of a stated delivery format must hold.
+     *
+     * @param spec The spec it was encoded with.
+     * @param plan Its frame count and exact rate.
+     * @param sound Whether a soundtrack was muxed.
+     * @returns The ordered duration and streams.
+     */
+    orderPresentation(
+      spec: IAutoMovieRenderSpec,
+      plan: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
+      sound: boolean,
+    ): IAutoMovieAuditEncodedPresentationExpected;
+
+    /**
+     * List how an encoded file differs from its order.
+     *
+     * @param probe What the file holds.
+     * @param expected What it was ordered to hold.
+     * @returns The differences, empty for a file as ordered.
+     */
+    compareEncodedPresentation(
+      probe: IAutoMovieAuditEncodedPresentationProbe,
+      expected: IAutoMovieAuditEncodedPresentationExpected,
+    ): IAutoMovieAuditEncodedPresentationExpected.IDifference[];
   }
 
   /** The release decisions of `AutoMovieRenderDelivery`. */
@@ -418,9 +542,8 @@ export namespace AutoMovieHostRender {
    * available progress, frame receipts and scene audit. A checkpoint retains
    * verified source frames.
    *
-   * The default is `film.mp4`, with optional guide passes in `controls/`. A
-   * transparent render writes a silent straight-alpha `film.mov` in its layer
-   * folder.
+   * The default is the film, with optional guide passes in `controls/`. A
+   * transparent render writes a silent straight-alpha layer in its own folder.
    */
   export function renderVideo(
     props: AutoMovieHostRender.IRenderVideoInput,

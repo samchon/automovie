@@ -33,22 +33,22 @@ export namespace IAutoMovieRecoveryChartFitSystem {
     /** Count of independent controls with exact zero Gram diagonal. */
     unseen: number;
 
-    /** Data-row factorization rank, or null at its work limits. */
-    dataRowRank: number | null;
+    /** Number of directions that the observation rows resolve above rounding. */
+    dataRowRank: number;
 
     /**
-     * Smallest accepted data-row diagonal relative to the observed largest,
-     * when available.
+     * Relative singular value at or below which the normal equations no longer
+     * resolve a direction.
      */
-    dataQrDiagonalRatio: number | null;
-
-    /** Relative floor for numerical Gram pivots. */
     rankTolerance: number;
 
-    /** Gram pivot rank, or null at the dense diagnostic limit. */
-    observationRank: number | null;
+    /** Number of directions that the normal equations resolve. */
+    observationRank: number;
 
-    /** Smallest accepted to largest Gram pivot ratio, when available. */
-    gramPivotRatio: number | null;
+    /** Smallest over largest singular value of the column-scaled rows. */
+    conditionRatio: number;
+
+    /** Original IDs of the controls that take part in an unresolved direction. */
+    unresolvedControls: number[];
   }
 }

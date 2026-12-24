@@ -1,0 +1,182 @@
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshSkinCorrectives,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { multiply } from "../rotation/quaternion";
+import { prepareSkinMesh } from "./prepareSkinMesh";
+import { prepareSkinOffsets } from "./prepareSkinOffsets";
+
+const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const EMPTY: IAutoMovieMeshSkinCorrectives.IRows = {
+  starts: Uint32Array.of(0),
+  columns: new Uint32Array(0),
+  values: new Float32Array(0),
+};
+
+/** The hinge's two bones, the upper one turned by `angle` about an axis. */
+function bones(axis: "x" | "y" | "z", angle: number): IAutoMovieResolvedBone[] {
+  const base: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.sin(0.2), w: Math.cos(0.2) };
+  const turned: IAutoMovieQuaternion = multiply(base, {
+    ...STILL,
+    [axis]: Math.sin(angle / 2),
+    w: Math.cos(angle / 2),
+  });
+  return (["hips", "spine"] as const).map(
+    (bone: "hips" | "spine"): IAutoMovieResolvedBone => {
+      const worldRotation: IAutoMovieQuaternion = bone === "hips" ? base : turned;
+      return {
+        bone,
+        localRotation: worldRotation,
+        worldPosition: { x: 0, y: 0, z: 0 },
+        worldRotation,
+      };
+    },
+  );
+}
+
+const FOLD: IAutoMovieMeshSkinCorrectives.IFold = {
+  center: { x: 0, y: 0.3, z: 0 },
+  radius: { x: 0.8, y: 0.8, z: 0.8 },
+  share: 0.4,
+  swings: [{ bone: "spine", parent: "hips", axis: { x: 0, y: 1, z: 0 } }],
+  from: 0.5,
+  to: 1.5,
+};
+
+/**
+ * A raised centre inside a ring of six at radius one. The network moves
+ * nothing, so every offset is the fairing's. A second centre at the first
+ * one's place stands for a texture seam.
+ */
+function fan(
+  change: Partial<IAutoMovieMeshSkinCorrectives.IFolds> = {},
+  moved: number[] = [0, 1, 2, 3, 4, 5, 6, 7],
+): IAutoMovieMesh {
+  const positions: number[] = [0, 0.3, 0, 0, 0.3, 0];
+  const indices: number[] = [];
+  const weights: number[] = [0.5, 0.5, 0.5, 0.5];
+  for (let k: number = 0; k < 6; ++k) {
+    const angle: number = (k * Math.PI) / 3;
+    positions.push(Math.cos(angle), 0.1 * k, Math.sin(angle));
+    weights.push(k / 5, 1 - k / 5);
+    indices.push(k < 3 ? 0 : 1, 2 + ((k + 1) % 6), 2 + k);
+  }
+  return {
+    positions,
+    normals: null,
+    uvs: null,
+    indices,
+    skin: {
+      joints: ["hips", "spine"],
+      influences: 2,
+      boneIndices: positions.flatMap((_, i): number[] => (i % 3 === 0 ? [0, 1] : [])),
+      weights,
+      correctives: {
+        network: {
+          vertices: 1,
+          hidden: EMPTY,
+          output: EMPTY,
+          blend: { ...EMPTY, starts: Uint32Array.of(0, 0) },
+        },
+        joints: [],
+        swings: [],
+        turns: [],
+        carriers: [],
+        moved,
+        places: {
+          ...EMPTY,
+          starts: new Uint32Array(moved.length + 1),
+        },
+        folds: { passes: 3, places: [FOLD], ...change },
+      },
+    },
+  } as unknown as IAutoMovieMesh;
+}
+
+const REST: IAutoMovieResolvedBone[] = bones("z", 0);
+
+/** The posed skin without its folds. */
+function bare(posed: IAutoMovieResolvedBone[]): number[] {
+  const mesh: IAutoMovieMesh = fan();
+  delete mesh.skin!.correctives;
+  return prepareSkinMesh(mesh, REST)(posed);
+}
+
+/** Check that the posed centres went `share` of the way to the ring's mean. */
+function check(
+  mesh: IAutoMovieMesh,
+  posed: IAutoMovieResolvedBone[],
+  share: number,
+): void {
+  const before: number[] = bare(posed);
+  const after: number[] = prepareSkinMesh(mesh, REST)(posed);
+  for (let k: number = 0; k < 3; ++k) {
+    let mean: number = 0;
+    for (let v: number = 2; v < 8; ++v) {
+      mean += before[3 * v + k]! / 6;
+      assert.ok(Math.abs(after[3 * v + k]! - before[3 * v + k]!) < 1e-12);
+    }
+    for (const centre of [0, 1])
+      assert.ok(
+        Math.abs(
+          after[3 * centre + k]! -
+            ((1 - share) * before[3 * centre + k]! + share * mean),
+        ) < 1e-12,
+        `centre ${centre}, axis ${k}`,
+      );
+  }
+}
+
+describe("prepareSkinOffsets", (): void => {
+  test("each pass takes the posed fold its share towards its neighbours' mean", (): void => {
+    for (const axis of ["x", "z"] as const)
+      check(fan(), bones(axis, 1.7), 1 - 0.6 ** 3);
+    check(fan({ passes: 1 }), bones("z", -1.7), 0.4);
+  });
+
+  test("the fairing sets in with the bend and ignores a twist", (): void => {
+    const place = prepareSkinOffsets(fan(), REST);
+    for (const posed of [REST, bones("z", 0.49), bones("y", 2)])
+      for (const x of place(posed)) assert.equal(Math.abs(x), 0);
+    // Halfway through the range a pass takes half the share.
+    check(fan(), bones("z", 1), 1 - 0.8 ** 3);
+    // The evaluator returns to rest after a pose.
+    assert.ok(place(bones("z", 2)).some((x: number): boolean => x !== 0));
+    for (const x of place(REST)) assert.equal(Math.abs(x), 0);
+  });
+
+  test("the bone turned furthest works a fold, and overlapping folds take the larger share", (): void => {
+    const { swings } = FOLD;
+    const idle: IAutoMovieMeshSkinCorrectives.ISwing = {
+      bone: "hips",
+      parent: "hips",
+      axis: { x: 0, y: 1, z: 0 },
+    };
+    const wide: IAutoMovieMeshSkinCorrectives.IFold = {
+      ...FOLD,
+      share: 0.7,
+      swings: [idle, ...swings],
+    };
+    check(fan({ places: [FOLD, wide] }), bones("z", 1.7), 1 - 0.3 ** 3);
+    check(
+      fan({ places: [FOLD, { ...wide, swings: [idle] }] }),
+      bones("z", 1.7),
+      0,
+    );
+  });
+
+  test("a vertex the network cannot move stays, and so does its seam copy", (): void => {
+    check(fan({}, [0, 2, 3]), bones("z", 1.7), 0);
+  });
+
+  test("a skin without folds takes the network's displacements alone", (): void => {
+    const mesh: IAutoMovieMesh = fan();
+    delete mesh.skin!.correctives!.folds;
+    check(mesh, bones("z", 1.7), 0);
+  });
+});

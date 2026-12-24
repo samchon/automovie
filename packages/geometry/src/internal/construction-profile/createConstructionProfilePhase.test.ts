@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionProfile,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { createConstructionProfilePhase } from "./createConstructionProfilePhase";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 describe("createConstructionProfilePhase", () => {
   // One loop over stations [0, 10] mm with a reversed piece on clocks [1, 3]: coordinate c reads clock 3 - 2c.

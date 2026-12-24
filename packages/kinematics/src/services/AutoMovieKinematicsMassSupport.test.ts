@@ -1,0 +1,194 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieResolvedContact, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { refuseStaged } from "../internal/test/refuseStaged";
+import { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport";
+
+const zero = { x: 0, y: 0, z: 0 };
+const pad = (relation: number, x: number, more: Partial<IAutoMovieResolvedContact> = {}): IAutoMovieResolvedContact => ({
+  relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.8, most: null, share: null, force: null, habit: null, pull: null,
+  corners: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]].map(([dx = 0, dz = 0]) => ({ x: x + dx, y: 0, z: dz })), ...more,
+});
+const measure = (contacts: readonly IAutoMovieResolvedContact[], more: Partial<AutoMovieKinematicsMassSupport.IProps> = {}): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> =>
+  AutoMovieKinematicsMassSupport.measure({
+    mass: 10, gravity: { x: 0, y: -10, z: 0 }, centre: { x: 0, y: 1, z: 0 },
+    acceleration: zero, turning: zero, force: zero, moment: zero, contacts, tolerance: 1e-6, loads: true, ...more,
+  });
+
+describe("What contacts can bear", (): void => {
+  test("the reserve is the distance to the nearest edge", (): void => {
+    const { reserve, toward, loads } = acceptStaged(measure([pad(0, 0.04)]));
+    assert.ok(Math.abs(reserve - 0.06) < 1e-6);
+    assert.ok(toward.x < -0.999);
+    assert.ok(Math.abs((loads?.[0]?.force.y ?? 0) - 100) < 1e-6);
+  });
+
+  test("the borders are those of the region, whatever the centre is", (): void => {
+    for (const x of [0, 0.3]) {
+      const { edges } = acceptStaged(measure([pad(0, 0)], { centre: { x, y: 1, z: 0 }, loads: false }));
+      const ahead = edges.find((edge) => edge.normal.x > 0.999);
+      assert.ok(ahead && Math.abs(ahead.most - 0.1) < 1e-6);
+    }
+  });
+
+  test("two contacts share by the lever, or as it is stated", (): void => {
+    const open = acceptStaged(measure([pad(0, -1), pad(1, 1)], { centre: { x: 0.5, y: 1, z: 0 } })).loads;
+    assert.ok((open?.[1]?.force.y ?? 0) > (open?.[0]?.force.y ?? 0));
+    const stated = acceptStaged(measure([pad(0, -0.1, { share: 0.3 }), pad(1, 0.1, { share: 0.7 })])).loads;
+    assert.ok(Math.abs((stated?.[0]?.force.y ?? 0) - 30) < 1e-6);
+  });
+
+  test("a mass outside its contacts has a negative reserve and no loads", (): void => {
+    const support = acceptStaged(measure([pad(0, 0)], { centre: { x: 0.3, y: 1, z: 0 } }));
+    assert.ok(Math.abs(support.reserve + 0.2) < 1e-6);
+    assert.equal(support.loads, null);
+  });
+
+  test("an acceleration tips a mass that would stand at rest", (): void => {
+    const support = acceptStaged(measure([pad(0, 0)], { acceleration: { x: 2, y: 0, z: 0 } }));
+    assert.ok(support.reserve < 0);
+  });
+
+  test("two walls hold a mass by friction alone, and smooth ones do not", (): void => {
+    const wall = (relation: number, side: number, friction: number): IAutoMovieResolvedContact => ({
+      relation, normal: { x: -side, y: 0, z: 0 }, friction, most: null, share: null, force: null, habit: null, pull: null,
+      corners: [[0.9, -0.1], [1.1, -0.1], [1.1, 0.1], [0.9, 0.1]].map(([y = 0, z = 0]) => ({ x: side, y, z })),
+    });
+    assert.ok(acceptStaged(measure([wall(0, -1, 0.5), wall(1, 1, 0.5)])).loads);
+    assert.equal(acceptStaged(measure([wall(0, -1, 0), wall(1, 1, 0)])).loads, null);
+  });
+
+  test("a contact that can pull holds what hangs below it", (): void => {
+    const support = acceptStaged(measure([{ ...pad(0, 0), normal: null }], { centre: { x: 0, y: -2, z: 0 } }));
+    assert.ok(support.reserve > 0);
+  });
+
+  test("a limited contact holds the mass over the other one, by the lever", (): void => {
+    const point = (x: number): readonly IAutoMovieVector3[] => [{ x, y: 0, z: -0.1 }, { x, y: 0, z: 0.1 }];
+    // The left one bears at most 0.3 of the weight, so the centre stays 0.7 of the span from it.
+    const pair: readonly IAutoMovieResolvedContact[] = [pad(0, 0, { corners: point(-1), most: 30 }), pad(1, 0, { corners: point(1) })];
+    const { edges } = acceptStaged(measure(pair, { loads: false }));
+    assert.ok(Math.abs((edges.find((edge) => edge.normal.x < -0.999)?.most ?? 0) + 0.4) < 1e-9);
+    const { loads } = acceptStaged(measure(pair, { centre: { x: 0.4, y: 1, z: 0 } }));
+    assert.ok(Math.abs((loads?.[0]?.force.y ?? 0) - 30) < 1e-6);
+  });
+
+  test("a contact above presses down what is thrown against it", (): void => {
+    // Falling twice as fast as weight alone asks for 100 N downward, and the line keeps the side.
+    const support = acceptStaged(measure([pad(0, 0, { normal: { x: 0, y: -1, z: 0 } })], { acceleration: { x: 0, y: -20, z: 0 }, centre: { x: 0.02, y: -1, z: 0 } }));
+    assert.ok(Math.abs(support.reserve - 0.08) < 1e-9);
+    assert.ok(Math.abs((support.loads?.[0]?.force.y ?? 0) + 100) < 1e-6);
+  });
+
+  test("a grip of one point holds back up to its pull", (): void => {
+    // The grip is 0.2 metres behind the only corner in front, so 20 N there bear 0.04 metres more at 100 N.
+    const pair = (pull: number): readonly IAutoMovieResolvedContact[] => [
+      pad(0, 0, { corners: [{ x: -0.2, y: 0, z: 0 }], pull }), pad(1, 0, { corners: [{ x: 0, y: 0, z: 0 }] }),
+    ];
+    for (const pull of [0, 20]) {
+      const { edges } = acceptStaged(measure(pair(pull), { loads: false }));
+      assert.ok(Math.abs((edges.find((edge) => edge.normal.x > 0.999)?.most ?? Number.NaN) - 0.002 * pull) < 1e-6);
+    }
+  });
+
+  test("a limit counts where one contact pushes aside for the other", (): void => {
+    // The motion asks for 20 N aside and 100 N upward. With N on the smoother one friction gives
+    // 0.1 N + 0.8 (100 - N) aside, so N is 600 / 7 at most, or its limit. It presses at -0.1 and the
+    // other one at 0.2, and the leaning force carries the place 0.2 ahead to the height of the centre.
+    for (const [most, borne] of [[200, 600 / 7], [50, 50]] as const) {
+      const { edges } = acceptStaged(measure([pad(0, 0, { most, friction: 0.1 }), pad(1, 0.3)], { acceleration: { x: 2, y: 0, z: 0 }, loads: false }));
+      const back: number = (-0.1 * borne + 0.2 * (100 - borne)) / 100 + 0.2;
+      assert.ok(Math.abs((edges.find((edge) => edge.normal.x < -0.999)?.most ?? Number.NaN) + back) < 1e-5);
+    }
+  });
+
+  test("a pull is that of the whole contact, however many corners outline it", (): void => {
+    // The front edge presses with 120 N and the rear one pulls with 20 N.
+    const held = pad(0, 0, { pull: 20 });
+    const { edges } = acceptStaged(measure([held], { loads: false }));
+    assert.ok(Math.abs((edges.find((edge) => edge.normal.x > 0.999)?.most ?? Number.NaN) - 0.14) < 1e-5);
+    const { reserve, loads } = acceptStaged(measure([held], { centre: { x: 0.13, y: 1, z: 0 } }));
+    assert.ok(Math.abs(reserve - 0.01) < 1e-5 && Math.abs((loads?.[0]?.force.y ?? 0) - 100) < 1e-4);
+    assert.equal(acceptStaged(measure([held], { centre: { x: 0.15, y: 1, z: 0 } })).loads, null);
+  });
+
+  test("a region with a limit stays open where grips hold", (): void => {
+    const grip = (relation: number, x: number): IAutoMovieResolvedContact => pad(relation, 0, { normal: null, corners: [{ x, y: 1, z: -0.1 }, { x, y: 1, z: 0.1 }] });
+    const { reserve, edges } = acceptStaged(measure([pad(0, 0, { most: 10 }), grip(1, -0.5), grip(2, 0.5)], { loads: false }));
+    assert.equal(reserve, Infinity);
+    assert.deepEqual(edges, []);
+  });
+
+  test("the loads give the force and the moment within the friction, on any planes", (): void => {
+    let state: number = 11;
+    const draw = (from: number, to: number): number => {
+      state = (state * 16807) % 2147483647;
+      return from + ((to - from) * state) / 2147483647;
+    };
+    const vector = (size: number): IAutoMovieVector3 => ({ x: draw(-size, size), y: draw(-size, size), z: draw(-size, size) });
+    let borne: number = 0;
+    for (let trial: number = 0; trial < 120; ++trial) {
+      const contacts: readonly IAutoMovieResolvedContact[] = Array.from({ length: 1 + (trial % 5) }, (_, relation) => {
+        const normal: IAutoMovieVector3 = V.normalize({ x: draw(-0.6, 0.6), y: 1, z: draw(-0.6, 0.6) });
+        const along: IAutoMovieVector3 = V.normalize(V.cross(normal, { x: 1, y: 0, z: 0 }));
+        const across: IAutoMovieVector3 = V.cross(normal, along);
+        const middle: IAutoMovieVector3 = { x: draw(-1, 1), y: draw(-0.3, 0.3), z: draw(-1, 1) };
+        return pad(relation, 0, {
+          normal, friction: draw(0.4, 1.2),
+          corners: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]].map(([a = 0, b = 0]) => V.addScaled(V.addScaled(middle, along, a), across, b)),
+        });
+      });
+      const [centre, gravity] = [{ x: draw(-0.4, 0.4), y: draw(0.5, 1.5), z: draw(-0.4, 0.4) }, { x: 0, y: -10, z: 0 }];
+      const [acceleration, turning, force, moment] = [vector(1), vector(9), vector(40), vector(9)];
+      const { reserve, edges, loads } = acceptStaged(measure(contacts, { mass: 50, gravity, centre, acceleration, turning, force, moment, tolerance: 1e-4 }));
+      assert.equal(reserve >= 0, loads !== null);
+      if (!loads) continue;
+      ++borne;
+      if (reserve < Infinity) assert.ok(Math.abs(Math.min(...edges.map((edge) => edge.most - V.dot(edge.normal, centre))) - reserve) < 1e-9);
+      const whole: IAutoMovieVector3 = V.subtract(V.scale(V.subtract(acceleration, gravity), 50), force);
+      const size: number = V.length(whole);
+      let [pushed, turned]: [IAutoMovieVector3, IAutoMovieVector3] = [zero, zero];
+      for (const [index, load] of loads.entries()) {
+        pushed = V.add(pushed, load.force);
+        turned = V.add(turned, V.add(V.cross(V.subtract(load.point, centre), load.force), load.moment));
+        const { normal, friction } = contacts[index]!;
+        const pressed: number = V.dot(load.force, normal!);
+        // Each of the four corners may pass its cone by a thousandth of the whole force.
+        assert.ok(V.length(V.addScaled(load.force, normal!, -pressed)) <= friction! * pressed + 4e-3 * size);
+      }
+      assert.ok(V.distance(pushed, whole) < 1e-7 * size && V.distance(turned, V.subtract(turning, moment)) < 1e-7 * size);
+    }
+    assert.ok(borne > 30);
+  });
+
+  test("order, size and extra corners on an edge change nothing", (): void => {
+    const contacts: readonly IAutoMovieResolvedContact[] = [pad(0, -0.4), pad(1, 0.3), pad(2, 0.5)];
+    const centre: IAutoMovieVector3 = { x: 0.1, y: 1, z: 0.03 };
+    const first = acceptStaged(measure(contacts, { centre }));
+    const turned = acceptStaged(measure([...contacts].reverse(), { centre }));
+    assert.ok(Math.abs(first.reserve - turned.reserve) < 1e-12);
+    first.loads?.forEach((load, index) => assert.ok(V.distance(load.force, turned.loads![2 - index]!.force) < 1e-6));
+    const halved = acceptStaged(measure(contacts.map((contact) => ({ ...contact, corners: [...contact.corners, V.scale(V.add(contact.corners[0]!, contact.corners[1]!), 0.5)] })), { centre }));
+    assert.ok(Math.abs(first.reserve - halved.reserve) < 1e-12);
+    const scale: number = 7;
+    const large = acceptStaged(measure(contacts.map((contact) => ({ ...contact, corners: contact.corners.map((corner) => V.scale(corner, scale)) })), { centre: V.scale(centre, scale), mass: 10 * scale * scale * scale }));
+    assert.ok(Math.abs(large.reserve - scale * first.reserve) < 1e-12);
+  });
+
+  test("one plane is read the same with a pull too small to matter, which asks the general region", (): void => {
+    const corners: readonly IAutoMovieVector3[] = [{ x: -0.3, y: 0, z: -0.2 }, { x: 0.4, y: 0, z: -0.1 }, { x: 0.2, y: 0, z: 0.5 }, { x: -0.1, y: 0, z: 0.3 }];
+    const read = (pull: number): number => acceptStaged(measure(
+      corners.map((corner, relation) => pad(relation, 0, { corners: [corner], pull })),
+      { acceleration: { x: 0.4, y: 1, z: -0.3 }, loads: false },
+    )).reserve;
+    assert.ok(Math.abs(read(0) - read(1e-9)) < 1e-6);
+  });
+
+  test("an unknown friction is asked for by its relation", (): void => {
+    const [error] = refuseStaged(measure([pad(0, 0, { friction: null })]));
+    assert.equal(error?.kind, "missing");
+  });
+});

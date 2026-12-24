@@ -1,14 +1,17 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
+import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
+import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Violin. */
 export namespace AutoMovieArchetypeViolin {
   /**
-   * A violin with four bowed-string contacts and a neck grasp.
+   * A violin with a hollow body, four bowed-string contacts, a neck grasp and
+   * pegs that turn, of one of five published sizes or of the author's own.
    *
-   * The violin lies on its back with the neck along +X and string1 on its -Z
-   * edge. The bow is made separately with
+   * The violin lies on its back with the neck along +X and string1, the
+   * highest, on its +Z edge. The bow is made separately with
    * `AutoMovieArchetypeInstrument.createViolinBow`.
    *
    * @param params The source location, construction sizes and measured overrides.
@@ -54,15 +57,80 @@ export namespace AutoMovieArchetypeViolin {
    * - `string1` to `string4`: each string from the nut, at the neck's thickness
    *   above the top, to the bridge, at the bridge's height. Each is a bar
    *   framed at its middle with `+Y` up and `+X` along it toward the nut.
-   *   `string1` is the E on the `-Z` edge, and the strings are spaced as the
-   *   luthiers' table gives at the nut and the bridge.
+   *   `string1` is the E on the `+Z` edge, on the `-Z` edge of a left-handed
+   *   violin, and the strings are spaced as the luthiers' table gives at the
+   *   nut and the bridge.
+   * - `string1Peg` to `string4Peg`: each string's peg, turned either way.
    */
-  export type Affordance = "neck" | `string${number}`;
+  export type Affordance = "neck" | `string${number}` | `string${number}Peg`;
 
   /** Authored sizes in metres and mass in kilograms. */
   export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /**
+     * The player it is strung for. A left-handed one has its highest string
+     * on the `-Z` edge; right-handed when absent.
+     */
+    handed?: "right" | "left";
+
+    /** From the nut to the scroll's far end. */
     scroll: number;
+
+    /**
+     * Which published measures the sizes left out are taken from; `4/4` when
+     * absent.
+     */
+    size?: Size;
+
+    /** What the violin is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   };
+
+  /** The sizes violins are sold in. */
+  export type Size = "1/4" | "1/2" | "3/4" | "7/8" | "4/4";
+
+  /** How a violin is made. */
+  export interface IBuild
+    extends Pick<
+      AutoMovieArchetypeCello.IBuild,
+      "outline" | "plate" | "soundHole" | "bridge" | "tailpiece"
+    > {
+    /** The fingerboard. */
+    neck: IBoard;
+
+    /** Diameter of a string, of the spacing at the bridge. */
+    string: number;
+
+    /** The pegs. */
+    pegs: IPegs;
+  }
+
+  /** The fingerboard. */
+  export interface IBoard {
+    /** Its thickness, of its width at the nut. */
+    board: number;
+
+    /** Its width at the lower end, of that at the nut. */
+    flare: number;
+
+    /** Its length, of the strings'. */
+    length: number;
+
+    /** The height over the belly at which its line meets the bridge, of the bridge's. */
+    projection: number;
+  }
+
+  /** The four pegs. */
+  export interface IPegs {
+    /** Each peg's distance beyond the nut from `string1` on, of the pegbox's length. */
+    along: readonly [number, number, number, number];
+
+    /** How far a peg turns either way, degrees. */
+    turn: number;
+  }
+
+  /** The build of a violin whose author states none. */
+  export const BUILD: Readonly<IBuild> = VIOLIN_BUILD;
 }

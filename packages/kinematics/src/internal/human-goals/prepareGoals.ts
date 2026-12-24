@@ -5,10 +5,10 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
-import type { IBodyPin } from "../body-solve/IBodyPin";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFreeReach } from "../human-action/prepareFreeReach";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { worksArm } from "../human-action/worksArm";
 import { admitHandCustody } from "../human-hand/admitHandCustody";
 import { contactHands } from "../human-hand/contactHands";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
@@ -26,11 +26,16 @@ import { prepareThighBrace } from "./prepareThighBrace";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareDrawAcross } from "./prepareDrawAcross";
 import { prepareLinkedWalk } from "./prepareLinkedWalk";
+import { prepareCollarReach } from "./prepareCollarReach";
 import { prepareMeetings } from "./prepareMeetings";
 import { prepareBracedMeeting } from "./prepareBracedMeeting";
+import { prepareJoinedHands } from "./prepareJoinedHands";
 import { preparePartnerGrip } from "./preparePartnerGrip";
+import { preparePartnerReaches } from "./preparePartnerReaches";
 import { prepareReach } from "./prepareReach";
 import { prepareReachFace } from "./prepareReachFace";
+import { prepareReachPoint } from "./prepareReachPoint";
+import { prepareTraceSwipe } from "./prepareTraceSwipe";
 import { prepareRepeatStroke } from "./prepareRepeatStroke";
 
 export { goalSites } from "./goalSites";
@@ -46,12 +51,14 @@ export function prepareGoals(
   locators?: IGoalContext["locators"],
   traceEntry?: IGoalContext["traceEntry"],
   carriedDrives?: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[],
-  holding?: Pick<IGoalContext, "grip" | "regrip">,
+  refineInitialGrip?: IGoalContext["refineInitialGrip"],
+  solvedSpins?: IGoalContext["solvedSpins"],
+  visit?: IGoalContext["visit"],
 ): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
   const choices = new Map<string, string[]>();
-  const driven = drivenLimbs(actions);
+  const driven = drivenLimbs(actions, rigs);
   for (const { parts } of actions) for (const part of parts) {
     if (part.type !== "limb" || !part.props.alternatives) continue;
     const { group, goals } = part.props.alternatives;
@@ -59,12 +66,16 @@ export function prepareGoals(
     choices.set(group, common ? common.filter((id) => Object.hasOwn(goals, id)) : Object.keys(goals));
   }
   for (const [group, ids] of choices)
-    if (ids.length !== 1) return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
+    if (ids.length !== 1) {
+      visit?.(actions.find(({ parts }) => parts.some((part) =>
+        part.type === "limb" && part.props.alternatives?.group === group))?.row);
+      return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
       "one common alternative across the complete hold", ids.length
         ? "Multiple alternatives require a coupled feasibility solve."
         : "The limbs have no shared alternative.", ["alternatives", group]);
+    }
   const context: IGoalContext = {
-    actors, props, rigs, base, driven, custody, grip: holding?.grip, regrip: holding?.regrip, locators, traceEntry, terminal: snapshot.timing.interval.end,
+    actors, props, rigs, base, driven, custody, solvedSpins, refineInitialGrip, locators, traceEntry, visit, terminal: snapshot.timing.interval.end,
     declarations: new Map(props.declarations.map((prop) => [prop.id, prop])),
   };
   const meetings = prepareMeetings(context, actions);
@@ -72,9 +83,10 @@ export function prepareGoals(
   const resolvedMeetings = meetings.value;
   const links = prepareLinkedWalk(context, actions);
   if (!links.success) return links;
-  const arms: IGoalTrack[] = [...links.value.arms];
-  const contacts: Reader.IContact[] = [...(links.value.contacts ?? [])];
-  const pins: IBodyPin[] = [];
+  const joined = prepareJoinedHands(context, actions, links.value.consumed);
+  if (!joined.success) return joined;
+  const arms: IGoalTrack[] = [...links.value.arms, ...joined.value.arms];
+  const contacts: Reader.IContact[] = [...(links.value.contacts ?? []), ...joined.value.contacts];
   const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const braced = new Map<string, Map<string, IGoalTrack>>();
@@ -166,7 +178,34 @@ export function prepareGoals(
     if (track.value.held !== undefined) carried.set(key, track.value);
     else carried.delete(key);
     contacts.push(...track.value.contacts);
-    if (track.value.start <= track.value.end) {
+    let handled = false;
+    const ownSiteTarget = first?.type === "goal" && first.goal.target.type === "site" &&
+      (!first.goal.target.entity || first.goal.target.entity === row.performer)
+      ? first.goal.target : undefined;
+    if (first?.type === "goal" && part.props.stages.length === 1 && !repeat &&
+        first.goal.effector.type === "hand" && !part.props.elbow && track.value.held === undefined &&
+        (first.goal.track !== "live" || ownSiteTarget !== undefined)) {
+      const arrival = row.instants.find((item) => item.name === first.start)?.filmSecond;
+      const release = row.instants.find((item) => item.name === first.end)?.filmSecond;
+      const rig = rigs.get(row.performer);
+      const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, track.value.limb) : null;
+      const actor = arrival !== undefined ? activeContext.base(row.performer, { filmSecond: arrival }) : undefined;
+      const goal = arrival !== undefined && actor ? track.value.at({ filmSecond: arrival }, actor) : undefined;
+      const pose = actor?.motion?.pose ?? (rig?.skeleton ? { skeleton: rig.skeleton.id, root: null, joints: [] } : undefined);
+      const needsCollar = fit && actor?.bones && pose && goal?.success && goal.value
+        ? !fit(actor.root, goal.value.fitted?.pose ?? pose, goal.value.fitted?.bones ?? actor.bones, goal.value, row.action).success
+        : false;
+      const ownContactBone = ownSiteTarget && rig ? rig.sites.get(ownSiteTarget.site)?.bone : undefined;
+      if (needsCollar && arrival !== undefined && release !== undefined &&
+          track.value.start < arrival && arrival <= release && release < track.value.end) {
+        const assisted = prepareCollarReach(activeContext, track.value, part.props.side, arrival, release, ownContactBone,
+          !worksArm(parts, part.props.side === "left" ? "right" : "left"));
+        if (!assisted.success) return assisted;
+        arms.push(assisted.value);
+        handled = true;
+      }
+    }
+    if (!handled && track.value.start <= track.value.end) {
       // A throw targets the palm, but moves the held prop until release.
       // Only a release inside this same reach can claim the passive carry.
       const launch = track.value.held === undefined && parts.find((item) => {
@@ -182,6 +221,7 @@ export function prepareGoals(
     return { success: true, value: null };
   }
   for (const { row, parts, score } of actions) for (const part of parts) {
+    visit?.(row);
     if (score && (part.type === "voice" || part.type === "typing" ||
         (part.type === "pressSites" && part.props.arms !== "kept"))) {
       const passage = prepareScore(context, row, score);
@@ -195,7 +235,7 @@ export function prepareGoals(
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "gripOn" && part.props.target.entity &&
         rigs.get(part.props.target.entity)?.human && part.props.target.entity !== row.performer) {
-      const result = preparePartnerGrip(context, row, part.props);
+      const result = preparePartnerGrip(context, meetings.value, row, part.props, actions);
       if (!result.success) return result;
       arms.push(result.value.arm);
       contacts.push(result.value.contact);
@@ -247,6 +287,12 @@ export function prepareGoals(
       arms.push(result.value.arm);
       contacts.push(...result.value.contacts);
       consumed.add(part);
+    } else if (part.type === "reachPoint" || part.type === "traceSwipe") {
+      const track = part.type === "reachPoint" ? prepareReachPoint(context, row, part.props)
+        : prepareTraceSwipe(context, row, part.props);
+      if (!track.success) return track;
+      if (track.value.start <= track.value.end) arms.push(track.value);
+      consumed.add(part);
     } else if (part.type === "drawAcross") {
       const result = prepareDrawAcross(context, row, part.props);
       if (!result.success) return result;
@@ -280,8 +326,7 @@ export function prepareGoals(
       if (part.props.brace?.goal.target.type === "meeting") {
         const track = prepareBracedMeeting(context, row, part.props, braced);
         if (!track.success) return track;
-        arms.push(track.value.arm);
-        pins.push(track.value.elbow);
+        arms.push(track.value);
         consumed.add(part);
         continue;
       }
@@ -301,7 +346,7 @@ export function prepareGoals(
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "meetingLink") {
       if (consumed.has(part)) continue;
-      const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;
+      const { partner, holds, role, compliance, delay, anchor } = part.props;
       if (!actors.has(partner) || partner === row.performer)
         return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
           "The partner, action or holds are missing.", [row.action, "partner"]);
@@ -321,32 +366,20 @@ export function prepareGoals(
       if (delay !== undefined)
         return motionFailure("motion.link", "service", role, "a lead on its own gait",
           "Following, delay and compliance require the partner's resolved gait.", [row.action, "delay"]);
-      const approachStart = rigs.get(row.performer)?.human ? undefined : start;
-      for (const { effector, kind, on } of holds) {
-        if (kind !== "bear" || effector.type !== "hand" || (on.entity !== undefined && on.entity !== partner))
-          return motionFailure("motion.link", "service", kind, "a hand bearing on its partner",
-            "The hold requires a different chain or a grip solution.", [row.action, partner]);
-        const track = prepareReach(context, meetings.value, row, {
-          side: effector.side,
-          ...(approachStart !== undefined ? { start: approachStart } : {}),
-          back: end,
-          stages: [{ type: "goal", start, end, touch: true,
-            goal: {
-              effector,
-              target: { ...on, entity: partner },
-              align: "contact",
-              track: "live",
-              freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
-            } }],
-        });
-        if (!track.success) return track;
-        if (track.value.start <= track.value.end) arms.push(track.value);
-      }
+      const reaches = preparePartnerReaches(context, meetings.value, row, part.props, joined.value.holds);
+      if (!reaches.success) return reaches;
+      arms.push(...reaches.value.arms);
+      contacts.push(...reaches.value.contacts);
     } else continue;
     consumed.add(part);
   }
-  if (braced.size) return motionFailure("motion.meeting", "timing", null,
+  const [unanswered] = braced.values();
+  if (unanswered) {
+    const [arm] = unanswered.values();
+    visit?.(arm && actions.find(({ row }) => row.performer === arm.performer && row.action === arm.action)?.row);
+    return motionFailure("motion.meeting", "timing", null,
     "two matching elbow braces and turns", "The other arm has no matching brace window or turn sequence.");
+  }
   if (deferred.length) {
     const passOne = [...arms];
     const fits = new Map<string, ReturnType<typeof prepareLimbFit>>();
@@ -369,7 +402,7 @@ export function prepareGoals(
           const fitKey = `${id}:${arm.limb}`;
           let fit = fits.get(fitKey);
           if (fit === undefined) {
-            fit = prepareLimbFit(rig, arm.limb, true);
+            fit = prepareLimbFit(rig, arm.limb);
             fits.set(fitKey, fit);
           }
           if (!fit) continue;
@@ -400,6 +433,7 @@ export function prepareGoals(
     };
     for (const item of deferred) {
       const beforeCount = arms.length;
+      visit?.(item.row);
       const bound = bindReachArm(settledContext, item.row, item.parts, item.part);
       if (!bound.success) return bound;
       const followLimb = item.part.props.side === "left" ? "rightArm" as const : "leftArm" as const;
@@ -408,5 +442,5 @@ export function prepareGoals(
       }
     }
   }
-  return { success: true, value: { arms, contacts, pins, consumed } };
+  return { success: true, value: { arms, contacts, consumed } };
 }

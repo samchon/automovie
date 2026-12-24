@@ -9,12 +9,12 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 | `subject` | The film or other subject to draw |
 | `at` | One or more exact seconds, separated by commas |
 | `from`, `to`, `rate` | Even samples snapped to source frames, five per second by default |
-| `events`, `window` | Consecutive source frames around each event, three on either side by default |
+| `events`, `window` | Consecutive source frames around each event: a time such as `0.1s`, half of it on each side, or a number of frames on each side; `0.25s` by default, three frames on each side at 24 frames per second |
 | `threshold` | Video cut score for FFmpeg scene detection, 10 by default |
 | `views` | A semicolon-separated list of delivery, fixed or named cameras |
-| `passes` | Multiple shades drawn with the same camera |
+| `passes` | Several passes drawn with the same camera |
 
-The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>` or `@up=x,y,z`. A named view such as `front` fits the drawn geometry. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
+The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>`, `@up=x,y,z` or `@clip=<near>,<far>` in metres. A named view such as `front` fits the drawn geometry. `az30-el-15` fits it from any angle, in degrees from `+Z` toward `+X` and above the horizon, and `-roll90` after it turns the camera. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. `scene/<name>` takes only the subject's own view of a name and `viewpoint/<name>` only the built-in one, for a name that both have; a subject's view named `film` is `scene/film`. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
 
 `side@focus=actor@follow` fits the same right-profile camera as `right` to the selected actor at each sampled second.
 
@@ -23,11 +23,11 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | Key | What it selects |
 | --- | --- |
 | `parts`, `hide` | Objects and marks by path pattern |
-| `shade`, `surface` | Shade such as `clay` or `faces`, and whether to draw surfaces |
-| `depth` | The `depth` shade's normalization: `linear` over a fixed metric range (the default) or `relative`, inverse depth stretched to each frame's own minimum and maximum, near bright, as control adapters' depth annotators normalize |
-| `pose` | What the `pose` shade draws: `coco18`, the OpenPose COCO-18 keypoints with 21-keypoint hands drawn as DWPose draws them (the default); `coco-wholebody`, the same plus the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding; or `bone-segments`, a white line per bone connection |
+| `shade`, `surface` | The [pass](#passes) to draw in, such as `clay` or `faces`, and whether to draw surfaces |
+| A pass's name | The settings of that [pass](#passes), such as `depth=inverse:0.5,20` |
 | `marks`, `sliver` | Marks by kind and optional `edge` overlay for triangle edges |
 | `section` | A world-space section for inspection |
+| `layers` | Path patterns that the `section` cuts into lines, one color for each pattern, with a flagged point where two of them cross |
 | `xray`, `stroke` | Whether marks draw through surfaces, and their width in pixels |
 | `label` | Names of matching objects and marks, with overlapping labels skipped |
 | `color` | `pattern=rrggbb` overrides for matching objects and mark kinds |
@@ -35,19 +35,50 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `sweep`, `margin` | Each matched unit alone and with neighbours within the margin in metres |
 | `grid` | A metre grid on the floor rectangle `x0,z0,x1,z1`, with optional `@step=` and `@y=`, drawn as the `grid`, `grid/axis` and `grid/origin` mark kinds |
 | `underlay` | A reference image the subject supplies, as `name:x0,z0,x1,z1` from its top-left to its bottom-right floor corner at the image's own aspect ratio, or as `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, two image pixels with the floor points they show; either with optional `@y=` and `@opacity=` |
-| `pick` | `u:v` points of the still, from its top-left corner, whose ordered surface hits the capture record lists |
+| `pick` | `u:v` points of the still, from its top-left corner, whose ordered surface hits the capture record lists, each with what is known of the object there: node, copy, bone, material and what the subject's `pickDescribers` tell |
 | `stages` | Each stage of the subject's build-up, with absent parts hidden; `color` also shades parts by the stage they entered |
+
+In a pattern, `*` matches within one name and `**` across names. `!<path>` selects only what sits exactly at that path, and `!<path>/**` also everything beneath it. Write a character of a name that the grammar uses, such as `,`, `=`, `@`, `:`, `;`, `!`, `*`, `%` or a space, as its percent code: `!stage/lamp%2C%20left` selects the object named `lamp, left`.
 
 `--grid=-4,-3,6,5 --marks=grid,grid/** --label=grid` draws every metre from x = -4 to 6 and z = -3 to 5 on the floor, each line labelled by its coordinate. Neither the grid nor the underlay is ever part of a delivered frame.
 
 `--underlay=plan@pin=120,880,0,0@pin=520,880,5,0` lays the image `plan` with its scale bar's ends, 400 pixels apart, on a 5 m span of the x axis, so the plan's scale is 0.0125 m per pixel. The legend names the resolved scale and turn. A corner rectangle that would stretch the image is refused.
 
+`--section=y:0.88 --layers=woman/**,soft:trousers --views=top` shows in one plane how far the trousers stand off the body and where they pass through it.
+
+## Passes
+
+`shade` names the pass a picture is drawn in, and `passes` several of them.
+
+| Pass | Picture | Settings in order |
+| --- | --- | --- |
+| `beauty` | The film's own picture | None |
+| `depth` | Distance from the camera as grey, near bright | The range `linear` (the default), `inverse` or `relative`; for the first two the metres drawn white and black, 0 and 20 by default |
+| `mask` | One flat colour for each object | None |
+| `normal` | The direction each surface faces | None |
+| `position` | World x, y and z as red, green and blue, so a still surface keeps its colours while the camera moves | The metres after which the colours repeat, 1 by default |
+| `outline` | White contours on black | The width in metres of the model, 0.02 by default |
+| `pose` | The skeletons of the scene | The keypoints `coco18` (the default), `coco-wholebody` or `bone-segments`, or a landmark set that the subject adds for its own bodies |
+| `albedo` | Each surface in its material's base colour | None |
+| `graphics` | Only the graphics on surfaces, over transparency | None |
+| `clay` | Every surface in one grey under the scene's lights | None |
+| `faces` | The front of every surface in one colour and its back in another | None |
+
+A pass takes its settings under its own name: the first, then after a colon the others separated by commas. `depth=inverse:0.5,20` draws inverse distance from 0.5 m to 20 m, and `outline=0.005` a thinner line. Settings left out at the end keep their defaults.
+
+`linear` and `inverse` keep the grey of a distance from picture to picture. `relative` stretches inverse distance to each frame's own nearest and farthest surface, as the depth annotators of control adapters normalize. `coco18` draws the OpenPose COCO-18 keypoints with 21-keypoint hands as DWPose draws them. `coco-wholebody` adds the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding. `bone-segments` draws a white line per bone connection of any rig.
+
+Inside a transition, `beauty`, `graphics` and `clay` mix the shots as the delivered film does. Every other pass shows the shot of the most weight alone, because the mean of two distances, directions or ids means nothing. So does a picture with a selection, marks, a trail, a colour, a label, an underlay or a cut, which are made on one shot. The inspector says when a picture shows one shot alone. The witnesses of findings are drawn over `beauty` and `clay`.
+
+A subject may add passes of its own through `passes` of its draw scene. A request names one by its id and gives its settings the same way, as `shade=speed` with `speed=12`. That key is known only in a request that draws the pass. The inspector lists every pass of the subject with a control for each setting, and a capture refuses a pass the subject lacks and lists those it has.
+
 ## Still sheets and comparison
 
 | Key | What it controls |
 | --- | --- |
-| `longest`, `smallest` | Reader's longest edge and minimum cell edge, 1568 and 200 pixels by default |
-| `pixels` | Reader's largest sheet area, 1,176,000 pixels (1,568 visual tokens) by default, at least `smallest` squared |
+| `reader` | Who reads the sheets: `model` by default (1568 pixels on the longest edge, 1,176,000 in area), `model-high` for a vision model with high resolution (2576 and 3,588,000), or `screen` for a person at a display (3840 and 8,294,400) |
+| `longest`, `smallest` | Another reader's longest edge and minimum cell edge; a named reader has 200 pixels as the minimum |
+| `pixels` | Another reader's largest sheet area in pixels, at least `smallest` squared |
 | `reduction` | Area or nearest-pixel reduction into cells |
 | `round`, `compare` | The new named round and the earlier round to compare against |
 | `tolerance` | Per-channel difference from 0 to 255 that counts as unchanged in a comparison |
@@ -82,12 +113,12 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `--track` | Points that `render --passes` follows through the film |
 | `--flow` | Forward optical flow of each output frame for `render --passes`, not with `--draft` |
 | `--draft` | A bounded review clip from `render` |
-| `--fps` | Source samples per second for `render --draft`, 15 by default |
-| `--size` | Even pixel `<width>x<height>` for `render --draft`, 480x270 by default |
+| `--fps` | Source samples per second for `render --draft`, the subject's own rate by default |
+| `--size` | Even pixel `<width>x<height>` for `render --draft`, the subject's own size by default |
 | `--slow-motion` | Playback speed above zero and at most one for `render --draft` |
 | `--overlay` | Diagnostic witness cubes for `render --draft` |
 
-For capture, `--module` is required when no `--file` is supplied. `review --file film.mp4 --at 2.5 --note <note> --pick 0.42:0.61 --module src/subjects.ts` draws one `film` cell of the subject at the marked frame into the mark's `pick/` folder and records the hits under each point with the cell's record and its SHA-256. The picks describe the production as it builds now, `current-source`, not proven to be the source of the delivered file. A rebind picks the earlier points again on the new file. The default output is `media/capture/<subject>/` for capture, `media/automovie/<subject>/videos/` for render and `media/automovie/review/` for playback review.
+For capture, `--module` is required when no `--file` is supplied. Stills of a file keep the depth of its stream: 16 bits a sample when it has more than 8. A file in PQ or HLG gives each still as a view for a normal screen, captioned `SDR view`, and keeps the values as they are in `<still>.source.png`; the record names both and the curve. `review --file film.mp4 --at 2.5 --note <note> --pick 0.42:0.61 --module src/subjects.ts` draws one `film` cell of the subject at the marked frame into the mark's `pick/` folder and records the hits under each point with the cell's record and its SHA-256. The picks describe the production as it builds now, `current-source`, not proven to be the source of the delivered file. A rebind picks the earlier points again on the new file. The default output is `media/capture/<subject>/` for capture, `media/automovie/<subject>/videos/` for render and `media/automovie/review/` for playback review.
 
 `capture --module <file> --resume` reuses the stills an interrupted capture of the same plan and source proved, draws the rest and prints how many it reused. It needs the production in a git checkout, which proves the source each still was drawn from.
 
@@ -101,4 +132,4 @@ For capture, `--module` is required when no `--file` is supplied. `review --file
 
 With `render --passes`, guide passes other than `beauty` are drawn at each frame into `controls/` beside the video. A transparent render writes `film.mov` under `media/automovie/<subject>/transparent/` by default. It draws only the beauty pass.
 
-`automovie --help` lists the commands and their options.
+`automovie --help` lists the commands, and `automovie <command> --help` lists the options of one.

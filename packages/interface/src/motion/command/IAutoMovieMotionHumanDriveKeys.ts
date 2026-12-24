@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanDriveKey } from "./IAutoMovieMotionHumanDriveKey";
 
-/** Travel of one prop articulation on the action clock. */
+/**
+ * Travel of one prop articulation on the action clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanDriveKeys<
   Instant extends string = string,
 > {

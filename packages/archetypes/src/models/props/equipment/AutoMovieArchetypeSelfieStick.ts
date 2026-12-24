@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { SELFIE_UNITS } from "../../../internal/selfie-stick/SELFIE_UNITS";
@@ -14,7 +15,8 @@ export namespace AutoMovieArchetypeSelfieStick {
    * Declare a selfie stick along `+Y` from the end of its grip, its shutter
    * button and phone clamp facing `+Z`.
    *
-   * @param params Source location, optional scene ID and every dimension.
+   * @param params Source location, optional scene ID, number of tubes and cloth
+   *   of the strap, every main dimension and any lesser one.
    * @param seed Compiler seed; no dimension is sampled.
    * @returns A model declaration for the compiler.
    */
@@ -28,37 +30,99 @@ export namespace AutoMovieArchetypeSelfieStick {
   /**
    * - `grip`: the handle.
    * - `shutterButton`: the thumb button.
+   * - `shutterButtonPad`: the button's face, facing `+Z` and moving with it.
    * - `phoneMount`: the face the phone stands on in the clamp.
-   * - `wristStrap`: the loop below the handle.
-   * - `extension`, `clampPitch`: the shaft slider and the clamp hinge.
+   * - `wristStrap`: where the loop below the handle bears on the wrist.
+   * - `extension`: the whole draw of the stick; the inner tubes, `tube1` and on,
+   *   follow it.
+   * - `clampPitch`: the clamp's nod, positive forward.
+   * - `clampOpening`: the upper jaw's draw against its spring.
+   * - `strapSeam`: where the loop is fast to the handle's end.
    */
   export type Affordance =
     | "grip"
     | "shutterButton"
+    | "shutterButtonPad"
     | "phoneMount"
     | "wristStrap"
+    | "strapSeam"
     | "extension"
-    | "clampPitch";
+    | "clampPitch"
+    | "clampOpening"
+    | `tube${number}`;
 
-  /** Sizes in metres and the mass in kilograms. */
-  export type Dimension =
+  /**
+   * Sizes in metres, the pitch in degrees and the mass in kilograms.
+   * `shaftDiameter` is that of the widest tube, `sectionLength` the length of
+   * every tube, `neckLength` how far the last one stands out of the others when
+   * closed, and `extension` the draw of all together. `strapRadius` runs to the
+   * middle of the strap's thickness.
+   */
+  export type MainDimension =
     | "gripLength"
     | "gripDiameter"
     | "shaftDiameter"
-    | "shaftLength"
+    | "sectionLength"
+    | "neckLength"
+    | "overlap"
     | "extension"
     | "clampWidth"
+    | "clampDepth"
     | "clampHeight"
+    | "clampTravel"
     | "jawThickness"
+    | "pitchTravel"
     | "buttonDiameter"
     | "buttonTravel"
     | "strapRadius"
     | "mass";
 
-  /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number> {
+  /**
+   * Lesser sizes in metres, each an authored share of a main one while the
+   * author states none.
+   *
+   * - `tubeWall`, `tubePlay`: the wall of each tube and the gap to the one round
+   *   it.
+   * - `gripFloor`: how far the handle's end closes its bore.
+   * - `headDiameter`, `headSeat`: the ball the clamp turns with, and how far it is
+   *   let into the lower jaw.
+   * - `backWidth`, `bevel`: the clamp's back and the cut of its edges.
+   * - `buttonPlace`, `buttonHeight`, `buttonSeat`: the button's height on the
+   *   handle, how far it stands proud and how far it is let in.
+   * - `strapWidth`, `strapThickness`: the strap's flat cross-section.
+   */
+  export type LesserDimension =
+    | "tubeWall"
+    | "tubePlay"
+    | "gripFloor"
+    | "headDiameter"
+    | "headSeat"
+    | "backWidth"
+    | "bevel"
+    | "buttonPlace"
+    | "buttonHeight"
+    | "buttonSeat"
+    | "strapWidth"
+    | "strapThickness";
+
+  /** Every size of the stick. */
+  export type Dimension = MainDimension | LesserDimension;
+
+  /** Source location, optional scene ID, tubes and cloth, and the dimensions. */
+  export interface IParams
+    extends Record<MainDimension, number>,
+      Partial<Record<LesserDimension, number>> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    /**
+     * How many tubes slide in one another, the fast one counted; `7` when absent.
+     *
+     * @type uint32
+     * @minimum 2
+     */
+    tubes?: number;
+    /** The strap's measured cloth. Absent, the strap is a stiff ring. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Units of every dimension. */
@@ -70,19 +134,24 @@ export namespace AutoMovieArchetypeSelfieStick {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored stick in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  /** One authored stick, about 0.2 m closed and 1 m drawn; not measured. */
+  export const REFERENCE: Readonly<Record<MainDimension, number>> = {
     gripLength: 0.11,
     gripDiameter: 0.032,
-    shaftDiameter: 0.014,
-    shaftLength: 0.25,
-    extension: 0.3,
-    clampWidth: 0.02,
-    clampHeight: 0.075,
-    jawThickness: 0.008,
+    shaftDiameter: 0.022,
+    sectionLength: 0.16,
+    neckLength: 0.012,
+    overlap: 0.02,
+    extension: 0.8,
+    clampWidth: 0.03,
+    clampDepth: 0.025,
+    clampHeight: 0.07,
+    clampTravel: 0.025,
+    jawThickness: 0.006,
+    pitchTravel: 90,
     buttonDiameter: 0.012,
     buttonTravel: 0.001,
-    strapRadius: 0.03,
-    mass: 0.15,
+    strapRadius: 0.035,
+    mass: 0.2,
   };
 }

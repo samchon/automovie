@@ -18,6 +18,10 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * then rest. A horizontally coincident source uses forward as the away vector
  * and therefore positive flexion. Auto lasts 0.5 seconds; the default region is
  * fullBody.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieReactAction extends IAutoMovieActionBase {
   /** Selects an impact reaction as the action family. */

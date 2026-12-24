@@ -15,7 +15,7 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 describe("AutoMovieArchetypeStageQuiver", (): void => {
-  test("opens the socket and arrow slots at the mouth and hangs belt and strap from the back", (): void => {
+  test("opens the socket at the mouth, stands the arrows on the bottom and hangs belt and strap from the back", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeStageQuiver.create(
@@ -25,8 +25,13 @@ describe("AutoMovieArchetypeStageQuiver", (): void => {
       ),
     );
     const { model } = publication;
-    const { length, diameter, slots } = model.dimensions;
-    assert.ok(length !== undefined && diameter !== undefined && slots !== undefined);
+    const { length, diameter, slots, wall } = model.dimensions;
+    assert.ok(
+      length !== undefined &&
+        diameter !== undefined &&
+        slots !== undefined &&
+        wall !== undefined,
+    );
     const site = (id: string) =>
       model.affordances.find((entry) => entry.id === id)!;
     assert.deepEqual(site("socket").frame.translation, { x: 0, y: length, z: 0 });
@@ -43,10 +48,10 @@ describe("AutoMovieArchetypeStageQuiver", (): void => {
     for (let index = 1; index <= slots; ++index) {
       const slot = site(`slot${index}`);
       assert.ok(slot !== undefined, `slot${index} exists`);
-      assert.ok(Math.abs(slot.frame.translation.y - length) <= 1e-12);
+      assert.ok(Math.abs(slot.frame.translation.y - wall) <= 1e-12);
       assert.ok(
         Math.hypot(slot.frame.translation.x, slot.frame.translation.z) <=
-          diameter / 2 + 1e-12,
+          diameter / 2 - wall + 1e-12,
       );
     }
     assert.deepEqual(inspectArchetypeModel(compiler, publication), []);

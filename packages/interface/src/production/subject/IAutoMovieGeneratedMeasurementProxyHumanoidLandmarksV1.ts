@@ -3,6 +3,9 @@ import type { IAutoMovieGeneratedMeasurementProxy } from "../scene/IAutoMovieGen
 /**
  * The `recipe: "humanoid-landmarks-v1"` variant of
  * `IAutoMovieGeneratedMeasurementProxy`.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieGeneratedMeasurementProxyHumanoidLandmarksV1 {
   /**

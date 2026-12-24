@@ -1,11 +1,9 @@
-import {
-  type IAutoMovieMeasureQuadraticState,
-  type IAutoMovieQuadraticState,
-} from "@automovie/interface";
 
 import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
 import type { QuadraticData } from "./QuadraticData";
+import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
 /**
  * Solve the RHS and apply the current iterate's Schur complement in standard

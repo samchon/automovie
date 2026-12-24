@@ -1,33 +1,57 @@
 export type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
 export { loadFaceFit } from "../../internal/photo-runtime/face-fit/loadFaceFit";
+export type { IPhotoControl } from "../../internal/photo-runtime/photo-fit/IPhotoControl";
+export type { IPhotoFitLayout } from "../../internal/photo-runtime/photo-fit/IPhotoFitLayout";
 export { PHOTO_FIT_LEVELS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
-export {
-  projectedHairSpan,
-  type IPhotoHairReading,
-} from "../../internal/photo-runtime/photo-hair/readPhotoHair";
+export { PHOTO_FIT_VIEWS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_VIEWS";
+export type { IPhotoHairReading } from "../../internal/photo-runtime/photo-hair/IPhotoHairReading";
+export { projectedHairSpan } from "../../internal/photo-runtime/photo-hair/projectedHairSpan";
+export type { IPhotoMaskExtent } from "../../internal/photo-runtime/photo-mask/IPhotoMaskExtent";
+export type { IPhotoMaskPlane } from "../../internal/photo-runtime/photo-mask/IPhotoMaskPlane";
+export type { IPhotoMaskReading } from "../../internal/photo-runtime/photo-mask/IPhotoMaskReading";
+export type { IPhotoModelFile } from "../../internal/photo-runtime/photo-model/IPhotoModelFile";
+export type { IPhotoModelGraph } from "../../internal/photo-runtime/photo-model/IPhotoModelGraph";
+export { PHOTO_MODEL_SET } from "../../internal/photo-runtime/photo-model/PHOTO_MODEL_SET";
+export { readPhotoModelSet } from "../../internal/photo-runtime/photo-model/readPhotoModelSet";
+export { measurePhotoMask } from "../../internal/photo-runtime/photo-mask/measurePhotoMask";
+export { measurePhotoMaskInPlane } from "../../internal/photo-runtime/photo-mask/measurePhotoMaskInPlane";
+export { readPhotoMask } from "../../internal/photo-runtime/photo-mask/readPhotoMask";
 export { PhotoDetector } from "./PhotoDetector";
 export { PhotoSilhouette } from "./PhotoSilhouette";
 export {
   estimatePhotoControls,
   type IPhotoControlEstimate,
 } from "./estimatePhotoControls";
+export { loadPhotoControlLayout } from "./loadPhotoControlLayout";
 export type { IPhotoDetection } from "./structures/IPhotoDetection";
 export type { IPhotoDetectorBudget } from "./structures/IPhotoDetectorBudget";
 export type { IPhotoDetectorFailure } from "./structures/IPhotoDetectorFailure";
 export type { IPhotoDetectorResult } from "./structures/IPhotoDetectorResult";
 export type { IPhotoDetectorSession } from "./structures/IPhotoDetectorSession";
+export type { IPhotoDetectorSpec } from "./structures/IPhotoDetectorSpec";
 export type { IPhotoDetectorSuccess } from "./structures/IPhotoDetectorSuccess";
+export type { IPhotoEngine } from "./structures/IPhotoEngine";
+export type { IPhotoEngineFile } from "./structures/IPhotoEngineFile";
+export type { IPhotoEngineInstance } from "./structures/IPhotoEngineInstance";
+export type { IPhotoEngineMask } from "./structures/IPhotoEngineMask";
+export type { IPhotoEnginePoint } from "./structures/IPhotoEnginePoint";
+export type { IPhotoEngineRequest } from "./structures/IPhotoEngineRequest";
+export type { IPhotoEngineSession } from "./structures/IPhotoEngineSession";
 export type { IPhotoFace } from "./structures/IPhotoFace";
 export type { IPhotoFacePoint } from "./structures/IPhotoFacePoint";
 export type { IPhotoHairResult } from "./structures/IPhotoHairResult";
+export type { IPhotoInstance } from "./structures/IPhotoInstance";
+export type { IPhotoInstancePoint } from "./structures/IPhotoInstancePoint";
+export type { IPhotoModelSet } from "./structures/IPhotoModelSet";
 export type { IPhotoPerson } from "./structures/IPhotoPerson";
 export type { IPhotoPose } from "./structures/IPhotoPose";
 export type { IPhotoPoseSite } from "./structures/IPhotoPoseSite";
 export type { IPhotoRegion } from "./structures/IPhotoRegion";
+export type { IPhotoSegmentation } from "./structures/IPhotoSegmentation";
+export type { IPhotoSegmenterSpec } from "./structures/IPhotoSegmenterSpec";
 export type { IPhotoSilhouette } from "./structures/IPhotoSilhouette";
 export type { IPhotoSilhouetteExtent } from "./structures/IPhotoSilhouetteExtent";
 export type { IPhotoSilhouetteRun } from "./structures/IPhotoSilhouetteRun";
 export type { PhotoDetectorBackend } from "./structures/PhotoDetectorBackend";
 export type { PhotoDetectorFailureReason } from "./structures/PhotoDetectorFailureReason";
 export type { PhotoModelLoader } from "./structures/PhotoModelLoader";
-export type { PhotoPoseSiteName } from "./structures/PhotoPoseSiteName";

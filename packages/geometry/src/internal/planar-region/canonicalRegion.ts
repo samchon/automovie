@@ -1,6 +1,6 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRegionRing,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
@@ -30,26 +30,26 @@ import { planarRegionFailure } from "./planarRegionFailure";
  * Returns: The canonical layout and its enclosed area.
  */
 export function canonicalRegion(
-  outer: readonly IAutoMovieProfilePoint[],
-  holes: ReadonlyArray<readonly IAutoMovieProfilePoint[]>,
+  outer: readonly IAutoMovieVector2[],
+  holes: ReadonlyArray<readonly IAutoMovieVector2[]>,
   label: string,
 ): IAutoMovieResult<Omit<IAutoMovieRegionTriangulation, "triangles">, IAutoMovieGeometryError, null> {
   const failure = planarRegionFailure({ outer, holes }, label);
   if (failure !== null) return failure;
-  const points: IAutoMovieProfilePoint[] = [];
+  const points: IAutoMovieVector2[] = [];
   const sourceIndices: number[] = [];
   const rings: IAutoMovieRegionRing[] = [];
   let area: number = 0;
   [outer, ...holes].forEach(
-    (ring: readonly IAutoMovieProfilePoint[], index: number): void => {
-      const copy: IAutoMovieProfilePoint[] = ring.map(
-        (point: IAutoMovieProfilePoint): IAutoMovieProfilePoint => ({
+    (ring: readonly IAutoMovieVector2[], index: number): void => {
+      const copy: IAutoMovieVector2[] = ring.map(
+        (point: IAutoMovieVector2): IAutoMovieVector2 => ({
           x: point.x,
           y: point.y,
         }),
       );
       const local: number[] = copy.map(
-        (_point: IAutoMovieProfilePoint, at: number): number => at,
+        (_point: IAutoMovieVector2, at: number): number => at,
       );
       // Reversal maps corner k to corner size - 1 - k. A loft refuses sections
       // whose rings disagree in winding, so every section is reversed or none
@@ -60,7 +60,7 @@ export function canonicalRegion(
       }
       const start: number = points.length;
       rings.push({ start, count: copy.length });
-      copy.forEach((point: IAutoMovieProfilePoint, at: number): void => {
+      copy.forEach((point: IAutoMovieVector2, at: number): void => {
         points.push(point);
         sourceIndices.push(start + local[at]!);
       });

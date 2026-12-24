@@ -1,10 +1,10 @@
+import type { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
 import type { AutoMovieExport } from "../../../export";
-import type { IShapeBuffers } from "./IShapeBuffers";
 import type { IShapePiece } from "./IShapePiece";
 import type { IShapeSupport } from "./IShapeSupport";
 import { detachShapeMesh } from "./detachShapeMesh";
@@ -14,7 +14,9 @@ import { visitShapeRows } from "./visitShapeRows";
 export function copyShapePiece(
   piece: IShapePiece,
   frame: AutoMovieExport.IShapeFrame,
-  buffers: IShapeBuffers | undefined,
+  buffers:
+    | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
+    | undefined,
   support: IShapeSupport | undefined,
 ): IAutoMovieMesh {
   const { mesh, vertices, rows } = piece;
@@ -82,7 +84,11 @@ export function copyShapePiece(
       },
     );
   }
-  return detachShapeMesh(mesh, buffers, positions, normals, targets);
+  return detachShapeMesh(mesh, buffers, {
+    positions,
+    normals,
+    ...(targets ? { targets } : {}),
+  });
 
   function write(
     target: IAutoMovieMeshMorphTarget,

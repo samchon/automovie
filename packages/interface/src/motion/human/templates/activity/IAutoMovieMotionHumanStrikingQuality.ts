@@ -18,6 +18,9 @@ import type { IAutoMovieMotionHumanSkill } from "../../performance/IAutoMovieMot
  * directions that decide the hit, the lateral share falling to 0.3 of the
  * along-line share on the `path` axis (minimal intervention, Todorov and Jordan
  * 2002; provisional share).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStrikingQuality {
   /** A declared accuracy. */

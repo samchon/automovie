@@ -1,0 +1,177 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameDerived,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingVelocity,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { BALL_AND_SLIDE_RIG } from "../test/BALL_AND_SLIDE_RIG";
+import { EXCAVATOR_RIG } from "../test/EXCAVATOR_RIG";
+import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
+import { acceptStaged } from "../test/acceptStaged";
+import { refuseStaged } from "../test/refuseStaged";
+import { placeFrames } from "./placeFrames";
+
+const STILL: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
+const { rotateVector, multiply, normalize, fromAxisAngleVector } = AutoMovieGeometryQuaternion;
+const { add, addScaled, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
+
+/** Bodies that all move and turn, seen a little before or after one moment. */
+const bodies: readonly { readonly rig: IAutoMovieResolvedRig }[] = [EXCAVATOR_RIG, FOUR_LEGGED_RIG, BALL_AND_SLIDE_RIG]
+  .map((rig) => ({ rig: acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig })) }));
+const velocityOf = (body: number): Required<IAutoMovieStagingVelocity> => ({
+  linear: { x: 0.7 - body, y: 0.2 * body, z: 1.1 }, angular: { x: 9 * body - 5, y: 31 - 20 * body, z: 12 },
+});
+const poseAt = (body: number, second: number): IAutoMovieResolvedPose.IBody => {
+  const { rig } = bodies[body]!;
+  const velocity = velocityOf(body);
+  const rates: Float64Array = Float64Array.from(rig.coordinates, (one, index) => (one.motion === "slide" ? 0.3 : 24 - 5 * index));
+  return {
+    body, velocity, rates,
+    root: {
+      position: addScaled({ x: 3 * body, y: 0.4 * body, z: 2 - body }, velocity.linear, second),
+      rotation: normalize(multiply(fromAxisAngleVector(scale(velocity.angular, (second * Math.PI) / 180)), fromAxisAngleVector({ x: 0.2, y: 0.5 * body, z: -0.1 }))),
+    },
+    values: Float64Array.from(rig.coordinates, (one, index) => one.rest + (one.motion === "slide" ? 0.1 : 6 - index) + second * rates[index]!),
+  };
+};
+const sweepAt = (second: number): readonly AutoMovieKinematicsTreeSweep.ISweep[] =>
+  bodies.map(({ rig }, body) => acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: poseAt(body, second), want: { velocities: true, mass: true } })));
+const place = (frames: readonly IAutoMovieResolvedFrame[], change: Partial<AutoMovieKinematicsFrameReading.IProps> = {}, second: number = 0) =>
+  placeFrames({ bodies, relations: [], loose: [], frames, links: sweepAt(second), bases: null, kept: [], ...change });
+
+const fixed = (body: number, link: number, position: IAutoMovieVector3, rotation: IAutoMovieRigidTransform["rotation"] = STILL): IAutoMovieResolvedFrame =>
+  ({ type: "fixed", body, link, site: -1, transform: { position, rotation } });
+const derive = (rule: IAutoMovieResolvedFrameDerived["rule"], of: readonly IAutoMovieResolvedFrame[], named: readonly number[] = []): IAutoMovieResolvedFrameDerived =>
+  ({ type: "derived", rule, of, bodies: Int32Array.from(named), statements: new Int32Array(), moment: rule.type === "held" ? 4 : -1 });
+/** The rules name frames as the author wrote them. Only the resolved ones are read. */
+const NAME = { type: "world", place: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } } as const;
+const between = (of: readonly IAutoMovieResolvedFrame[], weights: readonly number[]): IAutoMovieResolvedFrameDerived =>
+  derive({ type: "between", members: weights.map((weight) => ({ frame: NAME, weight })) }, of);
+const aim = (from: IAutoMovieResolvedFrame, toward: IAutoMovieResolvedFrame, axis: IAutoMovieVector3, upright?: { axis: IAutoMovieVector3; toward: IAutoMovieVector3 }): IAutoMovieResolvedFrameDerived =>
+  derive({ type: "aimed", from: NAME, toward: NAME, axis, ...(upright ? { upright } : {}) }, [from, toward]);
+
+const HAND: IAutoMovieResolvedFrame = fixed(0, 4, { x: 0.1, y: -0.2, z: 0.8 }, normalize({ x: 0.1, y: 0.3, z: 0, w: 1 }));
+const HOOF: IAutoMovieResolvedFrame = fixed(1, 3, { x: 0, y: -0.3, z: 0.1 }, normalize({ x: 0.2, y: 0, z: -0.4, w: 1 }));
+const SHADE: IAutoMovieResolvedFrame = fixed(2, 2, { x: 0.2, y: 0.1, z: 0 });
+const POST: IAutoMovieResolvedFrame = fixed(-1, -1, { x: -4, y: 1, z: 7 }, normalize({ x: 0, y: 0.7, z: 0, w: 1 }));
+const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+const UP: { axis: IAutoMovieVector3; toward: IAutoMovieVector3 } = { axis: { x: 0.6, y: 0.8, z: 0 }, toward: { x: 0, y: 1, z: 0 } };
+const KINDS: Readonly<Record<string, IAutoMovieResolvedFrame>> = {
+  world: POST, hand: HAND, shade: SHADE,
+  offset: derive({ type: "offset", from: NAME, by: { position: { x: 0.4, y: 0, z: -1 }, rotation: normalize({ x: 0, y: 0, z: 0.5, w: 1 }) }, shift: { y: 0.25 } }, [HAND]),
+  mass: derive({ type: "mass", bodies: ["a", "b"] }, [], [0, 1]),
+  between: between([HAND, HOOF, SHADE], [1, 2, 0.5]),
+  least: aim(HAND, SHADE, Z),
+  upright: aim(HOOF, HAND, Z, UP),
+  back: aim(POST, HAND, scale(Z, -1), UP),
+  nested: derive({ type: "offset", from: NAME, by: { position: { x: 0, y: 0, z: 0.3 }, rotation: STILL } }, [aim(between([HAND, SHADE], [1, 1]), derive({ type: "mass", bodies: ["b"] }, [], [1]), Z)]),
+};
+
+describe("Frames of every kind", (): void => {
+  test("a velocity is the change over time", (): void => {
+    const step: number = 1e-5;
+    for (const [name, frame] of Object.entries(KINDS)) {
+      const now = acceptStaged(place([frame]))[0]!;
+      const [before, after] = [-step, step].map((second) => acceptStaged(place([frame], {}, second))[0]!.at);
+      const moved: IAutoMovieVector3 = scale(subtract(after!.position, before!.position), 1 / (2 * step));
+      const { x, y, z, w } = before!.rotation;
+      const turn = multiply(after!.rotation, { x: -x, y: -y, z: -z, w });
+      const turned: IAutoMovieVector3 = scale(turn, ((turn.w < 0 ? -2 : 2) * 180) / Math.PI / (2 * step));
+      assert.ok(length(subtract(moved, now.velocity!.linear)) < 1e-6, `${name}: linear`);
+      assert.ok(length(subtract(turned, now.velocity!.angular)) < 1e-4, `${name}: angular`);
+    }
+  });
+
+  test("an aimed axis meets its target, and the upright one stays as near to its direction as it can", (): void => {
+    for (const [name, frame] of Object.entries({ least: KINDS.least!, upright: KINDS.upright!, back: KINDS.back! })) {
+      assert.ok(frame.type === "derived" && frame.rule.type === "aimed");
+      const [now, from, target] = acceptStaged(place([frame, ...frame.of]));
+      const ahead: IAutoMovieVector3 = rotateVector(now!.at.rotation, frame.rule.axis);
+      const way: IAutoMovieVector3 = subtract(target!.at.position, now!.at.position);
+      assert.ok(length(cross(ahead, way)) < 1e-12 * length(way) * 10 && dot(ahead, way) > 0, name);
+      if (frame.rule.upright) {
+        // No other turn about the aim brings the upright axis nearer to its direction.
+        const reached: number = dot(rotateVector(now!.at.rotation, UP.axis), UP.toward);
+        for (const turn of [-0.01, 0.01, 1, 3])
+          assert.ok(dot(rotateVector(multiply(fromAxisAngleVector(scale(ahead, turn)), now!.at.rotation), UP.axis), UP.toward) < reached, name);
+      } else {
+        const angle: number = AutoMovieGeometryQuaternion.angle(from!.at.rotation, now!.at.rotation);
+        const needed: number = Math.acos(dot(rotateVector(from!.at.rotation, frame.rule.axis), ahead));
+        assert.ok(Math.abs(angle - needed) < 1e-6, `${angle} against ${needed}`);
+      }
+    }
+  });
+
+  test("the mean attitude is the nearest one, whatever the order and the signs", (): void => {
+    const { rotation } = acceptStaged(place([KINDS.between!]))[0]!.at;
+    const members = acceptStaged(place([HAND, HOOF, SHADE])).map(({ at }) => at.rotation);
+    const far = (one: IAutoMovieRigidTransform["rotation"]): number => members.reduce((sum, member, index) => sum - [1, 2, 0.5][index]! * AutoMovieGeometryQuaternion.dot(one, member) ** 2, 0);
+    for (let trial: number = 1; trial < 200; ++trial) {
+      const other = normalize(multiply(fromAxisAngleVector({ x: 0.1 * Math.sin(trial), y: 0.1 * Math.sin(2.3 * trial), z: 0.1 * Math.cos(5.1 * trial) }), rotation));
+      assert.ok(far(other) > far(rotation));
+    }
+    const exchanged = acceptStaged(place([between([SHADE, HAND, HOOF], [0.5, 1, 2])]))[0]!.at.rotation;
+    assert.ok(1 - Math.abs(AutoMovieGeometryQuaternion.dot(exchanged, rotation)) < 1e-14);
+    assert.ok(exchanged.w * rotation.w > 0);
+  });
+
+  test("a common mass takes in what the bodies carry, and nothing that carries them", (): void => {
+    const alone: IAutoMovieResolvedFrame = derive({ type: "mass", bodies: ["a"] }, [], [0]);
+    const mean = (numbers: readonly number[]): IAutoMovieVector3 => {
+      const masses = numbers.map((body) => sweepAt(0)[body]!.mass!);
+      const total: number = masses.reduce((sum, { mass }) => sum + mass, 0);
+      return masses.reduce((sum, { mass, centre }) => addScaled(sum, centre, mass / total), { x: 0, y: 0, z: 0 });
+    };
+    const read = (relations: AutoMovieKinematicsFrameReading.IProps["relations"]): IAutoMovieVector3 => acceptStaged(place([alone], { relations }))[0]!.at.position;
+    assert.ok(length(subtract(read([]), mean([0]))) < 1e-12);
+    assert.ok(length(subtract(read([{ a: HAND, b: HOOF, lead: 1 }, { a: SHADE, b: HOOF, lead: 0 }]), mean([0, 1, 2]))) < 1e-12);
+    assert.ok(length(subtract(read([{ a: HOOF, b: HAND, lead: 1 }]), mean([0]))) < 1e-12);
+  });
+
+  test("a frame of another moment, of the bases and of a loose part is taken as it is given", (): void => {
+    const at: IAutoMovieRigidTransform = { position: { x: 1, y: 2, z: 3 }, rotation: STILL };
+    const held: IAutoMovieResolvedFrame = derive({ type: "held", frame: NAME, at: { type: "edge", statement: "a", side: "end" } }, [HAND]);
+    const [stays] = acceptStaged(place([structuredClone(held)], { kept: [{ frame: held, at }] }));
+    assert.deepEqual(stays, { at, velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } } });
+
+    const base: IAutoMovieResolvedFrame = derive({ type: "base", frame: { type: "body", body: "a", frame: "b" } }, [HAND]);
+    const [now, laid] = [acceptStaged(place([HAND]))[0]!, acceptStaged(place([base], { links: sweepAt(1), bases: sweepAt(0) }))[0]!];
+    assert.deepEqual(laid, now);
+
+    const loose: IAutoMovieResolvedFrame = { type: "loose", body: 1, site: 0, transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } };
+    const [cloth, beside] = acceptStaged(place([loose, between([loose, HAND], [1, 1])], { loose: [{ frame: loose, at, velocity: null }] }));
+    assert.deepEqual([cloth!.at.position, cloth!.velocity, beside!.velocity], [at.position, null, null]);
+    assert.ok(length(subtract(beside!.at.position, scale(add(at.position, now.at.position), 0.5))) < 1e-12);
+  });
+
+  test("a frame without a place is refused by its number", (): void => {
+    const opposite: IAutoMovieResolvedFrame = fixed(-1, -1, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0, w: 0 });
+    const origin: IAutoMovieResolvedFrame = fixed(-1, -1, { x: 0, y: 0, z: 0 });
+    const cases: readonly (readonly [frame: IAutoMovieResolvedFrame, change: Partial<AutoMovieKinematicsFrameReading.IProps>])[] = [
+      [aim(HAND, HAND, Z), {}],
+      [aim(origin, fixed(-1, -1, { x: 0, y: 0, z: -2 }), Z), {}],
+      [aim(origin, fixed(-1, -1, { x: 0, y: 5, z: 0 }), Z, { axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 1, z: 0 } }), {}],
+      [aim(origin, HAND, Z, { axis: Z, toward: { x: 0, y: 1, z: 0 } }), {}],
+      [between([origin, opposite], [1, 1]), {}],
+      [HAND, { links: [null, null, null] }],
+      [derive({ type: "mass", bodies: ["a"] }, [], [0]), { links: sweepAt(0).map((one) => ({ ...one, mass: null })) }],
+      [derive({ type: "held", frame: NAME, at: { type: "edge", statement: "a", side: "end" } }, [HAND]), {}],
+      [derive({ type: "base", frame: { type: "body", body: "a", frame: "b" } }, [HAND]), {}],
+      [{ type: "loose", body: 1, site: 0, transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } }, {}],
+    ];
+    for (const [frame, change] of cases) {
+      const [finding] = refuseStaged(place([POST, frame], change));
+      assert.deepEqual([finding?.kind, finding?.segments], ["missing", ["frames", 1]], JSON.stringify(frame));
+    }
+  });
+});

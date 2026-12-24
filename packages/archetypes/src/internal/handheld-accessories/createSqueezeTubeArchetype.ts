@@ -35,6 +35,7 @@ export function createSqueezeTubeArchetype(
           to: { part: null, offset: { z: body } },
         },
         color: "#e9e2d0",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       {
         id: "cap",

@@ -8,7 +8,8 @@ export namespace AutoMovieArchetypeWagon {
    * Four-wheeled wagon.
    *
    * The rear axle runs along `X` under the origin. The tongue turns with the
-   * front axle, and an open body of boards stands over both axles.
+   * front axle until a wheel comes beside the body, and an open body of boards
+   * lies on a bolster over each axle.
    *
    * @param params The model's id and any free dimension the author fixes.
    * @param seed Required when a catalogue choice or range remains open.
@@ -37,7 +38,11 @@ export namespace AutoMovieArchetypeWagon {
     | "track"
     | "wheelDiameter"
     | "wheelbase"
-    | "width";
+    | "width"
+    | "board"
+    | "tongueHeight"
+    | "bedRise"
+    | AutoMovieArchetypeCart.WheelDimension;
 
   /**
    * The carts' shared affordance ids, documented on
@@ -48,21 +53,11 @@ export namespace AutoMovieArchetypeWagon {
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
   /**
-   * The model's scene id and overrides of the dimensions picked here, each as
-   * `AutoMovieArchetypeCart.IParams` documents it.
+   * The model's scene id, how many spokes its wheels have and overrides of its
+   * dimensions; the Army's wagon has the others.
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    | "location"
-    | "id"
-    | "frontWheelDiameter"
-    | "wheelDiameter"
-    | "track"
-    | "wheelbase"
-    | "poleLength"
-    | "length"
-    | "width"
-    | "bedDepth"
-    | "mass"
+    "location" | "id" | "spokes" | Dimension
   >;
 }

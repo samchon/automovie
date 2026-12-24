@@ -25,6 +25,7 @@ test("the shared port index keeps declaration order and the original first recor
     id: "network",
     units: "meter",
     environment: "building",
+    media: [],
     systems: [],
     nodes: [first, second],
     segments: [],

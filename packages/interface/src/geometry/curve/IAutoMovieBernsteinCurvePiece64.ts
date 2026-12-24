@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieBernsteinCurvePiece64Polynomial } from "./IAutoMovieBernsteinCurvePiece64Polynomial";
 import type { IAutoMovieBernsteinCurvePiece64Rational } from "./IAutoMovieBernsteinCurvePiece64Rational";
-import type { IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY } from "./IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY";
+import type { IAutoMovieBernsteinCurvePiece64RationalPlanePolynomialAxis } from "./IAutoMovieBernsteinCurvePiece64RationalPlanePolynomialAxis";
 import type { IAutoMovieCurve64 } from "./IAutoMovieCurve64";
 
 /**
@@ -9,14 +9,14 @@ import type { IAutoMovieCurve64 } from "./IAutoMovieCurve64";
  *
  * The Engine evaluates positions in millimetres and derivatives per local
  * parameter unit from the saved coefficients. The available fields are a
- * polynomial, a positive-weight rational curve, or rational XZ with an
- * independent polynomial Y. Source metadata records provenance while the local
+ * polynomial, a positive-weight rational curve, or a rational curve in a plane
+ * with an independent polynomial along the plane's axis. Source metadata records provenance while the local
  * parameter still controls evaluation.
  */
 export type IAutoMovieBernsteinCurvePiece64 =
   | IAutoMovieBernsteinCurvePiece64Polynomial
   | IAutoMovieBernsteinCurvePiece64Rational
-  | IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY;
+  | IAutoMovieBernsteinCurvePiece64RationalPlanePolynomialAxis;
 
 /** Bernstein coefficient layouts selected by `primitive`. */
 export namespace IAutoMovieBernsteinCurvePiece64 {

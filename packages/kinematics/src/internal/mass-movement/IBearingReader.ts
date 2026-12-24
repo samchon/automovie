@@ -1,0 +1,14 @@
+import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IMassLoad } from "./IMassLoad";
+
+/** Tells how far a mass may be moved square to its weight while contacts still give a load. */
+export interface IBearingReader {
+  /**
+   * Metres, never more than is true. Negative by the distance that is missing, and minus
+   * infinity when no place would help.
+   *
+   * @param about The place about which the moment is told.
+   */
+  readonly read: (load: IMassLoad, about: IAutoMovieVector3) => IAutoMovieStagingResult<number>;
+}

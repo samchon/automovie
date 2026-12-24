@@ -6,48 +6,42 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
-import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";
-import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
-import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
-import { CLUB_BUILD_KNOB_LENGTH } from "./CLUB_BUILD_KNOB_LENGTH";
-import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
+import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+
+type Dimension = AutoMovieArchetypeClub.Dimension;
+
+/** The bat's colour. */
+const WOOD: string = "#c9a36b";
 
 /**
- * A wooden bat standing on its knob: the slender handle, three steps that widen
- * toward the barrel, and the barrel.
+ * A wooden bat standing on its knob: the slender handle, a taper that widens
+ * toward the barrel, and the barrel, which may narrow again to its tip.
  *
  * Both hands hold the handle from the top of the knob, one above the other, and
- * never reach the first step.
+ * never reach the taper.
  */
 export function declareBaseballBat(
   params: Pick<AutoMovieArchetypeBaseballBat.IParams, "id" | "location">,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeBaseballBat.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBaseballBat.Affordance,
-  AutoMovieArchetypeBaseballBat.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const handleDiameter = { dimension: "handleDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  type Dimension = AutoMovieArchetypeBaseballBat.Dimension;
   type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-  const thick = { operator: "*", left: 0.5, right: diameter } as const;
-  const slim = { operator: "*", left: 0.5, right: handleDiameter } as const;
-  const handle = { operator: "*", left: 0.3, right: length } as const;
-  const barrel = { operator: "-", left: length, right: CLUB_BUILD_BARREL } as const;
-  const rise = (k: number): Measure => ({
-    operator: "-",
-    left: { operator: "*", left: 0.3 + (0.7 * k) / 3, right: length },
-    right: (CLUB_BUILD_BARREL * k) / 3,
-  });
-  const span = {
-    operator: "min",
-    left: CLUB_BUILD_HANDS,
-    right: { operator: "-", left: handle, right: CLUB_BUILD_KNOB_LENGTH },
-  } as const;
-  const part = (share: number): Measure => ({ operator: "*", left: share, right: span });
-  const half = part(0.5);
+  const length = quantity<Dimension>("length");
+  const handleDiameter = quantity<Dimension>("handleDiameter");
+  const thick = scaled(0.5, quantity<Dimension>("diameter"));
+  const slim = scaled(0.5, handleDiameter);
+  const knob = quantity<Dimension>("knobLength");
+  const handle = quantity<Dimension>("handleLength");
+  const barrelLength = quantity<Dimension>("barrelLength");
+  const barrel = difference(length, barrelLength);
+  const span = quantity<Dimension>("hands");
+  // The two hands share the run, half each.
+  const half = scaled(0.5, span);
   const round = (
     id: string,
     radius: Measure,
@@ -61,7 +55,7 @@ export function declareBaseballBat(
       from: { part: null, offset: { y: from } },
       to: { part: null, offset: { y: to } },
     },
-    color: "#c9a36b",
+    color: WOOD,
   });
   const held = (
     id: "grip" | "primaryGrip" | "supportGrip",
@@ -89,21 +83,33 @@ export function declareBaseballBat(
     name: "baseball bat",
     draw,
     parts: [
-      round("knob", CLUB_BUILD_KNOB / 2, 0, CLUB_BUILD_KNOB_LENGTH),
-      round("handle", slim, CLUB_BUILD_KNOB_LENGTH, handle),
-      ...[1, 2, 3].map((k) =>
-        round(
-          `taper-${k}`,
-          {
-            operator: "+",
-            left: { operator: "*", left: (4 - k) / 8, right: handleDiameter },
-            right: { operator: "*", left: k / 8, right: diameter },
-          },
-          rise(k - 1),
-          rise(k),
-        ),
-      ),
-      round("barrel", thick, barrel, length),
+      round("knob", scaled(0.5, quantity<Dimension>("knobDiameter")), 0, knob),
+      round("handle", slim, knob, handle),
+      {
+        id: "taper",
+        shape: {
+          type: "tube",
+          segments: 24,
+          stations: [
+            { y: handle, outer: slim },
+            { y: barrel, outer: thick },
+          ],
+        },
+        color: WOOD,
+      },
+      {
+        id: "barrel",
+        shape: {
+          type: "tube",
+          segments: 24,
+          stations: [
+            { y: barrel, outer: thick },
+            { y: difference(length, quantity<Dimension>("tipLength")), outer: thick },
+            { y: length, outer: scaled(0.5, quantity<Dimension>("tipDiameter")) },
+          ],
+        },
+        color: WOOD,
+      },
     ],
     sites: [
       held("grip", "two-hand", half, span),
@@ -114,13 +120,13 @@ export function declareBaseballBat(
         at: {
           part: "barrel",
           align: { y: "max", z: "max" },
-          offset: { y: -CLUB_BUILD_SWEET },
+          offset: { y: scaled(-1, quantity<Dimension>("sweet")) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-      held("primaryGrip", "power", part(0.75), half),
-      held("supportGrip", "power", part(0.25), half),
+      held("primaryGrip", "power", scaled(0.75, span), half),
+      held("supportGrip", "power", scaled(0.25, span), half),
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

@@ -4,43 +4,59 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, HandToolDrawDimension>;
+type Arithmetic = IAutoMovieModelDeclaration.IArithmetic<HandToolDrawDimension>;
 
 /**
  * A straight round handle along `+Y` from the origin, and the hold on it.
  *
- * The grasp faces `-Z` and spans up to 0.12 metres, beside the working end or,
- * with `atButt`, beside the butt.
+ * The grasp faces `-Z` and spans up to the tool's `gripLength`, beside the
+ * working end or, with `atButt`, beside the butt.
  *
- * @param length Authored length or a difference of two measured lengths.
+ * @param length The height its upper end stands at, a difference of two
+ *   measured lengths.
+ * @param options Its look, its hold, the density of its material beside the
+ *   other parts, and the height it starts from where something hangs below it.
  */
 export function declareToolHandle(
-  length: IAutoMovieModelDeclaration.IBind<number, "length" | "blade" | "bowl">,
+  length: Arithmetic,
   options: {
     steel?: boolean;
     precision?: boolean;
     round?: boolean;
     atButt?: boolean;
+    density?: number;
+    start?: Arithmetic;
   } = {},
 ): {
-  part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "length" | "blade" | "bowl" | "gripDiameter">;
-  site: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"grip">, "length" | "blade" | "bowl" | "gripDiameter">;
+  part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, HandToolDrawDimension>;
+  site: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"grip">, HandToolDrawDimension>;
 } {
-  const diameter = { dimension: "gripDiameter" } as const;
-  const held = { operator: "min", left: length, right: HAND_TOOL_DRAW_GRIP } as const;
-  const radius = { operator: "*", left: 0.5, right: diameter } as const;
-  const middle = { operator: "*", left: options.atButt ? 0.5 : -0.5, right: held } as const;
+  const diameter = quantity<HandToolDrawDimension>("gripDiameter");
+  const held: Bind = {
+    operator: "min",
+    left: options.start === undefined ? length : difference(length, options.start),
+    right: { dimension: "gripLength" },
+  };
   return {
     part: {
       id: "handle",
       shape: {
         type: "strut",
-        radius,
-        from: { part: null },
+        radius: scaled(0.5, diameter),
+        from: options.start === undefined
+          ? { part: null }
+          : { part: null, offset: { y: options.start } },
         to: { part: null, offset: { y: length } },
       },
       color: options.steel === true ? "#b9bcc0" : "#8a5a35",
       surface: options.steel === true ? "steel" : undefined,
+      density: options.density,
     },
     site: {
       id: "grip",
@@ -49,7 +65,7 @@ export function declareToolHandle(
       at: {
         part: "handle",
         align: { y: options.atButt === true ? "min" : "max" },
-        offset: { y: middle },
+        offset: { y: scaled(options.atButt === true ? 0.5 : -0.5, held) },
         axes: "model",
         facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
       },

@@ -1,6 +1,9 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -11,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";
-import { aerialExterior } from "./aerialExterior";
 
 /**
  * Where a posed and turned body first meets the surface below it, from its
@@ -24,20 +26,29 @@ export function aerialReach(
   centre: Vector,
   lead: "body" | "hands",
 ): Vector | null {
-  const exterior = aerialExterior(rig, joints);
-  if (!exterior) return null;
+  const { geometry, resolve, skeleton, parents } = rig;
+  if (!geometry || !resolve || !skeleton) return null;
+  const bones = resolve({ skeleton: skeleton.id, root: null, joints: [...joints] });
   function side(bone: Bone): string | null {
-    for (let at: Bone | null | undefined = bone; at; at = rig.parents.get(at))
+    for (let at: Bone | null | undefined = bone; at; at = parents.get(at))
       if (at === "leftHand" || at === "rightHand") return at;
     return null;
   }
   const lowest: Map<string, Vector> = new Map();
-  for (const { bone, point, radius } of exterior.balls) {
-    const group: string | null = lead === "body" ? lead : side(bone);
-    if (!group) continue;
-    const arm = Q.rotateVector(rotation, V.subtract(point, centre));
-    const low = lowest.get(group);
-    if (!low || arm.y - radius < low.y) lowest.set(group, { ...arm, y: arm.y - radius });
+  for (const segment of geometry.segments) {
+    const carrier = skeleton.bones.find(({ bone }) => bone === segment.bone)?.bone;
+    const bone = carrier && bones[Index[carrier]];
+    const group: string | null = lead === "body" ? lead : carrier ? side(carrier) : null;
+    if (!bone || !group) continue;
+    const place = Rigid.preparePoint(Rigid.bone(bone));
+    for (const shape of segment.shapes) {
+      const core = Physics.modelSolidCore(shape);
+      for (const point of core.points) {
+        const arm = Q.rotateVector(rotation, V.subtract(place(point), centre));
+        const low = lowest.get(group);
+        if (!low || arm.y - core.radius < low.y) lowest.set(group, { ...arm, y: arm.y - core.radius });
+      }
+    }
   }
   const points = [...lowest.values()].sort((a, b) => a.y - b.y);
   const first = points[0];

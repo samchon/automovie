@@ -12,7 +12,6 @@ test("rounds a reachable dyadic midpoint outwards and admits equality at the exa
     lowerMm: [1, 0, 0],
     upperMm: [1, 0, 0],
     terms: [{ id: 0, weight: step / 2 }],
-    maxTerms: 1,
     targetMm: [1, 0, 0],
     toleranceMm: step / 2,
   };
@@ -42,7 +41,6 @@ test("bounds signed affine rows and refuses out-of-domain controls", (): void =>
     upperMm: [1, 1, 1],
     targetMm: [0, 0, 0],
     toleranceMm: 1,
-    maxTerms: 4,
   };
   const signed: IAutoMovieAffineBoxBound.IInput = {
     ...base,
@@ -52,7 +50,6 @@ test("bounds signed affine rows and refuses out-of-domain controls", (): void =>
       { id: 1, weight: -1 },
     ],
     targetMm: [2, 0, 0],
-    maxTerms: 3,
   };
   const equal: IAutoMovieAffineBoxBound.IResult = bound(signed);
   const outside: IAutoMovieAffineBoxBound.IResult = bound({
@@ -79,7 +76,6 @@ test("bounds signed affine rows and refuses out-of-domain controls", (): void =>
     string,
   ][] = [
     ["reversed interval", { lowerMm: [2, -1, -1] }, "An ordered box"],
-    ["raw term count", { terms: signed.terms, maxTerms: 2 }, "An ordered box"],
     ["zero tolerance", { toleranceMm: 0 }, "An ordered box"],
     [
       "negative id",

@@ -5,7 +5,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -15,14 +14,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanFlight as Flight } from "./AutoMovieMotionHumanFlight";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.test.ts",
-  line: 19,
-  column: 3,
-};
+const location = here();
 
 const PUSH: number = 0.4;
 const APEX: number = 0.4;
@@ -193,7 +189,7 @@ describe("AutoMovieMotionHumanFlight", () => {
     }
   });
 
-  test("bounce, tether, impact and leap declare valid flight operations and refuse unbound services cleanly", () => {
+  test("bounce, tether, impact and leap declare flight operations that programs admit", () => {
     const bounce = Flight.bounce<"bout" | "start" | "end">({
       bed: { type: "root", entity: "bed" },
       keep: 0.5,

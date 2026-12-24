@@ -8,7 +8,7 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 /**
  * A selected chart batch shares one boundary-network pass before fitting.
  * Independent fallback networks can preserve fitted siblings when the shared
- * network fails. Read each receipt's type and continuity qualification.
+ * network fails. Each receipt says whether its chart lies on the shared one.
  */
 export namespace IAutoMovieRecoveryChartBatch {
   /** The selected observations, shared boundary owner and fit policy. */
@@ -56,12 +56,12 @@ export namespace IAutoMovieRecoveryChartBatch {
      */
     maxIterations: number;
 
-    /** Maximum retained area-quadrature rows per fit. Defaults to 250,000. */
+    /** Maximum retained area-quadrature rows per fit. Omission sets no limit. */
     maxObservationRows?: number;
 
     /**
-     * Maximum residual refinement rounds after the initial fit. Defaults to
-     * four.
+     * Maximum residual refinement rounds after the initial fit. Omission sets
+     * no limit.
      */
     maxRefinements?: number;
 

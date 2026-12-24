@@ -1,6 +1,9 @@
 /**
  * Measured residual, constraint slack and solver counts at a refusal or
  * undecided stop. All fields are plain data so memos can retain them.
+ *
+ * @todo Waits for the engine to report a failed constraint with its frames,
+ *   interval, value and bound. Then that finding replaces the human law here.
  */
 export interface IAutoMovieSolverWitness {
   /** Film second where the limiting constraint was measured, when timed. */

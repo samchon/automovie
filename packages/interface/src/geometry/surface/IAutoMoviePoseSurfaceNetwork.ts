@@ -2,7 +2,12 @@ import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieSurfaceNetwork } from "./IAutoMovieSurfaceNetwork";
 import type { IAutoMovieSurfaceNetworkBindings } from "./IAutoMovieSurfaceNetworkBindings";
 
-/** Name-based rigid and sweep bindings for posing an entire rest network. */
+/**
+ * Name-based rigid and sweep bindings for posing an entire rest network.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers. Then that skin
+ *   replaces the bones here.
+ */
 export namespace IAutoMoviePoseSurfaceNetwork {
   /**
    * Pose a whole surface network: re-sweep its bound sweeps and carry its free

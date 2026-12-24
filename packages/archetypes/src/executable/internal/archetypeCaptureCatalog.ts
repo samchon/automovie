@@ -126,6 +126,8 @@ import { buildingTopicCaptures } from "./topics/buildingTopicCaptures";
 import { devicesTopicCaptures } from "./topics/devicesTopicCaptures";
 import { furnishingTopicCaptures } from "./topics/furnishingTopicCaptures";
 import { hobbyTopicCaptures } from "./topics/hobbyTopicCaptures";
+import { creatureTopicCaptures } from "./topics/creatureTopicCaptures";
+import { mechanismTopicCaptures } from "./topics/mechanismTopicCaptures";
 import { householdTopicCaptures } from "./topics/householdTopicCaptures";
 import { wornTopicCaptures } from "./topics/wornTopicCaptures";
 
@@ -150,6 +152,8 @@ export function archetypeCaptureCatalog(): Readonly<
     ...devicesTopicCaptures,
     ...furnishingTopicCaptures,
     ...hobbyTopicCaptures,
+    ...creatureTopicCaptures,
+    ...mechanismTopicCaptures,
     ...householdTopicCaptures,
     ...wornTopicCaptures,
     drinkware: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
@@ -190,6 +194,7 @@ export function archetypeCaptureCatalog(): Readonly<
                     column: 15,
                   },
                   kind,
+                  model: "J26",
                 }),
         ),
         ...archetypeCaptureKinds(
@@ -217,7 +222,7 @@ export function archetypeCaptureCatalog(): Readonly<
                 line: 169,
                 column: 13,
               },
-              ...CONTAINER_INPUTS.bag[kind],
+              ...BAGS[kind],
             }),
         ),
         box: AutoMovieArchetypeBox.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 157, column: 14 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.65 }),
@@ -265,10 +270,11 @@ export function archetypeCaptureCatalog(): Readonly<
               ? AutoMovieArchetypeFood.create({
                   location: {
                     file: "src/executable/internal/archetypeCaptureCatalog.ts",
-                    line: 218,
-                    column: 15,
+                    line: 265,
+                    column: 17,
                   },
                   kind,
+                  model: "extraSmall",
                 })
               : AutoMovieArchetypeFood.create({
                   location: {
@@ -301,6 +307,8 @@ export function archetypeCaptureCatalog(): Readonly<
             line: 256,
             column: 19,
           },
+          open: false,
+          model: "classic",
           ...ACCESSORY_INPUTS.umbrella,
         }),
         "umbrella-open": AutoMovieArchetypeUmbrella.create({
@@ -310,6 +318,7 @@ export function archetypeCaptureCatalog(): Readonly<
             column: 26,
           },
           open: true,
+          model: "classic",
           ...ACCESSORY_INPUTS.umbrella,
         }),
         ...archetypeCaptureKinds(
@@ -328,7 +337,7 @@ export function archetypeCaptureCatalog(): Readonly<
                 line: 237,
                 column: 13,
               },
-              ...CONTAINER_INPUTS.vessel[kind],
+              ...VESSELS[kind],
             }),
         ),
       }, {
@@ -345,7 +354,10 @@ export function archetypeCaptureCatalog(): Readonly<
           "seat",
           AutoMovieArchetypeSeat.KINDS,
           (kind: AutoMovieArchetypeSeat.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind, ...FURNITURE_INPUTS.seat[kind] }, 31),
+            // Only a bench or a sofa states places, so each branch keeps its own row type.
+            kind === "bench" || kind === "backlessBench" || kind === "sofa"
+              ? AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind, ...FURNITURE_INPUTS.seat[kind] }, 31)
+              : AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind, ...FURNITURE_INPUTS.seat[kind] }, 31),
         ),
       ),
     furniture: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
@@ -413,6 +425,7 @@ export function archetypeCaptureCatalog(): Readonly<
             line: 320,
             column: 15,
           },
+          hinge: "right",
         }),
         showcase: AutoMovieArchetypeShowcase.create({
           location: {
@@ -420,6 +433,7 @@ export function archetypeCaptureCatalog(): Readonly<
             line: 327,
             column: 19,
           },
+          model: "PW/SC482",
         }),
       }),
     ...archetypeCaptureFixtures(),
@@ -438,6 +452,13 @@ export function archetypeCaptureCatalog(): Readonly<
           (kind: AutoMovieArchetypeMotorcycle.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 283, column: 13 },  ...MOTORCYCLE_INPUTS[kind] }, 17),
         ),
+        ...Object.fromEntries(AutoMovieArchetypeMotorcycle.KINDS.map((kind) => [
+          `${kind}-full-lock`,
+          {
+            declaration: AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 458, column: 26 }, ...MOTORCYCLE_INPUTS[kind] }, 17),
+            state: openCaptureJoints(["steering"]),
+          },
+        ] as const)),
         ...archetypeCaptureKinds(
           "cart",
           AutoMovieArchetypeCart.KINDS,
@@ -784,7 +805,7 @@ export function archetypeCaptureCatalog(): Readonly<
           line: 678,
           column: 9,
         },
-        ...CONTAINER_INPUTS.bag.suitcase,
+        ...BAGS.suitcase,
       });
       const carbine = AutoMovieArchetypeLongGun.create(
         {
@@ -798,8 +819,8 @@ export function archetypeCaptureCatalog(): Readonly<
         1,
       );
       return createStillArchetypeCaptureSubject(compiler, {
-        "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 37 },  hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
-        "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 474, column: 45 },  kind: "sliding",
+        "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 37 },  kind: "hinged", hinge: "right", hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
+        "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 474, column: 45 },  hinge: "right", kind: "sliding",
         }, 31), state: {
           slide: [0.6],
         } },
@@ -847,7 +868,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "poolEdge",
           AutoMovieArchetypePoolEdge.KINDS,
           (kind: AutoMovieArchetypePoolEdge.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 515, column: 13 },  kind, ...SPORT_INPUTS.poolEdge }, 17),
+            AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 515, column: 13 },  kind, ...SPORT_INPUTS.poolEdge, ...(kind === "startingPlatform" ? { gripHeight: 0.35, grip: 0.03, handRoom: 0.07 } : {}) }, 17),
         ),
         boxingGlove: AutoMovieArchetypeBoxingGlove.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 524, column: 22 },  ...GYM_INPUTS.boxing }, 1),
         heavyBag: AutoMovieArchetypeHeavyBag.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 525, column: 19 },  ...GYM_INPUTS.heavyBag }, 1),
@@ -898,6 +919,17 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
   };
 }
+
+const BAGS = {
+  ...CONTAINER_INPUTS.bag,
+  suitcase: { ...CONTAINER_INPUTS.bag.suitcase, model: "lufthansa", pull: "pull100" },
+} as const;
+
+const VESSELS = {
+  ...CONTAINER_INPUTS.vessel,
+  bowl: { ...CONTAINER_INPUTS.vessel.bowl, model: "ikea365" },
+  ashtray: { ...CONTAINER_INPUTS.vessel.ashtray, model: "nachtmann" },
+} as const;
 
 const DRINKS = {
   mug: MUG_INPUTS,

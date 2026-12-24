@@ -34,15 +34,20 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    *
    * - `floorHead`: the head's face on the floor, facing down.
    * - `handle`: the top bar of the loop handle.
-   * - `neckHinge`: the wand's lean back over the head, up to 70 degrees.
-   * - `powerTrigger`: the trigger under the loop, pulled up into the bar.
-   * - `wheelSpin`: the two back wheels' shared spin.
+   * - `neckHinge`: the wand's lean back over the head, up to 70 degrees, about
+   *   the knuckle between the head's two cheeks.
+   * - `powerTrigger`: the trigger under the loop's top bar, pulled up in its slot
+   *   until it meets the bar.
+   * - `powerTriggerPad`: the trigger's underside, which a finger pulls up, moving
+   *   with it.
+   * - `wheelSpin`: the two back wheels' shared spin about their axles.
    */
   export type Affordance =
     | "floorHead"
     | "handle"
     | "neckHinge"
     | "powerTrigger"
+    | "powerTriggerPad"
     | "wheelSpin";
 
   /**
@@ -51,7 +56,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    * - `headWidth`, `headDepth`, `headHeight`: the floor head.
    * - `wheelDiameter`, `wheelWidth`: the back wheels.
    * - `wandLength`, `wandDiameter`: the wand from the neck to the handle.
-   * - `canisterDiameter`, `canisterHeight`: the dust canister on the wand.
+   * - `canisterDiameter`, `canisterHeight`: the dust canister before the wand.
    * - `handleReach`, `handleDiameter`: how far the loop reaches back and its
    *   bar's girth.
    * - `triggerTravel`: how far the trigger is pulled.

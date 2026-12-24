@@ -7,7 +7,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 /** Find incomplete triangles or an index outside the resident vertex range. */
 export function triangleIndicesFailure(
-  indices: readonly number[],
+  indices: ArrayLike<number>,
   vertices: number,
   label: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null {

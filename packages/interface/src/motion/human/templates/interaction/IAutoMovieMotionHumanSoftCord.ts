@@ -8,6 +8,9 @@ import type { IAutoMovieSoftSolver } from "../../../../soft/IAutoMovieSoftSolver
  * It has the span's radius and rest length, hangs slack under gravity from the
  * span's ends and follows them. No point of it runs farther from an end, or
  * from a hand that grips it, than the cord's length between them.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSoftCord {
   /** The variant. */

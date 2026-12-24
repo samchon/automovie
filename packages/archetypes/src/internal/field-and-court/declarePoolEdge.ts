@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
+import { POOL_EDGE_SLAB } from "./POOL_EDGE_SLAB";
 
 /**
  * A length of end wall with its deck at Y = 0, a rest ledge under the water
@@ -23,9 +24,9 @@ export function declarePoolEdge(
   const platformSize = { dimension: "platformSize" } as const;
   const slope = { dimension: "slope" } as const;
   const mass = { dimension: "mass" } as const;
-  const { deck, ledge, recess, grip } = params;
-  // World Aquatics FR 2.7, starting platform top in metres.
-  const slab: number = 0.04;
+  const deck = { dimension: "deck" } as const;
+  const ledge = { dimension: "ledge" } as const;
+  const grip = { dimension: "grip" } as const;
   const wall = ({ operator: "+", left: { dimension: "freeboard" }, right: { dimension: "poolDepth" } } as const);
   // The rest ledge hangs its drawn depth under the water.
   const rest = ({ operator: "+", left: { operator: "*", left: { dimension: "freeboard" }, right: -1 }, right: { operator: "*", left: { dimension: "ledgeDepth" }, right: -1 } } as const);
@@ -105,13 +106,16 @@ export function declarePoolEdge(
     physics: { mass, material: "composite", acoustic: "stone" },
   };
   if ((params.kind) === "deckEdge") return edge;
-  // The pedestal reaches back from the recess to the platform's own depth.
-  const sole = ({ operator: "+", left: { dimension: "platformSize" }, right: -recess } as const);
-  const behind = ({ operator: "+", left: { operator: "*", left: { dimension: "platformSize" }, right: -0.5 }, right: -recess / 2 } as const);
+  // The pedestal stands the hand's room behind the bar and reaches back to the
+  // platform's own depth.
+  const setback = { operator: "+", left: grip, right: { dimension: "handRoom" } } as const;
+  const sole = { operator: "-", left: platformSize, right: setback } as const;
+  const behind = { operator: "*", left: -0.5, right: { operator: "+", left: platformSize, right: setback } } as const;
   const centre = ({ operator: "*", left: { dimension: "platformSize" }, right: -0.5 } as const);
   const side = ({ operator: "*", left: { dimension: "platformSize" }, right: 0.5 } as const);
   const hand = ({ operator: "+", left: { dimension: "gripHeight" }, right: { operator: "*", left: { dimension: "freeboard" }, right: -1 } } as const);
-  const gripRadius: number = 0.5 * grip;
+  const gripRadius = { operator: "*", left: 0.5, right: grip } as const;
+  const barLine = { operator: "*", left: -0.5, right: grip } as const;
   const rise = ({ operator: "+", left: { dimension: "platformHeight" }, right: { operator: "*", left: { dimension: "freeboard" }, right: -1 } } as const);
   return {
     ...edge,
@@ -140,7 +144,7 @@ export function declarePoolEdge(
         shape: {
           type: "box",
           width: platformSize,
-          height: slab,
+          height: params.slab ?? POOL_EDGE_SLAB,
           depth: platformSize,
         },
       },
@@ -152,11 +156,11 @@ export function declarePoolEdge(
           radius: gripRadius,
           from: {
             part: null,
-            offset: { x: centre, y: hand, z: -gripRadius },
+            offset: { x: centre, y: hand, z: barLine },
           },
           to: {
             part: null,
-            offset: { x: side, y: hand, z: -gripRadius },
+            offset: { x: side, y: hand, z: barLine },
           },
         },
       },
@@ -174,6 +178,7 @@ export function declarePoolEdge(
         child: { part: "top", align: { y: "max" } },
       },
     ],
+    relations: [{ type: "apart", things: ["backstroke-grip"], from: ["top"] }],
     sites: [
       ...(edge.sites ?? []),
       {

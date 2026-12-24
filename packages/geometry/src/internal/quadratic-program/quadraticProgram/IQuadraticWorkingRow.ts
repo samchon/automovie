@@ -1,4 +1,7 @@
-import type { IAutoMovieQuadraticRefinementInterval } from "@automovie/interface";
+import type {
+  IAutoMovieQuadraticRefinementInterval,
+} from "../../../math/algebra/IAutoMovieQuadraticRefinementInterval";
+
 
 /** A row of a quadratic correction's working set. */
 export interface IQuadraticWorkingRow {

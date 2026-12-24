@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieSurfaceTier, IAutoMovieSurfaceCage, IAutoMovieSurfaceNetwork } from "@automovie/interface";
+import type { IAutoMovieSurfaceCage, IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
 import { sweepBottle } from "../test/engine/sweepBottle";
 import { sweepBranchedBody } from "../test/engine/sweepBranchedBody";
 import { sweepHoledNetwork } from "../test/engine/sweepHoledNetwork";
 import { sweepManifold } from "../test/engine/sweepManifold";
+import { sweepTransitionTube } from "../test/engine/sweepTransitionTube";
 import { rigSurfaceNetwork } from "./rigSurfaceNetwork";
 
-const TIERS: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];
+const TIERS: string[] = ["lowest", "low", "medium", "high"];
 
-function cageOf(network: IAutoMovieSurfaceNetwork, tier: AutoMovieSurfaceTier): IAutoMovieSurfaceCage {
+function cageOf(network: IAutoMovieSurfaceNetwork, tier: string): IAutoMovieSurfaceCage {
   return rigSurfaceNetwork({ network, tier }).cage;
 }
 
@@ -62,7 +63,7 @@ describe("rigSurfaceNetwork", (): void => {
 
   test("reshaping keeps the cage topology while moving its targets", (): void => {
     const topology = (cage: IAutoMovieSurfaceCage): string => JSON.stringify([cage.cage.faces, cage.cage.uvFaces, cage.corners, cage.rings]);
-    for (const tier of ["lowest", "high"] satisfies AutoMovieSurfaceTier[]) {
+    for (const tier of ["lowest", "high"]) {
       const a: IAutoMovieSurfaceCage = cageOf(sweepBranchedBody(), tier);
       const b: IAutoMovieSurfaceCage = cageOf(sweepBranchedBody({ breadth: 1.15, branch: 0.9 }), tier);
       assert.equal(topology(a), topology(b), tier);
@@ -84,5 +85,26 @@ describe("rigSurfaceNetwork", (): void => {
         `${tier} faces`,
       );
     }
+  });
+
+  test("divides every count alike until the faces keep a stated distance", (): void => {
+    const network: IAutoMovieSurfaceNetwork = sweepTransitionTube({ bow: 0 });
+    const counts: number[] = [2e-2, 1e-3, 1e-4].map((deviation: number): number => {
+      const cage: IAutoMovieSurfaceCage = rigSurfaceNetwork({ network, tier: "low", deviation, fit: false }).cage;
+      // The middle of a chord round the tube lies farthest inside its 50 mm radius.
+      for (const face of cage.cage.faces)
+        for (const [k, a] of face.entries()) {
+          const b: number = face[(k + 1) % 4]!;
+          const at = (axis: number): number => (cage.targets[3 * a + axis]! + cage.targets[3 * b + axis]!) / 2;
+          assert.ok(Math.abs(0.05 - Math.hypot(at(0), at(2))) <= deviation, `${deviation}`);
+        }
+      const manifold = sweepManifold(cage);
+      assert.ok(manifold.wound && manifold.twoFaced && manifold.fans);
+      return cage.divisions!;
+    });
+    assert.equal(counts[0], 1);
+    assert.ok(counts[1]! > 1 && counts[2]! > counts[1]!, counts.join());
+    assert.throws((): unknown => rigSurfaceNetwork({ network, tier: "low", deviation: 0 }), /positive deviation/);
+    assert.throws((): unknown => rigSurfaceNetwork({ network, tier: "closest" }), /tier closest/);
   });
 });

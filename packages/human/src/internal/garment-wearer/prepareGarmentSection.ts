@@ -198,32 +198,37 @@ function cut(
       neighbors[cuts[1]!]!.push(cuts[0]!);
     }
   }
-  const first: number = neighbors.findIndex(
-    (n: number[]): boolean => n.length > 0,
-  );
   if (
-    first < 0 ||
+    neighbors.every((n: number[]): boolean => n.length === 0) ||
     neighbors.some((n: number[]): boolean => n.length !== 0 && n.length !== 2)
   )
     return refuseGarmentWearer("section", center, "Missing, branching or open skin section.");
-  const loop: IAutoMovieVector2[] = [];
-  const edges: [number, number][] = [];
-  let prior: number = -1;
-  let current: number = first;
-  do {
-    loop.push(points[current]!);
-    edges.push(sources[current]!);
-    const adjacent: number[] = neighbors[current]!;
-    const next: number = adjacent[0] === prior ? adjacent[1]! : adjacent[0]!;
-    prior = current;
-    current = next;
-  } while (current !== first && loop.length <= points.length);
   const origin: IAutoMovieVector2 = { x: 0,y: 0 };
-  if (loop.length < 3 || loop.length !== neighbors.filter((
-    n: number[],
-  ): boolean => n.length > 0).length ||
-      !Planar.polygonIsSimple(loop) || !Planar.pointInPolygon(origin, loop))
-    return refuseGarmentWearer("section", center, "Expected one simple loop enclosing the anatomical centre.");
+  // A level can cross both legs. The section is the loop round the centre.
+  const around: { loop: IAutoMovieVector2[]; edges: [number, number][] }[] = [];
+  const walked = new Uint8Array(points.length);
+  for (let first: number = 0; first < points.length; ++first) {
+    if (walked[first] || !neighbors[first]!.length) continue;
+    const loop: IAutoMovieVector2[] = [];
+    const edges: [number, number][] = [];
+    let prior: number = -1;
+    let current: number = first;
+    do {
+      walked[current] = 1;
+      loop.push(points[current]!);
+      edges.push(sources[current]!);
+      const adjacent: number[] = neighbors[current]!;
+      const next: number = adjacent[0] === prior ? adjacent[1]! : adjacent[0]!;
+      prior = current;
+      current = next;
+    } while (!walked[current]);
+    if (loop.length < 3 || !Planar.polygonIsSimple(loop))
+      return refuseGarmentWearer("section", center, "A loop of the skin section crosses itself.");
+    if (Planar.pointInPolygon(origin, loop)) around.push({ loop, edges });
+  }
+  if (around.length !== 1)
+    return refuseGarmentWearer("section", center, "Expected one loop enclosing the anatomical centre.");
+  const { loop, edges } = around[0]!;
   let area: number = 0;
   const arcs: number[] = [0,0,0,0];
   for (const [i,p] of loop.entries()) {

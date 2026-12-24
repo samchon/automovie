@@ -5,6 +5,9 @@ import type {
 
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { openLaws } from "../authored-measures/openLaws";
+import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { GARMENT_STORAGE_UNITS } from "./GARMENT_STORAGE_UNITS";
 
 type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
@@ -69,21 +72,6 @@ const RACK_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     minimum: 0,
     reason: "The rail ends inside the heads of the posts.",
   },
-  {
-    terms: { lowerRailHeight: 1, postDiameter: -1, railDiameter: -0.5 },
-    minimum: 0,
-    reason: "The lower rail passes above the feet.",
-  },
-  {
-    terms: {
-      height: 1,
-      lowerRailHeight: -1,
-      postDiameter: -0.5,
-      railDiameter: -1,
-    },
-    minimum: 0,
-    reason: "The lower rail stays below the upper rail.",
-  },
 ];
 
 /** The dimensions of the garment storage family. */
@@ -99,6 +87,16 @@ export function drawGarmentStorage(
     units: GARMENT_STORAGE_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
+    ...(params.kind === "clothesHanger"
+      ? {
+          laws: openLaws<Dimension>(params, {
+            shoulderStock: scaled(1.7, { dimension: "stock" }),
+          }),
+          limits: statedLimits<Dimension>(params, GARMENT_STORAGE_UNITS, {
+            shoulderStock: "The height of the arms at their joint.",
+          }),
+        }
+      : {}),
     constraints:
       kind === "clothesHanger" ? HANGER_CONSTRAINTS : RACK_CONSTRAINTS,
     choices: {

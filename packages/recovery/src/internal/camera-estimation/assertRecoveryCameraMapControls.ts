@@ -8,8 +8,7 @@ import type {
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
- * Admit point, resection and joint-fit controls shared by the fixed triad and
- * incremental camera scene. A valid small cap can still exhaust a later phase.
+ * Admit the point, resection and joint-fit controls of a camera map. A valid small cap can still exhaust a later phase.
  */
 export function assertRecoveryCameraMapControls(
   policy: IAutoMovieRecoveryCameraMapPolicy,
@@ -17,9 +16,9 @@ export function assertRecoveryCameraMapControls(
 ): IAutoMovieResult<undefined, IAutoMovieRecoveryError.IAdmission, null> {
   if (
     policy.maximumReprojectionErrorPx <= 0 ||
-    policy.minimumPointParallaxDegrees <= 0 ||
-    policy.minimumPointParallaxDegrees >= 90 ||
-    policy.minimumResectionInliers < 6 ||
+    policy.minimumPointParallaxRadians <= 0 ||
+    policy.minimumPointParallaxRadians >= Math.PI / 2 ||
+    policy.minimumResectionInliers < 4 ||
     policy.minimumResectionInlierFraction <= 0 ||
     policy.minimumResectionInlierFraction > 1 ||
     !insideUnitInterval(policy.samplingConfidence) ||
@@ -28,12 +27,11 @@ export function assertRecoveryCameraMapControls(
     !insideUnitInterval(policy.minimumDesignSingularRatio) ||
     policy.maximumDltNullRatio < 0 ||
     policy.maximumDltNullRatio >= 1 ||
-    !insideUnitInterval(policy.maximumRotationProjectionError) ||
     policy.lossScalePx <= 0
   )
     return refuseRecoveryAdmission(
       "$input.policy", policy,
-      "A calibrated map policy with at least six resection inliers and admissible projection and sampling thresholds.",
+      "A calibrated map policy with at least four resection inliers and admissible projection and sampling thresholds.",
       "camera-admission: invalid map policy",
       "Correct the map policy thresholds and use an unsigned 32-bit sampling seed.",
     );
@@ -47,8 +45,9 @@ export function assertRecoveryCameraMapControls(
       budget.minimumResectionTrials,
       budget.maxLocalRefinements,
       budget.maxRefinementIterations,
-      budget.maxLinearEntries,
       budget.maxSingularSweeps,
+      budget.maxLinearEntries ?? 1,
+      budget.maxResidentLinearEntries ?? 1,
     ].some((limit: number): boolean => limit < 1) ||
     budget.minimumResectionTrials > budget.maxResectionTrials
   )

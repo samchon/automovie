@@ -2,21 +2,19 @@ import { AutoMovieGeometryViewAxis } from "../../../geometry/surface/AutoMovieGe
 import { AutoMovieGeometryViewSection } from "../../../geometry/surface/AutoMovieGeometryViewSection";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstructionOutlineParameter,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
 import { AutoMovieGeometryViewLoft } from "../../../geometry/loft/AutoMovieGeometryViewLoft";
 
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import type { Ring } from "./Ring";
 import { bisect } from "./bisect";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 /**
  * A first-harmonic circle chain on unframed layers: the bottom radius 10 mm

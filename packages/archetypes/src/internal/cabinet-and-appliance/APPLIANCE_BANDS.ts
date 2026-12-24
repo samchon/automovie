@@ -8,6 +8,12 @@ import { APPLIANCE_FRIDGE } from "./APPLIANCE_FRIDGE";
 import { APPLIANCE_MICROWAVE } from "./APPLIANCE_MICROWAVE";
 import { APPLIANCE_WASHER } from "./APPLIANCE_WASHER";
 
+const DRUM =
+  "Bosch WAN28255GB, a drum of 65 l (https://media3.bosch-home.com/Documents/specsheet/en-GB/WAN28255GB.pdf): 474.6 mm deep behind an authored 203.3 mm from the axis to each of eight sides";
+
+const PORTHOLE =
+  "Bosch WAN282X0GB, the 30 cm porthole of a related machine (https://media3.bosch-home.com/Documents/specsheet/en-GB/WAN282X0GB.pdf), halved";
+
 const COOKER = "Bosch HLS79R350A, 600 mm deep, net 63.7 kg (https://media3.bsh-group.com/Documents/specsheet/en-AU/HLS79R350A.pdf, p. 1)";
 
 /** The band of each free dimension, by kind. */
@@ -26,7 +32,7 @@ export const APPLIANCE_BANDS: Readonly<
     pullHeight: AutoMovieArchetypeBand.metres(
       ADA_RANGES.hardware.low,
       ADA_RANGES.hardware.high,
-      `${ADA_RANGES.hardware.source}; a cabinet's pulls share door hardware's range within ${ADA_RANGES.reach.source}`,
+      `Authored: the maker states no height for the handle, so it takes the range of a door's hardware, ${ADA_RANGES.hardware.source}`,
     ),
     mass: AutoMovieArchetypeBand.of("kg", 62, 62, APPLIANCE_FRIDGE),
   },
@@ -54,6 +60,9 @@ export const APPLIANCE_BANDS: Readonly<
       0.459,
       `${APPLIANCE_WASHER}: the door opened square projects its own width, 1049 less 590 mm`,
     ),
+    drumFlat: AutoMovieArchetypeBand.metres(0.2033, 0.2033, DRUM),
+    drumDepth: AutoMovieArchetypeBand.metres(0.4746, 0.4746, DRUM),
+    lipRadius: AutoMovieArchetypeBand.metres(0.15, 0.15, PORTHOLE),
     mass: AutoMovieArchetypeBand.of("kg", 66.3, 66.3, APPLIANCE_WASHER),
   },
 };

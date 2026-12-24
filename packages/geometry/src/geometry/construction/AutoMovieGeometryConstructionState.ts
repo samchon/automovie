@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieConstructionState,
-  IAutoMovieSolidBody,
-} from "@automovie/interface";
 
 import { restoreConstructionState } from "../../internal/solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../../internal/solid-construction/snapConstructionState";
+import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
+import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
 
 /**
  * What a construction's walk builds besides the body

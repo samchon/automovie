@@ -2,6 +2,7 @@ import type { IAutoMovieModelElement, IAutoMovieModelShapeStrut } from "@automov
 
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
+import { measuredMass } from "./measuredMass";
 
 /** A weighed head can set the size of the shaft which places it. Only demand geometry for unweighed parts. */
 export function prepareStrutMass(
@@ -32,9 +33,13 @@ export function prepareStrutMass(
     let left = input.physics.mass / (input.physics.pieces ?? 1);
     for (const id of after) {
       const element = elements.get(id);
-      if (!element || element.drawn) throw new RangeError(`No weighed material for ${id}`);
+      if (!element || element.drawn || element.envelope) throw new RangeError(`No weighed material for ${id}`);
       if (element.mass !== undefined) {
         left -= element.mass;
+        continue;
+      }
+      if (element.massPer) {
+        left -= measuredMass(element.massPer, place(id));
         continue;
       }
       if (typeof element.density === "object" || element.share !== undefined)

@@ -18,7 +18,8 @@ import { prepareComposition } from "./prepareComposition";
 import { preparePropSites } from "./preparePropSites";
 import { prepareSubject } from "./prepareSubject";
 import { registerPhaseClock } from "./registerPhaseClock";
-import { resolveProportionalFactors } from "./resolveProportionalFactors";
+import { prepareQuantities } from "../human-selection/prepareQuantities";
+import { settleQuantities } from "../human-selection/settleQuantities";
 import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
 import { stationaryTake } from "./stationaryTake";
@@ -610,7 +611,7 @@ test("holder selection sees a later-listed performer's closure at the entry seam
   }
 });
 
-test("a reply pinned to the start of the answer places in either cast order while a wait for its end is a cycle", () => {
+test("a reply pinned to the start of the answer or to its end places in either cast order while an answer that waits for the reply in turn is a cycle", () => {
   function step(performer: string, id: string, ordinal: number, binding: Binding<string, string>,
     pin?: { name: string; anchor: string; event: string }): IPerformanceCall {
     const base = call(performer, binding, 0);
@@ -630,10 +631,11 @@ test("a reply pinned to the start of the answer places in either cast order whil
     left: { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } },
     right: { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } },
   } };
-  function run(event: string, flip: boolean) {
+  function run(event: string, flip: boolean, waits: boolean = false) {
     const a = [step("a", "open", 0, wait(1)), step("a", "answer", 1, answer), step("a", "close", 2, wait(1))];
+    if (waits) a[1] = { ...a[1]!, action: { ...a[1]!.action, at: { type: "join", after: [{ performer: "b", action: "reply" }] } } };
     const b = [step("b", "rest", 0, wait(0.25)), step("b", "reply", 1, swing, { name: "ready", anchor: "answer", event }),
-      step("b", "last", 2, swing, { name: "ready", anchor: "close", event: "start" })];
+      step("b", "last", 2, swing, { name: "ready", anchor: "close", event })];
     return schedulePerformance(context, clock, ["a", "b"], flip ? [...b, ...a] : [...a, ...b], [], {
       performers: [{ id: "a" }, { id: "b" }],
       props: [{ id: "load", held: { subject: "b", side: "left", site: "handle" } }],
@@ -646,9 +648,42 @@ test("a reply pinned to the start of the answer places in either cast order whil
       ["open", { start: 0, end: 1 }], ["answer", { start: 1, end: 2 }], ["close", { start: 2, end: 3 }],
       ["rest", { start: 0, end: 0.25 }], ["reply", { start: 0.75, end: 1.5 }], ["last", { start: 1.75, end: 2.5 }],
     ]));
-    const cyclic = run("end", flip);
+    const late = run("end", flip);
+    assert.ok(late.success, JSON.stringify(late));
+    assert.deepEqual(new Map(late.value.actions.map((row) => [row.action, row.interval])), new Map([
+      ["open", { start: 0, end: 1 }], ["answer", { start: 1, end: 2 }], ["close", { start: 2, end: 3 }],
+      ["rest", { start: 0, end: 0.25 }], ["reply", { start: 1.75, end: 2.5 }], ["last", { start: 2.75, end: 3.5 }],
+    ]));
+    const cyclic = run("end", flip, true);
     assert.ok(!cyclic.success);
     assert.ok(cyclic.errors.some((error) => error.kind === "cycle"));
+  }
+});
+
+test("reading a peer's hand leaves alone the peer's act that departs once the reading action ends", () => {
+  const wait = (length: number): Binding<string, string> =>
+    ({ timing: { phases: [{ name: "wait", length }] }, groups: { parts: [] } });
+  const take = call("a", { sided: {
+    by: { type: "holder", prop: "load", of: "b" },
+    left: { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } },
+    right: { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } },
+  } }, 0.5);
+  const rest = call("b", wait(0.25), 0);
+  const base = call("b", wait(2), 0);
+  // Its departure waits for the reading action, so it cannot have moved the prop yet.
+  const reply: IPerformanceCall = { ...base, ordinal: 1, action: { ...base.action, id: "reply",
+    at: { type: "join", after: [{ performer: "a", action: "act" }] } } };
+  const last: IPerformanceCall = { ...base, ordinal: 2, action: { ...base.action, id: "last", at: undefined } };
+  for (const calls of [[take, rest, reply, last], [rest, reply, last, take]]) {
+    const result = schedulePerformance(context, clock, ["a", "b"], calls, [], {
+      performers: [{ id: "a" }, { id: "b" }],
+      props: [{ id: "load", held: { subject: "b", side: "left", site: "handle" } }],
+    });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(new Map(result.value.actions.map((row) => [row.performer + row.action, row.interval])), new Map([
+      ["aact", { start: 0.5, end: 1.5 }], ["bact", { start: 0, end: 0.25 }],
+      ["breply", { start: 1.5, end: 3.5 }], ["blast", { start: 3.5, end: 5.5 }],
+    ]));
   }
 });
 
@@ -915,24 +950,8 @@ test("fixed-window travel fits measured steps and publishes per-foot toe-off and
   assert.ok(names.has("lastFootfall") && names.has("arrive"));
 });
 
-test("registerPhaseClock resolves bound default phase keys and refuses unbound grip.open or unknown keys", () => {
-  const resolved = clock(context, {
-    type: "content",
-    input: {
-      start: 0, cues: [], prior: [], parameters: {},
-      sequence: {
-        phases: [
-          { name: "load", length: { type: "default", key: "grip.load" } },
-          { name: "close", length: { type: "default", key: "grip.closure" } },
-          { name: "overlap", length: { type: "default", key: "handover.overlap" } },
-        ],
-      },
-    },
-  });
-  assert.ok(resolved.success, JSON.stringify(resolved));
-  assert.deepEqual(resolved.value.spans, [0.15, 0.15, 0.1]);
-
-  for (const key of ["grip.open", "unknown.key" as "grip.open"] as const) {
+test("registerPhaseClock refuses a phase that states no length of its own", () => {
+  for (const key of ["grip.load", "grip.closure", "handover.overlap", "grip.open"] as const) {
     const refused = clock(context, {
       type: "content",
       input: {
@@ -1294,7 +1313,9 @@ test("preparePropSites registers footrests and handholds for stationary seat pro
   assert.equal(subject.value.rig?.saddleDepths?.get("seat"), 0.45);
 });
 
-test("resolveProportionalFactors settles ranged proportional factors while leaving default factors unresolved", () => {
+test("ranged proportional factors settle at the performer's skill while default factors stay as declared", () => {
+  const { settle } = prepareQuantities({ performer: "hero", action: "act",
+    occurrence: { root: "act", path: [], iterations: [] }, performers: [{ id: "hero" }] }, { type: "level", level: "trained" });
   const varied = {
     type: "proportional" as const,
     of: { type: "site" as const, entity: "drum", site: "head" },
@@ -1312,16 +1333,16 @@ test("resolveProportionalFactors settles ranged proportional factors while leavi
       },
     },
   };
-  const settled = resolveProportionalFactors(varied, { type: "level", level: "trained" });
-  assert.equal(settled.y?.factor, undefined);
-  assert.ok(settled.y?.metres !== undefined && settled.y.metres > 0.12 && settled.y.metres < 0.2);
+  const settled: Omit<typeof varied, "y"> & { y: { metres: number; factor?: unknown } } = settleQuantities(varied, settle);
+  assert.equal(settled.y.factor, undefined);
+  assert.ok(settled.y.metres > 0.12 && settled.y.metres < 0.2);
 
   const unboundDefault = {
     type: "proportional" as const,
     of: { type: "site" as const, entity: "quiver", site: "mouth" },
     y: { metres: 1, factor: { type: "default" as const, key: "lift.height" } },
   };
-  const kept = resolveProportionalFactors(unboundDefault, { type: "level", level: "trained" });
+  const kept = settleQuantities(unboundDefault, settle);
   assert.equal(kept, unboundDefault);
   assert.deepEqual(kept.y?.factor, { type: "default", key: "lift.height" });
 });

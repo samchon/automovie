@@ -1,5 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
+import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -8,19 +10,14 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 type CrouchKind = "partial" | "full";
 type KneelKind = "one" | "both" | "sitBack";
 
-interface ICrouchStage {
-  crouch?: Partial<Record<CrouchKind, Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]>>;
-  kneel?: Partial<Record<KneelKind, Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "kind" | "knee">>>;
-}
-
 /**
  * A crouch reaches the knee flexion of its depth at its lowest, and a kneel
  * rests its shank on the floor under the hip at the knee's contact.
  */
-export function crouchFeatures(stage: ICrouchStage = {}): readonly IMotionFeatureCase[] {
+export function crouchFeatures(): readonly IMotionFeatureCase[] {
   return [
-    ...(["partial", "full"] as const).map((depth) => crouch(depth, stage.crouch?.[depth] ?? DEFAULT_CROUCH[depth])),
-    ...(["one", "both", "sitBack"] as const).map((kind) => kneel(kind, stage.kneel?.[kind] ?? DEFAULT_KNEEL[kind])),
+    ...(["partial", "full"] as const).map((depth) => crouch(depth, CROUCH[depth])),
+    ...(["one", "both", "sitBack"] as const).map((kind) => kneel(kind, KNEEL[kind])),
   ];
 }
 
@@ -32,11 +29,11 @@ function crouch(
   const lowest: IMotionFeatureCase.Span = { type: "at", instants: ["lowest"] };
   return {
     name: `crouch-${depth}`,
-    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 28, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "crouch",
-      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 32, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.crouch(params),
     }),
     promises: [
@@ -52,6 +49,14 @@ function crouch(
           ...(depth === "full" ? HIGH_FLEXION : { maximum: HIGH_FLEXION.minimum }),
         }),
       ),
+      // Each palm bears on its own thigh while the body is lowest.
+      ...(["left", "right"] as const).flatMap((side): readonly IMotionFeaturePromise[] => [
+        { type: "contact", part: `${side}Hand`, open: true, during: { type: "between", from: "lowest", to: "ascend" } },
+        {
+          type: "apart", a: { type: "region", region: sided("palm", side) }, b: { type: "region", region: sided("thighFront", side) },
+          per: { measures: ["thigh"] }, maximum: 0.35, during: lowest,
+        },
+      ]),
     ],
   };
 }
@@ -67,11 +72,11 @@ function kneel(
   };
   return {
     name: `kneel-${kind}`,
-    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 60, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "kneel",
-      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 64, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.kneel({
         ...params,
         kind,
@@ -115,22 +120,23 @@ function kneel(
 /** The knee's high-flexion band in degrees (Hemmerich et al. 2006). */
 const HIGH_FLEXION = { minimum: 140, maximum: 157 } as const;
 
-const DEFAULT_CROUCH: Readonly<
+const CROUCH: Readonly<
   Record<CrouchKind, Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]>
 > = {
   partial: { depth: { type: "knee", degrees: 75 }, pitch: 30, descend: 0.5, hold: 0.4, ascend: 0.5 },
   full: { depth: { type: "knee", degrees: 145 }, pitch: 25, descend: 0.7, hold: 0.5, ascend: 0.7 },
 };
 
-const DEFAULT_KNEEL: Readonly<
+const KNEEL: Readonly<
   Record<KneelKind, Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "kind" | "knee">>
 > = {
-  one: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
-  both: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
+  one: { step: 0.4, lower: 0.5, settle: 0.3, hands: 0.5, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
+  both: { step: 0.4, lower: 0.5, settle: 0.3, hands: 0.5, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
   sitBack: {
     step: 0.4,
     lower: 0.5,
     settle: 0.3,
+    hands: 0.5,
     hold: 0.6,
     rise: false,
     posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: { leftLowerLeg: { flexion: 145 }, rightLowerLeg: { flexion: 145 } } },

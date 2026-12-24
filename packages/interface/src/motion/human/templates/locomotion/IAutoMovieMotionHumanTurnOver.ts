@@ -4,6 +4,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
 /**
  * Turn over while lying: between the back, either side and the front about the
  * body's long axis, on the floor or on a bed's surface.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanTurnOver {
   /** The lying position reached. */

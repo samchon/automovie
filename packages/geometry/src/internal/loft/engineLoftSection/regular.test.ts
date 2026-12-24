@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnect } from "@automovie/interface";
 
 import { regular } from "./regular";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
 
 describe("regular", () => {
   const layer = (y: number, curvatures?: number[]): IAutoMovieLoftChain.ILayer => ({

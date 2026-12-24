@@ -4,14 +4,13 @@ import { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMov
 import { declareOvalBall } from "./declareOvalBall";
 import { drawBall } from "./drawBall";
 
-/** Declare a rugby or an American football, rugby by default. */
+/** Declare a rugby or an American football. */
 export function createOvalBallArchetype(
   params: AutoMovieArchetypeOvalBall.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeOvalBall.Affordance,
-  AutoMovieArchetypeOvalBall.Dimension
+  AutoMovieArchetypeOvalBall.Dimension | "rebound"
 > {
-  const kind: AutoMovieArchetypeOvalBall.Kind = params.kind ?? "rugby";
-  return declareOvalBall(drawBall(kind, params, seed), params);
+  return declareOvalBall(drawBall(params.kind, params, seed), params, params.kind);
 }

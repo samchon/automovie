@@ -68,12 +68,24 @@ describe("auditDecodedFrames", (): void => {
       assert.throws((): unknown => auditDecodedFrames(text, 1, 24), { message }, label);
   });
 
+  test("reads an exact rate, on its own clock and on the nearest tick of another", (): void => {
+    const rate = { numerator: 24_000, denominator: 1001 };
+    const exact: string = `#tb 0: 1/24000\n0,0,0,1001,4,${A}\n0,1001,1001,1001,4,${B}`;
+    assert.equal(auditDecodedFrames(exact, 2, rate).durationSeconds, 2002 / 24_000);
+    assert.equal(auditDecodedFrames(exact, 2, 24_000 / 1001).durationSeconds, 2002 / 24_000);
+    // The second frame begins at 41.708 ms.
+    assert.equal(auditDecodedFrames(`#tb 0: 1/1000\n0,0,0,41,4,${A}\n0,42,42,42,4,${B}`, 2, rate).frameCount, 2);
+    assert.throws((): unknown => auditDecodedFrames(`#tb 0: 1/1000\n0,0,0,42,4,${A}\n0,41,41,42,4,${B}`, 2, rate), {
+      message: "Decoded frame 1 does not cover its exact presentation interval",
+    });
+  });
+
   test("refuses a frame off its exact presentation interval", (): void => {
-    // A frame late, a frame short, and a 1/25 clock 24 fps cannot divide.
+    // A frame late, a frame short, and a clock coarser than a frame.
     const cases: [text: string, index: number][] = [
       [report(`0, 0, 0, 2, 4, ${A}`, `0, 4, 4, 2, 4, ${B}`), 1],
       [report(`0, 0, 0, 1, 4, ${A}`, `0, 2, 2, 2, 4, ${B}`), 0],
-      [`#tb 0: 1/25\n0,0,0,1,4,${A}\n0,1,1,1,4,${B}`, 0],
+      [`#tb 0: 1/12\n0,0,0,1,4,${A}\n0,1,1,1,4,${B}`, 0],
     ];
     for (const [text, index] of cases)
       assert.throws((): unknown => auditDecodedFrames(text, 2, 24), {

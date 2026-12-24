@@ -3,16 +3,22 @@ import type {
   IAutoMovieMotionHumanPartStepLocomote,
   IAutoMovieMotionHumanPartTravel,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesSplit,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanTemplateParams,
   IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { CRUTCH_WALK_STYLE } from "../../../internal/assistive/CRUTCH_WALK_STYLE";
+import { ROLLATOR_WALK_STYLE } from "../../../internal/assistive/ROLLATOR_WALK_STYLE";
+import { crutchWalk } from "../../../internal/assistive/crutchWalk";
+import { rollatorWalk } from "../../../internal/assistive/rollatorWalk";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -228,6 +234,117 @@ export namespace AutoMovieMotionHumanLocomotion {
     }
   }
 
+  /** A walk between two crutches or behind a frame on wheels. */
+  export type IAidedWalk = ICrutchWalk | IRollatorWalk;
+
+  /** A walk with a crutch in each hand. Both stand on their tips beside the walker as the play begins. */
+  export interface ICrutchWalk extends IAutoMovieMotionHumanTemplateParams {
+    /**
+     * How the crutches and the feet go on:
+     *
+     * - `swingTo`: both crutches, then the healthy foot up to them.
+     * - `swingThrough`: both crutches, then the healthy foot past them.
+     * - `fourPoint`: one crutch, the other side's foot, the other crutch, the other foot.
+     */
+    readonly mode: "swingTo" | "swingThrough" | "fourPoint";
+
+    /** The left hand's crutch and the right hand's, each with the sites `grip` and `tip`. */
+    readonly props: readonly [left: string, right: string];
+
+    /** The leg that is spared. It leaves the floor for the whole walk in a swing, and steps first in `fourPoint`. */
+    readonly injuredLeg: AutoMovieHumanSide;
+
+    /**
+     * Where the walker is after each round: the floor between the feet, +Y up and +Z the
+     * way walked. The feet and the crutches stand there as they stood to the walker at the
+     * beginning.
+     *
+     * @minItems 1
+     */
+    readonly stations: readonly IAutoMovieMotionFrameTarget[];
+
+    /** The lifts, the lean, the spared leg and the weight; `CRUTCHES` when absent. */
+    readonly style?: crutchWalk.IStyle;
+
+    readonly seconds: {
+      /** Seconds to close the hands on both crutches. @exclusiveMinimum 0 */
+      readonly reach: number;
+
+      /** Seconds a crutch is in the air. @exclusiveMinimum 0 */
+      readonly tip: number;
+
+      /** Seconds a foot is in the air. @exclusiveMinimum 0 */
+      readonly foot: number;
+
+      /** Seconds from one landing to the next departure. @exclusiveMinimum 0 */
+      readonly shift: number;
+
+      /** Seconds after the last landing. @exclusiveMinimum 0 */
+      readonly settle: number;
+    };
+  }
+
+  /** A walk behind a rollator, whose open back is toward the walker. */
+  export interface IRollatorWalk extends IAutoMovieMotionHumanTemplateParams {
+    readonly mode: "wheeledRollator";
+
+    /** The rollator, with the grips `leftGrip` and `rightGrip` and the hinges `leftBrakeLever` and `rightBrakeLever`. */
+    readonly props: readonly [rollator: string];
+
+    /** Where the walker goes and by which steps. The walk takes its seconds from it. */
+    readonly route: IAutoMovieMotionHumanBase.IRoute;
+
+    /** The weight on the handles and the squeeze of the brakes; `ROLLATOR` when absent. */
+    readonly style?: rollatorWalk.IStyle;
+
+    /** Whether the hands stay on the handles at the end; they let go when absent. */
+    readonly retain?: boolean;
+
+    readonly seconds: {
+      /** Seconds to take the handles. @exclusiveMinimum 0 */
+      readonly reach: number;
+
+      /** The last seconds of the walk, under the brakes; shorter than the walk. @exclusiveMinimum 0 */
+      readonly brake: number;
+
+      /** Seconds the rollator stands before the levers are let go. @exclusiveMinimum 0 */
+      readonly settle: number;
+    };
+  }
+
+  /** How the crutches of `crutchAndWalkerNuances` go. */
+  export const CRUTCHES = CRUTCH_WALK_STYLE;
+
+  /** How the rollator of `crutchAndWalkerNuances` goes. */
+  export const ROLLATOR = ROLLATOR_WALK_STYLE;
+
+  /**
+   * Walk with a crutch in each hand, or push a rollator. For one cane, one crutch or a
+   * frame that is picked up, use {@link aidWalk}.
+   *
+   * The hands have the crutches at `held`. In round `k` of a swing the crutches go from
+   * `tipsUp<k>` to `tipsDown<k>` and the foot from `footUp<k>` over `footPass<k>` to
+   * `footDown<k>`. In `fourPoint` the names begin with `leftTip`, `rightFoot`, `rightTip`
+   * and `leftFoot` instead. The rollator publishes `roll`, `brake` and `stop`.
+   *
+   * To rest on the seat of the rollator, follow it with {@link turnInPlace} and
+   * `AutoMovieMotionHumanEveryday.sit` on its site `seat`.
+   *
+   * The compiler still refuses both swings: a support on two crutches with a foot that
+   * never lands waits for it. `fourPoint` and the rollator do not.
+   *
+   * @param props The aids, the way and the seconds.
+   * @returns The play. The crutches stay in the hands at its end.
+   */
+  export function crutchAndWalkerNuances(props: IAidedWalk): IAutoMovieMotionHumanPlay {
+    if (props.mode === "wheeledRollator") {
+      const { props: [rollator], mode: _mode, style = ROLLATOR_WALK_STYLE, retain = false, ...walk } = props;
+      return rollatorWalk({ ...walk, rollator, style, retain });
+    }
+    const { props: [left, right], injuredLeg, style = CRUTCH_WALK_STYLE, ...walk } = props;
+    return crutchWalk({ ...walk, crutches: { left, right }, injured: injuredLeg, style });
+  }
+
   export interface IWindow {
     /**
      * Seconds allowed for the motion to settle, positive.
@@ -248,7 +365,13 @@ export namespace AutoMovieMotionHumanLocomotion {
     hold?: number;
   }
 
-  /** Level travel from the standing entry to the last supplied ground point. */
+  /**
+   * Level travel from the standing entry to the last supplied ground point.
+   *
+   * @todo The compiler refuses a stated `speed` beside a window and every `profile`. Until
+   *   it plays them, the seconds of the window set the speed, and a walk of age, of
+   *   pregnancy or on a prosthesis is a style of `AutoMovieMotionHumanGait`.
+   */
   export interface ITravel
     extends IWindow,
       Pick<
@@ -275,7 +398,10 @@ export namespace AutoMovieMotionHumanLocomotion {
   export interface INavigate
     extends
       Omit<ITravel, "mode" | "path">,
-      AutoMovieMotionHumanNavigation.IWalkPath {}
+      Pick<AutoMovieMotionHumanNavigation.IWalkPath, "floor"> {
+    /** The destination on the floor, in world metres, as the path of a locomotion takes it. */
+    to: IAutoMovieVector3;
+  }
 
   /** A stepped turn about the entry stance. */
   export interface ITurnInPlace extends IWindow {
@@ -376,7 +502,7 @@ export namespace AutoMovieMotionHumanLocomotion {
       name: "sideShuffle",
       law: {
         type: "human", timing: { type: "input" },
-        base: { type: "entered", props: { require: { base: "standing", planted: ["left", "right"] } } },
+        base: AutoMovieMotionHumanBase.entered({ require: { base: "standing", planted: ["left", "right"] } }),
         parts: [{ type: "input", name: "feet", operation: "stepShuffle" }],
         policy: { decisive: "step1", interrupts: settled },
       },
@@ -418,7 +544,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   const settled = {
-    stand: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }],
+    any: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }],
   } as const;
 
   type Travel = IAutoMovieMotionHumanPartStepLocomote<string> | IAutoMovieMotionHumanPartTravel<string>;
@@ -491,7 +617,10 @@ function declareAidStation(
       { name: lift, length: brace.advance, fixed: true, event: false },
       { name: plant, length: brace.settle, fixed: true },
       { name: load, length: brace.lead, fixed: true },
-      { name: trail, length: duration - brace.advance - brace.settle - brace.lead, fixed: true, event: false },
+      {
+        name: trail, fixed: true, event: false,
+        length: after(after(after(duration, brace.advance), brace.settle), brace.lead),
+      },
     );
   } else {
     const { plantAt, stepAt, trailAt } = station;
@@ -500,12 +629,20 @@ function declareAidStation(
     const second = walker ? stepAt : plantAt;
     phases.push(
       { name: lift, length: first, fixed: true, event: false },
-      { name: walker ? plant : step, length: second - first, fixed: true, event: walker },
-      { name: walker ? step : plant, length: trailAt - second, fixed: true, event: !walker },
-      { name: trail, length: duration - trailAt, fixed: true, event: false },
+      { name: walker ? plant : step, length: after(second, first), fixed: true, event: walker },
+      { name: walker ? step : plant, length: after(trailAt, second), fixed: true, event: !walker },
+      { name: trail, length: after(duration, trailAt), fixed: true, event: false },
     );
   }
   if (rest !== undefined && station.pause !== undefined)
     phases.push({ name: rest, length: station.pause, fixed: true });
   return { lift, lead, plant, trail, rest, phases };
+
+  /** What is left of a stretch once its leading part has passed. */
+  function after(
+    of: IAutoMovieMotionHumanPhasesSplit["of"],
+    passed: number,
+  ): IAutoMovieMotionHumanPhasesSplit {
+    return { type: "split", of, lead: passed, exact: true, take: "rest" };
+  }
 }

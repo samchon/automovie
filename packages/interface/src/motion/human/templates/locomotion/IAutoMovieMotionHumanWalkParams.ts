@@ -22,6 +22,9 @@ import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkG
  * degrees a step for a 90 degree turn, 89 for 135 and 95 for 180, over about 2,
  * 2.75 and 3.25 steps (Khobkhun, Hollands and Richards 2022); a planted leg
  * leans at most 20 degrees to the side of its foot.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanWalkParams {
   /** The floor point to stop at, world metres. */

@@ -1,13 +1,25 @@
-/** Input for log-space tempered median landmark weight normalization. */
+/** Landmarks of one picture with the scores of their detector. */
 export interface ILandmarkWeightNormalizationInput {
-  /** Length 2 * L 2D pixel coordinates [x0, y0, ...]. */
+  /** Pixel coordinates `[x0, y0, x1, y1, ...]`. */
   readonly points2d: Float64Array | Float32Array;
-  /** Length L raw non-negative landmark confidence or inverse-variance weights. */
+  /** One score for each landmark; zero leaves it out. */
   readonly weights: Float64Array | Float32Array;
-  /** Dimensionless median(w) * D_bbox^2 target (default 25_000). */
-  readonly targetScale?: number;
-  /** Tempering exponent on w_i / median(w) (default 0.25). */
-  readonly power?: number;
-  /** Minimum squared 2D bounding-box diagonal in px^2 (default 1e-6). */
-  readonly minDiagSq?: number;
+  /**
+   * Error of a landmark with a middle score, relative to the diagonal of the box
+   * around all landmarks. It is a property of the detector: use its published
+   * error, converted to that diagonal, or the error measured on pictures with
+   * known landmarks.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly relativeError: number;
+  /**
+   * How far the scores say what the errors are. With 1 a score is an inverse
+   * variance, so that four times the score means half the error. With 0 the
+   * scores only say which landmarks exist. A detector whose scores order the
+   * landmarks without measuring them lies between.
+   *
+   * @minimum 0
+   */
+  readonly power: number;
 }

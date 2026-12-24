@@ -28,8 +28,11 @@ export interface IAutoMovieDrawCall {
   /** Picture height in pixels. */
   height: number;
 
-  /** Beauty raster scale per axis. Omission uses 2. Guide passes use 1. */
-  supersample?: 1 | 2;
+  /**
+   * Beauty samples per side of an output pixel, a whole number. Omission uses 2.
+   * Guide passes use 1.
+   */
+  supersample?: number;
 
   /**
    * Seconds whose drawn boxes frame a fitted view, including the drawn second
@@ -71,7 +74,7 @@ export interface IAutoMovieDrawCall {
    */
   landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 
-  /** Draw the review witnesses over a diagnostic shade as well as beauty. */
+  /** Draw the review witnesses also over a pass whose picture leaves them out. */
   drawInspectionDiagnostics?: true;
 
   /** Half-open source time window whose exact witness points this picture shows. */
@@ -87,8 +90,9 @@ export interface IAutoMovieDrawCall {
    * render's `AutoMovieRenderFilmAlpha` states. A transition's fade falls to alpha 0.
    * Absent draws the opaque picture.
    *
-   * The page refuses it for any other pass, whose black background is part of
-   * its convention.
+   * Any other pass keeps its own values and answers its coverage as alpha: 1
+   * where it drew something, 0 and black elsewhere. The `graphics` plate is
+   * drawn over a transparent background with or without it.
    */
   background?: "transparent";
 }

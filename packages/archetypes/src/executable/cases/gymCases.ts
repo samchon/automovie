@@ -2,18 +2,28 @@ import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArchetypeBattleRope";
 import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
 import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetypeCurlBar } from "../../models/gym/AutoMovieArchetypeCurlBar";
 import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeExerciseBall } from "../../models/gym/AutoMovieArchetypeExerciseBall";
 import { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
+import { AutoMovieArchetypeFloorSlider } from "../../models/gym/AutoMovieArchetypeFloorSlider";
+import { AutoMovieArchetypeFoamRoller } from "../../models/gym/AutoMovieArchetypeFoamRoller";
 import { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { AutoMovieArchetypeJumpRopeHandle } from "../../models/gym/AutoMovieArchetypeJumpRopeHandle";
 import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
+import { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
+import { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
 import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
 import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
@@ -21,9 +31,13 @@ import { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled"
 import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import { AutoMovieArchetypeSuspensionTrainer } from "../../models/gym/AutoMovieArchetypeSuspensionTrainer";
 import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeTrapBar } from "../../models/gym/AutoMovieArchetypeTrapBar";
+import { AutoMovieArchetypeWeightPlate } from "../../models/gym/AutoMovieArchetypeWeightPlate";
 import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
+import { AutoMovieArchetypeWristRoller } from "../../models/gym/AutoMovieArchetypeWristRoller";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -55,6 +69,21 @@ function spans(
   return {
     name: `the model spans its ${id} along ${along}`,
     read: { type: "extent", along, ...(parts ? { parts } : {}) },
+    equals: dimension(id),
+    within: 1e-9,
+  };
+}
+
+/** The room along X between two posts, the one toward -X first. */
+function between(right: string, left: string, id: string): IArchetypePromise {
+  return {
+    name: `the two posts stand their ${id} apart`,
+    read: {
+      type: "distance",
+      from: { parts: [right], align: { x: "max" } },
+      to: { parts: [left], align: { x: "min" } },
+      along: "x",
+    },
     equals: dimension(id),
     within: 1e-9,
   };
@@ -169,6 +198,199 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
     ],
+  },
+  "gym-bench-adjustable": {
+    create: () => AutoMovieArchetypeBench.create({ location: { file: "src/executable/cases/gymCases.ts", line: 174, column: 50 }, ...GYM_INPUTS.adjustableBench }),
+    promises: [
+      FLOOR,
+      atHeight("surface", dimension("height")),
+      atHeight("seat", dimension("height")),
+      spans("z", "back", ["back-pad"]),
+      spans("z", "seat", ["seat-pad"]),
+      {
+        name: "the footprint is the 1.46 m its maker states",
+        read: { type: "extent", along: "z", parts: ["foot-front", "foot-rear", "spine"] },
+        equals: 1.46,
+        within: 1e-9,
+      },
+      {
+        name: "the back rises to 85 degrees",
+        read: { type: "size", site: "backAngle", of: "travel" },
+        equals: dimension("incline"),
+      },
+    ],
+  },
+  "gym-weight-plate": {
+    create: () => AutoMovieArchetypeWeightPlate.create({ location: { file: "src/executable/cases/gymCases.ts", line: 198, column: 56 }, ...GYM_INPUTS.weightPlate }),
+    promises: [
+      FLOOR,
+      spans("y", "diameter"),
+      spans("z", "thickness"),
+      atHeight("bore", scaled("diameter", 0.5)),
+      { name: "the plate weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
+      faces("bore", "z"),
+      faces("next", "z"),
+    ],
+  },
+  "gym-weight-plate-openings": {
+    create: () => AutoMovieArchetypeWeightPlate.create({ location: { file: "src/executable/cases/gymCases.ts", line: 210, column: 56 }, ...GYM_INPUTS.gripPlate }),
+    promises: [FLOOR, spans("y", "diameter"), spans("z", "thickness")],
+  },
+  "gym-band-loop": {
+    create: () => AutoMovieArchetypeResistanceBand.create({ location: { file: "src/executable/cases/gymCases.ts", line: 215, column: 59 }, ...GYM_INPUTS.resistanceBand.loop }),
+    promises: [
+      spans("x", "width", ["bend-near", "bend-far"]),
+      {
+        name: "the two ends lie the band's length apart",
+        read: { type: "distance", from: { site: "near" }, to: { site: "far" }, along: "z" },
+        equals: dimension("length"),
+        within: 1e-9,
+      },
+      faces("tread", "y"),
+    ],
+  },
+  "gym-band-tube": {
+    create: () => AutoMovieArchetypeResistanceBand.create({ location: { file: "src/executable/cases/gymCases.ts", line: 229, column: 59 }, ...GYM_INPUTS.resistanceBand.tube }),
+    promises: [
+      {
+        name: "the handles hang clear of the tube on both sides",
+        read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "x" },
+        least: scaled("length", 0.5),
+      },
+      faces("tread", "y"),
+    ],
+  },
+  "gym-cable-crossover": {
+    create: () => AutoMovieArchetypeCableMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 243, column: 57 }, ...GYM_INPUTS.cableMachine.crossover }),
+    promises: [
+      FLOOR,
+      spans("y", "height"),
+      {
+        name: "the two columns stand as wide as their maker states",
+        read: { type: "extent", along: "x" },
+        equals: 3.81,
+        within: 1e-9,
+      },
+      {
+        name: "the left handle is taken from the user's side",
+        read: { type: "angle", from: { site: "leftGrip", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
+    ],
+  },
+  "gym-cable-pulldown": {
+    create: () => AutoMovieArchetypeCableMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 260, column: 57 }, ...GYM_INPUTS.cableMachine.pulldown }),
+    promises: [
+      FLOOR,
+      spans("y", "height"),
+      spans("x", "width", ["foot-front", "foot-rear"]),
+      atHeight("seat", dimension("seatHeight")),
+      faces("seat", "y"),
+    ],
+  },
+  "gym-cable-row": {
+    create: () => AutoMovieArchetypeCableMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 271, column: 57 }, ...GYM_INPUTS.cableMachine.row }),
+    promises: [FLOOR, spans("y", "height"), atHeight("seat", dimension("seatHeight")), faces("seat", "y")],
+  },
+  "gym-stability-ball": {
+    create: () => AutoMovieArchetypeExerciseBall.create({ location: { file: "src/executable/cases/gymCases.ts", line: 274, column: 57 }, ...GYM_INPUTS.exerciseBall.stability }),
+    promises: [FLOOR, spans("y", "diameter"), atHeight("seat", dimension("diameter")), faces("seat", "y")],
+  },
+  "gym-medicine-ball": {
+    create: () => AutoMovieArchetypeExerciseBall.create({ location: { file: "src/executable/cases/gymCases.ts", line: 278, column: 57 }, ...GYM_INPUTS.exerciseBall.medicine }),
+    promises: [FLOOR, spans("x", "diameter"), atHeight("grip", scaled("diameter", 0.5)), faces("leftGrip", "x")],
+  },
+  "gym-foam-roller": {
+    create: () => AutoMovieArchetypeFoamRoller.create({ location: { file: "src/executable/cases/gymCases.ts", line: 282, column: 55 }, ...GYM_INPUTS.foamRoller.solid }),
+    promises: [FLOOR, spans("x", "length"), atHeight("top", dimension("diameter")), faces("top", "y")],
+  },
+  "gym-floor-slider": {
+    create: () => AutoMovieArchetypeFloorSlider.create({ location: { file: "src/executable/cases/gymCases.ts", line: 286, column: 56 }, ...GYM_INPUTS.floorSlider }),
+    promises: [FLOOR, spans("y", "thickness"), atHeight("tread", dimension("thickness")), faces("tread", "y")],
+  },
+  "gym-suspension-trainer": {
+    create: () => AutoMovieArchetypeSuspensionTrainer.create({ location: { file: "src/executable/cases/gymCases.ts", line: 293, column: 62 }, ...GYM_INPUTS.suspensionTrainer }),
+    promises: [
+      atHeight("hang", dimension("height")),
+      {
+        name: "the handles hang as far apart as stated",
+        read: { type: "distance", from: { site: "rightGrip" }, to: { site: "leftGrip" }, along: "x" },
+        equals: dimension("spread"),
+        within: 1e-9,
+      },
+      faces("leftCradle", "y"),
+    ],
+  },
+  "gym-battle-rope": {
+    create: () => AutoMovieArchetypeBattleRope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 306, column: 55 }, ...GYM_INPUTS.battleRope }),
+    promises: [
+      atHeight("anchor", dimension("height")),
+      atHeight("leftGrip", scaled("handleDiameter", 0.5)),
+      {
+        name: "the handles lie as far apart as stated",
+        read: { type: "distance", from: { site: "rightGrip" }, to: { site: "leftGrip" }, along: "x" },
+        equals: dimension("spread"),
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-wrist-roller": {
+    create: () => AutoMovieArchetypeWristRoller.create({ location: { file: "src/executable/cases/gymCases.ts", line: 319, column: 56 }, ...GYM_INPUTS.wristRoller }),
+    promises: [
+      spans("x", "length"),
+      {
+        name: "the clip rises by the strap's whole way",
+        read: { type: "size", site: "raise", of: "travel" },
+        equals: dimension("rise"),
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-curl-bar": {
+    create: () => AutoMovieArchetypeCurlBar.create({ location: { file: "src/executable/cases/gymCases.ts", line: 334, column: 52 }, ...GYM_INPUTS.curlBar }),
+    promises: [
+      spans("x", "length"),
+      { name: "the bare bar weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
+      faces("sleeveLeft", "x"),
+    ],
+  },
+  "gym-trap-bar": {
+    create: () => AutoMovieArchetypeTrapBar.create({ location: { file: "src/executable/cases/gymCases.ts", line: 342, column: 52 }, ...GYM_INPUTS.trapBar }),
+    promises: [
+      spans("x", "length"),
+      {
+        name: "the handles stand as far apart as stated",
+        read: { type: "distance", from: { site: "rightGrip" }, to: { site: "leftGrip" }, along: "x" },
+        equals: dimension("spacing"),
+        within: 1e-9,
+      },
+      atHeight("leftHighGrip", dimension("raise")),
+    ],
+  },
+  "gym-landmine": {
+    create: () => AutoMovieArchetypeLandmine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 355, column: 53 }, ...GYM_INPUTS.landmine }),
+    promises: [FLOOR, atHeight("sleeve", dimension("pivot")), faces("sleeve", "z")],
+  },
+  "gym-leg-press": {
+    create: () => AutoMovieArchetypeLegPress.create({ location: { file: "src/executable/cases/gymCases.ts", line: 360, column: 53 }, ...GYM_INPUTS.legPress }),
+    promises: [
+      FLOOR,
+      atHeight("seat", dimension("seatHeight")),
+      { name: "the bare machine weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
+    ],
+  },
+  "gym-lever-machine-extension": {
+    create: () => AutoMovieArchetypeLeverMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 369, column: 57 }, ...GYM_INPUTS.leverMachine.extension }),
+    promises: [
+      FLOOR,
+      atHeight("seat", dimension("seatHeight")),
+      { name: "the machine weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
+    ],
+  },
+  "gym-lever-machine-chest-press": {
+    create: () => AutoMovieArchetypeLeverMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 377, column: 57 }, ...GYM_INPUTS.leverMachine.chestPress }),
+    promises: [FLOOR, atHeight("seat", dimension("seatHeight"))],
   },
   "gym-dumbbell-light": {
     create: () =>
@@ -478,7 +700,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypePullUpBar.create({ location: { file: "src/executable/cases/gymCases.ts", line: 478, column: 54 }, ...GYM_INPUTS.pullUpBar.gym }, 1),
     promises: [
       FLOOR,
-      spans("x", "length", ["bar"]),
+      between("upright-right", "upright-left", "length"),
       atHeight("bar", dimension("height")),
     ],
   },
@@ -638,11 +860,19 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gym-tightrope-low-and-long": {
+    create: () => AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 642, column: 19 }, ...GYM_INPUTS.tightrope, height: 0.4, span: 12, overhang: 0.2 }, 1),
+    promises: [
+      FLOOR,
+      between("post-right", "post-left", "span"),
+      atHeight("bar", dimension("height")),
+    ],
+  },
   "gym-tightrope": {
     create: () => AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 642, column: 19 },  ...GYM_INPUTS.tightrope }, 1),
     promises: [
       FLOOR,
-      spans("x", "span", ["wire"]),
+      between("post-right", "post-left", "span"),
       atHeight("bar", dimension("height")),
       {
         name: "the wire is centred on the origin",
@@ -656,40 +886,26 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the left post stands just outside the wire's +X end, touching it",
+        name: "the wire runs into the left post as far as its axis",
         read: {
           type: "distance",
-          from: { at: {} },
-          to: { parts: ["post-left"], align: { x: "min" } },
+          from: { parts: ["post-left"], align: { x: "center" } },
+          to: { parts: ["wire"], align: { x: "max" } },
           along: "x",
         },
+        equals: 0,
         within: 1e-9,
-        equals: {
-          read: {
-            type: "distance",
-            from: { at: {} },
-            to: { parts: ["wire"], align: { x: "max" } },
-            along: "x",
-          },
-        },
       },
       {
-        name: "the right post stands just outside the wire's -X end, touching it",
+        name: "the wire runs into the right post as far as its axis",
         read: {
           type: "distance",
-          from: { at: {} },
-          to: { parts: ["post-right"], align: { x: "max" } },
+          from: { parts: ["post-right"], align: { x: "center" } },
+          to: { parts: ["wire"], align: { x: "min" } },
           along: "x",
         },
+        equals: 0,
         within: 1e-9,
-        equals: {
-          read: {
-            type: "distance",
-            from: { at: {} },
-            to: { parts: ["wire"], align: { x: "min" } },
-            along: "x",
-          },
-        },
       },
       ...(["post-left", "post-right"] as const).flatMap(
         (post): IArchetypePromise[] => [

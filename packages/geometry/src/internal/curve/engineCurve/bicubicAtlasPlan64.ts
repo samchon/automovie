@@ -3,7 +3,6 @@ import {
   type AutoMovieBernsteinPolynomial64,
   type AutoMovieVector3Tuple,
   type IAutoMovieBicubicAtlas64,
-  type IAutoMovieBicubicAtlasPlan64,
   type IAutoMovieBicubicAtlasTessellation64,
   type IAutoMoviePrepareBicubicAtlasBoundary64,
 } from "@automovie/interface";
@@ -14,6 +13,7 @@ import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivative
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /**
  * Plan bicubic atlas leaves under a shared cell budget.

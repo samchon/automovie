@@ -52,18 +52,12 @@ export namespace AutoMovieArchetypeMachine {
    *
    * - `front`: the front face, `+Z`.
    * - `side`: the `+X` side face.
-   * - `key5`, `cardReader`, `cash`, `receipt`, `screen`: an ATM's No. 5 key (a
-   *   button), card reader, cash slot and receipt slot (sockets) and
-   *   touchscreen (a surface), each at NCR's read place.
+   * - The controls, trays, bin and flap each kind's own producer names.
    */
   export type Affordance =
-    | "front"
-    | "side"
-    | "key5"
-    | "cardReader"
-    | "cash"
-    | "receipt"
-    | "screen";
+    | AutoMovieArchetypeAtm.Affordance
+    | AutoMovieArchetypePayStation.Affordance
+    | AutoMovieArchetypeVendingMachine.Affordance;
 
   /**
    * The free dimensions, metres unless stated:
@@ -79,9 +73,28 @@ export namespace AutoMovieArchetypeMachine {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MACHINE_UNITS;
 
+  /** What each kind is made to, beside its measurements. */
+  export interface IBuild {
+    /** A vending machine. */
+    vendingMachine: AutoMovieArchetypeVendingMachine.IBuild;
+
+    /** A pay station. */
+    payStation: AutoMovieArchetypePayStation.IBuild;
+
+    /** A cash machine. */
+    atm: AutoMovieArchetypeAtm.IBuild;
+  }
+
+  /** The build each kind takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = {
+    vendingMachine: AutoMovieArchetypeVendingMachine.BUILD,
+    payStation: AutoMovieArchetypePayStation.BUILD,
+    atm: AutoMovieArchetypeAtm.BUILD,
+  };
+
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * its band, or every one of a specimen's.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -108,6 +121,15 @@ export namespace AutoMovieArchetypeMachine {
 
     /** The model's id, unique in a scene; `machine` when absent. */
     id?: string;
+
+    /**
+     * Whether the cabinet's sizes are the published ones or a specimen's of the
+     * author's own, who then states every one; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What this machine is made to, over its kind's {@link BUILD}. */
+    build?: Partial<IBuild[K]>;
   }
 
   /**
@@ -132,7 +154,7 @@ export namespace AutoMovieArchetypeMachine {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's models with the width each gives, metres, the default first: a
+   * Each kind's models with the width each gives, metres: a
    * vending machine's Merchant 4 and Merchant 6; the other kinds have one read
    * model.
    */

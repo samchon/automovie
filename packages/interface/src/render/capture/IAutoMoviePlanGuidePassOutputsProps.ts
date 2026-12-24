@@ -1,3 +1,5 @@
+import type { IAutoMovieInspectionPass } from "../inspection/IAutoMovieInspectionPass";
+
 /**
  * Frame-directory and count shared by an ordered guide-pass request.
  * planGuidePassOutputs validates the positive count and supported pass strings
@@ -17,4 +19,10 @@ export interface IAutoMoviePlanGuidePassOutputsProps {
 
   /** Requested passes, in capture order. */
   passes: readonly string[];
+
+  /**
+   * The passes to choose from, such as a subject's own with the built-in ones;
+   * the built-in ones when absent.
+   */
+  offered?: readonly IAutoMovieInspectionPass[];
 }

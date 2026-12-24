@@ -6,16 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
-import { BOWL_LIMITS } from "./BOWL_LIMITS";
 import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
+import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
-import { SCOOP_LIMITS } from "./SCOOP_LIMITS";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;
 type Affordance = AutoMovieArchetypePetBowl.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const SHELL: string = "#5d7f8c";
+const COLORS = { shell: "#5d7f8c", foot: "#2c2f33" };
 
 /** A hollow weighted floor bowl on a separate rubber foot ring. */
 export function createBowlArchetype(
@@ -26,8 +25,10 @@ export function createBowlArchetype(
     kind: _kind,
     location,
     id,
+    colors,
     ...fixed
   } = params;
+  const { shell, foot } = { ...COLORS, ...colors };
   const baseDiameter = { dimension: "baseDiameter" } as const;
   const rimDiameter = { dimension: "rimDiameter" } as const;
   const floorDiameter = { dimension: "floorDiameter" } as const;
@@ -97,7 +98,7 @@ export function createBowlArchetype(
         tube: footTube,
         segments: 48,
       },
-      color: "#2c2f33",
+      color: foot,
       surface: "rubber",
     },
     {
@@ -107,7 +108,7 @@ export function createBowlArchetype(
         radius: baseRadius,
         height: floorThickness,
       },
-      color: SHELL,
+      color: shell,
       surface: "plastic",
     },
     {
@@ -120,7 +121,7 @@ export function createBowlArchetype(
           { y: wallHeight, outer: rimOuter, inner: rimRadius },
         ],
       },
-      color: SHELL,
+      color: shell,
       surface: "plastic",
     },
     {
@@ -131,7 +132,7 @@ export function createBowlArchetype(
         tube: rimTube,
         segments: 48,
       },
-      color: SHELL,
+      color: shell,
       surface: "plastic",
     },
   ];
@@ -207,10 +208,7 @@ export function createBowlArchetype(
       choices: {
         kind: {
           value: "bowl",
-          options: {
-            bowl: { limits: BOWL_LIMITS },
-            foodScoop: { limits: SCOOP_LIMITS },
-          },
+          options: PET_BOWL_OPTIONS,
         },
       },
       constraints: [
@@ -240,9 +238,9 @@ export function createBowlArchetype(
           reason: "The wall rises above the floor between the foot ring and the rim.",
         },
         {
-          terms: { baseDiameter: 1, footHeight: -1 },
+          terms: { baseDiameter: 1, footHeight: -2 },
           minimum: 0,
-          reason: "The rubber foot ring fits under the base.",
+          reason: "The rubber foot ring is open in its middle.",
         },
       ],
     },

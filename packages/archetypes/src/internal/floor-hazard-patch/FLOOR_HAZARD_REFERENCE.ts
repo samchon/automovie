@@ -1,8 +1,11 @@
 import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import { WET_FLOOR_FRICTION } from "./WET_FLOOR_FRICTION";
 
 /**
- * One authored outline and depth of each water, and one authored sign. None was
- * measured from a spill or a product.
+ * One authored outline and depth of each water, and one authored sign.
+ *
+ * None was measured from a spill or a product. Only the friction is a published
+ * value.
  */
 export const FLOOR_HAZARD_REFERENCE: {
   readonly [Kind in AutoMovieArchetypeFloorHazardPatch.Kind]: AutoMovieArchetypeFloorHazardPatch.IReference<Kind>;
@@ -32,6 +35,7 @@ export const FLOOR_HAZARD_REFERENCE: {
       { x: -0.4, z: 0.13 },
     ],
     thickness: 0.004,
+    friction: WET_FLOOR_FRICTION,
   },
   wetFloorPatch: {
     footprint: [
@@ -57,6 +61,7 @@ export const FLOOR_HAZARD_REFERENCE: {
       { x: -0.62, z: 0.08 },
     ],
     thickness: 0.001,
+    friction: WET_FLOOR_FRICTION,
   },
   wetFloorSign: {
     width: 0.3,

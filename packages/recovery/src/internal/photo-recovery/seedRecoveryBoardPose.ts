@@ -1,13 +1,14 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 
 /**
  * Extract a right-handed pose from K⁻¹H using the visible planar sign.
@@ -37,27 +38,20 @@ export function seedRecoveryBoardPose(
   const scale: number = 2 * sign / (Math.hypot(...a) + Math.hypot(...b));
   // Detects arithmetic overflow in the reciprocal column scale.
   if (Math.abs(scale) === Infinity || scale === 0)
-    throw recoveryPhotoNumericalError("photo-board: unresolved board distance");
+    throw new RecoverySolverRefusal("singular", "photo-board: unresolved board distance");
   for (const vector of [a, b, translation]) {
     for (let i: number = 0; i < 3; i++) vector[i] = vector[i]! * scale;
     // Detects arithmetic overflow when scaling the board pose columns.
     if (vector.some((value: number): boolean => Math.abs(value) === Infinity))
-      throw recoveryPhotoNumericalError("photo-board: unrepresentable board frame");
+      throw new RecoverySolverRefusal("nonfinite", "photo-board: unrepresentable board frame");
   }
   const c: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(
     AutoMovieGeometryMatrix3.skew(a),
     b,
   );
-  const factor: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
-    [a, b, c],
-    {
-      maxEntries: 9,
-      maxSweeps,
-      orthogonalityTolerance: 64 * Number.EPSILON,
-    },
-  );
+  const factor: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix([a, b, c], maxSweeps);
   if (factor.numericalRank < 3)
-    throw recoveryPhotoNumericalError("photo-board: unresolved pose orientation");
+    throw new RecoverySolverRefusal("singular", "photo-board: unresolved pose orientation");
   // [a, b, c] stores the target basis transposed, hence V Uᵀ.
   const rotation: number[] = new Array<number>(9).fill(0);
   for (let i: number = 0; i < 3; i++)
@@ -69,6 +63,6 @@ export function seedRecoveryBoardPose(
           j]! + factor.rightColumns[l]![i]! * factor.leftColumns[l]![j]!;
   for (const { site } of view.corners)
     if (rotation[6]! * site[0] + rotation[7]! * site[1] + translation[2] <= 0)
-      throw recoveryPhotoNumericalError("photo-board: board crosses the camera plane");
+      throw new RecoverySolverRefusal("seed", "photo-board: board crosses the camera plane");
   return { rotation, translation };
 }

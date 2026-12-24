@@ -16,7 +16,7 @@ const location: IAutoMovieCompilerLocation = {
   column: 18,
 };
 
-test("holds the pistol's socket at the chosen ride above the belt, the pouch hanging its depth below", (): void => {
+test("holds the pistol's butt at the chosen ride above the belt, the mouth below it by what stands out", (): void => {
   for (const [model, ride] of [
     ["midRide", 0],
     ["lowRide", -1.5 * INCH],
@@ -37,8 +37,9 @@ test("holds the pistol's socket at the chosen ride above the belt, the pouch han
         sites: compiled.affordances.map(({ id }) => id),
       }),
     );
-    const depth: number | undefined = compiled.dimensions.depth;
-    assert.ok(depth !== undefined);
+    const { depth, exposed } = compiled.dimensions;
+    assert.ok(depth !== undefined && exposed !== undefined);
+    const mouth: number = ride - exposed;
     const socket = compiled.affordances.find(({ id }) => id === "socket")!
       .frame.translation;
     const belt = compiled.affordances.find(({ id }) => id === "belt")!
@@ -46,10 +47,10 @@ test("holds the pistol's socket at the chosen ride above the belt, the pouch han
     const pouch = archetypeExtent(reader, "y", ["pouch"]);
     const across = archetypeExtent(reader, "x", ["pouch"]);
     const loop = archetypeExtent(reader, "x", ["loop"]);
-    assert.ok(Math.abs(socket.y - ride) <= 1e-15, `${model}: socket height`);
+    assert.ok(Math.abs(socket.y - mouth) <= 1e-15, `${model}: socket height`);
     assert.ok(socket.x >= across.low && socket.x <= across.high, `${model}: socket over the pouch`);
     assert.ok(Math.abs(across.low - loop.high) <= 1e-12, `${model}: pouch meets loop`);
-    assert.ok(Math.abs(pouch.high - ride) <= 1e-15, `${model}: pouch mouth`);
+    assert.ok(Math.abs(pouch.high - mouth) <= 1e-15, `${model}: pouch mouth`);
     assert.ok(Math.abs(pouch.size - depth) <= 1e-12, `${model}: pouch depth`);
     assert.deepEqual(belt, { x: 0, y: 0, z: 0 });
     assert.deepEqual(inspectArchetypeModel(compiler, publication), []);

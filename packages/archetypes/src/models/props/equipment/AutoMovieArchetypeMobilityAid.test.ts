@@ -35,6 +35,24 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+test("lists each kind's own family as its producer, the rollator with the frame", (): void => {
+  const { PRODUCERS } = AutoMovieArchetypeMobilityAid;
+  const location = { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 39, column: 3 };
+  assert.deepEqual(
+    [
+      PRODUCERS.cane({ location, ...MOBILITY_INPUTS.cane }, 5),
+      PRODUCERS.walker({ location, ...MOBILITY_INPUTS.walker }, 5),
+      PRODUCERS.infusionStand({ location, ...MOBILITY_INPUTS.infusionStand }, 5),
+    ],
+    [
+      AutoMovieArchetypeCane.create({ location, ...MOBILITY_INPUTS.cane }, 5),
+      AutoMovieArchetypeWalker.create({ location, ...MOBILITY_INPUTS.walker }, 5),
+      AutoMovieArchetypeInfusionStand.create({ location, ...MOBILITY_INPUTS.infusionStand }, 5),
+    ],
+  );
+  assert.equal(PRODUCERS.walker, AutoMovieArchetypeWalker.create);
+});
+
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeMobilityAid.BANDS, (kind, dimensions) =>
@@ -61,6 +79,17 @@ test("the cane hand closes around the handle independently of the aluminium shaf
   assert.equal(stationerySite(model, "grip").aperture, MOBILITY_INPUTS.cane.handleDiameter);
   assert.ok(Math.abs(archetypeExtent(reader, "x", ["shaft"]).size - 0.01905) <= 1e-12);
   assert.ok(Math.abs(archetypeExtent(reader, "z", ["handle"]).size - MOBILITY_INPUTS.cane.handleLength) <= 1e-12);
+});
+
+test("a cane of the author's own shaft is held as its handle measures", () => {
+  for (const [diameter, handleDiameter] of [[0.016, 0.034], [0.028, 0.03]] as const) {
+    const { reader, model } = prepareStationery(AutoMovieArchetypeCane.create({
+      location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 90, column: 47 },
+      sizes: "specimen", height: 0.85, diameter, handleDiameter, handleLength: 0.12, mass: 0.45,
+    }));
+    assert.equal(stationerySite(model, "grip").aperture, handleDiameter);
+    assert.ok(Math.abs(archetypeExtent(reader, "x", ["shaft"]).size - diameter) <= 1e-12);
+  }
 });
 
 test("the weighted base contributes exactly once to the mobile stand", () => {

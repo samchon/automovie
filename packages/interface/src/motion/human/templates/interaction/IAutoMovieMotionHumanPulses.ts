@@ -4,6 +4,9 @@ import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHuma
 /**
  * A short pattern of joint angles added over whatever a body does, such as a
  * laugh or a shiver. Several pulses add. It starts and ends at rest.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPulses {
   /** What it shows, for its findings and its seed. */

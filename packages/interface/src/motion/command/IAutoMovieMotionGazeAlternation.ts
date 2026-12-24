@@ -5,6 +5,10 @@ import type { IAutoMovieMotionTarget } from "../target/IAutoMovieMotionTarget";
  *
  * Each span opens on its first target and takes the others in order, over and
  * over, until it ends. Each dwell is drawn from the person's seeded stream.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionGazeAlternation {
   /** A seeded alternation of gaze between targets. */

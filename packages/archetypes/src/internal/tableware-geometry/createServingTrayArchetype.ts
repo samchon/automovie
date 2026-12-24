@@ -12,7 +12,7 @@ const ENDS = [
 
 /**
  * A low serving tray hooked by its end walls or carried on a flat hand, with a
- * glass on its floor.
+ * place for a glass on its floor.
  */
 export function createServingTrayArchetype(
   params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
@@ -70,6 +70,10 @@ export function createServingTrayArchetype(
         at: { part: "floor", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass,
+      material: params.material ?? "composite",
+      acoustic: "plastic",
+    },
   };
 }

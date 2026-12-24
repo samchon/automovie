@@ -1,6 +1,12 @@
 import type { IAutoMoviePlacedContact } from "./IAutoMoviePlacedContact";
 
-/** A grip check: a distance limit and a shortest rotation angle limit. */
+/**
+ * A grip check: a distance limit and a shortest rotation angle limit.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
+ */
 export interface IAutoMoviePlacedContactGripProps
   extends IAutoMoviePlacedContact.IPropsBase {
   /**

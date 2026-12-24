@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import type { IAutoMovieRenderFinding, IAutoMovieRenderInventory, IAutoMovieRenderReport } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { BOX_TRIANGLES } from "../internal/test/sound/BOX_TRIANGLES";
-import { evaluateRenderBudgetFixture } from "../internal/test/sound/evaluateRenderBudgetFixture";
-import { measureRenderBudgetSubject } from "../internal/test/sound/measureRenderBudgetSubject";
-import { renderBudgetSubjectFixture } from "../internal/test/sound/renderBudgetSubjectFixture";
-import { renderBudgetTargetFixture } from "../internal/test/sound/renderBudgetTargetFixture";
-import { renderReportBudgetFixture } from "../internal/test/sound/renderReportBudgetFixture";
+import { BOX_TRIANGLES } from "../internal/test/render-budget/BOX_TRIANGLES";
+import { evaluateRenderBudgetFixture } from "../internal/test/render-budget/evaluateRenderBudgetFixture";
+import { measureRenderBudgetSubject } from "../internal/test/render-budget/measureRenderBudgetSubject";
+import { renderBudgetSubjectFixture } from "../internal/test/render-budget/renderBudgetSubjectFixture";
+import { renderBudgetTargetFixture } from "../internal/test/render-budget/renderBudgetTargetFixture";
+import { renderReportBudgetFixture } from "../internal/test/render-budget/renderReportBudgetFixture";
 
 /**
  * The staged triangles: five boxes and twelve instances, drawn twice. The scene

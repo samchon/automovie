@@ -3,6 +3,9 @@
  * the target and withdrawn, and the part emits `shown` at `at` instead of a
  * contact. The limb is offered up to the shown point, so a guard in its line
  * holds it where they meet instead of letting it pass through.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanWeaponFeintOutcome {
   /** The variant's tag. */

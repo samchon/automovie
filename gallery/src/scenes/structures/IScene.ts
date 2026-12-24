@@ -6,12 +6,9 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
  *
  * A scene is data. The gallery lists a scene that plays, a page computes
  * each of its takes in the browser when the take's view comes into the
- * window, and the playground opens its composition. A scene marked
- * `refusedUntil` is computed the same way, and each refused take shows the
- * packages' refusal in place of its picture; neither the playground nor a
- * reference page's trial opens it. A composition naming a template, mutual
- * or archetype the packages do not export is a broken record: the gallery's
- * unit suite and the bake fail on it.
+ * window, and the playground opens its composition. A composition naming a
+ * template, mutual or archetype the packages do not export is a broken
+ * record: the gallery's unit suite and the bake fail on it.
  */
 export interface IScene {
   /** The route segment of its page, unique among scenes. */
@@ -49,15 +46,6 @@ export interface IScene {
    * empty for a scene written against what master exports.
    */
   needs: number[];
-
-  /**
-   * The issue whose fix lets the packages perform this scene, when they
-   * refuse or fail on it today. The scene is built exactly as it should
-   * play, and its page shows each refused take's refusal in place of its
-   * picture, so a motion the code cannot perform yet is on the site with its
-   * reason. An unmarked refusal is shown as an error.
-   */
-  refusedUntil?: number;
 
   /** For a planned scene: the pieces it will compose and what it will show. */
   planned?: IScene.IPlanned;
@@ -165,11 +153,11 @@ export namespace IScene {
     /** The skill of each named performer, by subject id. */
     proficiency?: Record<string, IPlaygroundComposition.Proficiency>;
 
-    /** Per-take object placements adjusted for that take's cast, by subject id. */
-    objects?: Record<
-      string,
-      Partial<Pick<IPlaygroundComposition.IObject, "x" | "y" | "z" | "yaw">>
-    >;
+    /**
+     * The scene as it is staged for this take's bodies, where its places and
+     * dimensions follow their measures. The scene's own composition when absent.
+     */
+    staging?: IPlaygroundComposition;
   }
 
   /** The camera a scene opens with. */

@@ -16,7 +16,8 @@ import type {
  * lane 3 through the folded bight for the optional locking pass.
  */
 export function prepareHitch(
-  { passes, release, between, radius, length }: Pick<Hitch, "passes" | "release" | "between" | "radius" | "length">,
+  { release, between, radius, length }: Pick<Hitch, "release" | "between" | "radius" | "length">,
+  passes: readonly Hitch.IPass[],
   fixed?: readonly [Vector, Frame],
 ): ((from: Vector, to: Frame, time: number) => Vector[] | null) | null {
   const d: number = radius * 2;

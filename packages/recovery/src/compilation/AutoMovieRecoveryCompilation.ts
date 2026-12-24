@@ -20,7 +20,7 @@ export namespace AutoMovieRecoveryCompilation {
   /**
    * Compiles saved ellipse coefficients into a bicubic model in metres.
    *
-   * Each scale factor is in [0.25, 4], with height anchored at the lowest
+   * Each scale factor is positive and finite, with height anchored at the lowest
    * station. Construction curves sample the same atlas. The atlas retains the
    * realization budget. A valid recipe returns `partial` with unobserved caps
    * and interior. Invalid inputs return a refusal without model data.
@@ -35,7 +35,7 @@ export namespace AutoMovieRecoveryCompilation {
   /**
    * Compiles a saved support loft into lateral geometry in metres.
    *
-   * Each scale factor is in [0.25, 4], with height anchored at the lowest
+   * Each scale factor is positive and finite, with height anchored at the lowest
    * station. Horizontal plane equations are transformed and renormalized.
    * Emission uses the supplied Engine limits. Valid coverage is `partial` with
    * unseen concavity, caps and interior. Refusals return no model.

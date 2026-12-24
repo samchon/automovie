@@ -6,9 +6,9 @@
  * field identifies the source and destination frames, such as a bone's local
  * frame and its parent frame. Components are unitless, not Euler angles.
  *
- * This mutable tuple is the array representation used by Human skeleton
- * preparation and rigid-transform arithmetic. Readonly inputs use `Readonly`;
- * callers own allocation and mutation as stated by the operation. Neither this
+ * This mutable tuple is the array representation of rigid-transform
+ * arithmetic. Readonly inputs use `Readonly`; callers own allocation and
+ * mutation as stated by the operation. Neither this
  * type nor a direct arithmetic call implies normalization or runtime admission.
  * `IAutoMovieQuaternion` remains the corresponding named-component record.
  */

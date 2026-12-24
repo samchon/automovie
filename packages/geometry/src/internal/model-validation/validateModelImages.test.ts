@@ -27,7 +27,7 @@ const paths = (images: object[] | undefined): string[] => {
 };
 
 describe("validateModelImages", (): void => {
-  test("absent images, or 8-bit non-interlaced PNGs of every colour type, are admitted", (): void => {
+  test("absent images, or PNGs of every colour type, are admitted", (): void => {
     assert.deepEqual(paths(undefined), []);
     assert.deepEqual(
       paths([0, 2, 4, 6].map((colour, index) => ({ id: `t${index}`, data: png(3, 2, 8, colour) }))),
@@ -41,14 +41,16 @@ describe("validateModelImages", (): void => {
     assert.deepEqual(paths([{ id: "a", data: btoa("x".repeat(33)) }]), ["$i[0].data"]);
   });
 
-  test("refuses 16-bit, palette or interlaced PNGs", (): void => {
-    for (const data of [png(3, 2, 16), png(3, 2, 8, 3), png(3, 2, 8, 6, 1)])
+  test("admits 16-bit, palette and interlaced PNGs, and refuses what the format does not define", (): void => {
+    for (const data of [png(3, 2, 16), png(3, 2, 2, 3), png(3, 2, 8, 6, 1)])
+      assert.deepEqual(paths([{ id: "a", data }]), []);
+    for (const data of [png(3, 2, 16, 3), png(3, 2, 4, 2), png(3, 2, 8, 5), png(3, 2, 8, 6, 2)])
       assert.deepEqual(paths([{ id: "a", data }]), ["$i[0].data"]);
   });
 
-  test("each edge lies in [1, 8192]", (): void => {
-    assert.deepEqual(paths([{ id: "a", data: png(8192, 1) }]), []);
-    assert.deepEqual(paths([{ id: "a", data: png(8193, 0) }]), ["$i[0].data", "$i[0].data"]);
+  test("each edge lies in the format's own range, [1, 2^31 - 1]", (): void => {
+    assert.deepEqual(paths([{ id: "a", data: png(16384, 1) }]), []);
+    assert.deepEqual(paths([{ id: "a", data: png(2 ** 31, 0) }]), ["$i[0].data", "$i[0].data"]);
   });
 
   test("a repeated image id is refused", (): void => {

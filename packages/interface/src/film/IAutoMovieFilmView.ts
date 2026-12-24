@@ -38,7 +38,7 @@ export interface IAutoMovieFilmView {
   readonly projection: IAutoMovieFilmView.IProjection;
   /** Positive axial depth in metres. */
   readonly focus: number;
-  /** Resolved world point in metres. Null for explicit axial distance. */
+  /** Resolved world point in metres. Null for a distance and between two focus keys. */
   readonly focusPoint: IAutoMovieVector3 | null;
   /** Physical lens and photographic settings at the actual pose. */
   readonly lens: Omit<IAutoMovieShotLens, "location">;
@@ -88,6 +88,8 @@ export namespace IAutoMovieFilmView {
     /** Part and material ids belong to the placed model. */
     readonly part: string;
     readonly material: string;
+    /** Zero-based material slot of a part that draws several. */
+    readonly slot?: number;
   }
 
   /**

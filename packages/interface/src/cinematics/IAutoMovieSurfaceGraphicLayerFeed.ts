@@ -12,8 +12,9 @@ import type { IAutoMovieSurfaceGraphicLayer } from "./IAutoMovieSurfaceGraphicLa
  * graphic's `luminance`. A feed's own render draws every feed layer as its
  * graphic's background, so a screen never shows a view of itself and the feed
  * stays one level deep. `engine` admission refuses a camera the scene does
- * not stage, the shot's own camera, and a `pixels` value that is not an
- * integer from 1 to 2048.
+ * not stage, the shot's own camera, and a `pixels` value that is not a
+ * positive integer. The renderer's own largest texture edge is the only upper
+ * limit.
  */
 export interface IAutoMovieSurfaceGraphicLayerFeed
   extends IAutoMovieSurfaceGraphicLayer.IBox {
@@ -24,10 +25,9 @@ export interface IAutoMovieSurfaceGraphicLayerFeed
   camera: string;
 
   /**
-   * The feed's height in pixels, an integer from 1 to 2048.
+   * The feed's height in pixels, a positive integer.
    *
    * @minimum 1
-   * @maximum 2048
    * @multipleOf 1
    */
   pixels: number;

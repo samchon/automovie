@@ -1,28 +1,36 @@
+import { PHOTO_MODEL_SET } from "../internal/photo-runtime/photo-model/PHOTO_MODEL_SET";
 import { PhotoDetector } from "./runtime/PhotoDetector";
 import type { IPhotoDetection } from "./runtime/structures/IPhotoDetection";
 import type { IPhotoDetectorBudget } from "./runtime/structures/IPhotoDetectorBudget";
 import type { IPhotoDetectorResult } from "./runtime/structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSession } from "./runtime/structures/IPhotoDetectorSession";
+import type { IPhotoModelSet } from "./runtime/structures/IPhotoModelSet";
 import type { IPhotoRegion } from "./runtime/structures/IPhotoRegion";
 import type { PhotoDetectorBackend } from "./runtime/structures/PhotoDetectorBackend";
 
-/** One subject's detector. Await each read before starting the next. */
+/** One subject's detectors. Await each read before starting the next. */
 export class AutoMovieRecoveryPhotoSession {
   private session: IPhotoDetectorSession | null = null;
-  private backend: PhotoDetectorBackend = "webgl";
+  private turn: number = 0;
   private pending?: AbortController;
 
   /**
-   * By default a file may occupy 32 MiB and each working RGBA image 8 MiB.
-   * The browser's native image decode and model tensors have separate costs.
+   * @param models The directory the installer wrote, on the page's origin.
+   * @param budget Limits of the host. Without them a file of any length is
+   * read, and each detector gets the pixels its model set states.
+   * @param backends Backends in order of preference. When one fails, the
+   * session stays with the next.
+   * @param set The detectors to run.
    */
   public constructor(
     private readonly models: string = "/models/photo",
-    private readonly budget: IPhotoDetectorBudget = {
-      bytes: 32 * 1024 * 1024,
-      pixels: 2 * 1024 * 1024,
-    },
-  ) {}
+    private readonly budget: IPhotoDetectorBudget = {},
+    private readonly backends: readonly PhotoDetectorBackend[] = ["webgl", "cpu"],
+    private readonly set: IPhotoModelSet = PHOTO_MODEL_SET,
+  ) {
+    if (backends.length === 0)
+      throw new Error("Name at least one backend for the photo session.");
+  }
 
   /** Abort an outstanding read and release the detectors before changing subjects. */
   public close(): void {
@@ -31,16 +39,22 @@ export class AutoMovieRecoveryPhotoSession {
     this.release();
   }
 
-  /** Read one image and an optional face crop. Retry GPU failures once on CPU. */
+  /**
+   * Read one image and the regions of detectors that read one.
+   *
+   * @param file The local photo file.
+   * @param face One region, several, or null to skip those detectors.
+   * @param external Aborting closes the detectors.
+   */
   public async read(
     file: Blob,
-    face: IPhotoRegion | null,
+    face: IPhotoRegion | readonly IPhotoRegion[] | null,
     external?: AbortSignal,
   ): Promise<IPhotoDetectorResult<IPhotoDetection>> {
     external?.throwIfAborted();
     if (this.pending)
       throw new Error("Await the previous photo read or close the session.");
-    if (file.size > this.budget.bytes)
+    if (this.budget.bytes !== undefined && file.size > this.budget.bytes)
       return { success: false, reason: "budget", message: "Choose a file within the detection byte budget." };
     const current: AbortController = new AbortController();
     this.pending = current;
@@ -53,17 +67,12 @@ export class AutoMovieRecoveryPhotoSession {
       for (;;) {
         if (!this.session) {
           const opened: IPhotoDetectorResult<IPhotoDetectorSession> =
-            await PhotoDetector.open(this.models, this.backend, signal);
+            await PhotoDetector.open(this.models, this.backends[this.turn], signal, this.set);
           if (signal.aborted && opened.success) opened.value.close();
           signal.throwIfAborted();
           if (!opened.success) {
-            if (
-              this.backend === "cpu" ||
-              !["backend", "detector"].includes(opened.reason)
-            )
-              return opened;
-            this.backend = "cpu";
-            continue;
+            if (this.advance(opened.reason)) continue;
+            return opened;
           }
           this.session = opened.value;
         }
@@ -72,18 +81,27 @@ export class AutoMovieRecoveryPhotoSession {
         signal.throwIfAborted();
         if (
           result.success ||
-          (result.reason !== "backend" &&
-          result.reason !== "detector")
+          (result.reason !== "backend" && result.reason !== "detector")
         )
           return result;
         this.release();
-        if (this.backend === "cpu") return result;
-        this.backend = "cpu";
+        if (!this.advance(result.reason)) return result;
       }
     } finally {
       signal.removeEventListener("abort", release);
       if (this.pending === current) this.pending = undefined;
     }
+  }
+
+  /** Take the next backend after a failure that another one can avoid. */
+  private advance(reason: string): boolean {
+    if (
+      (reason !== "backend" && reason !== "detector") ||
+      this.turn + 1 >= this.backends.length
+    )
+      return false;
+    ++this.turn;
+    return true;
   }
 
   private release(): void {

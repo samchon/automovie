@@ -2,12 +2,11 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 
 /**
- * Converts the 48, 60 and 72 inch options to widths in metres. The 48 inch
- * model is the first entry.
+ * Converts the 48, 60 and 72 inch options to widths in metres.
  */
 export const CONSOLE_SIZES: Readonly<
   Record<
-    AutoMovieArchetypeConsole.Size,
+    Exclude<AutoMovieArchetypeConsole.Size, "specimen">,
     Readonly<Partial<Record<AutoMovieArchetypeConsole.Dimension, number>>>
   >
 > = {

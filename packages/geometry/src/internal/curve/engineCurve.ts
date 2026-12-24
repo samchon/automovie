@@ -16,6 +16,7 @@ export { generateSupportCurve64 } from "./engineCurve/generateSupportCurve64";
 export { measureContourFace64 } from "./engineCurve/measureContourFace64";
 export { measureCubicCurveLength64 } from "./engineCurve/measureCubicCurveLength64";
 export { measureCurveLength64 } from "./engineCurve/measureCurveLength64";
+export { nearestContourIntervals64 } from "./engineCurve/nearestContourIntervals64";
 export { planContourSlabs64 } from "./engineCurve/planContourSlabs64";
 export { planContourWalks64 } from "./engineCurve/planContourWalks64";
 export { planLocalHermite64 } from "./engineCurve/planLocalHermite64";

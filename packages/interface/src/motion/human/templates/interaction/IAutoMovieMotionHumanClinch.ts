@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotio
  *
  * It has no pummelling, underhook, overhook or footwork of a throw's turn-in
  * (Koshida et al. 2016).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanClinch {
   /** Parameters. */

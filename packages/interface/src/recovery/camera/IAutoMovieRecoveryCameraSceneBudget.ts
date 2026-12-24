@@ -1,53 +1,63 @@
 import type { IAutoMovieRecoveryCameraMapBudget } from "./IAutoMovieRecoveryCameraMapBudget";
 
 /**
- * Positive safe integer ceilings for repeated camera registration. The
- * inherited controls cover observations and individual fitting stages.
- * Scene-specific controls bound additional attempts, charged work, and
- * simultaneous numerical storage.
+ * Limits for repeated camera registration. The inherited controls cover
+ * observations and individual fitting stages. Growth ends when no view can be
+ * added, when the caller cancels or when a total below is spent. The totals
+ * hold for all components of the run. They stop it at the same step on every
+ * machine, keep the views registered so far and leave the others untried.
  */
 export interface IAutoMovieRecoveryCameraSceneBudget extends IAutoMovieRecoveryCameraMapBudget {
   /**
-   * Maximum supplied source count, with at least three allowed. Active camera
-   * count determines the joint design width.
+   * Maximum supplied source count. Without it, any number of views.
    *
-   * @minimum 3
+   * @minimum 2
    * @multipleOf 1
    */
-  maxViews: number;
+  maxViews?: number | undefined;
 
   /**
-   * Total camera registration attempts charged before a transaction, including
-   * refused attempts.
+   * Maximum view pairs measured to find where a component starts, those with
+   * most shared tracks first. Without it, all pairs with enough tracks.
+   *
+   * @minimum 1
+   * @multipleOf 1
    */
-  maxCameraAttempts: number;
-
-  /** Total six-point resection proposals charged across candidate transactions. */
-  maxTotalResectionTrials: number;
-
-  /**
-   * Total new-point designs charged during growth, including retries and
-   * geometric refusals.
-   */
-  maxTriangulations: number;
+  maxSeedPairs?: number | undefined;
 
   /**
-   * Total detached joint fits charged, including the initial scene fit and
-   * later rolled-back fits.
+   * Total registrations of a further view, refused ones included. Without it,
+   * as many as the scene needs.
+   *
+   * @minimum 1
+   * @multipleOf 1
    */
-  maxJointFits: number;
+  maxCameraAttempts?: number | undefined;
 
   /**
-   * Total charged numerical work units across scene growth and refinement.
-   * Charges derive from design dimensions and configured iteration or sweep
-   * costs.
+   * Total three-point proposals of all registrations. The registration that
+   * reaches it uses what is left. Without it, `maxResectionTrials` for each.
+   *
+   * @minimum 1
+   * @multipleOf 1
    */
-  maxLinearWork: number;
+  maxTotalResectionTrials?: number | undefined;
 
   /**
-   * Maximum incremental linear scalar slots simultaneously retained. This
-   * estimate covers point and resection scratch, joint buffers and retained
-   * reports when applicable.
+   * Total points solved for during growth, retries and refusals included.
+   * Without it, as many as the tracks give.
+   *
+   * @minimum 1
+   * @multipleOf 1
    */
-  maxResidentLinearEntries: number;
+  maxTriangulations?: number | undefined;
+
+  /**
+   * Total joint fits, those of the first pair and refused ones included.
+   * Without it, as many as the scene needs.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxJointFits?: number | undefined;
 }

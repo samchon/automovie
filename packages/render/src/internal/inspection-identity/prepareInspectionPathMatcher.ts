@@ -1,10 +1,13 @@
-/** Compile the inspection path glob once and apply it to the current path. */
+import { unescapeInspectionText } from "./unescapeInspectionText";
+
+/** Compile the inspection path pattern once and apply it to the current path. */
 export function prepareInspectionPathMatcher(
   pattern: string,
 ): (
   path: string,
 ) => boolean {
   if (pattern === "") throw new Error("An inspection pattern cannot be empty");
+  if (pattern.startsWith("!")) return prepareExactMatcher(pattern.slice(1));
   const written: string[] = pattern.split("/");
   const segments: string[] =
     written.length === 1 ? ["**", written[0]!, "**"] : [...written, "**"];
@@ -18,9 +21,13 @@ export function prepareInspectionPathMatcher(
             `^${segment
               .split("*")
               .map((literal: string): string =>
-                literal.replace(/[.+?^${}()|[\]\\]/g, "\\$&"),
+                unescapeInspectionText(literal).replace(
+                  /[.*+?^${}()|[\]\\]/g,
+                  "\\$&",
+                ),
               )
               .join(".*")}$`,
+            "s",
           ),
   );
   return (path: string): boolean => {
@@ -41,4 +48,15 @@ export function prepareInspectionPathMatcher(
       }
     return reach[0]![0]!;
   };
+}
+
+/** One path as written, with everything beneath it when `/**` ends it. */
+function prepareExactMatcher(text: string): (path: string) => boolean {
+  const descendants: boolean = text.endsWith("/**");
+  const exact: string = unescapeInspectionText(
+    descendants ? text.slice(0, -"/**".length) : text,
+  );
+  return (path: string): boolean =>
+    path === exact ||
+    (descendants && exact !== "" && path.startsWith(`${exact}/`));
 }

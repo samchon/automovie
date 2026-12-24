@@ -5,10 +5,10 @@ import { needsUint32Index } from "./needsUint32Index";
 /** Bind the index storage owned by one water mesh. */
 export function prepareFluidSurfaceIndex(
   geometry: THREE.BufferGeometry,
-): (values: number[] | null) => void {
+): (values: ArrayLike<number> | null) => void {
   let attribute: THREE.BufferAttribute | null = null;
   let storage: THREE.TypedArray | undefined;
-  return (values: number[] | null): void => {
+  return (values: ArrayLike<number> | null): void => {
     const installed: THREE.BufferAttribute | null = geometry.getIndex();
     const count: number = values?.length ?? 0;
     if (
@@ -36,7 +36,7 @@ export function prepareFluidSurfaceIndex(
       attribute?.version ?? -1,
       installed?.version ?? -1,
     );
-    geometry.setIndex(values ?? []);
+    geometry.setIndex(Array.from(values ?? []));
     attribute = geometry.getIndex()!;
     storage = attribute.array;
     attribute.version = version + 1;

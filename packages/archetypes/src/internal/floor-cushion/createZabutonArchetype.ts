@@ -41,6 +41,7 @@ export function createZabutonArchetype(
           ),
         },
         color: "#5b4a7d",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
     connections: [

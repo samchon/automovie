@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanTrace } from "../human/templates/interaction/IAutoMovieMotionHumanTrace";
 
-/** Follow a path through the requested contact window. */
+/**
+ * Follow a path through the requested contact window.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartTraceAlong<
   Instant extends string = string,
 > {

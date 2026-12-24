@@ -6,8 +6,8 @@ import { createPlankCofferArchetype } from "./createPlankCofferArchetype";
 import { createScenicBasketArchetype } from "./createScenicBasketArchetype";
 
 /**
- * A saved basket, coffer, crate or cargo pod. The saved pod has only its cap
- * `top`, not the socket the named pod adds.
+ * A saved basket, coffer, crate or cargo pod. The saved pod lacks the socket the
+ * named pod adds.
  */
 export function createScenicContainer(
   params: AutoMovieArchetypeScenicContainer.IParams,
@@ -25,6 +25,6 @@ export function createScenicContainer(
       return createMoldedCrateArchetype(params, seed);
     case "coilBasket":
     case "woodenFishBasket":
-      return createScenicBasketArchetype({ ...params, kind: params.kind }, seed);
+      return createScenicBasketArchetype(params, seed);
   }
 }

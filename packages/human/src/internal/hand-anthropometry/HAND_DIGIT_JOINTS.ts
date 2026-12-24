@@ -1,5 +1,10 @@
 import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
 
+/**
+ * Mean breadth and girth of each digit's first and second joint from the tip,
+ * thumb to little finger, women then men, mm; Rastgoo Balov et al. 2026 (doi
+ * 10.1177/20503121261428206), Tables 1 and 2.
+ */
 export const HAND_DIGIT_JOINTS: readonly [
   readonly (readonly [
     IAutoMovieHandAnthropometry.IJoint,

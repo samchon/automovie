@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGroup } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -8,19 +9,15 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Reaction = (typeof REACTIONS)[number];
 
-interface IGroupStage {
-  reactions?: Partial<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>>;
-}
-
 /**
  * Four people watch one focus and each shows a different reaction to the same
  * cue. Every one of them reacts, strokes and settles in that order.
  */
-export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureCase[] {
+export function groupFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "group-react-to-cue",
-      location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 17, column: 7 },
+      location: here(),
       performers: REACTIONS.map(
         (reaction: string, index: number): IMotionFeatureCase.IPerformer => ({
           subject: reaction,
@@ -36,9 +33,9 @@ export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureC
           AutoMovieMotionHumanChain.subject(reaction)
             .play({
               id: "react",
-              location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 33, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanGroup.reactToCue({
-                ...(stage.reactions?.[reaction] ?? DEFAULT_REACTIONS[reaction]),
+                ...REACTION_TIMES[reaction],
                 reaction,
                 target: { kind: "prop", subject: "focus", point: "centre" },
               }),
@@ -73,7 +70,7 @@ const REACTION_CLOCK: AutoMovieMotionHumanGroup.IReaction["clock"] = {
   ],
 };
 
-const DEFAULT_REACTIONS: Readonly<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>> = {
+const REACTION_TIMES: Readonly<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>> = {
   cheer: { clock: REACTION_CLOCK, operations: [], latency: 0.18 },
   deject: { clock: REACTION_CLOCK, operations: [], latency: 0.22, recruit: "head" },
   startle: { clock: REACTION_CLOCK, operations: [], latency: 0.15 },
@@ -84,7 +81,7 @@ const DEFAULT_REACTIONS: Readonly<Record<Reaction, Omit<AutoMovieMotionHumanGrou
 function focus(): IAutoMovieMotionPerformance.IProp {
   return {
     id: "focus",
-    location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 65, column: 5 },
+    location: here(),
     frame: {
       position: { x: 0, y: 1.4, z: 3.75 },
       rotation: AutoMovieGeometryQuaternion.identity(),

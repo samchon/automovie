@@ -5,8 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
+import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
@@ -15,12 +18,15 @@ import type { IRecoveryPhotoCalibration } from "./IRecoveryPhotoCalibration";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
 import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
+import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
 import { fitRecoveryPhotoBoard } from "./fitRecoveryPhotoBoard";
 import { isRecoveryPhotoLensRegular } from "./isRecoveryPhotoLensRegular";
-import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
+import { listRecoveryPhotoLensColumns } from "./listRecoveryPhotoLensColumns";
 import { refineRecoveryPhotoBoards } from "./refineRecoveryPhotoBoards";
+import { resolveRecoveryPhotoLensModel } from "./resolveRecoveryPhotoLensModel";
 import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
 import { seedRecoveryBoardPose } from "./seedRecoveryBoardPose";
+import { seedRecoveryPhotoFocal } from "./seedRecoveryPhotoFocal";
 import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
 
 /**
@@ -56,7 +62,7 @@ export function calibrateRecoveryPhotoBoards(
       errors: [recoveryFinding(path, "refused", reason)],
     };
   }
-  if (![width, height, budget.maxObservations, budget.maxLinearEntries,
+  if (![width, height, budget.maxObservations,
     budget.maxResectionTrials, budget.maxRefinementIterations, budget.maxSingularSweeps]
     .every((v: number): boolean => Number.isSafeInteger(v) && v > 0))
     return refuse("$input.budget", "Calibration needs positive safe integer dimensions and work limits.");
@@ -77,10 +83,16 @@ export function calibrateRecoveryPhotoBoards(
     policy.lossPx * policy.lossPx === Infinity
   )
     return refuse("$input.policy", "Invalid calibration precision, sampling or loss policy.");
+  const model: IRecoveryPhotoLensModel = resolveRecoveryPhotoLensModel(policy.model);
+  const unknowns: ReturnType<typeof listRecoveryPhotoLensColumns> = listRecoveryPhotoLensColumns(policy, model);
+  if (unknowns === null)
+    return refuse("$input.policy.held", "Hold only skew, cx, cy or a coefficient of the lens model.");
+  const { names, columns } = unknowns;
+  // A view gives two equations of the five that fix a calibration matrix.
+  const matrixUnknowns: number = columns.filter(([parameter]: readonly number[]): boolean => parameter! < 5).length;
+  const needed: number = Math.ceil(matrixUnknowns / 2);
   let observations: number = 0;
   let trainingCount: number = 0;
-  let trainingCorners: number = 0;
-  let largest: number = 0;
   const captures: Set<string> = new Set<string>();
   for (const [i, board] of boards.entries()) {
     const path: string = `$input.boards[${i}]`;
@@ -92,11 +104,7 @@ export function calibrateRecoveryPhotoBoards(
     captures.add(board.capture);
     if (board.anchors.length < 4 || board.heldOut?.length === 0)
       return refuse(path, "Each view needs four anchors and each validation split needs unused corners.");
-    largest = Math.max(largest, board.anchors.length);
-    if (board.heldOut === null) {
-      trainingCount++;
-      trainingCorners += board.anchors.length;
-    }
+    if (board.heldOut === null) trainingCount++;
     const sites: Set<string> = new Set<string>();
     for (const set of [board.anchors, board.heldOut ?? []])
       for (const { site, pixel } of set) {
@@ -111,31 +119,31 @@ export function calibrateRecoveryPhotoBoards(
           return refuse(path, "Board pixels must lie inside the image.");
       }
   }
-  if (trainingCount < 3 || trainingCount === boards.length)
-    return refuse("$input.boards", "Supply three or more training orientations and at least one held-out capture.");
-  const columns: number = 6 * trainingCount +
-    (policy.model === "brown" ? 9 : 5);
-  const entries: number = Math.max(
-    81,
-    18 * largest,
-    (2 * largest + 6) * 6,
-    (2 * trainingCorners + columns) * columns,
-  );
-  if (entries > budget.maxLinearEntries)
-    return refuseRecoveryCameraBudget("$input.budget.maxLinearEntries", entries, budget.maxLinearEntries, "Board design exceeds dense storage.");
+  if (trainingCount < needed || trainingCount === boards.length)
+    return refuse("$input.boards", `Supply at least ${needed} training orientations and one held-out capture.`);
   let path: string = "$input.boards";
   try {
+    const bent: IRecoveryPhotoLens | undefined = model.straight
+      ? undefined
+      : seedRecoveryPhotoFocal(
+          boards.filter(({ heldOut }: IRecoveryPhotoBoard): boolean => heldOut === null),
+          width,
+          height,
+          model,
+          policy,
+          budget,
+        );
     const fits: IRecoveryPhotoBoardFit[] = boards.map(
       (board: IRecoveryPhotoBoard, i: number): IRecoveryPhotoBoardFit => {
         path = `$input.boards[${i}]`;
-        return fitRecoveryPhotoBoard(board.anchors, i, policy, budget);
+        return fitRecoveryPhotoBoard(board.anchors, i, policy, budget, bent);
       },
     );
     const training: IRecoveryPhotoBoardFit[] = fits.filter(
       (_, i: number): boolean => boards[i]!.heldOut === null,
     );
     path = "$input.boards";
-    const lens: IRecoveryPhotoLens = seedRecoveryPhotoLens(
+    const lens: IRecoveryPhotoLens = bent ?? seedRecoveryPhotoLens(
       training,
       width,
       height,
@@ -151,7 +159,7 @@ export function calibrateRecoveryPhotoBoards(
       refineRecoveryPhotoBoards(
         { lens, poses: training.map(initialize) },
         training,
-        true,
+        columns,
         policy,
         budget,
         path,
@@ -170,11 +178,11 @@ export function calibrateRecoveryPhotoBoards(
           {
             lens: fitted.lens,
             poses: [
-              seedRecoveryBoardPose(fit, fitted.lens, budget.maxSingularSweeps),
+              seedRecoveryBoardPose(fit, bent ?? fitted.lens, budget.maxSingularSweeps),
             ],
           },
           [fit],
-          false,
+          [],
           policy,
           budget,
           path,
@@ -205,14 +213,25 @@ export function calibrateRecoveryPhotoBoards(
         heldOutErrorPx = Math.max(heldOutErrorPx, error);
       }
       if (heldOutErrorPx > policy.tolerancePx)
-        return refuse(path, "Held-out reprojection exceeds tolerance.");
+        return refuse(path, `Held-out reprojection of ${heldOutErrorPx} px exceeds the tolerance of ${policy.tolerancePx} px.`);
     }
     if (!isRecoveryPhotoLensRegular(fitted.lens, radius))
       return refuse("$input.boards", "Lens regularity is undecided on the observed disk.");
+    const { matrix, distortion } = fitted.lens;
+    const values: readonly number[] = [matrix[0]!, matrix[4]!, matrix[1]!, matrix[2]!, matrix[5]!, ...(distortion ?? [])];
     return {
       success: true,
       value: {
         lens: fitted.lens,
+        designRatio: fitted.designRatio,
+        parameters: names.map((name: string, k: number): IRecoveryPhotoCalibration.IParameter => {
+          const column: number = columns.findIndex((group: readonly number[]): boolean => group.includes(k));
+          // The focal lengths are fitted by their logarithm.
+          const deviation: number | null = column < 0 || fitted.deviations === null
+            ? null
+            : fitted.deviations[column]! * (k < 2 ? values[k]! : 1);
+          return { name, value: values[k]!, deviation, determined: deviation !== null && Math.abs(values[k]!) > deviation };
+        }),
         radius,
         anchorErrorPx,
         heldOutErrorPx,
@@ -222,8 +241,14 @@ export function calibrateRecoveryPhotoBoards(
       },
     };
   } catch (error) {
-    if (isRecoveryPhotoNumericalError(error))
-      return refuse(path, error.message);
-    throw error;
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    if (refusal === null) throw error;
+    return undecidedRecoveryFinding(
+      path,
+      { termination: refusal.termination },
+      "The board photos determine the lens and every board pose.",
+      refusal.message,
+      "Photograph more boards at different tilts, or raise the work limit that stopped the solve.",
+    );
   }
 }

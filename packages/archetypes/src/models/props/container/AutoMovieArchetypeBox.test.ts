@@ -38,14 +38,16 @@ function archetypeExtent(box: ReturnType<typeof build>, axis: string, parts: str
   return { low: min, high: max, size: max - min };
 }
 
-test("adds the payload to the carton mass and refuses loads outside its rating", (): void => {
+test("adds the payload to the carton mass and refuses loads outside its maker's rating", (): void => {
   const empty = requireArchetypeFixture(carton({})).model.properties!.mass;
-  near(requireArchetypeFixture(carton({ load: 25 })).model.properties!.mass, empty + 25, "full");
-  for (const load of [-1, 25.5]) {
-    const result = carton({ load });
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map(({ segments, value }) => [segments.at(-1), value]), [["load", load]]);
-  }
+  for (const load of [0, 25, 40])
+    near(requireArchetypeFixture(carton({ load })).model.properties!.mass, empty + load, `${load} kg`);
+  const rating = AutoMovieArchetypeBox.LOAD;
+  requireArchetypeFixture(carton({ load: rating, rating }));
+  assert.equal(carton({ load: rating + 0.5, rating }).success, false);
+  const negative = carton({ load: -1 });
+  assert.ok(!negative.success);
+  assert.deepEqual(negative.errors.map(({ segments, value }) => [segments.at(-1), value]), [["load", -1]]);
 });
 
 test("refuses a carton that leaves either mount off the side wall", (): void => {

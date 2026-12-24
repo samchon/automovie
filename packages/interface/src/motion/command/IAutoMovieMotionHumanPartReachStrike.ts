@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
-/** Fit an arm through a specified contact instant. */
+/**
+ * Fit an arm through a specified contact instant.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartReachStrike<
   Instant extends string = string,
 > {

@@ -11,6 +11,9 @@
  * another person is swept against the struck person alone, as their placed
  * poses show them; the flights and the blasts are the hit record's own. Once
  * everything is placed the record's resolved hits are read instead.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHitTrack {
   /** The name of a hit's track. A hit to sync to. */

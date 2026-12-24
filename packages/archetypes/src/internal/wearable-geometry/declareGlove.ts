@@ -1,0 +1,349 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeGlove.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+type Connection = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  Dimension
+>;
+
+/** The finger stalls of each kind from the thumb's side on, with their lengths. */
+const STALLS: Readonly<
+  Record<
+    AutoMovieArchetypeGlove.Kind,
+    readonly { readonly id: string; readonly length: Dimension }[]
+  >
+> = {
+  fielder: [
+    { id: "index", length: "length" },
+    { id: "middle", length: "middleLength" },
+    { id: "ring", length: "ringLength" },
+    { id: "little", length: "littleLength" },
+  ],
+  catcher: [{ id: "fingers", length: "length" }],
+};
+
+const LEATHER = "#8b4513";
+const LACING = "#c79a62";
+
+/**
+ * A ball glove lying open on its back, the wrist's opening toward `-Z`, the
+ * fingers toward `+Z` and the palm up, its length halved by the origin.
+ *
+ * Half its closed thickness is one layer: palm and back with the hand's room
+ * between them. The thumb, its heel and the web fold over the palm about the
+ * palm's upper edge beside the first finger.
+ */
+export function declareGlove(
+  draw: IAutoMovieModelDraw<Dimension>,
+  params: AutoMovieArchetypeGlove.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeGlove.Affordance, Dimension> {
+  const { hand = "left", webStraps = 5 } = params;
+  // Palm up and fingers ahead, a left hand's thumb points to `+X`.
+  const side: 1 | -1 = hand === "left" ? 1 : -1;
+  const width = quantity<Dimension>("width");
+  const wall = quantity<Dimension>("leather");
+  const root = quantity<Dimension>("fingerRoot");
+  const heel = quantity<Dimension>("heelLength");
+  const tip = quantity<Dimension>("tipLength");
+  const corner = quantity<Dimension>("corner");
+  const thumbWidth = quantity<Dimension>("thumbWidth");
+  const webBottom = quantity<Dimension>("webBottom");
+  const webDepth = quantity<Dimension>("webDepth");
+  const webThickness = quantity<Dimension>("webThickness");
+  const strap = quantity<Dimension>("strapWidth");
+  const pocketWidth = quantity<Dimension>("pocketWidth");
+  const pocketLength = quantity<Dimension>("pocketLength");
+  const layer = scaled(0.5, quantity<Dimension>("thickness"));
+  const edge = scaled(0.5, width);
+  const middle = scaled(0.5, layer);
+  const room = difference(layer, scaled(2, wall));
+  const upper = difference(layer, scaled(0.5, wall));
+  const lower = scaled(0.5, wall);
+  const back = sum(strap, quantity<Dimension>("backOpening"));
+  const base = sum(webBottom, thumbWidth);
+  /** The place along the glove that lies `reach` ahead of the wrist's opening. */
+  const ahead = (reach: Length): Length =>
+    difference(reach, scaled(0.5, quantity<Dimension>("length")));
+  const parts: Part[] = [];
+  const connections: Connection[] = [];
+
+  /** One flat panel by its size and its middle, `x` counted toward the thumb. */
+  const panel = (id: string, size: Point, x: Length, y: Length, z: Length): void => {
+    parts.push({
+      id,
+      color: LEATHER,
+      shape: { type: "box", width: size.x, height: size.y, depth: size.z },
+    });
+    connections.push({
+      parent: { part: null, offset: { x: scaled(side, x), y, z: ahead(z) } },
+      child: { part: id },
+    });
+  };
+
+  /** A hollow stall with a solid tip, along `+Y` from its open root. */
+  const stall = (id: string, across: Length, length: Length): void => {
+    const half = scaled(0.5, across);
+    const inside = (from: Length): Length => difference(from, wall);
+    parts.push(
+      {
+        id,
+        color: LEATHER,
+        shape: {
+          type: "loft",
+          closed: true,
+          outer: [0, length].map((y: Length) =>
+            chamferedSection("xz", y, middle, half, corner),
+          ),
+          inner: [0, length].map((y: Length) =>
+            chamferedSection("xz", y, inside(middle), inside(half), corner),
+          ),
+        },
+      },
+      {
+        id: `${id}Tip`,
+        color: LEATHER,
+        shape: {
+          type: "loft",
+          outer: [
+            chamferedSection("xz", 0, middle, half, corner),
+            chamferedSection(
+              "xz",
+              tip,
+              narrowed(middle),
+              narrowed(half),
+              narrowed(corner),
+            ),
+          ],
+        },
+      },
+    );
+    connections.push({
+      parent: { part: id, align: { y: "max" } },
+      child: { part: `${id}Tip` },
+    });
+  };
+
+  panel("glove", { x: width, y: wall, z: root }, 0, upper, scaled(0.5, root));
+  panel(
+    "back",
+    { x: width, y: wall, z: difference(root, back) },
+    0,
+    lower,
+    scaled(0.5, sum(root, back)),
+  );
+  panel("strap", { x: width, y: wall, z: strap }, 0, lower, scaled(0.5, strap));
+  panel(
+    "outerEdge",
+    { x: wall, y: room, z: root },
+    difference(lower, edge),
+    middle,
+    scaled(0.5, root),
+  );
+  // Below it the hand's thumb leaves the palm for its own stall.
+  panel(
+    "innerEdge",
+    { x: wall, y: room, z: difference(root, heel) },
+    difference(edge, lower),
+    middle,
+    scaled(0.5, sum(root, heel)),
+  );
+  const stalls = STALLS[params.kind];
+  stalls.forEach(({ id, length }, index) => {
+    stall(
+      id,
+      scaled(1 / stalls.length, width),
+      difference(difference(quantity<Dimension>(length), root), tip),
+    );
+    connections.push({
+      parent: {
+        part: null,
+        offset: {
+          x: scaled(side * (0.5 - (index + 0.5) / stalls.length), width),
+          y: middle,
+          z: ahead(root),
+        },
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+      },
+      child: { part: id },
+    });
+  });
+  const palm: string[] = parts.map(({ id }) => id);
+
+  panel(
+    "thumbPalm",
+    { x: base, y: wall, z: heel },
+    sum(edge, scaled(0.5, base)),
+    upper,
+    scaled(0.5, heel),
+  );
+  panel(
+    "thumbBack",
+    { x: base, y: wall, z: heel },
+    sum(edge, scaled(0.5, base)),
+    lower,
+    scaled(0.5, heel),
+  );
+  panel(
+    "thumbHeel",
+    { x: difference(base, wall), y: room, z: wall },
+    sum(edge, scaled(0.5, difference(base, wall))),
+    middle,
+    lower,
+  );
+  panel(
+    "thumbEdge",
+    { x: wall, y: room, z: heel },
+    difference(sum(edge, base), lower),
+    middle,
+    scaled(0.5, heel),
+  );
+  panel(
+    "crotch",
+    { x: webBottom, y: room, z: wall },
+    sum(edge, scaled(0.5, webBottom)),
+    middle,
+    difference(heel, lower),
+  );
+  stall(
+    "thumb",
+    thumbWidth,
+    difference(difference(quantity<Dimension>("thumbLength"), heel), tip),
+  );
+  // The stall's side toward the fingers, its own `-Z` on a left glove.
+  const inner = side > 0 ? "min" : "max";
+  connections.push({
+    parent: {
+      part: null,
+      offset: { x: scaled(side, sum(edge, webBottom)), y: middle, z: ahead(heel) },
+      facing: {
+        out: {
+          x: scaled(side, difference(quantity<Dimension>("webTop"), webBottom)),
+          y: 0,
+          z: webDepth,
+        },
+        along: { x: 0, y: 1, z: 0 },
+      },
+    },
+    child: { part: "thumb", align: { x: "center", y: "min", z: inner } },
+  });
+  for (let index: number = 0; index < webStraps; ++index) {
+    const at = scaled((index + 0.5) / webStraps, webDepth);
+    parts.push({
+      id: `web-${index}`,
+      color: LACING,
+      shape: {
+        type: "strut",
+        section: {
+          width: webThickness,
+          depth: difference(
+            scaled(1 / webStraps, webDepth),
+            quantity<Dimension>("webGap"),
+          ),
+        },
+        from: {
+          part: null,
+          offset: {
+            x: scaled(side, edge),
+            y: difference(layer, scaled(0.5, webThickness)),
+            z: ahead(sum(heel, at)),
+          },
+        },
+        // Sewn into the flat of the thumb's palm side.
+        to: {
+          part: "thumb",
+          align: { x: "max", y: "min", z: inner },
+          offset: {
+            x: scaled(-0.5, webThickness),
+            y: at,
+            z: scaled(side, corner),
+          },
+        },
+      },
+    });
+  }
+  const folding: string[] = parts
+    .map(({ id }) => id)
+    .filter((id) => !palm.includes(id));
+
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "glove",
+    name: params.kind === "fielder" ? "fielder's glove" : "catcher's mitt",
+    draw,
+    parts,
+    connections,
+    joints: [
+      {
+        id: "fold",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: scaled(side, edge), y: layer, z: ahead(scaled(0.5, root)) },
+          facing: { out: { x: 0, y: 0, z: side }, along: { x: 1, y: 0, z: 0 } },
+        },
+        carries: folding,
+        travel: quantity<Dimension>("foldAngle"),
+      },
+    ],
+    sites: [
+      {
+        id: "hand",
+        kind: "socket",
+        at: {
+          part: "glove",
+          align: { x: "center", y: "max", z: "min" },
+          offset: { y: scaled(-1, middle) },
+          facing: { out: { x: 0, y: 0, z: -1 } },
+        },
+      },
+      {
+        id: "pocket",
+        kind: "surface",
+        direction: "normal",
+        // In the corner between the web and the fingers.
+        at: {
+          part: "glove",
+          align: { x: side > 0 ? "max" : "min", y: "max", z: "max" },
+          offset: {
+            x: scaled(-0.5 * side, pocketWidth),
+            z: scaled(-0.5, pocketLength),
+          },
+        },
+        width: pocketWidth,
+        depth: pocketLength,
+      },
+    ],
+    relations: [
+      { type: "apart", things: folding, from: palm },
+      { type: "on", things: [{ site: "pocket" }], of: "glove" },
+      { type: "above", things: [...palm, ...folding] },
+    ],
+    physics: { mass: quantity<Dimension>("mass"), material: "leather" },
+  };
+}
+
+/** What the tapering end leaves of a length at a stall's root. */
+function narrowed(length: Length): Length {
+  return {
+    operator: "*",
+    left: quantity<Dimension>("tipShare"),
+    right: length,
+  };
+}

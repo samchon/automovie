@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
 
-/** Drive a tool about the axis of a fastener. */
+/**
+ * Drive a tool about the axis of a fastener.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartGripDriveTool<
   Instant extends string = string,
 > {

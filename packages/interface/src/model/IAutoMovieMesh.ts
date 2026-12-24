@@ -19,11 +19,15 @@ import type { IAutoMovieMeshSkin } from "./IAutoMovieMeshSkin";
  * `partSkin` to the model's own rigid parts; `targets` displace them before
  * skinning.
  *
+ * Each flat array is a plain one or a typed one. A plain array keeps 64-bit
+ * values and a `Float32Array` keeps the 32-bit values that a picture or a file
+ * takes. Both are read alike, and a reader changes neither.
+ *
  * Reference: glTF 2.0 mesh primitive attributes.
  */
 export interface IAutoMovieMesh {
   /** Flat vertex positions `[x,y,z,...]` in meters. Length is `3 * vertexCount`. */
-  positions: number[];
+  positions: number[] | Float32Array;
 
   /**
    * Optional physical source correspondence, aligned with render vertices. A
@@ -44,20 +48,29 @@ export interface IAutoMovieMesh {
    * Flat vertex normals `[x,y,z,...]`, aligned to `positions`; `null` if
    * absent.
    */
-  normals: number[] | null;
+  normals: number[] | Float32Array | null;
 
   /**
    * Flat texture coordinates `[u,v,...]`, aligned to `positions`; `null` if
    * absent.
    */
-  uvs: number[] | null;
+  uvs: number[] | Float32Array | null;
+
+  /**
+   * Further coordinate sets, each aligned to `positions` as `uvs` is. A texture
+   * binding reads entry `i` as set `i + 1`, as glTF's `TEXCOORD_1` and up; a
+   * second set carries baked light or a label beside a repeating material.
+   *
+   * @maxItems 3
+   */
+  moreUvs?: (number[] | Float32Array)[];
 
   /**
    * Optional linear RGB multipliers `[r,g,b,...]`, one triple per vertex,
    * components finite in `[0,1]`. Omission means white, with no buffer. They
    * multiply material and texture base colour, never opacity or light.
    */
-  colors?: number[];
+  colors?: number[] | Float32Array;
 
   /**
    * Optional per-vertex factor on the slopes of the material's normal map,
@@ -66,13 +79,13 @@ export interface IAutoMovieMesh {
    * attribute for it, so an exported asset omits it. Omission means one, with
    * no buffer.
    */
-  reliefWeights?: number[];
+  reliefWeights?: number[] | Float32Array;
 
   /**
    * Triangle indices into the vertex arrays, three per triangle; `null` for a
    * non-indexed mesh, whose vertices are taken in order.
    */
-  indices: number[] | null;
+  indices: number[] | Uint16Array | Uint32Array | null;
 
   /** Skeletal binding for deformation, or `null` for rigid/static geometry. */
   skin: IAutoMovieMeshSkin | null;

@@ -1,152 +1,206 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
-import type { WornAmount } from "../worn-shared/WornAmount";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornLimit } from "../worn-shared/wornLimit";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
+import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeFaceMask.Dimension;
 type Affordance = AutoMovieArchetypeFaceMask.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Amount = WornAmount<Dimension>;
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
 const BLUE: string = "#8fc4d8";
 const CLOTH: string = "#4b5563";
 const CUP: string = "#eef0ee";
 const LOOP: string = "#f4f4f2";
 
-/** A mask whose inner face is the plane Z zero and whose chin edge is at Y zero. */
+/** Places along a cup's nose wire, shares of its spread to each side. */
+const WIRE_PLACES = [1, 0.5, 0, -0.5, -1] as const;
+
+/**
+ * A mask whose inner face is the plane Z zero and whose chin edge is at Y zero.
+ *
+ * @todo Each ear loop is three stiff bars. The compiler has no elastic cord that
+ *   stretches round an ear and pulls; one replaces them with its measured
+ *   stiffness and slack length.
+ */
 export function createFaceMaskArchetype(
   params: AutoMovieArchetypeFaceMask.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, ...fixed } = params;
-  const width = wornSize("width");
-  const height = wornSize("height");
-  const depth = wornSize("depth");
-  const thickness = wornSize("thickness");
-  const loopReach = wornSize("loopReach");
-  const halfWidth = wornScale(0.5, width);
-  const west = wornScale(-1, halfWidth);
-  const halfHeight = wornScale(0.5, height);
-  const lowerThird = wornScale(0.25, height);
-  const upperThird = wornScale(0.75, height);
-  const middle = wornScale(0.5, wornAdd(depth, thickness));
-  const wire = wornScale(0.25, thickness);
-  const loop = (side: Amount): Node<IAutoMovieModelElement>["shape"] => ({
-    type: "path",
-    radius: wire,
-    points: [
-      { x: side, y: upperThird, z: 0 },
-      { x: side, y: upperThird, z: wornScale(-1, loopReach) },
-      { x: side, y: lowerThird, z: wornScale(-1, loopReach) },
-      { x: side, y: lowerThird, z: 0 },
-    ],
-  });
-  const section = (y: Amount, front: Amount) =>
-    kind === "cloth"
-      ? [
-          { x: west, y, z: 0 },
-          { x: halfWidth, y, z: 0 },
-          { x: halfWidth, y, z: thickness },
-          { x: 0, y, z: front },
-          { x: west, y, z: thickness },
-        ]
-      : [
-          { x: west, y, z: 0 },
-          { x: halfWidth, y, z: 0 },
-          { x: halfWidth, y, z: front },
-          { x: west, y, z: front },
-        ];
-  const pleat = (id: string, y: Amount, z: Amount): Node<IAutoMovieModelElement> => ({
-    id,
-    shape: {
-      type: "strut",
-      radius: wornScale(0.5, thickness),
-      from: { part: null, offset: { x: west, y, z } },
-      to: { part: null, offset: { x: halfWidth, y, z } },
+  const { kind, location, id, sheet, build, ...fixed } = params;
+  const { cord, cordDensity, loops, pleats, bridge, wire } = { ...FACE_MASK_BUILD, ...build };
+  const limp = sheetOf(sheet, "x", ["earLoopLeft", "earLoopRight", "noseBridge"]);
+  const width = quantity("width");
+  const height = quantity("height");
+  const depth = quantity("depth");
+  const thickness = quantity("thickness");
+  const loopReach = quantity("loopReach");
+  const halfWidth = scaled(0.5, width);
+  const west = scaled(-1, halfWidth);
+  const halfHeight = scaled(0.5, height);
+  const lower = scaled(loops.lower, height);
+  const upper = scaled(loops.upper, height);
+  const middle = scaled(0.5, sum(depth, thickness));
+  const cup: boolean = kind === "respirator";
+  /** Round bars from each place to the next, numbered from 1. */
+  const bars = (
+    id: string,
+    radius: Amount,
+    color: string,
+    places: readonly Anchor[],
+    density?: number,
+  ): Node<IAutoMovieModelElement>[] =>
+    places.slice(1).map((to, index) => ({
+      id: `${id}-${index + 1}`,
+      shape: { type: "strut", radius, round: true, from: places[index]!, to },
+      color,
+      density,
+    }));
+  // A cup's rim is an oval, narrower where the loops leave it.
+  const loop = (id: string, sign: 1 | -1): Node<IAutoMovieModelElement>[] => {
+    const side = scaled(0.5 * sign, width);
+    const root = (y: Amount): Anchor =>
+      cup
+        ? {
+            part: "shell",
+            cast: {
+              from: { part: null, offset: { y, z: cord } },
+              toward: { x: sign, y: 0, z: 0 },
+              stop: "exit",
+            },
+          }
+        : { part: null, offset: { x: side, y } };
+    const back = (y: Amount): Anchor => ({
+      part: null,
+      offset: { x: side, y, z: scaled(-1, loopReach) },
+    });
+    return bars(
+      id,
+      cord,
+      LOOP,
+      [root(upper), back(upper), back(lower), root(lower)],
+      cordDensity,
+    );
+  };
+  /** The place on the shell's front straight behind a point before the mask. */
+  const onFront = (x: Amount, y: Amount): Anchor => ({
+    part: "shell",
+    cast: {
+      from: { part: null, offset: { x, y, z: scaled(2, depth) } },
+      toward: { x: 0, y: 0, z: -1 },
     },
-    color: "#6ea9c2",
   });
-  const edge = kind === "cloth" ? middle : thickness;
-  const shell: Node<IAutoMovieModelElement>[] =
-    kind === "respirator"
-      ? [
-          {
-            id: "shell",
-            shape: {
-              type: "dome",
-              radii: { x: halfWidth, y: depth, z: halfHeight },
-              wall: thickness,
-              latitude: { from: 0, to: 90 },
-              latitudes: 6,
-              longitudes: 24,
-            },
-            color: CUP,
-            surface: "fabric",
-          },
-        ]
+  // The front of the sheet at one height, from cheek to cheek. A cloth mask has
+  // a seam down its middle, a surgical one a flat front.
+  const front = (y: Amount, z: Amount, cheek: Amount): readonly Point[] => [
+    { x: west, y, z: cheek },
+    ...(kind === "cloth"
+      ? [{ x: 0, y, z }]
       : [
-          {
-            id: "shell",
-            shape: {
-              type: "loft",
-              outer: [
-                section(0, edge),
-                section(halfHeight, depth),
-                section(height, edge),
-              ],
-            },
-            color: kind === "cloth" ? CLOTH : BLUE,
-            surface: "fabric",
+          { x: scaled(-0.25, width), y, z },
+          { x: scaled(0.25, width), y, z },
+        ]),
+    { x: halfWidth, y, z: cheek },
+  ];
+  const levels: readonly (readonly [Amount, Amount])[] = [
+    [0, kind === "cloth" ? middle : thickness],
+    [halfHeight, depth],
+    [height, kind === "cloth" ? middle : thickness],
+  ];
+  const pleat = (id: string, y: Amount): Node<IAutoMovieModelElement>[] =>
+    bars(
+      id,
+      scaled(0.5, thickness),
+      "#6ea9c2",
+      [-0.49, -0.25, 0.25, 0.49].map((share) => onFront(scaled(share, width), y)),
+    );
+  const shell: Node<IAutoMovieModelElement>[] = cup
+    ? [
+        {
+          id: "shell",
+          shape: {
+            type: "dome",
+            radii: { x: halfWidth, y: depth, z: halfHeight },
+            wall: thickness,
+            latitude: { from: 0, to: 90 },
+            latitudes: 6,
+            longitudes: 24,
           },
-          ...(kind === "pleatedSurgical"
-            ? [
-                pleat("pleatLower", lowerThird, middle),
-                pleat("pleatMiddle", halfHeight, depth),
-                pleat("pleatUpper", upperThird, middle),
-              ]
-            : []),
-        ];
+          color: CUP,
+          surface: "fabric",
+          ...limp,
+        },
+      ]
+    : [
+        {
+          id: "shell",
+          shape: {
+            type: "loft",
+            outer: levels.map(([y, z]) => front(y, z, thickness)),
+            inner: levels.map(([y, z]) => front(y, difference(z, thickness), 0)),
+          },
+          color: kind === "cloth" ? CLOTH : BLUE,
+          surface: "fabric",
+          ...limp,
+        },
+        ...(kind === "pleatedSurgical"
+          ? [
+              ...pleat("pleatLower", scaled(pleats.lower, height)),
+              ...pleat("pleatMiddle", scaled(pleats.middle, height)),
+              ...pleat("pleatUpper", scaled(pleats.upper, height)),
+            ]
+          : []),
+      ];
+  // The wire lies on the shell, along the top edge or round a cup above its rim.
+  const wirePlaces: readonly Anchor[] = (
+    cup
+      ? WIRE_PLACES.map(
+          (share): Anchor => ({
+            part: "shell",
+            cast: {
+              from: {
+                part: null,
+                offset: { y: halfHeight },
+                turn: { x: wire.lean, z: share * wire.spread },
+              },
+              stop: "exit",
+            },
+          }),
+        )
+      : [-0.5 * bridge, 0, 0.5 * bridge].map((share) =>
+          onFront(scaled(share, width), difference(height, scaled(0.5, thickness))),
+        )
+  ).map((place): Anchor => ({ ...place, reach: { y: scaled(0.5, thickness) } }));
   const parts: Node<IAutoMovieModelElement>[] = [
     ...shell,
-    {
-      id: "noseWire",
-      shape: {
-        type: "strut",
-        radius: wornScale(0.5, thickness),
-        from: {
-          part: null,
-          offset: { x: wornScale(-0.25, width), y: wornSub(height, thickness), z: thickness },
-        },
-        to: {
-          part: null,
-          offset: { x: wornScale(0.25, width), y: wornSub(height, thickness), z: thickness },
-        },
-      },
-      color: "#cfd3d6",
-    },
-    { id: "loopLeft", shape: loop(halfWidth), color: LOOP, density: 0.3 },
-    { id: "loopRight", shape: loop(west), color: LOOP, density: 0.3 },
+    ...bars("noseWire", scaled(0.5, thickness), "#cfd3d6", wirePlaces),
+    ...loop("loopLeft", 1),
+    ...loop("loopRight", -1),
   ];
-  const connections: Node<IAutoMovieModelConnection>[] =
-    kind === "respirator"
-      ? [
-          {
-            parent: { part: null, offset: { y: halfHeight }, turn: { x: 90 } },
-            child: { part: "shell" },
-          },
-        ]
-      : [];
+  const connections: Node<IAutoMovieModelConnection>[] = cup
+    ? [
+        {
+          parent: { part: null, offset: { y: halfHeight }, turn: { x: 90 } },
+          child: { part: "shell" },
+        },
+      ]
+    : [];
   const handle = (
     id: "earLoopLeft" | "earLoopRight",
     x: Amount,
@@ -157,11 +211,12 @@ export function createFaceMaskArchetype(
     symmetry: "none",
     at: {
       part: null,
-      offset: { x, y: halfHeight, z: wornScale(-1, loopReach) },
+      offset: { x, y: scaled(0.5, sum(lower, upper)), z: scaled(-1, loopReach) },
       facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
     },
     grip: "precision",
-    aperture: wornScale(2, wire),
+    aperture: 2 * cord,
+    length: difference(upper, lower),
   });
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
@@ -174,7 +229,7 @@ export function createFaceMaskArchetype(
       },
     },
     {
-      id: "chinRestWear",
+      id: "topEdge",
       kind: "socket",
       at: {
         part: null,
@@ -189,12 +244,16 @@ export function createFaceMaskArchetype(
       kind: "handle",
       symmetry: "half",
       at: {
-        part: null,
-        offset: { y: wornSub(height, thickness), z: wornScale(1.5, thickness) },
+        // The wire's middle, where the bars of its two halves meet.
+        part: `noseWire-${(wirePlaces.length - 1) / 2}`,
+        align: { y: "max" },
+        axes: "model",
+        offset: { z: scaled(0.5, thickness) },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "precision",
-      aperture: thickness,
+      aperture: scaled(2, thickness),
+      length: scaled(0.5 * bridge, width),
     },
     {
       id: "chinEdge",
@@ -202,11 +261,16 @@ export function createFaceMaskArchetype(
       symmetry: "half",
       at: {
         part: null,
-        offset: { z: wornScale(0.5, thickness) },
+        offset: {
+          z: kind === "cloth"
+            ? difference(middle, scaled(0.5, thickness))
+            : scaled(0.5, thickness),
+        },
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "precision",
       aperture: thickness,
+      length: scaled(0.25, width),
     },
   ];
   return {
@@ -219,30 +283,25 @@ export function createFaceMaskArchetype(
       units: FACE_MASK_UNITS,
       seed,
       fixed,
-      limits: {
-        width: wornLimit("m", "A mask has a width."),
-        height: wornLimit("m", "A mask has a height."),
-        depth: wornLimit("m", "A mask stands off the face."),
-        thickness: wornLimit("m", "The cloth has a thickness."),
-        loopReach: wornLimit("m", "An ear loop reaches back from the mask."),
-        mass: wornLimit("kg", "A weighed mask."),
-      },
+      limits: authoredLimits(FACE_MASK_UNITS, {
+        width: "A mask has a width.",
+        height: "A mask has a height.",
+        depth: "A mask stands off the face.",
+        thickness: "The cloth has a thickness.",
+        loopReach: "An ear loop reaches back from the mask.",
+        mass: "A weighed mask.",
+      }),
       constraints: [
         {
           terms: { depth: 1, thickness: -1 },
           minimum: 0,
           reason: "The front stands farther than the cloth is thick.",
         },
-        {
-          terms: { height: 1, thickness: -4 },
-          minimum: 0,
-          reason: "The nose wire lies inside the mask's height.",
-        },
       ],
     },
     parts,
     connections,
     sites,
-    physics: { mass: wornSize("mass"), material: "fabric", acoustic: "soft" },
+    physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

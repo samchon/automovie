@@ -55,13 +55,13 @@ export function triangleDistance(
   const snx: number = sn.x;
   const sny: number = sn.y;
   const snz: number = sn.z;
-  const snl: number = snx * snx + sny * sny + snz * snz;
+  const snl: number = readNormalSquare(sn, sv0, sv1);
   const marginSq: number = margin >= 0 ? margin * margin : -1;
   let hasTp: boolean = false;
   let tp0: number = 0;
   let tp1: number = 0;
   let tp2: number = 0;
-  if (marginSq >= 0 && snl > 1e-15) {
+  if (marginSq >= 0 && snl > 0) {
     tp0 = (s0.x - t0.x) * snx + (s0.y - t0.y) * sny + (s0.z - t0.z) * snz;
     tp1 = (s0.x - t1.x) * snx + (s0.y - t1.y) * sny + (s0.z - t1.z) * snz;
     tp2 = (s0.x - t2.x) * snx + (s0.y - t2.y) * sny + (s0.z - t2.z) * snz;
@@ -79,12 +79,12 @@ export function triangleDistance(
   const tnx: number = tn.x;
   const tny: number = tn.y;
   const tnz: number = tn.z;
-  const tnl: number = tnx * tnx + tny * tny + tnz * tnz;
+  const tnl: number = readNormalSquare(tn, tv0, tv1);
   let hasSp: boolean = false;
   let sp0: number = 0;
   let sp1: number = 0;
   let sp2: number = 0;
-  if (marginSq >= 0 && tnl > 1e-15) {
+  if (marginSq >= 0 && tnl > 0) {
     sp0 = (t0.x - s0.x) * tnx + (t0.y - s0.y) * tny + (t0.z - s0.z) * tnz;
     sp1 = (t0.x - s1.x) * tnx + (t0.y - s1.y) * tny + (t0.z - s1.z) * tnz;
     sp2 = (t0.x - s2.x) * tnx + (t0.y - s2.y) * tny + (t0.z - s2.z) * tnz;
@@ -141,7 +141,7 @@ export function triangleDistance(
     }
   }
 
-  if (snl > 1e-15) {
+  if (snl > 0) {
     if (!hasTp) {
       tp0 = (s0.x - t0.x) * snx + (s0.y - t0.y) * sny + (s0.z - t0.z) * snz;
       tp1 = (s0.x - t1.x) * snx + (s0.y - t1.y) * sny + (s0.z - t1.z) * snz;
@@ -181,7 +181,7 @@ export function triangleDistance(
     }
   }
 
-  if (tnl > 1e-15) {
+  if (tnl > 0) {
     if (!hasSp) {
       sp0 = (t0.x - s0.x) * tnx + (t0.y - s0.y) * tny + (t0.z - s0.z) * tnz;
       sp1 = (t0.x - s1.x) * tnx + (t0.y - s1.y) * tny + (t0.z - s1.z) * tnz;
@@ -222,4 +222,24 @@ export function triangleDistance(
   }
 
   return shownDisjoint ? Math.sqrt(mindd) : 0;
+}
+
+/**
+ * Squared length of a triangle's normal, or `0` when its corners cannot be told
+ * from points on one line.
+ *
+ * Each component of the cross product is wrong by at most `3 u |a| |b|`, which
+ * makes `sqrt(27) u |a| |b|` for its length. The test scales with the triangle,
+ * so a small one keeps its plane.
+ */
+function readNormalSquare(
+  normal: THREE.Vector3,
+  first: THREE.Vector3,
+  second: THREE.Vector3,
+): number {
+  const square: number = normal.lengthSq();
+  return square >
+    27 * (Number.EPSILON / 2) ** 2 * first.lengthSq() * second.lengthSq()
+    ? square
+    : 0;
 }

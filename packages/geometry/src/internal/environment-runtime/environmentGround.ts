@@ -2,6 +2,7 @@ import type {
   IAutoMovieEnvironmentGround, IAutoMovieHeightRule,
 } from "@automovie/interface";
 
+import { canonicalize } from "../canonical-json/canonicalize";
 import type { IGroundSlope } from "../graded-ground/IGroundSlope";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
@@ -58,8 +59,9 @@ export function environmentGround(
     if (!hits.length) return null;
     const finished = hits.filter((r) => r.finish);
     const owners = finished.length ? finished : hits;
-    if (owners.some((r) => r.support.material !== owners[0]!.support.material ||
-      r.support.acoustic !== owners[0]!.support.acoustic))
+    const differs = (key: "material" | "acoustic"): boolean => owners.some(({ support }) =>
+      support[key] !== owners[0]!.support[key] && canonicalize(support[key]) !== canonicalize(owners[0]!.support[key]));
+    if (differs("material") || differs("acoustic"))
       throw new RangeError("Ambiguous ground finish");
     const { support } = owners[0]!;
     const facets: IAutoMovieEnvironmentGround.IFacet[] = [];

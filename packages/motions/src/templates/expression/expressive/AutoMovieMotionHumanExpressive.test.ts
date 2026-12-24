@@ -2,7 +2,6 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -10,16 +9,13 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanExpressive as Expressive } from "./AutoMovieMotionHumanExpressive";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/expression/expressive/AutoMovieMotionHumanExpressive.test.ts",
-  line: 25,
-  column: 10,
-};
+const location = here();
 const ONE = { x: 1, y: 1, z: 1 } as const;
 
 function coinProp(held: AutoMovieHumanSide): IAutoMovieMotionPerformance.IProp {

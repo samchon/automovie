@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { EXERCISE_MAT_BANDS } from "../../internal/training-apparatus/EXERCISE_MAT_BANDS";
@@ -21,16 +22,23 @@ export namespace AutoMovieArchetypeExerciseMat {
    */
   export type Kind = "yoga" | "gym";
 
-  /** The affordance ids: `surface`, the mat's top. */
-  export type Affordance = "surface";
+  /**
+   * The affordance ids:
+   *
+   * - `surface`: the top of a mat laid out.
+   * - `roll`: the middle of a mat rolled up, `+X` along the roll, gripped round.
+   */
+  export type Affordance = "surface" | "roll";
 
   /**
    * The free dimensions, metres unless stated:
    *
    * - `length`, `width`, `thickness`: the mat's.
    * - `mass`: kilograms.
+   * - `roll`: the outer diameter of a mat rolled up.
+   * - `core`: the hole through the middle of that roll.
    */
-  export type Dimension = "length" | "width" | "thickness" | "mass";
+  export type Dimension = "length" | "width" | "thickness" | "mass" | "roll" | "core";
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -48,8 +56,8 @@ export namespace AutoMovieArchetypeExerciseMat {
   export type Size = IKindSizes[Kind];
 
   /**
-   * The parameters: the kind, a yoga mat's size, and any free dimension fixed
-   * to a value inside its band.
+   * The parameters: the kind, a catalogue size, and any other measure in place of
+   * the catalogue's.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -57,9 +65,16 @@ export namespace AutoMovieArchetypeExerciseMat {
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
+    Record<Exclude<Dimension, "roll" | "core">, number>
   > {
     location: IAutoMovieCompilerLocation;
+
+    /** The mat rolled up as it is carried; laid out when absent. */
+    rolled?: IRoll;
+
+    /** How deep the mat gives under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** Which mat. */
     kind: K;
 
@@ -72,13 +87,24 @@ export namespace AutoMovieArchetypeExerciseMat {
     id?: string;
   }
 
+  /** A mat rolled up along its length, as measured. */
+  export interface IRoll {
+    /** Outer diameter of the roll, metres. */
+    diameter: number;
+
+    /** Diameter of the hole through its middle, metres; rolled tight when absent. */
+    core?: number;
+  }
+
   /**
-   * An exercise mat laid on the floor: a thin yoga mat or a thicker gym mat.
+   * An exercise mat: a thin yoga mat or a thicker gym mat, laid out or rolled up.
    *
-   * It lies flat, centred over the origin, its length along `Z`. `surface` is
-   * its top, where a body lies, kneels or stands for a floor exercise.
+   * Laid out it lies flat, centred over the origin, its length along `Z`.
+   * `surface` is its top, where a body lies, kneels or stands for a floor
+   * exercise. Rolled up it rests on the floor over the origin, its width along
+   * `X`, and `roll` is where a hand or an arm closes round it.
    *
-   * @param params Measurements and source for this specimen.
+   * @param params Any measure of this specimen, its roll and how far it gives.
    * @param seed Selects remaining catalogue or regulation dimensions.
    * @returns A model declaration for the compiler.
    */

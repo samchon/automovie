@@ -1,5 +1,8 @@
+import type { IViteConfigLoader } from "../internal/page/IViteConfigLoader";
+import { findProductionViteConfig } from "../internal/page/findProductionViteConfig";
 import { planProductionPageViteConfig } from "../internal/page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../internal/page/writeProductionModulePage";
+import { loadProductionDependency } from "../internal/production/imports/loadProductionDependency";
 
 /** Public operations for generated pages inside a production. */
 export namespace AutoMovieHostProductionPage {
@@ -62,7 +65,7 @@ export namespace AutoMovieHostProductionPage {
 
   /** The packages Vite resolves from the page root for every importer. */
   export interface IResolveOptions {
-    /** Three when it is available from the page root. */
+    /** The libraries packages expect their host to share, where installed. */
     dedupe: string[];
   }
 
@@ -112,18 +115,29 @@ export namespace AutoMovieHostProductionPage {
     commonjsOptions: ICommonjsOptions;
   }
 
-  /** Write the page files and return the production paths and cleanup method. */
-  export function writeModulePage(
+  /**
+   * Write the page files and return the production paths and cleanup method.
+   *
+   * The production's own Vite finds the configuration file, so this needs
+   * `vite` installed there and rejects when the configuration does not load.
+   */
+  export async function writeModulePage(
     props: AutoMovieHostProductionPage.IWriteProps,
-  ): AutoMovieHostProductionPage.IWrittenPage {
-    return writeProductionModulePage(props);
+  ): Promise<AutoMovieHostProductionPage.IWrittenPage> {
+    return writeProductionModulePage(
+      props,
+      await findProductionViteConfig(
+        loadProductionDependency<IViteConfigLoader>(props.root, "vite"),
+        props.root,
+      ),
+    );
   }
 
   /**
    * Plan the Vite config that serves or bundles a written module page.
    *
-   * Vite merges the page's Three deduplication with the production's resolver
-   * options when the page root can resolve Three.
+   * Vite merges the deduplicated libraries with the production's own resolver
+   * options.
    */
   export function planViteConfig(
     page: AutoMovieHostProductionPage.IPageConfig,

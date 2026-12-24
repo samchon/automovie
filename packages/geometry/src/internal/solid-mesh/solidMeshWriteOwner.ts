@@ -1,26 +1,19 @@
-import type {
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
 
-import type { ISolidMeshWithAuthorities } from "./ISolidMeshWithAuthorities";
-import { SOLID_MESH_AUTHORITIES } from "./SOLID_MESH_AUTHORITIES";
 import { solidMeshTessellatePoint } from "./solidMeshTessellatePoint";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidMeshWriteOwner(
-  mesh: ISolidMeshWithAuthorities,
+  mesh: IAutoMovieSolidMesh.IMesh,
   surface: IAutoMovieSolidSurface,
 ): number {
   const known: number = mesh.owners.findIndex(
     (o: IAutoMovieSolidMesh.IOwner): boolean => o.name === surface.name,
   );
   if (known >= 0) return known;
-  // A rollback truncates owners. The next committed registration overwrites
-  // the abandoned ordinal, and rows may only use the final owner's range.
-  const authorities: IAutoMovieSolidSurface[] | undefined = mesh[SOLID_MESH_AUTHORITIES];
-  if (authorities !== undefined) authorities[mesh.owners.length] = surface;
   mesh.owners.push({
     name: surface.name,
+    surface,
     point: (
       a: number,
       b: number,

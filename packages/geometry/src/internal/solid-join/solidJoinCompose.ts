@@ -1,16 +1,5 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftContract,
-  IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidJoinWidthLaw,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidRailPartWidth,
-  IAutoMovieSolidRailStation,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieLoftContract, IAutoMovieResult } from "@automovie/interface";
 
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
@@ -24,8 +13,14 @@ import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTra
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
+import { SOLID_JOIN_CONTINUITY } from "./SOLID_JOIN_CONTINUITY";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
 import { solidJoinRibbons } from "./solidJoinRibbons";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidRailPartWidth } from "../../geometry/solid/IAutoMovieSolidRailPartWidth";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
@@ -40,11 +35,9 @@ export function solidJoinCompose(
   scope?: ISolidJoinComposeScope,
 ): IAutoMovieSolidJoin.IResult {
   const hostName: string =
-    "type" in input.host
-      ? input.host.type === "atlas"
-        ? input.host.atlas.name
-        : input.host.surface.name
-      : input.host.name;
+    input.host.type === "atlas"
+      ? input.host.atlas.name
+      : input.host.surface.name;
   const owner: string = family ?? `${input.part.name}.${hostName}`;
   const traced: IAutoMovieSolidIntersection.IResult =
     input.curve !== undefined
@@ -98,16 +91,9 @@ export function solidJoinCompose(
       : input.parameter.kind === "arc" && input.parameter.lean === true
         ? "lean"
         : "square";
-  const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
-  const partWidth: IAutoMovieSolidJoinWidthLaw | IAutoMovieSolidRailStation =
-    typeof width === "function"
-      ? {
-          type: "sampled",
-          width: (t: number): number => width.call(input.width, t),
-        }
-      : width.type === undefined
-        ? { type: "station", station: width.station }
-        : width;
+  const partWidth: IAutoMovieSolidJoin.IPartWidth = input.width.part;
+  const continuity: IAutoMovieSolidJoin.IContinuity =
+    input.continuity ?? SOLID_JOIN_CONTINUITY;
   /** Read the part width at `t`, a sampled width as a chord. */
   function widthAt(t: number): IAutoMovieSolidRailPartWidth {
     return partWidth.type === "sampled"
@@ -431,7 +417,7 @@ export function solidJoinCompose(
     }
     const ribbons =
       profiler === undefined
-        ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets)
+        ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets, continuity)
         : ((): ReturnType<typeof solidJoinRibbons> => {
             const inNormal: boolean = profiler.inNormalCheck;
             profiler.record.counters.ribbonCalls += 1;
@@ -446,7 +432,7 @@ export function solidJoinCompose(
               owner,
               op,
               (): ReturnType<typeof solidJoinRibbons> =>
-                solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets),
+                solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets, continuity),
             );
           })();
     if (
@@ -502,7 +488,7 @@ export function solidJoinCompose(
       return fail(
         "rails",
         `no rail at t ${p.t} (host width ${input.width.host(p.t)} mm): ${missing(p.t)}`,
-        input.clamp === true
+        input.clamp !== undefined
           ? curve.points.flatMap(
               (q: IAutoMovieSolidIntersection.IPoint, k: number): number[] =>
                 column(q.t).value === null ? [k] : [],
@@ -549,7 +535,7 @@ export function solidJoinCompose(
           );
     }
     const crossing: [number, number] | null =
-    !single && input.clamp !== true
+    !single && input.clamp === undefined
       ? null
       : profiler === undefined
         ? solidJoinCrossing(
@@ -593,7 +579,7 @@ export function solidJoinCompose(
       between(crossing),
     );
     const parts: [number, number] | null =
-    input.clamp !== true
+    input.clamp === undefined
       ? null
       : profiler === undefined
         ? solidJoinCrossing(
@@ -667,7 +653,7 @@ export function solidJoinCompose(
     checkNormals(columns);
     if (normalCheck !== null) {
       const faults: number[] = [];
-      if (input.clamp === true) {
+      if (input.clamp !== undefined) {
         const startIndex: number =
         normalCheck.index === undefined ? 0 : normalCheck.index + 1;
         if (normalCheck.index !== undefined) faults.push(normalCheck.index);
@@ -693,7 +679,7 @@ export function solidJoinCompose(
       join: {
         curve,
         keep,
-        continuity: "G2",
+        continuity,
         rail,
         explain,
         column: (t: number) => cloneColumnResult(column(t)),

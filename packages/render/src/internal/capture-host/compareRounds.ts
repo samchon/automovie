@@ -11,6 +11,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
 import { diffCaptureFindings } from "../capture-evidence/diffCaptureFindings";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
@@ -54,7 +57,7 @@ import { pairCaptureRows } from "./pairCaptureRows";
  * Each entry takes three consecutive cells of the comparison sheets, the
  * earlier still, this capture's still and the difference image, with a marked
  * cell where a side or the difference is missing; rows and sheets hold whole
- * entries, laid out for `budget` and named `comparison-001.png` onwards.
+ * entries, laid out for `budget` and named `comparison-1.png` onwards.
  */
 export async function compareRounds(
   props: IAutoMovieCaptureComparisonProps,
@@ -93,10 +96,15 @@ export async function compareRounds(
   });
   if (!planned.success) return planned;
   const layout: IAutoMovieCaptureLayout = planned.value;
+  const sheetFiles: IAutoMovieRenderFrameSequence = describeFrames({
+    prefix: "comparison-",
+    first: 1,
+    count: layout.sheets,
+  });
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
     (_: unknown, index: number): string =>
-      `comparison-${String(index + 1).padStart(3, "0")}.png`,
+      framePath(sheetFiles, index),
   );
   await folder.claim([
     ...props.rows.map(

@@ -1,0 +1,34 @@
+import type {
+  IAutoMovieCompilerMotion,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import type { IHostCommand } from "../command/IHostCommand";
+import type { IHostCommandContext } from "../command/IHostCommandContext";
+import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
+
+/** Save, reopen or branch a source-bound motion take. */
+export const MOTION_TAKE_COMMAND: IHostCommand = {
+  name: "motion-take",
+  summary: "Save, open or branch a motion take bound to its source.",
+  forms: MOTION_TAKE_FORMS,
+  options: [],
+  async run({ root, args }: IHostCommandContext): Promise<number> {
+    const { runMotionTakeCommand } = await import("./runMotionTakeCommand");
+    const result: IAutoMovieResult<
+      string,
+      IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+      AutoMovieHostMotionTake.IOpenFallback | null
+    > = await runMotionTakeCommand({ root, args });
+    for (const warning of result.warnings ?? [])
+      console.warn(JSON.stringify(warning));
+    if (!result.success) {
+      for (const error of result.errors) console.error(JSON.stringify(error));
+      return 1;
+    }
+    console.log(result.value);
+    return 0;
+  },
+};

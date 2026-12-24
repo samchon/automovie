@@ -22,12 +22,6 @@ export namespace MotionIndex {
 
     /** How many motions there are. */
     total: number;
-
-    /**
-     * Seconds a motion tried alone stands before it starts, which a card's loop
-     * skips.
-     */
-    opening: number;
   }
 
   /** One category of the catalogue. */
@@ -64,9 +58,10 @@ export namespace MotionIndex {
 
     /**
      * The still a card shows: the motion's own, a scene's that performs it, or
-     * none.
+     * none. `from` is the second its loop starts at, after what leads in to a
+     * motion tried alone.
      */
-    poster: { kind: "motion" | "scene"; id: string } | null;
+    poster: { kind: "motion" | "scene"; id: string; from: number } | null;
   }
 
   /** One motion's page. */
@@ -258,7 +253,11 @@ export namespace MotionIndex {
                   poster:
                     play === null || play.baked === null
                       ? null
-                      : { kind: play.baked, id: play.record.id },
+                      : {
+                          kind: play.baked,
+                          id: play.record.id,
+                          from: manifest[`${play.baked}s`][play.record.id]!.from,
+                        },
                 };
               }),
             };
@@ -269,7 +268,6 @@ export namespace MotionIndex {
       index: {
         categories: out,
         total: details.size,
-        opening: MotionUsage.OPENING,
       },
       details,
     };
@@ -309,7 +307,10 @@ export namespace MotionIndex {
           needs: [],
         },
         baked: "motion",
-        label: "Performed alone after a half-second stand",
+        label:
+          manifest.motions[row.name]!.from === 0
+            ? "Performed alone"
+            : `Performed alone after a lead-in of ${Number(manifest.motions[row.name]!.from.toFixed(1))} s`,
       };
     else {
       const scene: IScene | undefined = SCENES.find(

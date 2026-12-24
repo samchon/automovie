@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeEscalator } from "../../models/architecture/buil
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
+import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { inclinesEscalator } from "./inclinesEscalator";
 
@@ -22,7 +23,7 @@ export function createEscalatorArchetype(
   params: AutoMovieArchetypeEscalator.IParams,
   seed: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
-  const { incline = 30, speed = 0.5, plate, landing, railOffset, railDiameter } = params;
+  const { incline, speed, plate, landing, railOffset, railDiameter } = params;
   const flat = { dimension: "flat" } as const;
   const width = { dimension: "width" } as const;
   const upper = { dimension: "upperRadius" } as const;
@@ -31,6 +32,9 @@ export function createEscalatorArchetype(
   const otherSide: Value = { operator: "*", left: -0.5, right: width };
   const rail: Value = { operator: "+", left: side, right: railOffset };
   const across: Value = { operator: "*", left: 2, right: rail };
+  // Below a level step: its plate, and half its depth, which outdoes the rise of the
+  // steepest incline over the half of the step that lies downhill of its middle.
+  const drop: number = params.moving === true ? plate + ESCALATOR_PITCH / 2 : 0;
 
   // The ray tangent to both transitions meets the upper centre's height.
   const centre: Anchor = {
@@ -102,10 +106,10 @@ export function createEscalatorArchetype(
             ? {
                 type: "loft",
                 outer: [from, to].map((at) => [
-                  at(otherSide, 0),
-                  at(side, 0),
-                  at(side, -plate),
-                  at(otherSide, -plate),
+                  at(otherSide, -drop),
+                  at(side, -drop),
+                  at(side, -drop - plate),
+                  at(otherSide, -drop - plate),
                 ]),
               }
             : { type: "box", width, height: plate, depth: flat },
@@ -129,7 +133,7 @@ export function createEscalatorArchetype(
       ...landings.connections,
       ...runs.filter(({ run }) => run !== "incline").map(
         ({ run, from }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension> => ({
-          parent: from(0, 0),
+          parent: from(0, -drop),
           child: { part: `${run}Steps`, align: { y: "max", z: "min" } },
         }),
       ),

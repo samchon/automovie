@@ -1,36 +1,67 @@
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
-import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
+import type { IHumanLipTexels } from "./IHumanLipTexels";
+import type { IHumanNailTexels } from "./IHumanNailTexels";
+import type { IHumanPoreTexels } from "./IHumanPoreTexels";
+import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
+import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
+import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
+import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 
 /**
- * Bake seeded marks into an image that multiplies the skin's own colour.
+ * Bake the vermilion, the nails, the seeded marks and the shade of the pores into an image that
+ * multiplies the skin's own colour.
  *
  * Bare skin is white. A mark lerps from white to its ratio by its filtered
- * coverage in linear light, and overlapping fields multiply. Bytes are sRGB.
+ * coverage in linear light, the vermilion by its share, and overlapping fields
+ * multiply. Pores darken it by their depth, and skin between them that would
+ * turn lighter than its own colour keeps it. Bytes are sRGB. Marks that lighten
+ * the skin need a headroom, and the whole image is divided by it.
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param marks Marks prepared on the same triangles.
+ * @param tints Colour of a full mark of each field over the skin it lies on.
+ * @param lip The vermilion on the same triangles, or null for none.
+ * @param pores The hollows on the same triangles, or null for none.
+ * @param headroom Rise of the base under the image, or null for none.
+ * @param nails The colour of the nails on the same triangles, or null for none.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanSkinMarks(
   unwrap: IHumanSkinUnwrap,
   owners: Int32Array,
-  marks: Pick<IHumanSkinMarks, "sample" | "hasMarks">,
+  marks: Pick<IHumanSkinMarks, "sample"> & Partial<Pick<IHumanSkinMarks, "hasMarks">>,
+  tints: readonly IHumanSkinMarkTint[],
+  lip: IHumanLipTexels | null = null,
+  pores: IHumanPoreTexels | null = null,
+  headroom: IHumanSkinHeadroom | null = null,
+  nails: IHumanNailTexels | null = null,
 ): Uint8Array {
   const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
-  const cover: [number, number, number] = [0, 0, 0];
-  const pigment0: number = 1 - HUMAN_SKIN_MARK_COLOR.pigment[0]!;
-  const pigment1: number = 1 - HUMAN_SKIN_MARK_COLOR.pigment[1]!;
-  const pigment2: number = 1 - HUMAN_SKIN_MARK_COLOR.pigment[2]!;
-  const inflamed0: number = 1 - HUMAN_SKIN_MARK_COLOR.inflamed[0]!;
-  const inflamed1: number = 1 - HUMAN_SKIN_MARK_COLOR.inflamed[1]!;
-  const inflamed2: number = 1 - HUMAN_SKIN_MARK_COLOR.inflamed[2]!;
+  if (headroom !== null) {
+    const bare: number[] = headroom.full.map((rise: number): number => encodeHumanSrgb(1 / rise));
+    for (let i: number = 0; i < pixels.length; ++i) pixels[i] = bare[i % 3]!;
+  }
+  const count: number = tints.length;
+  const cover: Float64Array = new Float64Array(count);
+  // What a full mark takes from each channel; below zero, what it adds.
+  const taken: Float64Array = Float64Array.from(
+    tints.flatMap(({ ratio }: IHumanSkinMarkTint): readonly number[] => ratio), (ratio: number): number => 1 - ratio,
+  );
+  const weights: [number, number, number] = [0, 0, 0];
+  const rise: [number, number, number] = [1, 1, 1];
+  const local: [number, number, number] = [1, 1, 1];
+  const [lip0, lip1, lip2]: number[] = HUMAN_LIP_REFLECTANCE.map((ratio: number): number => 1 - ratio);
   const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
   let lastT: number = -1;
   let lastMarked: boolean = false;
+  let lastLipped: boolean = false;
+  let lastPored: boolean = false;
+  let lastNailed: boolean = false;
+  const [hollow0, hollow1, hollow2]: readonly number[] = HUMAN_SKIN_HOLLOW_EXTINCTION;
   let u0: number = 0;
   let v0: number = 0;
   let ux: number = 0;
@@ -46,7 +77,10 @@ export function bakeHumanSkinMarks(
       if (t !== lastT) {
         lastT = t;
         lastMarked = hasMarks === undefined || hasMarks(t);
-        if (lastMarked) {
+        lastLipped = lip !== null && lip.triangles[t] === 1;
+        lastPored = pores !== null && pores.triangles[t] === 1;
+        lastNailed = nails !== null && nails.triangles[t] === 1;
+        if (lastMarked || lastLipped || lastPored || lastNailed || headroom !== null) {
           const tri: number = 3 * t;
           const a: number = 2 * indices[tri]!;
           const b: number = 2 * indices[tri + 1]!;
@@ -60,25 +94,58 @@ export function bakeHumanSkinMarks(
           area = ux * vy - uy * vx;
         }
       }
-      if (!lastMarked) continue;
+      if (!lastMarked && !lastLipped && !lastPored && !lastNailed && headroom === null) continue;
       const px: number = (x + 0.5) / size - u0;
       const py: number = vTex - v0;
       const w1: number = (px * vy - py * vx) / area;
       const w2: number = (ux * py - uy * px) / area;
-      marks.sample(t, 1 - w1 - w2, w1, w2, cover);
-      const c0: number = cover[0];
-      const c1: number = cover[1];
-      const c2: number = cover[2];
-      if (c0 === 0 && c1 === 0 && c2 === 0) continue;
+      const w0: number = 1 - w1 - w2;
+      let red0: number = 1;
+      let green0: number = 1;
+      let blue0: number = 1;
+      let touched: boolean = headroom !== null;
+      weights[0] = w0;
+      weights[1] = w1;
+      weights[2] = w2;
+      if (lastMarked) {
+        marks.sample(t, w0, w1, w2, cover);
+        for (let f: number = 0; f < count; ++f) {
+          const share: number = cover[f]!;
+          if (share === 0) continue;
+          touched = true;
+          const region: IHumanSkinMarkTint["local"] = tints[f]!.local;
+          if (region !== null && region.triangles[t] === 1) {
+            region.read(t, weights, local);
+            red0 *= 1 - share * (1 - local[0]);
+            green0 *= 1 - share * (1 - local[1]);
+            blue0 *= 1 - share * (1 - local[2]);
+            continue;
+          }
+          red0 *= 1 - share * taken[3 * f]!;
+          green0 *= 1 - share * taken[3 * f + 1]!;
+          blue0 *= 1 - share * taken[3 * f + 2]!;
+        }
+      }
+      if (lastNailed) {
+        nails!.read(t, weights, local);
+        touched = true;
+        red0 *= local[0];
+        green0 *= local[1];
+        blue0 *= local[2];
+      }
+      const red: number = lastLipped ? lip!.weigh(t, weights) : 0;
+      const deep: number = lastPored ? pores!.depth(t, weights, red) : 0;
+      if (!touched && red === 0 && deep <= 0) continue;
+      if (headroom !== null) headroom.read(t, weights, rise);
       const base: number = 3 * i;
       pixels[base] = encodeHumanSrgb(
-        (1 - c0 * pigment0) * (1 - c1 * pigment0) * (1 - c2 * inflamed0),
+        red0 * (1 - red * lip0!) * Math.exp(-deep * hollow0!) / rise[0],
       );
       pixels[base + 1] = encodeHumanSrgb(
-        (1 - c0 * pigment1) * (1 - c1 * pigment1) * (1 - c2 * inflamed1),
+        green0 * (1 - red * lip1!) * Math.exp(-deep * hollow1!) / rise[1],
       );
       pixels[base + 2] = encodeHumanSrgb(
-        (1 - c0 * pigment2) * (1 - c1 * pigment2) * (1 - c2 * inflamed2),
+        blue0 * (1 - red * lip2!) * Math.exp(-deep * hollow2!) / rise[2],
       );
     }
   }

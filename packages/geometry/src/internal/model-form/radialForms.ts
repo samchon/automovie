@@ -1,14 +1,17 @@
 import type {
   IAutoMovieModelShapeDome, IAutoMovieModelShapeEllipsoid, IAutoMovieModelShapeRing,
-  IAutoMovieModelShapeTorus, IAutoMovieModelShapeTube, IAutoMovieProfilePoint, IAutoMovieVector3,
+  IAutoMovieModelShapeTorus, IAutoMovieModelShapeTube, IAutoMovieVector2, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { planarCross } from "../planar-intersection/planarCross";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
 import type { IModelForm } from "./IModelForm";
 import { betweenForm } from "./betweenForm";
 import { convexForm } from "./convexForm";
 import { radialDirections } from "./radialDirections";
+import { roundSegments } from "./roundSegments";
+import { roundTube } from "./roundTube";
 import { torusPlan } from "./torusPlan";
 
 // OpenJSCAD 4375468d31b1 packages/modeling/src/primitives/ellipsoid.js:44-92
@@ -20,8 +23,12 @@ export function radialForms(
 ): IModelForm[] {
   const result: IModelForm[] = [];
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
-  const segments: number = "longitudes" in shape ? shape.longitudes : shape.segments ?? plan!.count;
-  const directions: IAutoMovieProfilePoint[] = radialDirections(segments, shape.arc,
+  const around: number = shape.arc ? shape.arc.to - shape.arc.from : 360;
+  const segments: number = shape.type === "torus" ? plan!.count
+    : shape.type === "tube" ? shape.segments ?? roundSegments(Math.max(...shape.stations.map(({ outer }) => outer)), around, { touch: shape.radii })
+    : shape.type === "ring" ? shape.segments ?? roundSegments(Math.max(...shape.profile.map(({ x }) => x)), around, { touch: shape.radii })
+    : shape.longitudes ?? bands(around);
+  const directions: IAutoMovieVector2[] = radialDirections(segments, shape.arc,
     "radii" in shape && typeof shape.radii === "string" ? shape.radii : "vertex");
   const full: boolean = directions.length === segments;
   switch (shape.type) {
@@ -30,10 +37,12 @@ export function radialForms(
       for (const station of shape.stations)
         if ((station.inner ?? 0) < 0 || station.outer < (station.inner ?? 0))
           throw new RangeError("Inner radius exceeds tube wall");
-      for (let i: number = 1; i < shape.stations.length; ++i) {
-        const a = shape.stations[i - 1]!;
-        const b = shape.stations[i]!;
-        if (a.y >= b.y) throw new RangeError("Tube station heights must increase");
+      for (let i: number = 1; i < shape.stations.length; ++i)
+        if (shape.stations[i - 1]!.y >= shape.stations[i]!.y) throw new RangeError("Tube station heights must increase");
+      const stations = roundTube(shape.stations);
+      for (let i: number = 1; i < stations.length; ++i) {
+        const a = stations[i - 1]!;
+        const b = stations[i]!;
         if (full && !a.inner && !b.inner) {
           const cloud: IAutoMovieVector3[] = [];
           for (const p of [a, b]) {
@@ -65,7 +74,7 @@ export function radialForms(
       if (shape.winds && (shape.winds.after?.length || plan!.length > shape.winds.length))
         throw new RangeError("Resolve remaining rope length before winding the coil");
       const turns: number = plan!.turns;
-      const profile: IAutoMovieProfilePoint[] | undefined = shape.sides === undefined
+      const profile: IAutoMovieVector2[] | undefined = shape.sides === undefined
         ? undefined : radialDirections(shape.sides);
       for (let turn: number = 0; turn < turns; ++turn) {
         const y: number = turn * 2 * shape.tube;
@@ -74,7 +83,7 @@ export function radialForms(
           const b: IAutoMovieVector3 = place(directions[(i + 1) % directions.length]!, shape.radius, y);
           result.push(betweenForm(a, b, shape.tube, shape.round));
         }
-        if (profile) sectors(profile.map((p: IAutoMovieProfilePoint): IAutoMovieProfilePoint => ({
+        if (profile) sectors(profile.map((p: IAutoMovieVector2): IAutoMovieVector2 => ({
           x: shape.radius + p.x * shape.tube, y: y + p.y * shape.tube,
         })));
       }
@@ -84,7 +93,7 @@ export function radialForms(
     case "dome": {
       const { x, y, z } = shape.radii;
       const { from, to } = shape.type === "dome" ? shape.latitude : { from: -90, to: 90 };
-      const rows: number = shape.latitudes;
+      const rows: number = shape.latitudes ?? (shape.type === "dome" ? bands(to - from) : 2 * bands(90));
       if (Math.min(x, y, z) <= 0 || from < -90 || to > 90 || from >= to ||
         !Number.isSafeInteger(rows) || rows < (shape.type === "dome" ? 1 : 2) ||
         (rows + 1) * directions.length * 3 > 0xffffffff)
@@ -96,7 +105,7 @@ export function radialForms(
         const angle: number = from + (to - from) * (j / rows);
         const radial: number = Math.abs(angle) === 90 ? 0 : Math.cos(angle * Math.PI / 180);
         const height: number = y * Math.sin(angle * Math.PI / 180);
-        rowsOfPoints.push(directions.map((p: IAutoMovieProfilePoint): IAutoMovieVector3 => ({
+        rowsOfPoints.push(directions.map((p: IAutoMovieVector2): IAutoMovieVector3 => ({
           x: p.x * x * radial, y: height, z: p.y * z * radial,
         })));
       }
@@ -123,7 +132,13 @@ export function radialForms(
   }
   return result;
 
-  function sectors(profile: readonly IAutoMovieProfilePoint[]): void {
+  /** A facet leaves a surface curved both ways by the sum of its two errors. */
+  function bands(degrees: number): number {
+    const { x, y, z } = (shape as IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeDome).radii;
+    return roundSegments(Math.max(x, y, z), degrees, { within: FILM_REFINEMENT / 2, touch: shape.type === "dome" ? shape.touch : "vertex" });
+  }
+
+  function sectors(profile: readonly IAutoMovieVector2[]): void {
     for (let i: number = 0; i < directions.length - (full ? 0 : 1); ++i) {
       const points: IAutoMovieVector3[] = [];
       for (const p of profile) {
@@ -134,7 +149,7 @@ export function radialForms(
     }
   }
 
-  function place(d: IAutoMovieProfilePoint, radius: number, y: number): IAutoMovieVector3 {
+  function place(d: IAutoMovieVector2, radius: number, y: number): IAutoMovieVector3 {
     return { x: d.x * radius, y, z: d.y * radius };
   }
 }

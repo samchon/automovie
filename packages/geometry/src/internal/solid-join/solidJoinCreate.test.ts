@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftContract, IAutoMovieSolidJoin, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieLoftContract } from "@automovie/interface";
 
 import { HumanSolidShapes } from "../test/engine/HumanSolidShapes";
 import { solidJoinCompose } from "./solidJoinCompose";
 import { solidJoinCreate } from "./solidJoinCreate";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const COLUMN: IAutoMovieSolidSurface = HumanSolidShapes.cylinder("column", [0, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], 20);
 const FLOOR: IAutoMovieSolidSurface = HumanSolidShapes.plane("floor", [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);

@@ -10,9 +10,55 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinMarkTable } from "./IHumanSkinMarkTable";
-import type { IHumanSkinMarks } from "./IHumanSkinMarks";
-import type { IHumanSkinMarksInput } from "./IHumanSkinMarksInput";
-import { prepareHumanSkinMarks } from "./prepareHumanSkinMarks";
+import type { IHumanSkinMarkLayer } from "./IHumanSkinMarkLayer";
+import type { IHumanSkinMarks as IPreparedMarks } from "./IHumanSkinMarks";
+import type { IHumanSkinMarksInput as IPreparationInput } from "./IHumanSkinMarksInput";
+import { listHumanSkinMarkLayers } from "./listHumanSkinMarkLayers";
+import { prepareHumanSkinMarks as prepareFields } from "./prepareHumanSkinMarks";
+
+/** Freckles, moles and acne as an author asks for them, with their weights. */
+interface IHumanSkinMarksInput extends Omit<IPreparationInput, "fields"> {
+  freckleWeights: ArrayLike<number>;
+  moleWeights: ArrayLike<number>;
+  acneWeights: ArrayLike<number>;
+  appearance: IAuthored;
+}
+
+/** The same three fields by name, an absent one empty. */
+interface IHumanSkinMarks extends Pick<IPreparedMarks, "retainedBytes"> {
+  freckles: IHumanSkinMarkTable;
+  moles: IHumanSkinMarkTable;
+  acne: IHumanSkinMarkTable;
+  sample(triangle: number, w0: number, w1: number, w2: number, out: [number, number, number]): void;
+}
+
+/** Lower the authored groups, prepare them and read them back by name. */
+function prepareHumanSkinMarks(source: IHumanSkinMarksInput): IHumanSkinMarks {
+  const layers: IHumanSkinMarkLayer[] = listHumanSkinMarkLayers(
+    source.appearance,
+    { freckle: source.freckleWeights, mole: source.moleWeights, acne: source.acneWeights } as
+      unknown as Parameters<typeof listHumanSkinMarkLayers>[1],
+    (): never => assert.fail("no named place was asked for"),
+  );
+  const marks: IPreparedMarks = prepareFields({ ...source, fields: layers });
+  function read(name: string): IHumanSkinMarkTable {
+    const at: number = layers.findIndex((layer: IHumanSkinMarkLayer): boolean => layer.name === name);
+    return at >= 0 ? marks.tables[at]! : ({ count: 0 } as IHumanSkinMarkTable);
+  }
+  return {
+    freckles: read("freckle"),
+    moles: read("mole"),
+    acne: read("acne"),
+    retainedBytes: marks.retainedBytes,
+    sample(triangle, w0, w1, w2, out): void {
+      const all: number[] = layers.map((): number => 0);
+      marks.sample(triangle, w0, w1, w2, all);
+      ["freckle", "mole", "acne"].forEach((name: string, f: number): void => {
+        out[f] = all[layers.findIndex((layer: IHumanSkinMarkLayer): boolean => layer.name === name)] ?? 0;
+      });
+    },
+  };
+}
 
 /** A synthetic skin assembled from parametric grid patches. */
 interface IFixture {

@@ -1,6 +1,6 @@
-/** Actual implicit material and rectangular-light texture consumer roles. */
-export type AutoMovieBuiltinTexturePurpose =
-  | "subsurface-lut"
-  | "overlay-flat-normal"
-  | "area-ltc-1"
-  | "area-ltc-2";
+/**
+ * What a texture that the renderer makes for a material or a light is for, such
+ * as `overlay-flat-normal`. A planned texture and the resident one that meets it
+ * carry the same text.
+ */
+export type AutoMovieBuiltinTexturePurpose = string;

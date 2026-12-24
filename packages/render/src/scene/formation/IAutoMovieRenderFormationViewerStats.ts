@@ -3,17 +3,14 @@ import type { IAutoMovieCompiledFormationLod } from "@automovie/interface";
 /** Per-frame bounded debug summary for one formation. */
 export interface IAutoMovieRenderFormationViewerStats {
   /**
-   * Slots assigned to visible batches per tier after chunk culling, without
-   * observing draw submissions or pixels.
-   *
-   * `near` and `far` count anonymous instance slots. `hero` counts promoted
-   * hero objects still inside the frustum instead, because an anonymous slot
-   * can never select that tier: the builder drops the hero tier from the
-   * anonymous LOD list. Anonymous accounting is therefore the sum of `near`,
-   * `far`, `culled` and `removed`, and the hero count belongs beside it rather
-   * than inside it.
+   * Anonymous slots assigned to visible batches after chunk culling, by the
+   * name of their level of detail, without observing draw submissions or
+   * pixels. Their sum with `culled` and `removed` is every anonymous slot.
    */
   visible: Record<IAutoMovieCompiledFormationLod["tier"], number>;
+
+  /** Promoted members with an object of their own still inside the frustum. */
+  visibleHeroes: number;
 
   /** Anonymous slots rejected by camera-frustum chunk culling. */
   culled: number;

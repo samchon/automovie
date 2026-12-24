@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { AutoMovieRenderSpaceGroupName } from "../../scene/geometry/buildSpace";
+import { buildSceneSpace } from "../scene-assembly/buildSceneSpace";
+import { BLENDED_PROJECTIONS } from "./BLENDED_PROJECTIONS";
 import { applyShadowParticipation } from "./applyShadowParticipation";
 
 const opaque = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial();
@@ -22,30 +24,54 @@ describe("applyShadowParticipation", (): void => {
     assert.deepEqual(flags(crowd), [true, true]);
   });
 
-  test("keeps every surface under a space group out of shadows, on both sides", (): void => {
-    const root: THREE.Group = new THREE.Group();
-    const space: THREE.Group = new THREE.Group();
-    space.name = AutoMovieRenderSpaceGroupName;
-    const floor: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(), opaque());
-    floor.castShadow = true;
-    floor.receiveShadow = true;
-    const inner: THREE.Group = new THREE.Group();
-    inner.add(floor);
-    space.add(inner);
-    root.add(space);
-    applyShadowParticipation(root);
+  test("keeps a built guide surface out of shadows wherever it hangs", (): void => {
+    const space: THREE.Group = buildSceneSpace({
+      id: "yard",
+      surfaces: [{
+        id: "floor",
+        kind: "floor",
+        polygon: [
+          { x: 0, y: 0, z: 0 },
+          { x: 0, y: 0, z: 2 },
+          { x: 2, y: 0, z: 2 },
+          { x: 2, y: 0, z: 0 },
+        ],
+        height: { kind: "constant", value: 0 },
+      }],
+      walkable: ["floor"],
+    });
+    const floor: THREE.Object3D | undefined = space.getObjectByName("floor");
+    assert.ok(floor !== undefined);
+    const elsewhere: THREE.Group = new THREE.Group();
+    elsewhere.add(floor);
+    applyShadowParticipation(elsewhere);
     assert.deepEqual(flags(floor), [false, false]);
   });
 
-  test("lets a blended surface receive but not cast, when any of its materials blends", (): void => {
+  test("keeps the shadow of an object that only shares the name of a space group", (): void => {
+    const named: THREE.Group = new THREE.Group();
+    named.name = AutoMovieRenderSpaceGroupName;
+    const crate: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), opaque());
+    named.add(crate);
+    applyShadowParticipation(named);
+    assert.deepEqual(flags(crate), [true, true]);
+  });
+
+  test("lets a blended surface cast and receive with a projection that lets light by", (): void => {
     const root: THREE.Group = new THREE.Group();
     const globe: THREE.Mesh = new THREE.Mesh(new THREE.SphereGeometry(), blended());
     const mixed: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), [opaque(), blended()]);
+    const wall: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), opaque());
     const light: THREE.PointLight = new THREE.PointLight();
-    root.add(globe, mixed, light);
+    root.add(globe, mixed, wall, light);
     applyShadowParticipation(root);
-    assert.deepEqual(flags(globe), [false, true]);
-    assert.deepEqual(flags(mixed), [false, true]);
+    for (const mesh of [globe, mixed]) {
+      assert.deepEqual(flags(mesh), [true, true]);
+      assert.equal(mesh.customDepthMaterial, BLENDED_PROJECTIONS.depth);
+      assert.equal(mesh.customDistanceMaterial, BLENDED_PROJECTIONS.distance);
+    }
+    // An opaque mesh keeps the projection it shares.
+    assert.equal(wall.customDepthMaterial, undefined);
     // A non-mesh keeps its own flags.
     assert.equal(light.castShadow, false);
   });

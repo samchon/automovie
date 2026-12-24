@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineBareback } from "./declareEquineBareback";
 import { declareEquineHarness } from "./declareEquineHarness";
 import { declareEquineLead } from "./declareEquineLead";
@@ -11,9 +11,15 @@ import { declareEquineSideSaddle } from "./declareEquineSideSaddle";
 import { declareEquineSurcingle } from "./declareEquineSurcingle";
 import { declareEquineTrick } from "./declareEquineTrick";
 
-/** Equipment adds its measured parts to the declared total. */
+/**
+ * Equipment adds its measured parts to the declared total.
+ *
+ * @todo Waits for a strap that bends and slides on a body as it moves. It
+ *   replaces the bands here, each of which is laid on the horse at rest and then
+ *   keeps that form.
+ */
 export function declareEquineTack(
-  d: AutoMovieArchetypeEquine.IParams,
+  d: IEquineTackProps,
 ): readonly IEquineTackForm[] {
   switch (d.tack) {
     case "saddle":

@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanTrace } from "../human/templates/interaction/IAutoMovieMotionHumanTrace";
 
-/** Move the index pad across a screen with optional approach and withdrawal. */
+/**
+ * Move the index pad across a screen with optional approach and withdrawal.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartTraceSwipe<
   Instant extends string = string,
 > {

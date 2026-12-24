@@ -14,6 +14,9 @@
  * The take-off foot must stand within the hurdle's measured take-off distance
  * (`hurdleClear.TAKEOFF`), and the flight the run's speed gives must carry both
  * legs over the bar; either is refused otherwise.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHurdleClear {
   /** Parameters. */

@@ -7,11 +7,10 @@
  * assertion; metadata admission checks seed consistency without executing the
  * provider or proving replay.
  *
- * Asset admission runs validateGeneratedAcquisition and hashes a published
- * prompt as exact UTF-8 against promptDigest. Without processing steps,
- * outputDigest must equal the current asset digest. A transformed asset retains
- * the acquisition record, but its current bytes cannot prove the original
- * output.
+ * The digest of a published prompt, as exact UTF-8, must equal promptDigest.
+ * Without processing steps, outputDigest must equal the current asset digest. A
+ * transformed asset retains the acquisition record, but its current bytes
+ * cannot prove the original output. No package checks these rules at present.
  */
 export interface IAutoMovieGeneratedAcquisition {
   /** Non-blank service or tool identity that produced the bytes. */

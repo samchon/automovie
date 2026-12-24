@@ -1,122 +1,90 @@
-import type { IEvidenceClaim, IEvidenceReference } from "@wrtnlabs/evidence";
+import type {
+  IEvidenceClaim,
+  IEvidenceMarkdownReference,
+} from "@wrtnlabs/evidence";
 
-import type { AutoMovieEvidenceProductionStage } from "../../../narrative/AutoMovieEvidenceProductionStage";
-import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { createCoverageReference } from "../../contracts/references/createCoverageReference";
-import { createLanguagePrincipleReferences } from "../../contracts/references/createLanguagePrincipleReferences";
-import { createLineageReference } from "../../contracts/references/createLineageReference";
-import { createPrincipleReferences } from "../../contracts/references/createPrincipleReferences";
-import { createUpstreamReference } from "../../contracts/references/createUpstreamReference";
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
-import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
-import { constructionStage } from "../../manuscript/constructionStage";
-import { createNarrativeUnitFiles } from "../../manuscript/createNarrativeUnitFiles";
-import { createUnitFiles } from "../../manuscript/createUnitFiles";
-import { isCanonLayer } from "../../manuscript/isCanonLayer";
-import { createTopologyFiles } from "../../manuscript/topology/createTopologyFiles";
-import { createSettingCoverageClaim } from "./createSettingCoverageClaim";
+import type { IAutoMovieEvidenceLayer } from "../../../narrative/IAutoMovieEvidenceLayer";
+import { createDutyReference } from "../../contracts/references/createDutyReference";
+import { createLanguageReferences } from "../../contracts/references/createLanguageReferences";
+import { createLayerReference } from "../../contracts/references/createLayerReference";
+import type { IStory } from "../../manuscript/IStory";
+import type { IStoryDuty } from "../../manuscript/IStoryDuty";
+import type { IStoryLayer } from "../../manuscript/IStoryLayer";
+import { isCitable } from "../../manuscript/isCitable";
+import { locateLayer } from "../../manuscript/locateLayer";
 
 /**
- * Creates the shared claims for one authored layer.
+ * Creates the claims that bind one authored layer to its checklists and to the
+ * layers it cites.
  *
  * Unit H2s answer only questions each can establish from its own body. The
- * population obligation claims own every whole-layer comparison at file level,
- * while the file claim carries relationships an authored file holds with
- * surrounding layers.
+ * population obligation claims own every whole-layer comparison at file level.
  *
- * What differs between layers is which parents exist. Canon, settings or a
- * short's brief, inherits nothing, so it has no construction file claim.
- * Treatments account for settings, and a short's screenplay for its brief.
- * Scripts realize the treatments they divide. A long screenplay keeps the
- * script partition: each screenplay scene file realizes exactly one script
- * scene H2, so a script episode file becomes the screenplay episode folder of
- * its scene files.
- *
- * Script scenes establish choices and draft exchanges. Final expression is
- * assessed in the screenplay construction checklist.
+ * A relation that permits no exclusion joins the claim of its host kind, files
+ * or H2s. A relation that permits one, or accepts any heading as its host, is
+ * a claim of its own, disabled while the cited layer is empty.
  */
 export function createLayerClaims(
-  props: IProductionConfigProps,
-  layer: AuthoredLayer,
+  story: IStory,
+  layer: IStoryLayer,
 ): IEvidenceClaim[] {
-  const stage: AutoMovieEvidenceProductionStage = constructionStage(
-    props,
-    layer,
-  );
-  const disabled: boolean = stage !== "evidence";
-  const files: string[] = createUnitFiles(layer, props.narrativeScope);
-
-  // Indexes and invalid paths must enter the same snapshot as the authored H2s.
-  const topology: string[] = isCanonLayer(layer)
-    ? files
-    : createTopologyFiles(layer, props.narrativeScope);
-
-  const treatments: string[] = createNarrativeUnitFiles({
-    layer: "treatments",
-    scope: props.narrativeScope,
-  });
-  const scripts: string[] = createNarrativeUnitFiles({
-    layer: "scripts",
-    scope: props.narrativeScope,
-  });
-
-  function parents(symbol: "file" | "h2"): IEvidenceReference[] {
-    return props.mode !== "long"
-      ? []
-      : [
-          // A screenplay scene file realizes one script scene, an H2 of its
-          // episode file; its sections have no one-to-one script parent.
-          ...(layer === "screenplay" && symbol === "file"
-            ? [createLineageReference(scripts, "h2")]
-            : []),
-          ...(layer === "scripts" || layer === "screenplay"
-            ? [createCoverageReference(treatments, symbol)]
-            : []),
-        ];
+  const disabled: boolean = layer.stage !== "evidence";
+  const joined = (citation: IAutoMovieEvidenceLayer.ICitation): boolean =>
+    citation.hosts !== undefined && citation.exclusion === false;
+  function parents(symbol: "file" | "h2"): IEvidenceMarkdownReference[] {
+    return layer.cites
+      .filter((citation) => joined(citation) && citation.hosts === symbol)
+      .map((citation) => createLayerReference(story, citation, story.detached));
+  }
+  function duties(family: IStoryDuty["family"]): IEvidenceMarkdownReference[] {
+    return layer.duties
+      .filter((duty: IStoryDuty): boolean => duty.family === family)
+      .map((duty: IStoryDuty) => createDutyReference(story, duty))
+      .filter((reference) => reference !== undefined);
   }
 
-  const inherits: string = isCanonLayer(layer)
-    ? ""
-    : ", and account for the layers they inherit";
-  const unit: IEvidenceClaim = {
-    name: `${layer} H2 units answer their principle checklists${inherits}`,
-    type: "markdown",
-    root: BODY_ROOT,
-    files: topology,
-    symbol: "h2",
-    disabled,
-    reference: [
-      ...createPrincipleReferences({
-        contracts: props,
-        layer,
-      }),
-      ...createLanguagePrincipleReferences({
-        location: props.location,
-        layer,
-      }),
-      ...(isCanonLayer(layer) ? [] : [createUpstreamReference(props, layer)]),
-      ...parents("h2"),
-    ],
-  };
-  if (isCanonLayer(layer)) return [unit];
-
-  const coverage: IEvidenceClaim | undefined =
-    layer === "treatments"
-      ? createSettingCoverageClaim(props, layer)
-      : layer === "screenplay" && props.mode === "short"
-        ? createSettingCoverageClaim(props, layer, "brief")
-        : undefined;
+  const inherits: boolean = layer.cites.length > 0;
   return [
+    ...(inherits
+      ? [
+          {
+            name: `${layer.name} unit files account for the layers they inherit`,
+            type: "markdown",
+            ...locateLayer(story, layer, layer.files),
+            symbol: "file",
+            disabled,
+            reference: parents("file"),
+          } satisfies IEvidenceClaim,
+        ]
+      : []),
     {
-      name: `${layer} unit files account for the layers they inherit`,
+      name: `${layer.name} H2 units answer their principle checklists${inherits ? ", and account for the layers they inherit" : ""}`,
       type: "markdown",
-      root: BODY_ROOT,
-      files,
-      symbol: "file",
+      // Indexes and invalid paths must enter the same snapshot as the units.
+      ...locateLayer(story, layer, layer.hosts),
+      symbol: "h2",
       disabled,
-      reference: parents("file"),
+      reference: [
+        ...duties("principles"),
+        ...createLanguageReferences(story.location, layer, "principles"),
+        ...duties("upstream"),
+        ...parents("h2"),
+      ],
     },
-    unit,
-    ...(coverage === undefined ? [] : [coverage]),
+    ...layer.cites
+      .filter((citation) => !joined(citation))
+      .map(
+        (citation): IEvidenceClaim => ({
+          name:
+            citation.hosts === undefined
+              ? `${citation.layer} cited by ${layer.name}`
+              : `${layer.name} ${citation.hosts === "h2" ? "H2" : "file"} consumers cite their ${citation.layer} dependencies`,
+          type: "markdown",
+          ...locateLayer(story, layer, layer.files),
+          ...(citation.hosts === undefined ? {} : { symbol: citation.hosts }),
+          disabled: disabled || !isCitable(story, citation),
+          reference: createLayerReference(story, citation, story.detached),
+        }),
+      ),
   ];
 }

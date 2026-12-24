@@ -9,9 +9,6 @@ import type { ITurnstileAssembly } from "./ITurnstileAssembly";
 type Dimension = AutoMovieArchetypeTurnstile.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Height of the bearing above and below each hinge post, metres: authored. */
-const BEARING: number = 0.02;
-
 const SIDES = [
   { name: "left", joint: "leftPaddleLeaf", sign: 1, outer: "max" },
   { name: "right", joint: "rightPaddleLeaf", sign: -1, outer: "min" },
@@ -37,7 +34,7 @@ export function declarePaddleLeaves(): ITurnstileAssembly {
   const bearing = {
     type: "box",
     width: postDiameter,
-    height: BEARING,
+    height: quantity<Dimension>("bearingHeight"),
     depth: postDiameter,
   } as const;
   return {
@@ -114,30 +111,22 @@ export function declarePaddleLeaves(): ITurnstileAssembly {
     ],
     constraints: [
       {
-        terms: { cabinetHeight: 1, leafClearance: -1, leafHeight: -1 },
-        minimum: BEARING,
-        reason: "The upper bearing sits on the cabinet's inner face.",
-      },
-      {
-        terms: { leafClearance: 1 },
-        minimum: BEARING,
-        reason: "The lower bearing clears the floor.",
-      },
-      {
         terms: { passageWidth: 1, leafGap: -1, postDiameter: -2 },
         minimum: 0,
         reason: "Two leaves reach from their posts to the gap between them.",
       },
-      {
-        terms: { postDiameter: 1, leafThickness: -1 },
-        minimum: 0,
-        reason: "An open leaf stands beside its cabinet and not in it.",
-      },
-      {
-        terms: { cabinetLength: 1, postDiameter: -1 },
-        minimum: 0,
-        reason: "The bearings sit on the cabinet's inner face.",
-      },
     ],
+    relations: SIDES.flatMap(
+      ({ name }): ITurnstileAssembly["relations"] => [
+        // Each bearing is fixed to the cabinet's inner face.
+        {
+          type: "on",
+          things: [`bearing-low-${name}`, `bearing-high-${name}`],
+          of: `cabinet-${name}`,
+        },
+        // Shut or open, a leaf stands beside its cabinet and not in it.
+        { type: "apart", things: [`leaf-${name}`], from: [`cabinet-${name}`] },
+      ],
+    ),
   };
 }

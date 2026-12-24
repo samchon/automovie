@@ -7,6 +7,7 @@ import type {
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { reportMotionFindings } from "../doctor/reportMotionFindings";
+import { PROGRESS_INTERVAL_MS } from "../page/PROGRESS_INTERVAL_MS";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
 
@@ -28,6 +29,47 @@ export async function openCaptureSession(
     await host.browser.newPage();
   const observe: IAutoMovieHostCaptureSessionInput["observe"] =
     props.observe ?? host.observe;
+
+  // The page's latest report, so that a failure tells how far the page came.
+  let reported: { text: string; at: number } = {
+    text: "nothing",
+    at: performance.now(),
+  };
+  // Every report of the page starts the budget of the pending call again.
+  const listeners: Set<() => void> = new Set();
+  const hear = (): void => {
+    for (const listener of listeners) listener();
+  };
+  const report = (text: string): void => {
+    hear();
+    reported = { text: `"${text}"`, at: performance.now() };
+    console.error(text);
+  };
+
+  // A stage is printed when it begins and when it ends. Its steps between
+  // share one line per interval, and each still counts as the latest report.
+  const begun: Set<string> = new Set();
+  let nextStep: number = 0;
+  const reportStage = (event: IAutoMoviePreparationHost.IStage): void => {
+    const stage: string = `${event.producer ?? "mount"}: ${event.subject} ${event.stage}`;
+    const text: string =
+      event.count === undefined
+        ? stage
+        : `${stage} ${event.count.done}/${event.count.total}`;
+    const at: number = performance.now();
+    if (
+      begun.has(stage) &&
+      (event.count === undefined || event.count.done < event.count.total) &&
+      at < nextStep
+    ) {
+      hear();
+      reported = { text: `"${text}"`, at };
+      return;
+    }
+    begun.add(stage);
+    nextStep = at + PROGRESS_INTERVAL_MS;
+    report(text);
+  };
 
   // A module can fail before installing the draw port, leaving only a timeout.
   // Forward its original browser error while the failed page is still alive.
@@ -54,13 +96,9 @@ export async function openCaptureSession(
     (message: { type(): string; text(): string }): void => {
       if (message.type() === "error")
         console.error("Draw page console:", message.text());
-      else if (message.type() === "info") {
-        const text: string = message.text();
-        if (
-          text.startsWith("human.skin.cache ") || text.startsWith("human.skin.stage ")
-        )
-          console.error(text);
-      }
+      // Text is passed on as it is. Work that reports its progress sends a
+      // stage through the function below.
+      else if (message.type() === "info") report(message.text());
     },
   );
   try {
@@ -70,11 +108,14 @@ export async function openCaptureSession(
         "__automovieMotionProgress",
         (event: IAutoMoviePreparationHost.IEvent): void => {
           if (event.type === "stage")
-            console.error(`mount: ${event.subject} ${event.stage}`);
+            reportStage(event);
           else if (event.type === "action" && event.milliseconds === undefined)
-            console.error(`mount: ${event.performer} ${event.act}`);
-          else if (event.type === "findings")
-            reportMotionFindings(event.errors, console.error);
+            report(`mount: ${event.performer} ${event.act}`);
+          else {
+            hear();
+            if (event.type === "findings")
+              reportMotionFindings(event.errors, console.error);
+          }
         },
       )]);
     return await Promise.race([
@@ -88,6 +129,10 @@ export async function openCaptureSession(
         },
         backend: host.backend,
         timeout: host.timeout,
+        progress: (listener: () => void): (() => void) => {
+          listeners.add(listener);
+          return (): void => void listeners.delete(listener);
+        },
         ...(observe === undefined ? {} : { observe }),
         ...(host.page.frameTransport === undefined
           ? {}
@@ -96,6 +141,9 @@ export async function openCaptureSession(
       failed,
     ]);
   } catch (error) {
+    console.error(
+      `The draw page at ${host.page.url} last reported ${reported.text}, ${((performance.now() - reported.at) / 1000).toFixed(1)} s before it failed. It may be silent for ${host.timeout / 1000} s; --timeout-ms sets another budget.`,
+    );
     await page.close();
     throw error;
   }

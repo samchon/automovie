@@ -18,9 +18,9 @@ export namespace IAutoMovieRecoveryFeatureChartCutsSeams {
 
     /**
      * Crease-edge registry after required edge subdivision, retaining
-     * original feature ownership.
+     * original feature ownership, under the number of each edge.
      */
-    expanded: Map<string, IAutoMovieRecoveryIndexedCrease>;
+    expanded: Map<number, IAutoMovieRecoveryIndexedCrease>;
 
     /** Physical incidence identities aligned with the current vertex array. */
     physical: string[];

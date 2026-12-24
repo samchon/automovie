@@ -11,6 +11,9 @@ import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/
  * A sling hung folded from the hand. Two taut cords of equal length run from the
  * ends of the pouch up to the hand, where the finger loop and the release knot
  * sit side by side.
+ *
+ * @todo Waits for the engine to bend a slender part between two others. Then the
+ *   cords are lines of their own length, which unfold as the sling whirls.
  */
 export function declareStageSling(
   params: AutoMovieArchetypeStageSling.IParams,

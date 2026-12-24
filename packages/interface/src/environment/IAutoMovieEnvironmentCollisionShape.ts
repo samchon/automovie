@@ -1,5 +1,4 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
-import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
 import type { IAutoMoviePhysicsGeometry } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 import type { IAutoMovieEnvironmentGroundGeometry } from "./IAutoMovieEnvironmentGroundGeometry";
@@ -24,8 +23,14 @@ export interface IAutoMovieEnvironmentCollisionShape {
   /** Fixed to the world. Motion publishes time-dependent geometry for other bodies. */
   readonly anchored: boolean;
 
-  /** Unknown materials carry no implicit friction. */
-  readonly material: AutoMovieModelMaterial | null;
+  /**
+   * Identifier of its material. An unknown material carries no implicit friction.
+   *
+   * @todo Waits for the engine's contact to read a material's record. Then this
+   *   is the record itself; until then a pair with a stated material has to stand
+   *   on the side of the body that moves.
+   */
+  readonly material: string | null;
 
   /** Source geometry for narrow phase, independent of the bounding volume. */
   readonly geometry: IAutoMoviePhysicsGeometry | IAutoMovieEnvironmentGroundGeometry;

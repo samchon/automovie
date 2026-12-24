@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3, IAutoMovieWorldBounds } from "@automovie/interface";
 
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 
 // For axis-aligned rectangles each forbidden origin is an open rectangle
 // (Minkowski difference). A nearest free point is the original point, an
@@ -21,7 +21,7 @@ export function furnitureOrigin(
   }
   let distance: number = Infinity;
   let fix: string = "turn it, free some of the floor or enlarge the room, because no clear origin exists in the room at this heading";
-  const eps = SURFACE_EDGE_TOLERANCE;
+  const eps = placeWeldDistance([room, box, ...others].flatMap(({ min, max }) => [min, max]));
   for (const x of xs) for (const z of zs) {
     const d: number = Math.hypot(x, z);
     if (d >= distance || box.min.x + x < room.min.x - eps || box.max.x + x > room.max.x + eps ||

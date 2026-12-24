@@ -9,11 +9,11 @@ import { declareBallSites } from "./declareBallSites";
 
 /** A rubber disc lying flat on the ice. */
 export function declarePuck(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypePuck.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePuck.Dimension | "wall" | "rebound">,
   params: AutoMovieArchetypePuck.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePuck.Affordance,
-  AutoMovieArchetypePuck.Dimension
+  AutoMovieArchetypePuck.Dimension | "wall" | "rebound"
 > {
   const diameter = { dimension: "diameter" } as const;
   const length = { dimension: "length" } as const;
@@ -28,7 +28,8 @@ export function declarePuck(
     parts: [
       {
         id: "ball",
-        color: BALL_BUILD_COLORS.puck,
+        color: params.color ?? BALL_BUILD_COLORS.puck,
+        surface: "rubber",
         shape: { type: "cylinder", radius, height: length },
       },
     ],
@@ -53,9 +54,6 @@ export function declarePuck(
     physics: {
       mass,
       material: "rubber",
-      // A puck slides flat on the ice: its ground resistance is its sliding
-      // friction on ice, about 0.05 (A. Hache, The Physics of Hockey, 2002).
-      outcome: { rolling: 0.05 },
     },
   };
 }

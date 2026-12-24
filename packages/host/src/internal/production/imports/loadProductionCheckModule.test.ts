@@ -116,6 +116,28 @@ describe("loadProductionCheckModule", () => {
     });
   });
 
+  test("reads the check kinds that the entry exports and refuses any other form", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      await write(
+        root,
+        "src/kinds.mjs",
+        'export const kinds = [{ kind: "compare" }];\nexport default [];\n',
+      );
+      assert.deepEqual(
+        (await loadProductionCheckModule(root, "src/kinds.mjs")).kinds,
+        [{ kind: "compare" }],
+      );
+      await write(
+        root,
+        "src/one.mjs",
+        'export const kinds = { kind: "compare" };\nexport default [];\n',
+      );
+      await assert.rejects(loadProductionCheckModule(root, "src/one.mjs"), {
+        message: "src/one.mjs must export kinds as a list of check kinds.",
+      });
+    });
+  });
+
   test("refuses a source the entry did not load", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await write(root, "src/check.mjs", "export default [];\n");

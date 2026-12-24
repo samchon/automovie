@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../geometry";
 
-/** Measurements and hanging point from the same neutral wearer surface. */
+/**
+ * Measurements and hanging point from the same neutral wearer surface.
+ *
+ * @todo Waits for the engine to fit cloth to curves the wearer declares. Then
+ *   those curves replace the named measures here.
+ */
 export interface IAutoMovieGarmentMeasurements {
   /** Waist centre in the wearer's frame, metres. */
   readonly waist: IAutoMovieVector3;
@@ -14,10 +19,14 @@ export namespace IAutoMovieGarmentMeasurements {
   export interface IMeasures {
     /** Narrowest trunk girth between the seat and armpits. */
     readonly waist: number;
+    /** The part of `waist` behind the upright side plane through the waist centre. */
+    readonly waistBack: number;
     /** Girth halfway between waist and seat. */
     readonly hips: number;
     /** Girth at the fullest part of the buttocks. */
     readonly seat: number;
+    /** The part of `seat` behind the same side plane. */
+    readonly seatBack: number;
     /** Mean of the fullest thigh girths below the crotch. */
     readonly upperLeg: number;
     /** Full chest girth. */
@@ -38,6 +47,8 @@ export namespace IAutoMovieGarmentMeasurements {
     readonly waistToHips: number;
     /** Waist to seat. */
     readonly waistToSeat: number;
+    /** Outline of the side from waist to seat seen from the front, the mean of both sides. */
+    readonly waistToSeatSide: number;
     /** Waist to the measured thigh level. */
     readonly waistToUpperLeg: number;
     /** Surface path from front waist through the crotch to back waist. */

@@ -8,6 +8,10 @@
  * `slip`, `lift`, `jump`, `reversal`, `balance`, `afloat`, `statics` and
  * `partner`; metres per second for `speed`, `skate` and `loose`; degrees for
  * `range`, `unloaded` and `turn`.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanAuditMeasure {
   /** The worst reading in the check's own unit; zero when the check read nothing. */

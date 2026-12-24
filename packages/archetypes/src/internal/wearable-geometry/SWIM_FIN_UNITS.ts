@@ -9,4 +9,13 @@ export const SWIM_FIN_UNITS: Readonly<
   length: "m",
   width: "m",
   mass: "kg",
+  bladeThickness: "m",
+  footLength: "m",
+  footWidth: "m",
+  footHeight: "m",
+  wall: "m",
+  heelReach: "m",
+  ankleReach: "m",
+  roofLength: "m",
+  counterHeight: "m",
 };

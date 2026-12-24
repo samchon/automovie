@@ -1,13 +1,10 @@
-/**
- * Nominal material densities for computing modeled body and part masses.
- */
+/** Nominal material densities, kilograms per cubic metre. */
 export namespace AutoMovieArchetypeDensity {
   /**
-   * Nominal steel density of 7,850 kilograms per cubic metre.
+   * Nominal density of structural steel.
    *
-   * Multiply solid volume by this value to estimate a steel model's mass.
-   *
-   * @see https://cdn.eurocodeapplied.com/design/en1993/steel-design-properties
+   * Pass it as a declaration's `physics.density`; the compiler weighs the solid
+   * parts with it.
    */
   export const STEEL: number = 7850;
 }

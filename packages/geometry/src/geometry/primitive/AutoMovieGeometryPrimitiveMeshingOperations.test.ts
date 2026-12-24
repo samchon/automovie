@@ -118,10 +118,12 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
     }
     assert.deepEqual(rows(generated), [0, 1 / 3, 2 / 3, 1], "basic stations");
     assert.deepEqual(
-      [generated.geometry.maxVertices, generated.arcDeviationBound],
-      [1, 0.000273],
-      "producer-only budget and unit radius",
+      [generated.geometry.maxVertices, generated.arcs],
+      [1, 4],
+      "producer-only budget and arcs",
     );
+    // 2/27 sin^6(22.5 degrees) / cos^2(22.5 degrees) for a unit radius.
+    assert.ok(Math.abs(generated.arcDeviationBound - 0.00027256714) < 1e-11, "unit radius");
     function generateBetween(lowerY: number, upperY: number) {
       return ellipticAtlasValue({
         ...loft,
@@ -379,33 +381,28 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
     assert.deepEqual(deformed.colors, rgb);
   });
 
-  test("extrudes a convex profile into its closed centred prism and refuses other profiles", (): void => {
+  test("extrudes any simple outline into its closed centred prism and refuses other outlines", (): void => {
     const square = [
       { x: -1, y: -1 },
       { x: 1, y: -1 },
       { x: 1, y: 1 },
       { x: -1, y: 1 },
     ];
-    const prism: IAutoMovieMesh = AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth: 0.5 });
-    const z: number[] = prism.positions.filter((_: number, i: number): boolean => i % 3 === 2);
-    // Two end quads and four side quads on eight corners.
-    assert.deepEqual([prism.positions.length, prism.indices!.length], [8 * 3, 12 * 3]);
-    assert.deepEqual([Math.min(...z), Math.max(...z)], [-0.25, 0.25]);
-    const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(prism);
-    // 2 m by 2 m by 0.5 m.
-    assert.ok(topology.watertight && Math.abs(topology.volume - 2) <= 1e-12);
-    assert.deepEqual(AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth: 0.5 }), prism);
-    // The same corners in bow-tie order have the same hull.
-    const bowTie = [square[0]!, square[2]!, square[1]!, square[3]!];
-    assert.deepEqual(AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: bowTie, depth: 0.5 }), prism);
-    const box = AutoMovieGeometryPrimitiveMeshingOperations.tessellate({ type: "box", width: 2, height: 2, depth: 0.2 });
-    assert.deepEqual([box.positions.length, box.indices.length], [24 * 3, 12 * 3]);
-
-    for (const depth of [-Infinity, -1, 0])
-      assert.throws(() => AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth }), /extrusion depth must be > 0/);
-    const line = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
-    assert.throws(() => AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: line, depth: 1 }), /three non-collinear points/);
-    const concave = [
+    const extrude = AutoMovieGeometryMeshBuildingOperations.extrudePlanarRegion;
+    const volume = (outer: typeof square, depth: number): number => {
+      const result = extrude({ outer, depth });
+      assert.ok(result.success);
+      const z: number[] = Array.from(result.value.positions).filter((_: number, i: number): boolean => i % 3 === 2);
+      assert.deepEqual([Math.min(...z), Math.max(...z)], [-depth / 2, depth / 2]);
+      const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(result.value);
+      assert.ok(topology.watertight);
+      return topology.volume;
+    };
+    // 2 m by 2 m by 0.5 m, from either winding.
+    assert.ok(Math.abs(volume(square, 0.5) - 2) <= 1e-12);
+    assert.ok(Math.abs(volume([...square].reverse(), 0.5) - 2) <= 1e-12);
+    // An L of 3 m by 1 m and 1 m by 2 m.
+    const corner = [
       { x: 0, y: 0 },
       { x: 3, y: 0 },
       { x: 3, y: 1 },
@@ -413,11 +410,17 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
       { x: 1, y: 3 },
       { x: 0, y: 3 },
     ];
-    for (const profile of [[...square, { x: 0, y: 0 }], concave])
-      assert.throws(() => AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile, depth: 1 }), /convex and contain no interior points/);
+    assert.ok(Math.abs(volume(corner, 1) - 5) <= 1e-12);
+    const box = AutoMovieGeometryPrimitiveMeshingOperations.tessellate({ type: "box", width: 2, height: 2, depth: 0.2 });
+    assert.deepEqual([box.positions.length, box.indices.length], [24 * 3, 12 * 3]);
+
+    for (const depth of [-Infinity, -1, 0]) assert.equal(extrude({ outer: square, depth }).success, false);
+    const line = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
+    const bowTie = [square[0]!, square[2]!, square[1]!, square[3]!];
+    for (const outer of [line, bowTie]) assert.equal(extrude({ outer, depth: 1 }).success, false);
   });
 
-  test("emits metric UVs from a polyhedron face and a revolution and none from extrusions, walls and boxes", (): void => {
+  test("emits metric UVs from a polyhedron face and a revolution and none from a box", (): void => {
     const face: IAutoMovieMesh = AutoMovieGeometryMeshBuildingOperations.buildPolyhedron([
       [
         { x: 0, y: 0, z: 0 },
@@ -439,25 +442,10 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
       [turned, 6 * Math.PI],
     ] as const) {
       assert.equal(mesh.uvs!.length, (mesh.positions.length / 3) * 2);
-      const u: number[] = mesh.uvs!.filter((_: number, i: number): boolean => i % 2 === 0);
+      const u: number[] = Array.from(mesh.uvs!).filter((_: number, i: number): boolean => i % 2 === 0);
       assert.ok(Math.abs(Math.max(...u) - span) <= 1e-9);
     }
-    const square = [
-      { x: -0.5, y: -0.5 },
-      { x: 0.5, y: -0.5 },
-      { x: 0.5, y: 0.5 },
-      { x: -0.5, y: 0.5 },
-    ];
-    const wall = AutoMovieGeometryMeshBuildingOperations.buildWall({ width: 1, height: 1, depth: 0.1, openings: [] });
-    assert.ok(wall.success);
-    assert.deepEqual(
-      [
-        AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth: 1 }).uvs,
-        wall.value.uvs,
-        AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh({ type: "box", width: 1, height: 1, depth: 1 }).uvs,
-      ],
-      [null, null, null],
-    );
+    assert.equal(AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh({ type: "box", width: 1, height: 1, depth: 1 }).uvs, null);
   });
 
   test("measures the one reflex crease of an L prism and the distance to the nearest crease of each kind", (): void => {
@@ -478,7 +466,7 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
       quad([x, y, 1], [x + 1, y, 1], [x + 1, y + 1, 1], [x, y + 1, 1]);
       quad([x, y, 0], [x, y + 1, 0], [x + 1, y + 1, 0], [x + 1, y, 0]);
     }
-    const measured = AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges({ positions, indices, reach: 0.05 });
+    const measured = AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges({ positions, indices, reach: 0.05, angle: 30 });
     const concave = measured.edges.filter((edge): boolean => !edge.convex);
     // Eight rims at each end, five outer vertical corners and the reflex one at (1, 1).
     assert.deepEqual([measured.edges.length, concave.length], [22, 1]);
@@ -521,7 +509,7 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
    *
    * 1. Four patches per span; each quarter's last control column is the next
    *    quarter's first, and each first span's last row the second's first.
-   * 2. The arc deviation bound is 0.000273 x 0.02.
+   * 2. The arc deviation bound is 0.00027256714 x 0.02.
    * 3. Realized, the mesh completes and qualifies; every vertex lies on the ellipse
    *    within that bound, between y 0 and 0.1 (no cap), its normal outward.
    * 4. The second span's x radius rising (0.02, 0.025, 0.025, 0.03) creases the seam
@@ -565,7 +553,7 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
         assert.deepEqual(patches[q]!.controlIds[12 + column], patches[4 + q]!.controlIds[column], `axial ${q}/${column}`);
 
     // 2.
-    assert.ok(Math.abs(result.arcDeviationBound - 0.000273 * 0.02) <= 1e-15, "arc bound");
+    assert.ok(Math.abs(result.arcDeviationBound - 0.00027256714 * 0.02) <= 1e-12, "arc bound");
 
     // 3.
     const actualOutcome: ReturnType<
@@ -576,8 +564,8 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
     assert.ok(actual.complete &&
         actual.approximationQualified &&
         actual.mesh.positions.length > 0, "complete");
-    const p: number[] = actual.mesh.positions;
-    const n: number[] = actual.mesh.normals ?? [];
+    const p: ArrayLike<number> = actual.mesh.positions;
+    const n: ArrayLike<number> = actual.mesh.normals ?? [];
     assert.deepEqual(n.length, p.length, "normals");
     for (let i: number = 0; i < p.length; i += 3) {
       assert.ok(Math.abs(Math.hypot(p[i]! / 0.02, p[i + 2]! / 0.01) - 1) <=
@@ -596,7 +584,7 @@ describe("AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas", (): 
     );
     assert.ok(joinedOutcome.success);
     const joined = joinedOutcome.value;
-    const jp: number[] = joined.mesh.positions;
+    const jp: ArrayLike<number> = joined.mesh.positions;
     const limits: number[] = [];
     for (let i: number = 0; i < jp.length; i += 3)
       if (
@@ -680,6 +668,7 @@ describe("AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges", (): vo
         positions: mesh.positions,
         indices: mesh.indices,
         reach,
+        angle: 30,
       });
     }
     function convex(
@@ -1033,8 +1022,9 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
    *
    * 1. A mirroring placement (-1, 2, 1) copies the lineage and reverses the winding
    *    to (0, 2, 1); editing its lineage changes the source's none.
-   * 2. Two aliases 0.49 nm apart share a vertex; scaling x by 10 would split them
-   *    and is refused ("physicalVertices", "aliases disagree").
+   * 2. Two aliases 0.49 pm apart on a mesh of one metre share a vertex, since it
+   *    welds 1 pm; scaling x by 10 would split them
+   *    and is refused ("physicalVertices", "aliases stand at different points").
    * 3. The common field keeps the aliases (0, 1, 2, 0) and the partition
    *    (`createMeshPhysicalPartitionMatcher`); its lineage is a copy; a
    *    per-vertex influence zero at the alias would split it and is refused.
@@ -1086,18 +1076,18 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
     owned("placement", placed);
 
     // 2.
-    const grid: IAutoMovieMesh = createPhysicalMesh(
-      [0, 0, 0, 0.49e-9, 0, 0],
+    const near: IAutoMovieMesh = createPhysicalMesh(
+      [0, 0, 0, 0.49e-12, 0, 0, 0, 1, 0],
       [],
-      [0, 0],
+      [0, 0, 1],
     );
-    assert.deepEqual(vertices(grid), [0, 0], "grid aliases");
+    assert.deepEqual(vertices(near), [0, 0, 1], "near aliases");
     assert.ok(throwsError(
         (): unknown =>
-          AutoMovieGeometryMeshBuildingOperations.transformMesh(grid, {
+          AutoMovieGeometryMeshBuildingOperations.transformMesh(near, {
             scale: { x: 10, y: 1, z: 1 },
           }),
-        ["physicalVertices", "aliases disagree"],
+        ["physicalVertices", "aliases stand at different points"],
       ), "scale splits");
 
     // 3.
@@ -1107,7 +1097,7 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
     owned("deformation", deformed);
     assert.ok(throwsError(
         (): unknown => deform(mesh, influence(4, 3)),
-        ["physicalVertices", "aliases disagree"],
+        ["physicalVertices", "aliases stand at different points"],
       ), "influence splits");
 
     // 4.
@@ -1161,7 +1151,7 @@ describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
    *    vertices and resolves them as one cohort, 0, 1, 2, 3, 4, 5, 3, 4, 5;
    *    moving a legacy position recomputes it (6 at the moved vertex).
    * 4. A merged with itself moved 2 m is refused ("physicalVertices", "aliases
-   *    disagree"); a member with a negative reference is refused.
+   *    stand at different points"); a member with a negative reference is refused.
    * 5. Editing the merged lineage changes no member's; legacy-only and empty merges
    *    carry no lineage.
    */
@@ -1235,7 +1225,7 @@ describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
     });
     assert.ok(throwsError(
         (): unknown => AutoMovieGeometryMeshBuildingOperations.mergeMeshes([a, moved]),
-        ["physicalVertices", "aliases disagree"],
+        ["physicalVertices", "aliases stand at different points"],
       ), "moved alias");
     const malformed: IAutoMovieMesh = createPhysicalMesh(
       a.positions,

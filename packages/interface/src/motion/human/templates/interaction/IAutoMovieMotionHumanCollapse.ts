@@ -16,6 +16,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * before the drop (Smeesters, Hayes and McMahon 2001, J Biomech 34:309,
  * simulated faints). Each pose rests on the floor by the knockdown's floor
  * rest, so nothing penetrates it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCollapse {
   /** Where the body goes down. */

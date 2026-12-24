@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieLocalHermiteStream64,
 } from "@automovie/interface";
 
+import { sampleSimplex } from "../../test/engine/sampleSimplex";
+import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { planLocalHermite64 } from "./planLocalHermite64";
 
 function path(y: number, span: (y: number) => AutoMovieCubicBezierControls3): IAutoMovieCubicBezierCurve64 {
@@ -61,11 +64,34 @@ describe("planLocalHermite64", () => {
   test("plans nothing past the last interval", () => {
     assert.deepStrictEqual(planLocalHermite64(input(straight(0))).plan(1), { cells: [], leaves: [] });
   });
-  test("subdivides a curved cell into in-tolerance leaves that tile it", () => {
+  test("keeps every triangle within the tolerance of the curved sheet, in any direction and size", () => {
+    // The controls 0, 3, -3, 0 along z = 3 s give x = 9 s (1 - s) (1 - 2 s).
+    const bulge = (s: number): number => 9 * s * (1 - s) * (1 - 2 * s);
+    for (const size of [1e-3, 1e3])
+      for (const { turn, back } of TURNED_FRAMES) {
+        const tolerance: number = 0.05 * size;
+        const placed = (y: number): AutoMovieCubicBezierControls3 => {
+          const [a, b, c, d] = curved(y).map((p) => turn([size * p[0], size * p[1], size * p[2]]));
+          return [a!, b!, c!, d!];
+        };
+        const planned = planLocalHermite64(input(placed, { toleranceMm: tolerance, maxCellsPerInterval: 4096 })).plan(0);
+        assert.equal(planned.reason, undefined);
+        for (const leaf of planned.leaves) {
+          const corner = (row: 0 | 3, column: 0 | 3): AutoMovieVector3Tuple => back(leaf.grid[row]![column]!);
+          const [a, b, c, d] = [corner(0, 0), corner(0, 3), corner(3, 3), corner(3, 0)];
+          for (const [p, u, t] of [[a, leaf.u0, leaf.t0], [b, leaf.u1, leaf.t0], [c, leaf.u1, leaf.t1], [d, leaf.u0, leaf.t1]] as const) {
+            const expected: AutoMovieVector3Tuple = [size * bulge(u), 3 * size * t, 3 * size * u];
+            assert.ok(p.every((value, axis) => Math.abs(value - expected[axis]!) <= 1e-12 * size), `${p} at ${u}, ${t}`);
+          }
+          for (const triangle of [[a, b, c], [a, c, d]])
+            for (const [x, , z] of sampleSimplex(triangle))
+              assert.ok(Math.abs(x - size * bulge(z / (3 * size))) <= tolerance + 1e-12 * size, `${x} at ${z}`);
+        }
+      }
+  });
+  test("subdivides a curved cell into leaves that tile it", () => {
     const planned = planLocalHermite64(input(curved, { toleranceMm: 0.5, maxCellsPerInterval: 4096 })).plan(0);
     assert.equal(planned.reason, undefined);
-    assert.ok(planned.leaves.length > 1);
-    assert.equal(planned.leaves.every((leaf) => leaf.error <= 0.5), true);
     const area = (u0: number, u1: number, t0: number, t1: number): number => (u1 - u0) * (t1 - t0);
     assert.equal(
       planned.leaves.reduce((sum, l) => sum + area(l.u0, l.u1, l.t0, l.t1), 0),

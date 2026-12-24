@@ -11,15 +11,16 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * A folding knife whose blade swings from inside its handle to open and locks
    * there.
    *
-   * The handle runs along `+Z` from its butt at the origin to the pivot at its
-   * far end, its spine up (`+Y`). The blade turns about the pivot's `+X` on the
-   * `blade` hinge, from folded into the handle's slot at 0, its edge inside, to
-   * open and locked at 180 degrees, pointing along `+Z`: a lock holds the blade
+   * The handle runs along `+Z` from its butt at the origin to the pivot near its
+   * far end, the slot between its two scales open up (`+Y`) and its back below.
+   * The blade turns about the pivot's `+X` on the `blade` hinge, from folded into
+   * the slot at 0, its edge inside and its spine up, over the top to open and
+   * locked at 180 degrees, pointing along `+Z` with its edge up: a lock holds the blade
    * at the hinge's end, which the drive's last travel keeps. `grip` is the
-   * handle, taken from below; `stud` is the thumb stud on the blade's spine
-   * that opens it; `point` the blade's tip.
+   * handle, its back in the palm from below; `stud` is the thumb stud through
+   * the blade's spine that opens it; `point` the blade's tip.
    *
-   * @param params The optional scene id.
+   * @param params The optional scene id and the author's own sizes.
    * @returns The admitted knife, or findings about it.
    */
   export function create(
@@ -33,26 +34,29 @@ export namespace AutoMovieArchetypeFoldingKnife {
 
   /**
    * The affordance ids. The handle runs along `+Z` from its butt at the origin
-   * to the pivot near its far end, its spine up `+Y`:
+   * to the pivot near its far end, its slot up `+Y`:
    *
-   * - `blade`: the blade's hinge at the pivot, 8 mm short of the handle's end,
+   * - `blade`: the blade's hinge at the pivot, `setback` short of the handle's end,
    *   its `+Y` axis along `X`. The blade turns from folded in the handle's slot
    *   at 0 to open and locked along `+Z` at its full 180 degree travel.
    * - `grip`: the handle's underside at its middle, a handle one hand holds in a
-   *   power grip across the handle's 22 mm width, taken from below with `+Y`
+   *   power grip across the handle's `width`, taken from below with `+Y`
    *   down and `+X` along `+Z`; the grasp exists at one turn only.
    * - `stud`: the thumb stud on the blade's spine near the pivot, a button the
    *   thumb pushes to open the blade, an unrotated frame that rides `blade`.
    * - `point`: the blade's tip, an unrotated socket that rides `blade`, so it
-   *   lies 3 in (76 mm) beyond the pivot once the blade is open.
+   *   lies the `blade`'s length beyond the pivot once the blade is open.
    */
   export type Affordance = "blade" | "grip" | "stud" | "point";
 
-  /** The blade's length, the handle's and the mass. */
-  export type Dimension = "blade" | "handle" | "mass";
+  /** The knife's sizes, as {@link ISize} states them. */
+  export type Dimension = keyof ISize;
 
-  /** Source location and optional scene id. */
-  export interface IParams {
+  /**
+   * Source location, optional scene id and the author's own sizes; an authored
+   * three-inch pocket knife's where a size is left out.
+   */
+  export interface IParams extends Partial<ISize> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
@@ -68,11 +72,23 @@ export namespace AutoMovieArchetypeFoldingKnife {
     /** The handle's length from butt to bolster along `Z`, metres. */
     handle: number;
 
-    /** The handle's depth from spine to belly along `Y`, metres. */
+    /** The handle's depth from its back to its slot along `Y`, metres. */
     width: number;
 
     /** The handle's thickness along `X`, metres. */
     thickness: number;
+
+    /** The blade's thickness at its spine, metres. */
+    bladeThickness: number;
+
+    /** The pivot's distance from the handle's far end, metres. */
+    setback: number;
+
+    /** The thumb stud's distance from the pivot along the blade, metres. */
+    stud: number;
+
+    /** The thumb stud's radius, metres. */
+    studRadius: number;
 
     /** The knife's mass, kilograms. */
     mass: number;

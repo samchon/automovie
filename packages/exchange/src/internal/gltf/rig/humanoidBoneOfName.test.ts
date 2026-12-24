@@ -5,14 +5,14 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { humanoidBoneOfName } from "./humanoidBoneOfName";
 
-void test("normalizes Mixamo punctuation and preserves distinct Unreal spine slots", (): void => {
+void test("normalizes Mixamo punctuation and preserves distinct spine slots", (): void => {
   const cases: readonly (readonly [string, AutoMovieHumanoidBone])[] = [
     ["MixamoRig: LEFT._Up-Leg", "leftUpperLeg"],
     ["mixamorigLeftArm", "leftUpperArm"],
     ["Right|Toe:Base", "rightToes"],
-    ["spine_01", "spine"],
-    ["spine_02", "chest"],
-    ["spine_03", "upperChest"],
+    ["mixamorig:Spine", "spine"],
+    ["mixamorig:Spine1", "chest"],
+    ["mixamorig:Spine2", "upperChest"],
   ];
   for (const [input, expected] of cases)
     assert.equal(humanoidBoneOfName(input), expected, input);

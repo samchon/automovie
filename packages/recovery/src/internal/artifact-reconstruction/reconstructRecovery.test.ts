@@ -77,8 +77,8 @@ describe("reconstructRecovery", (): void => {
     for (const part of result.model.source.model.parts) {
       if (part.geometry.type !== "mesh") continue;
       const mesh: IAutoMovieMesh = part.geometry.mesh;
-      const p: number[] = mesh.positions;
-      const indices: number[] = mesh.indices ?? [];
+      const p: ArrayLike<number> = mesh.positions;
+      const indices: ArrayLike<number> = mesh.indices ?? [];
       for (let k: number = 0; k < indices.length; k += 3) {
         const [a, b, c] = [3 * indices[k], 3 * indices[k + 1], 3 * indices[k + 2]];
         const u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]];

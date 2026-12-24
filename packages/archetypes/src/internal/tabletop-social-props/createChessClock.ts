@@ -10,6 +10,7 @@ import { chamferedSection } from "../authored-measures/chamferedSection";
 import { scaled } from "../authored-measures/scaled";
 import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
+import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 
 type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
@@ -18,12 +19,6 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 type Outline = readonly (readonly [across: number, up: number])[];
-
-/** The case's cut corners as a share of its height. */
-const CUT: number = 0.08;
-
-/** The display's depth as a share of its height. */
-const GLASS: number = 0.05;
 
 /** A digit's outlines in shares of the display's height, about its middle. */
 const ZERO: Outline = [
@@ -83,6 +78,8 @@ export function createChessClock(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, ...fixed } = params;
+  const { caseCorner, displayRise } =
+    TABLETOP_SOCIAL_PROPS_REFERENCE.chessClock;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -109,7 +106,7 @@ export function createChessClock(
       z,
       scaled(0.5, width),
       halfHeight,
-      scaled(CUT, height),
+      { dimension: "caseCorner" },
       { x: 0, other: halfHeight },
     );
 
@@ -122,19 +119,19 @@ export function createChessClock(
       family: "tabletopSocialProps",
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
-      fixed,
+      fixed: { caseCorner, displayRise, ...fixed },
       bands: TABLETOP_SOCIAL_PROPS_BANDS.chessClock,
       choices: {
         kind: { value: "chessClock", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
       constraints: [
         {
-          terms: { height: 1 - 2 * CUT, displayHeight: -1 },
+          terms: { height: 1, caseCorner: -2, displayHeight: -1 },
           minimum: 0,
           reason: "The displays fit on the front.",
         },
         {
-          terms: { width: 0.5, height: -2 * CUT, displayWidth: -1 },
+          terms: { width: 0.5, caseCorner: -2, displayWidth: -1 },
           minimum: 0,
           reason: "The two displays stand apart on the front.",
         },
@@ -144,7 +141,7 @@ export function createChessClock(
           reason: "The reading fits across its display.",
         },
         {
-          terms: { width: 0.5, height: -2 * CUT, buttonDiameter: -1 },
+          terms: { width: 0.5, caseCorner: -2, buttonDiameter: -1 },
           minimum: 0,
           reason: "The two buttons stand apart on the top.",
         },
@@ -177,7 +174,7 @@ export function createChessClock(
               type: "box",
               width: displayWidth,
               height: displayHeight,
-              depth: scaled(GLASS, displayHeight),
+              depth: { dimension: "displayRise" },
             },
             color: "#b9c4a8",
           },

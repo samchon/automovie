@@ -1,0 +1,115 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { WEIGHT_PLATE_UNITS } from "../../internal/strength-equipment/WEIGHT_PLATE_UNITS";
+import { createWeightPlate } from "../../internal/strength-equipment/createWeightPlate";
+
+/** A loose weight plate, for a bar's sleeve or for the hands. */
+export namespace AutoMovieArchetypeWeightPlate {
+  /**
+   * Declares one plate of any size, bumper or iron, with or without openings.
+   *
+   * It stands on its rim over the origin, its axis along `Z`. To load a bar, set
+   * `bore` on the bar's `sleeveLeft` or `sleeveRight`; the next plate goes on
+   * this one's `next`. The plate is the same from either face, so one
+   * declaration loads both ends of a bar.
+   *
+   * @param params The plate's own measures and material.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeWeightPlate.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeWeightPlate.Affordance,
+    AutoMovieArchetypeWeightPlate.Dimension
+  > {
+    return createWeightPlate(params, seed);
+  }
+
+  /**
+   * The affordance ids:
+   *
+   * - `bore`: the hole where the back face lies, `+Y` through the plate toward
+   *   `+Z`. A sleeve's site plugs in here.
+   * - `next`: the hole where the front face lies, turned the same way, for the
+   *   `bore` of the plate that follows.
+   * - `front`, `back`: the flat faces, held against the chest, hips or back.
+   * - `rimLeft`, `rimRight`: the rim at `+X` and `-X`, a hand on each side.
+   * - `rimTop`: the top of the rim, pinched between fingers and thumb.
+   * - `openingLeft`, `openingRight`: with `openings`, the piece of rim outside
+   *   each one, which the fingers hook through it.
+   */
+  export type Affordance =
+    | "bore" | "next" | "front" | "back"
+    | "rimLeft" | "rimRight" | "rimTop"
+    | "openingLeft" | "openingRight";
+
+  /**
+   * The plate's dimensions, metres unless stated:
+   *
+   * - `diameter`, `thickness`, `bore`: the rim's, the plate's and the hole's.
+   * - `mass`: kilograms.
+   * - `openingInner`, `openingOuter`, `openingSpan`, `openingRise`: an opening's,
+   *   as `IOpenings` states them.
+   */
+  export type Dimension =
+    | "diameter" | "thickness" | "bore" | "mass"
+    | "openingInner" | "openingOuter" | "openingSpan" | "openingRise";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = WEIGHT_PLATE_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One plate, weighed and measured. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `weightPlate` when absent. */
+    id?: string;
+
+    /** Across the rim, metres. */
+    diameter: number;
+
+    /** Between the two faces, metres. */
+    thickness: number;
+
+    /** Across the hole, metres. */
+    bore: number;
+
+    /** Kilograms. */
+    mass: number;
+
+    /** What the plate is made of outside. */
+    material: "iron" | "steel" | "rubber" | "plastic";
+
+    /** Flat sRGB swatch; near black when absent. */
+    color?: string;
+
+    /** Two openings for the fingers; none when absent. */
+    openings?: IOpenings;
+  }
+
+  /** Two equal openings, one on each side of the hole. */
+  export interface IOpenings {
+    /** From the plate's axis to the near edge of an opening, metres. */
+    inner: number;
+
+    /** From the plate's axis to its far edge, metres. */
+    outer: number;
+
+    /** Angle an opening takes round the axis, degrees. */
+    span: number;
+
+    /** Angle of its middle above level, degrees. */
+    rise: number;
+  }
+}

@@ -37,6 +37,7 @@ test("grades a repeated focus path once using the placed camera's effective requ
     assert.deepEqual(placed.coverage.filter(({ check }) => check === "camera-framing").map(({ key, success }) => [key, success]), [["hero", true]]);
     const checked: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
       await AutoMovieRenderInspectionCamera.precheck({
+        rate: 2,
         shots: [{ id: "medium", from: 0, to: 0.5, sample: () => ({ scene, camera, targets }) }],
       });
     assert.ok(checked.success);
@@ -83,6 +84,7 @@ test("visits potential blockers once per ray sample and skips off-screen frames"
   try {
     const result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
       await AutoMovieRenderInspectionCamera.precheck({
+        rate: 2,
         shots: [{ id: "cross", from: 0, to: 1.5, sample }],
       });
     assert.deepEqual(visits, [0, 1]);
@@ -269,7 +271,7 @@ test("reads opaque blockers and side clipping through the mounted film without a
           inspectionCamera: () => ({ targets: [{ path: "actor.hero", target: hero }] }),
           dispose: (): void => { disposed = true; },
         }),
-      });
+      }, { rate: 2 });
     assert.equal(disposed, true);
     assert.equal(result.success, false);
     assert.deepEqual(result.errors.map((error) => [error.kind, error.blocker, error.occludedShare, error.span]), [
@@ -314,6 +316,7 @@ test("reports tangent and authored in-frame edge margins as warnings", async ():
   scene.add(actor);
   try {
     const result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> = await AutoMovieRenderInspectionCamera.precheck({
+      rate: 2,
       shots: [{ id: "close", from: 0, to: 1.5, sample: (filmTime: number) => {
         actor.position.y = filmTime === 0 ? 0.5 : filmTime === 0.5 ? 0.4 : 0;
         return { scene, camera, targets: [{ path: "actor", target: actor, minScreenMargin: filmTime === 0 ? 0 : 0.1 }] };
@@ -361,7 +364,7 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
       create: async () => ({ scene, camera, seek: (): void => {}, dispose: (): void => {} }),
     };
     const cast: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
-      await AutoMovieRenderInspectionCamera.precheckFilm("court", film);
+      await AutoMovieRenderInspectionCamera.precheckFilm("court", film, { rate: 2 });
     assert.equal(cast.success, false);
     assert.deepEqual(cast.errors.map((error) => [error.path, error.blocker, error.span]), [
       ["court/actor.player#0", "court/hoop.post", { start: 0, end: 0.5 }],
@@ -378,13 +381,15 @@ test("resolves authored performer paths and falls back to the mounted polygon ca
             return { paths: { hero: "court/actor.player#0", extra: "court/actor.player#1", missing: "court/actor.missing" } };
           },
         }),
-      });
+      }, { rate: 2 });
     assert.equal(reads, 1);
     assert.deepEqual(declared.value.observations.map(({ subject, result }) => [subject, result.framing]), [
       ["court/actor.player#0", "possible"], ["court/actor.missing", "unavailable"],
       ["court/actor.player#0", "possible"], ["court/actor.missing", "unavailable"],
     ]);
-    assert.deepEqual(declared.warnings?.map(({ path }) => path), ["court/actor.missing", "court/actor.missing"]);
+    assert.deepEqual(declared.warnings?.map(({ path, span }) => [path, span]), [
+      ["court/actor.missing", { start: 0, end: 0.5 }],
+    ]);
   } finally {
     geometry.dispose();
     material.dispose();
@@ -418,15 +423,15 @@ test("places the active film camera on the output clock and transition handles o
       },
       dispose: (): void => {},
     }),
-  });
+  }, { rate: 2 });
   assert.deepEqual(live, [0, 0.5, 1, 1.5]);
   assert.deepEqual(handles, [["old", 4, 1]]);
   assert.deepEqual(coverage, [
     [0, "old", 2], [0.5, "old", 3], [1, "old", 4],
     [1, "next", 0.25], [1.5, "next", 0.75],
   ]);
-  assert.deepEqual(result.warnings?.map(({ shot, reason }) => [shot, reason.endsWith(` in ${shot}`)]), [
-    ["old", true], ["old", true], ["old", true], ["next", true], ["next", true],
+  assert.deepEqual(result.warnings?.map(({ shot, reason, span }) => [shot, reason.includes(` in ${shot} over`), span]), [
+    ["old", true, { start: 0, end: 1 }], ["next", true, { start: 1, end: 1.5 }],
   ]);
 });
 
@@ -448,6 +453,7 @@ test("reports an occlusion the film means as intended, by target, interval and b
   ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
     return AutoMovieRenderInspectionCamera.precheck({
       occlusions,
+      rate: 2,
       shots: [{ id: "two-shot", from: 0, to: 1,
         sample: () => ({ scene, camera, targets: [{ path: "face", target: face }] }),
       }],
@@ -492,6 +498,71 @@ test("reports an occlusion the film means as intended, by target, interval and b
       { subject: "", from: 0, to: 1, reason: "nobody" },
     ])
       await assert.rejects(check([occlusion]), /Intended occlusion/u);
+  } finally {
+    box.dispose();
+    material.dispose();
+  }
+});
+
+/**
+ * Without a stated rate every frame of the film is read, so a wall that hides
+ * the subject for three frames of a pan is found. Without a stated limit a
+ * target half hidden is observed and not judged.
+ */
+test("finds a wall that hides the subject for three frames and leaves a partial cover to the author", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const box: BoxGeometry = new BoxGeometry();
+  const material: MeshBasicMaterial = new MeshBasicMaterial();
+  const hero: Mesh = new Mesh(box, material);
+  const wall: Mesh = new Mesh(box, material);
+  wall.name = "wall";
+  hero.position.z = -5;
+  wall.position.z = -3;
+  scene.add(hero, wall);
+  let reads: number = 0;
+  function check(
+    hides: (frame: number) => boolean,
+    x: number,
+    maxOcclusionRatio?: number,
+  ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
+    reads = 0;
+    return AutoMovieRenderInspectionCamera.precheckFilm("pan", {
+      fps: 24, durationSeconds: 1, width: 400, height: 400,
+      create: async () => ({
+        scene, camera,
+        seek: (seconds: number): void => {
+          ++reads;
+          wall.visible = hides(Math.round(seconds * 24));
+          wall.position.x = x;
+        },
+        inspectionCamera: () => ({
+          targets: [{
+            path: "hero", target: hero,
+            ...(maxOcclusionRatio === undefined ? {} : { maxOcclusionRatio }),
+          }],
+        }),
+        dispose: (): void => {},
+      }),
+    });
+  }
+  try {
+    const pan = await check((frame: number): boolean => frame >= 7 && frame <= 9, 0);
+    assert.equal(reads, 24);
+    assert.equal(pan.success, false);
+    assert.deepEqual(pan.errors.map(({ blocker, occludedShare, span }) => [blocker, occludedShare, span]), [
+      ["wall", 1, { start: 7 / 24, end: 9 / 24 }],
+    ]);
+
+    // The wall's edge stands near the subject's middle.
+    const partial = await check((): boolean => true, 0.55);
+    assert.equal(partial.success, true);
+    const seen = partial.value.observations[0]?.result.occlusion;
+    assert.ok(seen?.status === "witnesses");
+    assert.ok(seen.samples.blocked > 0 && seen.samples.clear > 0);
+    const limited = await check((): boolean => true, 0.55, 0.1);
+    assert.equal(limited.success, false);
+    assert.deepEqual(limited.errors.map(({ span }) => span), [{ start: 0, end: 23 / 24 }]);
   } finally {
     box.dispose();
     material.dispose();

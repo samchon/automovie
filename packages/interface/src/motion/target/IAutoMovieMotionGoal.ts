@@ -23,6 +23,8 @@ import type { IAutoMovieMotionGoalShare } from "./IAutoMovieMotionGoalShare";
  * (`IAutoMovieMotionFrameTarget`), so a goal on a moving thing follows it.
  *
  * @template Effector The vocabulary's effector union.
+ * @todo Waits for the engine's goal with a start instant, a frame, bounds and a
+ *   tolerance. Then that goal replaces the human defaults here.
  */
 export interface IAutoMovieMotionGoal<Effector> {
   /** The point that makes the contact. */

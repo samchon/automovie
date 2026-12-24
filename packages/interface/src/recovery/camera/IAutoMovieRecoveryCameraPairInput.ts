@@ -20,9 +20,6 @@ export interface IAutoMovieRecoveryCameraPairInput {
    */
   rigidity: "asserted-fixed-scene";
 
-  /** Acquisition class carried into the resulting pair evidence. */
-  cohort: "analytic" | "photograph" | "inconsistent-stress";
-
   /**
    * Exactly two unique calibrated views, ordered with the reference camera
    * first.

@@ -14,6 +14,9 @@
  *     { type: "input", operation: "gripOn", name: "hand", as: "grip" },
  *     { type: "inputs", name: "assists", over: ["base", "grip"] },
  *   ];
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartInputs {
   /** Obtain the operations from the binding. */

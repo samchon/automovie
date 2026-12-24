@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieConicHermite,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Located } from "./Located";
 import { locateReading } from "./locateReading";
 import { unread } from "./unread";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 
 /** Read the radius of the admitted projective point. */
 export function value(

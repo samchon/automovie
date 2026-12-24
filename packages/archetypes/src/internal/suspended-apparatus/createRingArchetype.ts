@@ -1,28 +1,43 @@
-import { RING_APRON } from "./RING_APRON";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { RING_BANDS } from "./RING_BANDS";
+import { RING_LEVELS } from "./RING_LEVELS";
 import { RING_UNITS } from "./RING_UNITS";
 import { declareRing } from "./declareRing";
+
+type Dimension = AutoMovieArchetypeRing.Dimension;
 
 /** Declare a boxing or kickboxing ring. */
 export function createRingArchetype(
   params: AutoMovieArchetypeRing.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRing.Affordance,
-  AutoMovieArchetypeRing.Dimension
-> {
-  const { id, location, ...fixed } = params;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeRing.Affordance, Dimension> {
+  const { size, platform, postDiameter, mass, apron, rope, levels } = params;
+  const stated = {
+    size, platform, postDiameter, mass, apron, rope,
+    topRope: params.topRope ?? (levels === undefined ? undefined : Math.max(...levels)),
+  };
   return declareRing({
     family: "ring",
     units: RING_UNITS,
     seed,
-    fixed,
+    fixed: stated,
+    ...withLimits(stated),
+  }, params, levels ?? RING_LEVELS);
+}
+
+function withLimits(stated: Readonly<Partial<Record<Dimension, number | undefined>>>) {
+  const { bands, limits } = statedOrPublished<Dimension>(RING_BANDS, RING_UNITS, stated);
+  return {
+    bands,
     limits: {
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the apparatus." },
-      postDiameter: { required: true, minimum: 0, maximum: 2 * RING_APRON, open: "minimum", unit: "m", source: "Measured postDiameter of the apparatus." },
+      ...limits,
+      ...authoredLimits<Dimension>(RING_UNITS, {
+        mass: "Measured mass of the apparatus.",
+        postDiameter: "Measured postDiameter of the apparatus.",
+      }),
     },
-    bands: RING_BANDS,
-  }, { id, location });
+  };
 }

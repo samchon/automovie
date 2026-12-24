@@ -3,9 +3,8 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 /**
  * One value of one metric at one place, for a field overlay.
  *
- * Its key must name a metric the same run measured. A run carries at most
- * `AutoMovieCoreAnalysisMaxSamples` (4096) samples; a larger field is
- * refused, never truncated.
+ * Its key must name a metric the same run measured. A field is
+ * never truncated.
  */
 export interface IAutoMovieAnalysisSample {
   /** Non-blank stable sample identity, unique within the run. */

@@ -27,13 +27,15 @@ describe("stepRecoveryMapSeedPose", (): void => {
     const place: number[] = [3 / norm, 4 / norm, 1 / norm];
     assert.ok(stepped.translation.every((value: number, at: number): boolean => Math.abs(value - place[at]!) <= 1e-12), "the unit translation");
     assert.ok(Math.abs(stepped.rotation[1]! + 1) <= 1e-12 && Math.abs(stepped.rotation[3]! - 1) <= 1e-12, "the quarter turn");
-    assert.throws(() => stepRecoveryMapSeedPose({ ...pose, translation: [0, 0, 2] }, [[1, 0, 0], [0, 1, 0]], [0, 0, 1, 0, 0]));
   });
 
-  test("refuses a seed whose translation is not unit length", (): void => {
+  test("keeps the length of any baseline and refuses the zero one", (): void => {
+    // The moved direction is (2, 2, 2), so each coordinate is 2 / sqrt(3).
+    const { translation }: IAutoMovieRecoveryMapPose = stepRecoveryMapSeedPose({ ...seed, translation: [2, 0, 0] }, tangent, step);
+    assert.ok(translation.every((value: number): boolean => Math.abs(value - 2 / Math.sqrt(3)) <= 1e-14), translation.join());
     assert.throws(
-      () => stepRecoveryMapSeedPose({ ...seed, translation: [2, 0, 0] }, tangent, step),
-      /unit seed translation/u,
+      () => stepRecoveryMapSeedPose({ ...seed, translation: [0, 0, 0] }, tangent, step),
+      { termination: "singular" },
     );
   });
 });

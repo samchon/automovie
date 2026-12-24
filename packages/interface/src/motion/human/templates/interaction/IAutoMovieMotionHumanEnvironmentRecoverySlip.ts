@@ -1,7 +1,12 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanEnvironmentRecovery } from "./IAutoMovieMotionHumanEnvironmentRecovery";
 
-/** A bearing foot losing grip on its current support. */
+/**
+ * A bearing foot losing grip on its current support.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanEnvironmentRecoverySlip {
   /** Discriminant: a slipping stance foot. */
   kind: "slip";

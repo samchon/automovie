@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHuman
  * lies on the target's +X instead, the socket's own forward. An `offset`,
  * `turn` or `surfacePatch` inherits this convention from its source frame.
  * A `between` target inherits it from the endpoint supplying its axes.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanEffectorHand {
   /** The variant's tag. */

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { PELL_REFERENCE } from "../../internal/stage-prop-geometry/PELL_REFERENCE";
 import { PELL_UNITS } from "../../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../../internal/stage-prop-geometry/createPellArchetype";
 
@@ -12,7 +13,8 @@ export namespace AutoMovieArchetypePell {
   /**
    * A pell: the upright post a swordsman strikes in solo drill.
    *
-   * The post stands on the ground at the origin. `target` is its `+Z` side, the
+   * The post stands on the ground at the origin, on four braced feet or let into
+   * the ground, where `buried` of it lies below height zero. `target` is its `+Z` side, the
    * face a drill's cuts and thrusts are aimed at, as wide as the post and as
    * high; a site on it names a height, so a cut to the head and a cut to the
    * leg are two sites of one contact. `top` is the post's upper end.
@@ -45,11 +47,36 @@ export namespace AutoMovieArchetypePell {
    *
    * - `height`: the post above the ground.
    * - `diameter`: the post's thickness.
-   * - `mass`: kilograms.
+   * - `mass`: of everything together, kilograms.
+   * - `footSpan`, `footWidth`, `footHeight`: of a stand, across two opposite
+   *   feet, and one foot's section.
+   * - `braceHeight`, `braceWidth`: where the braces meet the post, and their
+   *   square section.
+   * - `buried`: of a post let into the ground, its length below it.
    */
-  export type Dimension = "height" | "diameter" | "mass";
+  export type Dimension =
+    | "height"
+    | "diameter"
+    | "mass"
+    | "footSpan"
+    | "footWidth"
+    | "footHeight"
+    | "braceHeight"
+    | "braceWidth"
+    | "buried";
 
-  /** Each dimension's unit, which its band and any model's figure for it share. */
+  /**
+   * What holds the post: a `stand` of four braced feet, or the `ground` it is
+   * let into.
+   */
+  export type Footing = "stand" | "ground";
+
+  /** What a size of either footing is where the author states none. */
+  export const REFERENCE: Readonly<
+    Record<Footing, Readonly<Partial<Record<Dimension, number>>>>
+  > = PELL_REFERENCE;
+
+  /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     PELL_UNITS;
 
@@ -57,6 +84,9 @@ export namespace AutoMovieArchetypePell {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
+
+    /** What holds the post, a stand when absent. */
+    footing?: Footing;
 
     /** The model's id, unique in a scene; `pell` when absent. */
     id?: string;

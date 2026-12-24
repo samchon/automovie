@@ -3,17 +3,18 @@ import type {
   IAutoMovieRenderTextureTarget,
   IAutoMovieSceneShadows,
 } from "@automovie/interface";
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderShadowTextureHost } from "../../scene/lighting/IAutoMovieRenderShadowTextureHost";
+import type { ILightKind } from "../light-kinds/ILightKind";
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { readSceneRenderTarget } from "../material-textures/readSceneRenderTarget";
-import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
-import { isPointLight } from "../three-kinds/isPointLight";
-import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
 import { guardShadowRetirement } from "./guardShadowRetirement";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
+import { SHADOW_FILTERS } from "./SHADOW_FILTERS";
+import { SHADOW_TYPES } from "./SHADOW_TYPES";
 import { readShadowLightSource } from "./readShadowLightSource";
 
 /**
@@ -56,10 +57,10 @@ export function readSceneShadowTextureTargets(
       effectiveShadows === undefined
         ? {
             enabled: renderer.shadowMap.enabled,
-            type:
-              renderer.shadowMap.type === THREE.VSMShadowMap ? "vsm" : "pcf",
+            type: readShadowFilter(renderer.shadowMap.type),
           }
         : effectiveShadows,
+    filters: SHADOW_FILTERS,
   });
   if (!profile.success)
     throw new Error(
@@ -68,18 +69,10 @@ export function readSceneShadowTextureTargets(
   const { enabled, type } = profile.value!;
   const rows: IAutoMovieRenderTextureTarget[] = [];
   for (const { id, light, source } of records) {
-    // A recorded source is a point, directional or spot light, the lights
-    // that own a shadow.
-    if (
-      !isDirectionalLight(light) &&
-      !isSpotLight(light) &&
-      !isPointLight(light)
-    )
-      continue;
-    const shadow:
-      | THREE.DirectionalLight["shadow"]
-      | THREE.SpotLight["shadow"]
-      | THREE.PointLight["shadow"] = light.shadow;
+    const kind: ILightKind = LIGHT_KINDS[source.type];
+    const shadow: ILightKind.Caster["shadow"] | undefined =
+      kind.caster(light)?.shadow;
+    if (shadow === undefined) continue;
     const retained: Map<"map" | "blur", IAutoMovieRenderTextureTarget> =
       new Map<"map" | "blur", IAutoMovieRenderTextureTarget>();
     for (const [role, target] of [
@@ -105,7 +98,7 @@ export function readSceneShadowTextureTargets(
         scope,
         id,
         shadow,
-        source.type === "point",
+        kind.faces === 6,
         type,
         role,
         renderer.capabilities.maxTextureSize,
@@ -117,4 +110,14 @@ export function readSceneShadowTextureTargets(
     }
   }
   return rows;
+}
+
+/** The filter behind a renderer's shadow map type; three.js reads an old one as PCF. */
+function readShadowFilter(type: THREE.ShadowMapType): IAutoMovieSceneShadows["type"] {
+  return (
+    (Object.keys(SHADOW_TYPES) as IAutoMovieSceneShadows["type"][]).find(
+      (filter: IAutoMovieSceneShadows["type"]): boolean =>
+        SHADOW_TYPES[filter] === type,
+    ) ?? "pcf"
+  );
 }

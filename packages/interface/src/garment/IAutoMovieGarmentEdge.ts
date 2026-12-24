@@ -18,6 +18,13 @@ export interface IAutoMovieGarmentEdge {
    */
   readonly sampled?: boolean;
   /**
+   * Largest distance in metres between the drawn curve and the lines that join
+   * `points`. Absent: the points are the whole drawing.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly sag?: number;
+  /**
    * Outward cut offset in metres.
    *
    * @minimum 0

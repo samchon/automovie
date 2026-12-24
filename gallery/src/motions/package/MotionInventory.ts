@@ -22,16 +22,12 @@ import {
 } from "@automovie/motions";
 
 import { bindMotionTemplate } from "./bindMotionTemplate";
-import { galleryGesturePreset } from "./galleryGestureStroke";
-import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
 import { buildingTopicInventory } from "./topics/buildingTopicInventory";
-import { devicesTopicInventory } from "./topics/devicesTopicInventory";
 import { faceTopicInventory } from "./topics/faceTopicInventory";
 import { gestureTopicInventory } from "./topics/gestureTopicInventory";
 import { householdTopicInventory } from "./topics/householdTopicInventory";
 import { socialTopicInventory } from "./topics/socialTopicInventory";
 import { workTopicInventory } from "./topics/workTopicInventory";
-import { wornTopicInventory } from "./topics/wornTopicInventory";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
@@ -207,6 +203,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanAffordance: {
       operate: "operate",
+      followHandle: "followHandle",
       openDoor: "openDoor",
     },
     AutoMovieMotionHumanApparatus: {
@@ -238,6 +235,22 @@ export namespace MotionInventory {
       dip: "dip",
       supportedKneeRaise: "supportedKneeRaise",
     },
+    AutoMovieMotionHumanBarbell: {
+      pushPress: "pushPress",
+      thruster: "thruster",
+      uprightRow: "uprightRow",
+      sumoDeadlift: "sumoDeadlift",
+      jerk: "jerk",
+      cleanAndJerk: "cleanAndJerk",
+    },
+    AutoMovieMotionHumanBench: {
+      inclinePress: "inclinePress",
+      dumbbellPress: "dumbbellPress",
+      chestFly: "chestFly",
+      pullover: "pullover",
+      lyingTricepsExtension: "lyingTricepsExtension",
+      supportedRow: "supportedRow",
+    },
     AutoMovieMotionHumanCannon: {
       sponge: "sponge",
       load: "load",
@@ -248,12 +261,14 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanCar: {
       getIn: "getIn",
+      getOut: "getOut",
     },
     AutoMovieMotionHumanCarrier: {
       approachCart: "approachCart",
       pushCart: "pushCart",
       push: "push",
       holdHandles: "holdHandles",
+      pushStrollerOrCart: "pushStrollerOrCart",
     },
     AutoMovieMotionHumanCarrying: {
       slideOnSurface: "slideOnSurface",
@@ -346,6 +361,8 @@ export namespace MotionInventory {
       selfie: "selfie",
       smoke: "smoke",
       lightCigarette: "lightCigarette",
+      recordSmartphoneVideo: "recordSmartphoneVideo",
+      strikeMatchAndSmokeCycle: "strikeMatchAndSmokeCycle",
       applyLipstick: "applyLipstick",
       applyCream: "applyCream",
       blowNose: {
@@ -388,6 +405,7 @@ export namespace MotionInventory {
       crawl: "crawl",
       bearCrawl: "bearCrawl",
       inchworm: "inchworm",
+      goDown: "goDown",
       lieDown: "lieDown",
       lieStill: "lieStill",
       sitOnFloor: "sitOnFloor",
@@ -419,6 +437,20 @@ export namespace MotionInventory {
       escort: "escort",
       confront: "confront",
       walk: "walk",
+      timidWalk: "timidWalk",
+      sneak: "sneak",
+      powerWalk: "powerWalk",
+      panickedRun: "panickedRun",
+      angryMarch: "angryMarch",
+      formalParadeMarch: "formalParadeMarch",
+      exhaustedStumble: "exhaustedStumble",
+      intoxicatedStagger: "intoxicatedStagger",
+      limp: "limp",
+      lumbarSupportWalk: "lumbarSupportWalk",
+      elderlyWalk: "elderlyWalk",
+      joyfulSkip: "joyfulSkip",
+      runwayStrut: "runwayStrut",
+      cautiousRetreatWalk: "cautiousRetreatWalk",
     },
     AutoMovieMotionHumanGrappling: {
       grapple: "grapple",
@@ -427,6 +459,7 @@ export namespace MotionInventory {
       restrain: "restrain",
       grab: "grab",
       hairPull: "hairPull",
+      hairPulled: "hairPulled",
     },
     AutoMovieMotionHumanGroup: {
       reactToCue: "reactToCue",
@@ -441,7 +474,6 @@ export namespace MotionInventory {
       pickUp: "pickUp",
       takeFromCarrier: "takeFromCarrier",
       putDown: "putDown",
-      putDownPlaying: "putDownPlaying",
       play: "play",
       harp: "harp",
       bring: "bring",
@@ -451,6 +483,11 @@ export namespace MotionInventory {
         name: "pour",
         required: [{ field: "timing", accepts: pourTiming }],
       },
+    },
+    AutoMovieMotionHumanHang: {
+      hangingLegRaise: "hangingLegRaise",
+      invertedRow: "invertedRow",
+      neutralPullUp: "neutralPullUp",
     },
     AutoMovieMotionHumanHeldTool: {
       write: "write",
@@ -469,6 +506,11 @@ export namespace MotionInventory {
       takeMedicine: "takeMedicine",
       useInhaler: "useInhaler",
       dropObject: "dropObject",
+      washAndDryDishes: "washAndDryDishes",
+      makeBed: "makeBed",
+      hangAndIronLaundry: "hangAndIronLaundry",
+      waterPlant: "waterPlant",
+      operateCurtainsAndWindow: "operateCurtainsAndWindow",
     },
     AutoMovieMotionHumanJuggling: {
       juggle: "juggle",
@@ -489,14 +531,28 @@ export namespace MotionInventory {
       climbUp: "climbUp",
       dropDown: "dropDown",
     },
+    AutoMovieMotionHumanLoaded: {
+      farmersCarry: "farmersCarry",
+      medicineBallSlam: "medicineBallSlam",
+      turkishGetUp: "turkishGetUp",
+    },
     AutoMovieMotionHumanLocomotion: {
       travel: "travel",
       navigate: "navigate",
       aidWalk: "aidWalk",
+      crutchAndWalkerNuances: "crutchAndWalkerNuances",
       turnInPlace: "turnInPlace",
       sideShuffle: "sideShuffle",
       crouchWalk: "crouchWalk",
       routeWithStop: "routeWithStop",
+    },
+    AutoMovieMotionHumanMachine: {
+      pulldown: "pulldown",
+      seatedRow: "seatedRow",
+      pushdown: "pushdown",
+      facePull: "facePull",
+      legPress: "legPress",
+      legCurl: "legCurl",
     },
     AutoMovieMotionHumanMartialArt: {
       martialArt: "martialArt",
@@ -533,13 +589,64 @@ export namespace MotionInventory {
     AutoMovieMotionHumanMusic: {
       conduct: "conduct",
       bowViolin: "bowViolin",
+      playGuitar: "playGuitar",
+      playDrumKit: "playDrumKit",
+      playWindInstrument: "playWindInstrument",
+      playCello: "playCello",
+      singWithMicrophone: "singWithMicrophone",
+      djTurntableMix: "djTurntableMix",
+    },
+    AutoMovieMotionHumanOneLeg: {
+      reverseLunge: "reverseLunge",
+      lateralLunge: "lateralLunge",
+      walkingLunge: "walkingLunge",
+      bulgarianSplitSquat: "bulgarianSplitSquat",
+      stepUp: "stepUp",
+      pistolSquat: "pistolSquat",
+      singleLegDeadlift: "singleLegDeadlift",
     },
     AutoMovieMotionHumanPercussion: {
       cymbalStrike: "cymbalStrike",
       sideDrumStrike: "sideDrumStrike",
     },
+    AutoMovieMotionHumanCraft: {
+      workSurface: "workSurface",
+      throwClay: "throwClay",
+      measureByTape: "measureByTape",
+    },
+    AutoMovieMotionHumanDance: {
+      partyGroove: "partyGroove",
+      musicHeadBob: "musicHeadBob",
+      clubGroove: "clubGroove",
+      hipHopGroove: "hipHopGroove",
+      popChoreo: "popChoreo",
+      celebratoryDance: "celebratoryDance",
+      jazzCharleston: "jazzCharleston",
+      balletFundamentals: "balletFundamentals",
+    },
     AutoMovieMotionHumanPlay: {
       rockPaperScissors: "rockPaperScissors",
+      movePiece: "movePiece",
+      rollDice: "rollDice",
+      riffleShuffle: "riffleShuffle",
+      overhandShuffle: "overhandShuffle",
+      squareDeck: "squareDeck",
+      fanCards: "fanCards",
+    },
+    AutoMovieMotionHumanPlyometric: {
+      boxJump: "boxJump",
+      broadJump: "broadJump",
+      tuckJump: "tuckJump",
+    },
+    AutoMovieMotionHumanProduction: {
+      clapSlate: "clapSlate",
+      boomTalk: "boomTalk",
+      operateCamera: "operateCamera",
+    },
+    AutoMovieMotionHumanShowcase: {
+      modelShowcasePose: "modelShowcasePose",
+      turnaroundShowcase: "turnaroundShowcase",
+      portraitSelfiePose: "portraitSelfiePose",
     },
     AutoMovieMotionHumanPropActs: {
       release: "release",
@@ -556,6 +663,9 @@ export namespace MotionInventory {
       grabbed: "grabbed",
       leanBack: "leanBack",
       startle: "startle",
+      wetFloorSlipAndRecover: "wetFloorSlipAndRecover",
+      startledJumpBack: "startledJumpBack",
+      confusedLookAround: "confusedLookAround",
       duck: "duck",
       diveForCover: "diveForCover",
       dodge: "dodge",
@@ -564,10 +674,17 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanRest: {
       rest: "rest",
+      crossedArms: "crossedArms",
+      handsOnHips: "handsOnHips",
+      boastAkimbo: "boastAkimbo",
+      handsBehindBack: "handsBehindBack",
+      claspedHandsFront: "claspedHandsFront",
     },
     AutoMovieMotionHumanRitual: {
       signOfCross: "signOfCross",
       genuflect: "genuflect",
+      meditateAndYogaPoses: "meditateAndYogaPoses",
+      formalBowAndPrayer: "formalBowAndPrayer",
     },
     AutoMovieMotionHumanSeatedTransitions: {
       sit: "seatedTransitionsSit",
@@ -577,6 +694,7 @@ export namespace MotionInventory {
       crossAnkleOverKnee: "crossAnkleOverKnee",
       seatedHeelBounce: "seatedHeelBounce",
     },
+    AutoMovieMotionHumanSignLanguage: { signPhrase: "signPhrase" },
     AutoMovieMotionHumanSocial: {
       whisper: "whisper",
       cheekKiss: "cheekKiss",
@@ -647,6 +765,10 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanStretching: {
       stretch: "stretch",
+      calfStretch: "calfStretch",
+      trianglePose: "trianglePose",
+      quadricepsStretch: "quadricepsStretch",
+      crossBodyStretch: "crossBodyStretch",
       seatedFold: "seatedFold",
       hurdlerStretch: "hurdlerStretch",
       pnfHamstring: "pnfHamstring",
@@ -657,6 +779,12 @@ export namespace MotionInventory {
       shakeSheet: "shakeSheet",
       pullRope: "pullRope",
       tieShoelace: "tieShoelace",
+    },
+    AutoMovieMotionHumanWeather: {
+      umbrellaCycle: "umbrellaCycle",
+      coldShiverAndWarm: "coldShiverAndWarm",
+      ventCollar: "ventCollar",
+      braceAgainstWind: "braceAgainstWind",
     },
     AutoMovieMotionHumanStrike: {
       stageBladeFootwork: "stageBladeFootwork",
@@ -669,6 +797,8 @@ export namespace MotionInventory {
       taken: "taken",
       step: "step",
       guard: "strikeGuard",
+      fightingGuard: "fightingGuard",
+      fightingStep: "fightingStep",
       knee: "knee",
       punch: "punch",
       closeStrike: {
@@ -741,6 +871,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanSurfaceTasks: {
       wipe: "wipe",
+      wipeVerticalAndGlass: "wipeVerticalAndGlass",
     },
     AutoMovieMotionHumanSwimming: {
       immersed: "immersed",
@@ -766,6 +897,8 @@ export namespace MotionInventory {
       slideOff: "slideOff",
       traverse: "traverse",
       climbStairs: "climbStairs",
+      stairsWithHandrailOrLoad: "stairsWithHandrailOrLoad",
+      avoidPuddleOrDebris: "avoidPuddleOrDebris",
     },
     AutoMovieMotionHumanThrowing: {
       pass: "pass",
@@ -777,7 +910,6 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanToolUse: {
       useTool: "useTool",
-      useToolPlaying: "useToolPlaying",
     },
     AutoMovieMotionHumanTouch: {
       touch: "touch",
@@ -794,6 +926,18 @@ export namespace MotionInventory {
       blownKiss: { name: "blownKiss", family: "emblem" },
       blownKissSend: { name: "blownKissSend", family: "emblem" },
     },
+    AutoMovieMotionHumanTransit: {
+      boardAndAlightTransit: "boardAndAlightTransit",
+      standRideWithStrapOrPole: "standRideWithStrapOrPole",
+      rollAndLiftSuitcase: "rollAndLiftSuitcase",
+    },
+    AutoMovieMotionHumanTrunkHold: {
+      forearmPlank: "forearmPlank",
+      hollowHold: "hollowHold",
+      deadBug: "deadBug",
+      superman: "superman",
+      benchDip: "benchDip",
+    },
     AutoMovieMotionHumanUtensilTasks: {
       snip: "snip",
       pinchChopsticks: "pinchChopsticks",
@@ -802,6 +946,7 @@ export namespace MotionInventory {
       sweep: "sweep",
       mop: "mop",
       vacuum: "vacuum",
+      cleanFloorAlongPath: "cleanFloorAlongPath",
       openJar: "openJar",
       openBottle: "openBottle",
       wrenchTurn: "wrenchTurn",
@@ -813,9 +958,17 @@ export namespace MotionInventory {
     AutoMovieMotionHumanAnimalLeading: {
       leadAnimal: "leadAnimal",
     },
+    AutoMovieMotionHumanAssistive: {
+      wheelchairSelfPropel: "wheelchairSelfPropel",
+      wheelchairIndependentTransfer: "wheelchairIndependentTransfer",
+      whiteCaneSweepWalk: "whiteCaneSweepWalk",
+    },
     AutoMovieMotionHumanVehicleCabin: {
       drive: "drive",
       pilot: "pilot",
+      seatbeltFastenUnfasten: "seatbeltFastenUnfasten",
+      ignitionAndControls: "ignitionAndControls",
+      steerAndDrive: "steerAndDrive",
     },
     AutoMovieMotionHumanVehicleRiding: {
       rollerSkate: "rollerSkate",
@@ -846,6 +999,9 @@ export namespace MotionInventory {
       dressPartner: "dressPartner",
       coatPartner: "coatPartner",
       bindPartner: "bindPartner",
+      drapeCoatPartner: "drapeCoatPartner",
+      donSocksGlovesBelt: "donSocksGlovesBelt",
+      donBackpackOrBag: "donBackpackOrBag",
     },
     AutoMovieMotionHumanWorkout: {
       dance: "dance",
@@ -882,13 +1038,11 @@ export namespace MotionInventory {
 
   type Registrations = typeof registrations &
     typeof buildingTopicInventory.names &
-    typeof devicesTopicInventory.names &
     typeof faceTopicInventory.names &
     typeof gestureTopicInventory.names &
     typeof householdTopicInventory.names &
     typeof socialTopicInventory.names &
-    typeof workTopicInventory.names &
-    typeof wornTopicInventory.names;
+    typeof workTopicInventory.names;
   type Names = {
     [O in keyof Registrations]: {
       [K in keyof Registrations[O]]: Registrations[O][K] extends { name: infer N }
@@ -926,13 +1080,11 @@ export namespace MotionInventory {
   const named: readonly Readonly<Record<string, Readonly<Record<string, Registration>>>>[] = [
     registrations,
     buildingTopicInventory.names,
-    devicesTopicInventory.names,
     faceTopicInventory.names,
     gestureTopicInventory.names,
     householdTopicInventory.names,
     socialTopicInventory.names,
     workTopicInventory.names,
-    wornTopicInventory.names,
   ];
   for (const registry of named)
     for (const [owner, members] of Object.entries(registry)) {
@@ -960,13 +1112,11 @@ export namespace MotionInventory {
   // Each additional name fixes distinct inputs on a public template.
   const presets = [
     ...buildingTopicInventory.presets,
-    ...devicesTopicInventory.presets,
     ...faceTopicInventory.presets,
     ...gestureTopicInventory.presets,
     ...householdTopicInventory.presets,
     ...socialTopicInventory.presets,
     ...workTopicInventory.presets,
-    ...wornTopicInventory.presets,
     bindMotionTemplate(
       "group",
       "bearing",
@@ -988,7 +1138,7 @@ export namespace MotionInventory {
       [
         { field: "from", accepts: seat },
         { field: "to", accepts: seat },
-        { field: "clasp", accepts: vector },
+        { field: "clasp", accepts: frameTarget },
         { field: "role", accepts: oneOf("helper", "helped") },
         { field: "partner", accepts: isString },
       ],
@@ -1010,16 +1160,6 @@ export namespace MotionInventory {
     bindMotionTemplate("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
     bindMotionTemplate("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),
     bindMotionTemplate("martialArt", "frontStance", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "frontStance" }),
-    bindMotionTemplate("upperGesture", "gestureWave", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
-    bindMotionTemplate("upperGesture", "gestureBeckon", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
-    bindMotionTemplate("upperGesture", "gestureBow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "bow" }),
-    bindMotionTemplate("upperGesture", "gestureCheer", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
-    bindMotionTemplate("upperGesture", "gestureClap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "clap" }),
-    bindMotionTemplate("upperGesture", "gestureNod", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "nod" }),
-    bindMotionTemplate("upperGesture", "gesturePalmsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsUp" }),
-    bindMotionTemplate("upperGesture", "gestureChinLift", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
-    bindMotionTemplate("upperGesture", "gestureRubHands", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
-    bindMotionTemplate("upperGesture", "gestureStopPalm", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
     bindMotionTemplate("swim", "frontCrawl", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "frontCrawl" }),
     bindMotionTemplate("swim", "backstroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "backstroke" }),
     bindMotionTemplate("swim", "breaststroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "breaststroke" }),
@@ -1043,22 +1183,6 @@ export namespace MotionInventory {
     bindMotionTemplate("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
     bindMotionTemplate("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
     bindMotionTemplate("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
-    bindMotionTemplate("emblem", "airQuotes", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
-    bindMotionTemplate("emblem", "countFive", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
-    bindMotionTemplate("emblem", "countFour", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
-    bindMotionTemplate("emblem", "countOne", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
-    bindMotionTemplate("emblem", "countThree", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count3" }),
-    bindMotionTemplate("emblem", "countTwo", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count2" }),
-    bindMotionTemplate("emblem", "crossedFingers", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
-    bindMotionTemplate("emblem", "dontKnow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
-    bindMotionTemplate("emblem", "fingerSnap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
-    bindMotionTemplate("emblem", "okSign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
-    bindMotionTemplate("emblem", "palmsTogether", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
-    bindMotionTemplate("emblem", "shakeFist", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
-    // A wrist turn alone leaves the thumb oblique.
-    bindMotionTemplate("emblem", "thumbsDown", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp" }),
-    bindMotionTemplate("emblem", "thumbsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90 }),
-    bindMotionTemplate("emblem", "victorySign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
   ] as const;
 
   /** Each authored variant's name with its inputs. */
@@ -1068,7 +1192,8 @@ export namespace MotionInventory {
   /** Every bound name with the inputs a scene writes for it. */
   export type IActionEntry = PublicEntry | PresetEntry;
 
-  const actions: readonly IBinding[] = [...publicActions, ...presets];
+  /** Every binding in the order it is declared, each under a name of its own. */
+  export const actions: readonly IBinding[] = [...publicActions, ...presets];
   export const templates: ReadonlyMap<string, IBinding> = new Map(
     actions.map((binding) => [binding.name, binding]),
   );
@@ -1108,8 +1233,11 @@ export namespace MotionInventory {
     glasses?: Readonly<Partial<Record<"host" | "guest" | "third" | "fourth", ToastGlass>>>;
   };
   type DuetParams = Omit<AutoMovieMotionHumanSocial.IDuet, "first" | "second">;
-  type RpsParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.rockPaperScissors>[0], "first" | "second">;
-  type ArmWrestleParams = IAutoMovieMotionHumanSocial.IArmWrestle & (
+  type ShoulderClaspParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.shoulderClasp>[0], "first" | "second">;
+  type RpsParams = Omit<AutoMovieMotionHumanSocial.IRound, "first" | "second"> & {
+    players: Readonly<Record<"one" | "other", Pick<AutoMovieMotionHumanSocial.IPlayer, "side" | "sign">>>;
+  };
+  type ArmWrestleParams = IAutoMovieMotionHumanSocial.IArmWrestle & { side: AutoMovieHumanSide } & (
     | { sway: 0; reversals: readonly [] }
     | { reversals: readonly [AutoMovieMotionHumanSocial.IReversal, ...AutoMovieMotionHumanSocial.IReversal[]] }
   );
@@ -1149,7 +1277,7 @@ export namespace MotionInventory {
         second: { performer: cast.other, action: ids.other },
       }),
     ),
-    shoulderClasp: pair<"one" | "other", DuetParams>(["one", "other"], ["touch"], (p, cast, ids) =>
+    shoulderClasp: pair<"one" | "other", ShoulderClaspParams>(["one", "other"], ["touch"], (p, cast, ids) =>
       AutoMovieMotionHumanSocial.shoulderClasp({
         ...p,
         first: { performer: cast.one, action: ids.one },
@@ -1250,11 +1378,11 @@ export namespace MotionInventory {
         }));
       },
     } satisfies IMutualBinding<"host" | "guest" | "third" | "fourth", ToastOfFourParams>,
-    rockPaperScissors: pair<"one" | "other", RpsParams>(["one", "other"], ["rockPaperScissors"], (p, cast, ids) =>
+    rockPaperScissors: pair<"one" | "other", RpsParams>(["one", "other"], ["rockPaperScissors"], ({ players, ...p }, cast, ids) =>
       AutoMovieMotionHumanSocial.rockPaperScissors({
         ...p,
-        first: { performer: cast.one, action: ids.one },
-        second: { performer: cast.other, action: ids.other },
+        first: { performer: cast.one, action: ids.one, ...players.one },
+        second: { performer: cast.other, action: ids.other, ...players.other },
       }),
     ),
     armWrestle: pair<"one" | "other", ArmWrestleParams>(["one", "other"], ["armWrestleRole"], (p, cast, ids) => {
@@ -1365,18 +1493,12 @@ export namespace MotionInventory {
   }
 
   /**
-   * What a command without a bound template needs, naming the issue that files
-   * it when `MISSING_COMMANDS` lists one.
+   * What a command without a bound template needs.
    *
    * @param name The command's gallery name.
    * @returns The need, as a refusal states it.
    */
   export function missingAction(name: string): string {
-    const issue: number | undefined = (
-      MISSING_COMMANDS as Readonly<Record<string, number>>
-    )[name];
-    return issue === undefined
-      ? `a prepared template for "${name}" in @automovie/motions`
-      : `a prepared template for "${name}" in @automovie/motions, filed as #${issue}`;
+    return `a prepared template for "${name}" in @automovie/motions`;
   }
 }

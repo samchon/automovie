@@ -1,0 +1,17 @@
+export type * from "./IAutoMovieStagedBody";
+export type * from "./IAutoMovieStagedBound";
+export type * from "./IAutoMovieStagedCurve";
+export type * from "./IAutoMovieStagedEvent";
+export type * from "./IAutoMovieStagedInstant";
+export type * from "./IAutoMovieStagedLoose";
+export type * from "./IAutoMovieStagedMotion";
+export type * from "./IAutoMovieStagedOrder";
+export type * from "./IAutoMovieStagedPlacement";
+export type * from "./IAutoMovieStagedPlacementFree";
+export type * from "./IAutoMovieStagedPlacementHeld";
+export type * from "./IAutoMovieStagedRelation";
+export type * from "./IAutoMovieStagedSample";
+export type * from "./IAutoMovieStagedSampleAbsent";
+export type * from "./IAutoMovieStagedSampleBody";
+export type * from "./IAutoMovieStagedSamplePresent";
+export type * from "./IAutoMovieStagingContinuation";

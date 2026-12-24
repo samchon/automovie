@@ -1,14 +1,10 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidMeshAuthoritiesCollect } from "../../internal/solid-mesh/solidMeshAuthoritiesCollect";
 import { solidMeshAuthoritiesConsumedByCell } from "../../internal/solid-mesh/solidMeshAuthoritiesConsumedByCell";
 import { solidMeshAuthoritiesDomainSegments } from "../../internal/solid-mesh/solidMeshAuthoritiesDomainSegments";
+import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "./IAutoMovieSolidMeshConstraints";
 
 /**
  * Admit authoritative indexed trim and original-domain chart occurrences.

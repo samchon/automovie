@@ -1,5 +1,4 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { BALL_BUILD_KINDS } from "../../../internal/ball-equipment/BALL_BUILD_KINDS";
 import { createSphericalBallArchetype } from "../../../internal/ball-equipment/createSphericalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
@@ -9,7 +8,7 @@ export namespace AutoMovieArchetypeSphericalBall {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "mass";
+  export type Dimension = "diameter" | "mass" | "wall" | "rebound";
 
   /**
    * The affordance ids:
@@ -23,15 +22,30 @@ export namespace AutoMovieArchetypeSphericalBall {
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */
-  export const KINDS: readonly Kind[] = BALL_BUILD_KINDS.filter(
-    (kind): kind is Kind =>
-      kind !== "rugby" && kind !== "americanFootball" && kind !== "puck",
-  );
+  export const KINDS: readonly Kind[] = [
+    "football",
+    "futsal",
+    "basketball",
+    "volleyball",
+    "handball",
+    "tennis",
+    "tableTennis",
+    "padel",
+    "squash",
+    "baseball",
+    "softball",
+    "golf",
+    "cricket",
+    "bowling",
+    "pool",
+    "fieldHockey",
+    "lacrosse",
+  ];
 
   /**
    * The sport profile, which sets the size, mass and finish: every ball kind of
    * `AutoMovieArchetypeBall.Kind` but the oval `rugby` and `americanFootball`
-   * and the `puck`. Omission selects `football`.
+   * and the `puck`.
    */
   export type Kind = Exclude<
     AutoMovieArchetypeBall.Kind,
@@ -41,16 +55,17 @@ export namespace AutoMovieArchetypeSphericalBall {
   /** The identifier, dimensions and choices of this shape. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBall.IParams,
-    "id" | "diameter" | "mass"
+    "id" | "diameter" | "mass" | "wall" | "rebound" | "sizes" | "color"
   > {
     location: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */
     grip: "power" | "two-hand";
-    /** The sport profile. Omission selects football. */
-    kind?: Kind;
+    /** The sport profile. */
+    kind: Kind;
 
     /**
-     * The authored normal restitution for the staged contact pair, 0 to 1.
+     * The authored normal restitution for the staged contact pair, 0 to 1, in
+     * place of a `rebound`.
      *
      * @minimum 0
      * @maximum 1
@@ -73,7 +88,7 @@ export namespace AutoMovieArchetypeSphericalBall {
    * it. Select a sport for size, mass and finish.
    *
    * @param params The sport profile, identifier and dimensions fixed within
-   *   their bands. Omission selects football.
+   *   their bands or stated of a specimen.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */

@@ -15,4 +15,18 @@ export interface IRecoveryPhotoBoardSolution extends IRecoveryPhotoBoardState {
    * @minimum 0
    */
   readonly maximumErrorPx: number;
+
+  /**
+   * Smallest singular value of the normalized design over the largest.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  readonly designRatio: number;
+
+  /**
+   * Standard deviation of every lens column from the weighted residuals. Null
+   * when the corners give no more numbers than there are unknowns.
+   */
+  readonly deviations: readonly number[] | null;
 }

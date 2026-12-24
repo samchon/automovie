@@ -2,6 +2,7 @@ export { AutoMovieCompiler } from "./AutoMovieCompiler";
 export { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 export { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
 export { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
+export { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 export { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 export { AutoMoviePerformanceBuilder } from "./AutoMoviePerformanceBuilder";
 export type {
@@ -21,5 +22,7 @@ export type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerSampled,
+  IAutoMovieCompilerStaging,
 } from "@automovie/interface";
+export * from "./services";
 export type * from "./session";

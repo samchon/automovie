@@ -195,8 +195,8 @@ test("the angle is measured to the normal interpolated from the corners", (): vo
   const turn = (degrees: number): AutoMovieVector3Tuple => [
     Math.sin((degrees * Math.PI) / 180), 0, Math.cos((degrees * Math.PI) / 180),
   ];
-  assert.ok(query([0.5, 0.5, -0.5], turn(22.5 + 34.9), row));
-  assert.equal(query([0.5, 0.5, -0.5], turn(22.5 + 35.1), row), false);
+  assert.ok(query([0.5, 0.5, -0.5], turn(22.5 + 29.9), row));
+  assert.equal(query([0.5, 0.5, -0.5], turn(22.5 + 30.1), row), false);
 });
 
 test("the slot query excludes a surface facing the other way and clears the previous row", (): void => {
@@ -217,7 +217,7 @@ test("the slot query excludes a surface facing the other way and clears the prev
   }
 });
 
-test("the slot query enforces the distance limit and the 35 degree threshold", (): void => {
+test("the slot query enforces the distance limit and the source's 30 degree threshold", (): void => {
   const { source, target } = sheets(false);
   const query: SlotQuery = prepareHumanBodyWeightSlotQuery(registerHumanBodyTemplate(source, target), LIMIT);
   const row: IHumanBodyWeightSlotScratch = scratch();
@@ -226,8 +226,8 @@ test("the slot query enforces the distance limit and the 35 degree threshold", (
   assert.ok(row.count > 0);
   assert.equal(query([0.5, 0.5, 0.01 + 1.002 * LIMIT], [0, 0, 1], row), false);
   assert.equal(row.count, 0);
-  const inside: number = (34.9 * Math.PI) / 180;
-  const outside: number = (35.1 * Math.PI) / 180;
+  const inside: number = (29.9 * Math.PI) / 180;
+  const outside: number = (30.1 * Math.PI) / 180;
   assert.equal(query([0.5, 0.5, 0.01], [Math.sin(inside), 0, Math.cos(inside)], row), true);
   assert.ok(row.count > 0);
   assert.equal(query([0.5, 0.5, 0.01], [Math.sin(outside), 0, Math.cos(outside)], row), false);
@@ -285,7 +285,7 @@ test("the slot query snapshots its registration against later target edits", ():
   assertRow(row, before);
 });
 
-test("the donor signed mesh cached on rest topology answers as a fresh build on the warped donor", (): void => {
+test("the donor signed mesh sharing its rest topology answers as a fresh build on the warped donor", (): void => {
   // The slot query refits a topology and BVH built on the donor's rest
   // positions. A fresh build on the warped positions is the reference:
   // nearest distances and pseudonormals decide trust, so they must agree
@@ -311,11 +311,7 @@ test("the donor signed mesh cached on rest topology answers as a fresh build on 
     warped[i + 1] = mapped[1]!;
     warped[i + 2] = mapped[2]!;
   }
-  const cached: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-    warped,
-    indices,
-    { key: {}, restPositions: rest },
-  );
+  const cached: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery.factory(rest, indices)(warped);
   const fresh: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(warped, indices);
   const limit: number = 0.05;
   const a: Float64Array = new Float64Array(3);

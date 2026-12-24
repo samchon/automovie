@@ -1,10 +1,13 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
+
 /**
  * Order two observations of one finding identity by how bad their evidence is.
  *
- * Confidence orders first, a confirmed observation above a candidate; then
- * category, an error above any other; then the checker's rank, larger worse,
+ * Confidence orders first, a confirmed observation above a candidate; then one
+ * that stops a delivery above one that does not; then category, an error above
+ * any other; then the checker's rank, larger worse,
  * with an absent rank below every present one. Rank is compared only among
  * findings of the same identity, as `IAutoMovieInspectionDiagnostics.IWitness`
  * states, so callers pass two observations of one identity.
@@ -20,6 +23,8 @@ export function compareInspectionFindings(
 ): number {
   if (current.confidence !== previous.confidence)
     return current.confidence === "confirmed" ? 1 : -1;
+  const blocks: boolean = isBlockingInspectionFinding(current);
+  if (blocks !== isBlockingInspectionFinding(previous)) return blocks ? 1 : -1;
   if ((current.category === "error") !== (previous.category === "error"))
     return current.category === "error" ? 1 : -1;
   const now: number = current.witness.rank ?? -Infinity;

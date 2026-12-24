@@ -113,6 +113,7 @@ describe("AutoMovieGeometryTypography", (): void => {
         text,
         size: 1,
         box: { width: 2, height: 1 },
+        tolerance,
       });
     }
     const o: IAutoMovieTessellation = build("O");
@@ -178,6 +179,7 @@ describe("AutoMovieGeometryTypography", (): void => {
         text: "L",
         size: 1,
         box: { width: 1, height: 1 },
+        tolerance: 0.00005,
         depth,
       });
     }
@@ -185,8 +187,8 @@ describe("AutoMovieGeometryTypography", (): void => {
 
     // 1. Volume by the divergence theorem.
     let volume: number = 0;
-    const p: number[] = mesh.positions;
-    const indices: number[] = mesh.indices!;
+    const p: number[] = Array.from(mesh.positions);
+    const indices: ArrayLike<number> = mesh.indices!;
     for (let at: number = 0; at < indices.length; at += 3) {
       const [a, b, c]: [number, number, number] = [
         indices[at]! * 3,

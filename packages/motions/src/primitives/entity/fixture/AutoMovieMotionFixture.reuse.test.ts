@@ -1,23 +1,20 @@
 import { AutoMovieArchetypePotteryWheel } from "@automovie/archetypes";
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
 import { AutoMovieMotionFixture } from "./AutoMovieMotionFixture";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.reuse.test.ts",
-  line: 24, column: 31,
-};
+const location = here();
 
 test("a wheel push reuses its plan across reads and edits outside the selected performance", () => {
   const work: IAutoMovieCompilerExecution[] = [];

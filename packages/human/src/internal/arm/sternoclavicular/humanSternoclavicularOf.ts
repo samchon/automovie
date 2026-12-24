@@ -22,7 +22,7 @@ const LATERAL: number = 0.1498;
  * @returns The joint's centre in the calibration frame, mm.
  */
 export function humanSternoclavicularOf(
-  measures: IAutoMovieHumanBodyMeasures,
+  measures: Pick<IAutoMovieHumanBodyMeasures, "suprasternaleHeight">,
   glenohumeral: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
   return [

@@ -1,11 +1,9 @@
-import {
-  type IAutoMovieSolveQuadraticKernel,
-  type IAutoMovieSolveQuadraticProgram,
-} from "@automovie/interface";
 
 import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
 import { measureQuadraticProgramResult } from "./measureQuadraticProgramResult";
 import { solveQuadraticKernel } from "./solveQuadraticKernel";
+import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Solve a nonempty positive-semidefinite diagonal quadratic program.

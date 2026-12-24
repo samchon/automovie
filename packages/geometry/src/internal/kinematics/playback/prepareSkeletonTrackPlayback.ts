@@ -385,7 +385,7 @@ export function prepareSkeletonTrackPlayback(
         );
       }
     }
-    plants?.place(frame, outPos);
+    plants?.place(frame, t, outPos, outRot);
   }
 
   function pose(frame: number, t: number): void {
@@ -479,7 +479,7 @@ export function prepareSkeletonTrackPlayback(
       padding[index] = error;
       maximum = Math.max(maximum, error);
     }
-    return plants?.bound(frame, padding, maximum) ?? maximum;
+    return plants?.bound(frame, padding, turns, maximum) ?? maximum;
   }
 
   function sweep(

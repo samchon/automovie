@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { value as arcValue } from "../engineConicArc/value";
@@ -10,6 +6,7 @@ import { value as hermiteValue } from "../engineConicHermite/value";
 import type { Selection } from "./Selection";
 import { selectPiece } from "./selectPiece";
 import { unread } from "./unread";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /** Read the radial value without phase derivatives. */
 export function value(

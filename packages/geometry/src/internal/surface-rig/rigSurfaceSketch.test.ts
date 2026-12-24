@@ -153,7 +153,7 @@ function sketchTube(): IAutoMovieSurfaceNetwork {
             segments: fixed(COLUMNS),
           },
         ],
-        perimeter: 2 * Math.PI * 0.25,
+        hold: { type: "perimeter", perimeter: 2 * Math.PI * 0.25 },
         semanticTag: "girth.loop",
       },
     ],

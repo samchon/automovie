@@ -5,6 +5,9 @@ export const WINDOW_COVERING_REFERENCE: Readonly<{
   curtain: Readonly<
     Record<AutoMovieArchetypeWindowCovering.CurtainDimension | "mass", number>
   >;
+  curtainPanel: Readonly<
+    Record<AutoMovieArchetypeWindowCovering.CurtainPanelDimension, number>
+  >;
   blinds: Readonly<
     Record<AutoMovieArchetypeWindowCovering.BlindsDimension | "mass", number>
   >;
@@ -16,14 +19,15 @@ export const WINDOW_COVERING_REFERENCE: Readonly<{
     wallGap: 0.11,
     panelWidth: 0.94,
     hemWidth: 0.04,
-    pleatDepth: 0.1,
-    panelThickness: 0.002,
+    hemThickness: 0.002,
     rodDiameter: 0.025,
     drawTravel: 0.62,
     wandLength: 0.9,
     wandDiameter: 0.01,
-    mass: 3,
+    mass: 2,
   },
+  // As wide as the closed rings of the rod above stand apart.
+  curtainPanel: { width: 0.9, length: 2, thickness: 0.001, arealMass: 0.25 },
   blinds: {
     width: 1.2,
     drop: 1.2,

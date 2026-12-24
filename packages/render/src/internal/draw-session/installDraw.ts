@@ -1,6 +1,8 @@
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
+  IAutoMovieDrawDepthResult,
   IAutoMovieDrawDescription,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawFlowResult,
@@ -35,7 +37,9 @@ import { describeDrawScene } from "./describeDrawScene";
 import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
 import { drawCall } from "./drawCall";
 import { drawCallToEndpoint } from "./drawCallToEndpoint";
+import { measureDrawDepth } from "./measureDrawDepth";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
+import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { sendDrawFlow } from "./sendDrawFlow";
 import { speakDrawPlacement } from "./speakDrawPlacement";
@@ -49,19 +53,21 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  * is created on the first call, with one WebGL renderer on a canvas that is
  * never attached to the document, without antialiasing. A draw then:
  *
- * 1. Admits the background: `transparent` only for `beauty`; the `graphics`
- *    plate is always drawn over a transparent background, so its alpha is the
- *    graphics' coverage. Before each layer is drawn the canvas is sized to
- *    the drawn raster, the call's raster or for the `beauty` shade twice each
- *    side, and cleared to alpha 0 for a transparent picture or 1 otherwise;
+ * 1. Reads the background: over a `transparent` one every pass keeps its
+ *    coverage as alpha, and the `graphics` plate is always drawn so.
+ *    Before each layer is drawn the canvas is sized to
+ *    the drawn raster, the call's raster or for a pass that averages samples
+ *    twice each side, and cleared to alpha 0 for a transparent picture or 1
+ *    otherwise;
  * 2. For a fitted view, places and inspects each framing second through
  *    `AutoMovieRenderDrawPlacement`, as the shot that second's picture shows,
  *    and frames the union of what the inspection leaves drawn, or its focus,
  *    measured once per view and selection;
  * 3. Plans the second through `AutoMovieRenderDrawFilm`: the shot it shows,
  *    `playbackShownLayer` of the layers `AutoMovieRenderDraw.planLayers`
- *    gives, and, for the film picture, a delivered or plain `beauty` picture
- *    or `graphics` plate, a transition's layers. Every layer of positive
+ *    gives, and, in a pass that mixes shots, for a delivered picture or one
+ *    whose request changes nothing else, a transition's layers. Every layer
+ *    of positive
  *    weight but the shown one is placed on its own entry's clock, drawn and
  *    held, and a sampled film's shutter and lens samples of the shown layer
  *    are accumulated, each on that layer's own clock;
@@ -88,9 +94,11 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  *    diagnostics over the composite at full strength;
  * 6. Reads the picture back and assembles the result by `readDrawResultParts`.
  *
- * It reads the renderer's own canvas back in the same task. Without optics
- * the scene is drawn straight to the canvas, so colour conversion and tone
- * mapping are the ones the interactive page applies to its canvas; with
+ * It reads the renderer's own canvas back in the same task. Beauty geometry is
+ * multisampled in a frame of its own, while identity, depth and guide passes
+ * keep one sample per texel. Without optics that frame is display-encoded and
+ * copied to the canvas, so colour conversion and tone mapping are the ones the
+ * interactive page applies to its canvas; with
  * optics the stage's final pass writes the canvas, so the response is the
  * film's whatever the renderer's own curve and exposure. The film camera's
  * aspect is set to the picture's, as the page sets it to its canvas. A
@@ -154,6 +162,7 @@ export function installDraw<Props = unknown>(
         preserveDrawingBuffer: false,
       });
       renderer.setPixelRatio(1);
+      sortTransparentByDepth(renderer);
       const beauty: IDrawBeauty = createDrawBeauty(renderer);
       // Every reader places through the placement's counting subject, so a
       // later pass at a standing second and shot can keep that placement.
@@ -229,6 +238,10 @@ export function installDraw<Props = unknown>(
       endpoint?: string,
     ): Promise<IAutoMovieDrawFlowResult> =>
       sendDrawFlow(await load(), call, endpoint),
+    depth: async (
+      call: IAutoMovieDrawDepthCall,
+    ): Promise<IAutoMovieDrawDepthResult> =>
+      measureDrawDepth(await load(), call),
   };
   target[DRAW_GLOBALS.draw] = draw;
 
@@ -256,6 +269,9 @@ export function installDraw<Props = unknown>(
             },
             (): void => {
               loaded.flow?.target?.dispose();
+            },
+            (): void => {
+              loaded.depth?.target?.dispose();
             },
             // The renderer owns the scene's transmission targets.
             (): void => loaded.renderer.dispose(),

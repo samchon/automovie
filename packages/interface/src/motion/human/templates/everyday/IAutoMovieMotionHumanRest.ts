@@ -35,6 +35,9 @@
  * The moving hands travel together over one free-space movement timed by the
  * farther hand's travel, so they arrive together, and then hold. A hand at
  * `side` is not moved.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRest {
   /**

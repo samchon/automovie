@@ -4,6 +4,7 @@ import type { IAutoMovieMedium } from "@automovie/interface";
 import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import * as THREE from "three";
 
+import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import type { IMediumLight } from "./IMediumLight";
 import type { IMediumLightShadow } from "./IMediumLightShadow";
@@ -18,18 +19,12 @@ function linear(): THREE.WebGLRenderTarget {
 
 function light(shadow: IMediumLightShadow["kind"] | null): IMediumLight {
   return {
-    kind: shadow === "point" ? "point" : "spot",
-    color: new THREE.Vector3(1, 2, 3),
-    position: new THREE.Vector3(4, 5, 6),
-    direction: new THREE.Vector3(0, -1, 0),
-    range: 12,
-    cone: 0.5,
-    across: new THREE.Vector3(1, 0, 0),
-    up: new THREE.Vector3(0, 0, 1),
+    kind: LIGHT_KINDS[shadow === "point" ? "point" : "spot"],
+    values: { uColor: new THREE.Vector3(1, 2, 3), uRange: 12 },
     shadow:
       shadow === null
         ? null
-        : { kind: shadow, map: new THREE.Texture(), matrix: new THREE.Matrix4().makeScale(2, 2, 2), bias: -0.001, near: 0.5, far: 30 },
+        : { kind: shadow, map: new THREE.Texture(), views: [{ matrix: new THREE.Matrix4().makeScale(2, 2, 2), tile: new THREE.Vector4(0, 0, 0.5, 1) }], bias: -0.001, near: 0.5, far: 30 },
   };
 }
 
@@ -84,16 +79,17 @@ describe("buildFilmMediumUniforms", (): void => {
     );
     for (const [i, source] of lights.entries())
       assert.deepEqual(
-        ["uColor", "uPosition", "uDirection", "uRange", "uCone", "uAcross", "uUp"].map((name: string): unknown => bound(uniforms, `${name}${i}`)),
-        [source.color, source.position, source.direction, 12, 0.5, source.across, source.up],
+        [bound(uniforms, `uColor${i}`), bound(uniforms, `uRange${i}`)],
+        [source.values.uColor, 12],
       );
     const shadows: string[] = Object.keys(uniforms)
-      .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|Bias|NearFar)\d$/u.test(name))
+      .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|ShadowTile|Bias|NearFar)\d$/u.test(name))
       .sort();
     // A flat shadow reads its projection; a cube shadow, its depth range.
-    assert.deepEqual(shadows, ["uBias1", "uBias2", "uNearFar2", "uShadow1", "uShadow2", "uShadowMatrix1"]);
+    assert.deepEqual(shadows, ["uBias1", "uBias2", "uNearFar2", "uShadow1", "uShadow2", "uShadowMatrix1", "uShadowTile1"]);
     assert.equal(bound(uniforms, "uShadow1"), lights[1]?.shadow?.map);
-    assert.equal(bound(uniforms, "uShadowMatrix1"), lights[1]?.shadow?.matrix);
+    const view: IMediumLightShadow.IView | undefined = lights[1]?.shadow?.views[0];
+    assert.deepEqual([bound(uniforms, "uShadowMatrix1"), bound(uniforms, "uShadowTile1")], [[view?.matrix], [view?.tile]]);
     assert.equal(bound(uniforms, "uBias1"), -0.001);
     const range: unknown = bound(uniforms, "uNearFar2");
     assert.ok(range instanceof THREE.Vector2);

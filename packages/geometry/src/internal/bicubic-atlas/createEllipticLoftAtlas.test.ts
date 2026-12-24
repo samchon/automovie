@@ -1,7 +1,8 @@
-import type { IAutoMovieCreateEllipticLoftAtlas, IAutoMovieEllipticLoftSpan } from "@automovie/interface";
+import type { IAutoMovieCreateEllipticLoftAtlas, IAutoMovieEllipticLoftSpan, IAutoMoviePlaneFrame } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { circleArc } from "./circleArc";
 import { createEllipticLoftAtlas } from "./createEllipticLoftAtlas";
 
 const span = (lowerY: number, upperY: number, radius: [number, number, number, number] = [1, 1, 1, 1]): IAutoMovieEllipticLoftSpan => ({
@@ -25,7 +26,7 @@ describe("createEllipticLoftAtlas", (): void => {
     assert.ok(result.success);
     const { geometry, arcDeviationBound } = result.value;
     assert.equal(geometry.controls.length, 4 * 12);
-    assert.deepEqual(geometry.patches.map((patch) => patch.id), ["span.0.quarter.0", "span.0.quarter.1", "span.0.quarter.2", "span.0.quarter.3"]);
+    assert.deepEqual(geometry.patches.map((patch) => patch.id), ["span.0.arc.0", "span.0.arc.1", "span.0.arc.2", "span.0.arc.3"]);
     assert.deepEqual(geometry.patches[0]!.controlIds.slice(0, 4), [0, 1, 2, 3]);
     // The last quarter closes the ring back to the first control.
     assert.deepEqual(geometry.patches[3]!.controlIds.slice(0, 4), [9, 10, 11, 0]);
@@ -34,7 +35,48 @@ describe("createEllipticLoftAtlas", (): void => {
     assert.deepEqual(geometry.controls[36]!.y, 1);
     // Neighbouring quarters share one meridian side each.
     assert.equal(geometry.boundaryAuthorities!.length, 4 * 4 - 4);
-    assert.equal(arcDeviationBound, 0.000273 * 2);
+    assert.equal(arcDeviationBound, circleArc(1).miss * 2);
+  });
+
+  test("takes as many arcs as the tolerance needs and stops at the rounding of a coordinate", (): void => {
+    for (const tolerance of [1e-3, 1e-4, 1e-6, 1e-9, 1e-300]) {
+      const result = createEllipticLoftAtlas({ ...input([span(0, 1), span(1, 2)]), tolerance });
+      assert.ok(result.success);
+      const { arcs, arcDeviationBound, geometry } = result.value;
+      assert.equal(arcs % 4, 0);
+      assert.ok(arcDeviationBound <= Math.max(tolerance, Number.EPSILON / 2));
+      if (arcs > 4) assert.ok(circleArc(arcs / 4 - 1).miss > tolerance);
+      assert.deepEqual([geometry.patches.length, geometry.controls.length], [2 * arcs, 7 * 3 * arcs]);
+      // Every section closes on its first control.
+      assert.equal(geometry.patches[arcs - 1]!.controlIds[3], geometry.patches[0]!.controlIds[0]);
+    }
+  });
+
+  test("carries the sections round a bend and turns nothing for level frames", (): void => {
+    const level = (y: number): IAutoMoviePlaneFrame => ({ origin: [0, y, 0], n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1] });
+    const plain = createEllipticLoftAtlas(input([span(0, 3)]));
+    const framed = createEllipticLoftAtlas({ ...input([span(0, 3)]), frames: [level(0), level(3)] });
+    assert.ok(plain.success && framed.success);
+    plain.value.geometry.controls.forEach((control, i): void => {
+      const other = framed.value.geometry.controls[i]!;
+      assert.ok(Math.hypot(control.x - other.x, control.y - other.y, control.z - other.z) <= 1e-15);
+    });
+    // A quarter bend of radius 5 carries a tube of radius 1: the outer and
+    // inner meridians end 6 and 4 from the axis at x = 5.
+    const bent = createEllipticLoftAtlas({
+      ...input([span(0, 1)]),
+      frames: [level(0), { origin: [5, 5, 0], n: [-1, 0, 0], u: [0, -1, 0], v: [0, 0, 1] }],
+    });
+    assert.ok(bent.success);
+    const { controls } = bent.value.geometry;
+    for (const [column, radius] of [[0, 4], [6, 6]] as const) {
+      const row = [0, 1, 2, 3].map((r) => controls[12 * r + column]!);
+      const middle = [row[0]!, row[1]!, row[1]!, row[1]!, row[2]!, row[2]!, row[2]!, row[3]!];
+      const x: number = middle.reduce((sum, p) => sum + p.x / 8, 0);
+      const y: number = middle.reduce((sum, p) => sum + p.y / 8, 0);
+      assert.ok(Math.abs(Math.hypot(x - 5, y) - radius) <= radius * 3e-4);
+    }
+    refuses(createEllipticLoftAtlas({ ...input([span(0, 1)]), frames: [level(0)] }), /one frame for each station/);
   });
 
   test("shares the seam row between adjacent spans", (): void => {

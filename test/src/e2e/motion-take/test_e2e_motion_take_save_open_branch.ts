@@ -17,23 +17,22 @@ import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 /**
  * `automovie motion-take` loads a production's authored source natively with
  * the production's own resolution, runs it against the installed motions
- * package and records file and install provenance. Only a separate production
+ * package and records the identity of its files and packages. Only a separate production
  * folder with a built motions package and real files shows that wiring.
  *
- * Scenarios, in a production folder with a bundled motions and engine install:
+ * Scenarios, in a production folder with a bundled motions install:
  *
  * 1. `save` records the take at the retimed boundary (entry 1, source 0.5 s)
  *    with its provider and its authored files.
  * 2. `open` reopens the saved take with the performer's pose.
  * 3. `branch` keeps the first stand and its timing and replaces the tail from
  *    1 s.
- * 4. A second `save` to the same destination, and `open` after the lockfile or
- *    an authored file changed, are refused.
+ * 4. A second `save` to the same destination, and `open` after an
+ *    installed package or an authored file changed, are refused.
  */
 export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   const ORIGINAL: string = "authoring/source.ts";
   const BRANCH: string = "authoring/branch.ts";
-  const LOCK: string = "lockfileVersion: '9.0'\n";
   const REOPEN: Omit<AutoMovieHostMotionTake.IOpenInput, "root"> = {
     source: ORIGINAL,
     artifact: "saved.json",
@@ -48,7 +47,6 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const repo: string = repositoryRoot();
     const modules: string = path.join(folder, "node_modules");
     const motionPackage: string = path.join(modules, "@automovie", "motions");
-    const compilerPackage: string = path.join(modules, "@automovie", "compiler");
     const esbuildPackage: string = path.join(modules, "esbuild");
     const authoring: string = path.join(folder, "authoring");
     const source = (branch: boolean): string => [
@@ -56,7 +54,7 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       'import rig from "./rig.json" with { type: "json" };',
       'import { production } from "./identity";',
       'import { timeline } from "@test/timeline";',
-      "export function createMotionTakeSource() {",
+      "export default function () {",
       '  const location = { file: "' + (branch ? BRANCH : ORIGINAL) + '", line: 5, column: 1 };',
       "  const template = motions.AutoMovieMotionHumanEveryday.stand;",
       '  const bindings = [{ id: "fixture:stand", version: "1", value: template }];',
@@ -75,7 +73,7 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       "}",
     ].join("\n");
     await Promise.all(
-      [motionPackage, compilerPackage, esbuildPackage, authoring].map((directory) =>
+      [motionPackage, esbuildPackage, authoring].map((directory) =>
         fs.mkdir(directory, { recursive: true }),
       ),
     );
@@ -98,10 +96,6 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
         '{"name":"@automovie/motions","version":"0.0.0","main":"index.cjs"}',
       ),
       fs.writeFile(
-        path.join(compilerPackage, "package.json"),
-        '{"name":"@automovie/compiler","version":"0.0.0"}',
-      ),
-      fs.writeFile(
         path.join(esbuildPackage, "index.cjs"),
         `module.exports = require(${JSON.stringify(installed.resolve("esbuild"))});`,
       ),
@@ -110,8 +104,6 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
         '{"name":"esbuild","main":"index.cjs"}',
       ),
       fs.writeFile(path.join(folder, "package.json"), '{"type":"module"}'),
-      fs.writeFile(path.join(folder, "pnpm-workspace.yaml"), "packages: []\n"),
-      fs.writeFile(path.join(folder, "pnpm-lock.yaml"), LOCK),
       fs.writeFile(
         path.join(folder, "tsconfig.json"),
         '{"compilerOptions":{"paths":{"@test/*":["./authoring/*"]}}}',
@@ -260,7 +252,10 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     assert.ok(joined.success);
 
     // Refuses a duplicate destination and a changed install or source when reopened.
-    const lockfile: string = path.join(root, "pnpm-lock.yaml");
+    const installed: string = path.join(
+      root, "node_modules", "@automovie", "motions", "index.cjs",
+    );
+    const motions: string = await fs.readFile(installed, "utf8");
     const identity: string = path.join(root, "authoring", "identity.ts");
     const authored: string = await fs.readFile(identity, "utf8");
     await assert.rejects(
@@ -268,19 +263,19 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       /EEXIST/u,
     );
     try {
-      await fs.appendFile(lockfile, "# changed install\n");
+      await fs.appendFile(installed, "\n// changed install\n");
       await assert.rejects(
         AutoMovieHostMotionTake.open({ root, ...REOPEN }),
-        /take-provenance: installed dependency changed .*install:pnpm-lock/u,
+        /take-provenance: npm:@automovie\/motions changed since save/u,
       );
-      await fs.writeFile(lockfile, LOCK);
+      await fs.writeFile(installed, motions);
       await fs.appendFile(identity, "\n// changed\n");
       await assert.rejects(
         AutoMovieHostMotionTake.open({ root, ...REOPEN }),
         /take-provenance: files\[authoring\/identity\.ts\]\.sha256 changed since save/u,
       );
     } finally {
-      await fs.writeFile(lockfile, LOCK);
+      await fs.writeFile(installed, motions);
       await fs.writeFile(identity, authored);
     }
   } finally {

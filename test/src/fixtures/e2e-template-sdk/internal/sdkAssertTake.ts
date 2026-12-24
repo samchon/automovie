@@ -3,18 +3,20 @@ import type {
   IAutoMovieCompilerMotion,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
+
+/** Pictures per second at which a take is read and judged. */
+const RATE: number = 30;
 
 /**
  * Assert what every installed-SDK take must show, through the performance's
  * public reads only, and print its real-time ratio.
  *
  * - Compare each subject's pose as exact JSON in forward, reverse and shuffled
- *   order. Include the 30 Hz grid, the last pose, action boundaries and events
+ *   order. Include every picture, the last pose, action boundaries and events
  *   within each played interval.
  * - The shipped verdict report (`compiler.motion.audit.check`) over the
- *   whole take at 24 Hz is clean.
+ *   whole take at the same pictures is clean.
  * - The console line states the preparation milliseconds, the forward pass's
  *   sampling milliseconds and their sum over the take's duration. The ratio is
  *   printed, not asserted, because wall time on a shared runner is noisy.
@@ -22,6 +24,8 @@ import assert from "node:assert/strict";
  * @param label What the take is, for the messages.
  * @param take The placed performance.
  * @param prepared Milliseconds the performance took to construct.
+ * @param others The subjects that are no person, such as an animal, a car or a
+ *   box. They have no human pose, and the audit judges no balance of theirs.
  */
 export function sdkAssertTake(
   label: string,
@@ -29,11 +33,12 @@ export function sdkAssertTake(
   take: IAutoMoviePerformanceReader,
   subjects: readonly string[],
   prepared: number,
+  others: readonly string[] = [],
 ): void {
   assert.equal(take.interval.start, 0, label);
   assert.ok(take.interval.end > 0 && subjects.length > 0, label);
   const times: Set<number> = new Set([take.interval.end]);
-  for (let i: number = 0; i / 30 < take.interval.end; ++i) times.add(i / 30);
+  for (let i: number = 0; i / RATE < take.interval.end; ++i) times.add(i / RATE);
   // Schedule events retain the full plan even when a cut ends the action early.
   for (const entry of take.actions) {
     const start: number = Math.max(0, entry.interval.start);
@@ -55,7 +60,7 @@ export function sdkAssertTake(
       assert.equal(sample.value.performers.length, subjects.length);
       for (const performer of sample.value.performers) {
         assert.ok(subjects.includes(performer.id));
-        assert.ok(performer.motion || performer.clinical, performer.id);
+        assert.ok(performer.motion || performer.clinical || others.includes(performer.id), performer.id);
         poses.set(performer.id + "@" + filmSecond, JSON.stringify(performer));
       }
     }
@@ -89,17 +94,20 @@ export function sdkAssertTake(
         reverse.get(key) !== pose || mixed.get(key) !== pose,
     )
     .map(([key]: [string, string]): string => key);
-  TestValidator.equals(
-    `${label}: reverse and shuffled reads return the forward poses`,
+  assert.deepEqual(
     differing,
     [],
+    `${label}: reverse and shuffled reads return the forward poses`,
   );
 
   const report: ReturnType<typeof compiler.motion.audit.check> =
-    compiler.motion.audit.check(take, { numerator: 24, denominator: 1 });
+    compiler.motion.audit.check(take, { numerator: RATE, denominator: 1 });
   if (!report.success) assert.fail(JSON.stringify(report.errors));
+  // @todo Waits for the audit to return every condition that the declarations of a
+  //   subject promise, with a verdict or the reason it was not checked. Then this
+  //   asks that none is open, names no condition and needs no list of others.
   for (const subject of subjects)
-    assert.ok(report.value.some(({ condition }) =>
+    assert.ok(others.includes(subject) || report.value.some(({ condition }) =>
       condition[0] === "human-balance" && condition[1] === subject,
     ), label + " missing balance audit for " + subject);
   for (const check of report.value) {

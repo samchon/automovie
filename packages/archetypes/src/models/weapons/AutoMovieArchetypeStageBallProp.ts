@@ -51,6 +51,13 @@ export namespace AutoMovieArchetypeStageBallProp {
   /** The model's source location, scene id and measured ball parameters. */
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IKindParams<"ball">,
-    "location" | "id" | "diameter" | "mass" | "dragCoefficient" | "restitution"
+    | "location"
+    | "id"
+    | "material"
+    | "grip"
+    | "diameter"
+    | "mass"
+    | "dragCoefficient"
+    | "restitution"
   >;
 }

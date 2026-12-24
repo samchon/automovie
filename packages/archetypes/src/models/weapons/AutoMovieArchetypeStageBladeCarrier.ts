@@ -53,6 +53,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
     | "length"
     | "width"
     | "thickness"
+    | "wall"
     | "throat"
     | "throatLip"
     | "mass"

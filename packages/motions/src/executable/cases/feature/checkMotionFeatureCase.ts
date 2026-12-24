@@ -25,6 +25,16 @@ export function checkMotionFeatureCase(
     const { performers, promises } = feature;
     if (performers.length === 0 || promises.length === 0)
       throw new Error("A case states at least one performer and one promise.");
+    // A play writes its own events, so their order says nothing about a body that never moved.
+    // The reason is the whole finding: no trace of this throw tells its author more.
+    if (promises.every(({ type }) => type === "order" || type === "last"))
+      return {
+        name, times: [], performers: [],
+        verdicts: [{
+          name: "planned", passed: false,
+          detail: "A case promises something that a body or a prop shows besides the times of its events.",
+        }],
+      };
     const refusal = promises.find((promise) => promise.type === "refuse");
     if (refusal !== undefined && promises.length !== 1)
       throw new Error("A refusal must be the case's only promise.");
@@ -41,7 +51,7 @@ export function checkMotionFeatureCase(
     const report = audit.success ? audit.value : undefined;
     return captureFigures(stage.entry, reader, stage.bodies, {
       name,
-      times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
+      times: captureTimes(reader.interval, feature.drawn ?? 0.25, listNamed(reader, promises, cast[0]!)),
       solids: Object.entries(stage.solids ?? {}).map(([id, shapes]) => ({
         id, shapes, color: PROP_COLOR,
         frame: (filmSecond) => requireValue(reader.prop(id, { filmSecond })),
@@ -53,7 +63,7 @@ export function checkMotionFeatureCase(
           detail: JSON.stringify(audit.success ? audit.value : audit.errors),
         },
         ...promises.flatMap((promise) => promise.type === "refuse" ? []
-          : [judgeMotionFeaturePromise(stage.entry.motion, reader, promise, cast)]),
+          : [judgeMotionFeaturePromise(stage.entry.motion, reader, promise, cast, stage.measured, (prop) => stage.solids?.[prop] ?? [])]),
       ],
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     });
@@ -80,8 +90,10 @@ function judgeRefusal(
   const first = errors[0];
   const axis = !first ? undefined : "axis" in first ? first.axis :
     first.domain === "compiler" && first.producer.startsWith("motion.") &&
-    (first.kind === "reference" || first.kind === "reach" || first.kind === "range" || first.kind === "affordance")
-      ? first.segments.at(-1) : undefined;
+    (first.kind === "reference" || first.kind === "reach" || first.kind === "range" || first.kind === "affordance" ||
+      first.kind === "timing")
+      // The input is named by its field, whichever of its rows is refused.
+      ? first.segments.filter((segment) => typeof segment === "string").at(-1) : undefined;
   return {
     name: `refused on ${promise.axis}`,
     passed:
@@ -111,10 +123,12 @@ function listNamed(
       named.set(time, `${known}, ${label}`);
   }
   for (const promise of promises) {
-    if (promise.type === "order") promise.instants.forEach(add);
-    else if (promise.type === "last" || promise.type === "travel")
+    if (promise.type === "order" || promise.type === "extreme" || promise.type === "lands") promise.instants.forEach(add);
+    else if (promise.type === "last" || promise.type === "travel" || promise.type === "launch")
       [promise.from, promise.to].forEach(add);
-    else if (promise.type === "end" || promise.type === "refuse") continue;
+    else if (promise.type === "turned")
+      [promise.from, promise.about.at, promise.to].forEach(add);
+    else if (promise.type === "end" || promise.type === "refuse" || promise.type === "scatter") continue;
     else if (promise.during.type === "at") promise.during.instants.forEach(add);
     else [promise.during.from, promise.during.to].forEach(add);
   }
@@ -126,6 +140,7 @@ function nameOf(instant: IMotionFeatureCase.Instant): string {
   if (typeof instant === "string") return instant;
   if (instant.type === "film") return `film ${instant.bound}`;
   if (instant.type === "event") return instant.event;
+  if (instant.type === "after") return `${instant.seconds} s after ${nameOf(instant.of)}`;
   return `${instant.share} from ${nameOf(instant.from)} to ${nameOf(instant.to)}`;
 }
 

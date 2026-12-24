@@ -20,12 +20,14 @@ export interface IPerformanceSnapshot {
   readonly faces?: readonly IFaceSource[];
   /** What the carriage and the layers of each performer add to the body, by performer. */
   readonly additions?: ReadonlyMap<string, IPerformanceSnapshot.IAdditions>;
-  readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile">> &
+  readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile" | "seed">> &
     { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[];
       /** Whether `faces` shows this performer, whose sample then needs a pose to carry it. */
       readonly shown?: true;
       /** Whether somebody's eyes go over this performer's face, which then needs its mouth. */
-      readonly watched?: true })[];
+      readonly watched?: true;
+      /** Whether a layer of a dressing lies on this performer, who then needs solids even while standing still. */
+      readonly clothed?: true })[];
   readonly environment: Context.IData<Performance["environment"]>;
   readonly round?: readonly string[];
   readonly domainActors?: readonly string[];

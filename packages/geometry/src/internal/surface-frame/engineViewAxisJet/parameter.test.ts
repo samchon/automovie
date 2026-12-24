@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieViewAxisJet } from "@automovie/interface";
 
 import { parameter } from "./parameter";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 
 const JET: IAutoMovieViewAxisJet.IJet = {
   value: { origin: [0, 4, 0], u: [1, 0, 0], v: [0, 0, 1] },

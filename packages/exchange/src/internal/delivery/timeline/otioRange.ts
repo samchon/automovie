@@ -1,10 +1,11 @@
 import type { IOtioRange } from "./IOtioRange";
+import { otioSchema } from "./otioSchema";
 import { otioTime } from "./otioTime";
 
-/** Write a `TimeRange.1`. */
+/** Write a range of time. */
 export function otioRange(range: IOtioRange): object {
   return {
-    OTIO_SCHEMA: "TimeRange.1",
+    OTIO_SCHEMA: otioSchema("TimeRange"),
     duration: otioTime(range.duration, range.durationRate),
     start_time: otioTime(range.start, range.startRate),
   };

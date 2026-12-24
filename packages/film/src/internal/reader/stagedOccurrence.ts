@@ -1,0 +1,93 @@
+import type {
+  IAutoMovieCompilerFilm, IAutoMovieConstraintError, IAutoMovieFilmView, IAutoMovieProductionSoundEvent, IAutoMovieResult,
+  IAutoMovieShotEventContract, IAutoMovieStagedEvent, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IBinding } from "../binding/IBinding";
+import type { IFilmResult } from "../binding/IFilmResult";
+import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
+import type { IContactGap } from "../contact-foley/IContactGap";
+import { bodyGap } from "../contact-foley/bodyGap";
+import { displayTime } from "../edit-clock/displayTime";
+import type { ISoundMass } from "../sound-planning/ISoundMass";
+import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceSample";
+import { resolveSourceMass } from "../sound-planning/resolveSourceMass";
+import { sampleSoundOccurrence } from "../sound-planning/sampleSoundOccurrence";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import { contactPlace } from "../staged/contactPlace";
+import { declaredContact } from "../staged/declaredContact";
+import { stagedBody } from "../staged/stagedBody";
+import type { IShotReader } from "./IShotReader";
+import { stagedFacts } from "./stagedFacts";
+
+/**
+ * Sample the sound of a declared event of a staged scene.
+ *
+ * A declared contact is a claim about the motion. It sounds where and when the
+ * bodies of the staging meet, as fast as they meet there, and is refused when
+ * they do not. Any other event sounds from the places of its subjects.
+ *
+ * @returns The sample with the film second at which it sounds.
+ */
+export function stagedOccurrence(
+  { binding, stage, staged, contacts, camera }: IShotReader.IShot & IShotReader.IStaged,
+  event: IAutoMovieCompilerFilm.IEvent, path: string,
+): IAutoMovieResult<ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number },
+  IAutoMovieConstraintError, null> {
+  function fail(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+    return { success: false, value: null, errors: [productionSoundFinding("coverage", path, event.id,
+      "One located occurrence with resolvable participants", reason, "Check the event subjects and the staging.")] };
+  }
+  const declaration: NonNullable<IBinding["shot"]["events"]>[number] | undefined =
+    binding.shot.events?.find((item): boolean => item.id === event.id);
+  if (!declaration) return fail("The shot has no declaration for the occurrence.");
+  const { kind, subjects, window, sound } = declaration;
+  const { motion, report, tolerance } = staged;
+  const start: number = displayTime(binding.range.start);
+  let filmSecond: number = event.filmSecond;
+  const sources: ISoundMass[] = [];
+  let impactSpeed: number = 0;
+  if (kind === "contact") {
+    const touch: IAutoMovieStagedEvent | string = declaredContact(motion, report,
+      subjects.map((id) => ({ id, body: stagedBody(staged, id) })), filmSecond,
+      window ? { start: start + window.from, end: start + window.to } :
+        { start: filmSecond - tolerance.time, end: filmSecond + tolerance.time });
+    if (typeof touch === "string") return fail(touch);
+    filmSecond = touch.second;
+    // The speed before the touch is asked, so the bodies are read from the left.
+    const place: ReturnType<typeof contactPlace> = contactPlace(motion, staged.read(filmSecond, "left", true), touch);
+    if (!place) return fail("The contact has no place on both bodies.");
+    sources.push({ centroid: place.point, count: 1, variance: 0 });
+    impactSpeed = place.speed;
+  } else {
+    const facts: ReturnType<typeof stagedFacts> = stagedFacts(staged, staged.read(filmSecond), stage);
+    for (const id of subjects) {
+      const centroid: IAutoMovieVector3 | string = facts.point({ kind: "node", id });
+      if (typeof centroid === "string") return fail(centroid);
+      sources.push({ centroid, count: 1, variance: 0 });
+    }
+  }
+  const view: IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">> = camera(filmSecond);
+  if (!view.success) return fail(view.errors[0]!.reason);
+  const { camera: listener } = view.value;
+  const mass: ReturnType<typeof resolveSourceMass> = resolveSourceMass(binding, subjects, sources, path);
+  if (!mass.success) return mass;
+  // @todo A material of a rig states no acoustic class. Once it does, the solid
+  // of each body that lies nearest to the contact gives it in place of the model.
+  const participants: readonly IAutoMovieProductionSoundEvent.IContactParticipant[] = subjects.map((subject) =>
+    contacts.get(subject)?.participant ?? { subject, material: "soft", sizeMeters: CONTACT_MODES.referenceSizeMeters });
+  const measured: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
+    id: event.id, path, kind, sound, time: filmSecond - start,
+    read: () => ({ success: true, value: { mass: mass.value, ...(kind === "contact" ? {
+      contact: (missing: IContactGap[]): IAutoMovieProductionSoundEvent.IContact => {
+        for (const { subject, material } of participants) {
+          const known = contacts.get(subject);
+          const gap: IContactGap | null = bodyGap(subject, !!known, known?.measured ?? false, material);
+          if (gap) missing.push(gap);
+        }
+        return { participants: [...participants], impactSpeed };
+      },
+    } : {}) } }),
+  }, () => listener);
+  return measured.success ? { ...measured, value: { ...measured.value, kind, filmSecond } } : measured;
+}

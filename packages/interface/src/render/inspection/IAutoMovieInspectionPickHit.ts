@@ -7,26 +7,6 @@ export interface IAutoMovieInspectionPickHit {
   path: string;
 
   /**
-   * Scene node the object belongs to: the first name of its path, which is the
-   * actor's or prop's node id in a built scene. Empty for an object at the
-   * scene root without a name.
-   */
-  node: string;
-
-  /**
-   * For a skinned mesh, the bone whose skin weights, blended across the hit
-   * triangle by the hit's barycentric coordinates, are largest at the hit; null
-   * for a mesh without a skin.
-   */
-  bone: IAutoMovieInspectionPickHit.IBone | null;
-
-  /** The hit material's name, or null when it has none. */
-  material: string | null;
-
-  /** The hit material's three.js type, such as `MeshStandardMaterial`. */
-  materialType: string;
-
-  /**
    * Whether the material draws opaque: false for a transparent or transmissive
    * material, which the picture shows the next hit through.
    */
@@ -40,21 +20,35 @@ export interface IAutoMovieInspectionPickHit {
 
   /** The hit as a point of its surface, which another frame can place again. */
   surface: IAutoMovieDrawnSurfacePoint;
+
+  /**
+   * What is known of the object there, in reading order: its scene node, its
+   * copy in a batch, its bone, its material, then whatever its owners tell. What
+   * does not apply is left out.
+   */
+  attributes: IAutoMovieInspectionPickHit.IAttribute[];
 }
 
 /** Named shapes of `IAutoMovieInspectionPickHit`. */
 export namespace IAutoMovieInspectionPickHit {
-  /** The dominant bone at a hit on a skinned mesh. */
-  export interface IBone {
-    /** The bone's name in its skeleton. */
-    name: string;
-
+  /** One thing known of a hit. */
+  export interface IAttribute {
     /**
-     * Its blended skin weight at the hit, in [0, 1].
-     *
-     * @minimum 0
-     * @maximum 1
+     * What it is, for a program that reads it: `node`, `instance`, `bone`,
+     * `bone.weight`, `material`, `material.type`, or a name of its owner's.
      */
-    weight: number;
+    id: string;
+
+    /** What it is, as a person reads it before the value. */
+    label: string;
+
+    /** The value; a number is finite. */
+    value: string | number;
+
+    /** Unit of a number, such as `m`. */
+    unit?: string;
+
+    /** Smallest step of a number that has a meaning, in its unit. */
+    resolution?: number;
   }
 }

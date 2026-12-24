@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanWalkFacingYaw } from "./IAutoMovieMotionHuman
  * the step that does not cross the feet, the feet's rest separation, blended by
  * the squared cosine and sine of the angle between the way and the facing at
  * the walk's start. The cadence is the gait's own either way.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWalkFacing {
   /**

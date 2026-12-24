@@ -4,11 +4,18 @@ import type {
 
 import type { ICutRun } from "./ICutRun";
 import { cutLength } from "./cutLength";
+import { cutMark } from "./cutMark";
 
+/**
+ * @param near Metres within which two stations share one vertex.
+ * @param marks Shares of the run at which drawn lines meet it.
+ */
 export function cutRun(
   panel: IAutoMovieGarmentPanel,
   edge: IAutoMovieGarmentEdge,
+  near: number,
   spacing?: number,
+  marks: readonly number[] = [],
 ): ICutRun {
   const length: number = cutLength(edge.points);
   const darts: IAutoMovieGarmentDart[] = (panel.darts ?? [])
@@ -34,15 +41,6 @@ export function cutRun(
     stations.set(dart.to, { index: -1 });
     previous = dart.to;
   }
-  if (spacing && edge.opening) {
-    let start: number = 0;
-    for (const end of [...stations.keys()].sort((a: number, b: number): number => a - b)) {
-      const count: number = Math.ceil((end - start) * length / spacing);
-      if (count >= 0xffffffff) throw new RangeError("Too many opening stations");
-      for (let j: number = 1; j < count; ++j)
-        stations.set(start + (end - start) * (j / count), { index: -1 });
-      start = end;
-    }
-  }
-  return { panel: panel.id, edge, length, darts, stations, notches: [...(edge.notches ?? [])], covered: [] };
+  for (const mark of marks) cutMark({ stations, length, near }, mark);
+  return { panel: panel.id, edge, length, near, spacing, darts, stations, notches: [...(edge.notches ?? [])], covered: [] };
 }

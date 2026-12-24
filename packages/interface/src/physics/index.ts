@@ -76,4 +76,5 @@ export type * from "./IAutoMovieSolvePhysicalArticulationTargets";
 export type * from "./IAutoMovieSolvePhysicalTargetStep";
 export type * from "./IAutoMovieStepPlanner";
 export type * from "./IAutoMovieWind";
+export type * from "./IAutoMovieWindStream";
 export type * from "./IAutoMovieWorldWrench";

@@ -18,14 +18,13 @@ import type { IAutoMovieHelperDriverSplit } from "./IAutoMovieHelperDriverSplit"
  * Each example's helper articulations are added to the pose in proportion to
  * its weight, so a frame's helpers depend on that frame's pose alone.
  *
- * In MetaHuman's body each RBF solver reads one driver joint's quaternion and
- * outputs helper joint transforms; this record carries one such solver.
- *
- * References: J. P. Lewis, M. Cordner and N. Fong, "Pose space deformation: a
+ * Reference: J. P. Lewis, M. Cordner and N. Fong, "Pose space deformation: a
  * unified approach to shape interpolation and skeleton-driven deformation",
- * SIGGRAPH 2000, doi:10.1145/344779.344862. Epic Games, Unreal Engine 5.8
- * MetaHuman plugin, `MetaHumanCharacter/Content/Optional/Body/FixedCompatibility`
- * DNA sections `rbfb` and `rbfe`.
+ * SIGGRAPH 2000, doi:10.1145/344779.344862.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieHelperDriver {
   /** Identifier, unique among the skeleton's drivers. */
@@ -44,9 +43,7 @@ export interface IAutoMovieHelperDriver {
   /**
    * The radial basis function of the distance `d` with width `radius`:
    * `gaussian` is `exp(-(d / radius)^2)`, `exponential` is
-   * `exp(-d / radius)`, `linear` is `max(0, 1 - d / radius)`. RigLogic's
-   * Gaussian, `exp(-d / r^2)` with `d` and `r` in radians, is `exponential`
-   * with `radius` the degrees of `r^2` radians.
+   * `exp(-d / radius)`, `linear` is `max(0, 1 - d / radius)`.
    */
   kernel: "gaussian" | "exponential" | "linear";
 

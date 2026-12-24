@@ -1,6 +1,6 @@
-import { AutoMovieExport } from "@automovie/exchange";
 import type { IAutoMovieExportFile } from "@automovie/interface";
 
+import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { exportExpression } from "./exportExpression";
 import * as tile from "./exportSubject";
 import * as garment from "./garmentModule";
@@ -15,25 +15,12 @@ export async function writeExportSubject(
     : subject === "garment"
       ? garment
       : exportExpression;
-  const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
-    {
-      request: { ...exportRequest, target: { ...exportRequest.target, format } },
-      source: exportSource,
-    },
-  );
-  if (!admitted.success) throw new Error(JSON.stringify(admitted));
-  const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
-  if (!plan.success) throw new Error(JSON.stringify(plan));
-  const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
-  if (!delivery.success || delivery.value.cleanupError)
-    throw new Error(JSON.stringify(delivery));
+  const { files, report } = await deliverExport({
+    request: { ...exportRequest, target: { ...exportRequest.target, format } },
+    source: exportSource,
+  });
   return JSON.stringify({
-    files: delivery.value.files.map(
-      (file: IAutoMovieExportFile): [string, number[]] => [
-        file.name,
-        Array.from(file.bytes),
-      ],
-    ),
-    report: delivery.value.report,
+    files: files.map((file: IAutoMovieExportFile): [string, number[]] => [file.name, Array.from(file.bytes)]),
+    report,
   });
 }

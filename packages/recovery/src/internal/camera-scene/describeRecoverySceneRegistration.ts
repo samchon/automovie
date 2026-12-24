@@ -18,6 +18,8 @@ export function describeRecoverySceneRegistration(
       last[attempt.viewIndex] = at;
     },
   );
+  // The run was ended from outside, so nothing speaks against the other views.
+  const ended: boolean = result.stopReason === "cancelled" || result.stopReason === "budget-exhausted";
   return result.poses.map(
     (
       pose: (typeof result.poses)[number],
@@ -39,7 +41,7 @@ export function describeRecoverySceneRegistration(
           status: "not-attempted",
           candidates,
           lastAttempt,
-          reasons: ["seed-component-unavailable"],
+          reasons: [ended ? "not-tried" : "seed-component-unavailable"],
         };
       if (candidates < result.policy.minimumResectionInliers)
         return {
@@ -51,6 +53,8 @@ export function describeRecoverySceneRegistration(
         };
       if (
         lastAttempt !== null &&
+        result.attempts[lastAttempt]!.outcome !== "cancelled" &&
+        result.attempts[lastAttempt]!.outcome !== "budget-exhausted" &&
         result.attempts[lastAttempt]!.revision === result.revision
       )
         return {
@@ -66,8 +70,8 @@ export function describeRecoverySceneRegistration(
         candidates,
         lastAttempt,
         reasons: [
-          result.stopReason === "budget-exhausted"
-            ? "scene-work-budget-exhausted-before-attempt"
+          ended
+            ? "not-tried"
             : "no-remaining-qualified-transaction",
         ],
       };

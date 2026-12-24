@@ -14,6 +14,9 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * carrier. Drawn, the blade's frame has travelled out of the mouth along the
  * mouth's `+Y` until its tip clears the mouth by `clearance`.
  * `AutoMovieMotionProp.sheathe` stages the pair.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSheath {
   /** What the author names to seat a blade in a carrier. */

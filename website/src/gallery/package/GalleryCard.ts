@@ -6,6 +6,8 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { NamedView } from "../../stage/NamedView";
+import { ViewReach } from "../../stage/ViewReach";
 import type { IGalleryCard } from "../structures/IGalleryCard";
 import { GalleryArchetype } from "./GalleryArchetype";
 
@@ -57,22 +59,15 @@ export namespace GalleryCard {
     pivot.add(model.object);
     scene.add(pivot);
 
-    const size: number = Math.max(
-      0.05,
-      box.getSize(new THREE.Vector3()).length(),
-    );
-    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-      30,
-      4 / 3,
-      size / 100,
-      size * 20,
-    );
+    // A model without a drawn part still has a size to frame.
+    const size: number = Math.max(1e-3, box.getSize(new THREE.Vector3()).length());
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 4 / 3);
+    ViewReach.fitDepth(camera, size / 2, size * 1.9);
     const target: THREE.Vector3 = new THREE.Vector3(0, centre.y, 0);
     camera.position
       .copy(target)
       .add(
-        new THREE.Vector3(0.62, 0.45, 0.66)
-          .normalize()
+        new THREE.Vector3(...NamedView.toward("three-quarter"))
           .multiplyScalar(size * 1.9),
       );
     camera.lookAt(target);

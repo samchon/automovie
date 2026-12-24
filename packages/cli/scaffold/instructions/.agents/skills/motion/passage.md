@@ -8,11 +8,13 @@ Name the change the audience must see and the cue that makes it happen. In the r
 
 ## Choose an action
 
-<!-- @reference AutoMovieMotionHumanHandling.pickUp, putDownPlaying and AutoMovieMotionHumanExchange.handOver and receive. -->
+<!-- @reference Installed action, event and attachment declarations. AutoMovieMotionHumanHandling.pickUp, putDown and AutoMovieMotionHumanExchange.handOver and receive. -->
 
-Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the required starting grip, support and exit with the adjacent beats. Choose a handle by its position on the prop, independently of the hand. Follow the action's parameters into `@automovie/interface` for the target frame and available choices.
+Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the required starting grip, support and exit with the adjacent beats. Choose a handle by its position on the prop, independently of what grips it. Follow the action's parameters into `@automovie/interface` for the target frame and available choices.
 
-- Across a counter, sequence the giver's `AutoMovieMotionHumanHandling.putDownPlaying` and the receiver's `pickUp`. Check that the prop rests unheld from `placed` to `gripClosed`. The giver's fingers finish opening at `release`.
+Keep an object carried through every handover. Begin the new holder's grip before the previous one ends, or let a support carry the object between them. Give two holders at once separate handles. Read both holds from the events their actions publish. Between two people, use one of these.
+
+- Across a counter, sequence the giver's `AutoMovieMotionHumanHandling.putDown` and the receiver's `pickUp`. Check that the prop rests unheld from `placed` to `gripClosed`. The giver's fingers finish opening at `release`.
 - For a direct pass, put `AutoMovieMotionHumanExchange.receive` first and `handOver` second in `AutoMovieMotionHumanChain.together`. Give both parts the receiver's free handle on the same prop. The giver already holds a distinct grip. Check that both hands hold it between `gripClosed` and `release`.
 
 If no installed action fits, [write an action](custom-actions.md).
@@ -23,7 +25,7 @@ If no installed action fits, [write an action](custom-actions.md).
 
 Start from the nearest [worked beat](examples.md). Declare each performer's chain in play order. Give an action an anchor when another action or a reader refers to it. Supply the composition, film seed and every performer and prop to the installed [compiler](../development/sdk.md#compiler).
 
-Use `over` for a gesture the underlying action leaves free. To time a reaction to a carton leaving the counter, sync it to the pickup's `liftOff` event, which opens the lift. The grip closes earlier, at `gripClosed`.
+Use `over` for a gesture the underlying action leaves free. Sync a reaction to the event that opens the change its performer perceives, such as an object leaving its support.
 
 [Play and check](playback.md) the passage in the [delivery view](shot.md) before extending it.
 

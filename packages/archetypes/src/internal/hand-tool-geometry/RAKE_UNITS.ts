@@ -8,5 +8,10 @@ export const RAKE_UNITS: Readonly<
 > = {
   length: "m",
   width: "m",
+  headSize: "m",
+  reach: "m",
+  thickness: "m",
+  bladeHeight: "m",
+  handleDiameter: "m",
   mass: "kg",
 };

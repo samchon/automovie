@@ -5,12 +5,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import { roundedOutline } from "../device-parts/roundedOutline";
+import { LOAD_CRATE_BUILD } from "./LOAD_CRATE_BUILD";
 import { LOAD_UNITS } from "./LOAD_UNITS";
+import { declareCrate } from "./declareCrate";
 
-/** Production gross mass limit, kilograms. */
-const GROSS_LIMIT: number = 25;
+/** Radius of a filled sack's long edges where the author states none, metres: authored. */
+const SACK_EDGE = 0.04;
 
-/** A floor-standing crate or sack with its length along X. */
+/**
+ * A floor-standing open crate or filled sack with its length along X.
+ *
+ * @todo A sack takes its shape from its filling. The compiler has no cloth shell
+ *   that settles round a loose filling and sags between two hands; one replaces
+ *   the rounded block.
+ */
 export function createLoadArchetype(
   params: AutoMovieArchetypeLoad.IParams,
   seed?: number,
@@ -18,52 +27,81 @@ export function createLoadArchetype(
   AutoMovieArchetypeLoad.Affordance,
   AutoMovieArchetypeLoad.Dimension
 > {
-  const { kind, location, id, load = 0, ...fixed } = params;
+  const { kind, location, id } = params;
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
   const crate = kind === "crate";
+  const build = { ...LOAD_CRATE_BUILD, ...(params.kind === "crate" ? params.build : {}) };
+  const { wall, hole } = build;
+  const edge = params.kind === "sack" ? params.edge ?? SACK_EDGE : 0;
+  const held = crate && params.load !== 0;
+  const box = declareCrate(build, held);
   const span = {
     required: true, minimum: 0, maximum: null, open: "minimum",
     unit: "m", source: "Measured load size.",
   } as const;
-  const ceiling: number = crate ? GROSS_LIMIT - params.mass : 0;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeLoad.Dimension> = {
     family: "load",
     units: LOAD_UNITS,
     seed,
-    fixed: { ...fixed, load },
+    fixed: {
+      length: params.length, height: params.height, depth: params.depth,
+      mass: params.mass, load: params.load,
+    },
     limits: {
-      length: span,
-      height: { ...span, minimum: crate ? 0.03 : 0 },
-      depth: crate ? { required: true, minimum: 0.12, maximum: null, unit: "m", source: "End grip length." } : span,
-      mass: { ...span, maximum: GROSS_LIMIT, unit: "kg", source: "Production load limit." },
-      load: {
-        minimum: 0,
-        maximum: ceiling,
-        unit: "kg",
-        source: crate
-          ? "Crate payload limit for this production."
-          : "A sack already includes its contents.",
+      length: { ...span, minimum: crate ? 2 * wall : 2 * edge, source: crate ? "The ends stand apart." : "Both rounded edges fit." },
+      mass: { ...span, unit: "kg", source: "Weighed crate, or sack with its contents." },
+    },
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          crate: {
+            limits: {
+              height: { ...span, minimum: wall + hole.drop + hole.height, source: "The grip holes lie under the top lip and over the floor." },
+              depth: { ...span, minimum: hole.width + 2 * wall, source: "The ends are wider than their grip holes." },
+              load: {
+                required: true, minimum: 0, maximum: null,
+                unit: "kg", source: "Weighed contents of the crate.",
+              },
+            },
+          },
+          sack: {
+            limits: {
+              height: { ...span, minimum: 2 * edge, source: "Both rounded edges fit." },
+              depth: span,
+              load: { minimum: 0, maximum: 0, unit: "kg", source: "A sack already includes its contents." },
+            },
+          },
+        },
       },
     },
-    choices: { kind: { value: kind, options: { crate: {}, sack: {} } } },
   };
-  const gross = { operator: "+", left: { dimension: "mass" }, right: { dimension: "load" } } as const;
+  const mass = { dimension: "mass" } as const;
+  const gross = crate
+    ? ({ operator: "+", left: mass, right: { dimension: "load" } } as const)
+    : mass;
   return {
     type: "model", location, id: id ?? "load",
     name: kind,
     draw,
-    parts: [
-      {
-        id: kind,
-        shape: { type: "box", width: length, height, depth },
-        color: crate ? "#8a8f96" : "#c9bfa5",
-      },
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
-    ],
+    parts: crate
+      ? box.parts
+      : [
+          {
+            id: "sack",
+            shape: { type: "extrusion", outer: roundedOutline(length, height, edge), depth },
+            color: "#c9bfa5",
+            surface: "fabric",
+            ...(params.kind === "sack" && params.squeeze !== undefined
+              ? { yields: params.squeeze }
+              : {}),
+          },
+        ],
+    connections: crate
+      ? box.connections
+      : [{ parent: { part: null }, child: { part: "sack", align: { y: "min" } } }],
     sites: [
       ...(
         [
@@ -81,19 +119,24 @@ export function createLoadArchetype(
           symmetry: "none",
           // A crate's grip hole lies under its top lip. A sack is held at half its thickness.
           at: {
-            part: kind,
-            align: { x: end, y: crate ? "max" : "center" },
-            offset: { y: crate ? -0.03 : 0 },
+            ...(crate
+              ? { part: `end-${side}`, align: { y: "max", z: "max" }, axes: "model", offset: { y: -hole.drop } }
+              : { part: kind, align: { x: end } }),
             facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
           grip: "two-hand",
-          length: crate ? 0.12 : depth,
+          length: crate ? hole.width : depth,
         }),
       ),
       {
         id: "top",
         kind: "stack-top",
-        at: { part: kind, align: { y: "max" } },
+        // A crate stands on the lip of the one below.
+        at: { part: null, offset: { y: height } },
+        extent: ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(([x, z]) => ({
+          x: { operator: "*", left: x, right: length } as const, y: 0,
+          z: { operator: "*", left: z, right: depth } as const,
+        })),
       },
     ],
     physics: {

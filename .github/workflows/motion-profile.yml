@@ -8,8 +8,8 @@ on:
       - "gallery/src/**"
       - "gallery/package.json"
       - "website/src/motions/**"
-      - "website/build/profile*"
-      - "website/build/profile*/**"
+      - "website/scripts/profile*"
+      - "website/src/motions/profile/**"
       - "website/src/scenes/internal/scene-take-key/**"
       - "website/package.json"
       - "pnpm-lock.yaml"
@@ -44,7 +44,7 @@ jobs:
       - run: pnpm --filter-prod '@automovie/website...' --fail-if-no-match install --frozen-lockfile
       - name: Measure each motion trial and scene take
         run: |
-          node --experimental-strip-types website/build/profile.mts --shard ${{ matrix.shard }} --shards ${{ strategy.job-total }} > "$env:RUNNER_TEMP/motion-${{ matrix.shard }}.jsonl"
+          node --experimental-strip-types website/scripts/profile.mts --shard ${{ matrix.shard }} --shards ${{ strategy.job-total }} > "$env:RUNNER_TEMP/motion-${{ matrix.shard }}.jsonl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -87,7 +87,7 @@ jobs:
           }
           $global:LASTEXITCODE = 0
       - name: Check coverage and rank slow work
-        run: node --experimental-strip-types website/build/profileReport.mts --profiles "$env:RUNNER_TEMP/profiles" --previous "$env:RUNNER_TEMP/previous"
+        run: node --experimental-strip-types website/scripts/profileReport.mts --profiles "$env:RUNNER_TEMP/profiles" --previous "$env:RUNNER_TEMP/previous"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

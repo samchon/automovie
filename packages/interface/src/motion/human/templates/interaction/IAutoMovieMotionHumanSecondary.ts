@@ -1,7 +1,12 @@
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 
-/** Contracts of closed-form secondary motion (`AutoMovieMotionHumanSecondary`). */
+/**
+ * Contracts of closed-form secondary motion (`AutoMovieMotionHumanSecondary`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanSecondary {
   /**
    * A chain of the body that swings after its driver over a window

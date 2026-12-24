@@ -16,6 +16,9 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  *
  * The phases name each key or window. Keyed channels pass through their
  * values at those instants with a continuous rate and stop at marked keys.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanPose {
   /** Fixed query data. The compiler binds the performer, carrier or live sampler separately. */

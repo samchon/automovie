@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
 
-/** A pivot at one of the body's own foot points. */
+/**
+ * A pivot at one of the body's own foot points.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanFootPivotSocket {
   /** Discriminant of the named pivot. */
   type: "socket";

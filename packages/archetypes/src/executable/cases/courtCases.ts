@@ -6,12 +6,144 @@ import { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovi
 import { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
 import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { liesOn } from "./internal/liesOn";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
 
 /** One foot, metres. */
 const FOOT: number = 12 * INCH;
+
+const FILE: string = "src/executable/cases/courtCases.ts";
+
+/**
+ * Every pin spot of a triangle, by its row and its place to the bowler's left of
+ * the lane's middle in spacings.
+ */
+const triangle = (headpin: number, spacing: number): IArchetypePromise[] =>
+  [[0], [0.5, -0.5], [1, 0, -1], [1.5, 0.5, -0.5, -1.5]]
+    .flatMap((row, behind) => row.map((left) => ({ behind, left })))
+    .flatMap(({ behind, left }, index) =>
+      placedAt(
+        `pin${index + 1}`,
+        {
+          x: left * spacing,
+          z: headpin + behind * spacing * (Math.sqrt(3) / 2),
+        },
+        1e-9,
+      ),
+    );
+
+/** An author's own short lane for small pins, in round metric sizes. */
+const bowlingLane = (
+  changes: Partial<AutoMovieArchetypeBowlingLane.IParams> = {},
+) =>
+  AutoMovieArchetypeBowlingLane.create({
+    location: { file: FILE, line: 50, column: 3 },
+    mass: 700,
+    width: 1.05,
+    spacing: 0.25,
+    headpin: 12,
+    pit: 0.8,
+    approach: 3,
+    foulLine: 0.04,
+    gutter: 0.2,
+    gutterDrop: 0.08,
+    slab: 0.15,
+    spot: 0.02,
+    inlay: 0.001,
+    ...changes,
+  });
+
+/** A pool table at the rules' other ends, with an author's own deep bags. */
+const cueTable = (changes: Partial<AutoMovieArchetypeCueTable.IParams> = {}) =>
+  AutoMovieArchetypeCueTable.create({
+    location: { file: FILE, line: 68, column: 3 },
+    mass: 420,
+    width: 1.272,
+    length: 2.542,
+    height: 0.78,
+    nose: 0.64,
+    ballDiameter: 0.0572,
+    rail: 0.15,
+    mouth: 0.117,
+    sideMouth: 0.13,
+    bedDepth: 0.06,
+    pocket: 0.08,
+    bagWall: 0.005,
+    bagDepth: 0.2,
+    ...changes,
+  });
+
+/** An author's own small table for children. */
+const tableTennisTable = (
+  changes: Partial<AutoMovieArchetypeTableTennisTable.IParams> = {},
+) =>
+  AutoMovieArchetypeTableTennisTable.create({
+    location: { file: FILE, line: 70, column: 3 },
+    mass: 45,
+    length: 1.8,
+    width: 1,
+    height: 0.64,
+    net: 0.12,
+    overhang: 0.1,
+    netThickness: 0.003,
+    netBand: 0.015,
+    netMesh: 0.02,
+    twine: 0.001,
+    netDensity: 0.1,
+    post: 0.006,
+    clamp: 0.05,
+    clampWidth: 0.03,
+    clampThickness: 0.008,
+    top: 0.018,
+    leg: 0.04,
+    inset: 0.15,
+    ...changes,
+  });
+
+/** A court for one against one, with the fence at one height all round. */
+const padelCourt = (
+  changes: Partial<AutoMovieArchetypePadelCourt.IParams> = {},
+) =>
+  AutoMovieArchetypePadelCourt.create({
+    location: { file: FILE, line: 92, column: 3 },
+    mass: 5000,
+    width: 6,
+    fence: 4,
+    panel: 1.5,
+    openingWidth: 1.2,
+    openingHeight: 2,
+    frame: 0.1,
+    mesh: 0.1,
+    netMesh: 0.06,
+    ...changes,
+  });
+
+/** An author's own practice court with lower and thicker walls. */
+const squashCourt = (
+  changes: Partial<AutoMovieArchetypeSquashCourt.IParams> = {},
+) =>
+  AutoMovieArchetypeSquashCourt.create({
+    location: { file: FILE, line: 110, column: 3 },
+    mass: 15000,
+    length: 8,
+    width: 5,
+    front: 3.6,
+    back: 1.8,
+    tin: 0.43,
+    tinDepth: 0.03,
+    short: 4.5,
+    thickness: 0.2,
+    ...changes,
+  });
 
 /** The lanes, tables and courts the games are played on. */
 export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -51,8 +183,43 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 60 * FOOT,
         within: 1e-9,
       },
+      ...triangle(60 * FOOT, FOOT),
+      MASS_PROMISE,
     ],
   },
+  "court-bowling-lane-short": {
+    create: () => bowlingLane(),
+    promises: [
+      ...triangle(12, 0.25),
+      partReaches("lane", "z", "min", 0),
+      partReaches("lane", "z", "max", 12.8),
+      partReaches("lane", "x", "max", 0.525),
+      partReaches("approach", "z", "min", -3),
+      partReaches("approach", "z", "max", -0.04),
+      partReaches("leftGutter", "x", "min", 0.525),
+      partReaches("leftGutter", "x", "max", 0.725),
+      partReaches("leftGutter", "y", "max", -0.08),
+      partReaches("rightGutter", "x", "min", -0.725),
+      partReaches("pin10", "y", "min", 0),
+      partReaches("pin10", "y", "max", 0.001),
+      ...placedAt("foulLine", { x: 0, y: 0, z: 0 }),
+      MASS_PROMISE,
+    ],
+  },
+  ...refusalCases(bowlingLane, {
+    "court-bowling-pins-beyond-the-lane": [
+      { spacing: 0.35 },
+      "The last row of pins stands on the lane.",
+    ],
+    "court-bowling-spots-over-each-other": [
+      { spot: 0.13 },
+      "The pin spots stand beside each other.",
+    ],
+    "court-bowling-gutter-under-the-lane": [
+      { gutterDrop: 0.2 },
+      "The lane's side closes a gutter down to its floor.",
+    ],
+  }),
   "court-cue-table": {
     create: () => AutoMovieArchetypeCueTable.create({ ...SPORT_INPUTS.cueTable, location: { file: "src/executable/cases/courtCases.ts", line: 57, column: 81 } }, 3),
     promises: [
@@ -89,8 +256,53 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+      liesOn("bed-center", "leftPocketBag"),
     ],
   },
+  "court-cue-table-deep-bags": {
+    create: () => cueTable(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("cabinet", "x", "max", 0.786),
+      partReaches("cabinet", "z", "min", -1.421),
+      partReaches("cabinet", "y", "max", 0.72),
+      partReaches("bed-center", "y", "max", 0.78),
+      partReaches("rail-left", "y", "max", 0.78 + 0.64 * 0.0572),
+      partReaches("rail-left", "z", "max", -0.065),
+      partReaches("rail-left-foot", "z", "min", 0.065),
+      partReaches("leftPocketBag", "x", "center", 0.636),
+      partReaches("leftPocketBag", "y", "max", 0.72),
+      partReaches("leftPocketBagFloor", "y", "min", 0.52),
+      partReaches("footRightPocketBag", "x", "center", (0.117 / Math.SQRT2 - 1.272) / 2),
+      partReaches("footRightPocketBag", "z", "center", (2.542 - 0.117 / Math.SQRT2) / 2),
+      ...placedAt("leftPocket", { x: 0.636, y: 0.78, z: 0 }),
+      {
+        name: "a ball that falls into a bag clears its wall",
+        read: { type: "extent", parts: ["leftPocketBag"], along: "x" },
+        equals: 0.16,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(cueTable, {
+    "court-cue-table-pocket-through-the-cabinet": [
+      { pocket: 0.16 },
+      "The pockets lie inside the cabinet, under the rails.",
+    ],
+    "court-cue-table-bag-too-narrow": [
+      { pocket: 0.03 },
+      "A ball falls into a pocket's bag.",
+    ],
+    "court-cue-table-bag-all-floor": [
+      { bagDepth: 0.004 },
+      "A bag is deeper than its floor is thick.",
+    ],
+    "court-cue-table-bag-in-the-floor": [
+      { bagDepth: 0.75 },
+      "The bags hang off the floor.",
+    ],
+  }),
   "court-table-tennis": {
     create: () => AutoMovieArchetypeTableTennisTable.create({ ...SPORT_INPUTS.tableTennisTable, location: { file: "src/executable/cases/courtCases.ts", line: 95, column: 97 } }, 1),
     promises: [
@@ -132,8 +344,69 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 1.525,
         within: 1e-9,
       },
+      partReaches("post-left", "x", "max", 1.525 / 2 + 0.1525),
+      partReaches("post-right", "x", "min", -1.525 / 2 - 0.1525),
+      partReaches("post-left", "y", "max", 0.76 + 0.1525),
+      liesOn("top", "clamp-left"),
+      liesOn("top", "clamp-right"),
+      RESTING_PROMISE,
     ],
   },
+  "court-table-tennis-small": {
+    create: () => tableTennisTable(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      ...placedAt("surface", { x: 0, y: 0.64, z: 0 }),
+      ...placedAt("net", { x: 0, y: 0.76, z: 0 }),
+      ...placedAt("end", { y: 0.64, z: -0.9 }),
+      ...placedAt("far", { y: 0.64, z: 0.9 }),
+      partReaches("post-left", "x", "max", 0.6),
+      partReaches("post-right", "x", "min", -0.6),
+      partReaches("clamp-left", "x", "min", 0.45),
+      partReaches("clamp-left", "x", "max", 0.588),
+      partReaches("clamp-left", "y", "min", 0.614),
+      partReaches("net", "x", "max", 0.588),
+      partReaches("net", "y", "max", 0.745),
+      partReaches("netBand", "y", "max", 0.76),
+      partReaches("netBand", "x", "min", -0.588),
+      partReaches("leg-left-far", "x", "center", 0.35),
+      partReaches("leg-left-far", "z", "center", 0.75),
+      partReaches("leg-right-near", "x", "center", -0.35),
+      liesOn("net", "top"),
+      liesOn("top", "leg-left-near"),
+    ],
+  },
+  ...refusalCases(tableTennisTable, {
+    "court-table-tennis-legs-outside-the-top": [
+      { inset: 0.01 },
+      "over the edge of a face of",
+    ],
+    "court-table-tennis-legs-through-each-other": [
+      { inset: 0.49 },
+      "leg-left-near enters",
+    ],
+    "court-table-tennis-clamps-on-the-legs": [
+      { clamp: 0.15, clampWidth: 1.5 },
+      "clamp-left enters",
+    ],
+    "court-table-tennis-posts-in-the-table": [
+      { post: 0.06 },
+      "post-left enters",
+    ],
+    "court-table-tennis-clamps-in-the-floor": [
+      { clampThickness: 0.63 },
+      "The clamps lie under the top and off the floor.",
+    ],
+    "court-table-tennis-band-deeper-than-the-net": [
+      { netBand: 0.13 },
+      "The net's band is part of its height.",
+    ],
+    "court-table-tennis-net-closed-by-its-strings": [
+      { twine: 0.021 },
+      "The net is open between its strings.",
+    ],
+  }),
   "court-volleyball-net": {
     create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/courtCases.ts", line: 138, column: 91 },  net: "men" }, 1),
     promises: [
@@ -186,26 +459,102 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the play area is 10 m between the side walls' inner faces",
         read: {
           type: "distance",
-          from: { parts: ["nearLeftHigh"], align: { x: "max" } },
-          to: { parts: ["farRightLow"], align: { x: "min" } },
+          from: { parts: ["farRightLow"], align: { x: "max" } },
+          to: { parts: ["nearLeftHigh"], align: { x: "min" } },
           along: "x",
         },
         equals: 10,
         within: 1e-12,
       },
+      ...placedAt("net", { x: 0, y: 0.88, z: 0 }),
       {
-        name: "the net's centre stands 0.88 m high",
+        name: "the net rises to the federation's 0.92 m at its posts",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["net"], align: { y: "max" } },
+          to: { parts: ["netBand"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.88,
+        equals: 0.92,
         within: 1e-12,
       },
+      partReaches("leftNetPost", "x", "max", 5),
+      partReaches("rightNetPost", "x", "min", -5),
+      ...(["nearBackFence", "farLeftHighFence", "nearRightHighFence"] as const).flatMap(
+        (fence) => [
+          partReaches(fence, "y", "min", 3),
+          partReaches(fence, "y", "max", 4),
+        ],
+      ),
+      partReaches("nearLeftLowFence", "y", "min", 2),
+      partReaches("nearLeftLowFence", "y", "max", 3),
+      partReaches("farRightFence", "z", "min", 1),
+      partReaches("farRightFence", "z", "max", 6),
+      partReaches("leftLintelFence", "y", "min", 2.2),
+      partReaches("leftLintelFence", "x", "min", 5),
+      RESTING_PROMISE,
+      MASS_PROMISE,
     ],
   },
+  "court-padel-single": {
+    create: () => padelCourt(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("nearLeftHigh", "x", "min", 3),
+      partReaches("nearLeftHigh", "z", "min", -10),
+      partReaches("nearLeftHigh", "z", "max", -8.5),
+      partReaches("farRightLow", "x", "max", -3),
+      partReaches("farRightLow", "z", "min", 7),
+      partReaches("nearLeftFence", "z", "min", -7),
+      partReaches("nearLeftFence", "z", "max", -0.6),
+      partReaches("nearLeftFence", "y", "max", 4),
+      partReaches("rightLintelFence", "y", "min", 2),
+      partReaches("rightLintelFence", "x", "max", -3),
+      partReaches("leftNetPost", "x", "max", 3),
+      partReaches("farLeftOpeningPost", "z", "center", 0.6),
+      ...placedAt("end", { x: 0, y: 0, z: -10 }),
+      ...placedAt("far", { x: 0, y: 0, z: 10 }),
+    ],
+  },
+  ...refusalCases(padelCourt, {
+    "court-padel-band-deeper-than-the-net": [
+      { netBand: 0.9 },
+      "The net's band is part of its height.",
+    ],
+    "court-padel-net-lower-at-its-posts": [
+      { netEnd: 0.8 },
+      "The net sags to its middle.",
+    ],
+    "court-padel-net-over-its-posts": [
+      { postHeight: 0.9 },
+      "The posts hold the net's upper edge.",
+    ],
+    "court-padel-opening-into-the-walls": [
+      { panel: 4.8 },
+      "The opening lies between the walls.",
+    ],
+    "court-padel-fence-closed-by-its-wire": [
+      { wire: 0.11 },
+      "The fence is open between its wires.",
+    ],
+    "court-padel-net-closed-by-its-strings": [
+      { twine: 0.07 },
+      "The net is open between its strings.",
+    ],
+    "court-padel-fence-under-the-walls": [
+      { endFence: 2.9 },
+      "The fence at the ends rises above the high walls.",
+    ],
+    "court-padel-fence-under-the-low-walls": [
+      { fence: 1.9 },
+      "The fence along the sides rises above the low walls.",
+    ],
+    "court-padel-opening-over-the-fence": [
+      { openingHeight: 4.1 },
+      "The fence closes over the opening.",
+    ],
+  }),
   "court-squash": {
     create: () => AutoMovieArchetypeSquashCourt.create({ ...SPORT_INPUTS.squashCourt, location: { file: "src/executable/cases/courtCases.ts", line: 210, column: 87 } }, 1),
     promises: [
@@ -224,8 +573,8 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the floor is 6.4 m between the side walls' inner faces",
         read: {
           type: "distance",
-          from: { parts: ["leftWall"], align: { x: "max" } },
-          to: { parts: ["rightWall"], align: { x: "min" } },
+          from: { parts: ["rightWall"], align: { x: "max" } },
+          to: { parts: ["leftWall"], align: { x: "min" } },
           along: "x",
         },
         equals: 6.4,
@@ -253,6 +602,38 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.48,
         within: 1e-12,
       },
+      ...placedAt("t", { x: 0, y: 0, z: 9.75 / 2 - 5.44 }),
+      RESTING_PROMISE,
     ],
   },
+  "court-squash-practice": {
+    create: () => squashCourt(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("frontWall", "z", "min", 4),
+      partReaches("backWall", "z", "max", -4),
+      partReaches("leftWall", "x", "min", 2.5),
+      partReaches("leftWall", "x", "max", 2.7),
+      partReaches("rightWall", "x", "max", -2.5),
+      partReaches("leftWall", "y", "max", 3.6),
+      partReaches("backWall", "y", "max", 1.8),
+      partReaches("tin", "z", "min", 3.97),
+      spanPromise("x", "width", ["tin"]),
+      ...placedAt("tin", { x: 0, y: 0.43, z: 3.97 }),
+      ...placedAt("t", { x: 0, y: 0, z: -0.5 }),
+      ...placedAt("front", { z: 4 }),
+      ...placedAt("back", { z: -4 }),
+    ],
+  },
+  ...refusalCases(squashCourt, {
+    "court-squash-short-line-behind-the-court": [
+      { short: 8.2 },
+      "The short line lies on the floor.",
+    ],
+    "court-squash-tin-over-the-wall": [
+      { tin: 3.7 },
+      "The tin ends below the front wall's out line.",
+    ],
+  }),
 };

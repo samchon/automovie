@@ -8,6 +8,10 @@ import type { IAutoMovieMotionHumanSideRuleToward } from "./IAutoMovieMotionHuma
 
 /**
  * Select the acting side when the performer enters the action.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export type IAutoMovieMotionHumanSideRule =
   | IAutoMovieMotionHumanSideRuleStance

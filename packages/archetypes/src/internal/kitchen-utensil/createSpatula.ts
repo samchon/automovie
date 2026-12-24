@@ -10,24 +10,29 @@ import { declareKitchenDraw } from "./declareKitchenDraw";
 type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
 type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 
-/** A slotted turner lying along `+Z`: handle, neck and a flat blade. */
+/**
+ * A slotted turner lying along `+Z`: handle, neck and a flat blade. The neck is
+ * fast on the blade's upper side, so the blade alone touches the table.
+ */
 export function createSpatula(
   params: AutoMovieArchetypeKitchenUtensil.ISpatulaParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, slots = 3, ...fixed } = params;
   const handleLength = quantity<Dimension>("handleLength");
   const handleWidth = quantity<Dimension>("handleWidth");
   const handleThickness = quantity<Dimension>("handleThickness");
   const axis = scaled(0.5, handleThickness);
+  const neckRadius = scaled(0.5, quantity<Dimension>("neckDiameter"));
   const bladeLength = quantity<Dimension>("bladeLength");
   const bladeHalf = scaled(0.5, quantity<Dimension>("bladeWidth"));
   const bladeThickness = quantity<Dimension>("bladeThickness");
   const level = scaled(0.5, bladeThickness);
   const start = sum<Dimension>(handleLength, quantity("neckLength"));
-  const slot = (share: number) => {
-    const x = scaled(share, bladeHalf);
-    const reach = scaled(0.06, bladeHalf);
+  /** One of the slots, in equal steps across the blade from `-X`. */
+  const slot = (index: number) => {
+    const x = scaled((2 * (index + 1)) / (slots + 1) - 1, bladeHalf);
+    const reach = scaled(0.5, quantity<Dimension>("slotWidth"));
     return [
       { x: difference(x, reach), y: scaled(0.25, bladeLength) },
       { x: sum(x, reach), y: scaled(0.25, bladeLength) },
@@ -54,7 +59,28 @@ export function createSpatula(
         bladeThickness: "The blade has a positive thickness.",
         mass: "The spatula has a positive mass.",
       },
+      open: {
+        neckDiameter: [
+          scaled(0.7, handleThickness),
+          "The neck is a positive diameter.",
+        ],
+        slotWidth: [
+          scaled(0.06, quantity<Dimension>("bladeWidth")),
+          "The fat runs off through the slots.",
+        ],
+      },
+      // The rows order the thicknesses of one turner and divide its blade.
       constraints: [
+        {
+          terms: { bladeWidth: 0.8 / (slots + 1), slotWidth: -1 },
+          minimum: 0,
+          reason: "The slots leave steel between them.",
+        },
+        {
+          terms: { handleThickness: 1, neckDiameter: -1 },
+          minimum: 0,
+          reason: "The neck runs into the handle.",
+        },
         {
           terms: { handleThickness: 1, bladeThickness: -1 },
           minimum: 0,
@@ -82,9 +108,15 @@ export function createSpatula(
         id: "neck",
         shape: {
           type: "strut",
-          radius: scaled(0.35, handleThickness),
+          radius: neckRadius,
           from: { part: null, offset: { y: axis, z: handleLength } },
-          to: { part: null, offset: { y: level, z: start } },
+          to: {
+            part: null,
+            offset: {
+              y: sum(level, neckRadius),
+              z: sum(start, scaled(0.1, bladeLength)),
+            },
+          },
         },
         color: "#c5c9ce",
         surface: "steel",
@@ -101,7 +133,7 @@ export function createSpatula(
             { x: scaled(-1, bladeHalf), y: bladeLength },
             { x: scaled(-1, bladeHalf), y: scaled(0.3, bladeLength) },
           ],
-          holes: [slot(-0.5), slot(0), slot(0.5)],
+          holes: Array.from({ length: slots }, (_, index) => slot(index)),
           depth: bladeThickness,
         },
         color: "#c5c9ce",

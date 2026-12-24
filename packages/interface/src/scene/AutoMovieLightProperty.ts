@@ -4,5 +4,7 @@ export type AutoMovieLightProperty =
   | "color"
   | "range"
   | "coneAngle"
+  | "width"
+  | "height"
   | "position"
   | "rotation";

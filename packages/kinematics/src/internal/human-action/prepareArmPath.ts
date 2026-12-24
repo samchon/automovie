@@ -1,19 +1,30 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometrySwingTwistRange as Range,
 } from "@automovie/geometry";
-import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IRig } from "../performance/retainedRigs";
 
-/** Travel in clinical coordinates where no wrist path is prescribed. */
+/**
+ * Travel in clinical coordinates where no wrist path is prescribed. A joint
+ * gated by swing and twist travels straight across its range's chart instead:
+ * its three angles, each within its own bounds at both ends, can leave the
+ * range between them, while the chart is convex and holds every point between
+ * two admitted ends (Grassia 1998, J Graphics Tools 3:29; Baerlocher and Boulic
+ * 2001, Deformable Avatars, on swing and twist limits).
+ */
 export function prepareArmPath(
   side: AutoMovieHumanSide,
-  resolve: NonNullable<IRig["resolve"]>,
+  rig: Pick<IRig, "human" | "resolve" | "skeleton">,
   start: number,
   end: number,
   opening: IAutoMoviePose | undefined,
@@ -26,6 +37,7 @@ export function prepareArmPath(
   bow?: { readonly abduction?: number; readonly flexion?: number },
   midpoint?: IAutoMoviePose,
 ) {
+  const resolve = rig.resolve!;
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]], hand = Index[arm[2]];
   const { share, rate } = Sampling.prepareMinimumJerk();
@@ -42,6 +54,11 @@ export function prepareArmPath(
     const a = opening?.joints.find((joint) => joint.bone === bone);
     const b = closure?.joints.find((joint) => joint.bone === bone);
     const m = midpoint?.joints.find((joint) => joint.bone === bone);
+    const blend = bone === arm[0] && (unwind || bow || m) ? undefined : prepareChartTravel(bone, rig, a, b);
+    if (blend) {
+      rates.set(bone, blend.travel * peak);
+      return blend.at;
+    }
     let travel = 0;
     function axis(name: "flexion" | "abduction" | "twist") {
       const neutral = AutoMovieHumanoidRestFrame[bone]?.[name]?.neutral ?? 0;
@@ -100,4 +117,42 @@ export function prepareArmPath(
       bend: world(bones[elbow]!.worldPosition), reach: "exact", contact } };
   };
   return Object.assign(read, { rates, start, end });
+}
+
+/**
+ * The travel of a joint gated by swing and twist, or undefined for any other.
+ * Its bound of the turn, degrees over the whole way, adds the twist to the
+ * swing: on a chord of length c in the unit disc, a radius R of slope R' turns
+ * the direction by at most c (R + R') along its great circle and c R across it.
+ */
+function prepareChartTravel(
+  bone: AutoMovieHumanoidBone,
+  rig: Pick<IRig, "human" | "skeleton">,
+  opening: IAutoMovieJointPose | undefined,
+  closure: IAutoMovieJointPose | undefined,
+) {
+  const item = rig.skeleton?.bones.find((row) => row.bone === bone);
+  const constraint = item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
+  const range = constraint?.swingTwist ? Range.humanoid(bone, constraint) : undefined;
+  if (!constraint || !range) return undefined;
+  const axes = item?.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+  const frame = AutoMovieHumanoidRestFrame[bone];
+  const neutral: IAutoMovieJointPose = { bone, flexion: frame?.flexion?.neutral ?? 0,
+    abduction: frame?.abduction?.neutral ?? 0, twist: frame?.twist?.neutral ?? 0 };
+  const from = opening ?? neutral, to = closure ?? neutral;
+  const compose = Joint.prepareJointToQuaternionOnBasis(axes, frame);
+  const angles = Joint.prepareDecomposeJointRotation(axes, frame, { bone, constraint });
+  const a = compose(from), b = compose(to);
+  const chart = Range.prepareChart(constraint, range);
+  const p = chart(a), q = chart(b);
+  const blend = Range.prepareBlend(constraint, range)(a, b);
+  const table = range.region.table;
+  const step = 2 * Math.PI / table.length;
+  const slope = table.reduce((most, radius, i) =>
+    Math.max(most, Math.abs(table[(i + 1) % table.length]! - radius) / step), 0);
+  const greatest = range.region.greatest;
+  return {
+    travel: Math.hypot(p.x - q.x, p.y - q.y) * Math.hypot(greatest + slope, greatest) + Math.abs(q.twist - p.twist),
+    at: (u: number): IAutoMovieJointPose => u === 0 ? from : u === 1 ? to : { bone, ...angles(blend(u)) },
+  };
 }

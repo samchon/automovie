@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypePillow } from "./AutoMovieArchetypePillow";
 
 const FILE = "src/models/props/household/AutoMovieArchetypePillow.test.ts";
@@ -18,6 +20,45 @@ describe("AutoMovieArchetypePillow", (): void => {
       );
       assert.ok(built.success, JSON.stringify(built));
     }
+  });
+
+  test("publishes the stated squeeze and is rigid without one", (): void => {
+    // Authored loads and depths: no pillow was measured.
+    const squeeze = {
+      type: "squeeze",
+      area: 0.03,
+      readings: [
+        { load: 10, depth: 0.03 },
+        { load: 50, depth: 0.08 },
+      ],
+      greatest: 0.11,
+      source: "Authored for this test.",
+    } as const;
+    for (const kind of AutoMovieArchetypePillow.KINDS)
+      for (const stated of [squeeze, undefined]) {
+        const model = requireArchetypeFixture(
+          compiler.model.compile(
+            AutoMovieArchetypePillow.create({
+              location: { file: FILE, line: 40, column: 13 },
+              kind,
+              ...AutoMovieArchetypePillow.REFERENCE[kind],
+              squeeze: stated,
+            }),
+          ),
+        );
+        assert.deepEqual(
+          requireArchetypeFixture(
+            compiler.model.product(model, { type: "yields" }),
+          ),
+          stated === undefined
+            ? {}
+            : Object.fromEntries(
+                publishedParts({ compiler, publication: model }, "cushion").map(
+                  (id) => [id, stated],
+                ),
+              ),
+        );
+      }
   });
 
   test("refuses a seam taller than the stuffed middle", (): void => {

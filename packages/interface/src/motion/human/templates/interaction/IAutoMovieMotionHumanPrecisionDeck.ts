@@ -12,6 +12,9 @@ import type { IAutoMoviePhysicsCache } from "../../../../physics/IAutoMoviePhysi
  * After release the ball and the targets are rigid bodies of one native
  * simulation, so the ball rolls on the real surface, strikes targets that then
  * strike each other, and drops through any opening the surface leaves.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPrecisionDeck {
   /**

@@ -136,13 +136,16 @@ export namespace IAutoMovieExportSource {
      * rigid. For a weighted stretch helper append "stretch" and the helper
      * name to the model or placement path and address only its scale.
      *
+     * @todo Waits for the engine to skin every body by joints and correctives of
+     *   any coordinate; then the path of a stretch helper goes.
      * @minItems 1
      */
     readonly source: readonly string[];
 
     /**
      * Metre translation, xyzw unit quaternion, local scale or target-order
-     * weights. A ["scene", sceneId, "camera", id] may also animate vertical
+     * weights. A scale is positive, or zero on all three axes to hide what
+     * the node holds. A ["scene", sceneId, "camera", id] may also animate vertical
      * yfov in radians. A ["scene", sceneId, "light", id] accepts linear RGB,
      * intensity in lux (directional) or candela (local), finite positive
      * range in metres or spot outer half-angle in radians. Optical properties
@@ -156,9 +159,10 @@ export namespace IAutoMovieExportSource {
      * A producer guarantee on the composed channel. STEP holds the value
      * at a key until the next one. LINEAR interpolates vectors affinely
      * and rotations by shortest-path spherical interpolation. CUBICSPLINE
-     * declares piecewise Hermite vectors with one-sided rates per second.
-     * Use sampled for other continuous evaluators, including rotation
-     * splines that need normalization after evaluating the polynomial.
+     * declares piecewise Hermite vectors with one-sided rates per second. A
+     * cubic rotation runs that polynomial over its four numbers and divides
+     * the result by its length. Its keys are unit quaternions to binary32,
+     * and it must not pass zero. Use sampled for other continuous evaluators.
      */
     readonly interpolation: "STEP" | "LINEAR" | "CUBICSPLINE" | "sampled";
 

@@ -142,6 +142,8 @@ export namespace AutoMovieMotionHumanGuard {
    * follows the one before it by the interval of the hands used.
    *
    * @param props The family, the hand, the lone delivery and the intervals.
+   * @todo Waits for an interval that reads the contact before it from the hands, not
+   *   from a family by name. Then a blow of any action joins the combination.
    */
   export function delivery(
     props: IAutoMovieMotionHumanGuard.IDelivery,

@@ -5,7 +5,7 @@ import { prepareHingedArmSpan } from "./prepareHingedArmSpan";
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 describe("prepareHingedArmSpan", (): void => {
-  test("admits segments at least 1e-6 m long and gates shorter segments before reading span geometry", (): void => {
+  test("admits segments of any length and gates one without length before reading span geometry", (): void => {
     const admitted = prepareHingedArmSpan({
       midOffset: { x: 0, y: 0, z: 0.25 },
       midRest: IDENTITY,
@@ -27,10 +27,20 @@ describe("prepareHingedArmSpan", (): void => {
     const shortEnd = prepareHingedArmSpan({
       midOffset: { x: 0, y: 0, z: 0.25 },
       midRest: IDENTITY,
-      endOffset: { x: 0, y: 0, z: 5e-7 },
+      endOffset: { x: 0, y: 0, z: 0 },
       hinge: { x: 1, y: 0, z: 0 },
     });
     assert.equal(shortEnd.valid, false);
     assert.equal(shortEnd.geometry, null);
+
+    for (const size of [2 ** -30, 2 ** 30]) {
+      const scaled = prepareHingedArmSpan({
+        midOffset: { x: 0, y: 0, z: 0.25 * size },
+        midRest: IDENTITY,
+        endOffset: { x: 0, y: 0, z: 0.25 * size },
+        hinge: { x: 1, y: 0, z: 0 },
+      });
+      assert.equal(scaled.geometry?.span, admitted.geometry.span * size * size);
+    }
   });
 });

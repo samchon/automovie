@@ -129,7 +129,31 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
     assert.ok(!compiler.model.compile(create(0)).success);
   });
 
-  test("refuses throat not shorter than carrier length and missing unmeasured blade or throat dimensions", (): void => {
+  test("takes the length its blade's source gives, or its author's", (): void => {
+    const dimensions = (
+      params: Omit<AutoMovieArchetypeStageBladeCarrier.IParams, "location">,
+    ) =>
+      build(AutoMovieArchetypeStageBladeCarrier.create({ location, ...params }, 1))
+        .model.dimensions;
+    const { width, length: own, ...sheath } = COSTUME_INPUTS.sheath;
+    const dagger = dimensions({ kind: "sheath", blade: "dagger", width, ...sheath });
+    const knife = dimensions({ kind: "sheath", blade: "knife", width, ...sheath });
+    // A blade of 12 in and one of 7 in, each in a sheath 15 mm longer.
+    near(dagger.length!, 0.3048 + 0.015, "a rondel dagger's sheath");
+    near(knife.length!, 0.1778 + 0.015, "a utility knife's sheath");
+    near(
+      dimensions({ kind: "sheath", blade: "knife", width, length: own, ...sheath }).length!,
+      own,
+      "an authored sheath",
+    );
+    const rapier = dimensions({ kind: "scabbard", blade: "rapier", ...COSTUME_INPUTS.scabbard });
+    near(rapier.length!, 1.055, "a rapier's scabbard");
+    near(rapier.width!, 0.045, "across a rapier's blade");
+    const katana = dimensions({ kind: "scabbard", blade: "katana", width: 0.05, ...COSTUME_INPUTS.scabbard });
+    assert.ok(katana.length! >= 0.615 && katana.length! <= 0.815, "a katana's scabbard");
+  });
+
+  test("refuses throat not shorter than carrier length and a missing width that the blade's source does not give", (): void => {
     assert.ok(
       !compiler.model.compile(
         AutoMovieArchetypeStageBladeCarrier.create({
@@ -151,7 +175,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
           ...COSTUME_INPUTS.scabbard,
         }),
       ).success,
-      "sabre requires explicit length and width",
+      "sabre requires an explicit width",
     );
     assert.ok(
       !compiler.model.compile(
@@ -160,12 +184,13 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
           kind: "sheath",
           blade: "dagger",
           thickness: 0.016,
+          wall: 0.004,
           throat: 0.04,
           throatLip: 0.006,
           mass: 0.1,
         }),
       ).success,
-      "sheath requires explicit length and width",
+      "sheath requires an explicit width",
     );
   });
 });

@@ -5,7 +5,7 @@ import { createLoudnessMeterState } from "./createLoudnessMeterState";
 import { integratedLoudnessOf } from "./integratedLoudnessOf";
 
 function state(fields: Partial<Pick<ILoudnessMeterState, "frames" | "totalEnergy" | "subBlocks">>): ILoudnessMeterState {
-  return Object.assign(createLoudnessMeterState(2, false), fields);
+  return Object.assign(createLoudnessMeterState(2, 48_000, false), fields);
 }
 
 describe("integratedLoudnessOf", (): void => {

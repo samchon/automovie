@@ -5,6 +5,7 @@ import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaratio
 import type { IAutoMovieGarmentPattern } from "./IAutoMovieGarmentPattern";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
+import type { IAutoMovieGarmentSpan } from "./IAutoMovieGarmentSpan";
 import type { IAutoMovieGarmentTopology } from "./IAutoMovieGarmentTopology";
 
 /** A garment cut from its declaration, independent of any wearer, in metres. */
@@ -25,13 +26,20 @@ export interface IAutoMovieGarmentCut {
 
   readonly closures: readonly IAutoMovieGarmentClosure[];
 
+  /** The declared overlays this cut sews, in declared order. */
+  readonly overlays: readonly IAutoMovieGarmentCut.IOverlay[];
+
+  /** The declared folds this cut has, in declared order. */
+  readonly folds: readonly IAutoMovieGarmentCut.IFold[];
+
   /** Areal density in kg/m², or `null` for pieces that are never sewn. */
   readonly density: number | null;
 
   /** The sewn mid-surface, or `null` without a density. */
   readonly topology: IAutoMovieGarmentTopology | null;
 
-  readonly holds: readonly IAutoMovieGarmentDeclaration.IHold[];
+  /** The declared supports, in declared order. */
+  readonly holds: readonly IAutoMovieGarmentCut.IHold[];
 
   /** The declared sites this cut has, in declared order. */
   readonly sites: readonly IAutoMovieGarmentCut.ISite[];
@@ -42,6 +50,12 @@ export interface IAutoMovieGarmentCut {
   >;
 }
 export namespace IAutoMovieGarmentCut {
+  /** An opening held at its level on the support. */
+  export interface IHold extends Omit<IAutoMovieGarmentDeclaration.IHold, "level"> {
+    /** Metres above the support's point. Absent: at that point. */
+    readonly level?: number;
+  }
+
   /** A declared start with its pivot in the panel's final chart. */
   export interface IPlacement {
     readonly pivot: IAutoMovieVector2;
@@ -49,8 +63,46 @@ export namespace IAutoMovieGarmentCut {
     /** The pivot's place relative to the centre of the held opening. */
     readonly translation: IAutoMovieVector3;
 
-    /** Degrees about the garment's `Y` axis, then about its `Z` axis. */
-    readonly turn: { readonly y: number; readonly z: number };
+    /** Degrees about the garment's `Y` axis, then about its `X` axis (absent: none), then about its `Z` axis. */
+    readonly turn: { readonly x?: number; readonly y: number; readonly z: number };
+
+    /** The part of the body the piece is wrapped around. Absent: it stands flat. */
+    readonly around?: IAutoMovieGarmentDeclaration.Around;
+
+    /** Cloths between the wrapped piece and the body. Absent: none. */
+    readonly layer?: number;
+  }
+
+  /** Runs sewn onto the face of another panel. */
+  export interface IOverlay {
+    readonly id: string;
+
+    /** The runs on top that this cut sews, in sewing order. */
+    readonly runs: readonly IAutoMovieGarmentSpan[];
+
+    /** The panel below. */
+    readonly panel: string;
+
+    /** The line in the final chart of the panel below, in sewing order. */
+    readonly points: readonly IAutoMovieVector2[];
+
+    /** The face of the panel below that the overlay lies on. */
+    readonly side: "outer" | "inner";
+  }
+
+  /** A line at which a panel rests folded. */
+  export interface IFold {
+    readonly id: string;
+    readonly panel: string;
+
+    /** The line in the panel's final chart. */
+    readonly points: readonly IAutoMovieVector2[];
+
+    /** The panel's edges that the line follows. Absent: it is drawn across the panel. */
+    readonly runs?: readonly string[];
+
+    /** Rest angle out of the panel's plane. Positive turns the outer faces together. */
+    readonly degrees: number;
   }
 
   /** A site drawn on the flat cloth, before the garment is worn. */
@@ -72,8 +124,8 @@ export namespace IAutoMovieGarmentCut {
   /**
    * The line of an edge or a mouth, or the outline of a surface, whose last
    * point joins the first. Its cloth lies to its left seen from the panel's
-   * outer side. A point drawn on a curved run may lie up to 5 mm off the
-   * sampled loop.
+   * outer side. A point drawn on a curved run may lie off the sampled loop by
+   * the run's own sag.
    */
   export interface ILine {
     readonly type: "line";

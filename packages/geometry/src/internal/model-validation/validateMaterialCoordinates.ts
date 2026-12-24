@@ -1,0 +1,35 @@
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieValidateMaterialLobes,
+} from "@automovie/interface";
+
+import { materialTextureSlots } from "./materialTextureSlots";
+
+/** Require each further coordinate set a material reads on every part citing it. */
+export function validateMaterialCoordinates(
+  props: IAutoMovieValidateMaterialLobes.IProps,
+): void {
+  const sets: Set<number> = new Set();
+  for (const { reference } of materialTextureSlots(props.material))
+    if (reference.texCoord > 0) sets.add(reference.texCoord);
+  if (sets.size === 0) return;
+  props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
+    if (part.material !== props.material.id) return;
+    const { geometry }: IAutoMovieModelPart = part;
+    for (const set of sets)
+      if (geometry.type !== "mesh")
+        props.collector.push(
+          "type",
+          `${props.partsPath}[${index}].geometry`,
+          `material "${props.material.id}" reads coordinate set ${set}, so a part citing it needs a mesh that carries the set`,
+          geometry.type,
+        );
+      else if (geometry.mesh.moreUvs?.[set - 1] === undefined)
+        props.collector.push(
+          "type",
+          `${props.partsPath}[${index}].geometry.mesh.moreUvs[${set - 1}]`,
+          `material "${props.material.id}" reads coordinate set ${set}, so a part citing it needs a mesh that carries the set`,
+          null,
+        );
+  });
+}

@@ -21,7 +21,9 @@ export namespace AutoMovieArchetypePackingTools {
    * A box cutter lies along `+Z` with its slider on top, its blade retracted to
    * the nose. A packing-tape dispenser stands on its pistol handle with its
    * front to `+Z`: the tape runs from the roll down under a rubber roller, which
-   * presses it on the box, and up to the cutter, where its free end waits.
+   * presses it on the box, and up to the cutter, where its free end waits. The
+   * blade does not snap, and the strip of tape neither runs out nor thins the
+   * roll.
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements.
@@ -46,6 +48,8 @@ export namespace AutoMovieArchetypePackingTools {
    *
    * - `grip`: the box cutter's body, a power grip across its thickness.
    * - `bladeSlider`: the box cutter's slider, moving the blade along `+Z`.
+   * - `bladeSliderPad`: the hollow on top of the slider where the thumb pushes,
+   *   facing `+Y` and riding `bladeSlider`.
    * - `bladeTip`: the box cutter's cutting tip, facing `+Z` and riding
    *   `bladeSlider`.
    * - `handle`: the tape dispenser's pistol handle, a power grip along `+Y` with
@@ -60,6 +64,7 @@ export namespace AutoMovieArchetypePackingTools {
   export type Affordance =
     | "grip"
     | "bladeSlider"
+    | "bladeSliderPad"
     | "bladeTip"
     | "handle"
     | "roller"
@@ -82,6 +87,17 @@ export namespace AutoMovieArchetypePackingTools {
     | "mass";
 
   /**
+   * What an author may state of the box cutter, in metres: `cornerCut`, how far
+   * the body's long edges are cut off (0.24 of `bodyThickness`), `channelHeight`,
+   * the room of the blade across its thickness (three times
+   * `bladeThickness`), and `slitWidth`, the slit under the slider (0.4 of
+   * `sliderWidth`).
+   */
+  export type BoxCutterOpenDimension =
+    | "cornerCut"
+    | "channelHeight"
+    | "slitWidth";
+  /**
    * Measurements of the packing-tape dispenser. `rollerDrop` is how far the
    * roller's axis lies below the roll's, and `leadLength` how far the tape's free
    * end rises above the roller's axis.
@@ -102,12 +118,25 @@ export namespace AutoMovieArchetypePackingTools {
     | "cutterThickness"
     | "mass";
 
+  /**
+   * What an author may state of the dispenser, in metres: `axleDiameter`, the
+   * hub's axle (0.16 of `coreDiameter`), and `pinDiameter`, the roller's pin (a
+   * quarter of `rollerDiameter`).
+   */
+  export type PackingTapeDispenserOpenDimension =
+    | "axleDiameter"
+    | "pinDiameter";
   /** Every measurement of the packing tools. */
-  export type Dimension = BoxCutterDimension | PackingTapeDispenserDimension;
+  export type Dimension =
+    | BoxCutterDimension
+    | BoxCutterOpenDimension
+    | PackingTapeDispenserDimension
+    | PackingTapeDispenserOpenDimension;
 
   /** Source location, optional scene ID and box-cutter measurements. */
   export interface IBoxCutterParams
-    extends Record<BoxCutterDimension, number> {
+    extends Record<BoxCutterDimension, number>,
+      Partial<Record<BoxCutterOpenDimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -120,7 +149,14 @@ export namespace AutoMovieArchetypePackingTools {
 
   /** Source location, optional scene ID and dispenser measurements. */
   export interface IPackingTapeDispenserParams
-    extends Record<PackingTapeDispenserDimension, number> {
+    extends Record<PackingTapeDispenserDimension, number>,
+      Partial<Record<PackingTapeDispenserOpenDimension, number>> {
+    /**
+     * Points of the cutter across the tape.
+     *
+     * @default 12
+     */
+    teeth?: number;
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

@@ -91,7 +91,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeTable.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 92, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 94, column: 7 },
           kind: "dining",
           mass: 34,
         },
@@ -114,7 +114,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 115, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 117, column: 7 },
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
           footHeight: 0.1,
@@ -153,7 +153,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 154, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 156, column: 7 },
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
           footHeight: 0.02,
@@ -166,7 +166,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 167, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 169, column: 7 },
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
           footHeight: 0.4,
@@ -179,7 +179,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 180, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 182, column: 7 },
           kind: "bench",
           ...FURNITURE_INPUTS.seat.bench,
           footHeight: 0.1,
@@ -192,7 +192,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 193, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 195, column: 7 },
           kind: "armchair",
           ...FURNITURE_INPUTS.seat.armchair,
         },
@@ -207,7 +207,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSeat.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 208, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 210, column: 7 },
           kind: "bench",
           ...FURNITURE_INPUTS.seat.bench,
         },
@@ -222,7 +222,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeBed.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 223, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 225, column: 7 },
           kind: "single",
           ...FURNITURE_INPUTS.bed.single,
           footHeight: 0.1,
@@ -254,11 +254,56 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "bed-bunk-lifts": {
+    create: () =>
+      AutoMovieArchetypeBed.create(
+        {
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 261, column: 7 },
+          kind: "bunk",
+          ...FURNITURE_INPUTS.bed.bunk,
+        },
+        1,
+      ),
+    promises: [
+      RESTING_PROMISE,
+      ...corners(["base-lower", "base-lower", "base-lower", "base-lower"], "z"),
+    ],
+  },
+  "table-altar-lifts": {
+    create: () =>
+      AutoMovieArchetypeTable.create(
+        {
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 276, column: 7 },
+          kind: "altar",
+          mass: 145,
+        },
+        42,
+      ),
+    promises: [RESTING_PROMISE, ...corners(["top", "top", "top", "top"], "x")],
+  },
+  "bed-crib-lifts": {
+    create: () =>
+      AutoMovieArchetypeBed.create(
+        {
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 288, column: 7 },
+          kind: "crib",
+          ...FURNITURE_INPUTS.bed.crib,
+        },
+        1,
+      ),
+    promises: [
+      RESTING_PROMISE,
+      ...corners(
+        ["base-side-a", "base-side-b", "base-side-a", "base-side-b"],
+        "z",
+      ),
+    ],
+  },
   "bed-crib-without-platform-feet": {
     create: () =>
       AutoMovieArchetypeBed.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 259, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 306, column: 7 },
           kind: "crib",
           ...FURNITURE_INPUTS.bed.crib,
           footHeight: 0.1,
@@ -271,7 +316,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeMoldedCrate.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 272, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 319, column: 7 },
           handHolds: true,
         },
         1,
@@ -289,13 +334,13 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["wall"], align: { y: "max", z: "max" } },
-          to: { site: "perchEdge" },
+          to: { site: "seat" },
         },
         equals: 0,
       },
       {
         name: "a sitter on the low wall faces ahead",
-        read: { type: "angle", from: { site: "perchEdge", axis: "z" }, to: "z" },
+        read: { type: "angle", from: { site: "seat", axis: "z" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },
@@ -315,7 +360,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeStairs.create(
         {
-          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 316, column: 7 },
+          location: { file: "src/executable/cases/furnitureLiftCases.ts", line: 363, column: 7 },
           ...BUILDING_INPUTS.stairs,
           steps: 4,
         },

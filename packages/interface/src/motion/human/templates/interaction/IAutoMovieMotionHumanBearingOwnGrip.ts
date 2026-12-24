@@ -3,6 +3,9 @@ import type { AutoMovieHumanoidRegion } from "../../../../skeleton/AutoMovieHuma
 /**
  * A bearer's hand on its own other wrist or forearm, as each bearer of a
  * four-hand seat holds one of its own wrists; never the hand's own wrist.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBearingOwnGrip {
   /** The variant's tag. */

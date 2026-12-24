@@ -27,6 +27,10 @@ test("a stationary press applies the declared force for the dwell without moving
   assert.equal(load.props.contact, "palm");
   assert.deepEqual(load.props.resistance, { type: "force", newtons: 60 });
   assert.equal(binding?.timing?.phases[1]?.length, 2);
+  const lean = binding?.operands?.lean;
+  assert.ok(lean?.type === "trunkLean");
+  assert.deepEqual(lean.props.toward, { type: "heading", azimuth: 0 });
+  assert.deepEqual(lean.props.angle, { type: "force", newtons: 60, share: 1 });
 });
 
 test("a pull faces the load on a backwards route with independently authored steps", () => {
@@ -39,4 +43,9 @@ test("a pull faces the load on a backwards route with independently authored ste
   assert.equal(travel.props.facing, "entry");
   assert.equal(travel.props.steps, steps);
   assert.equal(travel.props.end, "release");
+  // The body hangs back from the load by what 400 N are to its weight.
+  const lean = binding?.operands?.lean;
+  assert.ok(lean?.type === "trunkLean");
+  assert.deepEqual(lean.props.toward, { type: "heading", azimuth: 180 });
+  assert.deepEqual(lean.props.angle, { type: "force", newtons: 400, share: 1 });
 });

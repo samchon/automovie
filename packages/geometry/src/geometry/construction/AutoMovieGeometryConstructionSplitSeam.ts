@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { createConstructionSplitSeam } from "../../internal/construction-split/createConstructionSplitSeam";
 import { straightConstructionSplitSeam } from "../../internal/construction-split/straightConstructionSplitSeam";
+import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 
 /**
  * A split's curved seam (`IAutoMovieConstructionSplit.IProfile`): the curve

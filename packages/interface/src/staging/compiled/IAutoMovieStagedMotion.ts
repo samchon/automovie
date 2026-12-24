@@ -1,0 +1,56 @@
+import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
+import type { IAutoMovieStagedBody } from "./IAutoMovieStagedBody";
+import type { IAutoMovieStagedCurve } from "./IAutoMovieStagedCurve";
+import type { IAutoMovieStagedEvent } from "./IAutoMovieStagedEvent";
+import type { IAutoMovieStagedInstant } from "./IAutoMovieStagedInstant";
+import type { IAutoMovieStagedOrder } from "./IAutoMovieStagedOrder";
+import type { IAutoMovieStagedRelation } from "./IAutoMovieStagedRelation";
+
+/**
+ * The played form of a staging: curves, stored states and events.
+ *
+ * It is plain data that needs neither the staging nor a solver. Its state at a
+ * second follows from that second alone, so frames can be read in any order.
+ * Every index points to an earlier member, so one pass from front to back
+ * places everything.
+ *
+ * Seconds are those of the staging's clock. Numbers are metres, degrees and
+ * the units of channels.
+ *
+ * This form is open to change until the plans that are built on it have been
+ * compared. A reader states what it needs and does not build on a detail.
+ */
+export interface IAutoMovieStagedMotion {
+  /** The tag. */
+  readonly type: "staged-motion";
+
+  /** Id of the staging. */
+  readonly staging: string;
+
+  /** Digest of everything that decided this motion. */
+  readonly digest: string;
+
+  /** The seconds it covers. The last one is included as a left limit. */
+  readonly interval: IAutoMovieMotionInterval;
+
+  /** All curves, addressed by their number. */
+  readonly curves: readonly IAutoMovieStagedCurve[];
+
+  /** The bodies in the order of the staging. */
+  readonly bodies: readonly IAutoMovieStagedBody[];
+
+  /**
+   * In which order bodies are placed, by interval. A body stands behind the
+   * bodies that hold it.
+   */
+  readonly orders: readonly IAutoMovieStagedOrder[];
+
+  /** Every relation with its time and its load. */
+  readonly relations: readonly IAutoMovieStagedRelation[];
+
+  /** What happened at single moments, in order of time. */
+  readonly events: readonly IAutoMovieStagedEvent[];
+
+  /** The seconds that were found for the declared instants. */
+  readonly instants: readonly IAutoMovieStagedInstant[];
+}

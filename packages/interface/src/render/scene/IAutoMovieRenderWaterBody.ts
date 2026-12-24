@@ -1,6 +1,11 @@
 import type { IAutoMovieFluidDomain } from "../../fluid/IAutoMovieFluidDomain";
 
-/** One declared water body and whatever a solver has proved about it. */
+/**
+ * One declared water body and whatever a solver has proved about it.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
+ */
 export interface IAutoMovieRenderWaterBody {
   /** Stable water-body id. */
   id: string;

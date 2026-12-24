@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
-import { GRASS_PROPORTIONS } from "./GRASS_PROPORTIONS";
+import { scaled } from "../authored-measures/scaled";
 
 type Dimension = AutoMovieArchetypeGrass.Dimension;
 type Expr =
@@ -13,47 +13,25 @@ type Expr =
   | IAutoMovieModelDeclaration.IQuantity<Dimension>
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
-const scale = (factor: number, right: Expr): Expr => ({
-  operator: "*",
-  left: factor,
-  right,
-});
-
 /**
  * Leaf blades that lean out from the crown's edge and narrow to their tips, and
  * flowering culms that fan from inside the crown to the clump's height and
- * width, each topped by its raceme.
+ * width, each with its raceme round its upper end.
  */
 export function declareGrass(
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  form: Readonly<AutoMovieArchetypeGrass.IForm>,
+  colors: Readonly<Record<AutoMovieArchetypeGrass.Colored, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGrass.Affordance, Dimension> {
-  const {
-    blades,
-    bladeLean,
-    bladeThickness,
-    culms,
-    culmBearing,
-    culmRadius: radius,
-    crown: share,
-    raceme,
-  } = GRASS_PROPORTIONS;
   const height: Expr = { dimension: "height" };
   const width: Expr = { dimension: "width" };
   const blade: Expr = { dimension: "blade" };
   const bladeWidth: Expr = { dimension: "bladeWidth" };
-  const crown: Expr = scale(0.5 * share, width);
-  const footFactor: number = 0.25 * share;
-  const foot: Expr = scale(footFactor, width);
-  const half: Expr = scale(0.5, bladeWidth);
-  const mirrored: Expr = scale(-0.5, bladeWidth);
-  const shoulder: Expr = scale(1 - raceme, height);
-  const lean: Expr = scale(
-    footFactor + (1 - raceme) * (0.5 - footFactor),
-    width,
-  );
-  const tip: Expr = scale(0.5, width);
+  const crown: Expr = scaled(0.5 * form.crown, width);
+  const half: Expr = scaled(0.5, bladeWidth);
+  const mirrored: Expr = scaled(-0.5, bladeWidth);
   return {
     type: "model",
     location,
@@ -63,7 +41,7 @@ export function declareGrass(
     parts: [
       {
         id: "blade",
-        color: "#7d9a86",
+        color: colors.blade,
         shape: {
           type: "extrusion",
           outer: [
@@ -71,27 +49,28 @@ export function declareGrass(
             { x: half, y: 0 },
             { x: 0, y: blade },
           ],
-          depth: bladeThickness,
+          depth: form.bladeThickness,
         },
       },
       {
+        // A culm stands halfway out in the crown.
         id: "culm",
-        color: "#9a8a5c",
+        color: colors.culm,
         shape: {
           type: "strut",
-          radius,
-          from: { part: null, reach: { z: foot } },
-          to: { part: null, reach: { y: shoulder, z: lean } },
+          radius: form.culmRadius,
+          from: { part: null, reach: { z: scaled(0.5, crown) } },
+          to: { part: null, reach: { y: height, z: scaled(0.5, width) } },
         },
       },
       {
         id: "raceme",
-        color: "#c9b98f",
+        color: colors.raceme,
         shape: {
           type: "strut",
-          radius,
-          from: { part: "culm", align: { y: "max" } },
-          to: { part: null, reach: { y: height, z: tip } },
+          radius: form.racemeRadius,
+          from: { part: "culm", station: { at: 1 - form.raceme } },
+          to: { part: "culm", align: { y: "max" } },
         },
       },
     ],
@@ -99,15 +78,15 @@ export function declareGrass(
       {
         // The blades stand half a step round from the first culm's bearing.
         parts: ["blade"],
-        at: { part: null, turn: { y: 180 / blades } },
+        at: { part: null, turn: { y: 180 / form.blades } },
         course: { type: "circle" },
-        count: blades,
+        count: form.blades,
       },
       {
         parts: ["culm", "raceme"],
-        at: { part: null, turn: { y: culmBearing } },
+        at: { part: null, turn: { y: form.culmBearing } },
         course: { type: "circle" },
-        count: culms,
+        count: form.culms,
         joints: [
           {
             id: "culm",
@@ -129,7 +108,7 @@ export function declareGrass(
     connections: [
       {
         parent: { part: null, reach: { z: crown } },
-        child: { part: "blade", turn: { x: -bladeLean } },
+        child: { part: "blade", turn: { x: -form.bladeLean } },
       },
     ],
     physics: {

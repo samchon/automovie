@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieConstructionParallelAxis,
-  IAutoMovieViewAxis,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionParallelAxis } from "@automovie/interface";
 
 import { copy } from "./copy";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
 
 /**
  * Copy the declaration of an axis prepared by `from`.

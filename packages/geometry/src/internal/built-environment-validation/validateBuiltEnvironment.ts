@@ -7,7 +7,7 @@ import type {
   IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieValidateBuiltEnvironment,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -196,7 +196,7 @@ export function validateBuiltEnvironment(
     validateBuiltBoundaries(environment, root, spaceIds, elementIds, collector);
   // Which member already drives each element, across doors and runs alike.
   const driven: Map<string, string> = new Map();
-  const hulls: Map<number, IAutoMoviePlanarPoint[]> = validateBuiltOpenings(
+  const hulls: Map<number, IAutoMovieVector2[]> = validateBuiltOpenings(
     environment,
     root,
     boundaries,

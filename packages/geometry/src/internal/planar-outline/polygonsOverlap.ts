@@ -1,11 +1,11 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { pointInPolygon } from "./pointInPolygon";
 import { segmentsTouch } from "./segmentsTouch";
 
 export function polygonsOverlap(
-  left: readonly IAutoMoviePlanarPoint[],
-  right: readonly IAutoMoviePlanarPoint[],
+  left: readonly IAutoMovieVector2[],
+  right: readonly IAutoMovieVector2[],
 ): boolean {
   for (let index: number = 0; index < left.length; ++index)
     for (let other: number = 0; other < right.length; ++other)

@@ -7,7 +7,7 @@ export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFur
   const errors: EnvironmentFault[] = [];
   const field: string[] = ["entries", entry, "content"];
   const relations = new Map<string, IAutoMovieEnvironmentRelation>();
-  const walls = new Map<string, string>();
+  const known = new Set((body.pieces ?? []).map(({ id }) => id));
   if (body.room.type === "size") for (const axis of ["width", "depth"] as const)
     if (body.room[axis] <= 0) fail(["room", axis], "A room needs positive " + axis);
   for (const piece of body.pieces ?? []) {
@@ -15,35 +15,12 @@ export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFur
     if (relations.has(id)) fail(["pieces", id], "Duplicate piece");
     const path: string[] = ["pieces", id, "relation"];
     const rel = body.overrides?.[id] ?? piece.relation;
-    if (rel.type === "furnishing") {
-      const p = rel.place;
-      path.push("place");
-      if (p.kind === "at") relations.set(id, { type: "at", at: p.at, heading: p.heading });
-      else if (p.kind === "facing") {
-        if (p.distance < 0) fail([...path, "distance"], "Negative facing distance");
-        if (!relations.has(p.target)) fail([...path, "target"], "Name an earlier piece");
-        relations.set(id, { type: "beside", side: "front", piece: p.target, gap: p.distance,
-          faces: "toward", along: { offset: p.offset } });
-      } else {
-        if ((p.elevation ?? 0) < 0) fail([...path, "elevation"], "Negative elevation");
-        if (p.after !== undefined) {
-          if (p.offset !== undefined) fail([...path, "offset"], "Use a gap after a piece");
-          if (walls.get(p.after) !== p.wall) fail([...path, "after"], "Name an earlier piece on this wall");
-          if ((p.gap ?? 0) < 0) fail([...path, "gap"], "Negative gap");
-          relations.set(id, { type: "next", piece: p.after, gap: p.gap, elevation: p.elevation });
-        } else {
-          if (p.gap !== undefined) fail([...path, "gap"], "A gap needs a predecessor");
-          if ((p.offset ?? 0) < 0) fail([...path, "offset"], "Negative offset");
-          relations.set(id, { type: "wall", wall: p.wall, elevation: p.elevation, along: { align: "start", offset: p.offset } });
-        }
-        walls.set(id, p.wall);
-      }
-    } else {
-      if ((rel.type === "next" || rel.type === "beside") && (rel.gap ?? 0) < (rel.minimumGap ?? -Infinity))
-        fail([...path, "gap"], "Gap below the specified minimum");
-      if (rel.type === "wall" && (rel.gap ?? 0) < 0) fail([...path, "gap"], "Negative wall gap");
-      relations.set(id, rel);
-    }
+    if ("piece" in rel && !known.has(rel.piece)) fail([...path, "piece"], "Name another piece of this furnishing");
+    if ("elevation" in rel && (rel.elevation ?? 0) < 0) fail([...path, "elevation"], "Negative elevation");
+    if ((rel.type === "next" || rel.type === "beside") && (rel.gap ?? 0) < (rel.minimumGap ?? -Infinity))
+      fail([...path, "gap"], "Gap below the specified minimum");
+    if (rel.type === "wall" && (rel.gap ?? 0) < 0) fail([...path, "gap"], "Negative wall gap");
+    relations.set(id, rel);
     clear(piece, ["pieces", id]);
   }
   const rows = new Set<string>();

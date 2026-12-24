@@ -7,6 +7,9 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  * `AutoMovieCoreMotionVehicle` reads them. Every quantity is in the vehicle's
  * frame, `+Z` forward, `+Y` up and `+X` to the left. Curvatures are signed
  * inverse metres, positive turning left; angles are degrees.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export namespace IAutoMovieMotionVehicle {
   /** A four-wheeled vehicle's steering geometry on a curve. */

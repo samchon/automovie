@@ -1,36 +1,41 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
+import { quantity } from "../authored-measures/quantity";
+import { authoredDraw } from "../device-parts/authoredDraw";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { BANKNOTE } from "./BANKNOTE";
 import { declareTabletopSites } from "./declareTabletopSites";
+
+type Dimension = AutoMovieArchetypeBanknote.Dimension;
 
 /** One banknote lying flat on its underside, its long side along `X`. */
 export function createBanknoteArchetype(
   params: AutoMovieArchetypeBanknote.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBanknote.Affordance,
-  AutoMovieArchetypeBanknote.Dimension
-> {
-  const { length, width, thickness, mass } = BANKNOTE;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBanknote.Affordance, Dimension> {
+  const thickness = quantity<Dimension>("thickness");
   return {
-    type: "model", location: params.location,
+    type: "model",
+    location: params.location,
     id: params.id ?? "banknote",
     name: "banknote",
-    draw: {
-      family: "banknote",
-      fixed: { length, width, thickness, mass },
-      bands: {
-        length: { minimum: length, maximum: length, unit: "m", source: "US one-dollar bill length." },
-        width: { minimum: width, maximum: width, unit: "m", source: "US one-dollar bill width." },
-        thickness: { minimum: thickness, maximum: thickness, unit: "m", source: "US one-dollar bill stock." },
-        mass: { minimum: mass, maximum: mass, unit: "kg", source: "US one-dollar bill nominal mass." },
-      },
-      units: { length: "m", width: "m", thickness: "m", mass: "kg" },
-    },
+    draw: authoredDraw<Dimension>(
+      "banknote",
+      { length: "m", width: "m", thickness: "m", mass: "kg" },
+      { ...BANKNOTE, ...params.fixed },
+      undefined,
+    ),
     parts: [
       {
         id: "note",
-        shape: { type: "box", width: length, height: { dimension: "thickness" }, depth: width },
+        shape: {
+          type: "box",
+          width: quantity("length"),
+          height: thickness,
+          depth: quantity("width"),
+        },
         color: "#7f9b72",
+        ...sheetOf(params.sheet, "x", ["grip"]),
       },
     ],
     connections: [
@@ -39,7 +44,7 @@ export function createBanknoteArchetype(
         child: { part: "note", align: { y: "min" } },
       },
     ],
-    sites: declareTabletopSites("note", { dimension: "thickness" }),
-    physics: { mass: { dimension: "mass" }, material: "paper" },
+    sites: declareTabletopSites<Dimension>("note", thickness),
+    physics: { mass: quantity("mass"), material: "paper" },
   };
 }

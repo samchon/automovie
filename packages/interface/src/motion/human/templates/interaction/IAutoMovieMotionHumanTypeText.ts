@@ -30,6 +30,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * row lies more than 0.15 m from the elbows' height or beyond the forearms'
  * reach is refused. The body holds the posture it is entered in. Events
  * `press1` to `pressN`, one per key.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTypeText {
   /** Parameters. */

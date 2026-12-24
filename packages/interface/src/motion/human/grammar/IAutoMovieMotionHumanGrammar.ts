@@ -3,6 +3,10 @@
  * AutoMovieMotionHumanGrammar supplies these entries to reference pages and authoring tools.
  * Entries describe capabilities; reading this catalogue plans no motion and
  * validates no composition. The named runtime operations perform those checks.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanGrammar {
   /**

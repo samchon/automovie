@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { EQUINE_FITTINGS } from "../../../internal/equine-equipment/EQUINE_FITTINGS";
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
@@ -20,9 +21,127 @@ export namespace AutoMovieArchetypeEquine {
     mass: number;
     /** Centre of the intended saddle site behind the shoulder joints. */
     saddleBehind: number;
-    /** Stride time in standard deviations from the cohort mean. */
-    tempo?: number;
+    /** Measured limb joint angles that replace the horse's. */
+    angles?: AutoMovieArchetypeQuadrupedBody.IBuild["angles"];
+    /** Joint ranges that replace the horse's and those borrowed from a dog. */
+    ranges?: AutoMovieArchetypeQuadrupedBody.IRanges;
+    /** The tack's own sizes, each the one of `FITTINGS` where it is absent. */
+    fittings?: { readonly [K in keyof IFittings]?: Partial<IFittings[K]> };
   }
+
+  /**
+   * The sizes of tack that no measurement of the horse or rider gives, metres
+   * unless stated.
+   */
+  export interface IFittings {
+    /** The riding saddle's shell. */
+    tree: {
+      /** Thickness of the shell; its lower half clears the spine. */
+      deck: number;
+      /** Width at the broad pan and at the waist ahead of it. */
+      broad: number;
+      twist: number;
+      /** Gap between the two panels over the spine. */
+      channel: number;
+      /** The pommel's and cantle's rolls: radius, half their width, and their height over the deck. */
+      gripRadius: number;
+      gripHalf: number;
+      gripRise: number;
+      /** The stirrup bars ahead of the saddle's middle and over the back. */
+      bar: number;
+      barHeight: number;
+    };
+    /** The stirrup iron and its leather. */
+    stirrup: {
+      /** The iron's overall height and the clear width of its eye. */
+      height: number;
+      eye: number;
+      /** The tread's length along the foot and its thickness. */
+      depth: number;
+      thickness: number;
+      /** Radius of the iron's round stock and of the leather. */
+      steel: number;
+      leather: number;
+      /** How far outside the barrel's widest point the tread's middle hangs. */
+      clear: number;
+    };
+    /** The reins between the mouth and the hands. */
+    reins: {
+      /** The bit's ring beside the mouth's middle, a share of the withers' height. */
+      ring: number;
+      /** Each hand beside the spine, over the back and behind the shoulder joints. */
+      apart: number;
+      rise: number;
+      short: number;
+    };
+    /** The lead rope. */
+    lead: {
+      diameter: number;
+      /** The halter's ring from the nose, shares of the withers' height. */
+      ring: { x: number; z: number };
+      /** The handler's hand from the nose. */
+      hand: { x: number; y: number; z: number };
+    };
+    /** The side saddle's seat and its two heads, from the front of the seat's top. */
+    side: {
+      thickness: number;
+      /** The fixed head's radius, the places of its foot and its end, and its held length. */
+      fixed: number;
+      fixedFrom: number;
+      fixedTo: number;
+      hold: number;
+      /** The leaping head's radius and its two ends. */
+      leaping: number;
+      leapingFrom: { x: number; y: number; z: number };
+      leapingTo: { x: number; y: number; z: number };
+      /** How far past the spine the rider's seat reaches. */
+      spine: number;
+      /** The stirrup bar ahead of the saddle's middle and over the back. */
+      bar: number;
+      barHeight: number;
+    };
+    /** The vaulting surcingle's top and its handles. */
+    surcingle: {
+      width: number;
+      thickness: number;
+      depth: number;
+      /** Radius of a handle's grip and of its posts. */
+      grip: number;
+      post: number;
+      /** The seat behind the pad's front. */
+      seat: number;
+    };
+    /** The trick rider's fittings. */
+    trick: {
+      /** The horn's radius and held length. */
+      horn: number;
+      hold: number;
+      /** A handhold's length. */
+      handhold: number;
+      /** A strap's radius, a foot loop's width and its place outside the barrel. */
+      strap: number;
+      loop: number;
+      clear: number;
+    };
+    harness: {
+      /** A blinker's thickness. */
+      blinker: number;
+      /**
+       * Where the neck strap leaves the collar on each side, a share of the
+       * collar's facets from its end; it takes the facet nearest to it.
+       */
+      neckStrap: number;
+      /** The girth's ends round the barrel, degrees above its widest point. */
+      girth: number;
+    };
+    pack: {
+      /** The breeching behind the buttocks. */
+      breeching: number;
+    };
+  }
+
+  /** The stock tack sizes; the sources of the read ones stand with them. */
+  export const FITTINGS: Readonly<IFittings> = EQUINE_FITTINGS;
 
   /** Lead and rein lengths refer to the runs held by the handler. */
   export interface IBridle {
@@ -59,7 +178,7 @@ export namespace AutoMovieArchetypeEquine {
     terret: { x: number; rise: number };
     ring: number;
     blinker: { height: number; length: number; along: number };
-    /** Multiple of three for the two collar strap stations. */
+    /** Facets of the collar, the girth and the breeching. */
     segments: number;
   }
 
@@ -71,7 +190,7 @@ export namespace AutoMovieArchetypeEquine {
     /** Mass carried by each pad including its share of the rigging. */
     padMass: number;
     strap: number;
-    /** Even subdivision count so the pad has a central edge. */
+    /** Facets of each pad down its flank, and of the cinch and the breeching. */
     segments: number;
     croupClearance: number;
     leadGrip: number;

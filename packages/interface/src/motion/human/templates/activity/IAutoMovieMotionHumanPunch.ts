@@ -67,6 +67,9 @@ import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHum
  * 0.78 of that. The performer's skill is its
  * `proficiency` ({@link IAutoMovieMotionHumanPerformer}); `manner` does not
  * change these times.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPunch {
   /** Parameters. */

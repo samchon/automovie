@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -13,16 +14,12 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface ICustodyStage {
-  pole?: Omit<AutoMovieArchetypeVaultingPole.IParams, "location" | "id"> & { seed?: number };
-}
-
 /**
  * A held, hinged pole bends between a planted tip and the top hand: the tip
  * stays on its plant, the pole runs through the top hand and stays held, and a
  * plant farther than the pole is long is refused on `plant`.
  */
-export function custodyFeatures(stage: ICustodyStage = {}): readonly IMotionFeatureCase[] {
+export function custodyFeatures(): readonly IMotionFeatureCase[] {
   function poleCase(
     name: string,
     share: number,
@@ -31,13 +28,13 @@ export function custodyFeatures(stage: ICustodyStage = {}): readonly IMotionFeat
     let resolvedPlant: IAutoMovieVector3 | undefined;
     return {
       name,
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 35, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       composition: taken(),
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const spec = stage.pole ?? DEFAULT_POLE;
+        const spec = POLE;
         const { seed, ...rest } = spec;
-        const location = { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 44, column: 9 };
+        const location = here();
         const model = AutoMovieArchetypeVaultingPole.create({ ...rest, id: "pole", location }, seed);
         return {
           model,
@@ -94,12 +91,12 @@ function taken(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 101, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 106, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "pole", handle: "topGrip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
     });
 }
@@ -109,7 +106,7 @@ function bendOf(plant: IAutoMovieVector3): AutoMovieMotionHumanChainCore.IProps 
   return {
     id: "bend",
     name: "bend",
-    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 116, column: 5 },
+    location: here(),
     law: {
       type: "human",
       timing: { type: "input" },
@@ -151,7 +148,7 @@ function standing(
 ): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "pole",
-    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 158, column: 5 },
+    location: here(),
     subject: model,
     frame: { position: { x: -0.2, y: GRIP_HEIGHT - top, z: 0.3 }, rotation: IDENTITY },
   });
@@ -180,7 +177,7 @@ const GRIP_HEIGHT: number = 1;
 /** The share of the pole's length the plant lies beyond what it can reach. */
 const FAR: number = 0.5;
 
-const DEFAULT_POLE: NonNullable<ICustodyStage["pole"]> = {
+const POLE: Omit<AutoMovieArchetypeVaultingPole.IParams, "location" | "id"> & { seed?: number } = {
   series: "305",
   hold: 0.25,
   spacing: 0.5,

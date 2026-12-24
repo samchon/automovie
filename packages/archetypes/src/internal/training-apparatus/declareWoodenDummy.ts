@@ -1,19 +1,32 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /**
  * An upright trunk with two upper arms, a middle arm below them and one leg
  * that leaves the trunk level and bends down to the floor, all toward `+Z`.
+ *
+ * Arms and leg are rooted in the trunk, which reaches below the leg.
+ *
+ * A mount carries the trunk on two slats through it, from post to post. Arms
+ * with play turn a little about their roots.
+ *
+ * @todo The slats do not give when the trunk is struck. The engine's elastic
+ *   rod, which bends by its load and springs back, replaces the stiff slats.
  */
 export function declareWoodenDummy(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWoodenDummy.Dimension>,
-  params: Pick<AutoMovieArchetypeWoodenDummy.IParams, "id" | "location">,
+  params: Pick<AutoMovieArchetypeWoodenDummy.IParams, "id" | "location" | "mount" | "play">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWoodenDummy.Affordance,
   AutoMovieArchetypeWoodenDummy.Dimension
@@ -39,6 +52,33 @@ export function declareWoodenDummy(
   const foot = { operator: "+", left: radius, right: leg } as const;
   const bend = { operator: "+", left: radius, right: kneeReach } as const;
   const along = { x: 1, y: 0, z: 0 };
+  const { mount, play } = params;
+  type Dimension = AutoMovieArchetypeWoodenDummy.Dimension;
+  type Affordance = AutoMovieArchetypeWoodenDummy.Affordance;
+  type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+  const span = quantity<Dimension>("mountSpan");
+  const post = quantity<Dimension>("post");
+  const slats = [["slat-upper", "mountUpper"], ["slat-lower", "mountLower"]] as const;
+  const posts = [["post-left", 0.5], ["post-right", -0.5]] as const;
+  const mounting: Node<IAutoMovieModelElement>[] = mount === undefined ? [] : [
+    ...slats.map(([id]): Node<IAutoMovieModelElement> => ({
+      id, color,
+      shape: { type: "box", width: sum(span, post), height: quantity<Dimension>("slat"), depth: quantity<Dimension>("slatDepth") },
+    })),
+    // Each post ends level with the upper slat's top.
+    ...posts.map(([id]): Node<IAutoMovieModelElement> => ({
+      id, color: "#5b3a20",
+      shape: { type: "box", width: post, height: sum(quantity<Dimension>("mountUpper"), scaled(0.5, quantity<Dimension>("slat"))), depth: post },
+    })),
+  ];
+  const mounted: Node<IAutoMovieModelConnection>[] = mount === undefined ? [] : [
+    ...slats.map(([id, level]): Node<IAutoMovieModelConnection> => ({
+      parent: { part: null, offset: { y: quantity<Dimension>(level) } }, child: { part: id },
+    })),
+    ...posts.map(([id, side]): Node<IAutoMovieModelConnection> => ({
+      parent: { part: null, offset: { x: scaled(side, span) } }, child: { part: id, align: { y: "min" } },
+    })),
+  ];
   const arms = [
     { name: "armLeft", from: root, to: tip, y: shoulder },
     { name: "armRight", from: { operator: "*", left: -1, right: root }, to: { operator: "*", left: -1, right: tip }, y: shoulder },
@@ -92,11 +132,28 @@ export function declareWoodenDummy(
           rim: "to",
         },
       },
+      ...mounting,
     ],
-    connections: [
+    // Each arm turns a little to either side, then up and down, about its root.
+    joints: play === undefined ? [] : arms.flatMap(({ name, from, y }): Node<IAutoMovieModelJoint<Affordance>>[] => [
       {
-        // The trunk rises from the level of the leg, past the upper arms.
-        parent: { part: null, offset: { y: knee } },
+        id: `${name}Sway`, kind: "hinge",
+        at: { part: null, offset: { x: from, y }, facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
+        travel: quantity<Dimension>("play"), reverse: quantity<Dimension>("play"),
+        carries: [], rides: null,
+      },
+      {
+        id: `${name}Lift`, kind: "hinge",
+        at: { part: null, offset: { x: from, y }, facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
+        travel: quantity<Dimension>("play"), reverse: quantity<Dimension>("play"),
+        carries: [name], rides: `${name}Sway`,
+      },
+    ]),
+    connections: [
+      ...mounted,
+      {
+        // The trunk rises from below the leg, past the upper arms.
+        parent: { part: null, offset: { y: { operator: "-", left: knee, right: quantity<Dimension>("below") } } },
         child: { part: "trunk", align: { y: "min" } },
       },
     ],
@@ -146,6 +203,17 @@ export function declareWoodenDummy(
         width: { operator: "*", left: 2, right: legRadius },
         depth: { operator: "*", left: 2, right: legRadius },
       },
+    ],
+    // Arms with play are read at both ends of it.
+    relations: [
+      { type: "apart", things: arms.map(({ name }) => name), from: arms.map(({ name }) => name) },
+      { type: "apart", things: ["armMiddle"], from: ["legUpper"] },
+      { type: "above", things: ["legUpper", "trunk"] },
+      { type: "inside", things: [...arms.map(({ name }) => name), "legUpper"].map((part) => ({ part, end: "y-min" } as const)), of: "trunk" },
+      ...(mount === undefined ? [] : [
+        { type: "apart", things: ["trunk"], from: posts.map(([id]) => id) },
+        { type: "apart", things: ["slat-upper"], from: ["slat-lower"] },
+      ] as const),
     ],
     physics: { mass, material: "wood" },
   };

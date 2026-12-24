@@ -1,12 +1,9 @@
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ChainScalarJet1 } from "../../conic/engineViewChain/ChainScalarJet1";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

@@ -1,18 +1,14 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IConstructionPortBandJet1 } from "../construction-port/IConstructionPortBandJet1";
 import { extendKeptSideConstructionPortBand1 } from "../construction-port/extendKeptSideConstructionPortBand1";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import { carrySolidBlendRailInside } from "./carrySolidBlendRailInside";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * First-order (`D1`) kept-side sweep matching `carrySolidBlendRailRibbon`
@@ -38,7 +34,7 @@ export function carrySolidBlendRailRibbon1(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   const clockCache: Map<number, ICachedClockEntry> = new Map();
   return (
     s: number,

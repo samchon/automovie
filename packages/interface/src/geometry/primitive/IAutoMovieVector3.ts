@@ -8,12 +8,12 @@
  * remain the owning record's admission responsibility.
  */
 export interface IAutoMovieVector3 {
-  /** X: toward the left (+) of a character facing +Z, its right (−). */
+  /** X: toward the left (+) of anything that faces +Z, its right (−). */
   x: number;
 
   /** Y: up (+) / down (−). */
   y: number;
 
-  /** Z: the front (+) of a character at zero heading, its back (−). */
+  /** Z: forward (+) at zero heading, back (−). */
   z: number;
 }

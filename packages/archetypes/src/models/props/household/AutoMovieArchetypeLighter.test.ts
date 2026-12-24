@@ -47,7 +47,10 @@ describe("AutoMovieArchetypeLighter", (): void => {
         ({ id }) => id === "flame",
       );
       assert.ok(valve !== undefined && flame !== undefined);
-      assert.ok(Math.abs(valve.frame.translation.y - body.high) <= 1e-12);
+      const button = archetypeExtent(reader, "y", ["valve"]);
+      assert.ok(Math.abs(button.low - body.high) <= 1e-12, "the button stands on the body");
+      assert.ok(Math.abs(valve.frame.translation.y - button.high) <= 1e-12, "the thumb presses its top");
+      assert.deepEqual(valve.parts, ["valve"]);
       assert.ok(
         flame.frame.translation.y > y.high,
         "the flame burns above the lighter",

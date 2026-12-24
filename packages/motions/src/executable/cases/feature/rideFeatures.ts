@@ -2,6 +2,7 @@ import { AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanVehicleRiding } from "../../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -26,7 +27,7 @@ export function rideFeatures(input?: {
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return [{
     name: "ride-motorcycle-seated",
-    location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 28, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get placement(): NonNullable<IMotionFeatureCase["placement"]> {
       const { motorcycle, seed, length } = staging();
@@ -78,19 +79,19 @@ export function rideFeatures(input?: {
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "sit",
-          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 80, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.sit({ ...sit, seat: { type: "site", entity: "bike", site: "seat" }, hold: 0.25 }),
         })
         .play({
           id: "mountSeated",
-          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 85, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanVehicleRiding.mountSeated({
             ...mount, ...supports, flanks: { left: "leftFlank", right: "rightFlank" },
           }),
         })
         .play({
           id: "rideSeated",
-          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 92, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanVehicleRiding.rideSeated({
             ...supports,
             duration: 10,

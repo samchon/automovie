@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -10,6 +8,8 @@ import { basisConstructionSplitCompose } from "../../internal/construction-split
 import { cutConstructionSplitCompose } from "../../internal/construction-split/cutConstructionSplitCompose";
 import { deriveConstructionSplitCompose } from "../../internal/construction-split/deriveConstructionSplitCompose";
 import { planeConstructionSplitCompose } from "../../internal/construction-split/planeConstructionSplitCompose";
+import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
+import type { IAutoMovieConstructionSplitCompose } from "./IAutoMovieConstructionSplitCompose";
 
 /**
  * What a split derives from its declared planes

@@ -3,3 +3,7 @@ export * from "./AutoMovieArchetypeCamel";
 export * from "./AutoMovieArchetypeDeer";
 export * from "./AutoMovieArchetypeInsect";
 export * from "./AutoMovieArchetypeSnake";
+export * from "./AutoMovieArchetypeSpider";
+export * from "./AutoMovieArchetypeMyriapod";
+export * from "./AutoMovieArchetypeFrog";
+export * from "./AutoMovieArchetypeNematode";

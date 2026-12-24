@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
-import type { IAutoMovieSweepFrame } from "./IAutoMovieSweepFrame";
+import type { IAutoMovieOrientedPlane } from "../primitive/IAutoMovieOrientedPlane";
 
 /**
  * A spine path's point, unit tangent and rotation-minimizing frame under
@@ -46,5 +46,5 @@ export interface IAutoMovieSweepPath {
    *   than NaN.
    * @returns Frame at the evaluated spine position.
    */
-  frame(u: number): IAutoMovieSweepFrame;
+  frame(u: number): IAutoMovieOrientedPlane;
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
+import type { ITupleMap } from "../inspection-identity/ITupleMap";
 import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
 import { carriedCaptureFinding } from "./carriedCaptureFinding";
 import { indexCaptureFindingCoverage } from "./indexCaptureFindingCoverage";
@@ -52,25 +53,24 @@ export function diffCaptureFindings(
     };
 
   // Summarize both rounds, then walk this round's identities before the earlier-only ones.
-  const before: Map<string, ICaptureFindingSummary> =
+  const before: ITupleMap<ICaptureFindingSummary> =
     summarizeCaptureFindings(earlier);
-  const now: Map<string, ICaptureFindingSummary> =
+  const now: ITupleMap<ICaptureFindingSummary> =
     summarizeCaptureFindings(current);
-  const obligations: Set<string> = new Set();
-  for (const summary of before.values()) obligations.add(summary.obligation);
-  for (const summary of now.values()) obligations.add(summary.obligation);
-  const earlierSpans: Map<
-    string,
+  const obligations: ITupleMap.Key[] = [
+    ...before.values(),
+    ...now.values(),
+  ].map((summary: ICaptureFindingSummary): ITupleMap.Key => summary.obligation);
+  const earlierSpans: ITupleMap<
     IAutoMovieInspectionDiagnostics.ICoverageRange[]
   > = indexCaptureFindingCoverage(earlier, obligations);
-  const currentSpans: Map<
-    string,
+  const currentSpans: ITupleMap<
     IAutoMovieInspectionDiagnostics.ICoverageRange[]
   > = indexCaptureFindingCoverage(current, obligations);
 
   const entries: IAutoMovieCaptureFindingDiff.IEntry[] = [];
-  for (const [key, summary] of now) {
-    const old: ICaptureFindingSummary | undefined = before.get(key);
+  for (const summary of now.values()) {
+    const old: ICaptureFindingSummary | undefined = before.get(summary.address);
     const coveredEarlier: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[] =
       earlierSpans.get(summary.obligation) ?? [];
     entries.push(
@@ -84,8 +84,8 @@ export function diffCaptureFindings(
           ),
     );
   }
-  for (const [key, summary] of before)
-    if (!now.has(key))
+  for (const summary of before.values())
+    if (now.get(summary.address) === undefined)
       entries.push(
         loneCaptureFinding(
           summary,

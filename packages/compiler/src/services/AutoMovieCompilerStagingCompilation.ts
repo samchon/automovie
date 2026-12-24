@@ -1,0 +1,92 @@
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRecords,
+  IAutoMovieCompilerReference,
+  IAutoMovieDeclaration,
+  IAutoMovieRig,
+  IAutoMovieStaging,
+  IAutoMovieStagingCompilation,
+  IAutoMovieStagingContinuation,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import { compileStaging } from "../internal/staging-compilation/compileStaging";
+import { registerPasses } from "../internal/staging-compilation/registerPasses";
+
+/** Join all parts of the engine to the compilation of a staging. */
+export namespace AutoMovieCompilerStagingCompilation {
+  /** What the compilation stands on. */
+  export interface IProps {
+    /** Where each part records what it computes. */
+    readonly records: IAutoMovieCompilerRecords;
+
+    /**
+     * The rig of a body whose staging names another declaration. The package that
+     * owns the declaration makes it.
+     */
+    readonly rig: (
+      context: IAutoMovieCompilerQueryContext,
+      reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+    ) => IAutoMovieStagingResult<IAutoMovieRig>;
+  }
+
+  /** One request. */
+  export interface IRequest {
+    /** What is compiled. */
+    readonly staging: IAutoMovieStaging;
+
+    /**
+     * The motion at whose state it begins. A body of the same id and the same rig
+     * that states no `start` takes its state over, speeds and loose parts
+     * included. Absent, nothing went before.
+     */
+    readonly continues?: IAutoMovieStagingContinuation;
+  }
+
+  /** The installed compilation. */
+  export type ICompile = (
+    context: IAutoMovieCompilerQueryContext,
+    request: IRequest,
+  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation>;
+
+  /**
+   * Register every part and return the function that compiles a staging.
+   *
+   * A staging is compiled in stages, each once: rigs and names, times, ways and
+   * bases, movement of the masses, places of contacts, what does not hold and
+   * the solves for it, curves, loose parts, and last the judgement on what is
+   * played. What a later stage changes for an earlier one, such as a load that
+   * asks for more time, runs a fixed number of rounds, and rounds that did not
+   * settle are in the report.
+   *
+   * A staging that continues a motion is compiled like any other one: the motion
+   * before it is read at one second and is not changed. A continued body that is
+   * absent at that second, and one whose rig is another one, needs a `start`.
+   *
+   * Every stage is told to the observer of the session when it begins and ends,
+   * and a solve with the statement that it serves.
+   *
+   * It succeeds with a motion and a report. A wish that was missed is in the
+   * report and is no failure. It fails when a name, a time or a value is
+   * missing, when conditions contradict each other, and when a goal or a
+   * condition is missed that the author made a demand.
+   *
+   * Each part is a record of its own, so an edit computes what it reaches. The
+   * same staging gives the same motion to the last bit, whatever was compiled
+   * before it in the session. The cost is that of the solves, whose number
+   * follows from what does not hold and from the tolerance, and never from a
+   * frame rate.
+   */
+  export function install(props: IProps): ICompile {
+    // @todo Loose parts, influences, additions, events, late choices, ways around obstacles
+    // and the state of an earlier motion are refused by name until their parts are called.
+    const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
+    return (context, { staging, continues }) =>
+      compileStaging({
+        passes: passes(context),
+        staging,
+        continues: continues ?? null,
+        rig: (reference) => props.rig(context, reference),
+      });
+  }
+}

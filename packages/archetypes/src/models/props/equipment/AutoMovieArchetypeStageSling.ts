@@ -38,7 +38,9 @@ export namespace AutoMovieArchetypeStageSling {
 
   /**
    * The dimensions, metres and `mass` in kilograms: the `length` of the whole
-   * sling laid out, the cord's `shaftDiameter` and the pouch's two sizes.
+   * sling laid out, the cord's `shaftDiameter`, the pouch's two sizes, the
+   * finger `loop`'s opening and the release `knot`'s diameter. The author's own
+   * values take the place of the published specimen's.
    */
   export type Dimension =
     | "loop"

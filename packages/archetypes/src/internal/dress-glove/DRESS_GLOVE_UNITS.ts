@@ -8,6 +8,7 @@ export const DRESS_GLOVE_UNITS: Readonly<
 > = {
   handLength: "m",
   palmWidth: "m",
+  palmDepth: "m",
   cuffLength: "m",
   thickness: "m",
   mass: "kg",

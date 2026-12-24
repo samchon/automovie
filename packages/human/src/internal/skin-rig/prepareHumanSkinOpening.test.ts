@@ -1,0 +1,84 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { createHumanFoldSheet } from "../test/skin-rig/createHumanFoldSheet";
+import type { IHumanSkinOpening } from "./IHumanSkinOpening";
+import { prepareHumanSkinOpening } from "./prepareHumanSkinOpening";
+
+type Sheet = ReturnType<typeof createHumanFoldSheet>;
+type Press = ReturnType<Sheet["press"]>;
+
+const SHEET: Sheet = createHumanFoldSheet();
+const COUNT: number = SHEET.coincident.length;
+const EVERY: Uint8Array = new Uint8Array(COUNT).fill(1);
+const NONE: Uint8Array = new Uint8Array(COUNT);
+
+function posed(...presses: readonly Press[]): number[] {
+  const skin: number[] = [...SHEET.positions];
+  for (const { indices, positions } of presses)
+    indices.forEach((v: number, row: number): void => {
+      for (let axis: number = 0; axis < 3; ++axis) skin[3 * v + axis]! += positions[3 * row + axis]!;
+    });
+  return skin;
+}
+
+/** The least share of its area that a triangle keeps. */
+function least(skin: ArrayLike<number>): number {
+  let share: number = Infinity;
+  for (let t: number = 0; t < SHEET.indices.length; t += 3) {
+    const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => 3 * SHEET.indices[t + k]!);
+    const up: number =
+      (skin[b! + 2]! - skin[a! + 2]!) * (skin[c!]! - skin[a!]!) -
+      (skin[b!]! - skin[a!]!) * (skin[c! + 2]! - skin[a! + 2]!);
+    share = Math.min(share, up / 1e-6);
+  }
+  return share;
+}
+
+describe("prepareHumanSkinOpening", (): void => {
+  const first: Press = SHEET.press(1, 0.7);
+  const second: Press = SHEET.press(-1, 0.6);
+  const parts: IHumanSkinOpening.IPair = [posed(first), posed(second)];
+  const mixed: number[] = posed(first, second);
+
+  function prepare(input: { seen?: Uint8Array; held?: Uint8Array } = {}): IHumanSkinOpening {
+    return prepareHumanSkinOpening({ ...SHEET, seen: EVERY, held: NONE, ...input });
+  }
+
+  test("reads the area that two presses turn over and neither does alone", (): void => {
+    const opening: IHumanSkinOpening = prepare();
+    const faces: Int32Array = opening.faces(EVERY);
+    assert.ok(least(parts[0]) > 0 && least(parts[1]) > 0 && least(mixed) < 0);
+    // One column of the sheet over its ten rows.
+    for (const skin of [mixed, null])
+      assert.ok(Math.abs(opening.turned(skin, parts, faces) - 1e-5) < 1e-12);
+    // A part that turns the skin itself is no matter of the mixture.
+    assert.equal(opening.turned(mixed, [mixed, parts[1]], faces), 0);
+  });
+
+  test("opens the turned triangles and fades out within its reach", (): void => {
+    const opening: IHumanSkinOpening = prepare();
+    const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(mixed, parts, opening.faces(EVERY));
+    const skin: number[] = [...mixed];
+    let farthest: number = 0;
+    for (const [v, shift] of shifts) {
+      for (let axis: number = 0; axis < 3; ++axis) skin[3 * v + axis]! += shift[axis]!;
+      farthest = Math.max(farthest, Math.abs(v % 31 - 15.5));
+      assert.ok(Math.hypot(...shift) < 0.0013, `vertex ${v} moves ${1000 * Math.hypot(...shift)} mm`);
+    }
+    assert.ok(least(skin) >= 0.05, `${least(skin)}`);
+    // The seeds stand half a column beside the gap and reach 12 mm from there.
+    assert.ok(farthest > 5 && farthest <= 12.5, `${farthest}`);
+  });
+
+  test("leaves held vertices still and hidden triangles uncounted", (): void => {
+    const held: Uint8Array = Uint8Array.from(EVERY, (_: number, v: number): number => v % 31 === 15 ? 1 : 0);
+    const opening: IHumanSkinOpening = prepare({ held });
+    const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(mixed, parts, opening.faces(EVERY));
+    assert.ok(shifts.size > 0);
+    for (const v of shifts.keys()) assert.notEqual(v % 31, 15);
+    assert.equal(prepare({ seen: NONE }).faces(EVERY).length, 0);
+    assert.equal(opening.faces(NONE).length, 0);
+  });
+});

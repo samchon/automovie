@@ -3,18 +3,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cross } from "../../vectors/vector3/cross";
+import { dot } from "../../vectors/vector3/dot";
+import { scale } from "../../vectors/vector3/scale";
 import { completeBasis } from "./completeBasis";
 import { isSubnormalScale } from "./isSubnormalScale";
 import { recoverSubnormalBasis } from "./recoverSubnormalBasis";
+import { straightenBasis } from "./straightenBasis";
 
 /**
- * Split a column-major affine matrix into translation, rotation and nonnegative
- * scale.
+ * Split a column-major affine matrix into translation, unit rotation and scale.
  *
- * Scale is each basis column's length. A collapsed basis is completed from its
- * surviving directions, or takes the identity rotation when all collapse. A
- * sheared or mirrored basis gives an approximate rotation, and subnormal
- * columns can skew it.
+ * Scale is each basis column's length, and that of X is negative where the
+ * matrix mirrors, as in three.js 7817146 `src/math/Matrix4.js:1071-1123`. A
+ * collapsed basis is completed from its surviving directions, or takes the
+ * identity rotation when all collapse. A sheared basis has no such parts: its
+ * rotation keeps the X axis and the plane of X and Y.
  */
 export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
   const sx: number = Math.hypot(m[0]!, m[1]!, m[2]!);
@@ -25,10 +29,19 @@ export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
     sy === 0 ? null : { x: m[4]! / sy, y: m[5]! / sy, z: m[6]! / sy },
     sz === 0 ? null : { x: m[8]! / sz, y: m[9]! / sz, z: m[10]! / sz },
   ];
-  const [u, v, n]: IAutoMovieVector3[] = completeBasis(
+  const completed: IAutoMovieVector3[] = completeBasis(
     isSubnormalScale(sx) || isSubnormalScale(sy) || isSubnormalScale(sz)
       ? recoverSubnormalBasis(m, [sx, sy, sz], columns)
       : columns,
+  );
+  // A collapsed column completes a right-handed basis, so only three columns
+  // that all have a length can mirror.
+  const mirrored: boolean =
+    dot(cross(completed[0]!, completed[1]!), completed[2]!) < 0;
+  const [u, v, n]: readonly IAutoMovieVector3[] = straightenBasis(
+    mirrored
+      ? [scale(completed[0]!, -1), completed[1]!, completed[2]!]
+      : completed,
   ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
 
   // Rotation basis r[row][col]: column c is basis vector c.
@@ -78,6 +91,6 @@ export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
   return {
     position: { x: m[12]!, y: m[13]!, z: m[14]! },
     rotation: { x, y, z, w },
-    scale: { x: sx, y: sy, z: sz },
+    scale: { x: mirrored ? -sx : sx, y: sy, z: sz },
   };
 }

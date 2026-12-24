@@ -1,10 +1,11 @@
-import type { IAutoMovieAcousticResponseProfile } from "../scene/IAutoMovieAcousticResponseProfile";
 import type { IAutoMovieProductionRoomTone } from "../scene/IAutoMovieProductionRoomTone";
 import type { IAutoMovieProductionDialogueLine } from "../timeline/IAutoMovieProductionDialogueLine";
 import type { IAutoMovieProductionFrameRate } from "../timeline/IAutoMovieProductionFrameRate";
 import type { IAutoMovieProductionSoundCue } from "./IAutoMovieProductionSoundCue";
 import type { IAutoMovieProductionSoundEvent } from "./IAutoMovieProductionSoundEvent";
+import type { IAutoMovieSoundLayout } from "./IAutoMovieSoundLayout";
 import type { IAutoMovieSoundPropagationProfile } from "./IAutoMovieSoundPropagationProfile";
+import type { IAutoMovieSoundRoom } from "./IAutoMovieSoundRoom";
 
 /**
  * Deterministic semantic sound input on one film clock: the dialogue, cues,
@@ -34,17 +35,30 @@ export interface IAutoMovieProductionSoundPlan {
   /** Exact finished-film frame count. */
   totalFrames: number;
 
-  /** Fixed output PCM sample rate. */
-  sampleRate: 48_000;
+  /**
+   * Sample rate of the mix in hertz, a whole number. Every recording that is
+   * mixed has this rate.
+   *
+   * @exclusiveMinimum 0
+   */
+  sampleRate: number;
 
-  /** Fixed interleaved stereo channel count. */
-  channels: 2;
+  /**
+   * Channels of each sample frame: one for each loudspeaker of `layout`, and 2
+   * without one. Another number is refused.
+   *
+   * @minimum 1
+   */
+  channels: number;
+
+  /**
+   * Where the loudspeakers stand. Omitted: a left and a right one, between which
+   * a sound lies by its sideways share alone.
+   */
+  layout?: IAutoMovieSoundLayout;
 
   /** Selected direct-path propagation profile, or absent for the dry path. */
   propagationProfile?: IAutoMovieSoundPropagationProfile;
-
-  /** Selected room-response source, or absent for the dry path. */
-  acousticProfile?: IAutoMovieAcousticResponseProfile;
 
   /**
    * Optional attenuation of music cues around dialogue placements with adopted
@@ -66,6 +80,12 @@ export interface IAutoMovieProductionSoundPlan {
 
   /** Optional room-tone beds on the ambience bus; omission adds none. */
   roomTone?: IAutoMovieProductionRoomTone[];
+
+  /**
+   * The rooms in which events, lines and cues reverberate. An event with an
+   * `acousticResponse` keeps that one. Omitted: none.
+   */
+  rooms?: readonly IAutoMovieSoundRoom[];
 }
 
 /** Named shapes of `IAutoMovieProductionSoundPlan`. */

@@ -8,6 +8,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * blade level along the travel, point leading and edge down, the thrusting
  * pattern of 1908. A trumpet's charge cue brings the slope to the engage after
  * the rider's warned reaction, within one gallop stride.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSabre {
   /** The horse's subject id. */

@@ -9,13 +9,13 @@ import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovie
 import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { stockOpaqueDepthMaterial } from "../camera-inspection/stockOpaqueDepthMaterial";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
-import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
+import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
-import type { IRigidPairCacheEntry } from "./IRigidPairCacheEntry";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
+import { bindCollisionCord } from "./bindCollisionCord";
 import { bindCollisionIntangible } from "./bindCollisionIntangible";
 import { createPersistentCollisionWorld } from "./createPersistentCollisionWorld";
 import { createVersionedGeometryReadings } from "./createVersionedGeometryReadings";
@@ -23,68 +23,92 @@ import { observePersistentLayerCollisions } from "./observePersistentLayerCollis
 import { syncPersistentCollisionWorld } from "./syncPersistentCollisionWorld";
 
 describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
-  test("a cached batch blocker keeps live collection and retains only current rigid hits", async (): Promise<void> => {
+  test("keeps the world with a crowd and a rope in the scene and reads only what moved", async (): Promise<void> => {
     const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
       await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
     const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const tube: THREE.CylinderGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 8);
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
-    const batch: THREE.InstancedMesh = new THREE.InstancedMesh(box, material, 1);
-    const first: THREE.Mesh = new THREE.Mesh(box, material);
-    const second: THREE.Mesh = new THREE.Mesh(box, material);
-    batch.name = "batch";
-    first.name = "first";
-    second.name = "second";
-    second.position.x = 0.8;
-    batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(8, 0, 0));
-    scene.add(batch, first, second);
+    const crowd: THREE.InstancedMesh = new THREE.InstancedMesh(box, material, 3);
+    const post: THREE.Mesh = new THREE.Mesh(box, material);
+    const rope: THREE.Mesh = new THREE.Mesh(tube, material);
+    crowd.name = "crowd";
+    post.name = "post";
+    rope.name = "rope";
+    rope.position.set(20, 0, 0);
+    const place = (index: number, x: number): void => {
+      crowd.setMatrixAt(index, new THREE.Matrix4().makeTranslation(x, 0, 0));
+    };
+    place(0, 4);
+    place(1, 8);
+    crowd.setMatrixAt(2, new THREE.Matrix4().makeScale(0, 0, 0));
+    const bend = (x: number): void =>
+      bindCollisionCord(rope, { radius: 0.05, points: [0, -0.5, 0, x, 0, 0, 0, 0.5, 0] });
+    bend(0);
+    scene.add(crowd, post, rope);
     const production: IAutoMovieRenderFilmProduction<unknown> = {
       scene, camera, seek: (): void => {}, dispose: (): void => {},
     };
-    function read(name: string): IFilmProductionCollisionCache {
+    const cache: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
+    // The findings of the kept world, equal to those of a complete collection.
+    function read(): string[][] {
       scene.updateMatrixWorld(true);
-      function inspect(source: IAutoMovieRenderFilmProduction<unknown>): IAutoMovieInspectionDiagnostics {
-        return inspectFilmProduction({
-          name, production: source, geometry,
-          sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
-        });
-      }
-      assert.deepEqual(inspect(production), inspect({ ...production }));
-      return FILM_COLLISION_CACHES.get(production)!;
+      const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
+        name: "set", production, geometry, collisions: cache,
+        sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
+      });
+      const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({
+        time: { filmTime: 0 }, layers: [{ id: "set", root: scene, localSeconds: 0 }],
+        geometry, limits: SETTLED_COLLISION_LIMITS,
+      });
+      const findings: IAutoMovieInspectionDiagnostics.IFinding[] = packet.findings.filter(
+        ({ check }: IAutoMovieInspectionDiagnostics.IFinding): boolean => check === "collision");
+      assert.deepEqual(findings, cold.findings);
+      assert.deepEqual(packet.coverage.filter(({ check }: IAutoMovieInspectionDiagnostics.ICoverage): boolean => check === "collision"), cold.coverage);
+      return findings.map(({ paths }: IAutoMovieInspectionDiagnostics.IFinding): string[] => [...paths]);
     }
     try {
-      const cache: IFilmProductionCollisionCache = read("set");
-      const blocked: IPersistentCollisionWorld = cache.worlds.get("set")!;
-      assert.ok(blocked.unsupportedForPersistent);
-      assert.equal(cache.pairCache.size, 1);
-      const pair: IRigidPairCacheEntry = [...cache.pairCache.values()][0]!;
-      batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(-0.8, 0, 0));
-      read("set");
-      assert.equal(cache.worlds.get("set"), blocked);
-      assert.equal([...cache.pairCache.values()][0], pair);
-      second.position.x = 4;
-      read("set");
-      assert.equal(cache.pairCache.size, 0);
-      second.position.x = 0.8;
-      read("set");
-      assert.equal(cache.pairCache.size, 1);
-      read("other");
-      assert.equal(cache.worlds.has("set"), false);
-      assert.equal(cache.pairCache.size, 1);
-      batch.visible = false;
-      read("other");
-      assert.equal(cache.worlds.get("other")?.unsupportedForPersistent, false);
-      assert.equal(cache.pairCache.size, 0);
-      batch.visible = true;
-      read("other");
-      assert.ok(cache.worlds.get("other")?.unsupportedForPersistent);
-      scene.remove(batch);
-      read("other");
-      assert.equal(cache.worlds.get("other")?.unsupportedForPersistent, false);
+      assert.deepEqual(read(), []);
+      const world: IPersistentCollisionWorld = cache.worlds.get("set")!;
+      assert.deepEqual(world.proxies.map(({ id }: IPersistentCollisionWorld["proxies"][number]): string => id), [
+        "crowd/instance/0", "crowd/instance/1", "post", "rope/segment/0", "rope/segment/1",
+      ]);
+      const parts = (): unknown[] => world.proxies.map(({ part }: IPersistentCollisionWorld["proxies"][number]): unknown => part);
+
+      // One member walks into the post: its part alone is read again.
+      const resting: unknown[] = parts();
+      place(0, 0.8);
+      assert.deepEqual(read(), [["crowd/instance/0", "post"]]);
+      assert.equal(cache.worlds.get("set"), world);
+      assert.deepEqual(parts().map((part: unknown, i: number): boolean => part === resting[i]), [false, true, true, true, true]);
+
+      // The rope swings against the other side of the post, bent in its record alone.
+      rope.position.x = -0.5;
+      bend(0.01);
+      assert.ok(read().some((paths: string[]): boolean => paths.includes("post") && paths.some((path: string): boolean => path.startsWith("rope/"))));
+      assert.equal(cache.worlds.get("set"), world);
+
+      // A member that appears is a new part, and so is one that goes away.
+      place(2, -8);
+      read();
+      const grown: IPersistentCollisionWorld = cache.worlds.get("set")!;
+      assert.notEqual(grown, world);
+      assert.equal(grown.proxies.length, 6);
+      crowd.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0));
+      read();
+      assert.equal(cache.worlds.get("set")!.proxies.length, 5);
+
+      // At rest again, nothing is read.
+      const still: IPersistentCollisionWorld = cache.worlds.get("set")!;
+      read();
+      assert.equal(cache.worlds.get("set"), still);
+      assert.deepEqual(still.batches.map(({ fresh }: IPersistentCollisionWorld["batches"][number]): number => fresh.size), [0, 0]);
     } finally {
-      batch.dispose();
+      crowd.dispose();
       box.dispose();
+      tube.dispose();
       material.dispose();
     }
   });
@@ -129,10 +153,11 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       inspectionLayers: ({ time }: { time: IAutoMovieInspectionDiagnostics.ITime }):
         AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] => [layerAt(time.filmTime)],
     };
+    const collisions: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
     function read(filmTime: number): void {
       const time: IAutoMovieInspectionDiagnostics.ITime = { filmTime };
       const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
-        name: "set", production, geometry,
+        name: "set", production, geometry, collisions,
         sample: { scene, camera, time, width: 320, height: 320, mode: "delivery" },
       });
       const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({
@@ -249,6 +274,89 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       floorGeo.dispose();
       propGeo.dispose();
       moverGeo.dispose();
+      material.dispose();
+    }
+  });
+
+  test("goes on in the next frames with the pairs an expired time left over", async (): Promise<void> => {
+    const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const cube: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+    // Four boxes in a row, each 0.1 m inside the next: three overlaps.
+    for (const [index, name] of ["a", "b", "c", "d"].entries()) {
+      const mesh: THREE.Mesh = new THREE.Mesh(cube, material);
+      mesh.name = name;
+      mesh.position.x = index * 0.9;
+      scene.add(mesh);
+    }
+    scene.updateMatrixWorld(true);
+    const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = {
+      id: "main", root: scene, localSeconds: 0,
+    };
+    const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
+      time: { filmTime: 0 }, layers: [layer], geometry, limits: SETTLED_COLLISION_LIMITS,
+    };
+    try {
+      const world: IPersistentCollisionWorld =
+        createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+      const found: number[] = [];
+      const pending: number[] = [];
+      let last: AutoMovieRenderInspection.IPlacedSceneCollisionResult | undefined;
+      // The time is over from the start of every frame.
+      for (let frame: number = 0; frame < 3; ++frame) {
+        if (frame > 0) assert.equal(syncPersistentCollisionWorld(world), true);
+        last = observePersistentLayerCollisions(
+          world, { ...props, expired: (): boolean => true }, layer,
+        ).result;
+        found.push(last.findings.length);
+        pending.push(last.coverage.filter((row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
+          !row.success && row.code === "time-limit").length);
+      }
+      assert.deepEqual(found, [1, 2, 3]);
+      assert.deepEqual(pending, [1, 1, 0]);
+      assert.deepEqual(last, observePlacedSceneCollisions(props));
+    } finally {
+      cube.dispose();
+      material.dispose();
+    }
+  });
+
+  test("finds a gap of hundredths of a millimetre that closes over a few frames",async (): Promise<void> => {
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const cube: THREE.BoxGeometry = new THREE.BoxGeometry(1e-4, 1e-4, 1e-4);
+    const still: THREE.Mesh = new THREE.Mesh(cube, material);
+    still.name = "still";
+    const mover: THREE.Mesh = new THREE.Mesh(cube, material);
+    mover.name = "mover";
+    scene.add(still, mover);
+    try {
+      let world: IPersistentCollisionWorld | undefined;
+      const found: number[] = [];
+      for (const [frame, gap] of [2e-5, 1e-5, -2e-5].entries()) {
+        mover.position.set(1e-4 + gap, 3e-5, 3e-5);
+        scene.updateMatrixWorld(true);
+        if (world === undefined)
+          world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+        else assert.equal(syncPersistentCollisionWorld(world), true);
+        const layer = { id: "main", root: scene, localSeconds: frame, sweeps: [] as const };
+        const props = {
+          time: { filmTime: frame, outputFrame: frame },
+          layers: [layer],
+          geometry,
+          refinement: "region" as const,
+          limits: SETTLED_COLLISION_LIMITS,
+        };
+        const persistent = observePersistentLayerCollisions(world, props, layer);
+        assert.deepEqual(persistent.result, observePlacedSceneCollisions(props));
+        found.push(persistent.result.findings.length);
+      }
+      assert.deepEqual(found, [0, 0, 1]);
+    } finally {
+      cube.dispose();
       material.dispose();
     }
   });
@@ -385,7 +493,6 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
 
     try {
       const world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
-      assert.equal(world.unsupportedForPersistent, false);
       assert.deepEqual(world.proxies.map((proxy) => proxy.id), ["floor"]);
       const layer = { id: "main", root: scene, localSeconds: 0, sweeps: [] as const };
       const props = {

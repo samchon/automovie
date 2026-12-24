@@ -1,17 +1,15 @@
 import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieSolidBlendChain,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTrim,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ConstructionShapes } from "./ConstructionShapes";
 
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { ConstructionSurfaceComparison } from "./ConstructionSurfaceComparison";
+import type { IAutoMovieSolidBlendChain } from "../../../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidIntersection } from "../../../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../../../../geometry/solid/IAutoMovieSolidTrim";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
@@ -241,7 +239,7 @@ export namespace ConstructionChecks {
 
   /**
    * A blend's G1 and G2 at both rails, at its columns
-   * (`AutoMovieConstructionContinuity`): at column `k` the blend's station 0
+   * (`IAutoMovieConstructionJoin.IContinuity`): at column `k` the blend's station 0
    * meets the host at its rail's chart point and its station `L` the part at
    * its rail's; there the two normals agree, and the normal curvature along the
    * blend's station direction agrees with the surface's along its cross

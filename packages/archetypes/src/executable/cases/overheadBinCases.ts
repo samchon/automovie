@@ -6,7 +6,9 @@ const FILE = "src/executable/cases/overheadBinCases.ts";
 const REFERENCE = AutoMovieArchetypeOverheadBin.REFERENCE;
 
 const bin = (
-  change: Partial<Record<AutoMovieArchetypeOverheadBin.Dimension, number>> = {},
+  change: Partial<
+    Record<AutoMovieArchetypeOverheadBin.AuthoredDimension, number>
+  > = {},
 ): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeOverheadBin.create({
     location: { file: FILE, line: 11, column: 3 },
@@ -129,6 +131,10 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
   "overheadBin-too-thick-a-wall": {
     create: () => bin({ wall: 0.3 }),
     refused: true,
+  },
+  "overheadBin-latch-off-the-curved-door": {
+    create: () => bin({ latchHeight: 0.25 }),
+    refused: "The latch is seated in the curved door over its whole height.",
   },
   "overheadBin-latch-through-the-door": {
     create: () => bin({ latchTravel: 0.02, latchDepth: 0.03 }),

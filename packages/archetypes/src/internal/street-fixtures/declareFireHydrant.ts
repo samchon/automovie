@@ -1,90 +1,104 @@
 import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieCompilerLocation,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
-import { FIRE_HYDRANT_BORES } from "./FIRE_HYDRANT_BORES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+const RED: string = "#c8102e";
 
 /**
  * A barrel under its operating nut, with the pumper nozzle toward `+Z` and a
  * hose nozzle to either side, all three from the barrel's axis.
  */
 export function declareFireHydrant(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  draw: IAutoMovieModelDraw<Dimension>,
+  params: {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    nutHeight?: number;
+    nutTurn?: number;
+  },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireHydrant.Affordance,
-  AutoMovieArchetypeStreetFixture.Dimension
+  Dimension
 > {
-  const height = { dimension: "height" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const nozzleHeight = { dimension: "nozzleHeight" } as const;
-  const pumperReach = { dimension: "pumperReach" } as const;
-  const hoseReach = { dimension: "hoseReach" } as const;
-  const mass = { dimension: "mass" } as const;
-  const { pumper, hose, nut } = FIRE_HYDRANT_BORES;
-  const red: string = "#c8102e";
-  const axis = { part: null, offset: { y: nozzleHeight } } as const;
+  const nut = quantity<Dimension>("nut");
+  // As high as it is wide where its author states no height.
+  const nutHeight =
+    params.nutHeight === undefined ? nut : quantity<Dimension>("nutHeight");
+  const hose = quantity<Dimension>("hoseReach");
+  const axis: Anchor = {
+    part: null,
+    offset: { y: quantity<Dimension>("nozzleHeight") },
+  };
+  /** A nozzle out of the round barrel's axis, so the two join all round it. */
+  const nozzle = (
+    id: string,
+    bore: Value,
+    reach: Readonly<Partial<Record<"x" | "z", Value>>>,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id,
+    color: RED,
+    shape: {
+      type: "strut",
+      radius: scaled(0.5, bore),
+      from: axis,
+      to: { ...axis, reach },
+    },
+  });
+  const nozzles = [
+    nozzle("pumper", quantity<Dimension>("pumperBore"), {
+      z: quantity<Dimension>("pumperReach"),
+    }),
+    nozzle("hose-left", quantity<Dimension>("hoseBore"), { x: hose }),
+    nozzle("hose-right", quantity<Dimension>("hoseBore"), {
+      x: scaled(-1, hose),
+    }),
+  ];
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "hydrant",
     name: "fire hydrant",
     draw,
+    relations: [
+      { type: "on", things: ["nut"], of: "barrel" },
+      { type: "above", things: ["pumper", "hose-left", "hose-right"] },
+      {
+        type: "apart",
+        things: ["pumper", "hose-left", "hose-right"],
+        from: ["nut"],
+      },
+    ],
     parts: [
       {
         id: "barrel",
-        color: red,
+        color: RED,
         shape: {
           type: "cylinder",
-          radius: { operator: "*", left: 0.5, right: diameter },
+          radius: scaled(0.5, quantity<Dimension>("diameter")),
           // Up to the operating nut.
-          height: { operator: "-", left: height, right: nut },
+          height: difference(quantity<Dimension>("height"), nutHeight),
         },
       },
       {
         id: "nut",
         color: "#8a8d91",
-        shape: { type: "cylinder", radius: nut / 2, height: nut },
+        shape: { type: "cylinder", radius: scaled(0.5, nut), height: nutHeight },
       },
-      {
-        id: "pumper",
-        color: red,
-        shape: {
-          type: "strut",
-          radius: pumper / 2,
-          from: { ...axis, reach: { z: { operator: "*", left: 0.5, right: diameter } } },
-          to: { ...axis, reach: { z: pumperReach } },
-        },
-      },
-      {
-        id: "hose-left",
-        color: red,
-        shape: {
-          type: "strut",
-          radius: hose / 2,
-          from: { ...axis, reach: { x: { operator: "*", left: 0.5, right: diameter } } },
-          to: { ...axis, reach: { x: hoseReach } },
-        },
-      },
-      {
-        id: "hose-right",
-        color: red,
-        shape: {
-          type: "strut",
-          radius: hose / 2,
-          from: { ...axis, reach: { x: { operator: "*", left: -0.5, right: diameter } } },
-          to: {
-            ...axis,
-            reach: {
-              x: { operator: "*", left: -1, right: hoseReach },
-            },
-          },
-        },
-      },
+      ...nozzles,
     ],
     connections: [
       {
@@ -101,7 +115,11 @@ export function declareFireHydrant(
         id: "nut",
         kind: "knob",
         at: { part: "nut", align: { y: "max" } },
-        carries: [],
+        carries: ["nut"],
+        travel:
+          params.nutTurn === undefined
+            ? undefined
+            : quantity<Dimension>("nutTurn"),
       },
     ],
     sites: [
@@ -136,6 +154,10 @@ export function declareFireHydrant(
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

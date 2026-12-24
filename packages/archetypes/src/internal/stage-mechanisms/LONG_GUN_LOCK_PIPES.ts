@@ -1,6 +1,8 @@
 /**
- * The Short Land musket's ramrod pipes: "four brass ramrod tubes, steel ramrod"
- * (Museums Victoria ST 21813,
- * https://collections.museumsvictoria.com.au/items/373555).
+ * A musket's ramrod pipes.
+ *
+ * @reference Museums Victoria ST 21813, Short Land pattern musket,
+ *   https://collections.museumsvictoria.com.au/items/373555: its four brass
+ *   ramrod tubes.
  */
 export const LONG_GUN_LOCK_PIPES: number = 4;

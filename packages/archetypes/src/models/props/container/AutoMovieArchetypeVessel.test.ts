@@ -67,6 +67,44 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+/** Each kind as its entry in the table of producers builds it. */
+const LISTED: typeof OWN = {
+  bowl: (seed) =>
+    AutoMovieArchetypeVessel.PRODUCERS.bowl({ location: LOCATION }, seed),
+  ashtray: (seed) =>
+    AutoMovieArchetypeVessel.PRODUCERS.ashtray({ location: LOCATION }, seed),
+  saucepan: (seed) =>
+    AutoMovieArchetypeVessel.PRODUCERS.saucepan(
+      { location: LOCATION, ...CONTAINER_INPUTS.vessel.saucepan },
+      seed,
+    ),
+  stockpot: (seed) =>
+    AutoMovieArchetypeVessel.PRODUCERS.stockpot(
+      { location: LOCATION, ...CONTAINER_INPUTS.vessel.stockpot },
+      seed,
+    ),
+  vase: (seed) =>
+    AutoMovieArchetypeVessel.PRODUCERS.vase(
+      {
+        location: LOCATION,
+        diameter: CONTAINER_INPUTS.vessel.vase.diameter,
+        mass: CONTAINER_INPUTS.vessel.vase.mass,
+      },
+      seed,
+    ),
+};
+
+test("every listed producer builds what that kind's own family builds", (): void => {
+  assert.deepEqual(
+    inspectArchetypeKindSelection(
+      AutoMovieArchetypeVessel.KINDS,
+      (kind, seed) => LISTED[kind](seed),
+      OWN,
+    ),
+    [],
+  );
+});
+
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(

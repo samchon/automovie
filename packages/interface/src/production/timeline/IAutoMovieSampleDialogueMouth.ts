@@ -1,6 +1,12 @@
 import type { IAutoMovieDialogueMouthTrack } from "./IAutoMovieDialogueMouthTrack";
 
-/** Inputs of sampling one actor's dialogue mouth from a film's mouth track. */
+/**
+ * Inputs of sampling one actor's dialogue mouth from a film's mouth track.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
+ */
 export namespace IAutoMovieSampleDialogueMouth {
   /**
    * A film's mouth track, an actor and a film second.

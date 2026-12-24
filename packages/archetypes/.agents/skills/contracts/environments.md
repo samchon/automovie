@@ -2,11 +2,11 @@
 
 ## Environment compiler boundary
 
-Check that each option changes an intended layout choice and that every required relation can be expressed. Declare references, frames, openings, surfaces and clearances through the SDK. The [owners table](../construction/principle.md#owners) assigns the remaining work.
+Check that each option changes an intended layout choice and that every required relation can be expressed. The [owners table](../construction/principle.md#owners) divides the work between the declaration and the compiler.
 
 ## No hidden calculation
 
-A callback that searches for a free position or checks a passage owns that decision even if it returns SDK data.
+Each function's entire call path passes the [bypass test](../construction/principle.md#recognize-a-bypass).
 
 ## Feature promise test
 

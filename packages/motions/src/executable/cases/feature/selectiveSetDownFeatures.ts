@@ -6,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
@@ -23,7 +24,8 @@ interface ISelectiveSetDownStage {
 
 /**
  * One hand gathers two small blocks from a table, rests only the selected one on
- * the mark and keeps the other.
+ * the mark and keeps the other in its palm: the right hand with three digits, and the
+ * left one with the thumb and the index finger alone.
  */
 export function selectiveSetDownFeatures(
   stage: ISelectiveSetDownStage = {},
@@ -41,20 +43,26 @@ export function selectiveSetDownFeatures(
   });
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
-  return [
-    {
-      name: "handling-selective-set-down",
-      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 56, column: 7 },
+  return ([
+    ["handling-selective-set-down", "right", undefined],
+    ["handling-selective-set-down-left-two-digits", "left", ["Thumb", "Index"]],
+  ] as const).map(([name, hand, pinch]): IMotionFeatureCase => {
+    // The side of the working hand along the world's x.
+    const out: 1 | -1 = hand === "left" ? 1 : -1;
+    const part = hand === "left" ? "leftHand" : "rightHand";
+    return {
+      name,
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
         const blockBody = stage.block ?? DEFAULT_BLOCK;
         const { seed, ...tableParams } = stage.table ?? DEFAULT_TABLE;
-        const location = { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 64, column: 9 };
+        const location = here();
         const table = AutoMovieArchetypeTable.create(
           { ...tableParams, kind: "dining", id: "table", location },
           seed,
         );
-        // Just ahead of the right hand.
+        // Just ahead of the working hand.
         const z = 0.45;
         return {
           model: table,
@@ -65,11 +73,11 @@ export function selectiveSetDownFeatures(
                 id: "table",
                 location,
                 subject: table,
-                frame: { position: { x: -0.4, y: 0, z: 0.7 }, rotation: IDENTITY },
+                frame: { position: { x: 0.4 * out, y: 0, z: 0.7 }, rotation: IDENTITY },
                 fixed: true,
               }),
-              block("selected", { x: -0.2, y: top.y, z }, blockBody),
-              block("retained", { x: -0.3, y: top.y, z }, blockBody),
+              block("selected", { x: 0.2 * out, y: top.y, z }, blockBody),
+              block("retained", { x: 0.3 * out, y: top.y, z }, blockBody),
             ],
           }),
         };
@@ -77,12 +85,13 @@ export function selectiveSetDownFeatures(
       get composition() {
         return AutoMovieMotionHumanSelectiveSetDown.stage({
           id: "selectiveSetDown/sort",
-          location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 33, column: 5 },
+          location: here(),
           performer: "a",
-          hand: "right",
+          hand,
+          ...(pinch === undefined ? {} : { pinch }),
           selected: { prop: "selected", grip: "grip" },
           retained: { prop: "retained", grip: "grip" },
-          table: { prop: "table", face: "top", mark: { x: -0.05, y: 0, z: 0 } },
+          table: { prop: "table", face: "top", mark: { x: 0.05 * out, y: 0, z: 0 } },
           timing: stage.timing ?? DEFAULT_TIMING,
           setback: 0.05, retreat: 0.05,
         });
@@ -122,9 +131,11 @@ export function selectiveSetDownFeatures(
           measure: "height",
           minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
+        { type: "contact", part, with: "retained", open: true, during: { type: "between", from: at("selectedGrip"), to: end } },
+        { type: "contact", part, with: "selected", open: false, during: { type: "at", instants: [end] } },
       ],
-    },
-  ];
+    };
+  });
 }
 
 /** A small wooden block with a precision grip over its top. */
@@ -137,7 +148,7 @@ function block(
   return rigidCaptureProp(
     {
       id: subject,
-      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 138, column: 7 },
+      location: here(),
       frame: { position: at, rotation: IDENTITY },
       points: {},
     },

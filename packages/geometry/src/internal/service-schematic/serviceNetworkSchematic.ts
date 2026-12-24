@@ -1,5 +1,4 @@
 import type {
-  AutoMovieServiceNodeKind,
   IAutoMovieServiceNetworkSchematic,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
@@ -72,7 +71,7 @@ export function serviceNetworkSchematic(
         node: IAutoMovieServiceNode,
       ): {
         id: string;
-        kind: AutoMovieServiceNodeKind;
+        kind: string;
         x: number;
         y: number;
       } => ({

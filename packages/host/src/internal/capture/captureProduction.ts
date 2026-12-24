@@ -15,11 +15,16 @@ import * as path from "node:path";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
+import { readFfmpegMajor } from "../ffmpeg/readFfmpegMajor";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";
+import { PAGE_BACKEND_DEFAULT } from "../page/PAGE_BACKEND_DEFAULT";
+import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
+import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
@@ -27,7 +32,7 @@ import { assertDeclaredCaptureRecord } from "./assertDeclaredCaptureRecord";
 import { beginCaptureStage } from "./beginCaptureStage";
 import { captureRecordPath } from "./captureRecordPath";
 import { digestCaptureSource } from "./digestCaptureSource";
-import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
+import { probeCaptureVideo } from "./probeCaptureVideo";
 import { readVideoPresentation } from "./readVideoPresentation";
 import { resolveCaptureFolder } from "./resolveCaptureFolder";
 import { sealWorldRoot } from "./sealWorldRoot";
@@ -55,8 +60,8 @@ export async function captureProduction(
           props: source.props ?? null,
           worldRoot: source.worldRoot ?? null,
           resume: source.resume ?? false,
-          timeout: source.timeout ?? 120000,
-          backend: source.backend ?? "gpu",
+          timeout: source.timeout ?? PAGE_TIMEOUT_DEFAULT,
+          backend: source.backend ?? PAGE_BACKEND_DEFAULT,
         }
       : {
           type: "video" as const,
@@ -89,7 +94,7 @@ export async function captureProduction(
             await fs.writeFile(file, data);
             if (
               typeof data === "string" &&
-              path.basename(file) === "record.json"
+              path.basename(file) === PRODUCTION_FILES.record
             )
               recordText = data;
           },
@@ -125,45 +130,33 @@ export async function captureProduction(
         loadProductionDependency<string | null>(root, id),
     });
     const fileSha256: string = await hashFile(file);
-    const probe: AutoMovieHostCapture.IVideoProbe = readCaptureVideoProbe(
-      await runFfmpeg(ffmpeg, [
-        "-hide_banner",
-        "-threads",
-        "1",
-        "-i",
-        file,
-        "-map",
-        "0:v:0",
-        "-vf",
-        "showinfo=checksum=0",
-        "-frames:v",
-        "1",
-        "-f",
-        "null",
-        "-",
-      ]),
+    const probe: AutoMovieHostCapture.IVideoProbe = await probeCaptureVideo(
+      ffmpeg,
+      file,
     );
     result = await render.AutoMovieRenderCapture.runVideo({
       file,
       subject: { name, ...probe },
       streamIndex: probe.streamIndex,
+      ffmpegMajor: await readFfmpegMajor(ffmpeg),
       request,
       storage,
       root: folder,
       run: async (args: readonly string[]): Promise<void> => {
-        await runFfmpeg(ffmpeg, args);
+        await runFfmpeg(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
       },
       extract: async (
         args: readonly string[],
         frames: readonly number[],
+        clock: string,
       ): Promise<IAutoMovieCaptureVideoSource.IPresentation> => {
-        const log: string = await runFfmpeg(ffmpeg, args);
+        await runFfmpeg(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
         if ((await hashFile(file)) !== fileSha256)
           throw new Error(
             `Video ${file} changed during capture. Run the capture again.`,
           );
         return readVideoPresentation(
-          log,
+          await fs.readFile(clock, "utf8"),
           probe.streamIndex,
           fileSha256,
           frames,

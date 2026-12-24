@@ -1,15 +1,16 @@
+import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
 import { createFilmResponseStage } from "./createFilmResponseStage";
-import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmTargets } from "./IFilmTargets";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 
 const PLAIN: IAutoMovieFilmOptics = { ev100: 0, toneMapping: "agx" };
+const KERNELS = AutoMovieGeometryFilmGlareKernels;
 
 describe("prepareFilmResponseTargets", (): void => {
   test("allocates the targets once per raster and points the final pass at them", (): void => {
@@ -21,9 +22,8 @@ describe("prepareFilmResponseTargets", (): void => {
     const final: Record<string, THREE.IUniform> = stage.final.uniforms;
     assert.equal(final.tLinear?.value, targets.linear.texture);
     assert.equal(final.tDepth?.value, targets.linear.depthTexture);
-    for (const index of [0, 1, 2])
-      assert.equal(final[`tGlare${index}`]?.value, stage.blank);
-    assert.deepEqual([targets.pyramid, targets.kernels], [[], []]);
+    assert.equal(final.tGlare?.value, stage.blank);
+    assert.deepEqual([targets.pyramid, targets.kernels, targets.spread], [[], [], null]);
   });
 
   test("adds the glare targets at the first second that glares and keeps them for the raster", (): void => {
@@ -36,20 +36,40 @@ describe("prepareFilmResponseTargets", (): void => {
     });
     const glaring: IFilmTargets = prepareFilmResponseTargets(stage, 64, 200, {
       ...PLAIN,
-      glare: { strength: 0.1 },
+      glare: { strength: 0.1, kernels: KERNELS },
     });
     assert.equal(glaring.linear, before.linear);
     assert.equal(released, 0);
     // Deviations of 0.4, 2 and 10 pixels are blurred at levels 0, 0 and 2.
     assert.deepEqual([glaring.pyramid.length, glaring.kernels.length], [2, 3]);
-    glaring.kernels.forEach((kernel: IFilmKernelTargets, index: number): void => {
-      assert.equal(final[`tGlare${index}`]?.value, kernel.output.texture);
-    });
-    assert.deepEqual(stage.glareWeights.toArray(), [0.6, 0.3, 0.1]);
+    assert.equal(final.tGlare?.value, glaring.spread?.texture);
+    assert.deepEqual([glaring.spread?.width, glaring.spread?.height], [64, 200]);
+    assert.deepEqual(glaring.kernels.map(({ plan }): number => plan.weight), [0.6, 0.3, 0.1]);
     assert.equal(prepareFilmResponseTargets(stage, 64, 200, PLAIN), glaring);
     prepareFilmResponseTargets(stage, 64, 100, PLAIN);
     assert.equal(released, 1);
     assert.equal(stage.targets?.kernels.length, 0);
+  });
+
+  test("follows the kernels of each second, replacing the glare targets only at other levels", (): void => {
+    const stage: IFilmResponseStage = createFilmResponseStage();
+    // On 200 rows a deviation of 0.05 is 10 pixels, blurred at level 2.
+    const veil = (deviation: number): IAutoMovieFilmOptics => ({
+      ...PLAIN,
+      glare: { strength: 1, kernels: [{ deviation, weight: 4 }] },
+    });
+    const first: IFilmTargets = prepareFilmResponseTargets(stage, 64, 200, veil(0.05));
+    assert.deepEqual([first.pyramid.length, first.kernels.length, first.kernels[0]?.plan.weight], [2, 1, 1]);
+    const narrow: number = first.kernels[0]!.plan.deviation;
+    let released: number = 0;
+    first.spread?.addEventListener("dispose", (): void => {
+      ++released;
+    });
+    assert.equal(prepareFilmResponseTargets(stage, 64, 200, veil(0.06)), first);
+    assert.ok(first.kernels[0]!.plan.deviation > narrow);
+    assert.equal(released, 0);
+    const wide: IFilmTargets = prepareFilmResponseTargets(stage, 64, 200, veil(0.2));
+    assert.deepEqual([wide.linear === first.linear, wide.pyramid.length, released], [true, 4, 1]);
   });
 
   test("releases the old targets for another raster", (): void => {
@@ -71,7 +91,7 @@ describe("prepareFilmResponseTargets", (): void => {
     prepareFilmResponseTargets(stage, 8, 8, {
       ev100: 0,
       toneMapping: "neutral",
-      glare: { strength: 0.25 },
+      glare: { strength: 0.25, kernels: KERNELS },
       grade: {
         slope: { r: 1.1, g: 1.2, b: 1.3 },
         offset: { r: 0.01, g: 0.02, b: 0.03 },

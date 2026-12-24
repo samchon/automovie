@@ -15,8 +15,13 @@ export interface IAutoMovieExportTimeline {
   /** Name the timeline opens under. */
   readonly name: string;
 
-  /** OpenTimelineIO release whose schema versions the file uses. */
-  readonly schema: "0.18.1";
+  /**
+   * OpenTimelineIO release that a caller had in mind.
+   *
+   * @deprecated It decides nothing. The writer states each schema at its newest
+   *   version, and its `schemas` option names older ones.
+   */
+  readonly schema?: string;
 
   /** Exact rate of the delivered picture. */
   readonly frameRate: IAutoMovieProductionFrameRate;
@@ -79,12 +84,12 @@ export namespace IAutoMovieExportTimeline {
   /** One piece of the cut the file states less exactly than the film. */
   export interface ILoss {
     /**
-     * `transition`: a fade written as a custom transition. `media`: a clip with
-     * no media. `handle`: media shorter than the clip and its transition read.
+     * `transition`: a fade written as a custom transition, a weight curve left
+     * out, or two blends that overlap. `media`: a clip with no media. `handle`: media shorter than the clip and its transition read.
      * `frame`: a boundary between two frames, written at the nearest. `marker`:
-     * a marker outside every written clip.
+     * a marker outside every written clip. `layer`: clips above the entries.
      */
-    readonly kind: "transition" | "media" | "handle" | "frame" | "marker";
+    readonly kind: "transition" | "media" | "handle" | "frame" | "marker" | "layer";
 
     /** Input path of the affected entry or marker. */
     readonly path: string;

@@ -8,7 +8,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
-import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
+import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
+import { formatPageFileBase } from "../page/formatPageFileBase";
 import { serveInspectorPage } from "./serveInspectorPage";
 
 interface IServerConfig {
@@ -29,6 +30,7 @@ function recording(
   const calls: string[] = [];
   const configs: IServerConfig[] = [];
   const vite = {
+    loadConfigFromFile: async (): Promise<null> => null,
     createServer: async (config: IServerConfig) => {
       calls.push("create");
       configs.push(config);
@@ -70,6 +72,7 @@ describe("serveInspectorPage", () => {
         port: 5174,
         props: { take: 2 },
         captureCommand: ["automovie", "capture", "--module=src/film.ts"],
+        captureShell: "fish",
       });
       const [config] = configs;
       assert.ok(config !== undefined);
@@ -99,7 +102,12 @@ describe("serveInspectorPage", () => {
       assert.match(script, /subjects: subjects\(\{"take":2\}\)/u);
       assert.match(
         script,
-        /captureCommand: \["automovie","capture","--module=src\/film\.ts"\]/u,
+        /captureCommand: AutoMovieViewerInspector\.offerCommand\(\["automovie","capture","--module=src\/film\.ts"\], "fish"\)/u,
+      );
+      assert.ok(
+        script.includes(
+          `readSound: AutoMovieViewerInspector.createSoundReader(window.location.origin + ${JSON.stringify(formatPageFileBase(root))})`,
+        ),
       );
 
       await page.close();
@@ -205,11 +213,11 @@ describe("serveInspectorPage", () => {
         port: 5175,
         props: null,
       });
-      const skinPlugin: IHumanSkinCachePlugin | undefined =
+      const skinPlugin: IPageArchivePlugin | undefined =
         configs[0]?.plugins.find(
           (plugin: { readonly name?: string }): boolean =>
-            plugin.name === "automovie-human-skin",
-        ) as IHumanSkinCachePlugin | undefined;
+            plugin.name === "automovie-archive",
+        ) as IPageArchivePlugin | undefined;
       assert.ok(skinPlugin !== undefined);
       let handler:
         | ((req: http.IncomingMessage, res: http.ServerResponse) => void)
