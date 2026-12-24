@@ -188,6 +188,17 @@ export function sweepMeshes(
   );
   const holding = holdMeshes(one, sweep, own.holds, before, begin, end);
   settle();
+  const spacing: number = meanEdge(meshes!.edges, before.places);
+  /** Shorten each way to the most that a step may go. */
+  function leash(): void {
+    for (let point: number = strung; point < masses.length; ++point) {
+      const share: number = (LEAP * spacing) / wayOf(before.places, places, point, [0, 0, 0]);
+      if (lightness[point] === 0 || !(share < 1)) continue;
+      for (let k: number = 3 * point; k < 3 * point + 3; ++k)
+        places[k] = before.places[k] + share * (places[k] - before.places[k]);
+    }
+  }
+  if (settles) leash();
 
   const frames: readonly (readonly [Float64Array, Float64Array])[] = solids.map(
     ({ rigid, shift }, solid) => (rigid < 0
@@ -231,7 +242,7 @@ export function sweepMeshes(
     unlapped: [],
   };
   // Only how far something goes in the step is asked here. What is so near is known by the distances of before.
-  const { near } = listNearPairs(
+  const { near: swift } = listNearPairs(
     one,
     { pairs: [], meets: [] },
     before,
@@ -239,6 +250,12 @@ export function sweepMeshes(
     begin,
     length,
   );
+  // On the way to a rest all speeds are taken again and again, so they do not tell how far a point goes. There what the
+  // conditions have moved it counts too, and what one layer may push the next by.
+  const near: number = settles
+    ? swift + measureMost(predicted, places, [0, 0, 0]) + 2 * one.radii.reduce((most, radius) => Math.max(most, radius), 0)
+    : swift;
+  const stood: Float64Array = settles ? places.slice() : predicted;
   const { pairs, readings } = readWalls(
     one,
     own.pairs,
@@ -252,15 +269,8 @@ export function sweepMeshes(
   pressSolids(run, pairs, readings);
   settle();
   pressFacets(run);
+  if (settles) leash();
 
-  const spacing: number = meanEdge(meshes!.edges, before.places);
-  if (settles)
-    for (let point: number = strung; point < masses.length; ++point) {
-      const share: number = (LEAP * spacing) / wayOf(before.places, places, point, [0, 0, 0]);
-      if (lightness[point] === 0 || !(share < 1)) continue;
-      for (let k: number = 3 * point; k < 3 * point + 3; ++k)
-        places[k] = before.places[k] + share * (places[k] - before.places[k]);
-    }
   /** The farthest way of a point between two lists of places, beyond a way that all go. */
   function measureMost(from: Float64Array, to: Float64Array, common: readonly number[]): number {
     let most: number = 0;
@@ -284,11 +294,11 @@ export function sweepMeshes(
   const close: readonly ILooseClose[] = listClose(run, watch, way);
   meetMeshes(run, close);
   resistPasses(run);
-  const passed: number = limitMoves(sweep, close, distance);
+  const { closes, cut } = limitMoves(sweep, close);
   settle();
   // A point that went beyond what is near may have gone through a solid unseen.
   const farthest: number = near > 0 && own.pairs.length > 0
-    ? measureMost(predicted, places, [0, 0, 0]) / near
+    ? measureMost(stood, places, [0, 0, 0]) / near
     : 0;
 
   for (let point: number = strung; point < masses.length; ++point)
@@ -452,7 +462,8 @@ export function sweepMeshes(
         ...step.unlapped,
         ...run.unlapped.map(({ key, place }) => ({ cross: own.crosses.get(key)!, place })),
       ],
-      way: Math.max(step.way, passed, farthest, missing / distance),
+      way: Math.max(step.way, closes, farthest),
+      missed: Math.max(missing, cut),
       loads: [...step.loads, ...loads, ...touches.map(({ load }) => load)],
       state: {
         ...state,

@@ -153,6 +153,6 @@ export function runLoose(
     spans.push(frames);
     state = { ...state, bases: endBase(one, state.bases, end) };
   }
-  tellFaults(one, spans.flat(), "");
+  tellFaults(one, spans.flat());
   return { one, spans, state };
 }

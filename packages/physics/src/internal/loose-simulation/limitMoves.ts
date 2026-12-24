@@ -10,16 +10,14 @@ const SHARE: number = 17 / 40;
  * Both sides go along with their mean way, and beyond that each may cross less than a half of the gap. What leads and
  * what does not answer go their way, and the other side makes room.
  *
- * @returns The greatest closing over its gap, above 1 where something may have passed, or the greatest cut over the
- *   way that counts as nothing when that is more.
+ * @returns The greatest closing over its gap, above 1 where something may have passed, and the greatest cut in metres.
  * @reference Wu, Wang and Wang, A safe and fast repulsion method for GPU-based cloth self collisions, ACM Transactions on
  *   Graphics 40, 2020: the way of each vertex bounded so that no edge can cross another.
  */
 export function limitMoves(
   { places, before, lightness }: ILooseSweep,
   close: readonly ILooseClose[],
-  distance: number,
-): number {
+): { readonly closes: number; readonly cut: number } {
   let cut: number = 0;
   let worst: number = 0;
   function wayOf(point: number, up: readonly number[]): number {
@@ -72,7 +70,7 @@ export function limitMoves(
         cut = Math.max(cut, Math.abs(more));
       }
     }
-  return Math.max(worst, cut / distance);
+  return { closes: worst, cut };
 }
 
 /** Passes over all gaps. What the last one leaves shows in the way. */

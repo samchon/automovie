@@ -84,6 +84,31 @@ describe("Sheets and volumes that are moved", (): void => {
     near(end[0].places[3 * 25 + 1], -LONG - 0.005, 0.001, "height of the held point");
   });
 
+  test("a sheet without weight or damping comes to rest out of a strained begin", (): void => {
+    const long: number = 1.03 * LONG;
+    const { end } = simulate({
+      bodies: [body(0, {
+        type: "sheet", id: "strip", ...grid(2, 8, (x, y) => [0.1 * x, -LONG * y, 0]), thickness: 0.001, density: DENSITY, stretch: 1000, shear: 500, bend: 1e-6, material: "linen", damping: 0,
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2, 24, 25, 26), at: Float64Array.of(0, 0, 0, 0.05, 0, 0, 0.1, 0, 0, 0, -long, 0, 0.05, -long, 0, 0.1, -long, 0) }],
+      })],
+      gravity: { x: 0, y: 0, z: 0 },
+    });
+    near(end[0].places[3 * 13 + 1], -long / 2, 0.001, "height of the middle");
+  });
+
+  test("a sheet without weight rests once the hold that draws it is shut", (): void => {
+    const { end } = simulate({
+      bodies: [body(0, { type: "sheet", id: "patch", ...grid(4, 4, (x, y) => [0.1 * x, -0.1 * y, 0]), thickness: 0.001, density: DENSITY, stretch: 1000, shear: 500, bend: 1e-4, material: "linen", damping: 0, fixed: [] })],
+      led: [{ body: 9, link: 0, solid: null, material: null, move: stands }],
+      holds: [{
+        statement: 5, during: always, directions: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), turns: false, closes: 1, breaks: null,
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.of(2), weights: Float64Array.of(1) }, b: { type: "link", body: 9, link: 0, at: { position: { x: 0.05, y: 0.2, z: 0 }, rotation: still } },
+      }],
+      gravity: { x: 0, y: 0, z: 0 },
+    });
+    near(end[0].places[3 * 2 + 1], 0.2, 0.001, "height of the held point");
+  });
+
   test("a sheet comes to rest on a plate by half its thickness, and the plate bears its weight", (): void => {
     const { end, loads } = simulate({
       bodies: [body(0, {

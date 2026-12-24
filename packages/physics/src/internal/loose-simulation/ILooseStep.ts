@@ -42,6 +42,9 @@ export interface ILooseStep {
   /** Greatest way of something past a surface, over what it may go. Above 1 it may have passed. */
   readonly way: number;
 
+  /** Metres by which what holds sheets and volumes together was left unmet in a small step. */
+  readonly missed: number;
+
   /** Greatest depth of a touch whose give nobody stated, metres. */
   readonly depth: number;
 

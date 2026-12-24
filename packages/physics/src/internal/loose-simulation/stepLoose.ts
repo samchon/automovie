@@ -566,6 +566,7 @@ export function stepLoose(
     loads,
     pushes: [],
     left: change,
+    missed: 0,
     depth,
     parted,
     dropped,

@@ -88,6 +88,7 @@ export function stepFrame(
   let sinks: number = 0;
   let energy: number = settles ? readEnergy(one, from, start) : 0;
   let fault: ILooseFault | null = null;
+  let passed: boolean = false;
   let begin: number = start;
   for (let turn: number = 0; turn < count;) {
     const stop: number = turn + 1 === count
@@ -110,9 +111,9 @@ export function stepFrame(
     if (budget.left < 0) return null;
     let step: ILooseStep = read ?? standStep(one, state, begin, stop);
     if (!read)
-      fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it" };
+      fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
     else if (read.left > distance)
-      fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round` };
+      fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
     depth = Math.max(depth, step.depth);
     if (span.meshes) {
       const { depth: own } = step;
@@ -123,8 +124,13 @@ export function stepFrame(
       if (budget.left < 0) return null;
       if (step.depth > own) sinks = Math.max(sinks, step.depth);
     }
-    if (step.way > 1)
-      fault ??= { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in` };
+    // What may have gone through another stays so, and what is left unmet the next steps meet.
+    if (step.way > 1 && !passed) {
+      passed = true;
+      fault = { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in`, passes: true };
+    }
+    if (step.missed > distance)
+      fault ??= { value: step.missed, reason: `what holds a sheet or a volume together was left ${step.missed} metres unmet`, passes: false };
     if (strikes) {
       states.push(sampleState(one, step.state, step.second, "left"));
       const struck = strikeRigids(
@@ -226,7 +232,7 @@ export function stepFrame(
       states.push(sampleState(one, state, begin, "left"));
   }
   if (sinks > distance)
-    fault ??= { value: sinks, reason: `something still lay ${sinks} metres in what is firm` };
+    fault ??= { value: sinks, reason: `something still lay ${sinks} metres in what is firm`, passes: false };
   const lies: number = state.sunk.reduce(
     (deepest, own) => Math.max(deepest, own),
     Math.max(0, ...state.spots.map(({ sunk }) => sunk)),

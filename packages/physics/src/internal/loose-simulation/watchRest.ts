@@ -1,10 +1,8 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { MOVES } from "./MOVES";
+import { WATCHED } from "./WATCHED";
 import { measureApart } from "./measureApart";
-
-/** Seconds over which it is watched. */
-const WATCHED: number = 1 / 2;
 
 /**
  * Note where everything has stayed, and tell whether it has stayed long enough to rest.

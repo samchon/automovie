@@ -26,6 +26,7 @@ export function standStep(
     pushes: [],
     left: 0,
     way: 0,
+    missed: 0,
     depth: 0,
     parted: [],
     dropped: [],

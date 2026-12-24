@@ -1,6 +1,7 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import { WATCHED } from "./WATCHED";
 import { boundPoints } from "./boundPoints";
 import { carrySpeeds } from "./carrySpeeds";
 import { comeToRest } from "./comeToRest";
@@ -59,7 +60,8 @@ export function settleLoose(
     longest,
     budget,
   );
-  tellFaults(one, frames, " on the way to the rest");
+  // Without a rest all of them count.
+  tellFaults(one, frames, moves === null ? found.since : -Infinity);
   const gone: boolean = moves !== null && measureApart(one, found, laid) > size;
   if (moves !== null)
     report.tell("undecided", moves, `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
@@ -88,21 +90,25 @@ export function settleLoose(
   };
 }
 
-/** Seconds that everything gets to settle, however small it is. */
+/** Seconds that everything gets to settle, however small it is, once all holds are shut and before the rest is watched. */
 const LEAST: number = 1;
 
 /** How often the largest part may fall by its own size before nothing has settled. One metre does so in about three seconds. */
 const FALLS: number = 7;
 
-/** Read how many seconds everything gets to settle, by the time in which its largest part falls by its own size. */
+/**
+ * Read how many seconds everything gets until it has rested: those in which the holds shut, those to settle by the time
+ * in which its largest part falls by its own size, and those over which the rest is watched.
+ */
 function readLongest(
-  { props: { gravity } }: Pick<ILooseCase, "props">,
+  { holds, props: { gravity } }: Pick<ILooseCase, "holds" | "props">,
   size: number,
 ): number {
   const pull: number = Math.sqrt(
     gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
   );
-  return pull === 0 ? LEAST : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull));
+  const shuts: number = holds.reduce((most, { closes }) => Math.max(most, closes ?? 0), 0);
+  return shuts + (pull === 0 ? LEAST : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull))) + WATCHED;
 }
 
 /** Read the size of the largest part, metres. A cord has its length, and bodies on joints all of theirs together. */
