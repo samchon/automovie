@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeBag, AutoMovieArchetypeBarHospitality, AutoMovieArchetypeDrinkware, AutoMovieArchetypePaper, AutoMovieArchetypePaymentHardware, AutoMovieArchetypePourVessel, AutoMovieArchetypeRetailCheckout, AutoMovieArchetypeServingTray,
+  AutoMovieArchetypeBag, AutoMovieArchetypeBarHospitality, AutoMovieArchetypeDrinkware, AutoMovieArchetypePaper, AutoMovieArchetypePaymentHardware, AutoMovieArchetypeRetailCheckout, AutoMovieArchetypeServingTray,
 } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -23,6 +23,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
+import { cupFilling } from "./cupFilling";
 import { goesAlong } from "./goesAlong";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
@@ -40,7 +41,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * The receipt is stiff along its short way out of the slot. What the vessels hold is none of the bodies: their tilt says it.
+ * The receipt is stiff along its short way out of the slot. Milk runs from the pitcher into the cup.
  */
 export function serviceCases(): readonly IStagedCase[] {
   return [scansOnGlass(), scansWithGun(), taps(), insertsChip(), swipes(), enters(), tears(), serves("service-tray-high-right", "right", "high"), serves("service-tray-high", "left", "high"), serves("service-tray-low-clear", "left", "low"), shakes(), tamps(), steams()];
@@ -209,15 +210,19 @@ function serves(name: string, side: AutoMovieHumanSide, height: keyof typeof CAR
 const CUP = { x: 0.12, z: 0.46 } as const;
 const STAND = { x: -0.15, z: 0.46 } as const;
 
-function cup(): IPlacedModel {
-  return lying(AutoMovieArchetypePourVessel.create({ location: here(), id: "cup", kind: "cup" }, 1), { at: workBench.place(CUP.x, CUP.z), fixed: true });
+/** Seconds for which what is poured runs. */
+const FLOW = 1;
+
+/** The cup on the bench, filled by a share with coffee. */
+function cup(share: number = 0): IPlacedModel {
+  return lying(cupFilling.cup("#b98a5a", share), { at: workBench.place(CUP.x, CUP.z), fixed: true });
 }
 
 /** A lip over the cup, tipped to the left and set upright again: the act `pours`. */
 function pours(from: IAutoMovieInstantReference, lip: IAutoMovieFrameReference, tips: AutoMovieMotionHandling.IPour.ITurns): readonly IAutoMovieStagingStatement[] {
   const mouth: IAutoMovieFrameReference = shifted(onPart("cup", "mouth"), undefined, turnedBy("y", 90));
   return [
-    AutoMovieMotionHandling.pour({ id: "pours", location: here(), from, lip, mouth, gap: 0.05, upright: SQUARE, tipped: { ...SQUARE, ...tips }, times: { approach: 0.6, tip: 0.6, flow: 1, right: 0.5 }, stance: UNSTATED }),
+    AutoMovieMotionHandling.pour({ id: "pours", location: here(), from, lip, mouth, gap: 0.05, upright: SQUARE, tipped: { ...SQUARE, ...tips }, times: { approach: 0.6, tip: 0.6, flow: FLOW, right: 0.5 }, stance: UNSTATED }),
     seen.past(lip, onPart("cup", "mouth"), seen.UP, ["pours/over", "pours/end"], { least: 0.03, most: 0.08 }),
   ];
 }
@@ -267,11 +272,11 @@ function steams(): IStagedCase {
   const swirl = (x: number, z: number): IAutoMovieFrameReference => place(-0.16 + x, TOP + 0.16, 0.36 + z);
   return companyCase("service-steam-and-pour", {
     seconds: 8.6, boxes: [workBench()],
-    things: () => [cup(), lying(AutoMovieArchetypePourVessel.create({ location: here(), id: "pitcher", kind: "pitcher", height: 0.17, diameter: 0.11, mass: 0.68 }, 1), { at: workBench.place(STAND.x, STAND.z), facing: 90 })],
+    things: () => [cup(0.15), lying(cupFilling.pitcher({ color: "#f3ead8", seconds: FLOW, falls: 0.08 }), { at: workBench.place(STAND.x, STAND.z), facing: 90 })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       propAct.brings("steams", at("takes/end"), [propAct.comes(pitcher, place(-0.15, TOP + 0.18, 0.4), 0.5, SQUARE)], 1.2), propAct.leads("comes", at("steams/end"), pitcher, [[swirl(0.025, 0), 0.4]]),
-      propAct.rounds({ id: "swirls", from: at("comes/arrival0"), end: pitcher, places: propAct.circle(swirl, 0.025), count: 4, seconds: 0.4 }), ...pours(at("swirls/end"), onPart("pitcher", "lip"), { turnX: { type: "held", value: 70 } }),
+      propAct.rounds({ id: "swirls", from: at("comes/arrival0"), end: pitcher, places: propAct.circle(swirl, 0.025), count: 4, seconds: 0.4 }), ...pours(at("swirls/end"), onPart("pitcher", "lip"), { turnX: { type: "held", value: 70 } }), ...cupFilling.runs(at("pours/tipped"), FLOW),
       propAct.puts({ id: "puts", from: at("pours/end"), thing: "pitcher", on: stands, arrives: 0.7 }), seen.apart(pitcher, swirl(0, 0), ["comes/arrival0", "swirls/end"], { least: 0.02, most: 0.03 }),
     ],
   });

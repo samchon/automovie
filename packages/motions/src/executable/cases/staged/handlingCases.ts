@@ -5,7 +5,6 @@ import {
   AutoMovieArchetypeFireExtinguisher,
   AutoMovieArchetypePaper,
   AutoMovieArchetypePen,
-  AutoMovieArchetypePourVessel,
 } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -31,6 +30,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
+import { cupFilling } from "./cupFilling";
 import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
@@ -49,7 +49,7 @@ import { upright } from "./upright";
  * tip to tip, a pitcher that pours, a lever that a thumb works and a pen that writes.
  *
  * All places, degrees and seconds are chosen. A thing lies on its place through the rest that the
- * act states, so no promise repeats it. What flows is none of the bodies: the tilt of the pitcher over the glass says it.
+ * act states, so no promise repeats it.
  */
 export function handlingCases(): readonly IStagedCase[] {
   return [
@@ -64,7 +64,7 @@ function putDown(side: AutoMovieHumanSide, turned: number = 0): IStagedCase {
     does: () => [
       picks({ side, holds: at("puts/leaves"), carried: { x: 0.1, y: 0.92, z: 0.42 } }),
       puts(side, turned),
-      promised("the hand is away", here(), at("puts/end"), { type: "distance", from: onPart("load", side), to: onPart("a", `${side}Palm`) }, { least: limbs.metre(0.1) }),
+      promised("the hand is away", here(), at("puts/end"), { type: "distance", from: onPart("load", `${side}Grip`), to: onPart("a", `${side}Palm`) }, { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -163,10 +163,12 @@ function needles(): IStagedCase {
 
 /** A pitcher that is taken up, held with its lip over a cup, tipped and set upright again. */
 function pours(): IStagedCase {
-  const model = (id: string, kind: "cup" | "pitcher", place: IAutoMovieVector3): IPlacedModel => placeModel({ declaration: AutoMovieArchetypePourVessel.create({ location: here(), kind, id }, 1), at: place });
+  const [tea, flow] = ["#8a4b1f", 0.8];
   return companyCase("handling-pour-into-cup", {
     seconds: 5, boxes: [tableAt({ x: -0.15, y: 0.85, z: 0.45 })],
-    things: () => [model("pitcher", "pitcher", { x: -0.3, y: 0.85, z: 0.38 }), model("cup", "cup", { x: -0.1, y: 0.85, z: 0.45 })],
+    things: () => [
+      placeModel({ declaration: cupFilling.pitcher({ color: tea, seconds: flow, falls: 0.1 }), at: { x: -0.3, y: 0.85, z: 0.38 } }), placeModel({ declaration: cupFilling.cup(tea), at: { x: -0.1, y: 0.85, z: 0.45 } }),
+    ],
     does: () => [
       AutoMovieMotionContact.rest({ id: "stands", location: here(), from: STAGE_START, lasts: null, a: tableAt.spot({ x: 0.05 }), b: facing(onPart("cup")), stance: UNSTATED }),
       AutoMovieMotionHandling.pickUp({
@@ -176,8 +178,9 @@ function pours(): IStagedCase {
       }),
       AutoMovieMotionHandling.pour({
         id: "pours", location: here(), from: at("picks/end"), lip: onPart("pitcher", "lip"), mouth: onPart("cup", "mouth"), gap: 0.06, stance: UNSTATED,
-        upright: { turnX: ZERO, turnZ: ZERO }, tipped: { turnX: { type: "held", value: 70 }, turnZ: ZERO }, times: { approach: 0.8, tip: 0.5, flow: 0.8, right: 0.5 },
+        upright: { turnX: ZERO, turnZ: ZERO }, tipped: { turnX: { type: "held", value: 70 }, turnZ: ZERO }, times: { approach: 0.8, tip: 0.5, flow, right: 0.5 },
       }),
+      ...cupFilling.runs(at("pours/tipped"), flow),
     ],
   });
 }
@@ -246,7 +249,7 @@ function carton(): IPlacedModel {
 
 /** The fingers go down round the bar at that side of the carton. */
 function round(side: AutoMovieHumanSide) {
-  return barGrip.join(side, { on: onPart("load", side), radius: 0.018, turn: side === "right" ? 0 : 180 });
+  return barGrip.join(side, { on: onPart("load", `${side}Grip`), radius: 0.018, turn: side === "right" ? 0 : 180 });
 }
 
 function picks({ side, holds, carried }: { readonly side: AutoMovieHumanSide; readonly holds: IAutoMovieInstantReference | null; readonly carried: IAutoMovieVector3 | null }): IAutoMovieStagingGroup {
