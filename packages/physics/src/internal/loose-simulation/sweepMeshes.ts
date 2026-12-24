@@ -59,6 +59,8 @@ import { yieldMeshes } from "./yieldMeshes";
  * @param step The step of the cords and the rigid bodies, whose state still has the sheets and volumes of the begin.
  * @param known What may meet, or `null` when nobody has searched it.
  * @param budget Operations that are left. They are counted down.
+ * @param settles Whether only the place of rest is wanted. No point then goes farther in a step than a share of an
+ *   edge, so that matter which begins far out of its shape comes back to it over some steps and not in one leap.
  * @reference Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke and Müller, Small steps in physics simulation, SCA 2019.
  * @reference [Newton](https://github.com/newton-physics/newton): cloth, soft bodies and rigid bodies that give way to each other in one sweep
  */
@@ -70,6 +72,7 @@ export function sweepMeshes(
   begin: number,
   known: ILooseWatch | null,
   budget: { left: number },
+  settles: boolean,
 ): ISwept {
   const { meshes, strung, masses, solids, carriers, movers, rigids, holds, ties, distance } = one;
   const own: ILooseMeshSpan = span.meshes!;
@@ -236,19 +239,34 @@ export function sweepMeshes(
   settle();
   pressFacets(run);
 
-  /** The farthest way of a point between two lists of places. */
-  function measureMost(from: Float64Array, to: Float64Array): number {
+  const spacing: number = meanEdge(meshes!.edges, before.places);
+  if (settles)
+    for (let point: number = strung; point < masses.length; ++point) {
+      const share: number = (LEAP * spacing) / wayOf(before.places, places, point, [0, 0, 0]);
+      if (lightness[point] === 0 || !(share < 1)) continue;
+      for (let k: number = 3 * point; k < 3 * point + 3; ++k)
+        places[k] = before.places[k] + share * (places[k] - before.places[k]);
+    }
+  /** The farthest way of a point between two lists of places, beyond a way that all go. */
+  function measureMost(from: Float64Array, to: Float64Array, common: readonly number[]): number {
     let most: number = 0;
-    for (const point of meshes!.points)
-      most =
-      Math.max(most, Math.sqrt((to[3 * point] - from[3 * point]) ** 2 + (to[3 * point + 1] - from[3 * point + 1]) ** 2 + (to[3 * point + 2] - from[3 * point + 2]) ** 2));
+    for (const point of meshes!.points) most = Math.max(most, wayOf(from, to, point, common));
     return most;
   }
-  const way: number = measureMost(before.places, places);
-  // Both sides may go, and the conditions of the contact move them once more.
-  const watch: ILooseWatch = known && measureMost(known.places, before.places) + 2 * way <= known.slack
+  /** What all go together brings no two of them nearer. */
+  function measureApart(from: Float64Array, to: Float64Array): number {
+    const { points } = meshes!;
+    const mean: readonly number[] = [0, 1, 2].map((axis) =>
+      points.reduce((sum, point) => sum + to[3 * point + axis] - from[3 * point + axis], 0) / points.length);
+    return measureMost(from, to, mean);
+  }
+  const way: number = measureApart(before.places, places);
+  // Both sides may go, and the conditions of the contact move them once more. A list serves for several steps, but
+  // never looks farther ahead than an edge is long. So it holds a few pairs for each edge however fast a point goes.
+  const watch: ILooseWatch = known && measureApart(known.places, before.places) + 2 * way <= known.slack
     ? known
-    : searchMeshes(one, own, before.places, 2 * SERVES * way + distance);
+    : searchMeshes(one, own, before.places, 2 * way + Math.min(2 * (SERVES - 1) * way, spacing) + distance);
+  budget.left -= 100 * (watch.corners.length + watch.edges.length);
   const close: readonly ILooseClose[] = listClose(run, watch, way);
   meetMeshes(run, close);
   resistPasses(run);
@@ -256,7 +274,7 @@ export function sweepMeshes(
   settle();
   // A point that went beyond what is near may have gone through a solid unseen.
   const farthest: number = listed.near > 0 && own.pairs.length > 0
-    ? measureMost(predicted, places) / listed.near
+    ? measureMost(predicted, places, [0, 0, 0]) / listed.near
     : 0;
 
   for (let point: number = strung; point < masses.length; ++point)
@@ -453,6 +471,27 @@ export function sweepMeshes(
 
 /** Steps like the present one for which a search of what is near shall serve. */
 const SERVES: number = 16;
+
+/** Share of an edge that a point goes at most in a step that only looks for rest. A guess. */
+const LEAP: number = 1 / 4;
+
+/** How far a point goes between two lists of places, beyond a way that all go. */
+function wayOf(from: Float64Array, to: Float64Array, point: number, common: readonly number[]): number {
+  return Math.sqrt((to[3 * point] - from[3 * point] - common[0]) ** 2 +
+    (to[3 * point + 1] - from[3 * point + 1] - common[1]) ** 2 +
+    (to[3 * point + 2] - from[3 * point + 2] - common[2]) ** 2);
+}
+
+/** Mean length of edges, each given by its two points. */
+function meanEdge(edges: Uint32Array, places: Float64Array): number {
+  let sum: number = 0;
+  for (let at: number = 0; at < edges.length; at += 2) {
+    const [a, b]: readonly number[] = [3 * edges[at], 3 * edges[at + 1]];
+    sum += Math.sqrt((places[a] - places[b]) ** 2 + (places[a + 1] - places[b + 1]) ** 2 +
+      (places[a + 2] - places[b + 2]) ** 2);
+  }
+  return (2 * sum) / edges.length;
+}
 
 /** What a small step over the sheets and volumes found. */
 interface ISwept {
