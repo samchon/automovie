@@ -13,14 +13,13 @@ import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
-import type { IFlightWay } from "./IFlightWay";
 import type { IFlown } from "./IFlown";
 import { aimBounce } from "./aimBounce";
 import { aimFlight } from "./aimFlight";
 import { checkFlight } from "./checkFlight";
+import { fallFreely } from "./fallFreely";
 import { keepLaterWishes } from "./keepLaterWishes";
 import { prepareFlightCase } from "./prepareFlightCase";
-import { prepareForcedWay } from "./prepareForcedWay";
 import { readTop } from "./readTop";
 import { walkFlight } from "./walkFlight";
 import { writeRoot } from "./writeRoot";
@@ -42,17 +41,17 @@ export function flyBody(
   const end: number = lasts ? props.interval.end : begins;
   if (!lasts)
     report.tell("range", [begins, props.interval.end], "an end behind the begin", `The flight of body ${number} begins at second ${begins} and ends at ${props.interval.end}. The body stands at its begin.`, "Give the flight a length.");
-  const given: IFlightCase = prepareFlightCase(report, props, begins, end);
+  const known: IFlightCase = prepareFlightCase(report, props, begins, end);
   const wishes: readonly AutoMoviePhysicsFlight.IWish[] = lasts
     ? keepLaterWishes(report, props.wishes, begins)
     : [];
-  const aimed: IFlightAim = aimFlight(given, start, wishes, begins);
-  const { arrival, sensitivity } = aimed;
+  const aimed: IFlightAim = aimFlight(known, start, wishes, begins);
+  const { arrival, sway } = aimed;
+  const given: IFlightCase = { ...known, sway };
   let { state, decides, chosen } = aimed;
   const places = wishes.filter((wish) => wish.type === "place");
   const last = places.find(({ second }) => second !== null) ??
-    places[places.length -
-    1];
+    places[places.length - 1];
   // The timing does not know the end, so its flights may differ by the time that counts as met.
   if (last && arrival !== null && begins + arrival > end + tolerance.time)
     report.tell("range", [last.statement, begins + arrival, end], `an arrival up to second ${end}`, `Body ${number} gets to its last place at second ${begins + arrival}, and the flight ends at ${end}, on the way.`, "Let the flight last as long as its timing says, or state the second of the arrival.", [last.statement]);
@@ -77,26 +76,21 @@ export function flyBody(
   }
 
   const flown: IFlown = walkFlight(given, state, begins, end);
-  const { body, mass, gravity, outside } = given;
+  const { body, gravity } = given;
   let top: number = 0;
-  if (wishes.some(({ type }) => type === "height")) {
+  const weight: number = Vector.length(gravity);
+  if (weight > 0 && wishes.some(({ type }) => type === "height")) {
     // The height is that of the free flight, whatever it meets on the way up.
-    const weight: number = Vector.length(gravity);
-    const up: IAutoMovieVector3 = weight === 0
-      ? { x: 0, y: 0, z: 0 }
-      : Vector.scale(gravity, -1 / weight);
-    const rise: number = Math.max(
-      0,
-      state[7] * up.x + state[8] * up.y + state[9] * up.z,
+    const up: IAutoMovieVector3 = Vector.scale(gravity, -1 / weight);
+    const rise: number = state[7] * up.x + state[8] * up.y + state[9] * up.z;
+    top = readTop(
+      fallFreely(given, state, begins, Math.max(end, begins + (2 * rise) / weight)),
+      up,
     );
-    const way: IFlightWay | null = outside &&
-      prepareForcedWay(body, mass, gravity, outside, state, begins, end, given.distance, given.angle);
-    top =
-      way ? readTop(way, up) : weight === 0 ? 0 : (rise * rise) / (2 * weight);
   }
   checkFlight(given, wishes, decides, state, begins, top, flown);
   const [, , , , , , , x, y, z, a, b, c] = writeRoot(body, begins, state, 1);
-  const { move, stretches, touches, exits, parted, stopped, end: until, distance, angle } = flown;
+  const { move, stretches, touches, exits, parted, stopped, end: until } = flown;
   return answerWith(
     {
       pieces: {
@@ -114,7 +108,6 @@ export function flyBody(
       parted,
       stopped,
       chosen,
-      sensitivity,
       start: {
         linear: { x, y, z },
         angular: {
@@ -123,7 +116,6 @@ export function flyBody(
           z: Math3.degrees(c),
         },
       },
-      error: { distance, angle: Math3.degrees(angle) },
     },
     report.findings,
   );

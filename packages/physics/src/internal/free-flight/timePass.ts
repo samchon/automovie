@@ -1,0 +1,106 @@
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryVector3 as Vector,
+} from "@automovie/geometry";
+
+import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import type { IFlightCase } from "./IFlightCase";
+import type { IFlightTime } from "./IFlightTime";
+import type { IFlightWay } from "./IFlightWay";
+import { PICTURE } from "./PICTURE";
+import { fallFreely } from "./fallFreely";
+import { findPass } from "./findPass";
+import { readFlyingRoot } from "./readFlyingRoot";
+import { writeRoot } from "./writeRoot";
+
+/**
+ * Greatest number of times that the flight is made twice as long. What falls slowly through air needs
+ * more time than its weight alone would give it, and 256 times that is a leaf from a high tower.
+ */
+const DOUBLINGS: number = 8;
+
+/** Seconds of a flight that nothing moves. A guess, after which it is nowhere else. */
+const ASSUMED: number = 1;
+
+/**
+ * Find how long a body that leaves with a given speed flies to a place.
+ *
+ * It is followed for as long as it can take to rise and to fall back past that place, and for twice that time while
+ * it still comes nearer at the end. It arrives where it first is within what counts as met. Else the
+ * nearest place of its flight counts, and is told.
+ *
+ * @param state About the centre of mass at the begin.
+ */
+export function timePass(
+  given: IFlightCase,
+  state: Float64Array,
+  begins: number,
+  { statement, at }: AutoMoviePhysicsFlight.IWishPlace,
+): IFlightTime {
+  const { report, body, gravity, near } = given;
+  const only = (seconds: number): IFlightTime => ({
+    least: seconds,
+    most: seconds,
+    prefers: seconds,
+    several: false,
+  });
+  const place: Float64Array = new Float64Array(3);
+  Cubic.readStagedCurve(at, begins, "right", place);
+  const [x, y, z] = writeRoot(body, begins, state, 1);
+  const far: number = Vector.distance(
+    { x, y, z },
+    { x: place[0], y: place[1], z: place[2] },
+  );
+  const speed: number = Vector.length({ x: state[7], y: state[8], z: state[9] });
+  const weight: number = Vector.length(gravity);
+  let seconds: number = Math.max(
+    PICTURE,
+    weight > 0
+      ? (speed + Math.sqrt(speed * speed + 4 * weight * (far + near))) / weight
+      : speed > 0
+        ? (2 * (far + near)) / speed
+        : ASSUMED,
+  );
+  for (let round: number = 0;; ++round) {
+    const ways: readonly IFlightWay[] = fallFreely(
+      given,
+      state,
+      begins,
+      begins + seconds,
+    );
+    const { first, nearest } = findPass(
+      (second, out) => {
+        const root: Float64Array = readFlyingRoot(body, ways, second);
+        out.set(root.subarray(0, 3));
+        out.set(root.subarray(7, 10), 3);
+      },
+      at,
+      begins,
+      begins + seconds,
+      near,
+    );
+    if (first) return only(first.second - begins);
+    if (nearest.second === begins + seconds && round < DOUBLINGS) {
+      seconds *= 2;
+      continue;
+    }
+    if (nearest.distance <= near)
+      report.tell(
+        "range",
+        [statement, begins],
+        "a place that it has to get to",
+        `The body is at the place of statement ${statement} when it leaves, and with the speed that is given it does not come back to it. Its flight there takes no time.`,
+        "Change the speed, or move the place.",
+      );
+    else
+      report.tell(
+        "missed",
+        [statement, nearest.distance, nearest.second - begins],
+        `a distance of at most ${near} metres`,
+        `With the speed that is given the body passes the place of statement ${statement} at ${nearest.distance} metres, ${nearest.second - begins} seconds after it leaves.`,
+        "Leave the speed open, or move the place.",
+        [statement],
+      );
+    return only(nearest.second - begins);
+  }
+}

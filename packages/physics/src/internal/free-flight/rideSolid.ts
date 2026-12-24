@@ -11,7 +11,9 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "../influence/FRAME";
 import { listFrameSeconds } from "../influence/listFrameSeconds";
 import { readMoveFrame } from "../influence/readMoveFrame";
+import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightWay } from "./IFlightWay";
+import { PICTURE } from "./PICTURE";
 import { placeMove } from "./placeMove";
 
 /**
@@ -54,11 +56,12 @@ export function rideSolid(
     knots: [...new Set(listFrameSeconds(solid))].filter((second) => second > start && second < end).sort(
       (a, b) => a - b,
     ),
+    step: standsWithin(solid, start, end) ? Infinity : PICTURE,
     read: (second, out): void => {
       const { place, attitude } = read(second);
       const far: IAutoMovieVector3 = Quaternion.rotateVector(attitude, lever);
       const now: IAutoMovieQuaternion = Quaternion.multiply(attitude, held);
-      readMoveFrame(solid, second, frame, 0);
+      readMoveFrame(solid, second, frame, 0, second < end ? "right" : "left");
       const [a, b, c]: [number, number, number] = [
         frame[15],
         frame[16],

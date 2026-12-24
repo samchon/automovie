@@ -1,11 +1,10 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
-import type { IFlightPieces } from "../free-flight/IFlightPieces";
 import type { IFlightWay } from "../free-flight/IFlightWay";
 import { STATE } from "../free-flight/STATE";
-import { prepareForcedWay } from "../free-flight/prepareForcedWay";
-import { prepareFreeWay } from "../free-flight/prepareFreeWay";
-import { writeFlightPieces } from "../free-flight/writeFlightPieces";
+import { cutWay } from "../free-flight/cutWay";
+import { fallFreely } from "../free-flight/fallFreely";
+import { readWays } from "../free-flight/readWays";
 import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
@@ -25,16 +24,15 @@ const SHARE: number = 1 / 20;
 /**
  * Move free bodies through a stretch in which nothing is near them, each by its flight.
  *
- * Under its weight alone a body has a way that is a formula, and its turning follows from a momentum that
- * stays. So a top that turns fast keeps its attitude, where small steps would turn it too slowly. Forces
- * that depend on place and speed are followed with an error that is measured.
+ * Under its weight alone a body runs a parabola and turns evenly, where small steps would turn a fast one too slowly.
+ * Forces that depend on place and speed are followed from picture to picture.
  *
  * Small steps go on from its end when something comes near, and look back over nothing.
  *
  * @param from The state at the begin.
  * @param budget Operations that are left. They are counted down.
  * @returns `null` when a body is joined to something, may meet something in this time, has a tie that gives
- *   way in it, or cannot be followed. Then the stretch is stepped.
+ *   way in it. Then the stretch is stepped.
  */
 export function flyFrame(
   one: ILooseCase,
@@ -67,49 +65,32 @@ export function flyFrame(
   const near = listNearPairs(one, span, from, frames, start, end - start);
   if (near.meets.length > 0) return null;
 
-  // Over a second the errors of all stretches add up to no more than the tolerance.
-  const part: number = Math.min(1, end - start);
-  const ways: IFlightWay[] = [];
+  const ways: (readonly IFlightWay[])[] = [];
   const seconds: Set<number> = new Set([end]);
   for (const [number, { mass, shape }] of rigids.entries()) {
     const own: Float64Array = from.rigids.slice(
       STATE * number,
       STATE * (number + 1),
     );
-    const outside = span.outside[number];
-    const way: IFlightWay | null = outside
-      ? prepareForcedWay(
-          shape,
-          mass,
-          gravity,
-          outside,
-          own,
-          start,
-          end,
-          part * distance,
-          part * angle,
-        )
-      : prepareFreeWay(shape, gravity, own, start, end, part * angle);
-    const written: IFlightPieces | null = way && way.end === end
-      ? writeFlightPieces(shape, way, SHARE * distance, SHARE * angle)
-      : null;
-    if (!way || !written) return null;
-    ways.push(way);
-    for (const second of written.place.times)
-      if (
-      second > start &&
-      second < end
-    )
-      seconds.add(second);
+    const flown: readonly IFlightWay[] = fallFreely(
+      { body: shape, mass, gravity, outside: span.outside[number] ?? null },
+      own,
+      start,
+      end,
+    );
+    ways.push(flown);
+    for (const way of flown)
+      for (const second of cutWay(shape, way, SHARE * distance, SHARE * angle))
+        if (second > start && second < end) seconds.add(second);
   }
   const marks: readonly number[] = [...seconds].sort((a, b) => a - b);
 
   const states: ILooseState[] = [];
   for (const second of marks) {
     const now: Float64Array = new Float64Array(from.rigids.length);
-    for (const [number, way] of ways.entries()) {
+    for (const [number, flown] of ways.entries()) {
       const own: Float64Array = new Float64Array(STATE);
-      way.read(second, own);
+      readWays(flown, second, own);
       now.set(own, STATE * number);
     }
     // A force that jumps at the end belongs to what comes behind it.

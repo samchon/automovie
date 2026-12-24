@@ -15,7 +15,7 @@ import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlig
 import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlown } from "./IFlown";
-import { findNearestPass } from "./findNearestPass";
+import { findPass } from "./findPass";
 
 /**
  * Judge each wish on the finished flight, and tell every one that it does not meet.
@@ -65,8 +65,7 @@ export function checkFlight(
     const { statement } = wish;
     if (report.left.has(statement)) continue;
     if (
-      (wish.type === "place" ||
-      wish.type === "attitude") &&
+      (wish.type === "place" || wish.type === "attitude") &&
       wish.second !== null &&
       wish.second > end
     ) {
@@ -74,7 +73,13 @@ export function checkFlight(
         report.tell("range", [statement, wish.second], `a second up to ${end}`, `Statement ${statement} asks for something at second ${wish.second}, and the flight ends at ${end}.`, "Let the flight last longer, or state an earlier second.");
     } else if (wish.type === "place") {
       if (wish.second === null) {
-        const far: number = findNearestPass(move.place, wish.at, begins, end);
+        const { nearest: { distance: far } } = findPass(
+          (second, out) => Cubic.readStagedCurve(move.place, second, "left", out, out.subarray(3)),
+          wish.at,
+          begins,
+          end,
+          near,
+        );
         if (far > near && !stopped)
           miss(statement, far, `at most ${near} metres`, `The body passes the place of statement ${statement} at ${far} metres.`);
         continue;
@@ -113,8 +118,7 @@ export function checkFlight(
       const across: number = Vector.length(
         Vector.addScaled(speed, wish.direction, -along),
       );
-      if (along < 0 || across * (end -
-        begins) > near)
+      if (along < 0 || across * (end - begins) > near)
         miss(statement, Math3.degrees(Math3.atan2(across, along)), "the stated direction", `The body leaves ${Math3.degrees(Math3.atan2(across, along))} degrees off the direction of statement ${statement}.`);
     } else if (wish.type === "height") {
       if (Math.abs(top - wish.above) > near)

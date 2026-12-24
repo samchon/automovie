@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometrySpatialSearchOperations as Search,
-  type AutoMovieGeometrySeparationOperations as Separation,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigSolid,
@@ -21,6 +18,7 @@ import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
 import { createUpright } from "./createUpright";
+import { readInner } from "./readInner";
 
 /** A place that is no other one. What it holds is moved by the link. */
 const HERE = {
@@ -169,15 +167,4 @@ function prepareSheet(solid: IAutoMovieRigSolid): Search.IRayHierarchy | null {
   for (let at: number = 0; at < placed.length; at += 3)
     placed.set(readPoint(frame, 0, { x: solid.positions[at], y: solid.positions[at + 1], z: solid.positions[at + 2] }), at);
   return Search.buildRayHierarchy(placed, solid.indices);
-}
-
-/** Metres from the middle of a solid to its nearest side, 0 for a surface. */
-function readInner(core: Separation.ISeparationCore | null): number {
-  if (!core) return 0;
-  const { faces, starts, centre, radius } = core;
-  let least: number = Infinity;
-  for (let face: number = 0; face + 1 < starts.length; ++face)
-    least =
-      Math.min(least, faces[4 * face + 3] - faces[4 * face] * centre[0] - faces[4 * face + 1] * centre[1] - faces[4 * face + 2] * centre[2]);
-  return least === Infinity ? radius : least + radius;
 }

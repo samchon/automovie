@@ -11,8 +11,4 @@ export interface IFlown extends Pick<
 
   /** Last second: that of the stop, or the end. */
   readonly end: number;
-
-  /** Greatest measured error of the stored curves, metres and radians. */
-  readonly distance: number;
-  readonly angle: number;
 }

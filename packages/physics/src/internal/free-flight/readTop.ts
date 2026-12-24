@@ -6,36 +6,37 @@ import { STATE } from "./STATE";
 /**
  * Read how far a flight rises above its begin.
  *
- * It rises until its speed against the weight is 0. A flight that still rises at its end is
- * read there.
+ * In each of its parts the pull is constant, so the highest place lies at an end or where the speed
+ * against the weight is 0.
  *
  * @param up Unit direction against the weight.
  */
 export function readTop(
-  { start, end, read }: IFlightWay,
+  ways: readonly IFlightWay[],
   up: IAutoMovieVector3,
 ): number {
   const state: Float64Array = new Float64Array(STATE);
-  const along = (at: number): number => state[at] * up.x +
-    state[at +
-    1] * up.y +
-    state[at +
-    2] * up.z;
-  read(start, state);
-  const from: number = along(0);
-  if (along(7) <= 0) return 0;
-  read(end, state);
-  if (along(7) >= 0) return along(0) - from;
-  let [low, high]: [number, number] = [start, end];
-  for (let count: number = 0; count < HALVINGS; ++count) {
-    const middle: number = (low + high) / 2;
-    read(middle, state);
-    if (along(7) > 0) low = middle;
-    else high = middle;
-  }
-  read(low, state);
-  return along(0) - from;
+  const read = (
+    way: IFlightWay,
+    second: number,
+  ): readonly [number, number] => {
+    way.read(second, state);
+    return [
+      state[0] * up.x + state[1] * up.y + state[2] * up.z,
+      state[7] * up.x + state[8] * up.y + state[9] * up.z,
+    ];
+  };
+  const [begin] = read(ways[0], ways[0].start);
+  return ways.reduce((top, way) => {
+    const [, leaves] = read(way, way.start);
+    const [place, arrives] = read(way, way.end);
+    const turn: number | null = leaves > 0 && arrives < 0
+      ? way.start + ((way.end - way.start) * leaves) / (leaves - arrives)
+      : null;
+    return Math.max(
+      top,
+      place - begin,
+      turn === null ? 0 : read(way, turn)[0] - begin,
+    );
+  }, 0);
 }
-
-/** Greatest number of halvings. A double has no more digits. */
-const HALVINGS: number = 60;

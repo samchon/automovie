@@ -8,6 +8,7 @@ import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhys
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { assumeMass } from "../influence/assumeMass";
+import { readInner } from "../loose-simulation/readInner";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFlightCase } from "./IFlightCase";
 import { STATE } from "./STATE";
@@ -118,6 +119,7 @@ export function prepareFlightCase(
       (solid) => read[solid] && (solids[solid].response !== null || solids[solid].resists !== null),
     ),
     ball: round && only.kind === "sphere" ? only.radius : null,
+    thick: Math.max(near, ...(links?.cores[0] ?? []).map(readInner)),
     equal: body.firm && [greatest - xx, greatest - yy, greatest - zz, Math.abs(yz), Math.abs(zx), Math.abs(xy)].every((
       one,
     ) => one <= ROUNDING * greatest),

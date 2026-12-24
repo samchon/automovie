@@ -88,7 +88,8 @@ describe("The time of a flight", (): void => {
       for (const begins of [0, 3]) {
         const speed: AutoMoviePhysicsFlight.IWish = { type: "speed", statement: 1, least: 12, most: 12 };
         const { least } = time(2, [speed, place(5, 0, rate)], { begins });
-        near(leave(5 + rate * (begins + least), 0, least), 12, 1e-6);
+        // Where it stands by then is found up to a tenth of the error, which is a speed over the time.
+        near(leave(5 + rate * (begins + least), 0, least), 12, tolerance.distance / least);
       }
     // It runs away faster than the body can follow, and is reached where it stands after 10 s.
     near(time(2, [{ type: "speed", statement: 1, least: 4, most: 4 }, place(5, 0, 9)], { gravity: zero }).prefers, 95 / 4, 1e-6);
