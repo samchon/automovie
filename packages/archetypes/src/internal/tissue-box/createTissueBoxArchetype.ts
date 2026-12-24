@@ -131,7 +131,6 @@ export function createTissueBoxArchetype(
       offset: { x: scaled(sign, halfLength), y: scaled(0.5, height) },
       facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
-    grip: "two-hand",
     length: width,
   });
   const reasons: Partial<Record<Dimension, string>> = {
@@ -375,7 +374,6 @@ export function createTissueBoxArchetype(
     sites: touching([
       {
         id: "rest",
-        direction: "normal",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -404,7 +402,6 @@ export function createTissueBoxArchetype(
             : { part: "tissueFan", align: { y: "max" as const } }),
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: "precision",
         aperture: tipThickness,
         rides: "tissuePull",
       },

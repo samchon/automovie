@@ -94,7 +94,6 @@ export function declareCellFront(
           {
             id: "bar",
             symmetry: "round",
-            grip: "power",
             at: {
               part: "bar",
               axes: "model",

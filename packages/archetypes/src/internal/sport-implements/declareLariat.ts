@@ -231,7 +231,6 @@ export function declareLariat(
           ...(!stiff && { offset: { z: scaled(-1, slack) } }),
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        grip: "power",
         // Loop and spoke together.
         aperture: scaled(2, diameter),
         length: holdLength,
@@ -243,13 +242,11 @@ export function declareLariat(
           part: "coil",
           align: { z: "min" },
         },
-        grip: "power",
         aperture: scaled(params.turns, diameter),
         length: holdLength,
       },
       {
         id: "hondo",
-        direction: "along",
         at: {
           part: "hondo",
           align: { z: "min" },
@@ -262,7 +259,6 @@ export function declareLariat(
       },
       {
         id: "loop",
-        direction: "normal",
         at: { part: "loop" },
         width: loop,
       },

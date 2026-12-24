@@ -391,7 +391,6 @@ export function declareBellFrame(
       },
       {
         id: "lip",
-        direction: "normal",
         at: {
           part: "bell-lip",
           align: { y: "center", z: "max" },

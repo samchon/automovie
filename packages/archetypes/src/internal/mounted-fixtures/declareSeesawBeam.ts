@@ -178,7 +178,6 @@ export function declareSeesawBeam(
           ({ id, side }): Site => ({
             id,
             symmetry: "round",
-            grip: "power",
             at: {
               part: bar,
               axes: "model",

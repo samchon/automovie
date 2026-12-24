@@ -110,7 +110,6 @@ export function declareSwingSeat(
         > => ({
           id,
           symmetry: "round",
-          grip: "power",
           at: {
             part: "seat",
             align: { x: side, y: "max" },

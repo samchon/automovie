@@ -243,7 +243,6 @@ export function createMascaraWand(
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: capDiameter,
         length: solid,
       },
@@ -257,7 +256,6 @@ export function createMascaraWand(
       },
       {
         id: "wandTip",
-        direction: "along",
         at: { part: "brush", align: { y: "max" } },
       },
     ]),

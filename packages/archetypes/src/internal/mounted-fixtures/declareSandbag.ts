@@ -96,7 +96,6 @@ export function declareSandbag(
       {
         id: "leftEnd",
         symmetry: "none",
-        grip: "power",
         at: {
           part: "sandbag",
           align: { x: "max", y: "max" },
@@ -107,7 +106,6 @@ export function declareSandbag(
       {
         id: "rightEnd",
         symmetry: "none",
-        grip: "power",
         at: {
           part: "sandbag",
           align: { x: "min", y: "max" },

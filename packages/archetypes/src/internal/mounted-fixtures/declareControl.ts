@@ -101,7 +101,6 @@ export function declareControl(
       {
         id: "knob",
         symmetry: "round",
-        grip: "power",
         at: {
           part: "ball",
           axes: "model",

@@ -116,7 +116,6 @@ export function declareVaultingPole(
     sites: touching([
       {
         id: "tip",
-        direction: "along",
         materialPart: "link",
         at: {
           part: "link",
@@ -143,7 +142,6 @@ export function declareVaultingPole(
             facing: taken,
             axes: "model",
           },
-          grip: "power",
           aperture: diameter,
           length: params.handLength,
         }),
@@ -152,7 +150,6 @@ export function declareVaultingPole(
         id: "shaft",
         symmetry: "round",
         at: { part: "link", facing: taken, axes: "model" },
-        grip: "two-hand",
         aperture: diameter,
         length,
       },

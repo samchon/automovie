@@ -249,7 +249,6 @@ export function declareWheeledBin(
       {
         id: "grip",
         symmetry: "round",
-        grip: "power",
         at: {
           part: "handle",
           axes: "model",

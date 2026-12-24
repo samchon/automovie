@@ -67,7 +67,6 @@ export function declareRoundaboutDisc(
           {
             id: "bar",
             symmetry: "round",
-            grip: "power",
             // In the copy's own frame, so that the contact faces out along its
             // radius whichever way the strut's roll lies.
             at: {

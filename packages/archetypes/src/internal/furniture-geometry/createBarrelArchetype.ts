@@ -155,7 +155,6 @@ export function createBarrelArchetype(
             align: { x: end, y: "max" },
             facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          grip: "two-hand",
         }),
       ),
       {

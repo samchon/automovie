@@ -65,7 +65,6 @@ export function declareSelectorDial(
       {
         id: "dial",
         kind: "knob",
-        grip: "precision",
         at: {
           part: null,
           offset: { y: height, z: proud },

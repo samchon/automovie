@@ -221,13 +221,11 @@ export function createMakeupBrush(
           align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
         aperture: handleDiameter,
         length: scaled(0.6, handleLength),
       },
       {
         id: "tip",
-        direction: "along",
         at: { part: "bristles", align: { y: "max" } },
       },
     ]),

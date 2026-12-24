@@ -77,7 +77,6 @@ export function declareExerciseMat(
               id: "roll",
               symmetry: "round",
               at: { part: null, offset: { y: scaled(0.5, roll) } },
-              grip: "power",
               aperture: roll,
               length: width,
             },

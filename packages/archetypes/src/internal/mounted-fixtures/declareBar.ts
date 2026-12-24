@@ -89,7 +89,6 @@ export function declareBar(
       {
         id: "bar",
         symmetry: "round",
-        grip: "power",
         at: {
           part: "bar",
           axes: "model",

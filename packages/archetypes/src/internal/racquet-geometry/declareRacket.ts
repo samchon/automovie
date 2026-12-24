@@ -291,7 +291,6 @@ export function declareRacket(
                 face: "z-min",
               },
             },
-            grip: "power",
             // One arm, from the neck to the shoulder where the oval begins, as
             // a round bar of its mean thickness.
             surface: {
@@ -340,13 +339,11 @@ export function declareRacket(
           axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "power",
         aperture: gripDiameter,
         length: handleLength,
       },
       {
         id: "face",
-        direction: "normal",
         // The cross strings stand before the mains, a gauge ahead of the middle.
         at: {
           part: "head",
@@ -360,7 +357,6 @@ export function declareRacket(
       },
       {
         id: "sweetSpot",
-        direction: "along",
         at: { part: "head" },
       },
     ]),

@@ -162,12 +162,10 @@ export function declareShuttlecock(
           offset: { y: radius },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
-        grip: "power",
         aperture: corkDiameter,
       },
       {
         id: "face",
-        direction: "normal",
         at: {
           part: "cork",
           align: { y: "min" },

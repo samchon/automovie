@@ -322,7 +322,6 @@ export function declareBasketballHoop(
             turn: { x: 90, z: turn },
             reach: { y: around },
           },
-          grip: "hook",
           aperture: bar,
         }),
       ),

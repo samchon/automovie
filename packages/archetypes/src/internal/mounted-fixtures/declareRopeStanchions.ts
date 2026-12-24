@@ -173,7 +173,6 @@ export function declareRopeStanchions(
         > => ({
           id: side,
           symmetry: "round",
-          grip: "power",
           at: {
             part: `${side}-base`,
             align: { y: "min" },
@@ -207,7 +206,6 @@ export function declareRopeStanchions(
       {
         id: "rope",
         symmetry: "round",
-        grip: "power",
         at: {
           part: "rope",
           axes: "model",
