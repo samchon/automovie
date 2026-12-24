@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/A
 import { sum } from "../authored-measures/sum";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
+import { COURT_COLORS } from "./COURT_COLORS";
 import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
 import { limpNet } from "./limpNet";
 import { netHem } from "./netHem";
@@ -32,6 +33,7 @@ export function declareVolleyballNet(
     ...VOLLEYBALL_NET_BUILD,
     ...params.build,
   };
+  const colors = { ...COURT_COLORS.volleyballNet, ...params.colors };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const board = { dimension: "board" } as const;
@@ -76,7 +78,7 @@ export function declareVolleyballNet(
           { name, post: x },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: `post-${name}`,
-          color: "#d0d4d8",
+          color: colors.post,
           shape: {
             type: "strut",
             radius: params.postDiameter / 2,
@@ -88,7 +90,7 @@ export function declareVolleyballNet(
       {
         // Undrawn: it stops the ball and weighs behind the meshes.
         id: "net",
-        color: "#1d1d1d",
+        color: colors.net,
         ...(params.mesh === undefined
           ? { density: params.netDensity }
           : limpNet(
@@ -107,7 +109,7 @@ export function declareVolleyballNet(
       },
       {
         id: "net-twine",
-        color: "#1d1d1d",
+        color: colors.net,
         shape: squareNet<AutoMovieArchetypeVolleyballNet.Dimension>({
           corners: [
             { x: end(-1), y: foot },
@@ -121,7 +123,7 @@ export function declareVolleyballNet(
       },
       {
         id: "net-band",
-        color: "#f7f7f7",
+        color: colors.band,
         density: params.netDensity,
         shape: { type: "box", width, height: band, depth: params.meshDepth + 2 * twine },
       },
@@ -130,7 +132,7 @@ export function declareVolleyballNet(
           { name, sideline: x },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: `antenna-${name}`,
-          color: "#e53935",
+          color: colors.antenna,
           shape: {
             type: "strut",
             radius: params.antennaRadius,

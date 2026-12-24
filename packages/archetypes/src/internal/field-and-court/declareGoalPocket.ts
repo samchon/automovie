@@ -17,11 +17,13 @@ import { netHem } from "./netHem";
  * its edges.
  *
  * @param x A post's middle on `+X` for `1` and on `-X` for `-1`.
+ * @param colors Those of the stays and of the netting.
  * @param mesh What was measured of the net; absent, it hangs still.
  */
 export function declareGoalPocket(
   { base, crest, pitch, twine, stay }: AutoMovieArchetypeFieldGoal.IPocket,
   x: (side: 1 | -1) => Bound<number>,
+  colors: Readonly<{ stay: string; net: string }>,
   mesh?: AutoMovieArchetypeFieldGoal.IMesh,
 ): {
   parts: Node<IAutoMovieModelElement>[];
@@ -30,7 +32,6 @@ export function declareGoalPocket(
 } {
   const height = { dimension: "height" } as const;
   const slope = { dimension: "slope" } as const;
-  const steel = "#c9ccd0";
   // The lowest twine of a net lies on the ground.
   const foot: number = twine / 2;
   const deep: number = 4 * stay;
@@ -44,7 +45,7 @@ export function declareGoalPocket(
     to: Bound<{ x: number; y: number; z: number }>,
   ): Node<IAutoMovieModelElement> => ({
     id,
-    color: steel,
+    color: colors.stay,
     shape: {
       type: "strut",
       radius: stay,
@@ -52,7 +53,7 @@ export function declareGoalPocket(
       to: { part: null, offset: to },
     },
   });
-  const net = { color: "#f2f2f2", pitch, twine, mesh } as const;
+  const net = { color: colors.net, pitch, twine, mesh } as const;
   const panels = [
     // A side's net runs back from its post.
     ...sides.map(([side, name, sign]) =>

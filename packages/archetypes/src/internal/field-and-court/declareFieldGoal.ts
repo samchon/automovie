@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { touching } from "../contact-surfaces/touching";
+import { COURT_COLORS } from "./COURT_COLORS";
 import { declareGoalPocket } from "./declareGoalPocket";
 
 /**
@@ -70,7 +71,12 @@ export function declareFieldGoal(
   const behind =
     pocket === null
       ? { parts: [], connections: [], sites: [] }
-      : declareGoalPocket(pocket, x, params.mesh);
+      : declareGoalPocket(
+          pocket,
+          x,
+          { ...COURT_COLORS.goalPocket, ...params.colors },
+          params.mesh,
+        );
   const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeFieldGoal.Dimension>[] = round
     ? [
         ...posts.map(

@@ -31,6 +31,9 @@ export namespace AutoMovieArchetypePoolWater {
   /** Positive spans of the water surface and its optional model id. */
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"water", string>>>;
     width: number;
     length: number;
 

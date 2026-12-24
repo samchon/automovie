@@ -16,7 +16,7 @@ import { scaled } from "../authored-measures/scaled";
  * face runs through the rule's own corners, with the plates' thickness behind
  * it, and the socket lies at the foot.
  */
-export function declarePoleVaultBox(): Required<
+export function declarePoleVaultBox(color: string): Required<
   Pick<
     IAutoMovieModelDeclaration<
       AutoMovieArchetypeHighJump.Affordance,
@@ -61,7 +61,7 @@ export function declarePoleVaultBox(): Required<
     corner(quantity("boxTop"), side, { part: null }, 0, shift);
   const plate = (id: string, points: readonly Anchor[]): Part => ({
     id,
-    color: "#4a4d52",
+    color,
     shape: { type: "convex", points },
   });
   const sides = [

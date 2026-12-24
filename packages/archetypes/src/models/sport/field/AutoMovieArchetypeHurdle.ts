@@ -73,6 +73,12 @@ export namespace AutoMovieArchetypeHurdle {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "foot" | "upright" | "weight" | "bar",
+      string
+    >>>;
     /** Density relative to the unweighted parts of this model. */
     barDensity: number;
     mass: number;

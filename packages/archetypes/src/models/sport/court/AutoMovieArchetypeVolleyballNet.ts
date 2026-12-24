@@ -105,6 +105,12 @@ export namespace AutoMovieArchetypeVolleyballNet {
   export type IParams = IOwn & {
     location?: IAutoMovieCompilerLocation;
 
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "post" | "net" | "band" | "antenna",
+      string
+    >>>;
+
     /** The model's id, unique in a scene; `volleyballNet` when absent. */
     id?: string;
 

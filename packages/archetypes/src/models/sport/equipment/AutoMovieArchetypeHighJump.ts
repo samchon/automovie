@@ -101,6 +101,12 @@ export namespace AutoMovieArchetypeHighJump {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "upright" | "bar" | "end" | "box",
+      string
+    >>>;
     /** Density relative to the unweighted parts of this model. */
     uprightDensity: number;
     /** Density relative to the unweighted parts of this model. */

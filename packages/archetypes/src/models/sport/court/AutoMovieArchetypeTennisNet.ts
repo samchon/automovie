@@ -108,6 +108,9 @@ export namespace AutoMovieArchetypeTennisNet {
   export type IParams = IOwn & {
     location?: IAutoMovieCompilerLocation;
 
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"post" | "tape" | "net", string>>>;
+
     /** The model's id, unique in a scene; `tennisNet` when absent. */
     id?: string;
 

@@ -92,6 +92,9 @@ export namespace AutoMovieArchetypeJumpPit {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"board" | "sand", string>>>;
     mass: number;
     reach: number;
     sandDepth: number;

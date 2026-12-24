@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
 import { touching } from "../contact-surfaces/touching";
+import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
  * A post and the rail from its top to the next post's, repeated round an oval of
@@ -23,7 +24,7 @@ export function declareRaceRail(
   const post = { dimension: "post" } as const;
   const spacing = { dimension: "spacing" } as const;
   const mass = { dimension: "mass" } as const;
-  const white: string = "#f4f4f4";
+  const colors = { ...TRACK_COLORS.raceRail, ...params.colors };
   return {
     type: "model",
     location: params.location,
@@ -33,7 +34,7 @@ export function declareRaceRail(
     parts: [
       {
         id: "post",
-        color: white,
+        color: colors.rail,
         shape: {
           type: "strut",
           radius: post,
@@ -43,7 +44,7 @@ export function declareRaceRail(
       },
       {
         id: "rail",
-        color: white,
+        color: colors.rail,
         shape: {
           type: "strut",
           radius: post,

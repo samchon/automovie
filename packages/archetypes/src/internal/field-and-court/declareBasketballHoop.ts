@@ -10,6 +10,7 @@ import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BASKETBALL_HOOP_BASKET } from "./BASKETBALL_HOOP_BASKET";
+import { COURT_COLORS } from "./COURT_COLORS";
 import { netHem } from "./netHem";
 import { netOpening } from "./netOpening";
 
@@ -46,6 +47,7 @@ export function declareBasketballHoop(
   AutoMovieArchetypeBasketballHoop.Affordance,
   AutoMovieArchetypeBasketballHoop.Dimension
 > {
+  const colors = { ...COURT_COLORS.basketballHoop, ...params.colors };
   const width = { dimension: "width" } as const;
   const board = { dimension: "board" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -129,12 +131,12 @@ export function declareBasketballHoop(
     parts: [
       {
         id: "backboard",
-        color: "#e8f1f5",
+        color: colors.board,
         shape: { type: "box", width, height: board, depth: thickness },
       },
       {
         id: "bracket",
-        color: "#d9531e",
+        color: colors.ring,
         shape: {
           type: "strut",
           radius: rod,
@@ -145,7 +147,7 @@ export function declareBasketballHoop(
       {
         // The rods' middles lie on the circle, the first at the front.
         id: "ring",
-        color: "#d9531e",
+        color: colors.ring,
         shape: {
           type: "torus",
           radius: around,
@@ -161,7 +163,7 @@ export function declareBasketballHoop(
             {
               // One flat panel, narrowing down from the ring.
               id: "net",
-              color: "#f5f5f5",
+              color: colors.net,
               shape: squareNet<AutoMovieArchetypeBasketballHoop.Dimension>({
                 corners: [
                   { x: ({ operator: "*", left: around, right: -edge(1) } as const), y: 0 },
@@ -179,7 +181,7 @@ export function declareBasketballHoop(
                   {
                     // Undrawn: the ball meets it and it has the net's mass.
                     id: "net-stop",
-                    color: "#f5f5f5",
+                    color: colors.net,
                     opacity: 0,
                     mass: mesh.mass,
                     shape: {
@@ -207,7 +209,7 @@ export function declareBasketballHoop(
         ? [
             {
               id: "pole",
-              color: "#4a4f55",
+              color: colors.pole,
               shape: {
                 type: "strut" as const,
                 radius: pole.radius,
@@ -217,7 +219,7 @@ export function declareBasketballHoop(
             },
             {
               id: "pole-arm",
-              color: "#4a4f55",
+              color: colors.pole,
               shape: {
                 type: "strut" as const,
                 radius: pole.radius,

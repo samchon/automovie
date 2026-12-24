@@ -109,6 +109,9 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   > {
     location?: IAutoMovieCompilerLocation;
 
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"frame" | "net", string>>>;
+
     /**
      * The clear pocket behind the mouth, metres.
      *

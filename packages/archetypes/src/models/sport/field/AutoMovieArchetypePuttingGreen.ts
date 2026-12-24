@@ -44,6 +44,9 @@ export namespace AutoMovieArchetypePuttingGreen {
   export interface IParams {
     location?: IAutoMovieCompilerLocation;
 
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"turf" | "cup", string>>>;
+
     /** The square's side, metres. */
     side: number;
 

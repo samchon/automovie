@@ -7,7 +7,6 @@ import type {
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { scaled } from "../authored-measures/scaled";
-import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
 import { declareNetPanel } from "./declareNetPanel";
 import { netHem } from "./netHem";
 
@@ -19,8 +18,9 @@ import { netHem } from "./netHem";
  * @param props.deep How far a tie reaches over the edges of the net, metres.
  * @param props.post A post's middle on `+X` for `1` and on `-X` for `-1`.
  */
-export function declareWaterPoloNet({ mesh, twine, rear, deep, post }: {
+export function declareWaterPoloNet({ mesh, color, twine, rear, deep, post }: {
   readonly mesh: AutoMovieArchetypeWaterPoloGoal.IMesh;
+  readonly color: string;
   readonly twine: number;
   readonly rear: number;
   readonly deep: number;
@@ -37,7 +37,7 @@ export function declareWaterPoloNet({ mesh, twine, rear, deep, post }: {
   const behind = scaled<Dimension>(-1, bar);
   const back = scaled<Dimension>(-1, depth);
   const net = {
-    color: WATER_POLO_GOAL_NET,
+    color,
     pitch: mesh.pitch,
     twine,
     mesh,

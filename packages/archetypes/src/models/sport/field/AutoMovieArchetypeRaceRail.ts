@@ -58,6 +58,9 @@ export namespace AutoMovieArchetypeRaceRail {
   /** The parameters: each measurement of the rail. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"rail", string>>>;
     radius: number;
     height: number;
     post: number;

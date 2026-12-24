@@ -5,12 +5,14 @@ import type {
 
 import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
 import { touching } from "../contact-surfaces/touching";
+import { COURT_COLORS } from "./COURT_COLORS";
 
 /** A level translucent rectangle at Y = 0, seen from above. */
 export function declarePoolWater(
   draw: IAutoMovieModelDraw<AutoMovieArchetypePoolWater.Dimension>,
   params: AutoMovieArchetypePoolWater.IParams,
 ): IAutoMovieModelDeclaration<"water", AutoMovieArchetypePoolWater.Dimension> {
+  const colors = { ...COURT_COLORS.poolWater, ...params.colors };
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const across = (factor: number) => ({
@@ -34,7 +36,7 @@ export function declarePoolWater(
     parts: [
       {
         id: "surface",
-        color: "#439dc6",
+        color: colors.water,
         opacity: 0.42,
         roughness: 0.42,
         shape: {

@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
  * A rail back from the origin, pinned to the track, and on it two clamps that
@@ -28,6 +29,7 @@ export function declareStartingBlock(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeStartingBlock.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...TRACK_COLORS.startingBlock, ...params.colors };
   const rail = quantity<Dimension>("rail");
   const railHeight = quantity<Dimension>("railHeight");
   const railLength = quantity<Dimension>("railLength");
@@ -77,12 +79,12 @@ export function declareStartingBlock(
     parts: [
       {
         id: "rail",
-        color: "#8a8d91",
+        color: colors.rail,
         shape: { type: "box", width: rail, height: railHeight, depth: railLength },
       },
       {
         id: "spike",
-        color: "#5b5f64",
+        color: colors.fitting,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("spikeDiameter")),
@@ -93,7 +95,7 @@ export function declareStartingBlock(
       ...plates.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
         {
           id: `${name}Clamp`,
-          color: "#5b5f64",
+          color: colors.fitting,
           shape: {
             type: "box",
             width: rail,
@@ -103,12 +105,12 @@ export function declareStartingBlock(
         },
         {
           id: `${name}Plate`,
-          color: "#2c2f33",
+          color: colors.plate,
           shape: { type: "box", width: plateWidth, height: plateHeight, depth: thickness },
         },
         {
           id: `${name}Cover`,
-          color: "#a3342b",
+          color: colors.cover,
           surface: "rubber",
           shape: { type: "box", width: plateWidth, height: plateHeight, depth: cover },
         },

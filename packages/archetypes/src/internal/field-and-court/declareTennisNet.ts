@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { touching } from "../contact-surfaces/touching";
+import { COURT_COLORS } from "./COURT_COLORS";
 import { TENNIS_NET_BUILD } from "./TENNIS_NET_BUILD";
 import { limpNet } from "./limpNet";
 import { netHem } from "./netHem";
@@ -32,6 +33,7 @@ export function declareTennisNet(
     ...TENNIS_NET_BUILD,
     ...params.build,
   };
+  const colors = { ...COURT_COLORS.tennisNet, ...params.colors };
   const height = { dimension: "height" } as const;
   const post = { dimension: "post" } as const;
   const bar = { dimension: "bar" } as const;
@@ -85,7 +87,7 @@ export function declareTennisNet(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTennisNet.Dimension> {
     return {
       id: part,
-      color: "#f7f7f7",
+      color: colors.tape,
       drawn: true,
       shape: {
         type: "strut",
@@ -107,12 +109,12 @@ export function declareTennisNet(
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTennisNet.Dimension>[] => [
         {
           id: `post-${name}`,
-          color: "#2e5d3a",
+          color: colors.post,
           shape: { type: "box", width: bar, height: tall, depth: bar },
         },
         {
           id: `cord-${name}`,
-          color: "#f7f7f7",
+          color: colors.tape,
           shape: {
             type: "strut",
             radius: cord / 2,
@@ -124,7 +126,7 @@ export function declareTennisNet(
           // An undrawn panel that stops the ball and weighs behind the netting,
           // from the court up to the cord.
           id: `net-${name}`,
-          color: "#1d1d1d",
+          color: colors.net,
           ...(params.mesh === undefined
             ? { density: params.netDensity }
             : limpNet(
@@ -147,7 +149,7 @@ export function declareTennisNet(
         },
         {
           id: `net-twine-${name}`,
-          color: "#1d1d1d",
+          color: colors.net,
           shape: squareNet<AutoMovieArchetypeTennisNet.Dimension>({
             corners: [
               { x: 0, y: foot },

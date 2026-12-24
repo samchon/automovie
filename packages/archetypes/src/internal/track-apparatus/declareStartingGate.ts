@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
  * Two beams over a row of partitions, each partition between a front and a rear
@@ -61,8 +62,7 @@ export function declareStartingGate(
   // A leaf's width to the left of the middle it hangs beside.
   const inward = scaled(-1, leafWidth);
   const total = { dimension: "mass" } as const;
-  const white: string = "#d8d8d8";
-  const red: string = "#c8102e";
+  const colors = { ...TRACK_COLORS.startingGate, ...params.colors };
   const frontLeafShape = {
     type: "box",
     width: leafWidth,
@@ -148,7 +148,7 @@ export function declareStartingGate(
           { end },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: `beam-${end}`,
-          color: white,
+          color: colors.frame,
           shape: {
             type: "box",
             width: beam,
@@ -159,7 +159,7 @@ export function declareStartingGate(
       ),
       {
         id: "partition",
-        color: "#2f6b3a",
+        color: colors.partition,
         shape: {
           type: "box",
           width: partition,
@@ -172,7 +172,7 @@ export function declareStartingGate(
           { end, z },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: `post-${end}`,
-          color: white,
+          color: colors.frame,
           shape: {
             type: "strut",
             radius: post,
@@ -186,14 +186,14 @@ export function declareStartingGate(
           { part },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: part,
-          color: red,
+          color: colors.door,
           shape: frontLeafShape,
         }),
       ),
-      { id: "leafLeft0", color: red, shape: frontLeafShape },
+      { id: "leafLeft0", color: colors.door, shape: frontLeafShape },
       {
         id: "rear-leaf",
-        color: red,
+        color: colors.door,
         shape: {
           type: "box",
           width: clear,

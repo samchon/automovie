@@ -147,6 +147,12 @@ export namespace AutoMovieArchetypeBasketballHoop {
   export type IParams = IOwn & {
     location?: IAutoMovieCompilerLocation;
 
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "board" | "ring" | "net" | "pole",
+      string
+    >>>;
+
     /** The model's id, unique in a scene; `basketballHoop` when absent. */
     id?: string;
     mass: number;

@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { touching } from "../contact-surfaces/touching";
+import { COURT_COLORS } from "./COURT_COLORS";
 
 /**
  * A length of end wall with its deck at Y = 0, a rest ledge under the water
@@ -19,6 +20,7 @@ export function declarePoolEdge(
   AutoMovieArchetypePoolEdge.Affordance,
   AutoMovieArchetypePoolEdge.Dimension
 > {
+  const colors = { ...COURT_COLORS.poolEdge, ...params.colors };
   const width = { dimension: "width" } as const;
   const ledgeWidth = { dimension: "ledgeWidth" } as const;
   const platformSize = { dimension: "platformSize" } as const;
@@ -50,12 +52,12 @@ export function declarePoolEdge(
     parts: [
       {
         id: "wall",
-        color: "#d9dcd6",
+        color: colors.wall,
         shape: { type: "box", width, height: wall, depth: deck },
       },
       {
         id: "rest-ledge",
-        color: "#d9dcd6",
+        color: colors.wall,
         shape: { type: "box", width, height: ledge, depth: ledgeWidth },
       },
     ],
@@ -149,7 +151,7 @@ export function declarePoolEdge(
       {
         // Set back from the wall's line, up to the slab above its own middle.
         id: "pedestal",
-        color: "#e7e9ec",
+        color: colors.pedestal,
         shape: {
           type: "strut",
           section: { width: platformSize, depth: sole },
@@ -165,7 +167,7 @@ export function declarePoolEdge(
       },
       {
         id: "top",
-        color: "#3a6ea5",
+        color: colors.platform,
         shape: {
           type: "box",
           width: platformSize,
@@ -175,7 +177,7 @@ export function declarePoolEdge(
       },
       {
         id: "backstroke-grip",
-        color: "#b9bec4",
+        color: colors.grip,
         shape: {
           type: "strut",
           radius: gripRadius,

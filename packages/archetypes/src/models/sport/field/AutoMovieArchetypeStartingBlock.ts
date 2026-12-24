@@ -128,6 +128,12 @@ export namespace AutoMovieArchetypeStartingBlock {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "rail" | "fitting" | "plate" | "cover",
+      string
+    >>>;
     setback: number;
     spacing: number;
     angle: number;

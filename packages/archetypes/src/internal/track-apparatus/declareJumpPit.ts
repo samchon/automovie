@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMov
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
+import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
  * The take-off board, its far edge on the origin, and the sand beyond it, both
@@ -16,6 +17,7 @@ export function declareJumpPit(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeJumpPit.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeJumpPit.Affordance, Dimension> {
+  const colors = { ...TRACK_COLORS.jumpPit, ...params.colors };
   const boardLength = quantity<Dimension>("boardLength");
   const boardWidth = quantity<Dimension>("boardWidth");
   const gap = quantity<Dimension>("gap");
@@ -31,7 +33,7 @@ export function declareJumpPit(
     parts: [
       {
         id: "board",
-        color: "#f2f2ee",
+        color: colors.board,
         shape: {
           type: "box",
           width: boardLength,
@@ -43,7 +45,7 @@ export function declareJumpPit(
         // The sand gives way under a landing and comes back after it, so no
         // hollow stays.
         id: "sand",
-        color: "#d8c08a",
+        color: colors.sand,
         shape: { type: "box", width, height: quantity<Dimension>("sandDepth"), depth: length },
         ...(params.sand === undefined
           ? {}

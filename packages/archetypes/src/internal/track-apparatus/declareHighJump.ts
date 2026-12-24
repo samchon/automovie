@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TRACK_COLORS } from "./TRACK_COLORS";
 import { declarePoleVaultBox } from "./declarePoleVaultBox";
 
 type Dimension = AutoMovieArchetypeHighJump.Dimension;
@@ -20,8 +21,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** Flat sides round an end piece's half circle. */
 const SIDES: number = 12;
-
-const STEEL: string = "#d8d2c4";
 
 const HANDS = [
   { name: "left", side: 1 },
@@ -55,6 +54,7 @@ export function declareHighJump(
     readonly clear: number;
   },
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...TRACK_COLORS.highJump, ...params.colors };
   const pegs: boolean = apparatus.holds === "pegs";
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
@@ -79,7 +79,7 @@ export function declareHighJump(
   const behind = difference(difference(z, endHalf), peg);
   const post = pegs ? behind : z;
   const pegged = sum(span, peg);
-  const box = apparatus.box ? declarePoleVaultBox() : undefined;
+  const box = apparatus.box ? declarePoleVaultBox(colors.box) : undefined;
   const bar = ["crossbar", "barEnd-left", "barEnd-right"] as const;
   const held = pegs
     ? HANDS.flatMap(({ name }) => [`peg-${name}`, `backing-${name}`])
@@ -111,7 +111,7 @@ export function declareHighJump(
       ...HANDS.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
         {
           id: `base-${name}`,
-          color: STEEL,
+          color: colors.upright,
           density: params.uprightDensity,
           shape: {
             type: "box",
@@ -122,7 +122,7 @@ export function declareHighJump(
         },
         {
           id: `upright-${name}`,
-          color: STEEL,
+          color: colors.upright,
           density: params.uprightDensity,
           shape: {
             type: "strut",
@@ -142,7 +142,7 @@ export function declareHighJump(
           ? ([
               {
                 id: `arm-${name}`,
-                color: STEEL,
+                color: colors.upright,
                 shape: {
                   type: "strut",
                   radius: arm,
@@ -152,7 +152,7 @@ export function declareHighJump(
               },
               {
                 id: `peg-${name}`,
-                color: STEEL,
+                color: colors.upright,
                 shape: {
                   type: "strut",
                   radius: peg,
@@ -169,7 +169,7 @@ export function declareHighJump(
               },
               {
                 id: `backing-${name}`,
-                color: STEEL,
+                color: colors.upright,
                 shape: {
                   type: "strut",
                   radius: peg,
@@ -188,7 +188,7 @@ export function declareHighJump(
           : ([
               {
                 id: `support-${name}`,
-                color: STEEL,
+                color: colors.upright,
                 shape: {
                   type: "box",
                   width: quantity<Dimension>("supportLength"),
@@ -199,7 +199,7 @@ export function declareHighJump(
             ] satisfies Node<IAutoMovieModelElement>[])),
         {
           id: `barEnd-${name}`,
-          color: "#2c2f33",
+          color: colors.end,
           density: params.barDensity,
           shape: {
             type: "extrusion",
@@ -218,7 +218,7 @@ export function declareHighJump(
       ]),
       {
         id: "crossbar",
-        color: "#e8c547",
+        color: colors.bar,
         density: params.barDensity,
         shape: {
           type: "strut",

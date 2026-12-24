@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TRACK_COLORS } from "./TRACK_COLORS";
 
 /**
  * Two feet that reach toward the runner, an upright at the far end of each, the
@@ -28,6 +29,7 @@ export function declareHurdle(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeHurdle.IParams,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const colors = { ...TRACK_COLORS.hurdle, ...params.colors };
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const post = quantity<Dimension>("postThickness");
@@ -55,12 +57,12 @@ export function declareHurdle(
       ...sides.flatMap(({ name, x }): Node<IAutoMovieModelElement>[] => [
         {
           id: `${name}Foot`,
-          color: "#2c2f33",
+          color: colors.foot,
           shape: { type: "box", width: post, height: post, depth: quantity<Dimension>("footLength") },
         },
         {
           id: `${name}Upright`,
-          color: "#8a8d91",
+          color: colors.upright,
           shape: {
             type: "strut",
             radius: scaled(0.5, post),
@@ -70,7 +72,7 @@ export function declareHurdle(
         },
         {
           id: `${name}Weight`,
-          color: "#3b3f45",
+          color: colors.weight,
           mass: quantity<Dimension>("weight"),
           surface: "steel",
           shape: {
@@ -83,7 +85,7 @@ export function declareHurdle(
       ]),
       {
         id: "crossRail",
-        color: "#8a8d91",
+        color: colors.upright,
         shape: {
           type: "strut",
           radius: scaled(0.5, post),
@@ -94,7 +96,7 @@ export function declareHurdle(
       {
         // Its outline lies across the bar, the two top edges cut round.
         id: "bar",
-        color: "#f2f2f2",
+        color: colors.bar,
         density: params.barDensity,
         shape: {
           type: "extrusion",

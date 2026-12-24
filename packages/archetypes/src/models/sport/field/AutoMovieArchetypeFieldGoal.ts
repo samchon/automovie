@@ -141,6 +141,9 @@ export namespace AutoMovieArchetypeFieldGoal {
       Partial<IFrame> {
     location?: IAutoMovieCompilerLocation;
 
+    /** Colors of the stays and of the net in place of the authored ones, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"stay" | "net", string>>>;
+
     /** The model's id, unique in a scene; `fieldGoal` when absent. */
     id?: string;
 

@@ -100,6 +100,9 @@ export namespace AutoMovieArchetypeStartingGate {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"frame" | "door" | "partition", string>>>;
     mass: number;
     depth: number;
     height: number;

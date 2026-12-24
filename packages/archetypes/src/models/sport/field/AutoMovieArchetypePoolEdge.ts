@@ -78,6 +78,12 @@ export namespace AutoMovieArchetypePoolEdge {
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<
+      "wall" | "pedestal" | "platform" | "grip",
+      string
+    >>>;
     deck: number;
     ledge: number;
     mass: number;
