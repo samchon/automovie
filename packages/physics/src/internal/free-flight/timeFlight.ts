@@ -6,9 +6,11 @@ import type { AutoMoviePhysicsFlightTiming } from "../../services/AutoMoviePhysi
 import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
+import type { IFlightAim } from "./IFlightAim";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTime } from "./IFlightTime";
 import { aimFlight } from "./aimFlight";
+import { findForcedTime } from "./findForcedTime";
 import { keepLaterWishes } from "./keepLaterWishes";
 import { prepareFlightCase } from "./prepareFlightCase";
 
@@ -33,11 +35,14 @@ export function timeFlight(props: AutoMoviePhysicsFlightTiming.IProps): IAutoMov
     report.tell("missing", [body, prefers], "a place that it gets to", `Nothing tells where the flight of body ${body} ends. ${prefers} seconds are assumed${prefers === ASSUMED ? "" : ", after which it is as high as at its begin"}.`, "State the place that it gets to, or the second at which the flight ends.");
     return answerWith({ least: 0, most: Infinity, prefers }, report.findings);
   }
-  let time: IFlightTime | null = aimFlight(given, start, open, begins).time;
+  const { state, time: found }: IFlightAim = aimFlight(given, start, open, begins);
+  let time: IFlightTime | null = found;
   if (!time) {
-    report.tell("uncalculated", body, "an open speed at the begin", `Body ${body} leaves with a given speed, and forces that depend on its state act on it. Only its flight tells when it is at its place. The time without these forces is given.`, "State the second at which the flight ends, or leave the speed open.");
-    ({ time } = aimFlight({ ...given, outside: null }, start, open, begins));
+    // A given speed under forces that depend on the state. The time without them is the first guess.
+    const { time: free }: IFlightAim = aimFlight({ ...given, report: report.open(), outside: null }, start, open, begins);
+    const last = open.filter((wish) => wish.type === "place").at(-1)!;
+    time = findForcedTime(given, state, begins, last, free && free.prefers > 0 && free.prefers < Infinity ? free.prefers : ASSUMED);
   }
-  const { least, most, prefers } = time!;
+  const { least, most, prefers } = time;
   return answerWith({ least, most, prefers }, report.findings);
 }

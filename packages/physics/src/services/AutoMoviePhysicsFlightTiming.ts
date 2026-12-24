@@ -41,6 +41,9 @@ export namespace AutoMoviePhysicsFlightTiming {
    * the slowest begin is then preferred. Times of other moments are fitted to this
    * answer, because a flight cannot be hurried afterwards.
    *
+   * A speed that is given beside forces that depend on the state is flown, and the body arrives
+   * where that flight gets to the place, or where it is nearest to it.
+   *
    * It reads the wishes without a second. When all places have one, the last of these
    * seconds is the time. A place that no admitted speed reaches gets the time of the
    * nearest speed that does, and is told with that speed. When nothing tells where the

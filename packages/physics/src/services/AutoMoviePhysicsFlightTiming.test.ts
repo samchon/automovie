@@ -133,6 +133,40 @@ describe("The time of a flight", (): void => {
     near(prefers, 2 * Math.sqrt(5 / 9.81), 0.05);
   });
 
+  test("a given speed through air arrives when its flight does", (): void => {
+    const [radius, mass, drag, density] = [0.1, 0.05, 0.5, 1.2];
+    const solids = [{ kind: "sphere", id: "ball", material: "foam", radius, transform: { position: zero, rotation: still } }] as const;
+    const hold = (kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve =>
+      ({ kind, width: values.length as 3 | 4, times: Float64Array.of(0, 600), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) });
+    const outside = AutoMoviePhysicsInfluencePreparing.prepare({
+      gravity: vector(0, -9.81), interval: { start: 0, end: 600 }, tolerance: 0.001,
+      body: { body: 0, links: [{ mass, centre: zero, solids, flow: { face: 1, round: drag }, moves: null }] },
+      laws: [{
+        type: "fluid", statement: 9, during: { start: 0, end: 600 }, size: null, on: [0], bounded: false, density, viscosity: 0, flow: zero,
+        surface: { type: "moves", move: { place: hold("place", [0, 0, 0]), attitude: hold("attitude", [0, 0, 0, 1]) } },
+      }],
+    });
+    assert.ok(outside.success);
+    const body: AutoMoviePhysicsFlight.IBody = { body: 0, mass, solids, shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.0002, 0.0002, 0.0002, 0, 0, 0), inner: zero }] };
+    const drop = (velocity: IAutoMovieVector3) => ({ body, outside: outside.value, start: { place: zero, attitude: still, velocity, turning: zero } });
+    // The air bears it by its weight, and half of it moves along: y = (w² m / p) ln cosh(p t / (m w)).
+    const displaced = density * (4 / 3) * Math.PI * radius * radius * radius;
+    const [heavy, pull] = [mass + displaced / 2, (mass - displaced) * 9.81];
+    const last = Math.sqrt(pull / (0.5 * density * drag * Math.PI * radius * radius));
+    for (const deep of [2, 40]) {
+      const expected = ((heavy * last) / pull) * Math.acosh(Math.exp((deep * pull) / (last * last * heavy)));
+      const { least, most, prefers } = time(mass, [place(0, -deep)], drop(zero));
+      assert.deepEqual([least, most], [prefers, prefers]);
+      // What counts as met is a millimetre of the way at its speed there.
+      near(prefers, expected, 0.002 / (last * Math.tanh((pull * expected) / (heavy * last))));
+    }
+    // Beside its way it is told how near it comes, and without a way back it takes no time.
+    const beside = tell(mass, [place(1, -40)], drop(zero));
+    assert.deepEqual(beside.kinds, ["missed"]);
+    near(beside.value[1], 1, 0.002);
+    assert.deepEqual(tell(mass, [place(0)], drop(vector(3, 1))).kinds, ["range"]);
+  });
+
   test("what cannot be is told with what is missing, beside the nearest time", (): void => {
     const slow = tell(2, [{ type: "speed", statement: 1, least: 0, most: 5 }, place(4)]);
     assert.deepEqual(slow.kinds, ["conflict"]);
